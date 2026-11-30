@@ -1,19 +1,61 @@
 {
   "id": "math53-b1",
-  "label": "Multivariable calculus: vectors, curves, and graphs",
+  "label": "Multivariable calculus: curves, vectors, and functions",
   "box": "Multivariable calculus",
   "skills": [
+    "parametric-curves",
+    "parametric-derivatives",
+    "parametric-arc-length",
+    "polar-coordinates",
+    "polar-slope",
+    "polar-area",
+    "polar-arc-length",
     "vectors-in-space",
+    "unit-vectors",
     "dot-product",
     "cross-product",
+    "scalar-triple-product",
     "lines-and-planes",
+    "planes-in-space",
+    "distance-to-planes",
+    "quadric-surfaces",
     "vector-valued-functions",
+    "space-curve-length",
     "curvature-and-motion",
     "graphs-and-level-curves",
-    "multivariable-limits-continuity"
+    "level-curves-and-surfaces",
+    "multivariable-limits-continuity",
+    "continuity-several-variables",
+    "multivariable-extrema",
+    "second-derivative-test-two-variables",
+    "lagrange-multipliers"
   ],
   "areas": {
+    "parametric-curves": [
+      "calculus"
+    ],
+    "parametric-derivatives": [
+      "calculus"
+    ],
+    "parametric-arc-length": [
+      "calculus"
+    ],
+    "polar-coordinates": [
+      "calculus"
+    ],
+    "polar-slope": [
+      "calculus"
+    ],
+    "polar-area": [
+      "calculus"
+    ],
+    "polar-arc-length": [
+      "calculus"
+    ],
     "vectors-in-space": [
+      "calculus"
+    ],
+    "unit-vectors": [
       "calculus"
     ],
     "dot-product": [
@@ -22,10 +64,25 @@
     "cross-product": [
       "calculus"
     ],
+    "scalar-triple-product": [
+      "calculus"
+    ],
     "lines-and-planes": [
       "calculus"
     ],
+    "planes-in-space": [
+      "calculus"
+    ],
+    "distance-to-planes": [
+      "calculus"
+    ],
+    "quadric-surfaces": [
+      "calculus"
+    ],
     "vector-valued-functions": [
+      "calculus"
+    ],
+    "space-curve-length": [
       "calculus"
     ],
     "curvature-and-motion": [
@@ -34,7 +91,22 @@
     "graphs-and-level-curves": [
       "calculus"
     ],
+    "level-curves-and-surfaces": [
+      "calculus"
+    ],
     "multivariable-limits-continuity": [
+      "calculus"
+    ],
+    "continuity-several-variables": [
+      "calculus"
+    ],
+    "multivariable-extrema": [
+      "calculus"
+    ],
+    "second-derivative-test-two-variables": [
+      "calculus"
+    ],
+    "lagrange-multipliers": [
       "calculus"
     ]
   },

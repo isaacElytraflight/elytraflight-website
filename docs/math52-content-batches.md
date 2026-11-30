@@ -1,78 +1,91 @@
 # Calculus II content batches
 
-Skill graph for the course box `math52`. Isaac reviews this graph before any batch writes questions (SOP section 4, step 8). The 19 new skills stay coming soon: no banks and no explainers in this change. A skill is eligible for a content batch only when every prerequisite is already playable or sits in an earlier batch, or earlier in the same batch's listed order.
+Skill graph for the course box `math52`. Isaac reviews this graph before any batch writes questions (SOP section 4, step 8). Every new skill stays coming soon: no banks and no explainers.
 
 ## Course summary
 
-- **Course:** Calculus II. The selector label is `Calculus II (Generic)`. The box title is the topic only.
-- **Box:** `math52` ("Calculus II", top-level). Five topic sub-boxes. No sub-box is named for a week, a lecture, a chapter, or a text.
-- **Scope:** the coverage lists recorded as `calculus-scope` in `docs/sources.md`, used only to decide which skills exist. Wording in names and summaries is original.
-- **Totals:** 19 new skills, all coming soon. No existing skill is placed in this box. Prerequisite skills from Calculus I stay outside the box. Two batches, B1–B2.
+- **Course:** Calculus II. The selector label is `Calculus II (Berkeley Math 52)`. Scope is the department outline for Math 52 (formerly 1B): techniques of integration with the tables section skipped, arc length only from the further-applications chapter, infinite sequences and series, first-order equations, and second-order linear equations.
+- **Before this split:** 19 skills in the box.
+- **After:** 44 skills, counting the existing complex-exponential skill this course reuses. Original ids whose topics the outline still assigns stay, each narrowed to one testable idea.
+- **Schedule check:** the outline is 38 hours. The 12-hour series block is already one skill per test, including the tail estimate, the radius, and the Taylor remainder. The 8-hour second-order block is one skill per solution method plus damping, resonance, and series solutions. Work, hydrostatic force, centroids of rods and plates, shells, and parametric and polar curves are not in this outline, so they are not in the box. Forty-four skills is a little over one per assigned hour. Splitting a one-method lecture again would duplicate it, which is why the count stays under 50.
 
 ## Topic boxes
 
 | box | title | skills |
 |---|---|---|
-| `math52/applications` | Applications of integration | `volumes-of-revolution`, `arc-length-graphs`, `work-integrals`, `moments-and-centroids` |
-| `math52/techniques` | Techniques of integration | `integration-by-parts`, `trigonometric-integrals`, `trigonometric-substitution`, `partial-fractions-integration`, `improper-integrals`, `numerical-integration` |
-| `math52/differential-equations` | First-order differential equations | `slope-fields-euler`, `separable-differential-equations`, `integrating-factor` |
-| `math52/series` | Sequences and series | `sequences-and-series`, `series-convergence-tests`, `power-series`, `taylor-series` |
-| `math52/plane-curves` | Parametric and polar curves | `parametric-curves`, `polar-coordinates` |
+| `math52/techniques` | Techniques of integration | `integration-by-parts`, `trigonometric-integrals`, `secant-tangent-integrals`, `trigonometric-substitution`, `partial-fractions-integration`, `rationalizing-substitutions`, `arc-length-graphs` |
+| `math52/numerical` | Improper and numerical integrals | `improper-integrals`, `improper-integrals-unbounded`, `numerical-integration`, `midpoint-rule`, `simpson-rule` |
+| `math52/series` | Sequences and series | `sequences-and-series`, `infinite-series`, `geometric-series`, `divergence-test`, `series-convergence-tests`, `integral-remainder-estimate` |
+| `math52/convergence` | Convergence tests | `direct-comparison`, `limit-comparison`, `alternating-series`, `absolute-convergence`, `ratio-test`, `root-test` |
+| `math52/power` | Power series | `power-series`, `power-series-operations`, `taylor-series`, `taylor-remainder`, `taylor-series-combinations` |
+| `math52/differential-equations` | First-order differential equations | `differential-equations-intro`, `initial-value-problems`, `slope-fields-euler`, `euler-method`, `separable-differential-equations`, `exponential-growth-decay`, `logistic-equation`, `integrating-factor` |
+| `math52/second-order` | Second-order differential equations | `cx-exp`, `second-order-homogeneous`, `undetermined-coefficients`, `variation-of-parameters`, `damped-oscillations`, `forced-resonance`, `series-solutions-odes` |
 
 ## Outside prerequisites
 
-`definite-integral`, `derivative-definition`, `substitution-rule`, `transcendental-derivatives`, `chain-rule`, `limits-and-limit-laws`, `limits-at-infinity`, and `function-families` are Calculus I skills. This course uses them and does not list them in the box.
-
-## Folded or left out
-
-- Substitution stays in Calculus I as `substitution-rule`. Parts, trigonometric products, trigonometric substitution, and partial fractions start here.
-- Second-order linear equations are not this course. They belong with the later linear-algebra and differential-equations course.
-- `first-order-sys` stays out. It reads a pole and a time constant. `integrating-factor` solves a scalar linear equation. No edge between them.
-- `taylor-series` is a single-variable series. `taylor-approximation-multivariable` is the local polynomial in several variables and stays out of this box. No edge from the series to that polynomial: the polynomial does not need an infinite series.
-- Parametric curves and polar coordinates are taught here. Multivariable calculus uses them as outside prerequisites and does not copy them into its box.
-
-## Cross-course overlap
-
-- **Distinct, no gate hit:** `integrating-factor` versus `first-order-sys`; `taylor-series` versus `taylor-approximation-multivariable` and versus `taylor-exact-mean-value`; `substitution-rule` versus `trigonometric-substitution` and versus `change-of-variables`; `improper-integrals` versus `laplace`. The Laplace transform is an improper integral of a transform, so `laplace` gains `improper-integrals` as a prerequisite. The skills stay different.
-- **Arc length:** `arc-length-graphs` is the length of a graph and a surface of revolution. `curvature-and-motion` in the next course is curvature and the tangential and normal parts of acceleration. The space-curve skill lists the graph-length skill as a prerequisite.
+Calculus I skills stay outside this box. `cx-exp` is reused in the second-order box: the lecture on complex numbers and complex exponentials is already that skill, and its bank is unchanged. Parametric and polar curves are Math 53.
 
 ## Reverse wiring
 
-| existing skill | added prerequisite | why |
+| existing skill | prerequisite | why |
 |---|---|---|
-| `laplace` | `improper-integrals` | The transform integrates over an infinite interval. |
+| `laplace` | `improper-integrals` | The transform integrates over an infinite interval, which is the narrowed skill. |
 
-`cx-exp` does not gain `taylor-series`. That skill uses Euler's identity as an algebraic fact about the complex exponential, not as a series derivation.
+`cx-exp` does not gain `taylor-series`. `first-order-sys` does not gain `separable-differential-equations` or `integrating-factor`.
 
 ## Skills
 
-### B1: Applications and techniques of integration (10 skills)
+### B1
 
-| id | title | scope | prereqs |
-|---|---|---|---|
-| `volumes-of-revolution` | Volumes of solids of revolution | Disks, washers, and cylindrical shells | `definite-integral` |
-| `arc-length-graphs` | Arc length and surface area | Length of a graph and area of a surface of revolution | `definite-integral`, `derivative-definition` |
-| `work-integrals` | Work and variable force | Work of a variable force, including a spring and a fluid | `definite-integral` |
-| `moments-and-centroids` | Mass and centers of mass | Moments and the center of mass of a rod or a plate | `definite-integral` |
-| `integration-by-parts` | Integration by parts | The product rule run backwards | `substitution-rule`, `transcendental-derivatives` |
-| `trigonometric-integrals` | Integrals of trigonometric products | Products of sines and cosines | `substitution-rule`, `transcendental-derivatives` |
-| `trigonometric-substitution` | Trigonometric substitution | A square root of a quadratic replaced by a trigonometric function | `trigonometric-integrals` |
-| `partial-fractions-integration` | Partial fractions | A rational function split into simpler fractions | `substitution-rule`, `function-families` |
-| `improper-integrals` | Improper integrals | Infinite intervals and unbounded integrands | `definite-integral`, `limits-at-infinity` |
-| `numerical-integration` | Numerical integration | Midpoint, trapezoid, and Simpson sums | `definite-integral` |
+| id | title | prereqs |
+|---|---|---|
+| `arc-length-graphs` | Arc length of a graph | `definite-integral`, `derivative-definition` |
+| `integration-by-parts` | Integration by parts | `substitution-rule`, `product-rule`, `exponential-derivatives`, `logarithmic-derivatives`, `transcendental-derivatives` |
+| `trigonometric-integrals` | Powers of sine and cosine | `substitution-rule`, `transcendental-derivatives` |
+| `secant-tangent-integrals` | Powers of secant and tangent | `trigonometric-integrals` |
+| `trigonometric-substitution` | Trigonometric substitution | `trigonometric-integrals` |
+| `partial-fractions-integration` | Partial fractions | `substitution-rule`, `function-families` |
+| `rationalizing-substitutions` | Rationalizing substitutions | `partial-fractions-integration`, `substitution-rule` |
+| `improper-integrals` | Integrals over infinite intervals | `definite-integral`, `limits-at-infinity` |
+| `improper-integrals-unbounded` | Integrals of unbounded functions | `improper-integrals` |
+| `numerical-integration` | The trapezoid rule | `definite-integral` |
+| `midpoint-rule` | The midpoint rule | `riemann-sums` |
+| `simpson-rule` | Simpson's rule | `numerical-integration` |
 
-### B2: Differential equations, series, and plane curves (9 skills)
+### B2
 
-| id | title | scope | prereqs |
-|---|---|---|---|
-| `slope-fields-euler` | Slope fields and Euler's method | The direction picture and a stepping approximation | `derivative-definition` |
-| `separable-differential-equations` | Separable differential equations | Separation of variables, growth, decay, and the logistic equation | `substitution-rule`, `slope-fields-euler`, `transcendental-derivatives` |
-| `integrating-factor` | Integrating factors | A first-order linear equation turned into a product rule | `separable-differential-equations`, `transcendental-derivatives` |
-| `sequences-and-series` | Sequences and series | Sequence limits, partial sums, geometric series, the divergence test | `limits-and-limit-laws` |
-| `series-convergence-tests` | Tests for series convergence | Integral, comparison, ratio, root, and alternating tests; absolute and conditional convergence | `sequences-and-series`, `improper-integrals` |
-| `power-series` | Power series | Radius and interval of convergence, and term-by-term operations | `series-convergence-tests` |
-| `taylor-series` | Taylor and Maclaurin series | Taylor polynomials, the series, and a remainder bound | `power-series`, `differentiation-rules` |
-| `parametric-curves` | Parametric curves | Slope, speed, and arc length of a parametrized plane curve | `derivative-definition`, `chain-rule`, `transcendental-derivatives`, `definite-integral` |
-| `polar-coordinates` | Polar coordinates | Conversion, slope, and area in polar coordinates | `parametric-curves`, `transcendental-derivatives`, `definite-integral` |
+| id | title | prereqs |
+|---|---|---|
+| `sequences-and-series` | Sequences | `limits-and-limit-laws` |
+| `infinite-series` | Infinite series | `sequences-and-series` |
+| `geometric-series` | Geometric series | `infinite-series` |
+| `divergence-test` | The divergence test | `infinite-series` |
+| `series-convergence-tests` | The integral test | `infinite-series`, `improper-integrals` |
+| `integral-remainder-estimate` | Estimating a tail with an integral | `series-convergence-tests` |
+| `direct-comparison` | The direct comparison test | `series-convergence-tests` |
+| `limit-comparison` | The limit comparison test | `direct-comparison` |
+| `alternating-series` | Alternating series | `infinite-series` |
+| `absolute-convergence` | Absolute and conditional convergence | `alternating-series`, `direct-comparison` |
+| `ratio-test` | The ratio test | `absolute-convergence` |
+| `root-test` | The root test | `ratio-test` |
+| `power-series` | Radius of convergence | `ratio-test` |
+| `power-series-operations` | Term-by-term calculus of series | `power-series` |
+| `taylor-series` | Taylor polynomials and series | `power-series`, `differentiation-rules` |
+| `taylor-remainder` | The Taylor remainder | `taylor-series` |
+| `taylor-series-combinations` | Building a series from a known series | `taylor-series` |
+| `differential-equations-intro` | What a differential equation says | `derivative-definition` |
+| `initial-value-problems` | Initial value problems | `differential-equations-intro` |
+| `slope-fields-euler` | Slope fields | `derivative-definition` |
+| `euler-method` | Euler's method | `slope-fields-euler` |
+| `separable-differential-equations` | Separable equations | `substitution-rule`, `slope-fields-euler`, `transcendental-derivatives` |
+| `exponential-growth-decay` | Exponential growth and decay | `separable-differential-equations`, `exponential-derivatives` |
+| `logistic-equation` | The logistic equation | `separable-differential-equations` |
+| `integrating-factor` | Integrating factors | `separable-differential-equations`, `exponential-derivatives`, `product-rule` |
+| `second-order-homogeneous` | Homogeneous second-order equations | `integrating-factor`, `cx-exp` |
+| `undetermined-coefficients` | Undetermined coefficients | `second-order-homogeneous` |
+| `variation-of-parameters` | Variation of parameters | `undetermined-coefficients` |
+| `damped-oscillations` | Damped free oscillations | `second-order-homogeneous` |
+| `forced-resonance` | Forced oscillations and resonance | `damped-oscillations`, `undetermined-coefficients` |
+| `series-solutions-odes` | Series solutions of differential equations | `second-order-homogeneous`, `power-series` |
 
-Each later content batch needs at least 25% deep questions. For the usual 12-question bank that is 3. Recommended videos are added in those batches. This change leaves the field off.
+Recommended videos are added in later content batches. This change leaves the field off.

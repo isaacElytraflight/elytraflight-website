@@ -1,115 +1,113 @@
 # Multivariable calculus content batches
 
-Skill graph for the course box `math53`. Isaac reviews this graph before any batch writes questions (SOP section 4, step 8). The 23 new skills stay coming soon: no banks and no explainers in this change. A skill is eligible for a content batch only when every prerequisite is already playable or sits in an earlier batch, or earlier in the same batch's listed order.
+Skill graph for the course box `math53`. Isaac reviews this graph before any batch writes questions (SOP section 4, step 8). Every new skill stays coming soon: no banks and no explainers.
 
 ## Course summary
 
-- **Course:** Multivariable calculus. The selector label is `Multivariable Calculus (Berkeley Math 53)`. The box title is the topic only.
-- **Box:** `math53` ("Multivariable calculus", top-level). Five topic sub-boxes. No sub-box is named for a week, a lecture, a chapter, or a text.
-- **Scope:** the coverage lists recorded as `calculus-scope` in `docs/sources.md`, used only to decide which skills exist. Wording in names and summaries is original.
-- **Totals:** 23 new skills, all coming soon. Six existing derivative skills are placed in the box because this course teaches them. Three batches, B1–B3.
+- **Course:** Multivariable calculus. The selector label is `Multivariable Calculus (Berkeley Math 53)`. The box title is the topic only. Scope is the department outline: parametric and polar curves with conics skipped, vectors, vector functions, partial derivatives, multiple integrals, the theorems of Green, Gauss, and Stokes, and one hour of prototype partial differential equations.
+- **Before this split:** 29 skills in the box (23 coming soon, plus six derivative skills this course already teaches).
+- **After:** 59 skills. Original ids whose topics the outline still assigns stay, each narrowed to one testable idea. The six derivative skills are not split, because they already have banks.
+- **Schedule check:** the outline is 38 hours. Parametric and polar curves are four hours and seven skills. The vector-function chapter is one hour, so that box is three skills rather than five. Partial derivatives are the seven coming-soon skills plus the six existing derivative skills. Multiple integrals, line integrals, and the two big theorems stay one skill per result, including curl separate from divergence. Conics are skipped, matching the outline. The last skill is the one-hour set of prototype equations. That is 59.
 
 ## Topic boxes
 
 | box | title | skills |
 |---|---|---|
-| `math53/vectors` | Vectors and geometry | `vectors-in-space`, `dot-product`, `cross-product`, `lines-and-planes` |
-| `math53/curves` | Curves in space | `vector-valued-functions`, `curvature-and-motion` |
-| `math53/functions` | Functions of several variables | `graphs-and-level-curves`, `multivariable-limits-continuity`, `directional-derivative`, `gradient-partial-derivatives`, `differentiability-multivariable`, `hessian-matrix`, `jacobian-chain-rule`, `taylor-approximation-multivariable`, `multivariable-extrema`, `lagrange-multipliers` |
-| `math53/multiple-integrals` | Multiple integrals | `double-integrals`, `double-integrals-polar`, `triple-integrals`, `cylindrical-spherical`, `change-of-variables` |
-| `math53/vector-calculus` | Vector calculus | `vector-fields`, `line-integrals`, `conservative-vector-fields`, `curl-and-divergence`, `greens-theorem`, `surface-integrals`, `stokes-theorem`, `divergence-theorem` |
+| `math53/parametric` | Parametric and polar curves | `parametric-curves`, `parametric-derivatives`, `parametric-arc-length`, `polar-coordinates`, `polar-slope`, `polar-area`, `polar-arc-length` |
+| `math53/vectors` | Vectors and geometry | `vectors-in-space`, `unit-vectors`, `dot-product`, `cross-product`, `scalar-triple-product`, `lines-and-planes`, `planes-in-space`, `distance-to-planes` |
+| `math53/curves` | Curves in space | `vector-valued-functions`, `space-curve-length`, `curvature-and-motion` |
+| `math53/functions` | Functions of several variables | `graphs-and-level-curves`, `level-curves-and-surfaces`, `multivariable-limits-continuity`, `continuity-several-variables`, `multivariable-extrema`, `second-derivative-test-two-variables`, `lagrange-multipliers` |
+| `math53/derivatives` | Multivariable derivatives | `directional-derivative`, `gradient-partial-derivatives`, `differentiability-multivariable`, `hessian-matrix`, `jacobian-chain-rule`, `taylor-approximation-multivariable` |
+| `math53/multiple-integrals` | Multiple integrals | `double-integrals`, `double-integrals-general`, `double-integrals-polar`, `graph-surface-area`, `triple-integrals`, `change-of-variables` |
+| `math53/coordinates` | Coordinates and mass | `space-coordinate-systems`, `quadric-surfaces`, `cylindrical-spherical`, `spherical-coordinates`, `solid-centroids`, `moments-of-inertia` |
+| `math53/line-integrals` | Line integrals | `vector-fields`, `flow-lines`, `line-integrals`, `vector-line-integrals`, `conservative-vector-fields`, `potential-functions`, `greens-theorem`, `greens-flux` |
+| `math53/surfaces` | Surface integrals and equations | `curl-and-divergence`, `divergence-of-vector-field`, `parametric-surfaces`, `surface-integrals`, `flux-integrals`, `stokes-theorem`, `divergence-theorem`, `prototype-partial-equations` |
 
 ## Reused skills
 
-These already exist. They are placed here because this course teaches them. The existing prerequisite order is unchanged: the directional derivative still comes before the gradient, because that is the order the playable banks assume.
-
-| id | where it sits here |
-|---|---|
-| `directional-derivative` | Functions of several variables |
-| `gradient-partial-derivatives` | Functions of several variables |
-| `differentiability-multivariable` | Functions of several variables |
-| `hessian-matrix` | Functions of several variables |
-| `jacobian-chain-rule` | Functions of several variables |
-| `taylor-approximation-multivariable` | Functions of several variables |
-
-## Outside the box
-
-Not placed here, because the existing skill is a heavier method this course does not teach, or because another course already teaches it:
-
-- `parametric-curves` and `polar-coordinates` stay in Calculus II. `vector-valued-functions`, `double-integrals-polar`, and `cylindrical-spherical` list them as prerequisites.
-- `local-linear-approximation` stays in Calculus I. `taylor-approximation-multivariable` already requires it.
-- `matrix-calculus-gradients` differentiates \(x^T A x\). This course does not.
-- `taylor-exact-mean-value` is the exact remainder used in optimization. This course stops at the Taylor polynomial.
-- `fundamental-theorem-along-segment` writes increments along a straight segment. `conservative-vector-fields` is the path-independent theorem for a gradient field. The segment skill is not a prerequisite of the path theorem, so this course is not pulled through the Hessian.
-- `level-sets-contours` is sublevel sets. `graphs-and-level-curves` is the graph, the traces, and the level sets. The optimization skill gains the calculus skill as a prerequisite.
-- `lagrange-multiplier-equality` includes the failure of the multiplier rule when constraint gradients are dependent. `lagrange-multipliers` only sets the gradients parallel and solves. The heavier skill gains the lighter one.
-- `rn-important-subsets`, `vector-norms-lp`, and `inner-products` stay out. `dot-product` is the geometric product. It is now a prerequisite of `inner-products` and of `rn-important-subsets`. `vector-norms-lp` already requires `rn-important-subsets`, so the Euclidean length sits in its closure without a second edge.
-- `newton-root-finding` and `calculus-of-variations` stay out.
-- Second-order linear differential equations are not this course.
-
-`directional-derivative` still requires `rn-important-subsets`, which now requires `dot-product`. That optimization skill stays a starred outside prerequisite. It is not copied into this box.
-
-## Cross-course overlap
-
-- **Reused, not copied:** the six derivative skills in the table above.
-- **Distinct, with the lighter skill as a prerequisite of the heavier one:** `lagrange-multipliers` versus `lagrange-multiplier-equality`; `graphs-and-level-curves` versus `level-sets-contours`; `dot-product` versus `inner-products`; `chain-rule` versus `jacobian-chain-rule`; `multivariable-extrema` versus `second-order-optimality`.
-- **Distinct, no edge that would force this course through an optimization proof:** `conservative-vector-fields` versus `fundamental-theorem-along-segment`. Both rest on `fundamental-theorem-of-calculus`. Neither is a prerequisite of the other.
-- **Change of variables** uses the Jacobian determinant as a scale factor. `jacobian-chain-rule` multiplies Jacobian matrices to differentiate a composition. `change-of-variables` lists that skill so the matrix is already defined. `substitution-rule` is the one-variable case and is also a prerequisite.
-- The dedupe gate's only hit in these three courses is `fundamental-theorem-of-calculus` versus `fundamental-theorem-along-segment`, recorded in `docs/dedupe-decisions.json`. The pairs above were checked and did not meet the overlap threshold.
+`directional-derivative`, `gradient-partial-derivatives`, `differentiability-multivariable`, `hessian-matrix`, `jacobian-chain-rule`, and `taylor-approximation-multivariable` sit in Multivariable derivatives. Their banks are unchanged. The directional derivative still comes before the gradient. `cx-exp` is not in this box.
 
 ## Reverse wiring
 
-| existing skill | added prerequisite | why |
+| existing skill | prerequisite | why |
 |---|---|---|
-| `gradient-partial-derivatives` | `multivariable-limits-continuity` | Partials are limits of a function of several variables. |
+| `gradient-partial-derivatives` | `multivariable-limits-continuity` | Partials are limits. The id now means limits in several variables. Continuity is a separate skill and is not required to write a partial. |
 | `lagrange-multiplier-equality` | `lagrange-multipliers` | The multiplier equation comes before the constraint-qualification failure. |
 | `inner-products` | `dot-product` | An inner product generalizes the dot product. |
 | `rn-important-subsets` | `dot-product` | A hyperplane is a level set of a dot product. |
-| `level-sets-contours` | `graphs-and-level-curves` | Sublevel sets sit on top of level curves. |
-| `second-order-optimality` | `multivariable-extrema` | The second-derivative test is the two-variable case of the Hessian test. |
+| `level-sets-contours` | `level-curves-and-surfaces` | Sublevel sets sit on level curves. The graph skill no longer owns level sets, so the edge moved. |
+| `second-order-optimality` | `second-derivative-test-two-variables` | The Hessian test is the two-variable case. Critical points alone are not the second-order fact. |
 
-Edges added from Calculus I skills are listed in `docs/math51-content-batches.md`. `directional-derivative` also gains `derivative-definition` there.
+`conservative-vector-fields` does not require `fundamental-theorem-along-segment`. `vector-norms-lp` has no direct edge from `vectors-in-space`. `taylor-series` does not require `taylor-approximation-multivariable`.
 
 ## Skills
 
-### B1: Vectors, curves, and graphs (8 skills)
+### B1
 
-| id | title | scope | prereqs |
-|---|---|---|---|
-| `vectors-in-space` | Vectors in space | Addition, scaling, magnitude, unit vectors | `function-families` |
-| `dot-product` | The dot product | Angle and projection | `vectors-in-space` |
-| `cross-product` | The cross product | Normal, area, and the scalar triple product | `dot-product` |
-| `lines-and-planes` | Lines and planes | Parametric lines, point-normal planes, distances | `dot-product`, `cross-product` |
-| `vector-valued-functions` | Vector-valued functions | Derivative, integral, and tangent line of a space curve | `parametric-curves`, `vectors-in-space`, `derivative-definition`, `definite-integral` |
-| `curvature-and-motion` | Curvature and motion in space | Curvature, unit tangent, tangential and normal acceleration | `vector-valued-functions`, `arc-length-graphs` |
-| `graphs-and-level-curves` | Graphs and level curves | Graphs, traces, level curves, and level surfaces | `function-families`, `vectors-in-space` |
-| `multivariable-limits-continuity` | Limits and continuity in several variables | Path limits and continuity | `graphs-and-level-curves`, `function-continuity`, `limits-and-limit-laws` |
+| id | title | prereqs |
+|---|---|---|
+| `parametric-curves` | Parametric curves | `derivative-definition`, `function-families` |
+| `parametric-derivatives` | Slope and speed of a parametric curve | `parametric-curves`, `chain-rule`, `transcendental-derivatives` |
+| `parametric-arc-length` | Length of a parametric curve | `parametric-derivatives`, `definite-integral` |
+| `polar-coordinates` | Polar coordinates | `parametric-curves`, `trigonometric-functions` |
+| `polar-slope` | Slope of a polar curve | `polar-coordinates`, `parametric-derivatives` |
+| `polar-area` | Area inside a polar curve | `polar-coordinates`, `definite-integral` |
+| `polar-arc-length` | Length of a polar curve | `polar-area`, `parametric-arc-length` |
+| `vectors-in-space` | Vectors in space | `function-families` |
+| `unit-vectors` | Unit vectors | `vectors-in-space` |
+| `dot-product` | The dot product | `vectors-in-space` |
+| `cross-product` | The cross product | `dot-product` |
+| `scalar-triple-product` | The scalar triple product | `cross-product` |
+| `lines-and-planes` | Lines in space | `dot-product`, `cross-product` |
+| `planes-in-space` | Planes in space | `lines-and-planes`, `cross-product` |
+| `distance-to-planes` | Distance from a point to a plane | `planes-in-space` |
+| `quadric-surfaces` | Quadric surfaces | `planes-in-space` |
+| `vector-valued-functions` | Vector-valued functions | `parametric-derivatives`, `vectors-in-space`, `derivative-definition` |
+| `space-curve-length` | Length of a space curve | `vector-valued-functions`, `arc-length-graphs`, `parametric-arc-length` |
+| `curvature-and-motion` | Curvature | `space-curve-length` |
+| `graphs-and-level-curves` | Graphs and traces | `function-families`, `vectors-in-space` |
+| `level-curves-and-surfaces` | Level curves and level surfaces | `graphs-and-level-curves` |
+| `multivariable-limits-continuity` | Limits in several variables | `level-curves-and-surfaces`, `function-continuity`, `limits-and-limit-laws` |
+| `continuity-several-variables` | Continuity in several variables | `multivariable-limits-continuity`, `function-continuity` |
+| `multivariable-extrema` | Critical points in several variables | `hessian-matrix`, `extrema-derivative-tests` |
+| `second-derivative-test-two-variables` | Classifying a critical point with the Hessian | `multivariable-extrema`, `curve-shape` |
+| `lagrange-multipliers` | Lagrange multipliers | `multivariable-extrema`, `gradient-partial-derivatives` |
 
-The six reused derivative skills sit in this chapter of the box. Their new prerequisites are the reverse-wiring rows above and the Calculus I rows. They are already playable, so they are not repeated in a content batch.
+### B2
 
-### B2: Extrema and multiple integrals (7 skills)
+| id | title | prereqs |
+|---|---|---|
+| `space-coordinate-systems` | Cylindrical and spherical points | `vectors-in-space`, `polar-coordinates` |
+| `double-integrals` | Double integrals on rectangles | `definite-integral`, `multivariable-limits-continuity` |
+| `double-integrals-general` | Double integrals on general regions | `double-integrals` |
+| `double-integrals-polar` | Double integrals in polar coordinates | `double-integrals-general`, `polar-area` |
+| `triple-integrals` | Triple integrals | `double-integrals` |
+| `cylindrical-spherical` | Cylindrical volume elements | `triple-integrals`, `space-coordinate-systems` |
+| `spherical-coordinates` | Spherical volume elements | `cylindrical-spherical` |
+| `change-of-variables` | Change of variables in a multiple integral | `double-integrals`, `substitution-rule`, `jacobian-chain-rule` |
+| `graph-surface-area` | Area of a graph surface | `double-integrals-general` |
+| `solid-centroids` | Mass center of a volume | `triple-integrals` |
+| `moments-of-inertia` | Moments of inertia | `solid-centroids` |
 
-| id | title | scope | prereqs |
-|---|---|---|---|
-| `multivariable-extrema` | Extrema in several variables | Critical points and the second-derivative test in two variables | `hessian-matrix`, `extrema-derivative-tests` |
-| `lagrange-multipliers` | Lagrange multipliers | Parallel gradients on one equality constraint | `multivariable-extrema`, `gradient-partial-derivatives` |
-| `double-integrals` | Double integrals | Iterated integrals and a change of order | `definite-integral`, `multivariable-limits-continuity` |
-| `double-integrals-polar` | Double integrals in polar coordinates | The polar area element | `double-integrals`, `polar-coordinates` |
-| `triple-integrals` | Triple integrals | Iteration over a box or a simple solid | `double-integrals` |
-| `cylindrical-spherical` | Cylindrical and spherical coordinates | Volume scaling in each coordinate system | `triple-integrals`, `polar-coordinates`, `vectors-in-space` |
-| `change-of-variables` | Change of variables in multiple integrals | The absolute value of the Jacobian determinant | `double-integrals`, `substitution-rule`, `jacobian-chain-rule` |
+### B3
 
-### B3: Vector calculus (8 skills)
+| id | title | prereqs |
+|---|---|---|
+| `vector-fields` | Vector fields | `vector-valued-functions`, `gradient-partial-derivatives` |
+| `flow-lines` | Flow lines | `vector-fields`, `separable-differential-equations` |
+| `line-integrals` | Scalar line integrals | `vector-fields`, `definite-integral` |
+| `vector-line-integrals` | Work along a path | `line-integrals` |
+| `conservative-vector-fields` | Path independence | `vector-line-integrals`, `fundamental-theorem-of-calculus`, `gradient-partial-derivatives` |
+| `potential-functions` | Finding a potential | `conservative-vector-fields` |
+| `greens-theorem` | Green's theorem | `vector-line-integrals`, `double-integrals` |
+| `greens-flux` | Outward flux across a closed loop | `greens-theorem` |
+| `curl-and-divergence` | Curl | `vector-fields`, `gradient-partial-derivatives` |
+| `divergence-of-vector-field` | Divergence | `vector-fields`, `gradient-partial-derivatives` |
+| `parametric-surfaces` | Parametric surfaces | `vector-valued-functions`, `cross-product` |
+| `surface-integrals` | Scalar surface integrals | `parametric-surfaces`, `double-integrals` |
+| `flux-integrals` | Flux through a surface | `surface-integrals`, `vector-fields` |
+| `stokes-theorem` | Stokes' theorem | `flux-integrals`, `vector-line-integrals`, `curl-and-divergence` |
+| `divergence-theorem` | The divergence theorem | `flux-integrals`, `triple-integrals`, `divergence-of-vector-field` |
+| `prototype-partial-equations` | Prototype partial differential equations | `divergence-theorem` |
 
-| id | title | scope | prereqs |
-|---|---|---|---|
-| `vector-fields` | Vector fields | Drawing a field and evaluating it | `vector-valued-functions`, `gradient-partial-derivatives` |
-| `line-integrals` | Line integrals | Scalar and vector integrals along a curve | `vector-fields`, `definite-integral` |
-| `conservative-vector-fields` | Conservative fields and path independence | Gradient fields and evaluation from the endpoints | `line-integrals`, `fundamental-theorem-of-calculus`, `gradient-partial-derivatives` |
-| `curl-and-divergence` | Curl and divergence | Local rotation and local expansion | `vector-fields`, `gradient-partial-derivatives` |
-| `greens-theorem` | Green's theorem | Circulation or flux of a closed plane curve as a double integral | `line-integrals`, `double-integrals` |
-| `surface-integrals` | Surface integrals | Scalar and flux integrals on a parametrized surface | `curl-and-divergence`, `double-integrals`, `cross-product` |
-| `stokes-theorem` | Stokes' theorem | Boundary circulation as a surface integral of the curl | `surface-integrals`, `line-integrals` |
-| `divergence-theorem` | The divergence theorem | Closed-surface flux as a triple integral of the divergence | `surface-integrals`, `triple-integrals` |
-
-Each later content batch needs at least 25% deep questions. For the usual 12-question bank that is 3. Recommended videos are added in those batches. This change leaves the field off.
+Recommended videos are added in later content batches. This change leaves the field off.

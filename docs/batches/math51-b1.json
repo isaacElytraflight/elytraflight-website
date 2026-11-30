@@ -4,19 +4,56 @@
   "box": "Calculus I",
   "skills": [
     "function-families",
+    "basic-function-classes",
+    "trigonometric-functions",
+    "inverse-functions",
+    "exponential-logarithm-functions",
     "limits-and-limit-laws",
+    "one-sided-limits",
+    "infinite-limits",
+    "squeeze-theorem",
     "epsilon-delta-limit",
     "function-continuity",
+    "intermediate-value-theorem",
     "derivative-definition",
+    "derivative-function",
     "differentiation-rules",
+    "product-rule",
+    "quotient-rule",
+    "transcendental-derivatives",
     "chain-rule",
-    "transcendental-derivatives"
+    "exponential-derivatives",
+    "logarithmic-derivatives",
+    "inverse-function-derivative",
+    "inverse-trig-derivatives",
+    "implicit-differentiation"
   ],
   "areas": {
     "function-families": [
       "calculus"
     ],
+    "basic-function-classes": [
+      "calculus"
+    ],
+    "trigonometric-functions": [
+      "calculus"
+    ],
+    "inverse-functions": [
+      "calculus"
+    ],
+    "exponential-logarithm-functions": [
+      "calculus"
+    ],
     "limits-and-limit-laws": [
+      "calculus"
+    ],
+    "one-sided-limits": [
+      "calculus"
+    ],
+    "infinite-limits": [
+      "calculus"
+    ],
+    "squeeze-theorem": [
       "calculus"
     ],
     "epsilon-delta-limit": [
@@ -25,16 +62,43 @@
     "function-continuity": [
       "calculus"
     ],
+    "intermediate-value-theorem": [
+      "calculus"
+    ],
     "derivative-definition": [
+      "calculus"
+    ],
+    "derivative-function": [
       "calculus"
     ],
     "differentiation-rules": [
       "calculus"
     ],
-    "chain-rule": [
+    "product-rule": [
+      "calculus"
+    ],
+    "quotient-rule": [
       "calculus"
     ],
     "transcendental-derivatives": [
+      "calculus"
+    ],
+    "chain-rule": [
+      "calculus"
+    ],
+    "exponential-derivatives": [
+      "calculus"
+    ],
+    "logarithmic-derivatives": [
+      "calculus"
+    ],
+    "inverse-function-derivative": [
+      "calculus"
+    ],
+    "inverse-trig-derivatives": [
+      "calculus"
+    ],
+    "implicit-differentiation": [
       "calculus"
     ]
   },

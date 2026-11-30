@@ -1,44 +1,132 @@
 {
   "id": "math52-b2",
-  "label": "Calculus II: differential equations, series, and plane curves",
+  "label": "Calculus II: series and differential equations",
   "box": "Calculus II",
   "skills": [
-    "slope-fields-euler",
-    "separable-differential-equations",
-    "integrating-factor",
     "sequences-and-series",
+    "infinite-series",
+    "geometric-series",
+    "divergence-test",
     "series-convergence-tests",
+    "integral-remainder-estimate",
+    "direct-comparison",
+    "limit-comparison",
+    "alternating-series",
+    "absolute-convergence",
+    "ratio-test",
+    "root-test",
     "power-series",
+    "power-series-operations",
     "taylor-series",
-    "parametric-curves",
-    "polar-coordinates"
+    "taylor-remainder",
+    "taylor-series-combinations",
+    "differential-equations-intro",
+    "initial-value-problems",
+    "slope-fields-euler",
+    "euler-method",
+    "separable-differential-equations",
+    "exponential-growth-decay",
+    "logistic-equation",
+    "integrating-factor",
+    "second-order-homogeneous",
+    "undetermined-coefficients",
+    "variation-of-parameters",
+    "damped-oscillations",
+    "forced-resonance",
+    "series-solutions-odes"
   ],
   "areas": {
-    "slope-fields-euler": [
-      "calculus"
-    ],
-    "separable-differential-equations": [
-      "calculus"
-    ],
-    "integrating-factor": [
-      "calculus"
-    ],
     "sequences-and-series": [
+      "calculus"
+    ],
+    "infinite-series": [
+      "calculus"
+    ],
+    "geometric-series": [
+      "calculus"
+    ],
+    "divergence-test": [
       "calculus"
     ],
     "series-convergence-tests": [
       "calculus"
     ],
+    "integral-remainder-estimate": [
+      "calculus"
+    ],
+    "direct-comparison": [
+      "calculus"
+    ],
+    "limit-comparison": [
+      "calculus"
+    ],
+    "alternating-series": [
+      "calculus"
+    ],
+    "absolute-convergence": [
+      "calculus"
+    ],
+    "ratio-test": [
+      "calculus"
+    ],
+    "root-test": [
+      "calculus"
+    ],
     "power-series": [
+      "calculus"
+    ],
+    "power-series-operations": [
       "calculus"
     ],
     "taylor-series": [
       "calculus"
     ],
-    "parametric-curves": [
+    "taylor-remainder": [
       "calculus"
     ],
-    "polar-coordinates": [
+    "taylor-series-combinations": [
+      "calculus"
+    ],
+    "differential-equations-intro": [
+      "calculus"
+    ],
+    "initial-value-problems": [
+      "calculus"
+    ],
+    "slope-fields-euler": [
+      "calculus"
+    ],
+    "euler-method": [
+      "calculus"
+    ],
+    "separable-differential-equations": [
+      "calculus"
+    ],
+    "exponential-growth-decay": [
+      "calculus"
+    ],
+    "logistic-equation": [
+      "calculus"
+    ],
+    "integrating-factor": [
+      "calculus"
+    ],
+    "second-order-homogeneous": [
+      "calculus"
+    ],
+    "undetermined-coefficients": [
+      "calculus"
+    ],
+    "variation-of-parameters": [
+      "calculus"
+    ],
+    "damped-oscillations": [
+      "calculus"
+    ],
+    "forced-resonance": [
+      "calculus"
+    ],
+    "series-solutions-odes": [
       "calculus"
     ]
   },
