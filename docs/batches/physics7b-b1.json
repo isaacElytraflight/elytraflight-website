@@ -1,0 +1,73 @@
+{
+  "id": "physics7b-b1",
+  "label": "Heat and thermodynamics",
+  "box": "Heat, electricity, and magnetism",
+  "skills": [
+    "thermal-expansion",
+    "ideal-gas-law",
+    "kinetic-theory-pressure",
+    "temperature-kinetic-energy",
+    "equipartition",
+    "specific-heat",
+    "calorimetry",
+    "latent-heat",
+    "first-law",
+    "process-work",
+    "heat-conduction",
+    "heat-engines",
+    "carnot-efficiency",
+    "entropy",
+    "second-law"
+  ],
+  "areas": {
+    "thermal-expansion": [
+      "thermodynamics"
+    ],
+    "ideal-gas-law": [
+      "thermodynamics"
+    ],
+    "kinetic-theory-pressure": [
+      "thermodynamics"
+    ],
+    "temperature-kinetic-energy": [
+      "thermodynamics"
+    ],
+    "equipartition": [
+      "thermodynamics"
+    ],
+    "specific-heat": [
+      "thermodynamics"
+    ],
+    "calorimetry": [
+      "thermodynamics"
+    ],
+    "latent-heat": [
+      "thermodynamics"
+    ],
+    "first-law": [
+      "thermodynamics"
+    ],
+    "process-work": [
+      "thermodynamics"
+    ],
+    "heat-conduction": [
+      "thermodynamics"
+    ],
+    "heat-engines": [
+      "thermodynamics"
+    ],
+    "carnot-efficiency": [
+      "thermodynamics"
+    ],
+    "entropy": [
+      "thermodynamics"
+    ],
+    "second-law": [
+      "thermodynamics"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/physics7b-content-batches.md",
+  "verifier": "skilltree/verify_physics7b_b1.py"
+}

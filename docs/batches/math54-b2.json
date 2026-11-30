@@ -1,0 +1,73 @@
+{
+  "id": "math54-b2",
+  "label": "Linear algebra: spaces, rank, and eigenvalues",
+  "box": "Linear algebra and differential equations",
+  "skills": [
+    "vector-space-axioms",
+    "subspaces",
+    "null-space",
+    "column-space",
+    "basis-of-a-subspace",
+    "dimension",
+    "rank-and-nullity",
+    "rank-nullity-theorem",
+    "coordinate-vectors",
+    "change-of-basis",
+    "matrix-relative-to-bases",
+    "diagonalization-criterion",
+    "complex-eigenvalues",
+    "similar-matrices",
+    "similar-matrix-spectrum"
+  ],
+  "areas": {
+    "vector-space-axioms": [
+      "linear-algebra"
+    ],
+    "subspaces": [
+      "linear-algebra"
+    ],
+    "null-space": [
+      "linear-algebra"
+    ],
+    "column-space": [
+      "linear-algebra"
+    ],
+    "basis-of-a-subspace": [
+      "linear-algebra"
+    ],
+    "dimension": [
+      "linear-algebra"
+    ],
+    "rank-and-nullity": [
+      "linear-algebra"
+    ],
+    "rank-nullity-theorem": [
+      "linear-algebra"
+    ],
+    "coordinate-vectors": [
+      "linear-algebra"
+    ],
+    "change-of-basis": [
+      "linear-algebra"
+    ],
+    "matrix-relative-to-bases": [
+      "linear-algebra"
+    ],
+    "diagonalization-criterion": [
+      "linear-algebra"
+    ],
+    "complex-eigenvalues": [
+      "linear-algebra"
+    ],
+    "similar-matrices": [
+      "linear-algebra"
+    ],
+    "similar-matrix-spectrum": [
+      "linear-algebra"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/math54-content-batches.md",
+  "verifier": "skilltree/verify_math54_b2.py"
+}

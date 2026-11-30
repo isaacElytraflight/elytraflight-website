@@ -47,7 +47,8 @@
    "summary": "Set the time constant to RC, read the cutoff, and use the resistance the capacitor actually sees.",
    "chapter": 1,
    "prereqs": [
-    "first-order-sys"
+    "first-order-sys",
+    "rc-transient"
    ],
    "owns": "tau = RC, cutoff frequency, resistance seen by the capacitor",
    "sources": [
@@ -238,7 +239,8 @@
    "chapter": 2,
    "prereqs": [
     "second-order-sys",
-    "direct-h"
+    "direct-h",
+    "lc-oscillations"
    ],
    "owns": "series resonance, quality factor, damping ratio from Q",
    "video": {
@@ -283,7 +285,9 @@
    "id": "drude",
    "name": "Conduction in metals, mobility, microscopic Ohm's law",
    "chapter": 3,
-   "prereqs": [],
+   "prereqs": [
+    "ohms-law"
+   ],
    "owns": "mobility and microscopic Ohm law",
    "video": {
     "url": "https://www.youtube.com/watch?v=8VbSXXeuo-o",
@@ -399,7 +403,10 @@
    "id": "electrostatics",
    "name": "1D electrostatics, fields and potential",
    "chapter": 4,
-   "prereqs": [],
+   "prereqs": [
+    "electric-field",
+    "electric-potential"
+   ],
    "owns": "1D Gauss/Poisson: rho, E, phi",
    "video": {
     "url": "https://www.youtube.com/watch?v=sqcjRNlEOhs",
@@ -1610,7 +1617,8 @@
    "summary": "Write ODE models of mechanical, electrical and fluid elements from physical laws.",
    "prereqs": [
     "lti-def",
-    "derivative-definition"
+    "derivative-definition",
+    "newton-second-law"
    ],
    "video": {
     "url": "https://www.youtube.com/watch?v=4hYnYhY3sWI",
@@ -1622,7 +1630,8 @@
    "name": "State-space models",
    "summary": "Put an n-th order ODE or coupled ODEs into x'=Ax+Bu, y=Cx+Du form.",
    "prereqs": [
-    "ode-model"
+    "ode-model",
+    "higher-order-to-system"
    ],
    "video": {
     "url": "https://www.youtube.com/watch?v=hpeKrMG-WP0",
@@ -1837,7 +1846,8 @@
    "summary": "Solve x'=Ax+Bu with e^{At} and the convolution integral.",
    "prereqs": [
     "state-space-model",
-    "impulse-conv"
+    "impulse-conv",
+    "linear-system-real-modes"
    ],
    "sources": [
     {
@@ -1861,7 +1871,8 @@
    "summary": "Read a free-motion term as an exponential times an eigenvector, including a time constant, a complex pair, and a factor of t from a Jordan block.",
    "prereqs": [
     "eigenvalues-diagonalization",
-    "ss-solution"
+    "ss-solution",
+    "linear-system-real-modes"
    ],
    "sources": [
     {
@@ -1978,7 +1989,12 @@
    "id": "lin-algebra-review",
    "name": "Linear algebra review",
    "summary": "Rank, the null space, the determinant, and the product of a matrix with a vector.",
-   "prereqs": [],
+   "prereqs": [
+    "matrix-vector-product",
+    "null-space",
+    "determinant-row-reduction",
+    "rank-and-nullity"
+   ],
    "video": {
     "url": "https://www.youtube.com/watch?v=uQhTuRlWMxw",
     "title": "Column space, null space, and when a matrix is invertible"
@@ -1989,7 +2005,8 @@
    "name": "Eigenvalues and diagonalization",
    "summary": "Solve Av = λv from the characteristic polynomial, and change coordinates when a full set of eigenvectors exists.",
    "prereqs": [
-    "lin-algebra-review"
+    "lin-algebra-review",
+    "determinant-cofactors"
    ],
    "sources": [
     {
@@ -1999,6 +2016,16 @@
     {
      "ref": "wikibooks-linalg",
      "use": "reference only"
+    },
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
     }
    ],
    "video": {
@@ -2593,7 +2620,8 @@
    "name": "Equilibrium points and phase portraits",
    "summary": "Find equilibria and sketch phase portraits of 2-D nonlinear systems.",
    "prereqs": [
-    "state-space-model"
+    "state-space-model",
+    "linear-phase-portrait"
    ],
    "sources": [
     {
@@ -2982,7 +3010,8 @@
    "name": "LTI models of mechanical systems",
    "prereqs": [
     "second-order-sys",
-    "ode-model"
+    "ode-model",
+    "simple-harmonic-motion"
    ],
    "summary": "Map mass, damping, and spring, and the rotational analog, onto natural frequency and damping ratio.",
    "sources": [
@@ -3091,19 +3120,44 @@
    "video": {
     "url": "https://www.youtube.com/watch?v=ZTNniGvY5IQ",
     "title": "A symmetric matrix rebuilt from orthonormal eigenvectors"
-   }
+   },
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
   },
   {
    "id": "positive-definite-matrices",
    "name": "Positive (semi)definite matrices",
    "summary": "Test positive semidefinite and definite matrices by eigenvalues, and read quadratic-form level sets as ellipses.",
    "prereqs": [
-    "eigenvalues-diagonalization"
+    "eigenvalues-diagonalization",
+    "quadratic-forms"
    ],
    "video": {
     "url": "https://www.youtube.com/watch?v=lpnY5QVjU5w",
     "title": "Eigenvalues that certify a positive definite quadratic form"
-   }
+   },
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
   },
   {
    "id": "singular-value-decomposition",
@@ -3115,7 +3169,19 @@
    "video": {
     "url": "https://www.youtube.com/watch?v=nbBvuuNVfco",
     "title": "A matrix factored as a rotation, a stretch, and a rotation"
-   }
+   },
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
   },
   {
    "id": "rayleigh-quotient",
@@ -3140,7 +3206,19 @@
    "video": {
     "url": "https://www.youtube.com/watch?v=RWLhjq2rfcw",
     "title": "The inner-product axioms, the dot product, and orthogonality"
-   }
+   },
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
   },
   {
    "id": "vector-norms-lp",
@@ -3730,12 +3808,25 @@
    "name": "Linear least squares",
    "summary": "Minimize the squared length of a residual A x - b by the normal equations when the columns are independent.",
    "prereqs": [
-    "lin-algebra-review"
+    "lin-algebra-review",
+    "orthogonal-projection"
    ],
    "video": {
     "url": "https://www.youtube.com/watch?v=WABC6wmuLOk",
     "title": "The normal equations for a residual Ax - b"
-   }
+   },
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
   },
   {
    "id": "least-squares-quadratic",
@@ -3771,7 +3862,19 @@
    "video": {
     "url": "https://www.youtube.com/watch?v=PaFPbb66DxQ",
     "title": "A model linear in its parameters, fit to measured points"
-   }
+   },
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
   },
   {
    "id": "nonlinear-least-squares",
@@ -4103,7 +4206,8 @@
    "summary": "Orthogonalize independent vectors in a chosen inner product, including x^T Q y.",
    "prereqs": [
     "inner-products",
-    "positive-definite-matrices"
+    "positive-definite-matrices",
+    "gram-schmidt-process"
    ],
    "video": {
     "url": "https://www.youtube.com/watch?v=rHonltF77zI",
@@ -4317,7 +4421,8 @@
    "name": "QR factorization",
    "summary": "Factor a full-column-rank matrix as an orthonormal factor times an upper-triangular factor by orthogonalizing its columns.",
    "prereqs": [
-    "gram-schmidt-orthogonalization"
+    "gram-schmidt-orthogonalization",
+    "gram-schmidt-process"
    ],
    "sources": [
     {
@@ -4330,6 +4435,16 @@
     },
     {
      "ref": "eecs127-scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
      "use": "scope only"
     }
    ],
@@ -4344,7 +4459,9 @@
    "summary": "Split a matrix into its column space, row space, nullspace, and left nullspace, and use the two orthogonality relations among them.",
    "prereqs": [
     "lin-algebra-review",
-    "inner-products"
+    "inner-products",
+    "null-space",
+    "column-space"
    ],
    "sources": [
     {
@@ -5892,6 +6009,16 @@
      "ref": "berkeley-math-53-schedule",
      "section": "scope",
      "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
     }
    ]
   },
@@ -5914,6 +6041,26 @@
      "ref": "berkeley-math-53-schedule",
      "section": "scope",
      "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
     }
    ]
   },
@@ -5934,6 +6081,16 @@
     },
     {
      "ref": "berkeley-math-53-schedule",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
      "section": "scope",
      "use": "scope only"
     }
@@ -7582,6 +7739,16 @@
      "ref": "berkeley-math-53-schedule",
      "section": "scope",
      "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
     }
    ]
   },
@@ -8100,6 +8267,16 @@
      "ref": "berkeley-math-52-schedule",
      "section": "scope",
      "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
     }
    ]
   },
@@ -8120,6 +8297,16 @@
     },
     {
      "ref": "berkeley-math-52-schedule",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -8277,6 +8464,3421 @@
     },
     {
      "ref": "berkeley-math-53-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "linear-systems",
+   "name": "Systems of linear equations",
+   "summary": "Decide whether a list of linear equations has a solution, and say what that solution is.",
+   "prereqs": [],
+   "owns": "consistent linear system",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "row-echelon-form",
+   "name": "Row echelon form",
+   "summary": "Clear entries below pivots until the nonzero rows form a staircase, and read each missing pivot as a free variable.",
+   "prereqs": [
+    "linear-systems"
+   ],
+   "owns": "row echelon form",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "reduced-row-echelon-form",
+   "name": "Reduced row echelon form",
+   "summary": "Clear entries above each pivot as well, and treat that reduced staircase as the unique end of the reduction.",
+   "prereqs": [
+    "row-echelon-form"
+   ],
+   "owns": "reduced row echelon form",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "vectors-and-linear-combinations",
+   "name": "Vectors and linear combinations",
+   "summary": "Add and scale coordinate lists, and write one list as a sum of scalar multiples of others.",
+   "prereqs": [
+    "linear-systems"
+   ],
+   "owns": "linear combination",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "span-of-vectors",
+   "name": "Span",
+   "summary": "Describe every coordinate list that a given collection can build, and test whether a target is among them.",
+   "prereqs": [
+    "vectors-and-linear-combinations"
+   ],
+   "owns": "span",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "matrix-vector-product",
+   "name": "The matrix-vector product",
+   "summary": "Multiply a matrix by a column as the corresponding combination of the matrix columns, and write a linear system as one product equation.",
+   "prereqs": [
+    "span-of-vectors",
+    "row-echelon-form"
+   ],
+   "owns": "matrix-vector product",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "parametric-solution-sets",
+   "name": "Parametric solution sets",
+   "summary": "Write every solution of a linear system as one particular solution plus the full set of solutions of the homogeneous equation.",
+   "prereqs": [
+    "reduced-row-echelon-form",
+    "matrix-vector-product"
+   ],
+   "owns": "parametric vector form",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "linear-independence",
+   "name": "Linear independence",
+   "summary": "Decide that a list has only the trivial linear relation, by checking that its matrix has a pivot in every column.",
+   "prereqs": [
+    "span-of-vectors",
+    "reduced-row-echelon-form"
+   ],
+   "owns": "linear independence",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "linear-transformations",
+   "name": "Linear maps",
+   "summary": "Check that a map of coordinate space preserves addition and scaling.",
+   "prereqs": [
+    "matrix-vector-product"
+   ],
+   "owns": "linear map",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "standard-matrix",
+   "name": "The standard matrix of a map",
+   "summary": "Build the matrix whose columns are the images of the standard basis vectors.",
+   "prereqs": [
+    "linear-transformations"
+   ],
+   "owns": "standard matrix",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "one-to-one-linear-maps",
+   "name": "One-to-one linear maps",
+   "summary": "Decide that a linear map is one-to-one exactly when its standard matrix has a pivot in every column.",
+   "prereqs": [
+    "standard-matrix",
+    "linear-independence"
+   ],
+   "owns": "one-to-one linear map",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "onto-linear-maps",
+   "name": "Onto linear maps",
+   "summary": "Decide that a linear map is onto exactly when its standard matrix has a pivot in every row.",
+   "prereqs": [
+    "one-to-one-linear-maps"
+   ],
+   "owns": "onto linear map",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "matrix-algebra",
+   "name": "Matrix addition and multiplication",
+   "summary": "Add matrices of the same shape, multiply them when the inner sizes agree, and see that the product need not commute.",
+   "prereqs": [
+    "matrix-vector-product"
+   ],
+   "owns": "matrix multiplication",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "matrix-inverse",
+   "name": "The inverse of a square matrix",
+   "summary": "Row-reduce a square matrix beside the identity, and read an inverse when the left side reaches the identity.",
+   "prereqs": [
+    "matrix-algebra",
+    "reduced-row-echelon-form"
+   ],
+   "owns": "matrix inverse",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "invertible-matrix-theorem",
+   "name": "Equivalent conditions for invertibility",
+   "summary": "Treat a pivot in every column, independent columns, and the existence of an inverse as one package of equivalent facts.",
+   "prereqs": [
+    "matrix-inverse",
+    "onto-linear-maps"
+   ],
+   "owns": "invertible matrix theorem",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "determinant-cofactors",
+   "name": "Determinants by cofactors",
+   "summary": "Expand a determinant along a row or a column, starting from the signed product on a two-by-two matrix.",
+   "prereqs": [
+    "matrix-algebra"
+   ],
+   "owns": "cofactor expansion",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "determinant-row-reduction",
+   "name": "Determinants by row operations",
+   "summary": "Track the sign of a swap, the factor of a row scaling, and the invariance of a row replacement, and finish the value from a triangular matrix.",
+   "prereqs": [
+    "determinant-cofactors",
+    "row-echelon-form"
+   ],
+   "owns": "determinant row operations",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "determinant-product-rule",
+   "name": "The determinant of a product",
+   "summary": "Multiply the determinants of two square matrices to get the determinant of their product, and conclude that a matrix and its inverse have reciprocal determinants.",
+   "prereqs": [
+    "determinant-row-reduction",
+    "matrix-inverse"
+   ],
+   "owns": "determinant product",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "determinant-volume",
+   "name": "Determinants and volume",
+   "summary": "Read the absolute value of a determinant as the volume of the parallelepiped spanned by the rows.",
+   "prereqs": [
+    "determinant-cofactors",
+    "vectors-and-linear-combinations"
+   ],
+   "owns": "determinant volume",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "cramers-rule",
+   "name": "Cramer's rule",
+   "summary": "Write each unknown in a square invertible system as a ratio of two determinants.",
+   "prereqs": [
+    "determinant-product-rule",
+    "matrix-inverse"
+   ],
+   "owns": "Cramer's rule",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "vector-space-axioms",
+   "name": "Vector spaces",
+   "summary": "Check the addition and scaling rules, including a space whose elements are functions rather than coordinate lists.",
+   "prereqs": [
+    "vectors-and-linear-combinations"
+   ],
+   "owns": "vector space axioms",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "subspaces",
+   "name": "Subspaces",
+   "summary": "Test a nonempty subset for closure under addition and scaling.",
+   "prereqs": [
+    "vector-space-axioms"
+   ],
+   "owns": "subspace test",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "null-space",
+   "name": "The null space",
+   "summary": "Describe the solutions of a homogeneous matrix equation as a subspace, and span it with the free-variable directions.",
+   "prereqs": [
+    "subspaces",
+    "parametric-solution-sets"
+   ],
+   "owns": "null space",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "column-space",
+   "name": "The column space",
+   "summary": "Identify the column space with the set of right-hand sides the matrix can hit, and test membership by solving.",
+   "prereqs": [
+    "subspaces",
+    "matrix-vector-product",
+    "onto-linear-maps"
+   ],
+   "owns": "column space",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "basis-of-a-subspace",
+   "name": "Bases",
+   "summary": "Recognize a basis as a linearly independent spanning set, and take the pivot columns as a basis of the column space.",
+   "prereqs": [
+    "linear-independence",
+    "subspaces",
+    "column-space"
+   ],
+   "owns": "basis",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "dimension",
+   "name": "Dimension",
+   "summary": "Use the fact that every basis of a space has the same number of vectors, and call that number the dimension.",
+   "prereqs": [
+    "basis-of-a-subspace"
+   ],
+   "owns": "dimension",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "rank-and-nullity",
+   "name": "Rank and nullity",
+   "summary": "Read the rank as the number of pivots and the nullity as the number of free variables.",
+   "prereqs": [
+    "dimension",
+    "null-space",
+    "column-space"
+   ],
+   "owns": "rank and nullity",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "rank-nullity-theorem",
+   "name": "The rank-nullity theorem",
+   "summary": "Add the rank and the nullity and recover the number of columns.",
+   "prereqs": [
+    "rank-and-nullity"
+   ],
+   "owns": "rank-nullity theorem",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "coordinate-vectors",
+   "name": "Coordinates relative to a basis",
+   "summary": "Write the coordinate list of a vector in a chosen basis, and rebuild the vector from that list.",
+   "prereqs": [
+    "basis-of-a-subspace"
+   ],
+   "owns": "coordinate vector",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "change-of-basis",
+   "name": "Change of basis",
+   "summary": "Multiply by the change-of-coordinates matrix to pass a coordinate list from one basis to another.",
+   "prereqs": [
+    "coordinate-vectors",
+    "matrix-inverse"
+   ],
+   "owns": "change of basis",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "matrix-relative-to-bases",
+   "name": "The matrix of a map in chosen bases",
+   "summary": "Build the matrix whose columns are the coordinate lists of the images of the domain basis.",
+   "prereqs": [
+    "change-of-basis",
+    "standard-matrix"
+   ],
+   "owns": "matrix relative to bases",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "diagonalization-criterion",
+   "name": "When a matrix is not diagonalizable",
+   "summary": "Compare the multiplicity of an eigenvalue as a root with the dimension of its eigenspace, and stop when an eigenspace is too small.",
+   "prereqs": [
+    "dimension",
+    "eigenvalues-diagonalization"
+   ],
+   "owns": "geometric multiplicity",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "complex-eigenvalues",
+   "name": "Complex eigenvalues",
+   "summary": "For a real matrix with a complex eigenvalue, read the matching real plane as a rotation combined with a scaling.",
+   "prereqs": [
+    "cx-exp",
+    "eigenvalues-diagonalization"
+   ],
+   "owns": "complex eigenvalue",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "similar-matrices",
+   "name": "Similar matrices",
+   "summary": "Call two square matrices similar when one is a change of basis of the other, so they are two matrices of one linear map.",
+   "prereqs": [
+    "matrix-relative-to-bases"
+   ],
+   "owns": "similar matrices",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "similar-matrix-spectrum",
+   "name": "Eigenvalues of similar matrices",
+   "summary": "Show that similar matrices have the same characteristic polynomial, and therefore the same eigenvalues.",
+   "prereqs": [
+    "similar-matrices",
+    "determinant-product-rule",
+    "eigenvalues-diagonalization"
+   ],
+   "owns": "shared characteristic polynomial",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "orthogonal-sets",
+   "name": "Orthogonal and orthonormal sets",
+   "summary": "Check that distinct vectors in a list have dot product zero, and scale them to unit length.",
+   "prereqs": [
+    "dot-product",
+    "inner-products"
+   ],
+   "owns": "orthogonal set",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "orthogonal-expansion",
+   "name": "Expansion in an orthogonal basis",
+   "summary": "Compute each coefficient in an orthogonal basis as a ratio of dot products, with no linear system left to solve.",
+   "prereqs": [
+    "orthogonal-sets",
+    "coordinate-vectors"
+   ],
+   "owns": "orthogonal expansion",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "orthogonal-projection",
+   "name": "Orthogonal projection onto a subspace",
+   "summary": "Remove the components along an orthogonal basis of a subspace so the error is orthogonal to every vector in that subspace.",
+   "prereqs": [
+    "orthogonal-expansion",
+    "column-space"
+   ],
+   "owns": "orthogonal projection",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "gram-schmidt-process",
+   "name": "Building an orthogonal basis",
+   "summary": "Subtract successive projections, using the dot product, to turn an independent list into an orthogonal basis of the same subspace.",
+   "prereqs": [
+    "orthogonal-projection"
+   ],
+   "owns": "Euclidean Gram-Schmidt",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "quadratic-forms",
+   "name": "Quadratic forms",
+   "summary": "Write a quadratic polynomial in several variables as a symmetric matrix product, and remove the cross terms by passing to an orthonormal eigenbasis.",
+   "prereqs": [
+    "spectral-decomposition"
+   ],
+   "owns": "quadratic form",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "higher-order-to-system",
+   "name": "From a higher-order equation to a first-order system",
+   "summary": "Replace one nth-order equation by a first-order vector equation whose unknowns are the original function and its derivatives.",
+   "prereqs": [
+    "second-order-homogeneous",
+    "vectors-and-linear-combinations"
+   ],
+   "owns": "companion system",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "linear-system-real-modes",
+   "name": "Homogeneous systems with real eigenvalues",
+   "summary": "Build the general solution of a constant-coefficient homogeneous system from real eigenpairs, as a sum of an exponential times an eigenvector.",
+   "prereqs": [
+    "higher-order-to-system",
+    "eigenvalues-diagonalization"
+   ],
+   "owns": "real eigenmode",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "linear-system-complex-modes",
+   "name": "Homogeneous systems with complex eigenvalues",
+   "summary": "Turn one complex eigenpair of a real system into two real solutions that oscillate and grow or decay together.",
+   "prereqs": [
+    "linear-system-real-modes",
+    "complex-eigenvalues"
+   ],
+   "owns": "complex eigenmode",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "linear-phase-portrait",
+   "name": "Classifying the origin of a linear system",
+   "summary": "Use the eigenvalues of a planar constant-coefficient system to tell a node, a saddle, a spiral, and a center apart.",
+   "prereqs": [
+    "linear-system-complex-modes"
+   ],
+   "owns": "node saddle spiral center",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "fourier-coefficients",
+   "name": "Fourier coefficients",
+   "summary": "Compute the constant term and the cosine and sine coefficients of a periodic function as integrals against those modes.",
+   "prereqs": [
+    "definite-integral",
+    "trigonometric-integrals"
+   ],
+   "owns": "Fourier coefficient",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "fourier-extensions",
+   "name": "Even and odd extensions",
+   "summary": "Extend a function on a finite interval to an even or an odd periodic function, and drop the sine or cosine terms that then vanish.",
+   "prereqs": [
+    "fourier-coefficients"
+   ],
+   "owns": "even and odd extension",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "fourier-series-operations",
+   "name": "Term-by-term operations on a Fourier series",
+   "summary": "Integrate or differentiate a Fourier series one term at a time when the resulting series still converges to the new function.",
+   "prereqs": [
+    "fourier-extensions",
+    "power-series-operations"
+   ],
+   "owns": "term-by-term Fourier calculus",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-54-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-54-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "one-dimensional-motion",
+   "name": "Motion on a line",
+   "summary": "Relate position, velocity, and acceleration by derivatives, and recover position from velocity by a definite integral.",
+   "prereqs": [
+    "derivative-as-rate",
+    "definite-integral",
+    "unit-vectors"
+   ],
+   "owns": "one-dimensional kinematics",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "constant-acceleration",
+   "name": "Constant acceleration",
+   "summary": "Solve motion on a line whose acceleration is constant, from the initial position and the initial velocity.",
+   "prereqs": [
+    "one-dimensional-motion"
+   ],
+   "owns": "constant acceleration",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "planar-components",
+   "name": "Independent components of motion",
+   "summary": "Split a planar motion into two line motions, one for each perpendicular direction.",
+   "prereqs": [
+    "one-dimensional-motion",
+    "vectors-in-space"
+   ],
+   "owns": "independent components",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "projectile-motion",
+   "name": "Projectile motion",
+   "summary": "Give the horizontal component zero acceleration and the vertical component the constant acceleration of gravity.",
+   "prereqs": [
+    "planar-components",
+    "constant-acceleration"
+   ],
+   "owns": "projectile motion",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "centripetal-acceleration",
+   "name": "Centripetal acceleration",
+   "summary": "Compute the acceleration of motion in a circle at constant speed as the squared speed over the radius, toward the center.",
+   "prereqs": [
+    "planar-components"
+   ],
+   "owns": "centripetal acceleration",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "free-body-diagram",
+   "name": "Free-body diagrams",
+   "summary": "Isolate one body and mark each contact force and each long-range force that acts on it.",
+   "prereqs": [
+    "vectors-in-space"
+   ],
+   "owns": "free-body diagram",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "newton-first-law",
+   "name": "Newton's first law",
+   "summary": "A body keeps a constant velocity, including remaining at rest, when the net force on it is zero.",
+   "prereqs": [
+    "free-body-diagram"
+   ],
+   "owns": "Newton's first law",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "newton-second-law",
+   "name": "Newton's second law",
+   "summary": "The net force on a body equals its mass times its acceleration.",
+   "prereqs": [
+    "newton-first-law",
+    "one-dimensional-motion"
+   ],
+   "owns": "Newton's second law",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "newton-third-law",
+   "name": "Newton's third law",
+   "summary": "The two forces of an interaction have equal magnitude and opposite direction, and they act on different bodies.",
+   "prereqs": [
+    "newton-second-law"
+   ],
+   "owns": "Newton's third law",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "static-friction",
+   "name": "Static friction",
+   "summary": "Friction on a body at rest adjusts up to a maximum set by the normal force, and it points against the would-be slip.",
+   "prereqs": [
+    "newton-second-law"
+   ],
+   "owns": "static friction",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "kinetic-friction",
+   "name": "Kinetic friction",
+   "summary": "Friction on a sliding body has magnitude set by the normal force and direction opposite the velocity.",
+   "prereqs": [
+    "static-friction"
+   ],
+   "owns": "kinetic friction",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "centripetal-force",
+   "name": "Force in uniform circular motion",
+   "summary": "A circular path at constant speed requires a net force of magnitude mass times speed squared over radius, toward the center.",
+   "prereqs": [
+    "newton-second-law",
+    "centripetal-acceleration"
+   ],
+   "owns": "centripetal force",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "constant-force-work",
+   "name": "Work of a constant force",
+   "summary": "The work of a constant force is the dot product of the force with the displacement.",
+   "prereqs": [
+    "dot-product",
+    "newton-second-law"
+   ],
+   "owns": "work of a constant force",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "variable-force-work",
+   "name": "Work of a varying force",
+   "summary": "The work of a force along a straight path is the integral of the component parallel to that path.",
+   "prereqs": [
+    "constant-force-work",
+    "definite-integral"
+   ],
+   "owns": "work of a varying force",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "work-energy-theorem",
+   "name": "The work-energy theorem",
+   "summary": "The net work on a particle equals the change in its kinetic energy.",
+   "prereqs": [
+    "variable-force-work"
+   ],
+   "owns": "work-energy theorem",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "potential-energy",
+   "name": "Potential energy",
+   "summary": "Store the work of a conservative force as a function of position, for a uniform weight and for a spring.",
+   "prereqs": [
+    "work-energy-theorem",
+    "antiderivatives"
+   ],
+   "owns": "potential energy",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "mechanical-energy",
+   "name": "Conservation of mechanical energy",
+   "summary": "When every force is conservative or does no work, the sum of kinetic energy and potential energy stays constant.",
+   "prereqs": [
+    "potential-energy"
+   ],
+   "owns": "mechanical energy",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "newton-gravitation",
+   "name": "Newton's law of gravitation",
+   "summary": "The attractive force between two point masses is proportional to the product of the masses and to the inverse square of their separation.",
+   "prereqs": [
+    "newton-third-law",
+    "vectors-in-space"
+   ],
+   "owns": "Newton's law of gravitation",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "gravitational-potential",
+   "name": "Interaction energy of two masses",
+   "summary": "The interaction energy of two point masses depends only on the distance between them and falls as the inverse of that distance.",
+   "prereqs": [
+    "newton-gravitation",
+    "potential-energy"
+   ],
+   "owns": "gravitational potential energy",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "near-earth-gravity",
+   "name": "Weight near the Earth",
+   "summary": "Near the Earth the inverse-distance energy reduces to weight times height, and the force reduces to mass times a constant acceleration.",
+   "prereqs": [
+    "gravitational-potential"
+   ],
+   "owns": "near-Earth weight",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "circular-orbits",
+   "name": "Circular orbits",
+   "summary": "A circular orbit sets the gravitational acceleration equal to the squared speed over the radius.",
+   "prereqs": [
+    "newton-gravitation",
+    "centripetal-force"
+   ],
+   "owns": "circular orbit",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "impulse-momentum",
+   "name": "Impulse and momentum",
+   "summary": "The impulse of a force equals the change in linear momentum.",
+   "prereqs": [
+    "newton-second-law",
+    "definite-integral"
+   ],
+   "owns": "impulse",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "momentum-conservation",
+   "name": "Conservation of momentum",
+   "summary": "The total momentum of a system stays constant when the net external force is zero.",
+   "prereqs": [
+    "impulse-momentum",
+    "newton-third-law"
+   ],
+   "owns": "conservation of momentum",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "inelastic-collisions",
+   "name": "Inelastic collisions",
+   "summary": "When a collision does not keep the kinetic energy, momentum conservation still determines the motion if the bodies stick or the energy loss is known.",
+   "prereqs": [
+    "momentum-conservation"
+   ],
+   "owns": "inelastic collision",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "elastic-collisions",
+   "name": "Elastic collisions",
+   "summary": "An elastic collision keeps both momentum and kinetic energy, which fixes the two outgoing velocities on a line.",
+   "prereqs": [
+    "inelastic-collisions",
+    "mechanical-energy"
+   ],
+   "owns": "elastic collision",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "center-of-mass-motion",
+   "name": "Motion of the center of mass",
+   "summary": "The center of mass accelerates as if every external force acted on the total mass located at that point.",
+   "prereqs": [
+    "momentum-conservation"
+   ],
+   "owns": "center-of-mass motion",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "rotational-kinematics",
+   "name": "Rotational kinematics",
+   "summary": "Relate angle, angular velocity, and angular acceleration by the same derivative rules as motion on a line.",
+   "prereqs": [
+    "one-dimensional-motion"
+   ],
+   "owns": "rotational kinematics",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "tangential-velocity",
+   "name": "Speed and distance from the axis",
+   "summary": "The tangential speed is the angular speed times the distance from the axis.",
+   "prereqs": [
+    "rotational-kinematics",
+    "centripetal-acceleration"
+   ],
+   "owns": "tangential speed",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "torque",
+   "name": "Torque",
+   "summary": "Torque is the cross product of the position of the point of application with the force.",
+   "prereqs": [
+    "cross-product",
+    "newton-second-law"
+   ],
+   "owns": "torque",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "moment-of-inertia",
+   "name": "Moment of inertia of a rigid body",
+   "summary": "Add each particle's mass times the square of its distance from the axis.",
+   "prereqs": [
+    "rotational-kinematics"
+   ],
+   "owns": "discrete moment of inertia",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "rotational-second-law",
+   "name": "Newton's second law for rotation",
+   "summary": "The net torque about a fixed axis equals the moment of inertia about that axis times the angular acceleration.",
+   "prereqs": [
+    "moment-of-inertia",
+    "torque"
+   ],
+   "owns": "rotational second law",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "parallel-axis-theorem",
+   "name": "The parallel-axis theorem",
+   "summary": "Shift a moment of inertia to a parallel axis by adding the mass times the square of the distance between the axes.",
+   "prereqs": [
+    "moment-of-inertia"
+   ],
+   "owns": "parallel-axis theorem",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "angular-momentum",
+   "name": "Angular momentum of a rigid body",
+   "summary": "The angular momentum of a rigid body about a fixed axis is the moment of inertia times the angular velocity.",
+   "prereqs": [
+    "rotational-second-law",
+    "impulse-momentum"
+   ],
+   "owns": "angular momentum",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "angular-momentum-conservation",
+   "name": "Conservation of angular momentum",
+   "summary": "Angular momentum about a point stays constant when the net external torque about that point is zero.",
+   "prereqs": [
+    "angular-momentum"
+   ],
+   "owns": "conservation of angular momentum",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "static-equilibrium",
+   "name": "Equilibrium of a rigid body",
+   "summary": "A rigid body in equilibrium has zero net force and zero net torque.",
+   "prereqs": [
+    "torque",
+    "newton-first-law"
+   ],
+   "owns": "static equilibrium",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "fluid-pressure",
+   "name": "Pressure in a liquid at rest",
+   "summary": "Pressure in a liquid at rest increases with depth in proportion to the density and to the weight per mass.",
+   "prereqs": [
+    "newton-second-law",
+    "static-equilibrium"
+   ],
+   "owns": "hydrostatic pressure",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "buoyant-force",
+   "name": "Buoyant force",
+   "summary": "The upward force on a submerged body equals the weight of the fluid it displaces.",
+   "prereqs": [
+    "fluid-pressure"
+   ],
+   "owns": "buoyant force",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "volume-flow-rate",
+   "name": "Steady flow through a pipe",
+   "summary": "The volume of incompressible fluid passing a cross-section each second is the same at every station along a pipe.",
+   "prereqs": [
+    "fluid-pressure"
+   ],
+   "owns": "volume flow rate",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "bernoulli-principle",
+   "name": "Bernoulli's principle",
+   "summary": "Along a steady streamline, pressure, kinetic energy per volume, and gravitational energy per volume have a constant sum.",
+   "prereqs": [
+    "volume-flow-rate",
+    "mechanical-energy"
+   ],
+   "owns": "Bernoulli sum",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "simple-harmonic-motion",
+   "name": "Simple harmonic motion",
+   "summary": "A restoring force proportional to displacement produces sinusoidal motion whose frequency is set by the stiffness and the mass.",
+   "prereqs": [
+    "newton-second-law",
+    "second-order-homogeneous",
+    "trigonometric-functions"
+   ],
+   "owns": "simple harmonic motion",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "oscillator-energy",
+   "name": "Energy of a harmonic oscillator",
+   "summary": "The sum of kinetic energy and spring energy stays constant, and it equals the spring energy at the greatest displacement.",
+   "prereqs": [
+    "simple-harmonic-motion",
+    "mechanical-energy"
+   ],
+   "owns": "oscillator energy",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "simple-pendulum",
+   "name": "The simple pendulum",
+   "summary": "For a small angle, a pendulum moves as a harmonic oscillator whose frequency is set by its length and by gravity.",
+   "prereqs": [
+    "simple-harmonic-motion",
+    "near-earth-gravity"
+   ],
+   "owns": "simple pendulum",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "traveling-waves",
+   "name": "Traveling waves",
+   "summary": "A fixed shape moving at constant speed is a function of position minus speed times time, and the speed is the wavelength times the frequency.",
+   "prereqs": [
+    "trigonometric-functions",
+    "one-dimensional-motion"
+   ],
+   "owns": "traveling wave",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "wave-speed-string",
+   "name": "Wave speed on a string",
+   "summary": "The speed of a wave on a string is the square root of the tension divided by the mass per length.",
+   "prereqs": [
+    "traveling-waves",
+    "newton-second-law"
+   ],
+   "owns": "wave speed on a string",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "wave-superposition",
+   "name": "Superposition of waves",
+   "summary": "The disturbance from two waves on one medium is the sum of the two disturbances, including complete reinforcement and complete cancellation.",
+   "prereqs": [
+    "traveling-waves"
+   ],
+   "owns": "wave superposition",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "standing-waves",
+   "name": "Standing waves",
+   "summary": "Opposite traveling waves of equal size leave nodes that stay put and antinodes that oscillate in place.",
+   "prereqs": [
+    "wave-superposition"
+   ],
+   "owns": "standing wave",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "string-harmonics",
+   "name": "Harmonics of a string",
+   "summary": "A string fixed at both ends fits a whole number of half-wavelengths, and each count has its own frequency.",
+   "prereqs": [
+    "standing-waves",
+    "wave-speed-string"
+   ],
+   "owns": "string harmonics",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "sound-waves",
+   "name": "Sound waves",
+   "summary": "A sound wave is a longitudinal pressure wave whose speed is set by the medium.",
+   "prereqs": [
+    "traveling-waves"
+   ],
+   "owns": "sound wave",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "sound-intensity",
+   "name": "Sound intensity",
+   "summary": "Intensity is power per area, and it falls as the inverse square of the distance from a small source.",
+   "prereqs": [
+    "sound-waves"
+   ],
+   "owns": "sound intensity",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "doppler-effect",
+   "name": "The Doppler effect",
+   "summary": "Motion of the source or of the observer shifts the frequency that is heard.",
+   "prereqs": [
+    "sound-waves"
+   ],
+   "owns": "Doppler effect",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7a-yildiz",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7a-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "thermal-expansion",
+   "name": "Thermal expansion",
+   "summary": "A length changes in proportion to the temperature change, and an isotropic volume uses three times that coefficient.",
+   "prereqs": [],
+   "owns": "thermal expansion",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "ideal-gas-law",
+   "name": "The ideal gas law",
+   "summary": "For a dilute gas the pressure times the volume is proportional to the amount of gas and to the absolute temperature.",
+   "prereqs": [
+    "thermal-expansion"
+   ],
+   "owns": "ideal gas law",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "kinetic-theory-pressure",
+   "name": "Pressure in kinetic theory",
+   "summary": "The pressure of a gas is the momentum that molecules deliver to a wall each second.",
+   "prereqs": [
+    "ideal-gas-law"
+   ],
+   "owns": "kinetic pressure",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "temperature-kinetic-energy",
+   "name": "Temperature and molecular energy",
+   "summary": "The absolute temperature is proportional to the average translational kinetic energy of a molecule.",
+   "prereqs": [
+    "kinetic-theory-pressure"
+   ],
+   "owns": "temperature and kinetic energy",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "equipartition",
+   "name": "Equipartition",
+   "summary": "Each quadratic term in the energy of a molecule contributes the same average energy, proportional to the absolute temperature.",
+   "prereqs": [
+    "temperature-kinetic-energy"
+   ],
+   "owns": "equipartition",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "specific-heat",
+   "name": "Specific heat",
+   "summary": "The heat for a temperature change is the mass times a specific heat times the temperature change.",
+   "prereqs": [
+    "thermal-expansion"
+   ],
+   "owns": "specific heat",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "calorimetry",
+   "name": "Calorimetry",
+   "summary": "In an insulated meeting of bodies, the heat leaving one equals the heat entering the others.",
+   "prereqs": [
+    "specific-heat"
+   ],
+   "owns": "calorimetry",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "latent-heat",
+   "name": "Latent heat",
+   "summary": "A phase change absorbs or releases heat at constant temperature, in proportion to the mass that changes phase.",
+   "prereqs": [
+    "specific-heat"
+   ],
+   "owns": "latent heat",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "first-law",
+   "name": "The first law of thermodynamics",
+   "summary": "The change in internal energy is the heat added to the system minus the work done by the system.",
+   "prereqs": [
+    "ideal-gas-law",
+    "calorimetry"
+   ],
+   "owns": "first law",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "process-work",
+   "name": "Work done by a gas",
+   "summary": "The work done by a gas is the integral of pressure with respect to volume, and it is pressure times the volume change when the pressure is constant.",
+   "prereqs": [
+    "first-law",
+    "definite-integral"
+   ],
+   "owns": "work of a gas",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "heat-conduction",
+   "name": "Heat conduction",
+   "summary": "The heat current through a slab is proportional to the area and the temperature difference, and inversely proportional to the thickness.",
+   "prereqs": [
+    "specific-heat"
+   ],
+   "owns": "heat conduction",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "heat-engines",
+   "name": "Heat engines",
+   "summary": "An engine takes heat from a hot reservoir, does work, and rejects heat to a cold reservoir, and its efficiency is the work divided by the heat absorbed.",
+   "prereqs": [
+    "first-law"
+   ],
+   "owns": "heat engine",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "carnot-efficiency",
+   "name": "The Carnot efficiency",
+   "summary": "No engine between two temperatures exceeds one minus the ratio of the cold absolute temperature to the hot one.",
+   "prereqs": [
+    "heat-engines"
+   ],
+   "owns": "Carnot efficiency",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "entropy",
+   "name": "Entropy",
+   "summary": "The entropy change along a reversible path is the integral of heat over absolute temperature.",
+   "prereqs": [
+    "heat-engines",
+    "definite-integral"
+   ],
+   "owns": "entropy",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "second-law",
+   "name": "Entropy of an isolated system",
+   "summary": "The total entropy of an isolated system does not decrease.",
+   "prereqs": [
+    "entropy",
+    "carnot-efficiency"
+   ],
+   "owns": "second law",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "electric-charge",
+   "name": "Electric charge",
+   "summary": "Charge is conserved, it comes in two signs, and like signs repel.",
+   "prereqs": [
+    "vectors-in-space"
+   ],
+   "owns": "electric charge",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "coulombs-law",
+   "name": "Coulomb's law",
+   "summary": "The force between two point charges is proportional to the product of the charges and to the inverse square of their separation.",
+   "prereqs": [
+    "electric-charge",
+    "newton-second-law"
+   ],
+   "owns": "Coulomb's law",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "electric-field",
+   "name": "The electric field",
+   "summary": "The electric field is the force per unit test charge, and a point charge produces a field that falls as the inverse square of the distance.",
+   "prereqs": [
+    "coulombs-law"
+   ],
+   "owns": "electric field",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "continuous-charge-field",
+   "name": "Field of a continuous charge",
+   "summary": "The field of a continuous distribution is the integral of the point-charge contributions.",
+   "prereqs": [
+    "electric-field",
+    "definite-integral"
+   ],
+   "owns": "continuous charge distribution",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "electric-dipole",
+   "name": "The electric dipole",
+   "summary": "A dipole is a separated pair of equal and opposite charges, and its field far away falls faster than the field of a point charge.",
+   "prereqs": [
+    "electric-field"
+   ],
+   "owns": "electric dipole",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "electric-flux",
+   "name": "Electric flux",
+   "summary": "Electric flux through a surface adds the component of the electric field perpendicular to the surface.",
+   "prereqs": [
+    "electric-field",
+    "dot-product"
+   ],
+   "owns": "electric flux",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "gauss-law",
+   "name": "Gauss's law",
+   "summary": "The electric flux through a closed surface equals the enclosed charge divided by the vacuum permittivity.",
+   "prereqs": [
+    "electric-flux"
+   ],
+   "owns": "Gauss's law",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "gauss-law-symmetry",
+   "name": "Fields from symmetry",
+   "summary": "When symmetry makes the field constant on a surface and perpendicular to it, Gauss's law gives the field.",
+   "prereqs": [
+    "gauss-law"
+   ],
+   "owns": "Gauss's law with symmetry",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "electric-potential",
+   "name": "Electric potential",
+   "summary": "The potential difference between two points is the work per charge to move a test charge between them.",
+   "prereqs": [
+    "electric-field",
+    "variable-force-work"
+   ],
+   "owns": "electric potential",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "potential-gradient",
+   "name": "The field from the potential",
+   "summary": "The electric field points in the direction in which the potential drops fastest, and its size is that rate of drop.",
+   "prereqs": [
+    "electric-potential",
+    "gradient-partial-derivatives"
+   ],
+   "owns": "field from potential",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "capacitance",
+   "name": "Capacitance",
+   "summary": "Capacitance is the ratio of stored charge to potential difference for a pair of conductors.",
+   "prereqs": [
+    "electric-potential",
+    "gauss-law-symmetry"
+   ],
+   "owns": "capacitance",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "capacitors-in-series",
+   "name": "Capacitors in series",
+   "summary": "Capacitors in series store one common charge, and the reciprocals of their capacitances add.",
+   "prereqs": [
+    "capacitance"
+   ],
+   "owns": "series capacitors",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "capacitors-in-parallel",
+   "name": "Capacitors in parallel",
+   "summary": "Capacitors in parallel share one potential difference, and their capacitances add.",
+   "prereqs": [
+    "capacitors-in-series"
+   ],
+   "owns": "parallel capacitors",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "dielectrics",
+   "name": "Dielectrics",
+   "summary": "A linear dielectric multiplies the capacitance by a constant factor and reduces the field between the plates.",
+   "prereqs": [
+    "capacitance"
+   ],
+   "owns": "dielectric",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "capacitor-energy",
+   "name": "Energy in a capacitor",
+   "summary": "The energy stored in a capacitor is half the product of its charge and its potential difference.",
+   "prereqs": [
+    "capacitance",
+    "potential-energy"
+   ],
+   "owns": "capacitor energy",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "electric-current",
+   "name": "Electric current",
+   "summary": "Current is the rate at which charge passes a point.",
+   "prereqs": [
+    "electric-charge",
+    "derivative-definition"
+   ],
+   "owns": "electric current",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "ohms-law",
+   "name": "Ohm's law",
+   "summary": "The potential difference across a resistor is the current through it times its resistance.",
+   "prereqs": [
+    "electric-current",
+    "electric-potential"
+   ],
+   "owns": "Ohm's law",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "resistivity",
+   "name": "Resistivity",
+   "summary": "The resistance of a uniform piece is its resistivity times its length, divided by its cross-sectional area.",
+   "prereqs": [
+    "ohms-law"
+   ],
+   "owns": "resistivity",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "resistors-in-series",
+   "name": "Resistors in series",
+   "summary": "Resistors in series share one current, and their resistances add.",
+   "prereqs": [
+    "ohms-law"
+   ],
+   "owns": "series resistors",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "resistors-in-parallel",
+   "name": "Resistors in parallel",
+   "summary": "Resistors in parallel share one potential difference, and their conductances add.",
+   "prereqs": [
+    "resistors-in-series"
+   ],
+   "owns": "parallel resistors",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "kirchhoff-junction",
+   "name": "The junction rule",
+   "summary": "The currents into a node sum to zero.",
+   "prereqs": [
+    "electric-current"
+   ],
+   "owns": "junction rule",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "kirchhoff-loop",
+   "name": "The loop rule",
+   "summary": "The potential changes around a closed loop sum to zero.",
+   "prereqs": [
+    "kirchhoff-junction",
+    "electric-potential"
+   ],
+   "owns": "loop rule",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "circuit-power",
+   "name": "Power in a circuit element",
+   "summary": "The power delivered to a circuit element is the current through it times the potential difference across it.",
+   "prereqs": [
+    "ohms-law",
+    "electric-current"
+   ],
+   "owns": "circuit power",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "lorentz-force",
+   "name": "The magnetic force on a charge",
+   "summary": "The magnetic force on a moving charge is proportional to the charge and to the speed, and it is perpendicular to both the velocity and the field.",
+   "prereqs": [
+    "cross-product",
+    "electric-charge"
+   ],
+   "owns": "magnetic force on a charge",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "magnetic-dipole-torque",
+   "name": "Torque on a magnetic dipole",
+   "summary": "A current loop has a magnetic moment, and a magnetic field exerts a torque that aligns that moment with the field.",
+   "prereqs": [
+    "lorentz-force",
+    "torque"
+   ],
+   "owns": "magnetic dipole torque",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "hall-effect",
+   "name": "The Hall effect",
+   "summary": "A magnetic force on charges in a current-carrying strip shifts them until the electric force balances it, which produces a sideways voltage.",
+   "prereqs": [
+    "lorentz-force",
+    "electric-field"
+   ],
+   "owns": "Hall effect",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "biot-savart",
+   "name": "The Biot-Savart law",
+   "summary": "A short piece of current produces a magnetic field proportional to the cross product of that piece with the direction to the point, over the square of the distance.",
+   "prereqs": [
+    "electric-current",
+    "lorentz-force",
+    "definite-integral"
+   ],
+   "owns": "Biot-Savart law",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "amperes-law",
+   "name": "Ampere's law",
+   "summary": "The circulation of the magnetic field around a closed loop equals a constant times the current through the loop.",
+   "prereqs": [
+    "electric-current",
+    "lorentz-force"
+   ],
+   "owns": "Ampere's law",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "amperes-law-applications",
+   "name": "Fields of a wire and a solenoid",
+   "summary": "Symmetry turns Ampere's law into the field of a long straight wire and the field inside a long solenoid.",
+   "prereqs": [
+    "amperes-law"
+   ],
+   "owns": "wire and solenoid fields",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "faradays-law",
+   "name": "Faraday's law",
+   "summary": "The induced emf around a loop equals the negative rate of change of magnetic flux through the loop.",
+   "prereqs": [
+    "amperes-law",
+    "derivative-definition",
+    "electric-flux"
+   ],
+   "owns": "Faraday's law",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "lenz-law",
+   "name": "Lenz's law",
+   "summary": "The induced current opposes the change in flux that produces it.",
+   "prereqs": [
+    "faradays-law"
+   ],
+   "owns": "Lenz's law",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "motional-emf",
+   "name": "Emf in a moving conductor",
+   "summary": "Charges in a rod moving through a magnetic field feel a magnetic force, and the resulting emf matches the rate at which the circuit sweeps area.",
+   "prereqs": [
+    "lorentz-force",
+    "faradays-law"
+   ],
+   "owns": "motional emf",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "inductance",
+   "name": "Inductance",
+   "summary": "The induced emf in a coil is the inductance times the negative rate of change of its own current.",
+   "prereqs": [
+    "faradays-law"
+   ],
+   "owns": "inductance",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "inductor-energy",
+   "name": "Energy in an inductor",
+   "summary": "The energy stored in an inductor is half the inductance times the square of the current.",
+   "prereqs": [
+    "inductance",
+    "capacitor-energy"
+   ],
+   "owns": "inductor energy",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "rc-transient",
+   "name": "Charging a capacitor through a resistor",
+   "summary": "The charge on a capacitor in series with a resistor approaches its final value exponentially, on a time scale equal to the product of resistance and capacitance.",
+   "prereqs": [
+    "kirchhoff-loop",
+    "ohms-law",
+    "capacitance",
+    "exponential-growth-decay"
+   ],
+   "owns": "RC transient",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "rl-transient",
+   "name": "Current in a resistor and an inductor",
+   "summary": "The current in a resistor and an inductor approaches its final value exponentially, on a time scale equal to the inductance divided by the resistance.",
+   "prereqs": [
+    "inductance",
+    "kirchhoff-loop",
+    "ohms-law",
+    "exponential-growth-decay"
+   ],
+   "owns": "RL transient",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "lc-oscillations",
+   "name": "Oscillations of an inductor and a capacitor",
+   "summary": "Charge swings between an inductor and a capacitor at a frequency set by those two elements, and the energy moves with it.",
+   "prereqs": [
+    "inductance",
+    "capacitor-energy",
+    "simple-harmonic-motion"
+   ],
+   "owns": "LC oscillation",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "displacement-current",
+   "name": "Displacement current",
+   "summary": "A changing electric flux contributes to Ampere's law in the same way a current does.",
+   "prereqs": [
+    "amperes-law",
+    "electric-flux",
+    "capacitance"
+   ],
+   "owns": "displacement current",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "maxwell-equations",
+   "name": "The electromagnetic field equations",
+   "summary": "Four equations package the flux laws for the electric and magnetic fields, Faraday's law, and Ampere's law with the displacement current.",
+   "prereqs": [
+    "displacement-current",
+    "faradays-law",
+    "gauss-law"
+   ],
+   "owns": "electromagnetic field equations",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7b-bordel",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7b-lowhorn",
      "section": "scope",
      "use": "scope only"
     }

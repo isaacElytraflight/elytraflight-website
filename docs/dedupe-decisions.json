@@ -56,6 +56,61 @@
       ],
       "resolution": "distinct",
       "reason": "fundamental-theorem-of-calculus evaluates a definite integral from an antiderivative. accumulation-function is the separate fact that the derivative of an integral recovers the integrand. fundamental-theorem-along-segment writes a function increment and a gradient increment along a segment. The single-variable evaluation theorem is the prerequisite of the segment form, not a second copy of it."
+    },
+    {
+      "ids": ["reduced-row-echelon-form", "row-echelon-form"],
+      "resolution": "distinct",
+      "reason": "Row echelon form is the staircase with zeros below pivots. Reduced row echelon form also clears above each pivot and is the unique end of the reduction. The reduced form depends on the staircase."
+    },
+    {
+      "ids": ["linear-transformations", "one-to-one-linear-maps"],
+      "resolution": "distinct",
+      "reason": "linear-transformations checks that a map preserves addition and scaling. one-to-one-linear-maps is the later pivot test for injectivity."
+    },
+    {
+      "ids": ["linear-transformations", "onto-linear-maps"],
+      "resolution": "distinct",
+      "reason": "linear-transformations is the definition of a linear map. onto-linear-maps is the later pivot test for surjectivity."
+    },
+    {
+      "ids": ["one-to-one-linear-maps", "onto-linear-maps"],
+      "resolution": "distinct",
+      "reason": "One-to-one reads a pivot in every column. Onto reads a pivot in every row. They are the two directions of the same pivot count, taught as separate tests."
+    },
+    {
+      "ids": ["rank-and-nullity", "rank-nullity-theorem"],
+      "resolution": "distinct",
+      "reason": "rank-and-nullity computes the two numbers from the pivots and the free variables. rank-nullity-theorem is the identity that those numbers add to the column count."
+    },
+    {
+      "ids": ["similar-matrices", "similar-matrix-spectrum"],
+      "resolution": "distinct",
+      "reason": "similar-matrices is the change-of-basis relation. similar-matrix-spectrum is the later fact that similar matrices share a characteristic polynomial."
+    },
+    {
+      "ids": ["linear-system-complex-modes", "linear-system-real-modes"],
+      "resolution": "distinct",
+      "reason": "The real-eigenvalue skill builds exponentials times eigenvectors. The complex-eigenvalue skill turns one complex pair into two real oscillating solutions. The second depends on the first."
+    },
+    {
+      "ids": ["newton-second-law", "rotational-second-law"],
+      "resolution": "distinct",
+      "reason": "newton-second-law is net force and linear acceleration. rotational-second-law is net torque and angular acceleration. The rotational law uses the linear law through torque."
+    },
+    {
+      "ids": ["coulombs-law", "newton-gravitation"],
+      "resolution": "distinct",
+      "reason": "Both forces fall as the inverse square of separation. One is between masses and the other is between charges. The electrostatic law is not a second copy of gravitation."
+    },
+    {
+      "ids": ["angular-momentum-conservation", "momentum-conservation"],
+      "resolution": "distinct",
+      "reason": "momentum-conservation is zero net external force. angular-momentum-conservation is zero net external torque. Linear momentum and angular momentum are different quantities."
+    },
+    {
+      "ids": ["capacitors-in-parallel", "resistors-in-parallel"],
+      "resolution": "distinct",
+      "reason": "Parallel capacitors add capacitance at one potential difference. Parallel resistors add conductance at one potential difference. The elements are different."
     }
   ]
 }

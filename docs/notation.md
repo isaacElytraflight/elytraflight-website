@@ -664,3 +664,77 @@ Added for the single-variable and multivariable calculus skills. A vector writte
 | \(\partial f/\partial x\), \(\nabla f\) | a partial derivative and the gradient | |
 | \(\mathbf{F}\) | a vector field | not the feedforward gain in `two-degree-of-freedom` |
 | \(\nabla\times\mathbf{F}\), \(\nabla\cdot\mathbf{F}\) | curl and divergence | |
+
+## linear-algebra-course
+
+Added for the linear-algebra skills. The letters \(A\) and \(\lambda\) stay as in the linear-algebra area. This block adds the words those skills use for reduction, subspaces, and coordinates.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| pivot | a leading nonzero entry after row reduction | a missing pivot is a free variable |
+| \(N(A)\) | null space, the solutions of \(Ax=0\) | kernel |
+| \(\mathrm{Col}(A)\) | column space | the range of the map \(x\mapsto Ax\) |
+| rank, nullity | number of pivots, and number of free variables | rank plus nullity is the number of columns |
+| \([x]_{\mathcal{B}}\) | coordinate list of \(x\) in a basis \(\mathcal{B}\) | |
+| change of basis | the matrix that converts one coordinate list into another | |
+| \(\mathrm{proj}_{W} v\) | orthogonal projection of \(v\) onto a subspace \(W\) | not the nearest point of a general convex set |
+| quadratic form | \(x^{T}Ax\) with \(A\) symmetric | cross terms disappear in an orthonormal eigenbasis |
+
+## fourier-series
+
+Added for the Fourier-series skills. \(n\) here is the mode number, not a sample count.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| \(a_0, a_n, b_n\) | constant, cosine, and sine coefficients of a periodic function | integrals of the function against those modes |
+| even extension | the periodic extension that keeps only cosines | an odd extension keeps only sines |
+
+## linear-odes
+
+Added for first-order linear systems. The scalar second-order symbols stay with the calculus skills and with second-order systems.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| \(x'=Ax\) | a homogeneous constant-coefficient system | a higher-order equation becomes one of these by taking the unknown and its derivatives as coordinates |
+| node, saddle, spiral, center | the origin of a planar linear system, read from the eigenvalues | a nonlinear portrait is a different skill |
+
+## classical-mechanics
+
+Added for the mechanics skills. \(m\), \(F\), and \(t\) stay as in physical models when the sentence is about a mass. Here \(a\) is acceleration, not a matrix.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| \(x, v, a\) | position, velocity, and acceleration on a line | \(a\) is not a matrix in this area |
+| \(F=ma\) | net force equals mass times acceleration | |
+| \(W\) | work of a force | not the weight matrix of a penalty |
+| \(K, U\) | kinetic energy and potential energy | |
+| \(p\) | linear momentum | not a pole |
+| \(\tau, I, \omega, L\) | torque, moment of inertia, angular velocity, angular momentum | \(L\) is not a loop transfer in this area. \(\omega\) is angular speed, not a driving frequency, unless the sentence is about an oscillator |
+| \(P, \rho, v\) | fluid pressure, density, and flow speed | \(P\) is not a covariance |
+
+## thermodynamics
+
+Added for the heat skills. \(W\) is work done by the system. \(Q\) is heat added to the system. Neither is a noise covariance.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| \(T\) | absolute temperature | not a sample period in this area |
+| \(pV=nRT\) | ideal gas | \(R\) is the gas constant, not a resistor, when the sentence is about a gas |
+| \(\Delta U=Q-W\) | the first law, with \(W\) the work done by the system | |
+| \(S\) | entropy | not a sensitivity function in this area |
+| \(1-T_c/T_h\) | Carnot efficiency | both temperatures absolute |
+
+## electromagnetism
+
+Added for the electricity and magnetism skills. \(R\), \(L\), and \(C\) stay the resistance, inductance, and capacitance of the physical-models area when the sentence is about a circuit. \(V\) here is electric potential, not a Lyapunov function.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| \(q, I\) | charge and current | \(I\) is not a moment of inertia in this area |
+| \(E, \Phi_E\) | electric field and electric flux | |
+| \(V\) | electric potential | the field points downhill |
+| \(C, R\) | capacitance and resistance | |
+| \(B, \Phi_B\) | magnetic field and magnetic flux | |
+| \(\mathcal{E}\) | induced emf | |
+| \(L\) | inductance | not a loop transfer in this area |
+| \(\tau=RC\), \(\tau=L/R\) | charging time and current-rise time | not a torque in this area |

@@ -1,0 +1,109 @@
+{
+  "id": "physics7b-b3",
+  "label": "Circuits, magnetism, and induction",
+  "box": "Heat, electricity, and magnetism",
+  "skills": [
+    "electric-current",
+    "ohms-law",
+    "resistivity",
+    "resistors-in-series",
+    "resistors-in-parallel",
+    "kirchhoff-junction",
+    "kirchhoff-loop",
+    "circuit-power",
+    "lorentz-force",
+    "magnetic-dipole-torque",
+    "hall-effect",
+    "biot-savart",
+    "amperes-law",
+    "amperes-law-applications",
+    "faradays-law",
+    "lenz-law",
+    "motional-emf",
+    "inductance",
+    "inductor-energy",
+    "rc-transient",
+    "rl-transient",
+    "lc-oscillations",
+    "displacement-current",
+    "maxwell-equations"
+  ],
+  "areas": {
+    "electric-current": [
+      "electromagnetism"
+    ],
+    "ohms-law": [
+      "electromagnetism"
+    ],
+    "resistivity": [
+      "electromagnetism"
+    ],
+    "resistors-in-series": [
+      "electromagnetism"
+    ],
+    "resistors-in-parallel": [
+      "electromagnetism"
+    ],
+    "kirchhoff-junction": [
+      "electromagnetism"
+    ],
+    "kirchhoff-loop": [
+      "electromagnetism"
+    ],
+    "circuit-power": [
+      "electromagnetism"
+    ],
+    "lorentz-force": [
+      "electromagnetism"
+    ],
+    "magnetic-dipole-torque": [
+      "electromagnetism"
+    ],
+    "hall-effect": [
+      "electromagnetism"
+    ],
+    "biot-savart": [
+      "electromagnetism"
+    ],
+    "amperes-law": [
+      "electromagnetism"
+    ],
+    "amperes-law-applications": [
+      "electromagnetism"
+    ],
+    "faradays-law": [
+      "electromagnetism"
+    ],
+    "lenz-law": [
+      "electromagnetism"
+    ],
+    "motional-emf": [
+      "electromagnetism"
+    ],
+    "inductance": [
+      "electromagnetism"
+    ],
+    "inductor-energy": [
+      "electromagnetism"
+    ],
+    "rc-transient": [
+      "electromagnetism"
+    ],
+    "rl-transient": [
+      "electromagnetism"
+    ],
+    "lc-oscillations": [
+      "electromagnetism"
+    ],
+    "displacement-current": [
+      "electromagnetism"
+    ],
+    "maxwell-equations": [
+      "electromagnetism"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/physics7b-content-batches.md",
+  "verifier": "skilltree/verify_physics7b_b3.py"
+}

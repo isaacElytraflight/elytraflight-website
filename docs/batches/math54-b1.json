@@ -1,0 +1,93 @@
+{
+  "id": "math54-b1",
+  "label": "Linear algebra: systems, maps, and determinants",
+  "box": "Linear algebra and differential equations",
+  "skills": [
+    "linear-systems",
+    "row-echelon-form",
+    "reduced-row-echelon-form",
+    "vectors-and-linear-combinations",
+    "span-of-vectors",
+    "matrix-vector-product",
+    "parametric-solution-sets",
+    "linear-independence",
+    "linear-transformations",
+    "standard-matrix",
+    "one-to-one-linear-maps",
+    "onto-linear-maps",
+    "matrix-algebra",
+    "matrix-inverse",
+    "invertible-matrix-theorem",
+    "determinant-cofactors",
+    "determinant-row-reduction",
+    "determinant-product-rule",
+    "determinant-volume",
+    "cramers-rule"
+  ],
+  "areas": {
+    "linear-systems": [
+      "linear-algebra"
+    ],
+    "row-echelon-form": [
+      "linear-algebra"
+    ],
+    "reduced-row-echelon-form": [
+      "linear-algebra"
+    ],
+    "vectors-and-linear-combinations": [
+      "linear-algebra"
+    ],
+    "span-of-vectors": [
+      "linear-algebra"
+    ],
+    "matrix-vector-product": [
+      "linear-algebra"
+    ],
+    "parametric-solution-sets": [
+      "linear-algebra"
+    ],
+    "linear-independence": [
+      "linear-algebra"
+    ],
+    "linear-transformations": [
+      "linear-algebra"
+    ],
+    "standard-matrix": [
+      "linear-algebra"
+    ],
+    "one-to-one-linear-maps": [
+      "linear-algebra"
+    ],
+    "onto-linear-maps": [
+      "linear-algebra"
+    ],
+    "matrix-algebra": [
+      "linear-algebra"
+    ],
+    "matrix-inverse": [
+      "linear-algebra"
+    ],
+    "invertible-matrix-theorem": [
+      "linear-algebra"
+    ],
+    "determinant-cofactors": [
+      "linear-algebra"
+    ],
+    "determinant-row-reduction": [
+      "linear-algebra"
+    ],
+    "determinant-product-rule": [
+      "linear-algebra"
+    ],
+    "determinant-volume": [
+      "linear-algebra"
+    ],
+    "cramers-rule": [
+      "linear-algebra"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/math54-content-batches.md",
+  "verifier": "skilltree/verify_math54_b1.py"
+}

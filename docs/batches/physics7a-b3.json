@@ -1,0 +1,85 @@
+{
+  "id": "physics7a-b3",
+  "label": "Mechanics: fluids, oscillations, and waves",
+  "box": "Mechanics and waves",
+  "skills": [
+    "angular-momentum",
+    "angular-momentum-conservation",
+    "static-equilibrium",
+    "fluid-pressure",
+    "buoyant-force",
+    "volume-flow-rate",
+    "bernoulli-principle",
+    "simple-harmonic-motion",
+    "oscillator-energy",
+    "simple-pendulum",
+    "traveling-waves",
+    "wave-speed-string",
+    "wave-superposition",
+    "standing-waves",
+    "string-harmonics",
+    "sound-waves",
+    "sound-intensity",
+    "doppler-effect"
+  ],
+  "areas": {
+    "angular-momentum": [
+      "classical-mechanics"
+    ],
+    "angular-momentum-conservation": [
+      "classical-mechanics"
+    ],
+    "static-equilibrium": [
+      "classical-mechanics"
+    ],
+    "fluid-pressure": [
+      "classical-mechanics"
+    ],
+    "buoyant-force": [
+      "classical-mechanics"
+    ],
+    "volume-flow-rate": [
+      "classical-mechanics"
+    ],
+    "bernoulli-principle": [
+      "classical-mechanics"
+    ],
+    "simple-harmonic-motion": [
+      "classical-mechanics"
+    ],
+    "oscillator-energy": [
+      "classical-mechanics"
+    ],
+    "simple-pendulum": [
+      "classical-mechanics"
+    ],
+    "traveling-waves": [
+      "classical-mechanics"
+    ],
+    "wave-speed-string": [
+      "classical-mechanics"
+    ],
+    "wave-superposition": [
+      "classical-mechanics"
+    ],
+    "standing-waves": [
+      "classical-mechanics"
+    ],
+    "string-harmonics": [
+      "classical-mechanics"
+    ],
+    "sound-waves": [
+      "classical-mechanics"
+    ],
+    "sound-intensity": [
+      "classical-mechanics"
+    ],
+    "doppler-effect": [
+      "classical-mechanics"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/physics7a-content-batches.md",
+  "verifier": "skilltree/verify_physics7a_b3.py"
+}

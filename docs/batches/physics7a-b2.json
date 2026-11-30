@@ -1,0 +1,73 @@
+{
+  "id": "physics7a-b2",
+  "label": "Mechanics: gravity, momentum, and rotation",
+  "box": "Mechanics and waves",
+  "skills": [
+    "newton-gravitation",
+    "gravitational-potential",
+    "near-earth-gravity",
+    "circular-orbits",
+    "impulse-momentum",
+    "momentum-conservation",
+    "inelastic-collisions",
+    "elastic-collisions",
+    "center-of-mass-motion",
+    "rotational-kinematics",
+    "tangential-velocity",
+    "torque",
+    "moment-of-inertia",
+    "rotational-second-law",
+    "parallel-axis-theorem"
+  ],
+  "areas": {
+    "newton-gravitation": [
+      "classical-mechanics"
+    ],
+    "gravitational-potential": [
+      "classical-mechanics"
+    ],
+    "near-earth-gravity": [
+      "classical-mechanics"
+    ],
+    "circular-orbits": [
+      "classical-mechanics"
+    ],
+    "impulse-momentum": [
+      "classical-mechanics"
+    ],
+    "momentum-conservation": [
+      "classical-mechanics"
+    ],
+    "inelastic-collisions": [
+      "classical-mechanics"
+    ],
+    "elastic-collisions": [
+      "classical-mechanics"
+    ],
+    "center-of-mass-motion": [
+      "classical-mechanics"
+    ],
+    "rotational-kinematics": [
+      "classical-mechanics"
+    ],
+    "tangential-velocity": [
+      "classical-mechanics"
+    ],
+    "torque": [
+      "classical-mechanics"
+    ],
+    "moment-of-inertia": [
+      "classical-mechanics"
+    ],
+    "rotational-second-law": [
+      "classical-mechanics"
+    ],
+    "parallel-axis-theorem": [
+      "classical-mechanics"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/physics7a-content-batches.md",
+  "verifier": "skilltree/verify_physics7a_b2.py"
+}

@@ -1,0 +1,73 @@
+{
+  "id": "physics7b-b2",
+  "label": "Electrostatics and capacitance",
+  "box": "Heat, electricity, and magnetism",
+  "skills": [
+    "electric-charge",
+    "coulombs-law",
+    "electric-field",
+    "continuous-charge-field",
+    "electric-dipole",
+    "electric-flux",
+    "gauss-law",
+    "gauss-law-symmetry",
+    "electric-potential",
+    "potential-gradient",
+    "capacitance",
+    "capacitors-in-series",
+    "capacitors-in-parallel",
+    "dielectrics",
+    "capacitor-energy"
+  ],
+  "areas": {
+    "electric-charge": [
+      "electromagnetism"
+    ],
+    "coulombs-law": [
+      "electromagnetism"
+    ],
+    "electric-field": [
+      "electromagnetism"
+    ],
+    "continuous-charge-field": [
+      "electromagnetism"
+    ],
+    "electric-dipole": [
+      "electromagnetism"
+    ],
+    "electric-flux": [
+      "electromagnetism"
+    ],
+    "gauss-law": [
+      "electromagnetism"
+    ],
+    "gauss-law-symmetry": [
+      "electromagnetism"
+    ],
+    "electric-potential": [
+      "electromagnetism"
+    ],
+    "potential-gradient": [
+      "electromagnetism"
+    ],
+    "capacitance": [
+      "electromagnetism"
+    ],
+    "capacitors-in-series": [
+      "electromagnetism"
+    ],
+    "capacitors-in-parallel": [
+      "electromagnetism"
+    ],
+    "dielectrics": [
+      "electromagnetism"
+    ],
+    "capacitor-energy": [
+      "electromagnetism"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/physics7b-content-batches.md",
+  "verifier": "skilltree/verify_physics7b_b2.py"
+}

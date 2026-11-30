@@ -121,3 +121,21 @@ Math 51 is chapters 1 through 6 of the outline, through volumes of revolution. M
 ## Errata
 
 No separate errata list was in the v3.1.5 front matter or the back-matter index. Nothing in those files changes the B1 facts (element laws, transform rules, rank and eigenvalues, or the minimum-phase conditions). No erratum was applied.
+
+## Linear algebra, mechanics, and electromagnetism
+
+Math 54, Physics 7A, and Physics 7B are scoped from Berkeley department and catalog pages and from instructor schedules. The pages decide which topics exist and in which order. Wording, problems, parameter sets, and figures are not taken from them. Learner-facing text does not name the pages, the instructors, or the textbooks.
+
+| id | work | license | use |
+|---|---|---|---|
+| `berkeley-math-54-outline` | UC Berkeley Department of Mathematics, lower-division course outline, Math 54, Linear Algebra and Differential Equations. https://math.berkeley.edu/courses/overview/lowerdivcourses/math54 | Not an open license. Scope only. Not a wording source. Checked 2026-11-30. | Which topics the course assigns, and the hours on each block. No section is quoted. |
+| `berkeley-math-54-schedule` | Zvezdelina Stankova, Math 54, Fall 2024 tentative topic list. https://math.berkeley.edu/~stankova/54F24%20Syllabus.pdf | Not an open license. Scope only. Not a wording source. Checked 2026-11-30. | Topic order inside the Math 54 outline. The day on variation of parameters is noted in the batch plan and is not a new skill. No section is quoted. |
+| `berkeley-physics-7a-catalog` | UC Berkeley catalog, Physics 7A, Physics for Scientists and Engineers. https://undergraduate.catalog.berkeley.edu/courses/1184911 | Not an open license. Scope only. Not a wording source. Checked 2026-11-30. | The course title and the description mechanics and wave motion. |
+| `berkeley-physics-7a-yildiz` | Ahmet Yildiz, Physics 7A, Fall 2021 weekly topic list. https://tbp.studentorg.berkeley.edu/syllabi/1550/download/ | Not an open license. Scope only. Not a wording source. Checked 2026-11-30. | Topic order for Physics 7A. No section is quoted. |
+| `berkeley-physics-7a-stahler` | Steven Stahler, Physics 7A, Fall 2019 weekly topic list. https://tbp.studentorg.berkeley.edu/syllabi/1114/download/ | Not an open license. Scope only. Not a wording source. Checked 2026-11-30. | The same topic set, used to check the 2021 order. No section is quoted. |
+| `berkeley-physics-7b-catalog` | UC Berkeley catalog, Physics 7B, Physics for Scientists and Engineers. https://undergraduate.catalog.berkeley.edu/courses/1184921 | Not an open license. Scope only. Not a wording source. Checked 2026-11-30. | The course title and the description heat, electricity, and magnetism. |
+| `berkeley-physics-7b-bordel` | Catherine Bordel, Physics 7B, Spring 2020 weekly topic list. https://tbp.studentorg.berkeley.edu/syllabi/1239/download/ | Not an open license. Scope only. Not a wording source. Checked 2026-11-30. | Topic order for Physics 7B. No section is quoted. |
+| `berkeley-physics-7b-lowhorn` | N. Lowhorn, Physics 7B, Spring 2019 weekly topic list. https://tbp.studentorg.berkeley.edu/syllabi/1206/download/ | Not an open license. Scope only. Not a wording source. Checked 2026-11-30. | The same topic set, including the field equations in the closing week. No section is quoted. |
+| `berkeley-physics-7b-bale` | Stuart D. Bale, Physics 7B, Spring 2025 course information sheet. https://tbp.studentorg.berkeley.edu/syllabi/1792/download/ | Not an open license. Scope only. Not a wording source. Checked 2026-11-30. | Confirms the later offering still assigns the same volume and the discussion workbook. Not the topic order. No section is quoted. |
+
+Math 54 follows the outline's blocks and skips the optional Jordan-form day. The second-order block reuses the homogeneous equation and undetermined coefficients. Physics 7A follows the 2021 week order. Physics 7B follows the 2020 week order. No exercise or parameter set is reused.

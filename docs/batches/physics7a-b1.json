@@ -1,0 +1,81 @@
+{
+  "id": "physics7a-b1",
+  "label": "Mechanics: kinematics, forces, and energy",
+  "box": "Mechanics and waves",
+  "skills": [
+    "one-dimensional-motion",
+    "constant-acceleration",
+    "planar-components",
+    "projectile-motion",
+    "centripetal-acceleration",
+    "free-body-diagram",
+    "newton-first-law",
+    "newton-second-law",
+    "newton-third-law",
+    "static-friction",
+    "kinetic-friction",
+    "centripetal-force",
+    "constant-force-work",
+    "variable-force-work",
+    "work-energy-theorem",
+    "potential-energy",
+    "mechanical-energy"
+  ],
+  "areas": {
+    "one-dimensional-motion": [
+      "classical-mechanics"
+    ],
+    "constant-acceleration": [
+      "classical-mechanics"
+    ],
+    "planar-components": [
+      "classical-mechanics"
+    ],
+    "projectile-motion": [
+      "classical-mechanics"
+    ],
+    "centripetal-acceleration": [
+      "classical-mechanics"
+    ],
+    "free-body-diagram": [
+      "classical-mechanics"
+    ],
+    "newton-first-law": [
+      "classical-mechanics"
+    ],
+    "newton-second-law": [
+      "classical-mechanics"
+    ],
+    "newton-third-law": [
+      "classical-mechanics"
+    ],
+    "static-friction": [
+      "classical-mechanics"
+    ],
+    "kinetic-friction": [
+      "classical-mechanics"
+    ],
+    "centripetal-force": [
+      "classical-mechanics"
+    ],
+    "constant-force-work": [
+      "classical-mechanics"
+    ],
+    "variable-force-work": [
+      "classical-mechanics"
+    ],
+    "work-energy-theorem": [
+      "classical-mechanics"
+    ],
+    "potential-energy": [
+      "classical-mechanics"
+    ],
+    "mechanical-energy": [
+      "classical-mechanics"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/physics7a-content-batches.md",
+  "verifier": "skilltree/verify_physics7a_b1.py"
+}
