@@ -30,6 +30,11 @@
       "ids": ["gradient-descent", "stochastic-gradient-descent"],
       "resolution": "distinct",
       "reason": "gradient-descent steps along the full gradient with length 1/L. stochastic-gradient-descent replaces that gradient by an unbiased random draw and shrinks the step. One is the prerequisite of the other, not a second copy."
+    },
+    {
+      "ids": ["fundamental-theorem-of-calculus", "fundamental-theorem-along-segment"],
+      "resolution": "distinct",
+      "reason": "fundamental-theorem-of-calculus evaluates a single-variable accumulation from an antiderivative. fundamental-theorem-along-segment writes a function increment and a gradient increment along a segment. The single-variable theorem is the prerequisite of the segment form, not a second copy of it."
     }
   ]
 }

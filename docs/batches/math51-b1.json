@@ -1,0 +1,45 @@
+{
+  "id": "math51-b1",
+  "label": "Calculus I: functions, limits, and derivatives",
+  "box": "Calculus I",
+  "skills": [
+    "function-families",
+    "limits-and-limit-laws",
+    "epsilon-delta-limit",
+    "function-continuity",
+    "derivative-definition",
+    "differentiation-rules",
+    "chain-rule",
+    "transcendental-derivatives"
+  ],
+  "areas": {
+    "function-families": [
+      "calculus"
+    ],
+    "limits-and-limit-laws": [
+      "calculus"
+    ],
+    "epsilon-delta-limit": [
+      "calculus"
+    ],
+    "function-continuity": [
+      "calculus"
+    ],
+    "derivative-definition": [
+      "calculus"
+    ],
+    "differentiation-rules": [
+      "calculus"
+    ],
+    "chain-rule": [
+      "calculus"
+    ],
+    "transcendental-derivatives": [
+      "calculus"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/math51-content-batches.md",
+  "verifier": "skilltree/verify_math51_b1.py"
+}

@@ -376,8 +376,13 @@ def main(argv=None):
     skills = spec["skills"]
     katex_files = []
     for sid in skills:
-        katex_files.append(os.path.join("skilltree", "bank", sid + ".json"))
-        katex_files.append(os.path.join("skilltree", "explainers", sid + ".json"))
+        for rel in (
+            os.path.join("skilltree", "bank", sid + ".json"),
+            os.path.join("skilltree", "explainers", sid + ".json"),
+        ):
+            # Coming-soon onboarding skills have neither file.
+            if os.path.exists(os.path.join(ROOT, rel)):
+                katex_files.append(rel)
     steps = [
         ("build", [sys.executable, "tools/skilltree-content/build.py"], 120),
         ("schema", [sys.executable, "skilltree/validate_bank.py", "skilltree/bank", "skilltree/ee105_skills_draft.json"], 120),

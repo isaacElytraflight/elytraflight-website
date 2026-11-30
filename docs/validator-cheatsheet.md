@@ -70,7 +70,7 @@ Learner-facing text names no source. `FAILED reference gate: N hit(s)` then `<ki
 
 ## KaTeX
 
-`katex` renders every `\(` `\)` and `\[` `\]` in prompts, explanations, options, steps, reasons, units, and explainer `body_md` and `figure_alt`, in strict mode. `KaTeX: package not found` — run `bash tools/skilltree-content/agent_bootstrap.sh`. `KaTeX: rendered N math chunks, M errors` plus `<id> :: <tex> :: strict …` — the chunk is not KaTeX. Fix the command or the delimiter. Symbolic `answer` strings stay plain text, not TeX.
+`katex` renders every `\(` `\)` and `\[` `\]` in prompts, explanations, options, steps, reasons, units, and explainer `body_md` and `figure_alt`, in strict mode. The batch runner skips a bank or explainer path that is not on disk, so a coming-soon skill with neither file still passes. `KaTeX: package not found` — run `bash tools/skilltree-content/agent_bootstrap.sh`. `KaTeX: rendered N math chunks, M errors` plus `<id> :: <tex> :: strict …` — the chunk is not KaTeX. Fix the command or the delimiter. Symbolic `answer` strings stay plain text, not TeX.
 
 ## Video
 
@@ -80,7 +80,7 @@ Learner-facing text names no source. `FAILED reference gate: N hit(s)` then `<ki
 
 `save_explainer(sid, title, sections)` writes `skilltree/explainers/<id>.json` with `id`, `title`, integer `version`, and sections. Each section has `heading` and `body_md`, plus optional `figure` (SVG) and `figure_alt`. Use five headings: The idea, Key equations, Worked example, Pitfalls, Where this leads. Authoring target is 250–500 words, at least one figure, and a worked example that uses none of that skill's quiz numbers. `missing explainer for <id>` / `<id> explainer is empty` — a playable skill has a non-empty explainer; a coming-soon skill has neither a bank nor an explainer.
 
-`graph`: `cycle: …`, `<id> prerequisite <pre> is retired` / `does not resolve`, `<id> is not in any box`, `<id> is not inside a top-level box`. Every new skill has live prerequisites and sits in a chapter of a top-level course box. `domain` fails when an ME 132 or Feedback Systems skill's prerequisite closure contains an EE-only skill, or an application skill sits in the wrong chapter. `test-content` asserts 300 live skills, 283 banks, 283 explainers, and 17 coming-soon ids. A new playable skill updates those counts and the coming-soon list in `public/skilltree/tests/test-content.js`.
+`graph`: `cycle: …`, `<id> prerequisite <pre> is retired` / `does not resolve`, `<id> is not in any box`, `<id> is not inside a top-level box`. Every new skill has live prerequisites and sits in a chapter of a top-level course box. `domain` fails when an ME 132 or Feedback Systems skill's prerequisite closure contains an EE-only skill, or an application skill sits in the wrong chapter. `test-content` asserts 363 live skills, 300 banks, 300 explainers, and 63 coming-soon ids. A new playable skill updates those counts and the coming-soon list in `public/skilltree/tests/test-content.js`. A coming-soon onboarding updates the live count and the coming-soon list, and leaves the bank and explainer counts unchanged.
 
 ## Dedupe
 

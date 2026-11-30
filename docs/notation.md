@@ -644,3 +644,23 @@ Added in B8 for `gen-controller`. \(F\) is the feedforward gain from the referen
 |---|---|---|
 | \(u = F r - K \hat{x}\) | command with a reference term and an estimate term | two degrees of freedom |
 | \(F\) | gain chosen so a constant reference is matched in steady state | does not move the eigenvalues of \(A-BK\) |
+
+## calculus
+
+Added for the single-variable and multivariable calculus skills. A vector written \(\mathbf{v}\) is the geometric vector, and the control input stays \(u\). The gradient \(\nabla f\) is the same symbol the optimization skills use. The Jacobian matrix of a derivative is the one in `jacobian-chain-rule`; the absolute value of its determinant is the scale factor in a change of variables.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| \(f\), \(x\), \(a\) | a single-variable function, the input, and a chosen point | |
+| \(\lim_{x\to a} f(x)\) | the limit of \(f\) at \(a\), when that number exists | one-sided limits write \(x\to a^+\) or \(x\to a^-\) |
+| \(f'(a)\), \(\dfrac{dy}{dx}\) | the derivative at \(a\) | difference quotient before the limit |
+| \(\int_a^b f(x)\,dx\) | the definite integral | an antiderivative is \(F\), with \(F'=f\) |
+| \(a_n\), \(\sum a_n\) | a sequence and a series | partial sums decide convergence |
+| \(R\) | radius of convergence of a power series | not a reference and not a resistor |
+| \(r\), \(\theta\) | polar radius and angle | |
+| \(\mathbf{v}\), \(\lVert\mathbf{v}\rVert\) | a vector and its magnitude | unit vector \(\mathbf{v}/\lVert\mathbf{v}\rVert\) |
+| \(\mathbf{u}\cdot\mathbf{v}\), \(\mathbf{u}\times\mathbf{v}\) | dot product and cross product | |
+| \(\mathbf{r}(t)\) | a space curve | velocity \(\mathbf{r}'(t)\) |
+| \(\partial f/\partial x\), \(\nabla f\) | a partial derivative and the gradient | |
+| \(\mathbf{F}\) | a vector field | not the feedforward gain in `two-degree-of-freedom` |
+| \(\nabla\times\mathbf{F}\), \(\nabla\cdot\mathbf{F}\) | curl and divergence | |

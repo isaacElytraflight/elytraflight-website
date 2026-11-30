@@ -1,0 +1,49 @@
+{
+  "id": "math52-b2",
+  "label": "Calculus II: differential equations, series, and plane curves",
+  "box": "Calculus II",
+  "skills": [
+    "slope-fields-euler",
+    "separable-differential-equations",
+    "integrating-factor",
+    "sequences-and-series",
+    "series-convergence-tests",
+    "power-series",
+    "taylor-series",
+    "parametric-curves",
+    "polar-coordinates"
+  ],
+  "areas": {
+    "slope-fields-euler": [
+      "calculus"
+    ],
+    "separable-differential-equations": [
+      "calculus"
+    ],
+    "integrating-factor": [
+      "calculus"
+    ],
+    "sequences-and-series": [
+      "calculus"
+    ],
+    "series-convergence-tests": [
+      "calculus"
+    ],
+    "power-series": [
+      "calculus"
+    ],
+    "taylor-series": [
+      "calculus"
+    ],
+    "parametric-curves": [
+      "calculus"
+    ],
+    "polar-coordinates": [
+      "calculus"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/math52-content-batches.md",
+  "verifier": "skilltree/verify_math52_b2.py"
+}
