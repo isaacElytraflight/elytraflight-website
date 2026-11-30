@@ -100,6 +100,18 @@ Scope only. No wording, problems, parameter sets, or figures were taken from the
 
 The open readings for the covariance facts are Hefferon and the Wikibooks linear-algebra notes already registered above, used only for the matrix identities. The filter and regulator facts use the same control references already registered for B7, as scope only.
 
+## calculus
+
+Added for Calculus I, Calculus II, and multivariable calculus. The two open texts fix which topics exist. Wording, problems, parameter sets, and figures are not taken from them. Learner-facing text does not name the works.
+
+| id | work | license | use |
+|---|---|---|---|
+| `openstax-calculus` | OpenStax, *Calculus*, Volumes 1–3. Senior contributing authors Edwin Herman and Gilbert Strang. Rice University, OpenStax. https://openstax.org/details/books/calculus-volume-1 | Creative Commons Attribution-NonCommercial-ShareAlike 4.0, as stated on the Volume 1 title page. Checked 2026-11-30. | Scope only. Not a wording source. The volume split decides which topics sit in which course. No section is quoted. |
+| `active-calculus` | Matthew Boelkins, David Austin, and Steven Schlicker, *Active Calculus* and *Active Calculus Multivariable*. https://activecalculus.org/ | Creative Commons Attribution-ShareAlike, as stated on activecalculus.org. Checked 2026-11-30. | Second open source for the same topic list. Scope only. Not a wording source. No section is quoted. |
+| `calculus-scope` | The coverage lists of the two works above, read only as a topic list for a three-course calculus sequence. | See the two rows above. | Scope only. Topic names in the batch plans are not quotations. |
+
+Single-variable differential calculus, the definite integral, and substitution are the first course. Applications and further techniques of integration, first-order equations, sequences and series, and parametric and polar curves are the second course. Vectors, functions of several variables, multiple integrals, and the vector-calculus theorems are the third course. Second-order linear differential equations are not in these three courses. No exercise or parameter set is reused. Skills that already had banks are not rewritten here.
+
 ## Errata
 
 No separate errata list was in the v3.1.5 front matter or the back-matter index. Nothing in those files changes the B1 facts (element laws, transform rules, rank and eigenvalues, or the minimum-phase conditions). No erratum was applied.

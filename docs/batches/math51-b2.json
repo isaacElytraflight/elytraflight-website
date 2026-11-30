@@ -1,0 +1,65 @@
+{
+  "id": "math51-b2",
+  "label": "Calculus I: applications of the derivative and the integral",
+  "box": "Calculus I",
+  "skills": [
+    "implicit-differentiation",
+    "related-rates",
+    "mean-value-theorem",
+    "extrema-derivative-tests",
+    "limits-at-infinity",
+    "curve-shape",
+    "lhopital-rule",
+    "single-variable-optimization",
+    "newton-method-scalar",
+    "antiderivatives",
+    "definite-integral",
+    "fundamental-theorem-of-calculus",
+    "substitution-rule"
+  ],
+  "areas": {
+    "implicit-differentiation": [
+      "calculus"
+    ],
+    "related-rates": [
+      "calculus"
+    ],
+    "mean-value-theorem": [
+      "calculus"
+    ],
+    "extrema-derivative-tests": [
+      "calculus"
+    ],
+    "limits-at-infinity": [
+      "calculus"
+    ],
+    "curve-shape": [
+      "calculus"
+    ],
+    "lhopital-rule": [
+      "calculus"
+    ],
+    "single-variable-optimization": [
+      "calculus"
+    ],
+    "newton-method-scalar": [
+      "calculus"
+    ],
+    "antiderivatives": [
+      "calculus"
+    ],
+    "definite-integral": [
+      "calculus"
+    ],
+    "fundamental-theorem-of-calculus": [
+      "calculus"
+    ],
+    "substitution-rule": [
+      "calculus"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/math51-content-batches.md",
+  "verifier": "skilltree/verify_math51_b2.py"
+}

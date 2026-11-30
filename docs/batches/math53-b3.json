@@ -1,0 +1,45 @@
+{
+  "id": "math53-b3",
+  "label": "Multivariable calculus: vector calculus",
+  "box": "Multivariable calculus",
+  "skills": [
+    "vector-fields",
+    "line-integrals",
+    "conservative-vector-fields",
+    "greens-theorem",
+    "curl-and-divergence",
+    "surface-integrals",
+    "stokes-theorem",
+    "divergence-theorem"
+  ],
+  "areas": {
+    "vector-fields": [
+      "calculus"
+    ],
+    "line-integrals": [
+      "calculus"
+    ],
+    "conservative-vector-fields": [
+      "calculus"
+    ],
+    "greens-theorem": [
+      "calculus"
+    ],
+    "curl-and-divergence": [
+      "calculus"
+    ],
+    "surface-integrals": [
+      "calculus"
+    ],
+    "stokes-theorem": [
+      "calculus"
+    ],
+    "divergence-theorem": [
+      "calculus"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/math53-content-batches.md",
+  "verifier": "skilltree/verify_math53_b3.py"
+}

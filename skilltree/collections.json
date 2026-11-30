@@ -1108,6 +1108,246 @@
         "lqr"
       ],
       "color_index": 63
+    },
+    {
+      "id": "math51",
+      "title": "Calculus I",
+      "kind": "course",
+      "children": [
+        "math51/functions",
+        "math51/derivatives",
+        "math51/applications",
+        "math51/integrals"
+      ],
+      "skills": [],
+      "top_level": true,
+      "tab_title": "Calculus I (Generic)"
+    },
+    {
+      "id": "math51/functions",
+      "title": "Functions and limits",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "function-families",
+        "limits-and-limit-laws",
+        "epsilon-delta-limit",
+        "function-continuity"
+      ],
+      "color_index": 64
+    },
+    {
+      "id": "math51/derivatives",
+      "title": "Derivatives",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "derivative-definition",
+        "differentiation-rules",
+        "chain-rule",
+        "transcendental-derivatives",
+        "implicit-differentiation",
+        "related-rates"
+      ],
+      "color_index": 65
+    },
+    {
+      "id": "math51/applications",
+      "title": "Applications of the derivative",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "local-linear-approximation",
+        "mean-value-theorem",
+        "extrema-derivative-tests",
+        "limits-at-infinity",
+        "curve-shape",
+        "lhopital-rule",
+        "single-variable-optimization",
+        "newton-method-scalar"
+      ],
+      "color_index": 66
+    },
+    {
+      "id": "math51/integrals",
+      "title": "The definite integral",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "antiderivatives",
+        "definite-integral",
+        "fundamental-theorem-of-calculus",
+        "substitution-rule"
+      ],
+      "color_index": 67
+    },
+    {
+      "id": "math52",
+      "title": "Calculus II",
+      "kind": "course",
+      "children": [
+        "math52/applications",
+        "math52/techniques",
+        "math52/differential-equations",
+        "math52/series",
+        "math52/plane-curves"
+      ],
+      "skills": [],
+      "top_level": true,
+      "tab_title": "Calculus II (Generic)"
+    },
+    {
+      "id": "math52/applications",
+      "title": "Applications of integration",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "volumes-of-revolution",
+        "arc-length-graphs",
+        "work-integrals",
+        "moments-and-centroids"
+      ],
+      "color_index": 68
+    },
+    {
+      "id": "math52/techniques",
+      "title": "Techniques of integration",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "integration-by-parts",
+        "trigonometric-integrals",
+        "trigonometric-substitution",
+        "partial-fractions-integration",
+        "improper-integrals",
+        "numerical-integration"
+      ],
+      "color_index": 69
+    },
+    {
+      "id": "math52/differential-equations",
+      "title": "First-order differential equations",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "slope-fields-euler",
+        "separable-differential-equations",
+        "integrating-factor"
+      ],
+      "color_index": 70
+    },
+    {
+      "id": "math52/series",
+      "title": "Sequences and series",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "sequences-and-series",
+        "series-convergence-tests",
+        "power-series",
+        "taylor-series"
+      ],
+      "color_index": 71
+    },
+    {
+      "id": "math52/plane-curves",
+      "title": "Parametric and polar curves",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "parametric-curves",
+        "polar-coordinates"
+      ],
+      "color_index": 72
+    },
+    {
+      "id": "math53",
+      "title": "Multivariable calculus",
+      "kind": "course",
+      "children": [
+        "math53/vectors",
+        "math53/curves",
+        "math53/functions",
+        "math53/multiple-integrals",
+        "math53/vector-calculus"
+      ],
+      "skills": [],
+      "top_level": true,
+      "tab_title": "Multivariable Calculus (Berkeley Math 53)"
+    },
+    {
+      "id": "math53/vectors",
+      "title": "Vectors and geometry",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "vectors-in-space",
+        "dot-product",
+        "cross-product",
+        "lines-and-planes"
+      ],
+      "color_index": 73
+    },
+    {
+      "id": "math53/curves",
+      "title": "Curves in space",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "vector-valued-functions",
+        "curvature-and-motion"
+      ],
+      "color_index": 74
+    },
+    {
+      "id": "math53/functions",
+      "title": "Functions of several variables",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "graphs-and-level-curves",
+        "multivariable-limits-continuity",
+        "directional-derivative",
+        "gradient-partial-derivatives",
+        "differentiability-multivariable",
+        "hessian-matrix",
+        "jacobian-chain-rule",
+        "taylor-approximation-multivariable",
+        "multivariable-extrema",
+        "lagrange-multipliers"
+      ],
+      "color_index": 75
+    },
+    {
+      "id": "math53/multiple-integrals",
+      "title": "Multiple integrals",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "double-integrals",
+        "double-integrals-polar",
+        "triple-integrals",
+        "cylindrical-spherical",
+        "change-of-variables"
+      ],
+      "color_index": 76
+    },
+    {
+      "id": "math53/vector-calculus",
+      "title": "Vector calculus",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "vector-fields",
+        "line-integrals",
+        "conservative-vector-fields",
+        "curl-and-divergence",
+        "greens-theorem",
+        "surface-integrals",
+        "stokes-theorem",
+        "divergence-theorem"
+      ],
+      "color_index": 77
     }
   ]
 }

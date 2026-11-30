@@ -1,0 +1,53 @@
+{
+  "id": "math52-b1",
+  "label": "Calculus II: applications and techniques of integration",
+  "box": "Calculus II",
+  "skills": [
+    "volumes-of-revolution",
+    "arc-length-graphs",
+    "work-integrals",
+    "moments-and-centroids",
+    "integration-by-parts",
+    "trigonometric-integrals",
+    "trigonometric-substitution",
+    "partial-fractions-integration",
+    "improper-integrals",
+    "numerical-integration"
+  ],
+  "areas": {
+    "volumes-of-revolution": [
+      "calculus"
+    ],
+    "arc-length-graphs": [
+      "calculus"
+    ],
+    "work-integrals": [
+      "calculus"
+    ],
+    "moments-and-centroids": [
+      "calculus"
+    ],
+    "integration-by-parts": [
+      "calculus"
+    ],
+    "trigonometric-integrals": [
+      "calculus"
+    ],
+    "trigonometric-substitution": [
+      "calculus"
+    ],
+    "partial-fractions-integration": [
+      "calculus"
+    ],
+    "improper-integrals": [
+      "calculus"
+    ],
+    "numerical-integration": [
+      "calculus"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/math52-content-batches.md",
+  "verifier": "skilltree/verify_math52_b1.py"
+}

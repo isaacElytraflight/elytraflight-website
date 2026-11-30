@@ -1609,7 +1609,8 @@
    "name": "Modeling with differential equations",
    "summary": "Write ODE models of mechanical, electrical and fluid elements from physical laws.",
    "prereqs": [
-    "lti-def"
+    "lti-def",
+    "derivative-definition"
    ],
    "video": {
     "url": "https://www.youtube.com/watch?v=4hYnYhY3sWI",
@@ -1657,7 +1658,8 @@
    "name": "Laplace transform and its properties",
    "summary": "Transform signals and ODEs, use derivative/integral rules and the final value theorem.",
    "prereqs": [
-    "cx-exp"
+    "cx-exp",
+    "improper-integrals"
    ],
    "video": {
     "url": "https://www.youtube.com/watch?v=j0wJBEZdwLs",
@@ -2613,7 +2615,9 @@
    "id": "local-linear-approximation",
    "name": "Linear approximation at an operating point",
    "summary": "Replace a smooth map by its value plus its derivative at a chosen point. The remainder shrinks faster than the step, and the replacement is trustworthy only nearby.",
-   "prereqs": [],
+   "prereqs": [
+    "derivative-definition"
+   ],
    "sources": [
     {
      "ref": "fbs-v315",
@@ -3069,7 +3073,9 @@
    "id": "rn-important-subsets",
    "name": "Key subsets of R^n",
    "summary": "Describe orthants, simplices, lines, segments, hyperplanes, and half-spaces as subsets of R^n.",
-   "prereqs": [],
+   "prereqs": [
+    "dot-product"
+   ],
    "video": {
     "url": "https://www.youtube.com/watch?v=Cv9agJKJBVE",
     "title": "Hyperplanes and half-spaces in R^n"
@@ -3128,7 +3134,8 @@
    "name": "Inner products",
    "summary": "Use the inner-product axioms, the dot product, the Frobenius pairing, and orthogonality.",
    "prereqs": [
-    "lin-algebra-review"
+    "lin-algebra-review",
+    "dot-product"
    ],
    "video": {
     "url": "https://www.youtube.com/watch?v=RWLhjq2rfcw",
@@ -3215,7 +3222,8 @@
    "name": "Sublevel sets and contour sets",
    "summary": "Sketch sublevel sets and level curves of a simple function of several variables.",
    "prereqs": [
-    "rn-important-subsets"
+    "rn-important-subsets",
+    "graphs-and-level-curves"
    ],
    "video": {
     "url": "https://www.youtube.com/watch?v=uaHiAxFESc4",
@@ -3240,7 +3248,8 @@
    "name": "Directional derivative",
    "summary": "Compute a directional derivative from its one-sided limit along a line.",
    "prereqs": [
-    "rn-important-subsets"
+    "rn-important-subsets",
+    "derivative-definition"
    ],
    "video": {
     "url": "https://www.youtube.com/watch?v=N_ZRcLheNv0",
@@ -3252,7 +3261,8 @@
    "name": "Partial derivatives and the gradient",
    "summary": "Build the gradient from partial derivatives and use it as the direction of steepest increase.",
    "prereqs": [
-    "directional-derivative"
+    "directional-derivative",
+    "multivariable-limits-continuity"
    ],
    "video": {
     "url": "https://www.youtube.com/watch?v=TEB2z7ZlRAw",
@@ -3264,7 +3274,8 @@
    "name": "Differentiability in several variables",
    "summary": "Use the linear-approximation definition of differentiability and separate it from the existence of partial derivatives.",
    "prereqs": [
-    "gradient-partial-derivatives"
+    "gradient-partial-derivatives",
+    "local-linear-approximation"
    ],
    "video": {
     "url": "https://www.youtube.com/watch?v=9n0cRmmxkJw",
@@ -3288,7 +3299,8 @@
    "name": "Jacobian and multivariable chain rule",
    "summary": "Multiply Jacobians to differentiate a composition, including the gradient of a scalar composition.",
    "prereqs": [
-    "gradient-partial-derivatives"
+    "gradient-partial-derivatives",
+    "chain-rule"
    ],
    "video": {
     "url": "https://www.youtube.com/watch?v=VI6aa2fR9V0",
@@ -3313,7 +3325,8 @@
    "name": "Fundamental theorem of calculus along a segment",
    "summary": "Write a function increment and a gradient increment as integrals along the segment between two points.",
    "prereqs": [
-    "hessian-matrix"
+    "hessian-matrix",
+    "fundamental-theorem-of-calculus"
    ],
    "video": {
     "url": "https://www.youtube.com/watch?v=we88mTXj6Yc",
@@ -3339,7 +3352,8 @@
    "summary": "Place the remainder at an intermediate point and turn an expansion into a bound.",
    "prereqs": [
     "taylor-approximation-multivariable",
-    "fundamental-theorem-along-segment"
+    "fundamental-theorem-along-segment",
+    "mean-value-theorem"
    ],
    "video": {
     "url": "https://www.youtube.com/watch?v=fZ53uSxVoJ8",
@@ -3495,7 +3509,8 @@
    "summary": "Set the gradient to zero at an interior local minimizer and name the stationary points.",
    "prereqs": [
     "local-global-minima",
-    "gradient-partial-derivatives"
+    "gradient-partial-derivatives",
+    "extrema-derivative-tests"
    ],
    "video": {
     "url": "https://www.youtube.com/watch?v=JqlFTygOxd0",
@@ -3509,7 +3524,8 @@
    "prereqs": [
     "first-order-optimality",
     "positive-definite-matrices",
-    "taylor-exact-mean-value"
+    "taylor-exact-mean-value",
+    "multivariable-extrema"
    ],
    "video": {
     "url": "https://www.youtube.com/watch?v=TXq9o5jUwpc",
@@ -3663,7 +3679,8 @@
    "prereqs": [
     "first-order-optimality",
     "jacobian-chain-rule",
-    "lin-algebra-review"
+    "lin-algebra-review",
+    "lagrange-multipliers"
    ],
    "video": {
     "url": "https://www.youtube.com/watch?v=yuqB-d5MjZA",
@@ -3992,7 +4009,8 @@
    "name": "Newton's method for root finding",
    "summary": "Solve a nonlinear equation by repeatedly linearizing it, and see the role of the start point.",
    "prereqs": [
-    "jacobian-chain-rule"
+    "jacobian-chain-rule",
+    "newton-method-scalar"
    ],
    "video": {
     "url": "https://www.youtube.com/watch?v=-5e2cULI3H8",
@@ -4993,6 +5011,1442 @@
     "url": "https://www.youtube.com/watch?v=mJGgFwcvcqI",
     "title": "A log barrier whose weight is sent toward zero"
    }
+  },
+  {
+   "id": "function-families",
+   "name": "Families of functions",
+   "summary": "Read a formula as a function, form a composition and an inverse, and recognize polynomial, rational, trigonometric, exponential, and logarithmic graphs.",
+   "prereqs": [],
+   "owns": "composition, inverse function",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "limits-and-limit-laws",
+   "name": "Limits and the limit laws",
+   "summary": "Estimate a limit from a graph or a table, then compute it with the algebraic limit laws, including one-sided limits and the squeeze theorem.",
+   "prereqs": [
+    "function-families"
+   ],
+   "owns": "one-sided limit, squeeze theorem",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "epsilon-delta-limit",
+   "name": "The precise definition of a limit",
+   "summary": "Prove a claimed limit by producing, for every output tolerance, an input tolerance that keeps the function values inside that output tolerance.",
+   "prereqs": [
+    "limits-and-limit-laws"
+   ],
+   "owns": "epsilon delta argument",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "function-continuity",
+   "name": "Continuity and the intermediate value theorem",
+   "summary": "Decide where a function is continuous, name a hole or a jump, and use the intermediate value theorem to show a root exists on an interval.",
+   "prereqs": [
+    "limits-and-limit-laws"
+   ],
+   "owns": "intermediate value theorem, removable discontinuity",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "derivative-definition",
+   "name": "The derivative as a limit",
+   "summary": "Build the difference quotient, pass to the limit, and read that number as a slope and as an instantaneous rate of change.",
+   "prereqs": [
+    "function-continuity"
+   ],
+   "owns": "difference quotient, instantaneous rate",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "differentiation-rules",
+   "name": "Differentiation rules",
+   "summary": "Differentiate a sum, a constant multiple, a power, a product, and a quotient without returning to the difference quotient.",
+   "prereqs": [
+    "derivative-definition"
+   ],
+   "owns": "power rule, product rule, quotient rule",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "chain-rule",
+   "name": "The chain rule",
+   "summary": "Differentiate a composition of single-variable functions by multiplying the outer derivative by the inner derivative.",
+   "prereqs": [
+    "differentiation-rules"
+   ],
+   "owns": "outer derivative, inner derivative",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "transcendental-derivatives",
+   "name": "Derivatives of transcendental functions",
+   "summary": "Differentiate sine, cosine, tangent, exponentials, logarithms, inverse trigonometric functions, and the hyperbolic sine and cosine.",
+   "prereqs": [
+    "differentiation-rules",
+    "chain-rule"
+   ],
+   "owns": "derivative of sine, logarithmic differentiation",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "implicit-differentiation",
+   "name": "Implicit differentiation",
+   "summary": "Differentiate an equation that ties x and y together, then solve for the slope of the tangent line.",
+   "prereqs": [
+    "chain-rule",
+    "transcendental-derivatives"
+   ],
+   "owns": "implicit curve, tangent slope",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "related-rates",
+   "name": "Related rates",
+   "summary": "When two quantities are tied by an equation, turn one known rate of change into the rate you were asked for.",
+   "prereqs": [
+    "implicit-differentiation"
+   ],
+   "owns": "related rate problem",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "mean-value-theorem",
+   "name": "The mean value theorem",
+   "summary": "Use Rolle's theorem and the mean value theorem to match a secant slope on an interval with a tangent slope at an interior point.",
+   "prereqs": [
+    "derivative-definition",
+    "function-continuity"
+   ],
+   "owns": "Rolle theorem, secant slope",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "extrema-derivative-tests",
+   "name": "Extrema and derivative tests",
+   "summary": "Find critical points, apply the first and second derivative tests, and locate absolute extrema of a continuous function on a closed interval.",
+   "prereqs": [
+    "differentiation-rules",
+    "mean-value-theorem"
+   ],
+   "owns": "critical point, first derivative test, second derivative test",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "limits-at-infinity",
+   "name": "Limits at infinity and asymptotes",
+   "summary": "Compute a limit as the input grows without bound, and read horizontal and vertical asymptotes from the limits that describe them.",
+   "prereqs": [
+    "limits-and-limit-laws"
+   ],
+   "owns": "horizontal asymptote, vertical asymptote",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "curve-shape",
+   "name": "Shape of a graph",
+   "summary": "Use the sign of the first derivative and the sign of the second derivative to mark where a graph rises, falls, and changes concavity.",
+   "prereqs": [
+    "extrema-derivative-tests",
+    "limits-at-infinity"
+   ],
+   "owns": "concavity, inflection point",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "lhopital-rule",
+   "name": "L'Hôpital's rule",
+   "summary": "Resolve a zero-over-zero or infinity-over-infinity quotient by differentiating the numerator and the denominator, then taking the limit again.",
+   "prereqs": [
+    "transcendental-derivatives",
+    "limits-at-infinity"
+   ],
+   "owns": "indeterminate quotient",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "single-variable-optimization",
+   "name": "Applied optimization in one variable",
+   "summary": "Turn a described quantity into a function of one free variable on an interval, and find its largest or smallest value.",
+   "prereqs": [
+    "extrema-derivative-tests",
+    "curve-shape"
+   ],
+   "owns": "applied maximum, constraint equation",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "newton-method-scalar",
+   "name": "Newton's method for a scalar equation",
+   "summary": "Replace a scalar equation by its tangent line and repeat that step to approximate a root.",
+   "prereqs": [
+    "differentiation-rules",
+    "local-linear-approximation"
+   ],
+   "owns": "Newton iterate, tangent step",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "antiderivatives",
+   "name": "Antiderivatives",
+   "summary": "Recover a function from its derivative and write the whole family of antiderivatives by adding an arbitrary constant.",
+   "prereqs": [
+    "differentiation-rules"
+   ],
+   "owns": "indefinite integral, arbitrary constant",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "definite-integral",
+   "name": "The definite integral",
+   "summary": "Define a definite integral as a limit of Riemann sums, use it for net area, and compute the area between two graphs.",
+   "prereqs": [
+    "limits-and-limit-laws",
+    "antiderivatives"
+   ],
+   "owns": "Riemann sum, net area",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "fundamental-theorem-of-calculus",
+   "name": "The fundamental theorem of calculus",
+   "summary": "Differentiate an accumulation function, and evaluate a definite integral by subtracting antiderivative values at the endpoints.",
+   "prereqs": [
+    "definite-integral",
+    "derivative-definition"
+   ],
+   "owns": "accumulation function, net change",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "substitution-rule",
+   "name": "Substitution in an integral",
+   "summary": "Change variables inside an indefinite or definite integral so the chain rule runs backwards.",
+   "prereqs": [
+    "fundamental-theorem-of-calculus",
+    "chain-rule"
+   ],
+   "owns": "u-substitution",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "volumes-of-revolution",
+   "name": "Volumes of solids of revolution",
+   "summary": "Compute a volume by slicing a solid into disks, washers, or cylindrical shells and integrating the slice areas.",
+   "prereqs": [
+    "definite-integral"
+   ],
+   "owns": "disk method, washer method, shell method",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "arc-length-graphs",
+   "name": "Arc length and surface area",
+   "summary": "Integrate the speed of a graph to obtain its length, and use the same idea for the area of a surface of revolution.",
+   "prereqs": [
+    "definite-integral",
+    "derivative-definition"
+   ],
+   "owns": "arc length of a graph, surface of revolution",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "work-integrals",
+   "name": "Work and variable force",
+   "summary": "Write the work of a variable force, including lifting a fluid or stretching a spring, as a definite integral.",
+   "prereqs": [
+    "definite-integral"
+   ],
+   "owns": "variable force, spring work",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "moments-and-centroids",
+   "name": "Mass and centers of mass",
+   "summary": "Locate the center of mass of a rod or a flat plate by balancing moments that are written as integrals.",
+   "prereqs": [
+    "definite-integral"
+   ],
+   "owns": "center of mass, moment balance",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "integration-by-parts",
+   "name": "Integration by parts",
+   "summary": "Trade a product inside an integral for a new product plus a simpler integral, running the product rule backwards.",
+   "prereqs": [
+    "substitution-rule",
+    "transcendental-derivatives"
+   ],
+   "owns": "parts formula",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "trigonometric-integrals",
+   "name": "Integrals of trigonometric products",
+   "summary": "Integrate products of sines and cosines by a Pythagorean identity followed by a substitution.",
+   "prereqs": [
+    "substitution-rule",
+    "transcendental-derivatives"
+   ],
+   "owns": "powers of sine and cosine",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "trigonometric-substitution",
+   "name": "Trigonometric substitution",
+   "summary": "Replace a square root of a quadratic with a sine, tangent, or secant so the integral becomes trigonometric.",
+   "prereqs": [
+    "trigonometric-integrals"
+   ],
+   "owns": "square root of a quadratic",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "partial-fractions-integration",
+   "name": "Partial fractions",
+   "summary": "Split a rational function into a sum of simpler fractions and integrate each fraction.",
+   "prereqs": [
+    "substitution-rule",
+    "function-families"
+   ],
+   "owns": "rational integrand",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "improper-integrals",
+   "name": "Improper integrals",
+   "summary": "Replace an infinite interval or an unbounded integrand by a limit, and decide whether that limit is a finite number.",
+   "prereqs": [
+    "definite-integral",
+    "limits-at-infinity"
+   ],
+   "owns": "infinite interval, unbounded integrand",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "numerical-integration",
+   "name": "Numerical integration",
+   "summary": "Approximate a definite integral with midpoint, trapezoid, and Simpson sums, and compare how their errors shrink.",
+   "prereqs": [
+    "definite-integral"
+   ],
+   "owns": "midpoint rule, trapezoid rule, Simpson rule",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "slope-fields-euler",
+   "name": "Slope fields and Euler's method",
+   "summary": "Sketch the slope field of a first-order equation and step along those slopes to approximate a solution.",
+   "prereqs": [
+    "derivative-definition"
+   ],
+   "owns": "slope field, Euler step",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "separable-differential-equations",
+   "name": "Separable differential equations",
+   "summary": "Separate variables and integrate both sides, including exponential growth, exponential decay, and the logistic equation.",
+   "prereqs": [
+    "substitution-rule",
+    "slope-fields-euler",
+    "transcendental-derivatives"
+   ],
+   "owns": "separation of variables, logistic equation",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "integrating-factor",
+   "name": "Integrating factors",
+   "summary": "Multiply a first-order linear equation by an integrating factor so the left side is the derivative of a product.",
+   "prereqs": [
+    "separable-differential-equations",
+    "transcendental-derivatives"
+   ],
+   "owns": "first-order linear equation",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "sequences-and-series",
+   "name": "Sequences and series",
+   "summary": "Decide whether a sequence converges, and test a series through its partial sums, including geometric series and the divergence test.",
+   "prereqs": [
+    "limits-and-limit-laws"
+   ],
+   "owns": "partial sum, geometric series, divergence test",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "series-convergence-tests",
+   "name": "Tests for series convergence",
+   "summary": "Choose among the integral, comparison, ratio, root, and alternating tests, and separate absolute convergence from conditional convergence.",
+   "prereqs": [
+    "sequences-and-series",
+    "improper-integrals"
+   ],
+   "owns": "ratio test, alternating series, absolute convergence",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "power-series",
+   "name": "Power series",
+   "summary": "Find the radius and interval where a power series converges, and add, differentiate, and integrate it term by term inside that interval.",
+   "prereqs": [
+    "series-convergence-tests"
+   ],
+   "owns": "radius of convergence, term by term",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "taylor-series",
+   "name": "Taylor and Maclaurin series",
+   "summary": "Build the Taylor polynomial and the Taylor series of a smooth single-variable function, and bound the remainder after n terms.",
+   "prereqs": [
+    "power-series",
+    "differentiation-rules"
+   ],
+   "owns": "Maclaurin polynomial, Taylor remainder",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "parametric-curves",
+   "name": "Parametric curves",
+   "summary": "Differentiate and integrate a plane curve given by a parameter, including slope, speed, and arc length.",
+   "prereqs": [
+    "derivative-definition",
+    "chain-rule",
+    "transcendental-derivatives",
+    "definite-integral"
+   ],
+   "owns": "parametric derivative, speed",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "polar-coordinates",
+   "name": "Polar coordinates",
+   "summary": "Convert between polar and Cartesian descriptions, compute a slope, and find the area inside a polar curve.",
+   "prereqs": [
+    "parametric-curves",
+    "transcendental-derivatives",
+    "definite-integral"
+   ],
+   "owns": "polar area, polar slope",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "vectors-in-space",
+   "name": "Vectors in space",
+   "summary": "Add vectors, scale them, and compute a magnitude and a unit vector in the plane and in three dimensions.",
+   "prereqs": [
+    "function-families"
+   ],
+   "owns": "vector magnitude, unit vector",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "dot-product",
+   "name": "The dot product",
+   "summary": "Compute a dot product, read the angle between two vectors, and project one vector onto another.",
+   "prereqs": [
+    "vectors-in-space"
+   ],
+   "owns": "vector projection, orthogonal vectors",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "cross-product",
+   "name": "The cross product",
+   "summary": "Compute a cross product, use it as a normal vector and as a parallelogram area, and evaluate a scalar triple product.",
+   "prereqs": [
+    "dot-product"
+   ],
+   "owns": "scalar triple product, parallelogram area",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "lines-and-planes",
+   "name": "Lines and planes",
+   "summary": "Write a line in parametric form and a plane from a point and a normal, and find distances between points, lines, and planes.",
+   "prereqs": [
+    "dot-product",
+    "cross-product"
+   ],
+   "owns": "point-normal equation, distance to a plane",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "vector-valued-functions",
+   "name": "Vector-valued functions",
+   "summary": "Differentiate and integrate a space curve given by a vector function, and write the tangent line at a point.",
+   "prereqs": [
+    "parametric-curves",
+    "vectors-in-space",
+    "derivative-definition",
+    "definite-integral"
+   ],
+   "owns": "space curve, tangent vector",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "curvature-and-motion",
+   "name": "Curvature and motion in space",
+   "summary": "Split acceleration into tangential and normal parts, and compute the curvature and the unit tangent of a space curve.",
+   "prereqs": [
+    "vector-valued-functions",
+    "arc-length-graphs"
+   ],
+   "owns": "curvature, unit tangent, normal acceleration",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "graphs-and-level-curves",
+   "name": "Graphs and level curves",
+   "summary": "Sketch the graph, the traces, and the level curves or level surfaces of a function of two or three variables.",
+   "prereqs": [
+    "function-families",
+    "vectors-in-space"
+   ],
+   "owns": "level curve, level surface, trace",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "multivariable-limits-continuity",
+   "name": "Limits and continuity in several variables",
+   "summary": "Compute a limit of a function of several variables, compare the results along different paths, and decide where the function is continuous.",
+   "prereqs": [
+    "graphs-and-level-curves",
+    "function-continuity",
+    "limits-and-limit-laws"
+   ],
+   "owns": "path limit, continuity in several variables",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "multivariable-extrema",
+   "name": "Extrema in several variables",
+   "summary": "Find the critical points of a function of two variables and classify them with the second-derivative test.",
+   "prereqs": [
+    "hessian-matrix",
+    "extrema-derivative-tests"
+   ],
+   "owns": "critical point in two variables, second-derivative test",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "lagrange-multipliers",
+   "name": "Lagrange multipliers",
+   "summary": "Maximize or minimize a function of several variables on one equality constraint by setting the two gradients parallel.",
+   "prereqs": [
+    "multivariable-extrema",
+    "gradient-partial-derivatives"
+   ],
+   "owns": "constraint gradient, multiplier",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "double-integrals",
+   "name": "Double integrals",
+   "summary": "Evaluate an iterated integral over a rectangle or a region bounded by graphs, and change the order of integration.",
+   "prereqs": [
+    "definite-integral",
+    "multivariable-limits-continuity"
+   ],
+   "owns": "iterated integral, order of integration",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "double-integrals-polar",
+   "name": "Double integrals in polar coordinates",
+   "summary": "Set up a double integral in polar coordinates, including the extra radius factor in the area element.",
+   "prereqs": [
+    "double-integrals",
+    "polar-coordinates"
+   ],
+   "owns": "polar area element",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "triple-integrals",
+   "name": "Triple integrals",
+   "summary": "Evaluate a triple integral over a box or a simple solid by iterating in an order that matches the region.",
+   "prereqs": [
+    "double-integrals"
+   ],
+   "owns": "iterated triple integral",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "cylindrical-spherical",
+   "name": "Cylindrical and spherical coordinates",
+   "summary": "Change a triple integral to cylindrical or spherical coordinates, including the volume scaling for each system.",
+   "prereqs": [
+    "triple-integrals",
+    "polar-coordinates",
+    "vectors-in-space"
+   ],
+   "owns": "cylindrical coordinates, spherical coordinates",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "change-of-variables",
+   "name": "Change of variables in multiple integrals",
+   "summary": "Transform a double or triple integral by a substitution whose scale factor is the absolute value of the Jacobian determinant.",
+   "prereqs": [
+    "double-integrals",
+    "substitution-rule",
+    "jacobian-chain-rule"
+   ],
+   "owns": "Jacobian determinant",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "vector-fields",
+   "name": "Vector fields",
+   "summary": "Draw a vector field in the plane or in space and evaluate it at a point or along a curve.",
+   "prereqs": [
+    "vector-valued-functions",
+    "gradient-partial-derivatives"
+   ],
+   "owns": "vector field sketch",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "line-integrals",
+   "name": "Line integrals",
+   "summary": "Integrate a scalar function or a vector field along a parametrized curve.",
+   "prereqs": [
+    "vector-fields",
+    "definite-integral"
+   ],
+   "owns": "scalar line integral, vector line integral",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "conservative-vector-fields",
+   "name": "Conservative fields and path independence",
+   "summary": "Test whether a field is a gradient, and evaluate its line integral from the values of the potential at the endpoints.",
+   "prereqs": [
+    "line-integrals",
+    "fundamental-theorem-of-calculus",
+    "gradient-partial-derivatives"
+   ],
+   "owns": "path independence, potential function",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "greens-theorem",
+   "name": "Green's theorem",
+   "summary": "Convert a circulation or a flux around a closed plane curve into a double integral over the region enclosed by the curve.",
+   "prereqs": [
+    "line-integrals",
+    "double-integrals"
+   ],
+   "owns": "circulation, plane flux",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "curl-and-divergence",
+   "name": "Curl and divergence",
+   "summary": "Compute the curl and the divergence of a vector field and read them as local rotation and local expansion.",
+   "prereqs": [
+    "vector-fields",
+    "gradient-partial-derivatives"
+   ],
+   "owns": "curl, divergence",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "surface-integrals",
+   "name": "Surface integrals",
+   "summary": "Integrate a scalar function or a vector field over a parametrized surface, using the normal from the cross product of the partial derivatives.",
+   "prereqs": [
+    "curl-and-divergence",
+    "double-integrals",
+    "cross-product"
+   ],
+   "owns": "surface integral, flux through a surface",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "stokes-theorem",
+   "name": "Stokes' theorem",
+   "summary": "Convert the circulation of a field around the oriented boundary of a surface into a surface integral of the curl.",
+   "prereqs": [
+    "surface-integrals",
+    "line-integrals"
+   ],
+   "owns": "circulation around a surface boundary",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "divergence-theorem",
+   "name": "The divergence theorem",
+   "summary": "Convert the flux of a field through a closed surface into a triple integral of the divergence over the solid inside.",
+   "prereqs": [
+    "surface-integrals",
+    "triple-integrals"
+   ],
+   "owns": "flux through a closed surface",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "openstax-calculus",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "active-calculus",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
   }
  ],
  "retired": {

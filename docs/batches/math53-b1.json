@@ -1,0 +1,45 @@
+{
+  "id": "math53-b1",
+  "label": "Multivariable calculus: vectors, curves, and graphs",
+  "box": "Multivariable calculus",
+  "skills": [
+    "vectors-in-space",
+    "dot-product",
+    "cross-product",
+    "lines-and-planes",
+    "vector-valued-functions",
+    "curvature-and-motion",
+    "graphs-and-level-curves",
+    "multivariable-limits-continuity"
+  ],
+  "areas": {
+    "vectors-in-space": [
+      "calculus"
+    ],
+    "dot-product": [
+      "calculus"
+    ],
+    "cross-product": [
+      "calculus"
+    ],
+    "lines-and-planes": [
+      "calculus"
+    ],
+    "vector-valued-functions": [
+      "calculus"
+    ],
+    "curvature-and-motion": [
+      "calculus"
+    ],
+    "graphs-and-level-curves": [
+      "calculus"
+    ],
+    "multivariable-limits-continuity": [
+      "calculus"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/math53-content-batches.md",
+  "verifier": "skilltree/verify_math53_b1.py"
+}

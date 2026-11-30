@@ -1,0 +1,41 @@
+{
+  "id": "math53-b2",
+  "label": "Multivariable calculus: extrema and multiple integrals",
+  "box": "Multivariable calculus",
+  "skills": [
+    "multivariable-extrema",
+    "lagrange-multipliers",
+    "double-integrals",
+    "double-integrals-polar",
+    "triple-integrals",
+    "cylindrical-spherical",
+    "change-of-variables"
+  ],
+  "areas": {
+    "multivariable-extrema": [
+      "calculus"
+    ],
+    "lagrange-multipliers": [
+      "calculus"
+    ],
+    "double-integrals": [
+      "calculus"
+    ],
+    "double-integrals-polar": [
+      "calculus"
+    ],
+    "triple-integrals": [
+      "calculus"
+    ],
+    "cylindrical-spherical": [
+      "calculus"
+    ],
+    "change-of-variables": [
+      "calculus"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/math53-content-batches.md",
+  "verifier": "skilltree/verify_math53_b2.py"
+}

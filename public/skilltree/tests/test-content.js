@@ -47,14 +47,78 @@ function readJsonDir(dir) {
 
 console.log("\n=== Elytraflight's Skill Tree content integrity ===\n");
 
-test('graph is version 4 with 300 live skills and 16 retired ids', () => {
+test('graph is version 4 with 363 live skills and 16 retired ids', () => {
   assert.strictEqual(graph.version, 4);
-  assert.strictEqual(skills.length, 300);
+  assert.strictEqual(skills.length, 363);
   assert.strictEqual(retiredIds.size, 16);
   assert.strictEqual(retired.margins, 'stability');
-  assert.strictEqual(new Set(skills.map(s => s.id)).size, 300, 'skill ids are unique');
+  assert.strictEqual(new Set(skills.map(s => s.id)).size, 363, 'skill ids are unique');
   const soon = skills.filter(s => s.status === 'coming-soon');
-  assert.deepStrictEqual(soon.map(s => s.id).sort(), []);
+  assert.deepStrictEqual(soon.map(s => s.id).sort(), [
+    'antiderivatives',
+    'arc-length-graphs',
+    'chain-rule',
+    'change-of-variables',
+    'conservative-vector-fields',
+    'cross-product',
+    'curl-and-divergence',
+    'curvature-and-motion',
+    'curve-shape',
+    'cylindrical-spherical',
+    'definite-integral',
+    'derivative-definition',
+    'differentiation-rules',
+    'divergence-theorem',
+    'dot-product',
+    'double-integrals',
+    'double-integrals-polar',
+    'epsilon-delta-limit',
+    'extrema-derivative-tests',
+    'function-continuity',
+    'function-families',
+    'fundamental-theorem-of-calculus',
+    'graphs-and-level-curves',
+    'greens-theorem',
+    'implicit-differentiation',
+    'improper-integrals',
+    'integrating-factor',
+    'integration-by-parts',
+    'lagrange-multipliers',
+    'lhopital-rule',
+    'limits-and-limit-laws',
+    'limits-at-infinity',
+    'line-integrals',
+    'lines-and-planes',
+    'mean-value-theorem',
+    'moments-and-centroids',
+    'multivariable-extrema',
+    'multivariable-limits-continuity',
+    'newton-method-scalar',
+    'numerical-integration',
+    'parametric-curves',
+    'partial-fractions-integration',
+    'polar-coordinates',
+    'power-series',
+    'related-rates',
+    'separable-differential-equations',
+    'sequences-and-series',
+    'series-convergence-tests',
+    'single-variable-optimization',
+    'slope-fields-euler',
+    'stokes-theorem',
+    'substitution-rule',
+    'surface-integrals',
+    'taylor-series',
+    'transcendental-derivatives',
+    'trigonometric-integrals',
+    'trigonometric-substitution',
+    'triple-integrals',
+    'vector-fields',
+    'vector-valued-functions',
+    'vectors-in-space',
+    'volumes-of-revolution',
+    'work-integrals'
+  ]);
   const byId = Object.fromEntries(skills.map(s => [s.id, s]));
   assert.strictEqual(byId['lin-algebra-review'].name, 'Linear algebra review');
   assert.strictEqual(byId['lin-algebra-review'].id, 'lin-algebra-review');
@@ -95,7 +159,7 @@ test('playable skills have quiz banks and coming-soon skills do not', () => {
   const banks = readJsonDir(path.join(SRC, 'bank'));
   assert.strictEqual(Object.keys(banks).length, 300);
   const soon = skills.filter(s => s.status === 'coming-soon');
-  assert.strictEqual(soon.length, 0, 'no skills remain coming soon');
+  assert.strictEqual(soon.length, 63, 'coming-soon calculus skills');
   for (const skill of skills) {
     const bank = banks[skill.id];
     if (skill.status === 'coming-soon') {
@@ -204,7 +268,7 @@ test('collections reference no retired ids and every skill sits in a top-level b
 
   const tops = topLevelBoxes(collections.boxes);
   const topIds = tops.map(box => box.id);
-  assert.deepStrictEqual(topIds, ['ee105-ucb', 'me132', 'am08', 'nlo-tugraz', 'eecs127']);
+  assert.deepStrictEqual(topIds, ['ee105-ucb', 'me132', 'am08', 'nlo-tugraz', 'eecs127', 'math51', 'math52', 'math53']);
   const nlo = tops.find(box => box.id === 'nlo-tugraz');
   assert.strictEqual(nlo.title, 'Nonlinear optimization');
   assert.strictEqual(nlo.tab_title, 'Nonlinear Optimization (TU Graz)');
@@ -321,7 +385,7 @@ test('no retired id is referenced by the built app payload', () => {
   const built = JSON.parse(fs.readFileSync(path.join(PUB, manifest.skills.file), 'utf8'));
   assert.deepStrictEqual(built.retired, retired);
   const builtIds = built.skills.map(s => s.id);
-  assert.strictEqual(builtIds.length, 300);
+  assert.strictEqual(builtIds.length, 363);
   assert.strictEqual(Object.keys(built.banks).length, 300);
   assert.strictEqual(Object.keys(built.explainers).length, 300);
   for (const id of builtIds) {
@@ -345,7 +409,7 @@ test('no retired id is referenced by the built app payload', () => {
   const builtCollections = JSON.parse(fs.readFileSync(path.join(PUB, manifest.collections.file), 'utf8'));
   const builtById = Object.fromEntries(builtCollections.boxes.map(box => [box.id, box]));
   const builtTops = topLevelBoxes(builtCollections.boxes).map(box => box.id);
-  assert.deepStrictEqual(builtTops, ['ee105-ucb', 'me132', 'am08', 'nlo-tugraz', 'eecs127']);
+  assert.deepStrictEqual(builtTops, ['ee105-ucb', 'me132', 'am08', 'nlo-tugraz', 'eecs127', 'math51', 'math52', 'math53']);
   const covered = new Set();
   for (const topId of builtTops) for (const sid of skillsInBox(builtById[topId], builtById)) covered.add(sid);
   for (const id of builtIds) assert(covered.has(id), 'built skill missing from top-level boxes: ' + id);
@@ -357,13 +421,16 @@ test('no retired id is referenced by the built app payload', () => {
   }
 });
 
-test('course selector labels are the five allowlisted names', () => {
+test('course selector labels are the eight allowlisted names', () => {
   const labels = {
     'ee105-ucb': 'Microelectronic Devices and Circuits (Berkeley EE 105)',
     me132: 'Dynamic Systems and Feedback (Berkeley ME 132)',
     am08: 'Feedback Systems (Generic)',
     'nlo-tugraz': 'Nonlinear Optimization (TU Graz)',
-    eecs127: 'Optimization Models in Engineering (Berkeley EECS 127)'
+    eecs127: 'Optimization Models in Engineering (Berkeley EECS 127)',
+    math51: 'Calculus I (Generic)',
+    math52: 'Calculus II (Generic)',
+    math53: 'Multivariable Calculus (Berkeley Math 53)'
   };
   const byId = Object.fromEntries(collections.boxes.map(box => [box.id, box]));
   for (const [id, label] of Object.entries(labels)) {
