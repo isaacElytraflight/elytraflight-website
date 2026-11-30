@@ -40,7 +40,7 @@ Calculus I skills stay outside this box. `cx-exp` is reused in the second-order 
 | id | title | prereqs |
 |---|---|---|
 | `arc-length-graphs` | Arc length of a graph | `definite-integral`, `derivative-definition` |
-| `integration-by-parts` | Integration by parts | `substitution-rule`, `transcendental-derivatives` |
+| `integration-by-parts` | Integration by parts | `substitution-rule`, `product-rule`, `exponential-derivatives`, `logarithmic-derivatives`, `transcendental-derivatives` |
 | `trigonometric-integrals` | Powers of sine and cosine | `substitution-rule`, `transcendental-derivatives` |
 | `secant-tangent-integrals` | Powers of secant and tangent | `trigonometric-integrals` |
 | `trigonometric-substitution` | Trigonometric substitution | `trigonometric-integrals` |
@@ -78,9 +78,9 @@ Calculus I skills stay outside this box. `cx-exp` is reused in the second-order 
 | `slope-fields-euler` | Slope fields | `derivative-definition` |
 | `euler-method` | Euler's method | `slope-fields-euler` |
 | `separable-differential-equations` | Separable equations | `substitution-rule`, `slope-fields-euler`, `transcendental-derivatives` |
-| `exponential-growth-decay` | Exponential growth and decay | `separable-differential-equations` |
+| `exponential-growth-decay` | Exponential growth and decay | `separable-differential-equations`, `exponential-derivatives` |
 | `logistic-equation` | The logistic equation | `separable-differential-equations` |
-| `integrating-factor` | Integrating factors | `separable-differential-equations`, `transcendental-derivatives` |
+| `integrating-factor` | Integrating factors | `separable-differential-equations`, `exponential-derivatives`, `product-rule` |
 | `second-order-homogeneous` | Homogeneous second-order equations | `integrating-factor`, `cx-exp` |
 | `undetermined-coefficients` | Undetermined coefficients | `second-order-homogeneous` |
 | `variation-of-parameters` | Variation of parameters | `undetermined-coefficients` |

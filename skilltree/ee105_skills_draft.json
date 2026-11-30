@@ -5169,7 +5169,7 @@
    "name": "Rates of sine and cosine",
    "summary": "Differentiate sine and cosine, and the quotient that produces tangent.",
    "prereqs": [
-    "differentiation-rules",
+    "quotient-rule",
     "trigonometric-functions"
    ],
    "owns": "sine derivative",
@@ -5192,7 +5192,9 @@
    "name": "Implicit differentiation",
    "summary": "Find the slope of a curve that is defined by an equation in two variables.",
    "prereqs": [
-    "chain-rule"
+    "chain-rule",
+    "product-rule",
+    "quotient-rule"
    ],
    "owns": "implicit curve",
    "status": "coming-soon",
@@ -5214,7 +5216,9 @@
    "name": "Related rates",
    "summary": "Convert one known rate into another through an equation that links the quantities.",
    "prereqs": [
-    "implicit-differentiation"
+    "implicit-differentiation",
+    "product-rule",
+    "quotient-rule"
    ],
    "owns": "related rate problem",
    "status": "coming-soon",
@@ -5530,6 +5534,9 @@
    "summary": "Integrate a product by running the product rule backwards.",
    "prereqs": [
     "substitution-rule",
+    "product-rule",
+    "exponential-derivatives",
+    "logarithmic-derivatives",
     "transcendental-derivatives"
    ],
    "owns": "parts formula",
@@ -5712,7 +5719,8 @@
    "summary": "Multiply a first-order linear equation so the left side becomes the rate of a product.",
    "prereqs": [
     "separable-differential-equations",
-    "transcendental-derivatives"
+    "exponential-derivatives",
+    "product-rule"
    ],
    "owns": "first-order linear equation",
    "status": "coming-soon",
@@ -6665,7 +6673,8 @@
    "name": "Derivatives of logarithms",
    "summary": "Differentiate a natural logarithm, and take logs before differentiating a long product.",
    "prereqs": [
-    "exponential-derivatives"
+    "exponential-derivatives",
+    "product-rule"
    ],
    "owns": "logarithmic differentiation",
    "status": "coming-soon",
@@ -7133,7 +7142,8 @@
    "name": "Exponential growth and decay",
    "summary": "Solve the equation that says the rate is proportional to the amount.",
    "prereqs": [
-    "separable-differential-equations"
+    "separable-differential-equations",
+    "exponential-derivatives"
    ],
    "owns": "growth constant",
    "status": "coming-soon",

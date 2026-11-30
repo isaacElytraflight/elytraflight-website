@@ -67,20 +67,20 @@ These edges still point at the narrowed skill of the same id, because that id ke
 | `differentiation-rules` | Power and sum rules | `derivative-definition` |
 | `product-rule` | The product rule | `differentiation-rules` |
 | `quotient-rule` | The quotient rule | `product-rule` |
-| `transcendental-derivatives` | Rates of sine and cosine | `differentiation-rules`, `trigonometric-functions` |
+| `transcendental-derivatives` | Rates of sine and cosine | `quotient-rule`, `trigonometric-functions` |
 | `chain-rule` | The chain rule | `differentiation-rules` |
 | `exponential-derivatives` | Derivatives of exponential functions | `chain-rule`, `exponential-logarithm-functions` |
-| `logarithmic-derivatives` | Derivatives of logarithms | `exponential-derivatives` |
+| `logarithmic-derivatives` | Derivatives of logarithms | `exponential-derivatives`, `product-rule` |
 | `inverse-function-derivative` | Derivative of an inverse | `inverse-functions`, `differentiation-rules` |
 | `inverse-trig-derivatives` | Derivatives of arcsine and arctangent | `inverse-function-derivative`, `transcendental-derivatives` |
-| `implicit-differentiation` | Implicit differentiation | `chain-rule` |
+| `implicit-differentiation` | Implicit differentiation | `chain-rule`, `product-rule`, `quotient-rule` |
 
 ### B2
 
 | id | title | prereqs |
 |---|---|---|
 | `derivative-as-rate` | Rates of change | `derivative-definition` |
-| `related-rates` | Related rates | `implicit-differentiation` |
+| `related-rates` | Related rates | `implicit-differentiation`, `product-rule`, `quotient-rule` |
 | `rolle-theorem` | Rolle's theorem | `derivative-definition`, `function-continuity` |
 | `mean-value-theorem` | The mean value theorem | `rolle-theorem` |
 | `extrema-derivative-tests` | Critical points | `differentiation-rules`, `mean-value-theorem` |
