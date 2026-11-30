@@ -12720,7 +12720,7 @@
   {
    "id": "minkowski-interval",
    "name": "The invariant interval",
-   "summary": "The combination of the time separation and the spatial separation that stays the same in every inertial frame is the square of the time separation minus the square of the distance over the light speed.",
+   "summary": "The combination of the time separation and the spatial separation that stays the same in every inertial frame is the square of the light speed times the time separation, minus the square of the distance.",
    "prereqs": [
     "lorentz-transformation"
    ],
@@ -12901,7 +12901,7 @@
   {
    "id": "bohr-postulates",
    "name": "The Bohr atom",
-   "summary": "An electron in hydrogen stays in a circular orbit whose angular momentum is a whole number of the quantum of action, and it radiates only when it jumps.",
+   "summary": "An electron in hydrogen stays in a circular orbit whose angular momentum is a whole number of h over 2\u03c0, and it radiates only when it jumps.",
    "prereqs": [
     "rutherford-nucleus",
     "planck-relation",
@@ -13039,7 +13039,7 @@
   {
    "id": "uncertainty-principle",
    "name": "The uncertainty principle",
-   "summary": "The product of the spreads in position and momentum is at least half the quantum of action, so a tightly confined particle has a wide momentum spread.",
+   "summary": "The product of the spreads in position and momentum is at least half of h over 2\u03c0, so a tightly confined particle has a wide momentum spread.",
    "prereqs": [
     "de-broglie-wavelength"
    ],
