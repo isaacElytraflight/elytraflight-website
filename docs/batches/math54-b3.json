@@ -1,0 +1,61 @@
+{
+  "id": "math54-b3",
+  "label": "Linear algebra: orthogonality, differential equations, and Fourier series",
+  "box": "Linear algebra and differential equations",
+  "skills": [
+    "orthogonal-sets",
+    "orthogonal-expansion",
+    "orthogonal-projection",
+    "gram-schmidt-process",
+    "quadratic-forms",
+    "higher-order-to-system",
+    "linear-system-real-modes",
+    "linear-system-complex-modes",
+    "linear-phase-portrait",
+    "fourier-coefficients",
+    "fourier-extensions",
+    "fourier-series-operations"
+  ],
+  "areas": {
+    "orthogonal-sets": [
+      "linear-algebra"
+    ],
+    "orthogonal-expansion": [
+      "linear-algebra"
+    ],
+    "orthogonal-projection": [
+      "linear-algebra"
+    ],
+    "gram-schmidt-process": [
+      "linear-algebra"
+    ],
+    "quadratic-forms": [
+      "linear-algebra"
+    ],
+    "higher-order-to-system": [
+      "linear-odes"
+    ],
+    "linear-system-real-modes": [
+      "linear-odes"
+    ],
+    "linear-system-complex-modes": [
+      "linear-odes"
+    ],
+    "linear-phase-portrait": [
+      "linear-odes"
+    ],
+    "fourier-coefficients": [
+      "fourier-series"
+    ],
+    "fourier-extensions": [
+      "fourier-series"
+    ],
+    "fourier-series-operations": [
+      "fourier-series"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/math54-content-batches.md",
+  "verifier": "skilltree/verify_math54_b3.py"
+}

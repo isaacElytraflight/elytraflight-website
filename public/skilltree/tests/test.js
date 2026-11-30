@@ -857,7 +857,10 @@ async function test(name, fn) {
     
     const cls = await p.$eval('#world .tile[data-id="bode"]', e => e.className);
     assert(/\bt1\b/.test(cls), cls);
-    assert((await p.$eval('#pctTxt', e => e.textContent)) !== '0.0%');
+    const fmt = v => (v < 10 ? v.toFixed(1) : String(Math.round(v)));
+    const stats = await p.$eval('#stats', e => e.textContent);
+    assert.strictEqual(await p.$eval('#pctTxt', e => e.textContent), fmt(1 / (4 * NSKILL) * 100) + '%');
+    assert(stats.includes(fmt(1 / (4 * NPLAY) * 100) + '% of playable'), stats);
     await p._ctx.close();
   });
 
@@ -1539,20 +1542,22 @@ async function test(name, fn) {
     await p.evaluate(() => window.__skillgrove.lights.setScale(1));
     await sleep(80);
     await p.evaluate(() => document.getElementById('zFit').click());
-    await sleep(200);
-    const mid = await p.evaluate(() => {
+    const midHandle = await p.waitForFunction(() => {
       const world = document.getElementById('world');
       const parts = (getComputedStyle(world).transform || '').replace(/^matrix\(|\)$/g, '').split(',').map(s => parseFloat(s));
+      const scale = parts.length >= 1 ? parts[0] : 1;
+      if (!(world.classList.contains('anim') && scale < 0.85)) return false;
       const dot = document.querySelector('#world .tile.t4 .light-dot');
       return {
-        anim: world.classList.contains('anim'),
-        scale: parts.length >= 1 ? parts[0] : 1,
+        anim: true,
+        scale,
         inline: world.style.transform,
         computed: getComputedStyle(world).transform,
         w: dot.getBoundingClientRect().width,
         inv: getComputedStyle(document.getElementById('treeView')).getPropertyValue('--light-inv').trim()
       };
-    });
+    }, { timeout: 2500, polling: 50 });
+    const mid = await midHandle.jsonValue();
     assert(mid.anim, 'fit should animate into lights mode');
     assert(mid.scale < 0.85, 'the fit zoom should have started, scale ' + mid.scale + ' inline ' + mid.inline + ' computed ' + mid.computed);
     assert(mid.w < 36, 'dots ballooned to ' + mid.w + 'px during the zoom (inv ' + mid.inv + ', scale ' + mid.scale + ')');
@@ -6740,7 +6745,7 @@ async function test(name, fn) {
       window.__skillgrove.toggleGroup();
       const keptNow = document.querySelector('#world .tile[data-mark="kept"]');
       const hover = !!(keptNow && keptNow.matches(':hover'));
-      requestAnimationFrame(() => requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
         const kept = document.querySelector('#world .tile[data-mark="kept"]');
         const L = window.__skillgrove.layout().grouped;
         const tiles = [...document.querySelectorAll('#world .tile[data-id="bode"]')].map(t => {
@@ -6755,7 +6760,7 @@ async function test(name, fn) {
           morphing: document.getElementById('world').classList.contains('morphing'),
           tiles
         });
-      }));
+      });
     }));
     assert.strictEqual(mid.start.hover, true, 'the pointer is over the tree tile');
     assert.strictEqual(mid.kept, true, 'the tree tile is reused instead of rebuilt');

@@ -1531,6 +1531,512 @@
         "polar-arc-length"
       ],
       "color_index": 83
+    },
+    {
+      "id": "math54",
+      "title": "Linear algebra and differential equations",
+      "kind": "course",
+      "children": [
+        "math54/linear-systems",
+        "math54/linear-maps",
+        "math54/matrices",
+        "math54/vector-spaces",
+        "math54/coordinates",
+        "math54/eigenvalues",
+        "math54/orthogonality",
+        "math54/least-squares",
+        "math54/symmetric",
+        "math54/odes",
+        "math54/fourier"
+      ],
+      "skills": [],
+      "top_level": true,
+      "tab_title": "Linear Algebra and Differential Equations (Berkeley Math 54)"
+    },
+    {
+      "id": "math54/linear-systems",
+      "title": "Linear systems",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "linear-systems",
+        "row-echelon-form",
+        "reduced-row-echelon-form",
+        "vectors-and-linear-combinations",
+        "span-of-vectors",
+        "matrix-vector-product",
+        "parametric-solution-sets"
+      ],
+      "color_index": 90
+    },
+    {
+      "id": "math54/linear-maps",
+      "title": "Linear maps",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "linear-independence",
+        "linear-transformations",
+        "standard-matrix",
+        "one-to-one-linear-maps",
+        "onto-linear-maps"
+      ],
+      "color_index": 91
+    },
+    {
+      "id": "math54/matrices",
+      "title": "Matrix algebra and determinants",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "matrix-algebra",
+        "matrix-inverse",
+        "invertible-matrix-theorem",
+        "determinant-cofactors",
+        "determinant-row-reduction",
+        "determinant-product-rule",
+        "determinant-volume",
+        "cramers-rule"
+      ],
+      "color_index": 92
+    },
+    {
+      "id": "math54/vector-spaces",
+      "title": "Vector spaces",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "vector-space-axioms",
+        "subspaces",
+        "null-space",
+        "column-space",
+        "basis-of-a-subspace",
+        "dimension"
+      ],
+      "color_index": 93
+    },
+    {
+      "id": "math54/coordinates",
+      "title": "Bases, rank, and coordinates",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "rank-and-nullity",
+        "rank-nullity-theorem",
+        "coordinate-vectors",
+        "change-of-basis",
+        "matrix-relative-to-bases"
+      ],
+      "color_index": 94
+    },
+    {
+      "id": "math54/eigenvalues",
+      "title": "Eigenvalues",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "eigenvalues-diagonalization",
+        "diagonalization-criterion",
+        "complex-eigenvalues",
+        "similar-matrices",
+        "similar-matrix-spectrum"
+      ],
+      "color_index": 95
+    },
+    {
+      "id": "math54/orthogonality",
+      "title": "Orthogonality",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "dot-product",
+        "inner-products",
+        "orthogonal-sets",
+        "orthogonal-expansion",
+        "orthogonal-projection"
+      ],
+      "color_index": 96
+    },
+    {
+      "id": "math54/least-squares",
+      "title": "Least squares",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "gram-schmidt-process",
+        "qr-factorization",
+        "linear-least-squares",
+        "least-squares-data-fitting"
+      ],
+      "color_index": 97
+    },
+    {
+      "id": "math54/symmetric",
+      "title": "Symmetric matrices",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "spectral-decomposition",
+        "quadratic-forms",
+        "positive-definite-matrices",
+        "singular-value-decomposition"
+      ],
+      "color_index": 98
+    },
+    {
+      "id": "math54/odes",
+      "title": "Linear differential equations",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "second-order-homogeneous",
+        "undetermined-coefficients",
+        "higher-order-to-system",
+        "linear-system-real-modes",
+        "linear-system-complex-modes",
+        "linear-phase-portrait"
+      ],
+      "color_index": 99
+    },
+    {
+      "id": "math54/fourier",
+      "title": "Fourier series",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "fourier-coefficients",
+        "fourier-extensions",
+        "fourier-series-operations"
+      ],
+      "color_index": 100
+    },
+    {
+      "id": "physics7a",
+      "title": "Mechanics and waves",
+      "kind": "course",
+      "children": [
+        "physics7a/kinematics",
+        "physics7a/forces",
+        "physics7a/energy",
+        "physics7a/gravity",
+        "physics7a/momentum",
+        "physics7a/rotation",
+        "physics7a/angular",
+        "physics7a/fluids",
+        "physics7a/oscillations",
+        "physics7a/waves"
+      ],
+      "skills": [],
+      "top_level": true,
+      "tab_title": "Physics for Scientists and Engineers: Mechanics (Berkeley Physics 7A)"
+    },
+    {
+      "id": "physics7a/kinematics",
+      "title": "Kinematics",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "vectors-in-space",
+        "unit-vectors",
+        "one-dimensional-motion",
+        "constant-acceleration",
+        "planar-components",
+        "projectile-motion",
+        "centripetal-acceleration"
+      ],
+      "color_index": 101
+    },
+    {
+      "id": "physics7a/forces",
+      "title": "Forces",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "free-body-diagram",
+        "newton-first-law",
+        "newton-second-law",
+        "newton-third-law",
+        "static-friction",
+        "kinetic-friction",
+        "centripetal-force"
+      ],
+      "color_index": 102
+    },
+    {
+      "id": "physics7a/energy",
+      "title": "Work and energy",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "dot-product",
+        "constant-force-work",
+        "variable-force-work",
+        "work-energy-theorem",
+        "potential-energy",
+        "mechanical-energy"
+      ],
+      "color_index": 103
+    },
+    {
+      "id": "physics7a/gravity",
+      "title": "Gravitation",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "newton-gravitation",
+        "gravitational-potential",
+        "near-earth-gravity",
+        "circular-orbits"
+      ],
+      "color_index": 104
+    },
+    {
+      "id": "physics7a/momentum",
+      "title": "Momentum",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "impulse-momentum",
+        "momentum-conservation",
+        "inelastic-collisions",
+        "elastic-collisions",
+        "center-of-mass-motion"
+      ],
+      "color_index": 105
+    },
+    {
+      "id": "physics7a/rotation",
+      "title": "Rigid-body rotation",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "cross-product",
+        "rotational-kinematics",
+        "tangential-velocity",
+        "torque",
+        "moment-of-inertia",
+        "rotational-second-law",
+        "parallel-axis-theorem"
+      ],
+      "color_index": 106
+    },
+    {
+      "id": "physics7a/angular",
+      "title": "Angular momentum",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "angular-momentum",
+        "angular-momentum-conservation"
+      ],
+      "color_index": 107
+    },
+    {
+      "id": "physics7a/fluids",
+      "title": "Statics and fluids",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "static-equilibrium",
+        "fluid-pressure",
+        "buoyant-force",
+        "volume-flow-rate",
+        "bernoulli-principle"
+      ],
+      "color_index": 108
+    },
+    {
+      "id": "physics7a/oscillations",
+      "title": "Oscillations",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "simple-harmonic-motion",
+        "oscillator-energy",
+        "simple-pendulum"
+      ],
+      "color_index": 109
+    },
+    {
+      "id": "physics7a/waves",
+      "title": "Waves and sound",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "traveling-waves",
+        "wave-speed-string",
+        "wave-superposition",
+        "standing-waves",
+        "string-harmonics",
+        "sound-waves",
+        "sound-intensity",
+        "doppler-effect"
+      ],
+      "color_index": 110
+    },
+    {
+      "id": "physics7b",
+      "title": "Heat, electricity, and magnetism",
+      "kind": "course",
+      "children": [
+        "physics7b/temperature",
+        "physics7b/heat",
+        "physics7b/engines",
+        "physics7b/electrostatics",
+        "physics7b/gauss",
+        "physics7b/capacitors",
+        "physics7b/dc-circuits",
+        "physics7b/magnetostatics",
+        "physics7b/induction",
+        "physics7b/transients"
+      ],
+      "skills": [],
+      "top_level": true,
+      "tab_title": "Physics for Scientists and Engineers: Heat, Electricity, and Magnetism (Berkeley Physics 7B)"
+    },
+    {
+      "id": "physics7b/temperature",
+      "title": "Temperature and kinetic theory",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "thermal-expansion",
+        "ideal-gas-law",
+        "kinetic-theory-pressure",
+        "temperature-kinetic-energy",
+        "equipartition"
+      ],
+      "color_index": 111
+    },
+    {
+      "id": "physics7b/heat",
+      "title": "Heat and the first law",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "specific-heat",
+        "calorimetry",
+        "latent-heat",
+        "first-law",
+        "process-work",
+        "heat-conduction"
+      ],
+      "color_index": 112
+    },
+    {
+      "id": "physics7b/engines",
+      "title": "Engines and entropy",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "heat-engines",
+        "carnot-efficiency",
+        "entropy",
+        "second-law"
+      ],
+      "color_index": 113
+    },
+    {
+      "id": "physics7b/electrostatics",
+      "title": "Electric charge and field",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "electric-charge",
+        "coulombs-law",
+        "electric-field",
+        "continuous-charge-field",
+        "electric-dipole"
+      ],
+      "color_index": 114
+    },
+    {
+      "id": "physics7b/gauss",
+      "title": "Gauss's law and potential",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "electric-flux",
+        "gauss-law",
+        "gauss-law-symmetry",
+        "electric-potential",
+        "potential-gradient"
+      ],
+      "color_index": 115
+    },
+    {
+      "id": "physics7b/capacitors",
+      "title": "Capacitance",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "capacitance",
+        "capacitors-in-series",
+        "capacitors-in-parallel",
+        "dielectrics",
+        "capacitor-energy"
+      ],
+      "color_index": 116
+    },
+    {
+      "id": "physics7b/dc-circuits",
+      "title": "Direct-current circuits",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "electric-current",
+        "ohms-law",
+        "resistivity",
+        "resistors-in-series",
+        "resistors-in-parallel",
+        "kirchhoff-junction",
+        "kirchhoff-loop",
+        "circuit-power"
+      ],
+      "color_index": 117
+    },
+    {
+      "id": "physics7b/magnetostatics",
+      "title": "Magnetic forces and fields",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "lorentz-force",
+        "magnetic-dipole-torque",
+        "hall-effect",
+        "biot-savart",
+        "amperes-law",
+        "amperes-law-applications"
+      ],
+      "color_index": 118
+    },
+    {
+      "id": "physics7b/induction",
+      "title": "Electromagnetic induction",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "faradays-law",
+        "lenz-law",
+        "motional-emf",
+        "inductance",
+        "inductor-energy"
+      ],
+      "color_index": 119
+    },
+    {
+      "id": "physics7b/transients",
+      "title": "Time-dependent circuits",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "rc-transient",
+        "rl-transient",
+        "lc-oscillations",
+        "displacement-current",
+        "maxwell-equations"
+      ],
+      "color_index": 120
     }
   ]
 }
