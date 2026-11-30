@@ -94,16 +94,16 @@ See the table in `docs/math54-content-batches.md`. The edges that start from thi
 | `lorentz-force` | The magnetic force on a charge | `cross-product`, `electric-charge` |
 | `magnetic-dipole-torque` | Torque on a magnetic dipole | `lorentz-force`, `torque` |
 | `hall-effect` | The Hall effect | `lorentz-force`, `electric-field` |
-| `biot-savart` | The Biot-Savart law | `lorentz-force`, `definite-integral` |
-| `amperes-law` | Ampere's law | `lorentz-force` |
+| `biot-savart` | The Biot-Savart law | `electric-current`, `lorentz-force`, `definite-integral` |
+| `amperes-law` | Ampere's law | `electric-current`, `lorentz-force` |
 | `amperes-law-applications` | Fields of a wire and a solenoid | `amperes-law` |
 | `faradays-law` | Faraday's law | `amperes-law`, `derivative-definition`, `electric-flux` |
 | `lenz-law` | Lenz's law | `faradays-law` |
 | `motional-emf` | Emf in a moving conductor | `lorentz-force`, `faradays-law` |
 | `inductance` | Inductance | `faradays-law` |
 | `inductor-energy` | Energy in an inductor | `inductance`, `capacitor-energy` |
-| `rc-transient` | Charging a capacitor through a resistor | `kirchhoff-loop`, `capacitance`, `exponential-growth-decay` |
-| `rl-transient` | Current in a resistor and an inductor | `inductance`, `kirchhoff-loop`, `exponential-growth-decay` |
+| `rc-transient` | Charging a capacitor through a resistor | `kirchhoff-loop`, `ohms-law`, `capacitance`, `exponential-growth-decay` |
+| `rl-transient` | Current in a resistor and an inductor | `inductance`, `kirchhoff-loop`, `ohms-law`, `exponential-growth-decay` |
 | `lc-oscillations` | Oscillations of an inductor and a capacitor | `inductance`, `capacitor-energy`, `simple-harmonic-motion` |
 | `displacement-current` | Displacement current | `amperes-law`, `electric-flux`, `capacitance` |
 | `maxwell-equations` | The electromagnetic field equations | `displacement-current`, `faradays-law`, `gauss-law` |

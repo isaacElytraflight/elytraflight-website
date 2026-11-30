@@ -122,7 +122,7 @@ Calculus I and Calculus II skills stay outside this box, including the integral 
 | `gram-schmidt-process` | Building an orthogonal basis | `orthogonal-projection` |
 | `quadratic-forms` | Quadratic forms | `spectral-decomposition` |
 | `higher-order-to-system` | From a higher-order equation to a first-order system | `second-order-homogeneous`, `vectors-and-linear-combinations` |
-| `linear-system-real-modes` | Homogeneous systems with real eigenvalues | `higher-order-to-system` |
+| `linear-system-real-modes` | Homogeneous systems with real eigenvalues | `higher-order-to-system`, `eigenvalues-diagonalization` |
 | `linear-system-complex-modes` | Homogeneous systems with complex eigenvalues | `linear-system-real-modes`, `complex-eigenvalues` |
 | `linear-phase-portrait` | Classifying the origin of a linear system | `linear-system-complex-modes` |
 | `fourier-coefficients` | Fourier coefficients | `definite-integral`, `trigonometric-integrals` |

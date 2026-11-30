@@ -9401,7 +9401,8 @@
    "name": "Homogeneous systems with real eigenvalues",
    "summary": "Build the general solution of a constant-coefficient homogeneous system from real eigenpairs, as a sum of an exponential times an eigenvector.",
    "prereqs": [
-    "higher-order-to-system"
+    "higher-order-to-system",
+    "eigenvalues-diagonalization"
    ],
    "owns": "real eigenmode",
    "status": "coming-soon",
@@ -11583,6 +11584,7 @@
    "name": "The Biot-Savart law",
    "summary": "A short piece of current produces a magnetic field proportional to the cross product of that piece with the direction to the point, over the square of the distance.",
    "prereqs": [
+    "electric-current",
     "lorentz-force",
     "definite-integral"
    ],
@@ -11606,6 +11608,7 @@
    "name": "Ampere's law",
    "summary": "The circulation of the magnetic field around a closed loop equals a constant times the current through the loop.",
    "prereqs": [
+    "electric-current",
     "lorentz-force"
    ],
    "owns": "Ampere's law",
@@ -11765,6 +11768,7 @@
    "summary": "The charge on a capacitor in series with a resistor approaches its final value exponentially, on a time scale equal to the product of resistance and capacitance.",
    "prereqs": [
     "kirchhoff-loop",
+    "ohms-law",
     "capacitance",
     "exponential-growth-decay"
    ],
@@ -11790,6 +11794,7 @@
    "prereqs": [
     "inductance",
     "kirchhoff-loop",
+    "ohms-law",
     "exponential-growth-decay"
    ],
    "owns": "RL transient",

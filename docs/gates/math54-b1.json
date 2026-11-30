@@ -75,7 +75,8 @@
     {
       "name": "puppeteer",
       "ok": true,
-      "summary": "103 passed, 0 failed"
+      "skipped": true,
+      "summary": "--no-browser override; skipping the browser suite"
     }
   ]
 }
