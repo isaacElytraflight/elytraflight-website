@@ -2037,6 +2037,387 @@
         "maxwell-equations"
       ],
       "color_index": 120
+    },
+    {
+      "id": "physics7c",
+      "title": "Waves, optics, relativity, and quantum physics",
+      "kind": "course",
+      "children": [
+        "physics7c/em-waves",
+        "physics7c/ray-optics",
+        "physics7c/lenses",
+        "physics7c/wave-optics",
+        "physics7c/relativity",
+        "physics7c/relativistic-mechanics",
+        "physics7c/photons",
+        "physics7c/matter-waves",
+        "physics7c/schrodinger",
+        "physics7c/measurement"
+      ],
+      "top_level": true,
+      "tab_title": "Physics for Scientists and Engineers: Electromagnetic Waves, Optics, Relativity, and Quantum Physics (Berkeley Physics 7C)"
+    },
+    {
+      "id": "physics7c/em-waves",
+      "title": "Electromagnetic waves",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 121,
+      "skills": [
+        "em-wave-structure",
+        "em-wave-speed",
+        "em-wave-amplitudes",
+        "poynting-vector",
+        "radiation-pressure",
+        "electromagnetic-spectrum"
+      ]
+    },
+    {
+      "id": "physics7c/ray-optics",
+      "title": "Reflection and refraction",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 122,
+      "skills": [
+        "ray-model-of-light",
+        "law-of-reflection",
+        "index-of-refraction",
+        "snells-law",
+        "total-internal-reflection",
+        "chromatic-dispersion"
+      ]
+    },
+    {
+      "id": "physics7c/lenses",
+      "title": "Thin lenses",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 123,
+      "skills": [
+        "thin-lens-equation",
+        "lateral-magnification",
+        "principal-ray-diagram",
+        "real-virtual-images",
+        "lens-combinations"
+      ]
+    },
+    {
+      "id": "physics7c/wave-optics",
+      "title": "Interference, diffraction, and polarization",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 124,
+      "skills": [
+        "huygens-principle",
+        "double-slit-interference",
+        "double-slit-spacing",
+        "single-slit-diffraction",
+        "rayleigh-criterion",
+        "linear-polarization",
+        "malus-law"
+      ]
+    },
+    {
+      "id": "physics7c/relativity",
+      "title": "Postulates and the Lorentz transformation",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 125,
+      "skills": [
+        "inertial-frames",
+        "principle-of-relativity",
+        "light-speed-postulate",
+        "relativity-of-simultaneity",
+        "lorentz-transformation",
+        "time-dilation",
+        "length-contraction"
+      ]
+    },
+    {
+      "id": "physics7c/relativistic-mechanics",
+      "title": "Relativistic momentum and energy",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 126,
+      "skills": [
+        "relativistic-velocity-addition",
+        "twin-paradox",
+        "relativistic-doppler",
+        "relativistic-momentum",
+        "relativistic-energy",
+        "energy-momentum-relation",
+        "minkowski-interval",
+        "relativistic-dynamics"
+      ]
+    },
+    {
+      "id": "physics7c/photons",
+      "title": "Photons and the nucleus",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 127,
+      "skills": [
+        "rest-energy",
+        "blackbody-spectrum",
+        "planck-relation",
+        "photoelectric-effect",
+        "compton-scattering",
+        "rutherford-nucleus"
+      ]
+    },
+    {
+      "id": "physics7c/matter-waves",
+      "title": "The Bohr atom and matter waves",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 128,
+      "skills": [
+        "bohr-postulates",
+        "hydrogen-energy-levels",
+        "hydrogen-spectrum",
+        "de-broglie-wavelength",
+        "electron-diffraction",
+        "wave-particle-duality"
+      ]
+    },
+    {
+      "id": "physics7c/schrodinger",
+      "title": "The Schrödinger equation",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 129,
+      "skills": [
+        "uncertainty-principle",
+        "wavefunction-probability",
+        "schrodinger-equation",
+        "stationary-states",
+        "infinite-well-energies",
+        "infinite-well-wavefunctions"
+      ]
+    },
+    {
+      "id": "physics7c/measurement",
+      "title": "Measurement, barriers, and equivalence",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 130,
+      "skills": [
+        "expectation-value",
+        "operators-and-observables",
+        "potential-step-scattering",
+        "barrier-tunneling",
+        "equivalence-principle",
+        "gravitational-redshift"
+      ]
+    },
+    {
+      "id": "ee66",
+      "title": "Signals, dynamics, and information",
+      "kind": "course",
+      "children": [
+        "ee66/signals",
+        "ee66/fourier",
+        "ee66/fitting",
+        "ee66/decomposition",
+        "ee66/lti"
+      ],
+      "top_level": true,
+      "tab_title": "Introduction to Signals, Dynamics, and Information (Berkeley EE 66)"
+    },
+    {
+      "id": "ee66/signals",
+      "title": "Signals and inner products",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 131,
+      "skills": [
+        "vectors-and-linear-combinations",
+        "signal-as-vector",
+        "inner-products",
+        "cauchy-schwarz-inequality",
+        "discrete-periodicity",
+        "cx-exp"
+      ]
+    },
+    {
+      "id": "ee66/fourier",
+      "title": "Discrete harmonic expansions",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 132,
+      "skills": [
+        "dtfs-coefficients",
+        "dtfs-reconstruction",
+        "dtfs-shift",
+        "dtfs-conjugate-symmetry",
+        "dtfs-parseval"
+      ]
+    },
+    {
+      "id": "ee66/fitting",
+      "title": "Least squares and ranking",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 133,
+      "skills": [
+        "orthogonal-projection",
+        "linear-least-squares",
+        "least-squares-data-fitting",
+        "adjacency-matrix",
+        "link-eigenvector",
+        "pagerank-iteration",
+        "eigenvalues-diagonalization"
+      ]
+    },
+    {
+      "id": "ee66/decomposition",
+      "title": "Change of basis and singular vectors",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 134,
+      "skills": [
+        "change-of-basis",
+        "singular-value-decomposition",
+        "svd-expansion",
+        "low-rank-approximation",
+        "principal-component-analysis"
+      ]
+    },
+    {
+      "id": "ee66/lti",
+      "title": "Linear time-invariant models",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 135,
+      "skills": [
+        "lti-def",
+        "impulse-conv",
+        "finite-convolution",
+        "causal-lti",
+        "discrete-state-model",
+        "discrete-free-response",
+        "discrete-forced-response"
+      ]
+    },
+    {
+      "id": "ee64",
+      "title": "Circuits and devices",
+      "kind": "course",
+      "children": [
+        "ee64/transients",
+        "ee64/devices",
+        "ee64/rlc",
+        "ee64/bode",
+        "ee64/opamps",
+        "ee64/dynamics",
+        "ee64/feedback"
+      ],
+      "top_level": true,
+      "tab_title": "Introduction to Circuits and Devices (Berkeley EE 64)"
+    },
+    {
+      "id": "ee64/transients",
+      "title": "Kirchhoff's laws and first-order circuits",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 136,
+      "skills": [
+        "ohms-law",
+        "kirchhoff-junction",
+        "kirchhoff-loop",
+        "capacitance",
+        "rc-transient",
+        "inductance",
+        "rl-transient",
+        "first-order-sys"
+      ]
+    },
+    {
+      "id": "ee64/devices",
+      "title": "Switches and converters",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 137,
+      "skills": [
+        "mos-switch",
+        "cmos-inverter",
+        "rc-switch-model",
+        "resistor-dac",
+        "adc-thresholds"
+      ]
+    },
+    {
+      "id": "ee64/rlc",
+      "title": "Second-order circuits and impedance",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 138,
+      "skills": [
+        "lc-oscillations",
+        "second-order-sys",
+        "rlc",
+        "cx-exp",
+        "sinusoid-resp",
+        "phasors",
+        "direct-h"
+      ]
+    },
+    {
+      "id": "ee64/bode",
+      "title": "Transfer functions and Bode plots",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 139,
+      "skills": [
+        "tf",
+        "freq-resp-circuits",
+        "pole-zero",
+        "bode",
+        "bode-circuits"
+      ]
+    },
+    {
+      "id": "ee64/opamps",
+      "title": "Op-amp signal processors",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 140,
+      "skills": [
+        "ideal-opamp-constraints",
+        "inverting",
+        "noninverting-closed-loop-gain",
+        "summing-opamp",
+        "integrator-opamp"
+      ]
+    },
+    {
+      "id": "ee64/dynamics",
+      "title": "State-space circuit models",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 141,
+      "skills": [
+        "state-space-model",
+        "ss-solution",
+        "eig-modes",
+        "discrete-time",
+        "sys-id"
+      ]
+    },
+    {
+      "id": "ee64/feedback",
+      "title": "Feedback and controllability",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 142,
+      "skills": [
+        "fb-intro",
+        "loop-gain",
+        "fb-concepts",
+        "stability",
+        "reachability",
+        "linearization"
+      ]
     }
   ]
 }

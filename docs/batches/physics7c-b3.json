@@ -1,0 +1,109 @@
+{
+  "id": "physics7c-b3",
+  "label": "Photons, matter waves, and the wavefunction",
+  "box": "Waves, optics, relativity, and quantum physics",
+  "skills": [
+    "rest-energy",
+    "blackbody-spectrum",
+    "planck-relation",
+    "photoelectric-effect",
+    "compton-scattering",
+    "rutherford-nucleus",
+    "bohr-postulates",
+    "hydrogen-energy-levels",
+    "hydrogen-spectrum",
+    "de-broglie-wavelength",
+    "electron-diffraction",
+    "wave-particle-duality",
+    "uncertainty-principle",
+    "wavefunction-probability",
+    "schrodinger-equation",
+    "stationary-states",
+    "infinite-well-energies",
+    "infinite-well-wavefunctions",
+    "expectation-value",
+    "operators-and-observables",
+    "potential-step-scattering",
+    "barrier-tunneling",
+    "equivalence-principle",
+    "gravitational-redshift"
+  ],
+  "areas": {
+    "rest-energy": [
+      "special-relativity"
+    ],
+    "blackbody-spectrum": [
+      "quantum"
+    ],
+    "planck-relation": [
+      "quantum"
+    ],
+    "photoelectric-effect": [
+      "quantum"
+    ],
+    "compton-scattering": [
+      "quantum"
+    ],
+    "rutherford-nucleus": [
+      "quantum"
+    ],
+    "bohr-postulates": [
+      "quantum"
+    ],
+    "hydrogen-energy-levels": [
+      "quantum"
+    ],
+    "hydrogen-spectrum": [
+      "quantum"
+    ],
+    "de-broglie-wavelength": [
+      "quantum"
+    ],
+    "electron-diffraction": [
+      "quantum"
+    ],
+    "wave-particle-duality": [
+      "quantum"
+    ],
+    "uncertainty-principle": [
+      "quantum"
+    ],
+    "wavefunction-probability": [
+      "quantum"
+    ],
+    "schrodinger-equation": [
+      "quantum"
+    ],
+    "stationary-states": [
+      "quantum"
+    ],
+    "infinite-well-energies": [
+      "quantum"
+    ],
+    "infinite-well-wavefunctions": [
+      "quantum"
+    ],
+    "expectation-value": [
+      "quantum"
+    ],
+    "operators-and-observables": [
+      "quantum"
+    ],
+    "potential-step-scattering": [
+      "quantum"
+    ],
+    "barrier-tunneling": [
+      "quantum"
+    ],
+    "equivalence-principle": [
+      "special-relativity"
+    ],
+    "gravitational-redshift": [
+      "special-relativity"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/physics7c-content-batches.md",
+  "verifier": "skilltree/verify_physics7c_b3.py"
+}

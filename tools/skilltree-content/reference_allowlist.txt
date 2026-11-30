@@ -26,6 +26,9 @@
 *	=	Linear Algebra and Differential Equations (Berkeley Math 54)
 *	=	Physics for Scientists and Engineers: Mechanics (Berkeley Physics 7A)
 *	=	Physics for Scientists and Engineers: Heat, Electricity, and Magnetism (Berkeley Physics 7B)
+*	=	Physics for Scientists and Engineers: Electromagnetic Waves, Optics, Relativity, and Quantum Physics (Berkeley Physics 7C)
+*	=	Introduction to Signals, Dynamics, and Information (Berkeley EE 66)
+*	=	Introduction to Circuits and Devices (Berkeley EE 64)
 #
 # Pattern choices, so they do not need a per-hit exception:
 # - Lecture slides are "the slides", "lecture slides", "slide deck", or "slide N".

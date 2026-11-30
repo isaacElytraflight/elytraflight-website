@@ -738,3 +738,101 @@ Added for the electricity and magnetism skills. \(R\), \(L\), and \(C\) stay the
 | \(\mathcal{E}\) | induced emf | |
 | \(L\) | inductance | not a loop transfer in this area |
 | \(\tau=RC\), \(\tau=L/R\) | charging time and current-rise time | not a torque in this area |
+
+## electromagnetic-waves
+
+Added for the traveling electromagnetic wave. \(E\) and \(B\) here are the wave fields. They are not the electric field of a static charge and not the magnetic field of a steady wire, except as the fields that obey the same Maxwell equations. \(c\) is the vacuum speed.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| \(c\) | vacuum wave speed \(1/\sqrt{\mu_0\varepsilon_0}\) | |
+| \(E_0, B_0\) | electric and magnetic amplitudes | \(B_0 = E_0/c\) |
+| intensity | average power per area | proportional to \(E_0 B_0\) |
+| radiation pressure | intensity over \(c\) when the wave is absorbed | twice that when the wave reflects straight back |
+
+## geometric-optics
+
+Added for rays, refraction, and thin lenses. Angles are measured from the normal. A real image has a positive image distance.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| \(n\) | index of refraction | wave speed \(c/n\) |
+| \(n_1\sin\theta_1 = n_2\sin\theta_2\) | Snell's law | |
+| \(\theta_c\) | critical angle, \(\sin\theta_c = n_2/n_1\) with \(n_1 > n_2\) | |
+| \(1/s + 1/s' = 1/f\) | thin-lens equation | \(s\) object distance, \(s'\) image distance, \(f\) focal length |
+| \(m = -s'/s\) | lateral magnification | negative when the image is inverted |
+
+## wave-optics
+
+Added for interference, diffraction, and polarization. \(\lambda\) is the wavelength. It is not an eigenvalue in this area.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| \(d\sin\theta = m\lambda\) | bright double-slit condition | \(m\) a whole number |
+| \(\Delta y = \lambda L/d\) | fringe spacing on a distant screen | |
+| \(a\sin\theta = m\lambda\) | dark single-slit condition | \(m\) a nonzero whole number, \(a\) the slit width |
+| Rayleigh | just resolved when one peak sits on the other's first minimum | |
+| Malus | transmitted intensity \(I\cos^2\phi\) | \(\phi\) is the angle between the field and the polarizer axis |
+
+## special-relativity
+
+Added for the inertial-frame facts and for the closing equivalence lecture. \(c\) stays the vacuum speed from the electromagnetic-wave area. \(\gamma\) is the Lorentz factor. It is not an adaptation gain.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| \(\gamma\) | \(1/\sqrt{1-v^2/c^2}\) | |
+| time dilation | moving clocks tick slowly by \(\gamma\) | a pair of synchronized clocks |
+| length contraction | a moving rod is shorter by \(\gamma\) along the motion | ends marked at one time |
+| velocity addition | \((u+v)/(1+uv/c^2)\) | |
+| \(E = \gamma m c^2\) | total energy | kinetic energy is \(E - mc^2\) |
+| \(E^2 = (pc)^2 + (mc^2)^2\) | energy, momentum, and rest mass | |
+| interval | \((c\Delta t)^2 - (\Delta x)^2\) | the same in every inertial frame |
+| equivalence | a uniform gravitational field is locally a constant acceleration of the frame | |
+
+## quantum
+
+Added for photons, the nuclear atom, matter waves, and the one-dimensional wavefunction. \(h\) is the quantum of action. \(\hbar = h/(2\pi)\). \(E\) here is an energy, not an electric field.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| \(E = hf\) | energy of one photon | |
+| stopping potential | the voltage that just stops the fastest photoelectrons | rises linearly with frequency above a threshold |
+| Compton shift | the wavelength grows with the scattering angle | set by the electron mass |
+| \(E_n \propto -1/n^2\) | hydrogen energies | \(n\) a positive integer |
+| \(\lambda = h/p\) | de Broglie wavelength | |
+| \(\Delta x\,\Delta p \ge \hbar/2\) | uncertainty principle | |
+| \(\lvert\psi\rvert^2\) | probability density | the total probability is one |
+| infinite well | energies proportional to \(n^2\), sine wavefunctions that vanish at the walls | |
+| tunneling | transmission through a barrier taller than the energy | falls as the barrier gets taller or thicker |
+
+## discrete-signals
+
+Added for a signal read as a list, a discrete harmonic expansion, a ranking vector, and a discrete state update. \(N\) is the period in samples. It is not the horizon length from model predictive control unless a sentence says so. \(A\) in the state update is the state matrix, the same role as in the state-space area.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| period \(N\) | the smallest positive shift that restores a discrete signal | |
+| harmonic coefficient | inner product of one period with a complex exponential, divided by \(N\) | |
+| Parseval | the sum of squared samples equals \(N\) times the sum of squared coefficient magnitudes | |
+| link matrix | a column-stochastic matrix of transitions | the ranking is its positive eigenvector |
+| \(x_+ = Ax + Bu\) | discrete state update | the free response is \(A^n x_0\) |
+
+## ideal-opamp
+
+Added for the ideal constraints and the resistor circuits that use them. The transistor small-signal model stays on the op-amp model skill.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| ideal constraints | both input currents are zero, and the two input voltages are equal, when the output is finite | |
+| noninverting gain | \(1 + R_2/R_1\) | |
+| integrator | output proportional to the running integral of the input | scale \(1/(RC)\) |
+
+## transistor-switch
+
+Added for the on/off model used before the full device equations. Threshold voltage, the square law, and the triode equation stay on the device skills.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| on state | a small resistance between the other two terminals | |
+| off state | no current | |
+| complementary inverter | one device pulls the output up and the other is off | the output is the opposite of the input |

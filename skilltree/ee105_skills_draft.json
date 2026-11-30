@@ -610,7 +610,8 @@
    "name": "Solar cells: short-circuit current and open-circuit voltage",
    "chapter": 6,
    "prereqs": [
-    "diode-iv"
+    "diode-iv",
+    "photoelectric-effect"
    ],
    "owns": "solar cell I_sc, V_oc, fill factor",
    "video": {
@@ -623,7 +624,8 @@
    "name": "Light-emitting diodes",
    "chapter": 6,
    "prereqs": [
-    "diode-iv"
+    "diode-iv",
+    "planck-relation"
    ],
    "owns": "LED wavelength/efficiency",
    "video": {
@@ -718,7 +720,8 @@
    "chapter": 8,
    "prereqs": [
     "vt",
-    "mosfet-struct"
+    "mosfet-struct",
+    "mos-switch"
    ],
    "owns": "the region test (cut-off/triode/saturation) for any MOSFET bias",
    "video": {
@@ -731,7 +734,8 @@
    "name": "Triode region and the MOSFET as a variable resistor",
    "chapter": 8,
    "prereqs": [
-    "nmos-regions"
+    "nmos-regions",
+    "mos-switch"
    ],
    "owns": "triode current and R_on",
    "video": {
@@ -1397,7 +1401,8 @@
    "chapter": 17,
    "prereqs": [
     "ss-model",
-    "fb-intro"
+    "fb-intro",
+    "ideal-opamp-constraints"
    ],
    "owns": "op-amp/OTA models",
    "video": {
@@ -1426,7 +1431,8 @@
    "chapter": 17,
    "prereqs": [
     "loop-gain",
-    "opamp-models"
+    "opamp-models",
+    "ideal-opamp-constraints"
    ],
    "owns": "inverting amplifier",
    "video": {
@@ -4540,7 +4546,8 @@
    "name": "Low-rank approximation",
    "summary": "Keep the largest singular values and zero the rest. That truncation is the nearest matrix of a given rank in the Frobenius norm and in the spectral norm.",
    "prereqs": [
-    "singular-value-decomposition"
+    "singular-value-decomposition",
+    "svd-expansion"
    ],
    "sources": [
     {
@@ -11879,6 +11886,1986 @@
     },
     {
      "ref": "berkeley-physics-7b-lowhorn",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "em-wave-structure",
+   "name": "The structure of an electromagnetic wave",
+   "summary": "In a traveling electromagnetic wave the electric field, the magnetic field, and the direction of travel are mutually perpendicular, and the two fields oscillate together.",
+   "prereqs": [
+    "maxwell-equations",
+    "traveling-waves"
+   ],
+   "owns": "electromagnetic wave structure",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "em-wave-speed",
+   "name": "The speed of an electromagnetic wave",
+   "summary": "In vacuum the wave travels at one over the square root of the product of the vacuum permittivity and the vacuum permeability.",
+   "prereqs": [
+    "em-wave-structure"
+   ],
+   "owns": "electromagnetic wave speed",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "em-wave-amplitudes",
+   "name": "Electric and magnetic amplitudes",
+   "summary": "The magnetic amplitude of a traveling electromagnetic wave is the electric amplitude divided by the wave speed.",
+   "prereqs": [
+    "em-wave-speed"
+   ],
+   "owns": "electromagnetic amplitudes",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "poynting-vector",
+   "name": "Energy flux of an electromagnetic wave",
+   "summary": "The intensity is the average power per area carried by the wave, and it is proportional to the product of the electric and magnetic amplitudes.",
+   "prereqs": [
+    "em-wave-amplitudes"
+   ],
+   "owns": "electromagnetic intensity",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "radiation-pressure",
+   "name": "Radiation pressure",
+   "summary": "An electromagnetic wave delivers momentum, so it exerts a pressure equal to its intensity divided by the wave speed when the wave is absorbed.",
+   "prereqs": [
+    "poynting-vector"
+   ],
+   "owns": "radiation pressure",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "electromagnetic-spectrum",
+   "name": "The electromagnetic spectrum",
+   "summary": "Radio, microwave, infrared, visible, ultraviolet, X-ray, and gamma-ray bands are the same wave ordered by frequency, with frequency times wavelength equal to the wave speed.",
+   "prereqs": [
+    "em-wave-speed",
+    "traveling-waves"
+   ],
+   "owns": "electromagnetic spectrum",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "ray-model-of-light",
+   "name": "The ray model of light",
+   "summary": "When a wavelength is tiny next to the obstacles, the wave's energy travels in straight rays perpendicular to the wavefronts.",
+   "prereqs": [
+    "traveling-waves",
+    "electromagnetic-spectrum"
+   ],
+   "owns": "ray model",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "law-of-reflection",
+   "name": "The law of reflection",
+   "summary": "A ray that bounces off a smooth surface leaves at the same angle to the normal as it arrived, and it stays in the plane of incidence.",
+   "prereqs": [
+    "ray-model-of-light"
+   ],
+   "owns": "law of reflection",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "index-of-refraction",
+   "name": "The index of refraction",
+   "summary": "In a material the wave speed is the vacuum speed divided by the index, and a larger index means a slower wave.",
+   "prereqs": [
+    "em-wave-speed"
+   ],
+   "owns": "index of refraction",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "snells-law",
+   "name": "Snell's law",
+   "summary": "At a flat boundary the product of the index and the sine of the angle to the normal is the same on both sides.",
+   "prereqs": [
+    "law-of-reflection",
+    "index-of-refraction"
+   ],
+   "owns": "Snell's law",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "total-internal-reflection",
+   "name": "Total internal reflection",
+   "summary": "Going into a lower index, a ray past the critical angle does not cross the boundary and the whole wave reflects.",
+   "prereqs": [
+    "snells-law"
+   ],
+   "owns": "critical angle",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "chromatic-dispersion",
+   "name": "Dispersion of light",
+   "summary": "The index depends on frequency, so different colors bend by different amounts at the same boundary.",
+   "prereqs": [
+    "index-of-refraction",
+    "snells-law"
+   ],
+   "owns": "chromatic dispersion",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "thin-lens-equation",
+   "name": "The thin-lens equation",
+   "summary": "For a thin lens, the reciprocal of the object distance plus the reciprocal of the image distance equals the reciprocal of the focal length.",
+   "prereqs": [
+    "snells-law"
+   ],
+   "owns": "thin lens equation",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "lateral-magnification",
+   "name": "Lateral magnification",
+   "summary": "The image height divided by the object height equals the negative of the image distance divided by the object distance.",
+   "prereqs": [
+    "thin-lens-equation"
+   ],
+   "owns": "lateral magnification",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "principal-ray-diagram",
+   "name": "Principal rays for a thin lens",
+   "summary": "A ray through the center goes straight, a ray parallel to the axis leaves through the focal point, and a ray through the focal point leaves parallel to the axis.",
+   "prereqs": [
+    "thin-lens-equation"
+   ],
+   "owns": "principal rays",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "real-virtual-images",
+   "name": "Real and virtual images",
+   "summary": "A real image is where the rays actually meet, and a virtual image is where the backward extensions of the rays meet.",
+   "prereqs": [
+    "principal-ray-diagram",
+    "lateral-magnification"
+   ],
+   "owns": "real and virtual images",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "lens-combinations",
+   "name": "Two thin lenses in a row",
+   "summary": "The image made by the first lens is the object for the second, and a virtual image of the first is a negative object distance for the second.",
+   "prereqs": [
+    "real-virtual-images"
+   ],
+   "owns": "two-lens system",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "huygens-principle",
+   "name": "Huygens's principle",
+   "summary": "Each point on a wavefront is a source of a spherical wavelet, and the next wavefront is the surface tangent to those wavelets.",
+   "prereqs": [
+    "wave-superposition",
+    "ray-model-of-light"
+   ],
+   "owns": "Huygens principle",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "double-slit-interference",
+   "name": "Double-slit interference",
+   "summary": "Two narrow slits a distance d apart brighten when the path difference is a whole number of wavelengths and darken when it is a half-integer number.",
+   "prereqs": [
+    "huygens-principle"
+   ],
+   "owns": "double-slit interference",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "double-slit-spacing",
+   "name": "Double-slit fringe spacing",
+   "summary": "On a distant screen the bright fringes are separated by the wavelength times the screen distance, divided by the slit separation.",
+   "prereqs": [
+    "double-slit-interference"
+   ],
+   "owns": "fringe spacing",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "single-slit-diffraction",
+   "name": "Single-slit diffraction",
+   "summary": "A slit of width a is dark at angles where the slit width times the sine of the angle is a nonzero whole number of wavelengths.",
+   "prereqs": [
+    "huygens-principle",
+    "double-slit-interference"
+   ],
+   "owns": "single-slit minima",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "rayleigh-criterion",
+   "name": "The Rayleigh criterion",
+   "summary": "Two point sources are just resolved when the central peak of one diffraction pattern falls on the first minimum of the other.",
+   "prereqs": [
+    "single-slit-diffraction"
+   ],
+   "owns": "Rayleigh criterion",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "linear-polarization",
+   "name": "Linear polarization",
+   "summary": "A linearly polarized electromagnetic wave keeps its electric field along one fixed direction perpendicular to the direction of travel.",
+   "prereqs": [
+    "em-wave-structure"
+   ],
+   "owns": "linear polarization",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "malus-law",
+   "name": "Malus's law",
+   "summary": "After a polarizer, the intensity is the incoming intensity times the square of the cosine of the angle between the incoming field and the polarizer axis.",
+   "prereqs": [
+    "linear-polarization"
+   ],
+   "owns": "Malus law",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "inertial-frames",
+   "name": "Inertial frames",
+   "summary": "An inertial frame is one in which a free body moves at constant velocity, and any frame moving at constant velocity relative to an inertial frame is inertial.",
+   "prereqs": [
+    "newton-first-law"
+   ],
+   "owns": "inertial frame",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "principle-of-relativity",
+   "name": "The principle of relativity",
+   "summary": "The laws of physics take the same form in every inertial frame, so no mechanical or electromagnetic experiment picks out a preferred inertial frame.",
+   "prereqs": [
+    "inertial-frames"
+   ],
+   "owns": "principle of relativity",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "light-speed-postulate",
+   "name": "The light-speed postulate",
+   "summary": "Every inertial observer measures the same vacuum speed for a light wave, independent of the motion of the source.",
+   "prereqs": [
+    "principle-of-relativity",
+    "em-wave-speed"
+   ],
+   "owns": "invariant light speed",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "relativity-of-simultaneity",
+   "name": "Relativity of simultaneity",
+   "summary": "Two events that are simultaneous in one inertial frame, and separated in space, are not simultaneous in a frame moving along the line that joins them.",
+   "prereqs": [
+    "light-speed-postulate"
+   ],
+   "owns": "relativity of simultaneity",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "lorentz-transformation",
+   "name": "The Lorentz transformation",
+   "summary": "Coordinates of one inertial frame are a linear mix of the other frame's coordinate and time, with a factor that depends on the relative speed over the light speed.",
+   "prereqs": [
+    "relativity-of-simultaneity"
+   ],
+   "owns": "Lorentz transformation",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "time-dilation",
+   "name": "Time dilation",
+   "summary": "A clock moving at constant velocity ticks slowly, by the factor one over the square root of one minus the speed squared over the light speed squared, as read by a pair of synchronized clocks it passes.",
+   "prereqs": [
+    "lorentz-transformation"
+   ],
+   "owns": "time dilation",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "length-contraction",
+   "name": "Length contraction",
+   "summary": "A rod moving lengthwise is shorter than its rest length by that same factor, when the positions of its two ends are marked at one time.",
+   "prereqs": [
+    "time-dilation"
+   ],
+   "owns": "length contraction",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "relativistic-velocity-addition",
+   "name": "Relativistic velocity addition",
+   "summary": "The velocity of an object seen from a second frame is not the sum of the two velocities, and the result never exceeds the light speed when both inputs are below it.",
+   "prereqs": [
+    "lorentz-transformation"
+   ],
+   "owns": "velocity addition",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "twin-paradox",
+   "name": "The twin paradox",
+   "summary": "The traveling twin ages less because that twin's proper time is the integral of the dilated time along a path that changes frames, while the stay-at-home twin stays in one inertial frame.",
+   "prereqs": [
+    "time-dilation"
+   ],
+   "owns": "twin paradox",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "relativistic-doppler",
+   "name": "The relativistic Doppler shift",
+   "summary": "Light from a source moving straight toward an observer is shifted by a factor that multiplies the classical moving-source shift by a time-dilation factor.",
+   "prereqs": [
+    "time-dilation",
+    "doppler-effect"
+   ],
+   "owns": "relativistic Doppler shift",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "relativistic-momentum",
+   "name": "Relativistic momentum",
+   "summary": "Momentum is the Lorentz factor times the mass times the velocity, and it grows without bound as the speed approaches the light speed.",
+   "prereqs": [
+    "time-dilation",
+    "impulse-momentum"
+   ],
+   "owns": "relativistic momentum",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "relativistic-energy",
+   "name": "Relativistic energy",
+   "summary": "The total energy is the Lorentz factor times the rest energy, and the kinetic energy is the amount by which that total exceeds the rest energy.",
+   "prereqs": [
+    "relativistic-momentum",
+    "work-energy-theorem"
+   ],
+   "owns": "relativistic energy",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "energy-momentum-relation",
+   "name": "Energy, momentum, and rest mass",
+   "summary": "The square of the total energy equals the square of the momentum times the light speed, plus the square of the rest energy.",
+   "prereqs": [
+    "relativistic-energy"
+   ],
+   "owns": "energy-momentum relation",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "minkowski-interval",
+   "name": "The invariant interval",
+   "summary": "The combination of the time separation and the spatial separation that stays the same in every inertial frame is the square of the light speed times the time separation, minus the square of the distance.",
+   "prereqs": [
+    "lorentz-transformation"
+   ],
+   "owns": "invariant interval",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "relativistic-dynamics",
+   "name": "Force at high speed",
+   "summary": "The force is the rate of change of the relativistic momentum, so a constant force does not produce a constant acceleration as the speed grows.",
+   "prereqs": [
+    "relativistic-momentum",
+    "newton-second-law"
+   ],
+   "owns": "relativistic dynamics",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "rest-energy",
+   "name": "Rest energy",
+   "summary": "A body at rest has energy equal to its mass times the square of the light speed, and a change of mass is that same factor times a change of energy.",
+   "prereqs": [
+    "relativistic-energy"
+   ],
+   "owns": "rest energy",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "blackbody-spectrum",
+   "name": "The blackbody spectrum",
+   "summary": "A hot object emits a continuous spectrum whose peak frequency rises with absolute temperature, and the total power per area rises as the fourth power of that temperature.",
+   "prereqs": [
+    "electromagnetic-spectrum",
+    "temperature-kinetic-energy"
+   ],
+   "owns": "blackbody spectrum",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "planck-relation",
+   "name": "The energy of a photon",
+   "summary": "Electromagnetic energy is exchanged in quanta, and the energy of one quantum is proportional to the frequency.",
+   "prereqs": [
+    "blackbody-spectrum"
+   ],
+   "owns": "photon energy",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "photoelectric-effect",
+   "name": "The photoelectric effect",
+   "summary": "Electrons leave a surface only when the frequency is above a threshold, and the stopping potential rises linearly with the frequency above that threshold.",
+   "prereqs": [
+    "planck-relation",
+    "electric-potential"
+   ],
+   "owns": "photoelectric effect",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "compton-scattering",
+   "name": "Compton scattering",
+   "summary": "A photon that scatters off a free electron loses energy, and the wavelength grows by an amount set by the electron mass and the scattering angle.",
+   "prereqs": [
+    "photoelectric-effect",
+    "energy-momentum-relation"
+   ],
+   "owns": "Compton scattering",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "rutherford-nucleus",
+   "name": "The nuclear atom",
+   "summary": "Most of the mass and all of the positive charge sit in a nucleus far smaller than the atom, which is why a few alpha particles bounce backward.",
+   "prereqs": [
+    "coulombs-law",
+    "electric-charge"
+   ],
+   "owns": "nuclear atom",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "bohr-postulates",
+   "name": "The Bohr atom",
+   "summary": "An electron in hydrogen stays in a circular orbit whose angular momentum is a whole number of h over 2\u03c0, and it radiates only when it jumps.",
+   "prereqs": [
+    "rutherford-nucleus",
+    "planck-relation",
+    "circular-orbits"
+   ],
+   "owns": "Bohr postulates",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "hydrogen-energy-levels",
+   "name": "Hydrogen energy levels",
+   "summary": "The allowed energies of hydrogen are a negative constant divided by the square of the positive integer that labels the orbit.",
+   "prereqs": [
+    "bohr-postulates"
+   ],
+   "owns": "hydrogen energy levels",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "hydrogen-spectrum",
+   "name": "The hydrogen spectrum",
+   "summary": "A jump between two allowed energies emits or absorbs one photon whose frequency is the energy difference divided by the quantum of action.",
+   "prereqs": [
+    "hydrogen-energy-levels",
+    "planck-relation"
+   ],
+   "owns": "hydrogen spectrum",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "de-broglie-wavelength",
+   "name": "The de Broglie wavelength",
+   "summary": "A particle with momentum has a wavelength equal to the quantum of action divided by that momentum.",
+   "prereqs": [
+    "planck-relation",
+    "impulse-momentum"
+   ],
+   "owns": "de Broglie wavelength",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "electron-diffraction",
+   "name": "Electron diffraction",
+   "summary": "A beam of electrons through a crystal or a pair of slits makes an interference pattern whose spacing matches the de Broglie wavelength.",
+   "prereqs": [
+    "de-broglie-wavelength",
+    "double-slit-interference"
+   ],
+   "owns": "electron diffraction",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "wave-particle-duality",
+   "name": "Wave-particle duality",
+   "summary": "Light and matter each show interference, which is a wave fact, and localized hits or quanta, which is a particle fact.",
+   "prereqs": [
+    "photoelectric-effect",
+    "electron-diffraction"
+   ],
+   "owns": "wave-particle duality",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "uncertainty-principle",
+   "name": "The uncertainty principle",
+   "summary": "The product of the spreads in position and momentum is at least half of h over 2\u03c0, so a tightly confined particle has a wide momentum spread.",
+   "prereqs": [
+    "de-broglie-wavelength"
+   ],
+   "owns": "uncertainty principle",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "wavefunction-probability",
+   "name": "The wavefunction and probability",
+   "summary": "The probability of finding a particle in a small interval is the square of the absolute value of the wavefunction times the length of the interval, and the total probability is one.",
+   "prereqs": [
+    "wave-particle-duality"
+   ],
+   "owns": "wavefunction probability",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "schrodinger-equation",
+   "name": "The Schrödinger equation",
+   "summary": "The wavefunction changes in time at a rate set by the energy operator, and a steady energy gives a spatial equation that balances kinetic energy, potential, and total energy.",
+   "prereqs": [
+    "wavefunction-probability",
+    "derivative-definition"
+   ],
+   "owns": "Schrödinger equation",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "stationary-states",
+   "name": "Stationary states",
+   "summary": "A state of one definite energy has a probability density that does not change with time, and a jump between two such states oscillates at the difference frequency.",
+   "prereqs": [
+    "schrodinger-equation"
+   ],
+   "owns": "stationary state",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "infinite-well-energies",
+   "name": "Energies of a particle in a box",
+   "summary": "A particle trapped between rigid walls has allowed energies proportional to the square of a positive integer, and zero is not allowed.",
+   "prereqs": [
+    "stationary-states",
+    "standing-waves"
+   ],
+   "owns": "infinite well energies",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "infinite-well-wavefunctions",
+   "name": "Wavefunctions in a box",
+   "summary": "The states in a rigid box are standing sine waves that vanish at both walls, and the nth state has n-1 nodes inside the box.",
+   "prereqs": [
+    "infinite-well-energies"
+   ],
+   "owns": "infinite well wavefunctions",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "expectation-value",
+   "name": "Expectation values",
+   "summary": "The average of a measured quantity is the integral of the wavefunction times that quantity times the wavefunction, and a repeat of the same state reproduces that average.",
+   "prereqs": [
+    "wavefunction-probability",
+    "infinite-well-wavefunctions"
+   ],
+   "owns": "expectation value",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "operators-and-observables",
+   "name": "Operators and observables",
+   "summary": "Position multiplies the wavefunction by x, momentum differentiates it, and a definite value of an observable means the wavefunction is unchanged in shape by that operator.",
+   "prereqs": [
+    "expectation-value",
+    "schrodinger-equation"
+   ],
+   "owns": "operators and observables",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "potential-step-scattering",
+   "name": "Reflection at a potential step",
+   "summary": "A wave arriving at a sudden rise in potential partly reflects and partly transmits when the energy is above the step, and the probability current is conserved.",
+   "prereqs": [
+    "stationary-states"
+   ],
+   "owns": "potential step",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "barrier-tunneling",
+   "name": "Tunneling through a barrier",
+   "summary": "A particle with energy below a barrier of finite width still has a transmitted wave, and the transmission falls exponentially as the barrier gets taller or thicker.",
+   "prereqs": [
+    "potential-step-scattering"
+   ],
+   "owns": "barrier tunneling",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "equivalence-principle",
+   "name": "The equivalence principle",
+   "summary": "No local experiment distinguishes a uniform gravitational field from a constant acceleration of the frame.",
+   "prereqs": [
+    "newton-gravitation",
+    "principle-of-relativity"
+   ],
+   "owns": "equivalence principle",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "gravitational-redshift",
+   "name": "Gravitational redshift",
+   "summary": "Light climbing out of a gravitational field, or out of an accelerating frame, arrives at a lower frequency than the frequency at which it was sent.",
+   "prereqs": [
+    "equivalence-principle",
+    "relativistic-doppler"
+   ],
+   "owns": "gravitational redshift",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-physics-7c-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-physics-7c-stahler",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "signal-as-vector",
+   "name": "A signal as a vector",
+   "summary": "A discrete signal is a list of sample values, and adding two signals adds those values one sample at a time.",
+   "prereqs": [
+    "vectors-and-linear-combinations"
+   ],
+   "owns": "signal as a vector",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-ee66-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-eecs16a-sp26",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "discrete-periodicity",
+   "name": "Periodicity of a discrete signal",
+   "summary": "A discrete signal is periodic when shifting it by a whole number of samples brings every sample back to itself, and the smallest such shift is the period.",
+   "prereqs": [
+    "signal-as-vector"
+   ],
+   "owns": "discrete period",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-ee66-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-eecs16a-sp26",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "dtfs-coefficients",
+   "name": "Harmonic coefficients of a periodic sequence",
+   "summary": "Each harmonic coefficient of a periodic sequence is the inner product of the sequence with one complex exponential of that period, divided by the period.",
+   "prereqs": [
+    "discrete-periodicity",
+    "cx-exp",
+    "inner-products"
+   ],
+   "owns": "discrete harmonic coefficient",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-ee66-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-eecs16a-sp26",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "dtfs-reconstruction",
+   "name": "Rebuilding a periodic sequence",
+   "summary": "Adding the harmonic coefficients times their complex exponentials returns every sample of the original periodic sequence.",
+   "prereqs": [
+    "dtfs-coefficients"
+   ],
+   "owns": "discrete harmonic synthesis",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-ee66-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-eecs16a-sp26",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "dtfs-shift",
+   "name": "A shift in a discrete harmonic expansion",
+   "summary": "Shifting a periodic sequence by m samples multiplies the kth harmonic coefficient by a complex exponential of k times m, and does not change the coefficient's magnitude.",
+   "prereqs": [
+    "dtfs-reconstruction"
+   ],
+   "owns": "discrete harmonic shift",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-ee66-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-eecs16a-sp26",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "dtfs-conjugate-symmetry",
+   "name": "Conjugate symmetry of real sequences",
+   "summary": "When every sample is real, the coefficient of harmonic k is the complex conjugate of the coefficient of harmonic minus k.",
+   "prereqs": [
+    "dtfs-coefficients"
+   ],
+   "owns": "conjugate symmetry of coefficients",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-ee66-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-eecs16a-sp26",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "dtfs-parseval",
+   "name": "Energy split across harmonic coefficients",
+   "summary": "The sum of the squared sample values over one period equals the period times the sum of the squared magnitudes of the harmonic coefficients.",
+   "prereqs": [
+    "dtfs-reconstruction"
+   ],
+   "owns": "discrete harmonic energy",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-ee66-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-eecs16a-sp26",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "adjacency-matrix",
+   "name": "The adjacency matrix of a graph",
+   "summary": "An entry of the adjacency matrix is one when an edge joins those two nodes and zero otherwise, and a walk count is a power of that matrix.",
+   "prereqs": [
+    "matrix-vector-product"
+   ],
+   "owns": "adjacency matrix",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-ee66-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-eecs16a-sp26",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "link-eigenvector",
+   "name": "The ranking eigenvector",
+   "summary": "A column-stochastic link matrix has a positive vector of node scores that the matrix leaves unchanged, and those scores are the ranking.",
+   "prereqs": [
+    "adjacency-matrix",
+    "eigenvalues-diagonalization"
+   ],
+   "owns": "ranking eigenvector",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-ee66-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-eecs16a-sp26",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "pagerank-iteration",
+   "name": "Iterating a ranking",
+   "summary": "Starting from any positive score vector and repeatedly multiplying by the link matrix approaches the ranking vector.",
+   "prereqs": [
+    "link-eigenvector"
+   ],
+   "owns": "ranking iteration",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-ee66-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-eecs16a-sp26",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "svd-expansion",
+   "name": "The singular expansion",
+   "summary": "A matrix equals the sum of its singular values times the outer product of each left singular vector with the matching right singular vector.",
+   "prereqs": [
+    "singular-value-decomposition"
+   ],
+   "owns": "singular expansion",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-ee66-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-eecs16a-sp26",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "finite-convolution",
+   "name": "A finite convolution sum",
+   "summary": "Each output sample is the sum, over a finite window, of an input sample times the impulse response flipped around that output time.",
+   "prereqs": [
+    "impulse-conv",
+    "signal-as-vector"
+   ],
+   "owns": "finite convolution sum",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-ee66-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-eecs16a-sp26",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "causal-lti",
+   "name": "An impulse response with no anticipation",
+   "summary": "A causal system’s output at one time is fixed by the input at that time and earlier, so its impulse response is zero before time zero.",
+   "prereqs": [
+    "lti-def",
+    "impulse-conv"
+   ],
+   "owns": "causal linear system",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-ee66-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-eecs16a-sp26",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "discrete-state-model",
+   "name": "A discrete state update",
+   "summary": "The next state vector is a matrix times the current state plus a matrix times the current input, and the output is a linear reading of the state and the input.",
+   "prereqs": [
+    "state-space-model",
+    "matrix-vector-product"
+   ],
+   "owns": "discrete state update",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-ee66-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-eecs16a-sp26",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "discrete-free-response",
+   "name": "The state with the input held at zero",
+   "summary": "With the input held at zero, the state after n steps is the state matrix raised to the nth power times the starting state.",
+   "prereqs": [
+    "discrete-state-model",
+    "eigenvalues-diagonalization"
+   ],
+   "owns": "discrete free response",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-ee66-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-eecs16a-sp26",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "discrete-forced-response",
+   "name": "How past inputs build the state",
+   "summary": "A nonzero input adds, at each step, the state matrix raised to the steps since that input, times the input matrix, times that input.",
+   "prereqs": [
+    "discrete-free-response"
+   ],
+   "owns": "discrete forced response",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-ee66-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-eecs16a-sp26",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "mos-switch",
+   "name": "A transistor as a switch",
+   "summary": "A gate voltage either lets a current pass between the other two terminals or blocks it, and the on state behaves as a small resistance.",
+   "prereqs": [
+    "kirchhoff-loop",
+    "ohms-law"
+   ],
+   "owns": "transistor switch",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-ee64-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-eecs16b-sp24",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "cmos-inverter",
+   "name": "A complementary inverter",
+   "summary": "One device pulls the output up while the other is off, and the opposite input turns the pair around, so the output is the logical opposite of the input.",
+   "prereqs": [
+    "mos-switch"
+   ],
+   "owns": "complementary inverter",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-ee64-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-eecs16b-sp24",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "rc-switch-model",
+   "name": "Charging through a switch resistance",
+   "summary": "The on-state resistance and the load capacitance set the exponential time to carry the output from one logic level to the other.",
+   "prereqs": [
+    "mos-switch",
+    "rc-transient"
+   ],
+   "owns": "switch resistance charging",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-ee64-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-eecs16b-sp24",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "resistor-dac",
+   "name": "A resistor digital-to-analog converter",
+   "summary": "Each bit closes a switch onto a resistor weighted by a power of two, and the output voltage is proportional to the integer the bits encode.",
+   "prereqs": [
+    "mos-switch",
+    "kirchhoff-junction"
+   ],
+   "owns": "resistor digital-to-analog converter",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-ee64-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-eecs16b-sp24",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "adc-thresholds",
+   "name": "Thresholds of an analog-to-digital conversion",
+   "summary": "Comparing an input voltage with evenly spaced levels writes the index of the interval the voltage falls in.",
+   "prereqs": [
+    "resistor-dac",
+    "electric-potential"
+   ],
+   "owns": "analog-to-digital thresholds",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-ee64-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-eecs16b-sp24",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "ideal-opamp-constraints",
+   "name": "Ideal op-amp constraints",
+   "summary": "When the output of an ideal op-amp is finite, both input currents are zero and the two input voltages are equal.",
+   "prereqs": [
+    "kirchhoff-junction",
+    "kirchhoff-loop"
+   ],
+   "owns": "ideal op-amp constraints",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-ee64-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-eecs16b-sp24",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "noninverting-closed-loop-gain",
+   "name": "The noninverting closed-loop gain",
+   "summary": "A divider from the output back to the inverting input sets the output at one plus the resistor ratio, times the voltage on the other input.",
+   "prereqs": [
+    "ideal-opamp-constraints",
+    "ohms-law"
+   ],
+   "owns": "noninverting closed-loop gain",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-ee64-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-eecs16b-sp24",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "summing-opamp",
+   "name": "A summing op-amp circuit",
+   "summary": "Currents from several input resistors add at the inverting node, and the feedback resistor turns that sum of currents into one output voltage.",
+   "prereqs": [
+    "ideal-opamp-constraints",
+    "kirchhoff-junction"
+   ],
+   "owns": "summing op-amp",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-ee64-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-eecs16b-sp24",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "integrator-opamp",
+   "name": "An op-amp integrator",
+   "summary": "A capacitor in the feedback path makes the output the running integral of the input voltage, scaled by the reciprocal of the resistance times the capacitance.",
+   "prereqs": [
+    "ideal-opamp-constraints",
+    "capacitance"
+   ],
+   "owns": "op-amp integrator",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-ee64-catalog",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-eecs16b-sp24",
      "section": "scope",
      "use": "scope only"
     }

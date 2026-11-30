@@ -139,3 +139,38 @@ Math 54, Physics 7A, and Physics 7B are scoped from Berkeley department and cata
 | `berkeley-physics-7b-bale` | Stuart D. Bale, Physics 7B, Spring 2025 course information sheet. https://tbp.studentorg.berkeley.edu/syllabi/1792/download/ | Not an open license. Scope only. Not a wording source. Checked 2026-11-30. | Confirms the later offering still assigns the same volume and the discussion workbook. Not the topic order. No section is quoted. |
 
 Math 54 follows the outline's blocks and skips the optional Jordan-form day. The second-order block reuses the homogeneous equation and undetermined coefficients. Physics 7A follows the 2021 week order. Physics 7B follows the 2020 week order. No exercise or parameter set is reused.
+
+## Waves, optics, relativity, and quantum physics
+
+Physics 7C is scoped from the catalog description and from instructor week lists. The pages decide which topics exist and in which order. Wording, problems, parameter sets, and figures are not taken from them. Learner-facing text does not name the pages, the instructors, or the textbooks.
+
+| id | work | license | use |
+|---|---|---|---|
+| `berkeley-physics-7c-catalog` | UC Berkeley catalog, Physics 7C, Physics for Scientists and Engineers. https://undergraduate.catalog.berkeley.edu/courses/1184931 | Not an open license. Scope only. Not a wording source. Checked 2026-11-30. | The course title and the description: electromagnetic waves, optics, relativity, and quantum physics. |
+| `berkeley-physics-7c-stahler` | Steven Stahler, Physics 7C, Spring 2019 week list. https://tbp.studentorg.berkeley.edu/syllabi/1220/download/ . The Spring 2020 file at https://tbp.studentorg.berkeley.edu/syllabi/1346/download/ is the same week list. | Not an open license. Scope only. Not a wording source. Checked 2026-11-30. | Topic order for Physics 7C. No section is quoted. |
+| `berkeley-physics-7c-stahler-2018` | Steven Stahler, Physics 7C, Spring 2018 week list. https://tbp.studentorg.berkeley.edu/syllabi/730/download/ | Not an open license. Scope only. Not a wording source. Checked 2026-11-30. | The same three-part order, used to check the 2019 list. The uncertainty principle is named here and kept. No section is quoted. |
+| `berkeley-physics-7c-lee` | Adrian Lee, Physics 7C, Spring 2015 week list. https://tbp.studentorg.berkeley.edu/syllabi/216/download/ | Not an open license. Scope only. Not a wording source. Checked 2026-11-30. | Confirms waves and optics, then relativity, then quanta. Optional later chapters marked not required are not skills. No section is quoted. |
+
+Physics 7C follows the 2019 week order. General relativity is the closing lecture and sits in the last box rather than in a box of its own. No exercise or parameter set is reused.
+
+## Signals, dynamics, and information
+
+EE 66 is the course formerly numbered EECS 16A. Scope is the current catalog description and the Spring 2026 lecture list for that course, taught by the same instructor who is scheduled for EE 66. Wording, problems, parameter sets, and figures are not taken from them.
+
+| id | work | license | use |
+|---|---|---|---|
+| `berkeley-ee66-catalog` | UC Berkeley EECS course page, EE 66, Introduction to Signals, Dynamics, and Information. https://www2.eecs.berkeley.edu/Courses/EE66/ . Catalog entry: https://undergraduate.catalog.berkeley.edu/courses/1063272 . Class search notes the former number: https://classes.berkeley.edu/content/2026-fall-eleng-66-001-lec-001 | Not an open license. Scope only. Not a wording source. Checked 2026-11-30. | The course title and the named topic families: a linear-algebra review, signal processing, linear systems, feedback control, optimization, and foundational machine learning. |
+| `berkeley-eecs16a-sp26` | Babak Ayazifar, EECS 16A, Spring 2026 lecture list. https://eecs16a.org/ | Not an open license. Scope only. Not a wording source. Checked 2026-11-30. | Topic order. This is the lecture list of the course being renumbered EE 66, same instructor. A lecture marked only as to be determined is not a skill. No section is quoted. |
+
+EE 66 follows that lecture order. Skills that already exist for vectors, inner products, complex exponentials, least squares, eigenvalues, change of basis, the singular value decomposition, and linear time-invariant models are reused. The discrete harmonic expansion, the ranking vector, and the discrete state update are the gaps. No exercise or parameter set is reused.
+
+## Circuits and devices
+
+EE 64 is the course formerly numbered EECS 16B. Scope is the current catalog description and the Spring 2024 lecture list of that former number. The linear-algebra block of that 2024 list (orthogonalization, the spectral theorem, the singular value decomposition, and principal components) is the Spring 2026 EE 66 list instead, so those skills are not placed here a second time. Wording, problems, parameter sets, and figures are not taken from them.
+
+| id | work | license | use |
+|---|---|---|---|
+| `berkeley-ee64-catalog` | UC Berkeley EECS course page, EE 64, Introduction to Circuits and Devices. https://www2.eecs.berkeley.edu/Courses/EE64/ . Catalog entry: https://undergraduate.catalog.berkeley.edu/courses/1063282 . Class search notes the former number: https://classes.berkeley.edu/content/2026-Fall-ELENG-64-001-LEC-001 | Not an open license. Scope only. Not a wording source. Checked 2026-11-30. | The course title and the named topics: time and frequency, complex arithmetic, phasors, Kirchhoff's laws, elements and devices, RLC circuits, op-amp signal processors, feedback, and circuit models beyond the electronic case. |
+| `berkeley-eecs16b-sp24` | EECS 16B, Spring 2024 lecture list. https://eecs16b.org/ | Not an open license. Scope only. Not a wording source. Checked 2026-11-30. | Topic order for the circuit, device, state-space, and feedback lectures. No section is quoted. |
+
+EE 64 follows that circuit order and adds the op-amp processors named in the catalog, which the 2024 lecture list does not itemize. Kirchhoff's laws, the first-order transients, phasors, Bode plots, the state model, and feedback are skills already in the tree. The switch model and the ideal op-amp constraints are the gaps. No exercise or parameter set is reused.
