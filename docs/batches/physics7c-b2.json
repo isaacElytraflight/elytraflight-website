@@ -1,0 +1,101 @@
+{
+  "id": "physics7c-b2",
+  "label": "Wave optics and special relativity",
+  "box": "Waves, optics, relativity, and quantum physics",
+  "skills": [
+    "huygens-principle",
+    "double-slit-interference",
+    "double-slit-spacing",
+    "single-slit-diffraction",
+    "rayleigh-criterion",
+    "linear-polarization",
+    "malus-law",
+    "inertial-frames",
+    "principle-of-relativity",
+    "light-speed-postulate",
+    "relativity-of-simultaneity",
+    "lorentz-transformation",
+    "time-dilation",
+    "length-contraction",
+    "relativistic-velocity-addition",
+    "twin-paradox",
+    "relativistic-doppler",
+    "relativistic-momentum",
+    "relativistic-energy",
+    "energy-momentum-relation",
+    "minkowski-interval",
+    "relativistic-dynamics"
+  ],
+  "areas": {
+    "huygens-principle": [
+      "wave-optics"
+    ],
+    "double-slit-interference": [
+      "wave-optics"
+    ],
+    "double-slit-spacing": [
+      "wave-optics"
+    ],
+    "single-slit-diffraction": [
+      "wave-optics"
+    ],
+    "rayleigh-criterion": [
+      "wave-optics"
+    ],
+    "linear-polarization": [
+      "wave-optics"
+    ],
+    "malus-law": [
+      "wave-optics"
+    ],
+    "inertial-frames": [
+      "special-relativity"
+    ],
+    "principle-of-relativity": [
+      "special-relativity"
+    ],
+    "light-speed-postulate": [
+      "special-relativity"
+    ],
+    "relativity-of-simultaneity": [
+      "special-relativity"
+    ],
+    "lorentz-transformation": [
+      "special-relativity"
+    ],
+    "time-dilation": [
+      "special-relativity"
+    ],
+    "length-contraction": [
+      "special-relativity"
+    ],
+    "relativistic-velocity-addition": [
+      "special-relativity"
+    ],
+    "twin-paradox": [
+      "special-relativity"
+    ],
+    "relativistic-doppler": [
+      "special-relativity"
+    ],
+    "relativistic-momentum": [
+      "special-relativity"
+    ],
+    "relativistic-energy": [
+      "special-relativity"
+    ],
+    "energy-momentum-relation": [
+      "special-relativity"
+    ],
+    "minkowski-interval": [
+      "special-relativity"
+    ],
+    "relativistic-dynamics": [
+      "special-relativity"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/physics7c-content-batches.md",
+  "verifier": "skilltree/verify_physics7c_b2.py"
+}

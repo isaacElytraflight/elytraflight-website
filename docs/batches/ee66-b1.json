@@ -1,0 +1,41 @@
+{
+  "id": "ee66-b1",
+  "label": "Signals and discrete harmonic expansions",
+  "box": "Signals, dynamics, and information",
+  "skills": [
+    "signal-as-vector",
+    "discrete-periodicity",
+    "dtfs-coefficients",
+    "dtfs-reconstruction",
+    "dtfs-shift",
+    "dtfs-conjugate-symmetry",
+    "dtfs-parseval"
+  ],
+  "areas": {
+    "signal-as-vector": [
+      "discrete-signals"
+    ],
+    "discrete-periodicity": [
+      "discrete-signals"
+    ],
+    "dtfs-coefficients": [
+      "discrete-signals"
+    ],
+    "dtfs-reconstruction": [
+      "discrete-signals"
+    ],
+    "dtfs-shift": [
+      "discrete-signals"
+    ],
+    "dtfs-conjugate-symmetry": [
+      "discrete-signals"
+    ],
+    "dtfs-parseval": [
+      "discrete-signals"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/ee66-content-batches.md",
+  "verifier": "skilltree/verify_ee66_b1.py"
+}

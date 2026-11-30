@@ -1,0 +1,33 @@
+{
+  "id": "ee64-b1",
+  "label": "Switches and converters",
+  "box": "Circuits and devices",
+  "skills": [
+    "mos-switch",
+    "cmos-inverter",
+    "rc-switch-model",
+    "resistor-dac",
+    "adc-thresholds"
+  ],
+  "areas": {
+    "mos-switch": [
+      "transistor-switch"
+    ],
+    "cmos-inverter": [
+      "transistor-switch"
+    ],
+    "rc-switch-model": [
+      "transistor-switch"
+    ],
+    "resistor-dac": [
+      "transistor-switch"
+    ],
+    "adc-thresholds": [
+      "transistor-switch"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/ee64-content-batches.md",
+  "verifier": "skilltree/verify_ee64_b1.py"
+}

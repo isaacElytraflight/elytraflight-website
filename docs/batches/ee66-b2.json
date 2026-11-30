@@ -1,0 +1,49 @@
+{
+  "id": "ee66-b2",
+  "label": "Ranking, singular vectors, and discrete state",
+  "box": "Signals, dynamics, and information",
+  "skills": [
+    "adjacency-matrix",
+    "link-eigenvector",
+    "pagerank-iteration",
+    "svd-expansion",
+    "finite-convolution",
+    "causal-lti",
+    "discrete-state-model",
+    "discrete-free-response",
+    "discrete-forced-response"
+  ],
+  "areas": {
+    "adjacency-matrix": [
+      "discrete-signals"
+    ],
+    "link-eigenvector": [
+      "discrete-signals"
+    ],
+    "pagerank-iteration": [
+      "discrete-signals"
+    ],
+    "svd-expansion": [
+      "discrete-signals"
+    ],
+    "finite-convolution": [
+      "discrete-signals"
+    ],
+    "causal-lti": [
+      "discrete-signals"
+    ],
+    "discrete-state-model": [
+      "discrete-signals"
+    ],
+    "discrete-free-response": [
+      "discrete-signals"
+    ],
+    "discrete-forced-response": [
+      "discrete-signals"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/ee66-content-batches.md",
+  "verifier": "skilltree/verify_ee66_b2.py"
+}

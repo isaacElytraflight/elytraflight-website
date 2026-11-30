@@ -47,16 +47,18 @@ function readJsonDir(dir) {
 
 console.log("\n=== Elytraflight's Skill Tree content integrity ===\n");
 
-test('graph is version 4 with 596 live skills and 16 retired ids', () => {
+test('graph is version 4 with 684 live skills and 16 retired ids', () => {
   assert.strictEqual(graph.version, 4);
-  assert.strictEqual(skills.length, 596);
+  assert.strictEqual(skills.length, 684);
   assert.strictEqual(retiredIds.size, 16);
   assert.strictEqual(retired.margins, 'stability');
-  assert.strictEqual(new Set(skills.map(s => s.id)).size, 596, 'skill ids are unique');
+  assert.strictEqual(new Set(skills.map(s => s.id)).size, 684, 'skill ids are unique');
   const soon = skills.filter(s => s.status === 'coming-soon');
   assert.deepStrictEqual(soon.map(s => s.id).sort(), [
     'absolute-convergence',
     'accumulation-function',
+    'adc-thresholds',
+    'adjacency-matrix',
     'alternating-series',
     'amperes-law',
     'amperes-law-applications',
@@ -65,10 +67,13 @@ test('graph is version 4 with 596 live skills and 16 retired ids', () => {
     'antiderivatives',
     'arc-length-graphs',
     'area-between-curves',
+    'barrier-tunneling',
     'basic-function-classes',
     'basis-of-a-subspace',
     'bernoulli-principle',
     'biot-savart',
+    'blackbody-spectrum',
+    'bohr-postulates',
     'buoyant-force',
     'calorimetry',
     'capacitance',
@@ -76,17 +81,21 @@ test('graph is version 4 with 596 live skills and 16 retired ids', () => {
     'capacitors-in-parallel',
     'capacitors-in-series',
     'carnot-efficiency',
+    'causal-lti',
     'center-of-mass-motion',
     'centripetal-acceleration',
     'centripetal-force',
     'chain-rule',
     'change-of-basis',
     'change-of-variables',
+    'chromatic-dispersion',
     'circuit-power',
     'circular-orbits',
     'closed-interval-method',
+    'cmos-inverter',
     'column-space',
     'complex-eigenvalues',
+    'compton-scattering',
     'conservative-vector-fields',
     'constant-acceleration',
     'constant-force-work',
@@ -102,6 +111,7 @@ test('graph is version 4 with 596 live skills and 16 retired ids', () => {
     'curve-sketching',
     'cylindrical-spherical',
     'damped-oscillations',
+    'de-broglie-wavelength',
     'definite-integral',
     'derivative-as-rate',
     'derivative-definition',
@@ -116,6 +126,10 @@ test('graph is version 4 with 596 live skills and 16 retired ids', () => {
     'differentiation-rules',
     'dimension',
     'direct-comparison',
+    'discrete-forced-response',
+    'discrete-free-response',
+    'discrete-periodicity',
+    'discrete-state-model',
     'displacement-current',
     'distance-to-planes',
     'divergence-of-vector-field',
@@ -126,6 +140,13 @@ test('graph is version 4 with 596 live skills and 16 retired ids', () => {
     'double-integrals',
     'double-integrals-general',
     'double-integrals-polar',
+    'double-slit-interference',
+    'double-slit-spacing',
+    'dtfs-coefficients',
+    'dtfs-conjugate-symmetry',
+    'dtfs-parseval',
+    'dtfs-reconstruction',
+    'dtfs-shift',
     'elastic-collisions',
     'electric-charge',
     'electric-current',
@@ -133,15 +154,24 @@ test('graph is version 4 with 596 live skills and 16 retired ids', () => {
     'electric-field',
     'electric-flux',
     'electric-potential',
+    'electromagnetic-spectrum',
+    'electron-diffraction',
+    'em-wave-amplitudes',
+    'em-wave-speed',
+    'em-wave-structure',
+    'energy-momentum-relation',
     'entropy',
     'epsilon-delta-limit',
     'equipartition',
+    'equivalence-principle',
     'euler-method',
+    'expectation-value',
     'exponential-derivatives',
     'exponential-growth-decay',
     'exponential-logarithm-functions',
     'extrema-derivative-tests',
     'faradays-law',
+    'finite-convolution',
     'first-derivative-test',
     'first-law',
     'flow-lines',
@@ -162,27 +192,37 @@ test('graph is version 4 with 596 live skills and 16 retired ids', () => {
     'graph-surface-area',
     'graphs-and-level-curves',
     'gravitational-potential',
+    'gravitational-redshift',
     'greens-flux',
     'greens-theorem',
     'hall-effect',
     'heat-conduction',
     'heat-engines',
     'higher-order-to-system',
+    'huygens-principle',
+    'hydrogen-energy-levels',
+    'hydrogen-spectrum',
     'ideal-gas-law',
+    'ideal-opamp-constraints',
     'implicit-differentiation',
     'improper-integrals',
     'improper-integrals-unbounded',
     'impulse-momentum',
     'indeterminate-forms',
+    'index-of-refraction',
     'inductance',
     'inductor-energy',
     'inelastic-collisions',
+    'inertial-frames',
     'infinite-limits',
     'infinite-series',
+    'infinite-well-energies',
+    'infinite-well-wavefunctions',
     'initial-value-problems',
     'integral-remainder-estimate',
     'integrating-factor',
     'integration-by-parts',
+    'integrator-opamp',
     'intermediate-value-theorem',
     'inverse-function-derivative',
     'inverse-functions',
@@ -194,25 +234,34 @@ test('graph is version 4 with 596 live skills and 16 retired ids', () => {
     'kirchhoff-loop',
     'lagrange-multipliers',
     'latent-heat',
+    'lateral-magnification',
+    'law-of-reflection',
     'lc-oscillations',
+    'length-contraction',
+    'lens-combinations',
     'lenz-law',
     'level-curves-and-surfaces',
     'lhopital-rule',
+    'light-speed-postulate',
     'limit-comparison',
     'limits-and-limit-laws',
     'limits-at-infinity',
     'line-integrals',
     'linear-independence',
     'linear-phase-portrait',
+    'linear-polarization',
     'linear-system-complex-modes',
     'linear-system-real-modes',
     'linear-systems',
     'linear-transformations',
     'lines-and-planes',
+    'link-eigenvector',
     'logarithmic-derivatives',
     'logistic-equation',
     'lorentz-force',
+    'lorentz-transformation',
     'magnetic-dipole-torque',
+    'malus-law',
     'matrix-algebra',
     'matrix-inverse',
     'matrix-relative-to-bases',
@@ -221,9 +270,11 @@ test('graph is version 4 with 596 live skills and 16 retired ids', () => {
     'mean-value-theorem',
     'mechanical-energy',
     'midpoint-rule',
+    'minkowski-interval',
     'moment-of-inertia',
     'moments-of-inertia',
     'momentum-conservation',
+    'mos-switch',
     'motional-emf',
     'multivariable-extrema',
     'multivariable-limits-continuity',
@@ -234,6 +285,7 @@ test('graph is version 4 with 596 live skills and 16 retired ids', () => {
     'newton-method-scalar',
     'newton-second-law',
     'newton-third-law',
+    'noninverting-closed-loop-gain',
     'null-space',
     'numerical-integration',
     'ohms-law',
@@ -241,10 +293,12 @@ test('graph is version 4 with 596 live skills and 16 retired ids', () => {
     'one-sided-limits',
     'one-to-one-linear-maps',
     'onto-linear-maps',
+    'operators-and-observables',
     'orthogonal-expansion',
     'orthogonal-projection',
     'orthogonal-sets',
     'oscillator-energy',
+    'pagerank-iteration',
     'parallel-axis-theorem',
     'parametric-arc-length',
     'parametric-curves',
@@ -252,7 +306,9 @@ test('graph is version 4 with 596 live skills and 16 retired ids', () => {
     'parametric-solution-sets',
     'parametric-surfaces',
     'partial-fractions-integration',
+    'photoelectric-effect',
     'planar-components',
+    'planck-relation',
     'planes-in-space',
     'polar-arc-length',
     'polar-area',
@@ -261,8 +317,12 @@ test('graph is version 4 with 596 live skills and 16 retired ids', () => {
     'potential-energy',
     'potential-functions',
     'potential-gradient',
+    'potential-step-scattering',
     'power-series',
     'power-series-operations',
+    'poynting-vector',
+    'principal-ray-diagram',
+    'principle-of-relativity',
     'process-work',
     'product-rule',
     'projectile-motion',
@@ -270,16 +330,29 @@ test('graph is version 4 with 596 live skills and 16 retired ids', () => {
     'quadratic-forms',
     'quadric-surfaces',
     'quotient-rule',
+    'radiation-pressure',
     'rank-and-nullity',
     'rank-nullity-theorem',
     'ratio-test',
     'rationalizing-substitutions',
+    'ray-model-of-light',
+    'rayleigh-criterion',
+    'rc-switch-model',
     'rc-transient',
+    'real-virtual-images',
     'reduced-row-echelon-form',
     'related-rates',
+    'relativistic-doppler',
+    'relativistic-dynamics',
+    'relativistic-energy',
+    'relativistic-momentum',
+    'relativistic-velocity-addition',
+    'relativity-of-simultaneity',
     'resistivity',
+    'resistor-dac',
     'resistors-in-parallel',
     'resistors-in-series',
+    'rest-energy',
     'riemann-sums',
     'rl-transient',
     'rolle-theorem',
@@ -287,7 +360,9 @@ test('graph is version 4 with 596 live skills and 16 retired ids', () => {
     'rotational-kinematics',
     'rotational-second-law',
     'row-echelon-form',
+    'rutherford-nucleus',
     'scalar-triple-product',
+    'schrodinger-equation',
     'secant-tangent-integrals',
     'second-derivative-test',
     'second-derivative-test-two-variables',
@@ -297,13 +372,16 @@ test('graph is version 4 with 596 live skills and 16 retired ids', () => {
     'sequences-and-series',
     'series-convergence-tests',
     'series-solutions-odes',
+    'signal-as-vector',
     'similar-matrices',
     'similar-matrix-spectrum',
     'simple-harmonic-motion',
     'simple-pendulum',
     'simpson-rule',
+    'single-slit-diffraction',
     'single-variable-optimization',
     'slope-fields-euler',
+    'snells-law',
     'solid-centroids',
     'sound-intensity',
     'sound-waves',
@@ -317,24 +395,32 @@ test('graph is version 4 with 596 live skills and 16 retired ids', () => {
     'standing-waves',
     'static-equilibrium',
     'static-friction',
+    'stationary-states',
     'stokes-theorem',
     'string-harmonics',
     'subspaces',
     'substitution-rule',
+    'summing-opamp',
     'surface-integrals',
+    'svd-expansion',
     'tangential-velocity',
     'taylor-remainder',
     'taylor-series',
     'taylor-series-combinations',
     'temperature-kinetic-energy',
     'thermal-expansion',
+    'thin-lens-equation',
+    'time-dilation',
     'torque',
+    'total-internal-reflection',
     'transcendental-derivatives',
     'traveling-waves',
     'trigonometric-functions',
     'trigonometric-integrals',
     'trigonometric-substitution',
     'triple-integrals',
+    'twin-paradox',
+    'uncertainty-principle',
     'undetermined-coefficients',
     'unit-vectors',
     'variable-force-work',
@@ -348,8 +434,10 @@ test('graph is version 4 with 596 live skills and 16 retired ids', () => {
     'volume-flow-rate',
     'volumes-by-slicing',
     'volumes-of-revolution',
+    'wave-particle-duality',
     'wave-speed-string',
     'wave-superposition',
+    'wavefunction-probability',
     'work-energy-theorem'
   ]);
   const byId = Object.fromEntries(skills.map(s => [s.id, s]));
@@ -392,7 +480,7 @@ test('playable skills have quiz banks and coming-soon skills do not', () => {
   const banks = readJsonDir(path.join(SRC, 'bank'));
   assert.strictEqual(Object.keys(banks).length, 300);
   const soon = skills.filter(s => s.status === 'coming-soon');
-  assert.strictEqual(soon.length, 296, 'coming-soon skills');
+  assert.strictEqual(soon.length, 384, 'coming-soon skills');
   for (const skill of skills) {
     const bank = banks[skill.id];
     if (skill.status === 'coming-soon') {
@@ -501,7 +589,7 @@ test('collections reference no retired ids and every skill sits in a top-level b
 
   const tops = topLevelBoxes(collections.boxes);
   const topIds = tops.map(box => box.id);
-  assert.deepStrictEqual(topIds, ['ee105-ucb', 'me132', 'am08', 'nlo-tugraz', 'eecs127', 'math51', 'math52', 'math53', 'math54', 'physics7a', 'physics7b']);
+  assert.deepStrictEqual(topIds, ['ee105-ucb', 'me132', 'am08', 'nlo-tugraz', 'eecs127', 'math51', 'math52', 'math53', 'math54', 'physics7a', 'physics7b', 'physics7c', 'ee66', 'ee64']);
   const nlo = tops.find(box => box.id === 'nlo-tugraz');
   assert.strictEqual(nlo.title, 'Nonlinear optimization');
   assert.strictEqual(nlo.tab_title, 'Nonlinear Optimization (TU Graz)');
@@ -551,8 +639,8 @@ test('collections reference no retired ids and every skill sits in a top-level b
   }
   const chapterOf = {
     'lti-circuits': 'ee105-ch1',
-    'freq-resp-circuits': 'ee105-ch1',
-    'bode-circuits': 'ee105-ch2',
+    'freq-resp-circuits': ['ee105-ch1', 'ee64/bode'],
+    'bode-circuits': ['ee105-ch2', 'ee64/bode'],
     'fb-amp': 'ee105-ch17',
     'fb-amp-errors': 'ee105-ch17',
     'amp-compensation': 'ee105-ch17',
@@ -618,7 +706,7 @@ test('no retired id is referenced by the built app payload', () => {
   const built = JSON.parse(fs.readFileSync(path.join(PUB, manifest.skills.file), 'utf8'));
   assert.deepStrictEqual(built.retired, retired);
   const builtIds = built.skills.map(s => s.id);
-  assert.strictEqual(builtIds.length, 596);
+  assert.strictEqual(builtIds.length, 684);
   assert.strictEqual(Object.keys(built.banks).length, 300);
   assert.strictEqual(Object.keys(built.explainers).length, 300);
   for (const id of builtIds) {
@@ -642,7 +730,7 @@ test('no retired id is referenced by the built app payload', () => {
   const builtCollections = JSON.parse(fs.readFileSync(path.join(PUB, manifest.collections.file), 'utf8'));
   const builtById = Object.fromEntries(builtCollections.boxes.map(box => [box.id, box]));
   const builtTops = topLevelBoxes(builtCollections.boxes).map(box => box.id);
-  assert.deepStrictEqual(builtTops, ['ee105-ucb', 'me132', 'am08', 'nlo-tugraz', 'eecs127', 'math51', 'math52', 'math53', 'math54', 'physics7a', 'physics7b']);
+  assert.deepStrictEqual(builtTops, ['ee105-ucb', 'me132', 'am08', 'nlo-tugraz', 'eecs127', 'math51', 'math52', 'math53', 'math54', 'physics7a', 'physics7b', 'physics7c', 'ee66', 'ee64']);
   const covered = new Set();
   for (const topId of builtTops) for (const sid of skillsInBox(builtById[topId], builtById)) covered.add(sid);
   for (const id of builtIds) assert(covered.has(id), 'built skill missing from top-level boxes: ' + id);
@@ -654,7 +742,7 @@ test('no retired id is referenced by the built app payload', () => {
   }
 });
 
-test('course selector labels are the eleven allowlisted names', () => {
+test('course selector labels are the fourteen allowlisted names', () => {
   const labels = {
     'ee105-ucb': 'Microelectronic Devices and Circuits (Berkeley EE 105)',
     me132: 'Dynamic Systems and Feedback (Berkeley ME 132)',
@@ -666,7 +754,10 @@ test('course selector labels are the eleven allowlisted names', () => {
     math53: 'Multivariable Calculus (Berkeley Math 53)',
     math54: 'Linear Algebra and Differential Equations (Berkeley Math 54)',
     physics7a: 'Physics for Scientists and Engineers: Mechanics (Berkeley Physics 7A)',
-    physics7b: 'Physics for Scientists and Engineers: Heat, Electricity, and Magnetism (Berkeley Physics 7B)'
+    physics7b: 'Physics for Scientists and Engineers: Heat, Electricity, and Magnetism (Berkeley Physics 7B)',
+    physics7c: 'Physics for Scientists and Engineers: Electromagnetic Waves, Optics, Relativity, and Quantum Physics (Berkeley Physics 7C)',
+    ee66: 'Introduction to Signals, Dynamics, and Information (Berkeley EE 66)',
+    ee64: 'Introduction to Circuits and Devices (Berkeley EE 64)'
   };
   const byId = Object.fromEntries(collections.boxes.map(box => [box.id, box]));
   for (const [id, label] of Object.entries(labels)) {

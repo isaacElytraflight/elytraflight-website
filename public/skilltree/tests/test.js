@@ -2834,7 +2834,7 @@ async function test(name, fn) {
       };
     });
     assert.deepStrictEqual(shared.places, ['bode@ee105-ucb', 'bode@me132']);
-    assert.deepStrictEqual(shared.boxes, ['am08/ch8', 'ee105-ch2', 'me132/m3']);
+    assert.deepStrictEqual(shared.boxes, ['am08/ch8', 'ee105-ch2', 'ee64/bode', 'me132/m3']);
     assert(shared.tiers.every(Boolean), 'every bode clone shows the mastered tier');
     assert.strictEqual(shared.records, 1);
     assert.strictEqual(shared.tier, 4);

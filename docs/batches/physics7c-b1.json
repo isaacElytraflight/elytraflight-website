@@ -1,0 +1,81 @@
+{
+  "id": "physics7c-b1",
+  "label": "Electromagnetic waves, refraction, and lenses",
+  "box": "Waves, optics, relativity, and quantum physics",
+  "skills": [
+    "em-wave-structure",
+    "em-wave-speed",
+    "em-wave-amplitudes",
+    "poynting-vector",
+    "radiation-pressure",
+    "electromagnetic-spectrum",
+    "ray-model-of-light",
+    "law-of-reflection",
+    "index-of-refraction",
+    "snells-law",
+    "total-internal-reflection",
+    "chromatic-dispersion",
+    "thin-lens-equation",
+    "lateral-magnification",
+    "principal-ray-diagram",
+    "real-virtual-images",
+    "lens-combinations"
+  ],
+  "areas": {
+    "em-wave-structure": [
+      "electromagnetic-waves"
+    ],
+    "em-wave-speed": [
+      "electromagnetic-waves"
+    ],
+    "em-wave-amplitudes": [
+      "electromagnetic-waves"
+    ],
+    "poynting-vector": [
+      "electromagnetic-waves"
+    ],
+    "radiation-pressure": [
+      "electromagnetic-waves"
+    ],
+    "electromagnetic-spectrum": [
+      "electromagnetic-waves"
+    ],
+    "ray-model-of-light": [
+      "geometric-optics"
+    ],
+    "law-of-reflection": [
+      "geometric-optics"
+    ],
+    "index-of-refraction": [
+      "geometric-optics"
+    ],
+    "snells-law": [
+      "geometric-optics"
+    ],
+    "total-internal-reflection": [
+      "geometric-optics"
+    ],
+    "chromatic-dispersion": [
+      "geometric-optics"
+    ],
+    "thin-lens-equation": [
+      "geometric-optics"
+    ],
+    "lateral-magnification": [
+      "geometric-optics"
+    ],
+    "principal-ray-diagram": [
+      "geometric-optics"
+    ],
+    "real-virtual-images": [
+      "geometric-optics"
+    ],
+    "lens-combinations": [
+      "geometric-optics"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/physics7c-content-batches.md",
+  "verifier": "skilltree/verify_physics7c_b1.py"
+}

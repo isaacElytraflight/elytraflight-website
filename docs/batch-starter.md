@@ -4,6 +4,14 @@ A short pack for an agent writing one content batch for Elytraflight's Skill Tre
 
 Read `docs/agent-map.md` first. It is the list of exact paths. Do not search the repo to find a file that the map names. Then read `docs/validator-cheatsheet.md`. It is the schema, id, quota, preview, figure, reference, KaTeX, video, and `write_batch_docs.py` rules. Do not open validator or gate source.
 
+## Onboarding a course
+
+These stand for every coming-soon course, before the first question bank.
+
+- Add the new course id to the locked top-level list in `public/skilltree/tests/test-content.js`, and add its `tab_title` to the selector-label test and to `tools/skilltree-content/reference_allowlist.txt`, before the first `run_gates.py` run. A missing id fails the content test even when the graph is otherwise valid.
+- Do not leave a box of two or three skills. Merge it into a neighbor box unless the schedule makes that block its own unit. Boxes hold about 5–8 skills.
+- After a Bugbot fix, re-run `run_gates.py --batch <id> --no-browser --summary` only for the batch ids the fix touched. The browser suite stays once per pull request.
+
 ## Reminders
 
 - Recommended video: follow SOP section 14. Search YouTube with `python3 tools/skilltree-content/yt_search.py "<query>"`, not Google. Try at least three queries before giving up: the exact skill name, the plain-words concept, and the topic plus a trusted channel (3Blue1Brown, Steve Brunton, MIT OpenCourseWare, Stanford Online / Boyd, Khan Academy, Brian Douglas, Visually Explained, Gilbert Strang). A lecture segment is fine via `start`. If nothing fits, use a parent-concept video and label it in `title`. Hard rule: reject a video that mainly teaches a different skill in the tree, including when its title names that other skill. When the field is omitted, the pull request body lists the queries tried.

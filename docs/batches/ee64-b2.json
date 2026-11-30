@@ -1,0 +1,29 @@
+{
+  "id": "ee64-b2",
+  "label": "Ideal op-amp circuits",
+  "box": "Circuits and devices",
+  "skills": [
+    "ideal-opamp-constraints",
+    "noninverting-closed-loop-gain",
+    "summing-opamp",
+    "integrator-opamp"
+  ],
+  "areas": {
+    "ideal-opamp-constraints": [
+      "ideal-opamp"
+    ],
+    "noninverting-closed-loop-gain": [
+      "ideal-opamp"
+    ],
+    "summing-opamp": [
+      "ideal-opamp"
+    ],
+    "integrator-opamp": [
+      "ideal-opamp"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/ee64-content-batches.md",
+  "verifier": "skilltree/verify_ee64_b2.py"
+}
