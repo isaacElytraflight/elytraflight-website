@@ -72,7 +72,7 @@ Skill graph for the course box `math52`. Isaac reviews this graph before any bat
 | `series-convergence-tests` | Tests for series convergence | Integral, comparison, ratio, root, and alternating tests; absolute and conditional convergence | `sequences-and-series`, `improper-integrals` |
 | `power-series` | Power series | Radius and interval of convergence, and term-by-term operations | `series-convergence-tests` |
 | `taylor-series` | Taylor and Maclaurin series | Taylor polynomials, the series, and a remainder bound | `power-series`, `differentiation-rules` |
-| `parametric-curves` | Parametric curves | Slope, speed, and arc length of a parametrized plane curve | `derivative-definition`, `chain-rule`, `transcendental-derivatives` |
-| `polar-coordinates` | Polar coordinates | Conversion, slope, and area in polar coordinates | `parametric-curves`, `transcendental-derivatives` |
+| `parametric-curves` | Parametric curves | Slope, speed, and arc length of a parametrized plane curve | `derivative-definition`, `chain-rule`, `transcendental-derivatives`, `definite-integral` |
+| `polar-coordinates` | Polar coordinates | Conversion, slope, and area in polar coordinates | `parametric-curves`, `transcendental-derivatives`, `definite-integral` |
 
 Each later content batch needs at least 25% deep questions. For the usual 12-question bank that is 3. Recommended videos are added in those batches. This change leaves the field off.

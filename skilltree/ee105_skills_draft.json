@@ -5874,7 +5874,8 @@
    "prereqs": [
     "derivative-definition",
     "chain-rule",
-    "transcendental-derivatives"
+    "transcendental-derivatives",
+    "definite-integral"
    ],
    "owns": "parametric derivative, speed",
    "status": "coming-soon",
@@ -5897,7 +5898,8 @@
    "summary": "Convert between polar and Cartesian descriptions, compute a slope, and find the area inside a polar curve.",
    "prereqs": [
     "parametric-curves",
-    "transcendental-derivatives"
+    "transcendental-derivatives",
+    "definite-integral"
    ],
    "owns": "polar area, polar slope",
    "status": "coming-soon",
@@ -6010,7 +6012,8 @@
    "prereqs": [
     "parametric-curves",
     "vectors-in-space",
-    "derivative-definition"
+    "derivative-definition",
+    "definite-integral"
    ],
    "owns": "space curve, tangent vector",
    "status": "coming-soon",

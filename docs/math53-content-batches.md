@@ -80,7 +80,7 @@ Edges added from Calculus I skills are listed in `docs/math51-content-batches.md
 | `dot-product` | The dot product | Angle and projection | `vectors-in-space` |
 | `cross-product` | The cross product | Normal, area, and the scalar triple product | `dot-product` |
 | `lines-and-planes` | Lines and planes | Parametric lines, point-normal planes, distances | `dot-product`, `cross-product` |
-| `vector-valued-functions` | Vector-valued functions | Derivative, integral, and tangent line of a space curve | `parametric-curves`, `vectors-in-space`, `derivative-definition` |
+| `vector-valued-functions` | Vector-valued functions | Derivative, integral, and tangent line of a space curve | `parametric-curves`, `vectors-in-space`, `derivative-definition`, `definite-integral` |
 | `curvature-and-motion` | Curvature and motion in space | Curvature, unit tangent, tangential and normal acceleration | `vector-valued-functions`, `arc-length-graphs` |
 | `graphs-and-level-curves` | Graphs and level curves | Graphs, traces, level curves, and level surfaces | `function-families`, `vectors-in-space` |
 | `multivariable-limits-continuity` | Limits and continuity in several variables | Path limits and continuity | `graphs-and-level-curves`, `function-continuity`, `limits-and-limit-laws` |
