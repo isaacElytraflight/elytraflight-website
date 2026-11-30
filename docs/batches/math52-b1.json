@@ -1,30 +1,23 @@
 {
   "id": "math52-b1",
-  "label": "Calculus II: applications and techniques of integration",
+  "label": "Calculus II: techniques of integration",
   "box": "Calculus II",
   "skills": [
-    "volumes-of-revolution",
     "arc-length-graphs",
-    "work-integrals",
-    "moments-and-centroids",
     "integration-by-parts",
     "trigonometric-integrals",
+    "secant-tangent-integrals",
     "trigonometric-substitution",
     "partial-fractions-integration",
+    "rationalizing-substitutions",
     "improper-integrals",
-    "numerical-integration"
+    "improper-integrals-unbounded",
+    "numerical-integration",
+    "midpoint-rule",
+    "simpson-rule"
   ],
   "areas": {
-    "volumes-of-revolution": [
-      "calculus"
-    ],
     "arc-length-graphs": [
-      "calculus"
-    ],
-    "work-integrals": [
-      "calculus"
-    ],
-    "moments-and-centroids": [
       "calculus"
     ],
     "integration-by-parts": [
@@ -33,16 +26,31 @@
     "trigonometric-integrals": [
       "calculus"
     ],
+    "secant-tangent-integrals": [
+      "calculus"
+    ],
     "trigonometric-substitution": [
       "calculus"
     ],
     "partial-fractions-integration": [
       "calculus"
     ],
+    "rationalizing-substitutions": [
+      "calculus"
+    ],
     "improper-integrals": [
       "calculus"
     ],
+    "improper-integrals-unbounded": [
+      "calculus"
+    ],
     "numerical-integration": [
+      "calculus"
+    ],
+    "midpoint-rule": [
+      "calculus"
+    ],
+    "simpson-rule": [
       "calculus"
     ]
   },

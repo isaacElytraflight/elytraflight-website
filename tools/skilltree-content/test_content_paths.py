@@ -23,7 +23,7 @@ CONTENT = [
     "public/skilltree/manifest.json",
     "public/skilltree/skills.f25abd9f.json",
     "public/skilltree/collections.6c18ba13.json",
-    "public/skilltree/tests/test-content.js",
+    "tools/skilltree-content/reference_allowlist.txt",
     "tools/skilltree-content/me132_b1_gen.py",
     "tools/skilltree-content/sg057_g1_gen.py",
     "tools/skilltree-content/banklib.py",
@@ -37,6 +37,9 @@ CONTENT = [
     "docs/notation.md",
     "docs/sources.md",
     "docs/dedupe-decisions.json",
+    "docs/skill-tree-content-SOP.md",
+    "docs/batch-starter.md",
+    "docs/math51-content-batches.md",
 ]
 
 NOT_CONTENT = [
@@ -45,6 +48,7 @@ NOT_CONTENT = [
     "public/skilltree/index.html",
     "public/skilltree/admin.js",
     "public/skilltree/tests/test.js",
+    "public/skilltree/tests/test-content.js",
     "skilltree/app/skilltree.html",
     "skilltree/page.tsx",
     "skilltree/build.py",
@@ -55,8 +59,6 @@ NOT_CONTENT = [
     "tools/skilltree-content/write_batch_docs.py",
     "src/App.tsx",
     "CONTRIBUTING.md",
-    "docs/skill-tree-content-SOP.md",
-    "docs/batch-starter.md",
 ]
 
 
@@ -73,6 +75,12 @@ class ContentPathTests(unittest.TestCase):
         run, why = run_gates.decide_browser(CONTENT, None)
         self.assertFalse(run)
         self.assertIn("content-only", why)
+
+    def test_docs_skip_and_js_runs(self):
+        self.assertFalse(run_gates.decide_browser(["docs/skill-tree-content-SOP.md", "tools/skilltree-content/reference_allowlist.txt"], None)[0])
+        self.assertTrue(run_gates.decide_browser(["docs/notation.md", "public/skilltree/index.html"], None)[0])
+        self.assertTrue(run_gates.decide_browser(["public/skilltree/tests/test-content.js"], None)[0])
+        self.assertTrue(run_gates.decide_browser(["tools/skilltree-content/run_gates.py"], None)[0])
 
     def test_a_ui_path_runs_the_suite(self):
         run, why = run_gates.decide_browser(

@@ -15,7 +15,7 @@
     {
       "name": "video",
       "ok": true,
-      "summary": "video ok: 363 skills, 299 with a video"
+      "summary": "video ok: 445 skills, 299 with a video"
     },
     {
       "name": "reference",
@@ -25,7 +25,7 @@
     {
       "name": "graph",
       "ok": true,
-      "summary": "graph ok: 363 skills, acyclic, every skill in a top-level box"
+      "summary": "graph ok: 445 skills, acyclic, every skill in a top-level box"
     },
     {
       "name": "domain",
@@ -40,7 +40,7 @@
     {
       "name": "dedupe",
       "ok": true,
-      "summary": "OK: dedupe gate, 0 unresolved overlaps (8 skills checked)"
+      "summary": "OK: dedupe gate, 0 unresolved overlaps (16 skills checked)"
     },
     {
       "name": "numeric",
@@ -75,7 +75,8 @@
     {
       "name": "puppeteer",
       "ok": true,
-      "summary": "103 passed, 0 failed"
+      "skipped": true,
+      "summary": "--no-browser override; skipping the browser suite"
     }
   ]
 }

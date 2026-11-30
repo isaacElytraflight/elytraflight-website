@@ -47,77 +47,159 @@ function readJsonDir(dir) {
 
 console.log("\n=== Elytraflight's Skill Tree content integrity ===\n");
 
-test('graph is version 4 with 363 live skills and 16 retired ids', () => {
+test('graph is version 4 with 445 live skills and 16 retired ids', () => {
   assert.strictEqual(graph.version, 4);
-  assert.strictEqual(skills.length, 363);
+  assert.strictEqual(skills.length, 445);
   assert.strictEqual(retiredIds.size, 16);
   assert.strictEqual(retired.margins, 'stability');
-  assert.strictEqual(new Set(skills.map(s => s.id)).size, 363, 'skill ids are unique');
+  assert.strictEqual(new Set(skills.map(s => s.id)).size, 445, 'skill ids are unique');
   const soon = skills.filter(s => s.status === 'coming-soon');
   assert.deepStrictEqual(soon.map(s => s.id).sort(), [
+    'absolute-convergence',
+    'accumulation-function',
+    'alternating-series',
     'antiderivatives',
     'arc-length-graphs',
+    'area-between-curves',
+    'basic-function-classes',
     'chain-rule',
     'change-of-variables',
+    'closed-interval-method',
     'conservative-vector-fields',
+    'continuity-several-variables',
     'cross-product',
     'curl-and-divergence',
     'curvature-and-motion',
     'curve-shape',
+    'curve-sketching',
     'cylindrical-spherical',
+    'damped-oscillations',
     'definite-integral',
+    'derivative-as-rate',
     'derivative-definition',
+    'derivative-function',
+    'differential-equations-intro',
     'differentiation-rules',
+    'direct-comparison',
+    'distance-to-planes',
+    'divergence-of-vector-field',
+    'divergence-test',
     'divergence-theorem',
     'dot-product',
     'double-integrals',
+    'double-integrals-general',
     'double-integrals-polar',
     'epsilon-delta-limit',
+    'euler-method',
+    'exponential-derivatives',
+    'exponential-growth-decay',
+    'exponential-logarithm-functions',
     'extrema-derivative-tests',
+    'first-derivative-test',
+    'flow-lines',
+    'flux-integrals',
+    'forced-resonance',
     'function-continuity',
     'function-families',
     'fundamental-theorem-of-calculus',
+    'geometric-series',
+    'graph-surface-area',
     'graphs-and-level-curves',
+    'greens-flux',
     'greens-theorem',
     'implicit-differentiation',
     'improper-integrals',
+    'improper-integrals-unbounded',
+    'indeterminate-forms',
+    'infinite-limits',
+    'infinite-series',
+    'initial-value-problems',
+    'integral-remainder-estimate',
     'integrating-factor',
     'integration-by-parts',
+    'intermediate-value-theorem',
+    'inverse-function-derivative',
+    'inverse-functions',
+    'inverse-trig-derivatives',
     'lagrange-multipliers',
+    'level-curves-and-surfaces',
     'lhopital-rule',
+    'limit-comparison',
     'limits-and-limit-laws',
     'limits-at-infinity',
     'line-integrals',
     'lines-and-planes',
+    'logarithmic-derivatives',
+    'logistic-equation',
     'mean-value-theorem',
-    'moments-and-centroids',
+    'midpoint-rule',
+    'moments-of-inertia',
     'multivariable-extrema',
     'multivariable-limits-continuity',
+    'net-change-theorem',
     'newton-method-scalar',
     'numerical-integration',
+    'one-sided-limits',
+    'parametric-arc-length',
     'parametric-curves',
+    'parametric-derivatives',
+    'parametric-surfaces',
     'partial-fractions-integration',
+    'planes-in-space',
+    'polar-arc-length',
+    'polar-area',
     'polar-coordinates',
+    'polar-slope',
+    'potential-functions',
     'power-series',
+    'power-series-operations',
+    'product-rule',
+    'prototype-partial-equations',
+    'quadric-surfaces',
+    'quotient-rule',
+    'ratio-test',
+    'rationalizing-substitutions',
     'related-rates',
+    'riemann-sums',
+    'rolle-theorem',
+    'root-test',
+    'scalar-triple-product',
+    'secant-tangent-integrals',
+    'second-derivative-test',
+    'second-derivative-test-two-variables',
+    'second-order-homogeneous',
     'separable-differential-equations',
     'sequences-and-series',
     'series-convergence-tests',
+    'series-solutions-odes',
+    'simpson-rule',
     'single-variable-optimization',
     'slope-fields-euler',
+    'solid-centroids',
+    'space-coordinate-systems',
+    'space-curve-length',
+    'spherical-coordinates',
+    'squeeze-theorem',
     'stokes-theorem',
     'substitution-rule',
     'surface-integrals',
+    'taylor-remainder',
     'taylor-series',
+    'taylor-series-combinations',
     'transcendental-derivatives',
+    'trigonometric-functions',
     'trigonometric-integrals',
     'trigonometric-substitution',
     'triple-integrals',
+    'undetermined-coefficients',
+    'unit-vectors',
+    'variation-of-parameters',
     'vector-fields',
+    'vector-line-integrals',
     'vector-valued-functions',
     'vectors-in-space',
-    'volumes-of-revolution',
-    'work-integrals'
+    'volumes-by-slicing',
+    'volumes-of-revolution'
   ]);
   const byId = Object.fromEntries(skills.map(s => [s.id, s]));
   assert.strictEqual(byId['lin-algebra-review'].name, 'Linear algebra review');
@@ -159,7 +241,7 @@ test('playable skills have quiz banks and coming-soon skills do not', () => {
   const banks = readJsonDir(path.join(SRC, 'bank'));
   assert.strictEqual(Object.keys(banks).length, 300);
   const soon = skills.filter(s => s.status === 'coming-soon');
-  assert.strictEqual(soon.length, 63, 'coming-soon calculus skills');
+  assert.strictEqual(soon.length, 145, 'coming-soon calculus skills');
   for (const skill of skills) {
     const bank = banks[skill.id];
     if (skill.status === 'coming-soon') {
@@ -385,7 +467,7 @@ test('no retired id is referenced by the built app payload', () => {
   const built = JSON.parse(fs.readFileSync(path.join(PUB, manifest.skills.file), 'utf8'));
   assert.deepStrictEqual(built.retired, retired);
   const builtIds = built.skills.map(s => s.id);
-  assert.strictEqual(builtIds.length, 363);
+  assert.strictEqual(builtIds.length, 445);
   assert.strictEqual(Object.keys(built.banks).length, 300);
   assert.strictEqual(Object.keys(built.explainers).length, 300);
   for (const id of builtIds) {
@@ -428,8 +510,8 @@ test('course selector labels are the eight allowlisted names', () => {
     am08: 'Feedback Systems (Generic)',
     'nlo-tugraz': 'Nonlinear Optimization (TU Graz)',
     eecs127: 'Optimization Models in Engineering (Berkeley EECS 127)',
-    math51: 'Calculus I (Generic)',
-    math52: 'Calculus II (Generic)',
+    math51: 'Calculus I (Berkeley Math 51)',
+    math52: 'Calculus II (Berkeley Math 52)',
     math53: 'Multivariable Calculus (Berkeley Math 53)'
   };
   const byId = Object.fromEntries(collections.boxes.map(box => [box.id, box]));

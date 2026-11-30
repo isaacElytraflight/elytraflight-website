@@ -1,24 +1,28 @@
 {
   "id": "math53-b2",
-  "label": "Multivariable calculus: extrema and multiple integrals",
+  "label": "Multivariable calculus: multiple integrals",
   "box": "Multivariable calculus",
   "skills": [
-    "multivariable-extrema",
-    "lagrange-multipliers",
+    "space-coordinate-systems",
     "double-integrals",
+    "double-integrals-general",
     "double-integrals-polar",
     "triple-integrals",
     "cylindrical-spherical",
-    "change-of-variables"
+    "spherical-coordinates",
+    "change-of-variables",
+    "graph-surface-area",
+    "solid-centroids",
+    "moments-of-inertia"
   ],
   "areas": {
-    "multivariable-extrema": [
-      "calculus"
-    ],
-    "lagrange-multipliers": [
+    "space-coordinate-systems": [
       "calculus"
     ],
     "double-integrals": [
+      "calculus"
+    ],
+    "double-integrals-general": [
       "calculus"
     ],
     "double-integrals-polar": [
@@ -30,7 +34,19 @@
     "cylindrical-spherical": [
       "calculus"
     ],
+    "spherical-coordinates": [
+      "calculus"
+    ],
     "change-of-variables": [
+      "calculus"
+    ],
+    "graph-surface-area": [
+      "calculus"
+    ],
+    "solid-centroids": [
+      "calculus"
+    ],
+    "moments-of-inertia": [
       "calculus"
     ]
   },

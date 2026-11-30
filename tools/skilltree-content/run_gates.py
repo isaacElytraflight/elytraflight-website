@@ -46,22 +46,19 @@ CONTENT_PREFIXES = (
     "skilltree/gen/",
     "public/skilltree/banks/",
     "public/skilltree/explainers/",
-    "docs/briefs/",
-    "docs/reports/",
-    "docs/gates/",
-    "docs/batches/",
+    "docs/",
 )
 CONTENT_FILES = {
     "skilltree/ee105_skills_draft.json",
     "skilltree/collections.json",
     "skilltree/deep_quota_grandfather.json",
     "public/skilltree/manifest.json",
-    "public/skilltree/tests/test-content.js",
     "docs/CHANGELOG.md",
     "docs/content-versions.json",
     "docs/dedupe-decisions.json",
     "docs/notation.md",
     "docs/sources.md",
+    "tools/skilltree-content/reference_allowlist.txt",
 }
 AUTHORING_FILES = {
     "banklib.py",
@@ -153,10 +150,18 @@ def is_authoring_source(path):
 
 
 def is_content_path(path):
-    """True for banks, explainers, the skill graph, and their sources."""
+    """True for banks, explainers, the skill graph, docs, and their sources.
+
+    The app shell, every script, and the gate tools stay outside this set, so
+    a diff that touches them still runs the browser suite.
+    """
     path = norm_path(path)
     if not path or path.startswith("../") or "/../" in path:
         return False
+    if path == "public/skilltree/index.html" or path.endswith(".js"):
+        return False
+    if path.startswith("tools/skilltree-content/") and not is_authoring_source(path):
+        return path == "tools/skilltree-content/reference_allowlist.txt"
     if path in CONTENT_FILES or any(path.startswith(prefix) for prefix in CONTENT_PREFIXES):
         return True
     if PUBLISHED_GRAPH.match(path):

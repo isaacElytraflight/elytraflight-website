@@ -1115,24 +1115,29 @@
       "kind": "course",
       "children": [
         "math51/functions",
+        "math51/limits",
         "math51/derivatives",
+        "math51/transcendental",
         "math51/applications",
-        "math51/integrals"
+        "math51/shape",
+        "math51/integrals",
+        "math51/integral-formulas"
       ],
       "skills": [],
       "top_level": true,
-      "tab_title": "Calculus I (Generic)"
+      "tab_title": "Calculus I (Berkeley Math 51)"
     },
     {
       "id": "math51/functions",
-      "title": "Functions and limits",
+      "title": "Functions",
       "kind": "chapter",
       "children": [],
       "skills": [
         "function-families",
-        "limits-and-limit-laws",
-        "epsilon-delta-limit",
-        "function-continuity"
+        "basic-function-classes",
+        "trigonometric-functions",
+        "inverse-functions",
+        "exponential-logarithm-functions"
       ],
       "color_index": 64
     },
@@ -1143,11 +1148,12 @@
       "children": [],
       "skills": [
         "derivative-definition",
+        "derivative-as-rate",
+        "derivative-function",
         "differentiation-rules",
-        "chain-rule",
-        "transcendental-derivatives",
-        "implicit-differentiation",
-        "related-rates"
+        "product-rule",
+        "quotient-rule",
+        "chain-rule"
       ],
       "color_index": 65
     },
@@ -1157,14 +1163,14 @@
       "kind": "chapter",
       "children": [],
       "skills": [
+        "related-rates",
         "local-linear-approximation",
-        "mean-value-theorem",
         "extrema-derivative-tests",
-        "limits-at-infinity",
-        "curve-shape",
-        "lhopital-rule",
-        "single-variable-optimization",
-        "newton-method-scalar"
+        "closed-interval-method",
+        "rolle-theorem",
+        "mean-value-theorem",
+        "first-derivative-test",
+        "second-derivative-test"
       ],
       "color_index": 66
     },
@@ -1175,9 +1181,10 @@
       "children": [],
       "skills": [
         "antiderivatives",
+        "riemann-sums",
         "definite-integral",
-        "fundamental-theorem-of-calculus",
-        "substitution-rule"
+        "accumulation-function",
+        "fundamental-theorem-of-calculus"
       ],
       "color_index": 67
     },
@@ -1186,28 +1193,17 @@
       "title": "Calculus II",
       "kind": "course",
       "children": [
-        "math52/applications",
         "math52/techniques",
-        "math52/differential-equations",
+        "math52/numerical",
         "math52/series",
-        "math52/plane-curves"
+        "math52/convergence",
+        "math52/power",
+        "math52/differential-equations",
+        "math52/second-order"
       ],
       "skills": [],
       "top_level": true,
-      "tab_title": "Calculus II (Generic)"
-    },
-    {
-      "id": "math52/applications",
-      "title": "Applications of integration",
-      "kind": "chapter",
-      "children": [],
-      "skills": [
-        "volumes-of-revolution",
-        "arc-length-graphs",
-        "work-integrals",
-        "moments-and-centroids"
-      ],
-      "color_index": 68
+      "tab_title": "Calculus II (Berkeley Math 52)"
     },
     {
       "id": "math52/techniques",
@@ -1217,10 +1213,11 @@
       "skills": [
         "integration-by-parts",
         "trigonometric-integrals",
+        "secant-tangent-integrals",
         "trigonometric-substitution",
         "partial-fractions-integration",
-        "improper-integrals",
-        "numerical-integration"
+        "rationalizing-substitutions",
+        "arc-length-graphs"
       ],
       "color_index": 69
     },
@@ -1230,8 +1227,13 @@
       "kind": "chapter",
       "children": [],
       "skills": [
+        "differential-equations-intro",
+        "initial-value-problems",
         "slope-fields-euler",
+        "euler-method",
         "separable-differential-equations",
+        "exponential-growth-decay",
+        "logistic-equation",
         "integrating-factor"
       ],
       "color_index": 70
@@ -1243,33 +1245,28 @@
       "children": [],
       "skills": [
         "sequences-and-series",
+        "infinite-series",
+        "geometric-series",
+        "divergence-test",
         "series-convergence-tests",
-        "power-series",
-        "taylor-series"
+        "integral-remainder-estimate"
       ],
       "color_index": 71
-    },
-    {
-      "id": "math52/plane-curves",
-      "title": "Parametric and polar curves",
-      "kind": "chapter",
-      "children": [],
-      "skills": [
-        "parametric-curves",
-        "polar-coordinates"
-      ],
-      "color_index": 72
     },
     {
       "id": "math53",
       "title": "Multivariable calculus",
       "kind": "course",
       "children": [
+        "math53/parametric",
         "math53/vectors",
         "math53/curves",
         "math53/functions",
+        "math53/derivatives",
         "math53/multiple-integrals",
-        "math53/vector-calculus"
+        "math53/coordinates",
+        "math53/line-integrals",
+        "math53/surfaces"
       ],
       "skills": [],
       "top_level": true,
@@ -1282,9 +1279,13 @@
       "children": [],
       "skills": [
         "vectors-in-space",
+        "unit-vectors",
         "dot-product",
         "cross-product",
-        "lines-and-planes"
+        "scalar-triple-product",
+        "lines-and-planes",
+        "planes-in-space",
+        "distance-to-planes"
       ],
       "color_index": 73
     },
@@ -1295,6 +1296,7 @@
       "children": [],
       "skills": [
         "vector-valued-functions",
+        "space-curve-length",
         "curvature-and-motion"
       ],
       "color_index": 74
@@ -1306,14 +1308,11 @@
       "children": [],
       "skills": [
         "graphs-and-level-curves",
+        "level-curves-and-surfaces",
         "multivariable-limits-continuity",
-        "directional-derivative",
-        "gradient-partial-derivatives",
-        "differentiability-multivariable",
-        "hessian-matrix",
-        "jacobian-chain-rule",
-        "taylor-approximation-multivariable",
+        "continuity-several-variables",
         "multivariable-extrema",
+        "second-derivative-test-two-variables",
         "lagrange-multipliers"
       ],
       "color_index": 75
@@ -1325,29 +1324,213 @@
       "children": [],
       "skills": [
         "double-integrals",
+        "double-integrals-general",
         "double-integrals-polar",
+        "graph-surface-area",
         "triple-integrals",
-        "cylindrical-spherical",
         "change-of-variables"
       ],
       "color_index": 76
     },
     {
-      "id": "math53/vector-calculus",
-      "title": "Vector calculus",
+      "id": "math51/limits",
+      "title": "Limits",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "limits-and-limit-laws",
+        "one-sided-limits",
+        "infinite-limits",
+        "squeeze-theorem",
+        "epsilon-delta-limit",
+        "function-continuity",
+        "intermediate-value-theorem",
+        "limits-at-infinity"
+      ],
+      "color_index": 78
+    },
+    {
+      "id": "math51/transcendental",
+      "title": "Transcendental derivatives",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "exponential-derivatives",
+        "transcendental-derivatives",
+        "logarithmic-derivatives",
+        "inverse-function-derivative",
+        "inverse-trig-derivatives",
+        "implicit-differentiation"
+      ],
+      "color_index": 79
+    },
+    {
+      "id": "math51/shape",
+      "title": "Shape and optimization",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "curve-shape",
+        "curve-sketching",
+        "lhopital-rule",
+        "indeterminate-forms",
+        "single-variable-optimization",
+        "newton-method-scalar"
+      ],
+      "color_index": 80
+    },
+    {
+      "id": "math51/integral-formulas",
+      "title": "Applications of the integral",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "net-change-theorem",
+        "substitution-rule",
+        "area-between-curves",
+        "volumes-by-slicing",
+        "volumes-of-revolution"
+      ],
+      "color_index": 81
+    },
+    {
+      "id": "math52/numerical",
+      "title": "Improper and numerical integrals",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "improper-integrals",
+        "improper-integrals-unbounded",
+        "numerical-integration",
+        "midpoint-rule",
+        "simpson-rule"
+      ],
+      "color_index": 84
+    },
+    {
+      "id": "math52/power",
+      "title": "Power series",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "power-series",
+        "power-series-operations",
+        "taylor-series",
+        "taylor-remainder",
+        "taylor-series-combinations"
+      ],
+      "color_index": 85
+    },
+    {
+      "id": "math53/derivatives",
+      "title": "Multivariable derivatives",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "directional-derivative",
+        "gradient-partial-derivatives",
+        "differentiability-multivariable",
+        "hessian-matrix",
+        "jacobian-chain-rule",
+        "taylor-approximation-multivariable"
+      ],
+      "color_index": 86
+    },
+    {
+      "id": "math53/coordinates",
+      "title": "Coordinates and mass",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "space-coordinate-systems",
+        "quadric-surfaces",
+        "cylindrical-spherical",
+        "spherical-coordinates",
+        "solid-centroids",
+        "moments-of-inertia"
+      ],
+      "color_index": 87
+    },
+    {
+      "id": "math53/line-integrals",
+      "title": "Line integrals",
       "kind": "chapter",
       "children": [],
       "skills": [
         "vector-fields",
+        "flow-lines",
         "line-integrals",
+        "vector-line-integrals",
         "conservative-vector-fields",
-        "curl-and-divergence",
+        "potential-functions",
         "greens-theorem",
-        "surface-integrals",
-        "stokes-theorem",
-        "divergence-theorem"
+        "greens-flux"
       ],
-      "color_index": 77
+      "color_index": 88
+    },
+    {
+      "id": "math53/surfaces",
+      "title": "Surface integrals and equations",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "curl-and-divergence",
+        "divergence-of-vector-field",
+        "parametric-surfaces",
+        "surface-integrals",
+        "flux-integrals",
+        "stokes-theorem",
+        "divergence-theorem",
+        "prototype-partial-equations"
+      ],
+      "color_index": 89
+    },
+    {
+      "id": "math52/convergence",
+      "title": "Convergence tests",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "direct-comparison",
+        "limit-comparison",
+        "alternating-series",
+        "absolute-convergence",
+        "ratio-test",
+        "root-test"
+      ],
+      "color_index": 72
+    },
+    {
+      "id": "math52/second-order",
+      "title": "Second-order differential equations",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "cx-exp",
+        "second-order-homogeneous",
+        "undetermined-coefficients",
+        "variation-of-parameters",
+        "damped-oscillations",
+        "forced-resonance",
+        "series-solutions-odes"
+      ],
+      "color_index": 82
+    },
+    {
+      "id": "math53/parametric",
+      "title": "Parametric and polar curves",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "parametric-curves",
+        "parametric-derivatives",
+        "parametric-arc-length",
+        "polar-coordinates",
+        "polar-slope",
+        "polar-area",
+        "polar-arc-length"
+      ],
+      "color_index": 83
     }
   ]
 }

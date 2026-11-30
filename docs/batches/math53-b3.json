@@ -4,37 +4,69 @@
   "box": "Multivariable calculus",
   "skills": [
     "vector-fields",
+    "flow-lines",
     "line-integrals",
+    "vector-line-integrals",
     "conservative-vector-fields",
+    "potential-functions",
     "greens-theorem",
+    "greens-flux",
     "curl-and-divergence",
+    "divergence-of-vector-field",
+    "parametric-surfaces",
     "surface-integrals",
+    "flux-integrals",
     "stokes-theorem",
-    "divergence-theorem"
+    "divergence-theorem",
+    "prototype-partial-equations"
   ],
   "areas": {
     "vector-fields": [
       "calculus"
     ],
+    "flow-lines": [
+      "calculus"
+    ],
     "line-integrals": [
+      "calculus"
+    ],
+    "vector-line-integrals": [
       "calculus"
     ],
     "conservative-vector-fields": [
       "calculus"
     ],
+    "potential-functions": [
+      "calculus"
+    ],
     "greens-theorem": [
+      "calculus"
+    ],
+    "greens-flux": [
       "calculus"
     ],
     "curl-and-divergence": [
       "calculus"
     ],
+    "divergence-of-vector-field": [
+      "calculus"
+    ],
+    "parametric-surfaces": [
+      "calculus"
+    ],
     "surface-integrals": [
+      "calculus"
+    ],
+    "flux-integrals": [
       "calculus"
     ],
     "stokes-theorem": [
       "calculus"
     ],
     "divergence-theorem": [
+      "calculus"
+    ],
+    "prototype-partial-equations": [
       "calculus"
     ]
   },

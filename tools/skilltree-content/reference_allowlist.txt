@@ -20,8 +20,8 @@
 *	=	Feedback Systems (Generic)
 *	=	Nonlinear Optimization (TU Graz)
 *	=	Optimization Models in Engineering (Berkeley EECS 127)
-*	=	Calculus I (Generic)
-*	=	Calculus II (Generic)
+*	=	Calculus I (Berkeley Math 51)
+*	=	Calculus II (Berkeley Math 52)
 *	=	Multivariable Calculus (Berkeley Math 53)
 #
 # Pattern choices, so they do not need a per-hit exception:

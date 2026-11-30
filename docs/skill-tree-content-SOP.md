@@ -47,7 +47,7 @@ description: >-
 ## 4. Onboarding a subject
 1. Start from a real recent syllabus or course schedule and use it for scope. Check the licenses of any canonical texts used beside it. Those texts stay in the source registry.
 2. Draft the concepts, merge them into skills, and dedupe against the whole graph. Split shared skills into cores and applications (see 1).
-3. Review granularity: split two-idea skills and merge trivial ones.
+3. Review granularity: split two-idea skills and merge trivial ones. Skill size matches the existing courses: EE 105 has 115 skills in 18 boxes, NLO 105/12, EECS 127 70/11, ME 132 62/9. That's roughly 5–8 skills per box and about 2–3 skills per lecture or textbook section. One testable idea per skill. If a skill's `owns` lists two separable techniques or results (e.g. computing vs. applying, or two different rules), split it. Granularity follows the real syllabus or lecture schedule. Before the PR, sanity-check each course's count against its schedule and state why if it's under about 50.
 4. Set the depth. Wire prerequisites, then check for cycles, orphans and cross-domain prerequisite leaks.
 5. Add registry areas and create the course box plus topic-named sub-section boxes. Do not name a box after a textbook, a source chapter, a week, or a lecture. Set `tab_title` to `<Topic course title> (<University> <Course number>)`, or to `<Topic> (Generic)` when there is no single source course. A topic that sits outside one course still gets a topic title, as Feedback Systems does.
 6. Optionally ship the tree first as "coming soon" skills with no banks, so the owner can review it.
@@ -112,7 +112,7 @@ Open course work is one GitHub issue per roadmap id, titled `[SG-xxx] <title>`. 
   - the figure-bounds check
   - strict math rendering
   - `test-content`, `test-merge`, and `test-migrate`
-- The full browser suite (`public/skilltree/tests/test.js`) is skipped when every path changed against `origin/main` is content: question banks, explainers, the skill graph, and their sources under `tools/skilltree-content` and `skilltree/` data. It runs otherwise, including when app or UI code changes (`public/skilltree/*.js`, `*.css`, `*.html`, or the app or build code). `--browser` forces it. `--no-browser` skips it. The command prints which way it decided. Every pull request, content or UI, still ends with one short browser smoke check: load the tree, open one changed skill, and take 1–2 screenshots.
+- The full browser suite (`public/skilltree/tests/test.js`) is skipped when every path changed against `origin/main` is content: question banks, explainers, the skill graph, everything under `docs/`, `tools/skilltree-content/reference_allowlist.txt`, and the authoring sources under `tools/skilltree-content` and `skilltree/` data. It runs otherwise. `public/skilltree/index.html`, any `*.js`, and the gate and tool scripts still run the suite. `--browser` forces it. `--no-browser` skips it. The command prints which way it decided. Every pull request, content or UI, still ends with one short browser smoke check: load the tree, open one changed skill, and take 1–2 screenshots.
 - The shingle gate and the 10% spot audit are deferred. They are not part of this command.
 - The writer looks at rendered previews.
 

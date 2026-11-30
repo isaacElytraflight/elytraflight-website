@@ -3223,7 +3223,7 @@
    "summary": "Sketch sublevel sets and level curves of a simple function of several variables.",
    "prereqs": [
     "rn-important-subsets",
-    "graphs-and-level-curves"
+    "level-curves-and-surfaces"
    ],
    "video": {
     "url": "https://www.youtube.com/watch?v=uaHiAxFESc4",
@@ -3525,7 +3525,7 @@
     "first-order-optimality",
     "positive-definite-matrices",
     "taylor-exact-mean-value",
-    "multivariable-extrema"
+    "second-derivative-test-two-variables"
    ],
    "video": {
     "url": "https://www.youtube.com/watch?v=TXq9o5jUwpc",
@@ -5015,18 +5015,18 @@
   {
    "id": "function-families",
    "name": "Families of functions",
-   "summary": "Read a formula as a function, form a composition and an inverse, and recognize polynomial, rational, trigonometric, exponential, and logarithmic graphs.",
+   "summary": "Read a formula, its domain, and a composition of two functions.",
    "prereqs": [],
-   "owns": "composition, inverse function",
+   "owns": "composition",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-51-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-51-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5035,20 +5035,20 @@
   {
    "id": "limits-and-limit-laws",
    "name": "Limits and the limit laws",
-   "summary": "Estimate a limit from a graph or a table, then compute it with the algebraic limit laws, including one-sided limits and the squeeze theorem.",
+   "summary": "Estimate a two-sided limit from a graph and evaluate one with the algebraic laws.",
    "prereqs": [
     "function-families"
    ],
-   "owns": "one-sided limit, squeeze theorem",
+   "owns": "limit laws",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-51-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-51-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5057,7 +5057,7 @@
   {
    "id": "epsilon-delta-limit",
    "name": "The precise definition of a limit",
-   "summary": "Prove a claimed limit by producing, for every output tolerance, an input tolerance that keeps the function values inside that output tolerance.",
+   "summary": "For every output tolerance, produce an input tolerance that keeps the function close.",
    "prereqs": [
     "limits-and-limit-laws"
    ],
@@ -5065,12 +5065,12 @@
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-51-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-51-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5078,21 +5078,21 @@
   },
   {
    "id": "function-continuity",
-   "name": "Continuity and the intermediate value theorem",
-   "summary": "Decide where a function is continuous, name a hole or a jump, and use the intermediate value theorem to show a root exists on an interval.",
+   "name": "Continuity",
+   "summary": "Tell a continuous function from a hole or a jump.",
    "prereqs": [
     "limits-and-limit-laws"
    ],
-   "owns": "intermediate value theorem, removable discontinuity",
+   "owns": "removable discontinuity",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-51-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-51-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5100,21 +5100,21 @@
   },
   {
    "id": "derivative-definition",
-   "name": "The derivative as a limit",
-   "summary": "Build the difference quotient, pass to the limit, and read that number as a slope and as an instantaneous rate of change.",
+   "name": "The derivative at a point",
+   "summary": "Write the derivative as the limit of a difference quotient.",
    "prereqs": [
     "function-continuity"
    ],
-   "owns": "difference quotient, instantaneous rate",
+   "owns": "difference quotient",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-51-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-51-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5122,21 +5122,21 @@
   },
   {
    "id": "differentiation-rules",
-   "name": "Differentiation rules",
-   "summary": "Differentiate a sum, a constant multiple, a power, a product, and a quotient without returning to the difference quotient.",
+   "name": "Power and sum rules",
+   "summary": "Differentiate a polynomial with the constant, sum, and power rules.",
    "prereqs": [
     "derivative-definition"
    ],
-   "owns": "power rule, product rule, quotient rule",
+   "owns": "power rule",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-51-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-51-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5145,20 +5145,20 @@
   {
    "id": "chain-rule",
    "name": "The chain rule",
-   "summary": "Differentiate a composition of single-variable functions by multiplying the outer derivative by the inner derivative.",
+   "summary": "Differentiate a composition by multiplying the outer rate by the inner rate.",
    "prereqs": [
     "differentiation-rules"
    ],
-   "owns": "outer derivative, inner derivative",
+   "owns": "chain rule",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-51-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-51-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5166,22 +5166,22 @@
   },
   {
    "id": "transcendental-derivatives",
-   "name": "Derivatives of transcendental functions",
-   "summary": "Differentiate sine, cosine, tangent, exponentials, logarithms, inverse trigonometric functions, and the hyperbolic sine and cosine.",
+   "name": "Rates of sine and cosine",
+   "summary": "Differentiate sine and cosine, and the quotient that produces tangent.",
    "prereqs": [
     "differentiation-rules",
-    "chain-rule"
+    "trigonometric-functions"
    ],
-   "owns": "derivative of sine, logarithmic differentiation",
+   "owns": "sine derivative",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-51-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-51-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5190,21 +5190,20 @@
   {
    "id": "implicit-differentiation",
    "name": "Implicit differentiation",
-   "summary": "Differentiate an equation that ties x and y together, then solve for the slope of the tangent line.",
+   "summary": "Find the slope of a curve that is defined by an equation in two variables.",
    "prereqs": [
-    "chain-rule",
-    "transcendental-derivatives"
+    "chain-rule"
    ],
-   "owns": "implicit curve, tangent slope",
+   "owns": "implicit curve",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-51-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-51-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5213,7 +5212,7 @@
   {
    "id": "related-rates",
    "name": "Related rates",
-   "summary": "When two quantities are tied by an equation, turn one known rate of change into the rate you were asked for.",
+   "summary": "Convert one known rate into another through an equation that links the quantities.",
    "prereqs": [
     "implicit-differentiation"
    ],
@@ -5221,12 +5220,12 @@
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-51-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-51-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5235,21 +5234,20 @@
   {
    "id": "mean-value-theorem",
    "name": "The mean value theorem",
-   "summary": "Use Rolle's theorem and the mean value theorem to match a secant slope on an interval with a tangent slope at an interior point.",
+   "summary": "Find a point where the tangent slope equals the secant slope across an interval.",
    "prereqs": [
-    "derivative-definition",
-    "function-continuity"
+    "rolle-theorem"
    ],
-   "owns": "Rolle theorem, secant slope",
+   "owns": "secant slope",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-51-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-51-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5257,22 +5255,22 @@
   },
   {
    "id": "extrema-derivative-tests",
-   "name": "Extrema and derivative tests",
-   "summary": "Find critical points, apply the first and second derivative tests, and locate absolute extrema of a continuous function on a closed interval.",
+   "name": "Critical points",
+   "summary": "Locate candidates for an extremum where the rate is zero or undefined.",
    "prereqs": [
     "differentiation-rules",
     "mean-value-theorem"
    ],
-   "owns": "critical point, first derivative test, second derivative test",
+   "owns": "critical point",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-51-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-51-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5280,21 +5278,21 @@
   },
   {
    "id": "limits-at-infinity",
-   "name": "Limits at infinity and asymptotes",
-   "summary": "Compute a limit as the input grows without bound, and read horizontal and vertical asymptotes from the limits that describe them.",
+   "name": "Limits at infinity",
+   "summary": "Evaluate a limit as the input grows without bound, and read a horizontal asymptote from it.",
    "prereqs": [
     "limits-and-limit-laws"
    ],
-   "owns": "horizontal asymptote, vertical asymptote",
+   "owns": "horizontal asymptote",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-51-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-51-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5302,22 +5300,21 @@
   },
   {
    "id": "curve-shape",
-   "name": "Shape of a graph",
-   "summary": "Use the sign of the first derivative and the sign of the second derivative to mark where a graph rises, falls, and changes concavity.",
+   "name": "Concavity and inflection",
+   "summary": "Use the second rate to decide concavity and to locate an inflection.",
    "prereqs": [
-    "extrema-derivative-tests",
-    "limits-at-infinity"
+    "first-derivative-test"
    ],
-   "owns": "concavity, inflection point",
+   "owns": "inflection point",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-51-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-51-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5326,7 +5323,7 @@
   {
    "id": "lhopital-rule",
    "name": "L'Hôpital's rule",
-   "summary": "Resolve a zero-over-zero or infinity-over-infinity quotient by differentiating the numerator and the denominator, then taking the limit again.",
+   "summary": "Resolve a zero-over-zero or infinity-over-infinity quotient by differentiating top and bottom.",
    "prereqs": [
     "transcendental-derivatives",
     "limits-at-infinity"
@@ -5335,12 +5332,12 @@
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-51-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-51-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5349,21 +5346,21 @@
   {
    "id": "single-variable-optimization",
    "name": "Applied optimization in one variable",
-   "summary": "Turn a described quantity into a function of one free variable on an interval, and find its largest or smallest value.",
+   "summary": "Turn a word problem into one function and find its extreme value on an interval.",
    "prereqs": [
-    "extrema-derivative-tests",
-    "curve-shape"
+    "first-derivative-test",
+    "closed-interval-method"
    ],
-   "owns": "applied maximum, constraint equation",
+   "owns": "applied maximum",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-51-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-51-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5372,21 +5369,21 @@
   {
    "id": "newton-method-scalar",
    "name": "Newton's method for a scalar equation",
-   "summary": "Replace a scalar equation by its tangent line and repeat that step to approximate a root.",
+   "summary": "Repeat tangent steps to approximate a root of one equation.",
    "prereqs": [
     "differentiation-rules",
     "local-linear-approximation"
    ],
-   "owns": "Newton iterate, tangent step",
+   "owns": "Newton iterate",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-51-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-51-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5395,20 +5392,20 @@
   {
    "id": "antiderivatives",
    "name": "Antiderivatives",
-   "summary": "Recover a function from its derivative and write the whole family of antiderivatives by adding an arbitrary constant.",
+   "summary": "Find the family of functions with a given rate, including the arbitrary constant.",
    "prereqs": [
     "differentiation-rules"
    ],
-   "owns": "indefinite integral, arbitrary constant",
+   "owns": "arbitrary constant",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-51-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-51-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5417,21 +5414,21 @@
   {
    "id": "definite-integral",
    "name": "The definite integral",
-   "summary": "Define a definite integral as a limit of Riemann sums, use it for net area, and compute the area between two graphs.",
+   "summary": "Define the definite integral as the limit of approximating sums, read as net signed area.",
    "prereqs": [
-    "limits-and-limit-laws",
+    "riemann-sums",
     "antiderivatives"
    ],
-   "owns": "Riemann sum, net area",
+   "owns": "net signed area",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-51-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-51-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5440,21 +5437,20 @@
   {
    "id": "fundamental-theorem-of-calculus",
    "name": "The fundamental theorem of calculus",
-   "summary": "Differentiate an accumulation function, and evaluate a definite integral by subtracting antiderivative values at the endpoints.",
+   "summary": "Evaluate a definite integral by subtracting antiderivative values at the endpoints.",
    "prereqs": [
-    "definite-integral",
-    "derivative-definition"
+    "accumulation-function"
    ],
-   "owns": "accumulation function, net change",
+   "owns": "endpoint evaluation",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-51-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-51-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5463,7 +5459,7 @@
   {
    "id": "substitution-rule",
    "name": "Substitution in an integral",
-   "summary": "Change variables inside an indefinite or definite integral so the chain rule runs backwards.",
+   "summary": "Run the chain rule backwards, changing the limits when the integral is definite.",
    "prereqs": [
     "fundamental-theorem-of-calculus",
     "chain-rule"
@@ -5472,12 +5468,12 @@
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-51-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-51-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5485,21 +5481,21 @@
   },
   {
    "id": "volumes-of-revolution",
-   "name": "Volumes of solids of revolution",
-   "summary": "Compute a volume by slicing a solid into disks, washers, or cylindrical shells and integrating the slice areas.",
+   "name": "Disks and washers",
+   "summary": "Revolve a region and integrate the area of a disk or a washer.",
    "prereqs": [
-    "definite-integral"
+    "volumes-by-slicing"
    ],
-   "owns": "disk method, washer method, shell method",
+   "owns": "washer method",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-51-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-51-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5507,66 +5503,22 @@
   },
   {
    "id": "arc-length-graphs",
-   "name": "Arc length and surface area",
-   "summary": "Integrate the speed of a graph to obtain its length, and use the same idea for the area of a surface of revolution.",
+   "name": "Arc length of a graph",
+   "summary": "Integrate the speed of a graph to obtain its length.",
    "prereqs": [
     "definite-integral",
     "derivative-definition"
    ],
-   "owns": "arc length of a graph, surface of revolution",
+   "owns": "arc length of a graph",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-52-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
-     "section": "scope",
-     "use": "scope only"
-    }
-   ]
-  },
-  {
-   "id": "work-integrals",
-   "name": "Work and variable force",
-   "summary": "Write the work of a variable force, including lifting a fluid or stretching a spring, as a definite integral.",
-   "prereqs": [
-    "definite-integral"
-   ],
-   "owns": "variable force, spring work",
-   "status": "coming-soon",
-   "sources": [
-    {
-     "ref": "openstax-calculus",
-     "section": "scope",
-     "use": "scope only"
-    },
-    {
-     "ref": "active-calculus",
-     "section": "scope",
-     "use": "scope only"
-    }
-   ]
-  },
-  {
-   "id": "moments-and-centroids",
-   "name": "Mass and centers of mass",
-   "summary": "Locate the center of mass of a rod or a flat plate by balancing moments that are written as integrals.",
-   "prereqs": [
-    "definite-integral"
-   ],
-   "owns": "center of mass, moment balance",
-   "status": "coming-soon",
-   "sources": [
-    {
-     "ref": "openstax-calculus",
-     "section": "scope",
-     "use": "scope only"
-    },
-    {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-52-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5575,7 +5527,7 @@
   {
    "id": "integration-by-parts",
    "name": "Integration by parts",
-   "summary": "Trade a product inside an integral for a new product plus a simpler integral, running the product rule backwards.",
+   "summary": "Integrate a product by running the product rule backwards.",
    "prereqs": [
     "substitution-rule",
     "transcendental-derivatives"
@@ -5584,12 +5536,12 @@
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-52-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-52-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5597,8 +5549,8 @@
   },
   {
    "id": "trigonometric-integrals",
-   "name": "Integrals of trigonometric products",
-   "summary": "Integrate products of sines and cosines by a Pythagorean identity followed by a substitution.",
+   "name": "Powers of sine and cosine",
+   "summary": "Integrate products of powers of sine and cosine.",
    "prereqs": [
     "substitution-rule",
     "transcendental-derivatives"
@@ -5607,12 +5559,12 @@
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-52-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-52-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5621,7 +5573,7 @@
   {
    "id": "trigonometric-substitution",
    "name": "Trigonometric substitution",
-   "summary": "Replace a square root of a quadratic with a sine, tangent, or secant so the integral becomes trigonometric.",
+   "summary": "Replace a square root of a quadratic with a trigonometric function.",
    "prereqs": [
     "trigonometric-integrals"
    ],
@@ -5629,12 +5581,12 @@
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-52-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-52-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5643,7 +5595,7 @@
   {
    "id": "partial-fractions-integration",
    "name": "Partial fractions",
-   "summary": "Split a rational function into a sum of simpler fractions and integrate each fraction.",
+   "summary": "Split a rational function into simpler fractions and integrate each one.",
    "prereqs": [
     "substitution-rule",
     "function-families"
@@ -5652,12 +5604,12 @@
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-52-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-52-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5665,22 +5617,22 @@
   },
   {
    "id": "improper-integrals",
-   "name": "Improper integrals",
-   "summary": "Replace an infinite interval or an unbounded integrand by a limit, and decide whether that limit is a finite number.",
+   "name": "Integrals over infinite intervals",
+   "summary": "Evaluate an integral on an unbounded interval by taking a limit of proper integrals.",
    "prereqs": [
     "definite-integral",
     "limits-at-infinity"
    ],
-   "owns": "infinite interval, unbounded integrand",
+   "owns": "infinite interval",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-52-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-52-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5688,21 +5640,21 @@
   },
   {
    "id": "numerical-integration",
-   "name": "Numerical integration",
-   "summary": "Approximate a definite integral with midpoint, trapezoid, and Simpson sums, and compare how their errors shrink.",
+   "name": "The trapezoid rule",
+   "summary": "Approximate a definite integral with trapezoids.",
    "prereqs": [
     "definite-integral"
    ],
-   "owns": "midpoint rule, trapezoid rule, Simpson rule",
+   "owns": "trapezoid rule",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-52-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-52-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5710,21 +5662,21 @@
   },
   {
    "id": "slope-fields-euler",
-   "name": "Slope fields and Euler's method",
-   "summary": "Sketch the slope field of a first-order equation and step along those slopes to approximate a solution.",
+   "name": "Slope fields",
+   "summary": "Sketch the direction field of a first-order equation.",
    "prereqs": [
     "derivative-definition"
    ],
-   "owns": "slope field, Euler step",
+   "owns": "slope field",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-52-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-52-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5732,23 +5684,23 @@
   },
   {
    "id": "separable-differential-equations",
-   "name": "Separable differential equations",
-   "summary": "Separate variables and integrate both sides, including exponential growth, exponential decay, and the logistic equation.",
+   "name": "Separable equations",
+   "summary": "Separate the variables and integrate both sides.",
    "prereqs": [
     "substitution-rule",
     "slope-fields-euler",
     "transcendental-derivatives"
    ],
-   "owns": "separation of variables, logistic equation",
+   "owns": "separation of variables",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-52-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-52-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5757,7 +5709,7 @@
   {
    "id": "integrating-factor",
    "name": "Integrating factors",
-   "summary": "Multiply a first-order linear equation by an integrating factor so the left side is the derivative of a product.",
+   "summary": "Multiply a first-order linear equation so the left side becomes the rate of a product.",
    "prereqs": [
     "separable-differential-equations",
     "transcendental-derivatives"
@@ -5766,12 +5718,12 @@
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-52-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-52-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5779,21 +5731,21 @@
   },
   {
    "id": "sequences-and-series",
-   "name": "Sequences and series",
-   "summary": "Decide whether a sequence converges, and test a series through its partial sums, including geometric series and the divergence test.",
+   "name": "Sequences",
+   "summary": "Decide whether a sequence converges and find its limit.",
    "prereqs": [
     "limits-and-limit-laws"
    ],
-   "owns": "partial sum, geometric series, divergence test",
+   "owns": "sequence limit",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-52-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-52-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5801,22 +5753,22 @@
   },
   {
    "id": "series-convergence-tests",
-   "name": "Tests for series convergence",
-   "summary": "Choose among the integral, comparison, ratio, root, and alternating tests, and separate absolute convergence from conditional convergence.",
+   "name": "The integral test",
+   "summary": "Compare a series of positive decreasing terms with an improper integral.",
    "prereqs": [
-    "sequences-and-series",
+    "infinite-series",
     "improper-integrals"
    ],
-   "owns": "ratio test, alternating series, absolute convergence",
+   "owns": "integral test",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-52-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-52-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5824,21 +5776,21 @@
   },
   {
    "id": "power-series",
-   "name": "Power series",
-   "summary": "Find the radius and interval where a power series converges, and add, differentiate, and integrate it term by term inside that interval.",
+   "name": "Radius of convergence",
+   "summary": "Find the radius and the interval on which a power series converges.",
    "prereqs": [
-    "series-convergence-tests"
+    "ratio-test"
    ],
-   "owns": "radius of convergence, term by term",
+   "owns": "radius of convergence",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-52-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-52-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5846,22 +5798,22 @@
   },
   {
    "id": "taylor-series",
-   "name": "Taylor and Maclaurin series",
-   "summary": "Build the Taylor polynomial and the Taylor series of a smooth single-variable function, and bound the remainder after n terms.",
+   "name": "Taylor polynomials and series",
+   "summary": "Build the Taylor polynomial and the Taylor series of a function about a chosen point.",
    "prereqs": [
     "power-series",
     "differentiation-rules"
    ],
-   "owns": "Maclaurin polynomial, Taylor remainder",
+   "owns": "Maclaurin polynomial",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-52-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-52-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5870,23 +5822,21 @@
   {
    "id": "parametric-curves",
    "name": "Parametric curves",
-   "summary": "Differentiate and integrate a plane curve given by a parameter, including slope, speed, and arc length.",
+   "summary": "Describe a plane curve by a pair of functions of a parameter.",
    "prereqs": [
     "derivative-definition",
-    "chain-rule",
-    "transcendental-derivatives",
-    "definite-integral"
+    "function-families"
    ],
-   "owns": "parametric derivative, speed",
+   "owns": "parametric equations",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-53-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-53-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5895,22 +5845,21 @@
   {
    "id": "polar-coordinates",
    "name": "Polar coordinates",
-   "summary": "Convert between polar and Cartesian descriptions, compute a slope, and find the area inside a polar curve.",
+   "summary": "Convert a point or an equation between polar and Cartesian form.",
    "prereqs": [
     "parametric-curves",
-    "transcendental-derivatives",
-    "definite-integral"
+    "trigonometric-functions"
    ],
-   "owns": "polar area, polar slope",
+   "owns": "polar conversion",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-53-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-53-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5919,20 +5868,20 @@
   {
    "id": "vectors-in-space",
    "name": "Vectors in space",
-   "summary": "Add vectors, scale them, and compute a magnitude and a unit vector in the plane and in three dimensions.",
+   "summary": "Add vectors, scale them, and compute a magnitude in three dimensions.",
    "prereqs": [
     "function-families"
    ],
-   "owns": "vector magnitude, unit vector",
+   "owns": "vector magnitude",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-53-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-53-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5941,20 +5890,20 @@
   {
    "id": "dot-product",
    "name": "The dot product",
-   "summary": "Compute a dot product, read the angle between two vectors, and project one vector onto another.",
+   "summary": "Compute an angle and a projection with the dot product.",
    "prereqs": [
     "vectors-in-space"
    ],
-   "owns": "vector projection, orthogonal vectors",
+   "owns": "vector projection",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-53-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-53-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5963,20 +5912,20 @@
   {
    "id": "cross-product",
    "name": "The cross product",
-   "summary": "Compute a cross product, use it as a normal vector and as a parallelogram area, and evaluate a scalar triple product.",
+   "summary": "Build a vector perpendicular to two others, with magnitude equal to a parallelogram's area.",
    "prereqs": [
     "dot-product"
    ],
-   "owns": "scalar triple product, parallelogram area",
+   "owns": "parallelogram area",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-53-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-53-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -5984,22 +5933,22 @@
   },
   {
    "id": "lines-and-planes",
-   "name": "Lines and planes",
-   "summary": "Write a line in parametric form and a plane from a point and a normal, and find distances between points, lines, and planes.",
+   "name": "Lines in space",
+   "summary": "Write a line from a point and a direction vector.",
    "prereqs": [
     "dot-product",
     "cross-product"
    ],
-   "owns": "point-normal equation, distance to a plane",
+   "owns": "parametric line",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-53-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-53-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -6008,23 +5957,22 @@
   {
    "id": "vector-valued-functions",
    "name": "Vector-valued functions",
-   "summary": "Differentiate and integrate a space curve given by a vector function, and write the tangent line at a point.",
+   "summary": "Differentiate a space curve and write its tangent line.",
    "prereqs": [
-    "parametric-curves",
+    "parametric-derivatives",
     "vectors-in-space",
-    "derivative-definition",
-    "definite-integral"
+    "derivative-definition"
    ],
-   "owns": "space curve, tangent vector",
+   "owns": "tangent vector",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-53-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-53-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -6032,22 +5980,21 @@
   },
   {
    "id": "curvature-and-motion",
-   "name": "Curvature and motion in space",
-   "summary": "Split acceleration into tangential and normal parts, and compute the curvature and the unit tangent of a space curve.",
+   "name": "Curvature",
+   "summary": "Compute curvature and the unit tangent and unit normal of a space curve.",
    "prereqs": [
-    "vector-valued-functions",
-    "arc-length-graphs"
+    "space-curve-length"
    ],
-   "owns": "curvature, unit tangent, normal acceleration",
+   "owns": "curvature",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-53-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-53-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -6055,22 +6002,22 @@
   },
   {
    "id": "graphs-and-level-curves",
-   "name": "Graphs and level curves",
-   "summary": "Sketch the graph, the traces, and the level curves or level surfaces of a function of two or three variables.",
+   "name": "Graphs and traces",
+   "summary": "Sketch the graph of a function of two variables and its traces in the coordinate planes.",
    "prereqs": [
     "function-families",
     "vectors-in-space"
    ],
-   "owns": "level curve, level surface, trace",
+   "owns": "trace",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-53-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-53-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -6078,23 +6025,23 @@
   },
   {
    "id": "multivariable-limits-continuity",
-   "name": "Limits and continuity in several variables",
-   "summary": "Compute a limit of a function of several variables, compare the results along different paths, and decide where the function is continuous.",
+   "name": "Limits in several variables",
+   "summary": "Test a limit of a function of several variables along different paths.",
    "prereqs": [
-    "graphs-and-level-curves",
+    "level-curves-and-surfaces",
     "function-continuity",
     "limits-and-limit-laws"
    ],
-   "owns": "path limit, continuity in several variables",
+   "owns": "path limit",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-53-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-53-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -6102,22 +6049,22 @@
   },
   {
    "id": "multivariable-extrema",
-   "name": "Extrema in several variables",
-   "summary": "Find the critical points of a function of two variables and classify them with the second-derivative test.",
+   "name": "Critical points in several variables",
+   "summary": "Find where every first partial derivative vanishes.",
    "prereqs": [
     "hessian-matrix",
     "extrema-derivative-tests"
    ],
-   "owns": "critical point in two variables, second-derivative test",
+   "owns": "critical point in two variables",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-53-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-53-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -6126,21 +6073,21 @@
   {
    "id": "lagrange-multipliers",
    "name": "Lagrange multipliers",
-   "summary": "Maximize or minimize a function of several variables on one equality constraint by setting the two gradients parallel.",
+   "summary": "Set the gradient of the objective parallel to the gradient of one equality constraint and solve.",
    "prereqs": [
     "multivariable-extrema",
     "gradient-partial-derivatives"
    ],
-   "owns": "constraint gradient, multiplier",
+   "owns": "multiplier",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-53-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-53-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -6148,22 +6095,22 @@
   },
   {
    "id": "double-integrals",
-   "name": "Double integrals",
-   "summary": "Evaluate an iterated integral over a rectangle or a region bounded by graphs, and change the order of integration.",
+   "name": "Double integrals on rectangles",
+   "summary": "Evaluate an iterated integral of a function of two variables over a rectangle.",
    "prereqs": [
     "definite-integral",
     "multivariable-limits-continuity"
    ],
-   "owns": "iterated integral, order of integration",
+   "owns": "iterated integral",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-53-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-53-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -6172,21 +6119,21 @@
   {
    "id": "double-integrals-polar",
    "name": "Double integrals in polar coordinates",
-   "summary": "Set up a double integral in polar coordinates, including the extra radius factor in the area element.",
+   "summary": "Integrate in the plane with the polar area element.",
    "prereqs": [
-    "double-integrals",
-    "polar-coordinates"
+    "double-integrals-general",
+    "polar-area"
    ],
    "owns": "polar area element",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-53-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-53-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -6195,7 +6142,7 @@
   {
    "id": "triple-integrals",
    "name": "Triple integrals",
-   "summary": "Evaluate a triple integral over a box or a simple solid by iterating in an order that matches the region.",
+   "summary": "Iterate an integral over a box or a simple solid.",
    "prereqs": [
     "double-integrals"
    ],
@@ -6203,12 +6150,12 @@
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-53-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-53-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -6216,23 +6163,22 @@
   },
   {
    "id": "cylindrical-spherical",
-   "name": "Cylindrical and spherical coordinates",
-   "summary": "Change a triple integral to cylindrical or spherical coordinates, including the volume scaling for each system.",
+   "name": "Cylindrical volume elements",
+   "summary": "Rewrite a triple integral using radius and angle, with the extra factor r.",
    "prereqs": [
     "triple-integrals",
-    "polar-coordinates",
-    "vectors-in-space"
+    "space-coordinate-systems"
    ],
-   "owns": "cylindrical coordinates, spherical coordinates",
+   "owns": "factor r",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-53-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-53-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -6240,8 +6186,8 @@
   },
   {
    "id": "change-of-variables",
-   "name": "Change of variables in multiple integrals",
-   "summary": "Transform a double or triple integral by a substitution whose scale factor is the absolute value of the Jacobian determinant.",
+   "name": "Change of variables in a multiple integral",
+   "summary": "Rescale a multiple integral by the absolute value of the Jacobian determinant.",
    "prereqs": [
     "double-integrals",
     "substitution-rule",
@@ -6251,12 +6197,12 @@
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-53-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-53-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -6265,7 +6211,7 @@
   {
    "id": "vector-fields",
    "name": "Vector fields",
-   "summary": "Draw a vector field in the plane or in space and evaluate it at a point or along a curve.",
+   "summary": "Evaluate a vector field and sketch it.",
    "prereqs": [
     "vector-valued-functions",
     "gradient-partial-derivatives"
@@ -6274,12 +6220,12 @@
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-53-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-53-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -6287,22 +6233,22 @@
   },
   {
    "id": "line-integrals",
-   "name": "Line integrals",
-   "summary": "Integrate a scalar function or a vector field along a parametrized curve.",
+   "name": "Scalar line integrals",
+   "summary": "Integrate a scalar function along a parametrized curve.",
    "prereqs": [
     "vector-fields",
     "definite-integral"
    ],
-   "owns": "scalar line integral, vector line integral",
+   "owns": "scalar line integral",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-53-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-53-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -6310,23 +6256,23 @@
   },
   {
    "id": "conservative-vector-fields",
-   "name": "Conservative fields and path independence",
-   "summary": "Test whether a field is a gradient, and evaluate its line integral from the values of the potential at the endpoints.",
+   "name": "Path independence",
+   "summary": "Decide when the work of a field depends only on the endpoints.",
    "prereqs": [
-    "line-integrals",
+    "vector-line-integrals",
     "fundamental-theorem-of-calculus",
     "gradient-partial-derivatives"
    ],
-   "owns": "path independence, potential function",
+   "owns": "path independence",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-53-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-53-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -6335,21 +6281,21 @@
   {
    "id": "greens-theorem",
    "name": "Green's theorem",
-   "summary": "Convert a circulation or a flux around a closed plane curve into a double integral over the region enclosed by the curve.",
+   "summary": "Replace circulation around a simple closed loop by a double integral of the planar curl.",
    "prereqs": [
-    "line-integrals",
+    "vector-line-integrals",
     "double-integrals"
    ],
-   "owns": "circulation, plane flux",
+   "owns": "plane circulation",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-53-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-53-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -6357,22 +6303,22 @@
   },
   {
    "id": "curl-and-divergence",
-   "name": "Curl and divergence",
-   "summary": "Compute the curl and the divergence of a vector field and read them as local rotation and local expansion.",
+   "name": "Curl",
+   "summary": "Measure how a field rotates locally.",
    "prereqs": [
     "vector-fields",
     "gradient-partial-derivatives"
    ],
-   "owns": "curl, divergence",
+   "owns": "local rotation",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-53-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-53-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -6380,23 +6326,22 @@
   },
   {
    "id": "surface-integrals",
-   "name": "Surface integrals",
-   "summary": "Integrate a scalar function or a vector field over a parametrized surface, using the normal from the cross product of the partial derivatives.",
+   "name": "Scalar surface integrals",
+   "summary": "Integrate a scalar function over a parametrized surface.",
    "prereqs": [
-    "curl-and-divergence",
-    "double-integrals",
-    "cross-product"
+    "parametric-surfaces",
+    "double-integrals"
    ],
-   "owns": "surface integral, flux through a surface",
+   "owns": "surface area element",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-53-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-53-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -6405,21 +6350,22 @@
   {
    "id": "stokes-theorem",
    "name": "Stokes' theorem",
-   "summary": "Convert the circulation of a field around the oriented boundary of a surface into a surface integral of the curl.",
+   "summary": "Equate circulation around the boundary of a surface with the flux of the curl.",
    "prereqs": [
-    "surface-integrals",
-    "line-integrals"
+    "flux-integrals",
+    "vector-line-integrals",
+    "curl-and-divergence"
    ],
-   "owns": "circulation around a surface boundary",
+   "owns": "boundary circulation",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-53-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-53-schedule",
      "section": "scope",
      "use": "scope only"
     }
@@ -6428,21 +6374,1899 @@
   {
    "id": "divergence-theorem",
    "name": "The divergence theorem",
-   "summary": "Convert the flux of a field through a closed surface into a triple integral of the divergence over the solid inside.",
+   "summary": "Equate the flux through a closed surface with the triple integral of the divergence.",
    "prereqs": [
-    "surface-integrals",
-    "triple-integrals"
+    "flux-integrals",
+    "triple-integrals",
+    "divergence-of-vector-field"
    ],
-   "owns": "flux through a closed surface",
+   "owns": "closed surface flux",
    "status": "coming-soon",
    "sources": [
     {
-     "ref": "openstax-calculus",
+     "ref": "berkeley-math-53-outline",
      "section": "scope",
      "use": "scope only"
     },
     {
-     "ref": "active-calculus",
+     "ref": "berkeley-math-53-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "basic-function-classes",
+   "name": "Basic classes of functions",
+   "summary": "Match a polynomial, a rational function, or an algebraic function to its graph.",
+   "prereqs": [
+    "function-families"
+   ],
+   "owns": "polynomial function",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-51-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-51-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "trigonometric-functions",
+   "name": "Trigonometric functions",
+   "summary": "Use unit-circle values and the graphs of sine, cosine, and tangent.",
+   "prereqs": [
+    "function-families"
+   ],
+   "owns": "sine graph",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-51-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-51-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "inverse-functions",
+   "name": "Inverse functions",
+   "summary": "Decide when a function has an inverse and reflect its graph across the diagonal.",
+   "prereqs": [
+    "function-families"
+   ],
+   "owns": "inverse function",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-51-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-51-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "exponential-logarithm-functions",
+   "name": "Exponential and logarithmic functions",
+   "summary": "Relate an exponential function to the logarithm that undoes it.",
+   "prereqs": [
+    "inverse-functions"
+   ],
+   "owns": "logarithm",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-51-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-51-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "one-sided-limits",
+   "name": "One-sided limits",
+   "summary": "Compare the left-hand and right-hand limits at a point.",
+   "prereqs": [
+    "limits-and-limit-laws"
+   ],
+   "owns": "one-sided limit",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-51-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-51-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "infinite-limits",
+   "name": "Infinite limits",
+   "summary": "Recognize a vertical asymptote from a limit that grows without bound.",
+   "prereqs": [
+    "one-sided-limits"
+   ],
+   "owns": "vertical asymptote",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-51-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-51-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "squeeze-theorem",
+   "name": "The squeeze theorem",
+   "summary": "Trap a function between two others that share a limit.",
+   "prereqs": [
+    "limits-and-limit-laws"
+   ],
+   "owns": "squeeze theorem",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-51-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-51-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "intermediate-value-theorem",
+   "name": "The intermediate value theorem",
+   "summary": "Conclude that a continuous function on an interval takes every value between its endpoints.",
+   "prereqs": [
+    "function-continuity"
+   ],
+   "owns": "intermediate value theorem",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-51-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-51-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "derivative-function",
+   "name": "The derivative as a function",
+   "summary": "Differentiate from point to point and see where that new function fails to exist.",
+   "prereqs": [
+    "derivative-definition"
+   ],
+   "owns": "derivative function",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-51-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-51-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "product-rule",
+   "name": "The product rule",
+   "summary": "Differentiate a product by writing one factor times the other's rate, then adding the swap.",
+   "prereqs": [
+    "differentiation-rules"
+   ],
+   "owns": "product rule",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-51-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-51-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "quotient-rule",
+   "name": "The quotient rule",
+   "summary": "Differentiate a quotient with the numerator-and-denominator formula.",
+   "prereqs": [
+    "product-rule"
+   ],
+   "owns": "quotient rule",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-51-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-51-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "exponential-derivatives",
+   "name": "Derivatives of exponential functions",
+   "summary": "Differentiate a natural exponential and a constant base raised to a variable power.",
+   "prereqs": [
+    "chain-rule",
+    "exponential-logarithm-functions"
+   ],
+   "owns": "exponential derivative",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-51-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-51-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "logarithmic-derivatives",
+   "name": "Derivatives of logarithms",
+   "summary": "Differentiate a natural logarithm, and take logs before differentiating a long product.",
+   "prereqs": [
+    "exponential-derivatives"
+   ],
+   "owns": "logarithmic differentiation",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-51-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-51-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "inverse-function-derivative",
+   "name": "Derivative of an inverse",
+   "summary": "Differentiate an inverse by reciprocating the rate of the original function.",
+   "prereqs": [
+    "inverse-functions",
+    "differentiation-rules"
+   ],
+   "owns": "inverse derivative",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-51-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-51-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "inverse-trig-derivatives",
+   "name": "Derivatives of arcsine and arctangent",
+   "summary": "Differentiate arcsine, arccosine, and arctangent.",
+   "prereqs": [
+    "inverse-function-derivative",
+    "transcendental-derivatives"
+   ],
+   "owns": "arctangent derivative",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-51-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-51-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "derivative-as-rate",
+   "name": "Rates of change",
+   "summary": "Read velocity and acceleration along a line from the rates of position.",
+   "prereqs": [
+    "derivative-definition"
+   ],
+   "owns": "instantaneous rate",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-51-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-51-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "rolle-theorem",
+   "name": "Rolle's theorem",
+   "summary": "Find a horizontal tangent between two points where a differentiable function agrees.",
+   "prereqs": [
+    "derivative-definition",
+    "function-continuity"
+   ],
+   "owns": "Rolle theorem",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-51-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-51-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "closed-interval-method",
+   "name": "Absolute extrema on a closed interval",
+   "summary": "Compare values at critical points and at the endpoints of a closed interval.",
+   "prereqs": [
+    "extrema-derivative-tests"
+   ],
+   "owns": "closed interval method",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-51-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-51-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "first-derivative-test",
+   "name": "The first derivative test",
+   "summary": "Use the sign of the first rate to see where a function increases and which critical points are extrema.",
+   "prereqs": [
+    "extrema-derivative-tests"
+   ],
+   "owns": "first derivative test",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-51-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-51-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "second-derivative-test",
+   "name": "The second derivative test",
+   "summary": "Classify a critical point from the sign of the second rate.",
+   "prereqs": [
+    "curve-shape"
+   ],
+   "owns": "second derivative test",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-51-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-51-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "indeterminate-forms",
+   "name": "Other indeterminate forms",
+   "summary": "Rewrite a product, a difference, or an exponential form so the quotient rule for limits applies.",
+   "prereqs": [
+    "lhopital-rule",
+    "logarithmic-derivatives"
+   ],
+   "owns": "indeterminate product",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-51-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-51-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "riemann-sums",
+   "name": "Approximating area",
+   "summary": "Estimate the area under a graph with left, right, or midpoint sums.",
+   "prereqs": [
+    "limits-and-limit-laws"
+   ],
+   "owns": "Riemann sum",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-51-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-51-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "accumulation-function",
+   "name": "The accumulation function",
+   "summary": "Differentiate an integral whose upper limit is the variable.",
+   "prereqs": [
+    "definite-integral",
+    "derivative-definition"
+   ],
+   "owns": "accumulation function",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-51-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-51-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "net-change-theorem",
+   "name": "The net change theorem",
+   "summary": "Recover how much a quantity changed from the integral of its rate.",
+   "prereqs": [
+    "fundamental-theorem-of-calculus"
+   ],
+   "owns": "net change of a quantity",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-51-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-51-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "area-between-curves",
+   "name": "Area between curves",
+   "summary": "Write the area between two graphs as the integral of the upper minus the lower.",
+   "prereqs": [
+    "definite-integral",
+    "fundamental-theorem-of-calculus"
+   ],
+   "owns": "area between curves",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-51-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-51-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "volumes-by-slicing",
+   "name": "Volumes by slicing",
+   "summary": "Find a volume from the area of a known cross section.",
+   "prereqs": [
+    "definite-integral"
+   ],
+   "owns": "cross section volume",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-51-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-51-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "secant-tangent-integrals",
+   "name": "Powers of secant and tangent",
+   "summary": "Integrate products of powers of secant and tangent.",
+   "prereqs": [
+    "trigonometric-integrals"
+   ],
+   "owns": "powers of secant",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-52-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-52-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "improper-integrals-unbounded",
+   "name": "Integrals of unbounded functions",
+   "summary": "Evaluate an integral whose integrand blows up at an endpoint.",
+   "prereqs": [
+    "improper-integrals"
+   ],
+   "owns": "unbounded integrand",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-52-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-52-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "midpoint-rule",
+   "name": "The midpoint rule",
+   "summary": "Approximate a definite integral with midpoint rectangles.",
+   "prereqs": [
+    "riemann-sums"
+   ],
+   "owns": "midpoint rule",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-52-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-52-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "simpson-rule",
+   "name": "Simpson's rule",
+   "summary": "Approximate a definite integral with parabolic pieces.",
+   "prereqs": [
+    "numerical-integration"
+   ],
+   "owns": "Simpson rule",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-52-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-52-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "differential-equations-intro",
+   "name": "What a differential equation says",
+   "summary": "Identify the order of a differential equation and check whether a function satisfies it.",
+   "prereqs": [
+    "derivative-definition"
+   ],
+   "owns": "order of a differential equation",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-52-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-52-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "initial-value-problems",
+   "name": "Initial value problems",
+   "summary": "Use an initial condition to pick one solution from a family.",
+   "prereqs": [
+    "differential-equations-intro"
+   ],
+   "owns": "initial condition",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-52-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-52-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "euler-method",
+   "name": "Euler's method",
+   "summary": "Step along a slope field to approximate a solution.",
+   "prereqs": [
+    "slope-fields-euler"
+   ],
+   "owns": "Euler step",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-52-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-52-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "exponential-growth-decay",
+   "name": "Exponential growth and decay",
+   "summary": "Solve the equation that says the rate is proportional to the amount.",
+   "prereqs": [
+    "separable-differential-equations"
+   ],
+   "owns": "growth constant",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-52-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-52-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "logistic-equation",
+   "name": "The logistic equation",
+   "summary": "Solve the limited-growth equation and read its carrying capacity.",
+   "prereqs": [
+    "separable-differential-equations"
+   ],
+   "owns": "carrying capacity",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-52-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-52-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "infinite-series",
+   "name": "Infinite series",
+   "summary": "Form the partial sums of a series and read convergence from that sequence.",
+   "prereqs": [
+    "sequences-and-series"
+   ],
+   "owns": "partial sum",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-52-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-52-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "geometric-series",
+   "name": "Geometric series",
+   "summary": "Sum an infinite geometric series when the common ratio is smaller than one in absolute value.",
+   "prereqs": [
+    "infinite-series"
+   ],
+   "owns": "geometric series",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-52-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-52-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "divergence-test",
+   "name": "The divergence test",
+   "summary": "Conclude that a series diverges when its terms do not go to zero.",
+   "prereqs": [
+    "infinite-series"
+   ],
+   "owns": "divergence test",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-52-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-52-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "direct-comparison",
+   "name": "The direct comparison test",
+   "summary": "Bound a series of positive terms by one whose convergence is already known.",
+   "prereqs": [
+    "series-convergence-tests"
+   ],
+   "owns": "direct comparison",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-52-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-52-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "limit-comparison",
+   "name": "The limit comparison test",
+   "summary": "Compare two positive series by the limit of the ratio of their terms.",
+   "prereqs": [
+    "direct-comparison"
+   ],
+   "owns": "limit comparison",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-52-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-52-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "alternating-series",
+   "name": "Alternating series",
+   "summary": "Test an alternating series whose terms shrink, and estimate the remainder by the next term.",
+   "prereqs": [
+    "infinite-series"
+   ],
+   "owns": "alternating series",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-52-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-52-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "absolute-convergence",
+   "name": "Absolute and conditional convergence",
+   "summary": "Decide whether a series converges absolutely, converges only after alternation, or diverges.",
+   "prereqs": [
+    "alternating-series",
+    "direct-comparison"
+   ],
+   "owns": "conditional convergence",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-52-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-52-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "ratio-test",
+   "name": "The ratio test",
+   "summary": "Decide absolute convergence from successive-term ratios.",
+   "prereqs": [
+    "absolute-convergence"
+   ],
+   "owns": "successive ratio",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-52-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-52-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "root-test",
+   "name": "The root test",
+   "summary": "Decide absolute convergence from the nth-root size of a term.",
+   "prereqs": [
+    "ratio-test"
+   ],
+   "owns": "nth root",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-52-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-52-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "power-series-operations",
+   "name": "Term-by-term calculus of series",
+   "summary": "Differentiate or integrate a power series inside its open interval of convergence.",
+   "prereqs": [
+    "power-series"
+   ],
+   "owns": "term by term differentiation",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-52-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-52-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "taylor-remainder",
+   "name": "The Taylor remainder",
+   "summary": "Bound the error when a Taylor polynomial replaces the function.",
+   "prereqs": [
+    "taylor-series"
+   ],
+   "owns": "remainder bound",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-52-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-52-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "taylor-series-combinations",
+   "name": "Building a series from a known series",
+   "summary": "Substitute, multiply, or differentiate a known series to obtain another.",
+   "prereqs": [
+    "taylor-series"
+   ],
+   "owns": "series substitution",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-52-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-52-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "parametric-derivatives",
+   "name": "Slope and speed of a parametric curve",
+   "summary": "Compute the slope and the speed of a parametric plane curve.",
+   "prereqs": [
+    "parametric-curves",
+    "chain-rule",
+    "transcendental-derivatives"
+   ],
+   "owns": "parametric derivative",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-53-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-53-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "parametric-arc-length",
+   "name": "Length of a parametric curve",
+   "summary": "Integrate speed along a parameter to measure how long the path is.",
+   "prereqs": [
+    "parametric-derivatives",
+    "definite-integral"
+   ],
+   "owns": "parametric length",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-53-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-53-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "polar-slope",
+   "name": "Slope of a polar curve",
+   "summary": "Compute the slope of a curve given in polar form.",
+   "prereqs": [
+    "polar-coordinates",
+    "parametric-derivatives"
+   ],
+   "owns": "polar slope",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-53-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-53-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "polar-area",
+   "name": "Area inside a polar curve",
+   "summary": "Integrate half the square of the radius to find the area inside a polar curve.",
+   "prereqs": [
+    "polar-coordinates",
+    "definite-integral"
+   ],
+   "owns": "polar area",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-53-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-53-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "polar-arc-length",
+   "name": "Length of a polar curve",
+   "summary": "Accumulate the polar speed element around the traced loop.",
+   "prereqs": [
+    "polar-area",
+    "parametric-arc-length"
+   ],
+   "owns": "polar length",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-53-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-53-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "unit-vectors",
+   "name": "Unit vectors",
+   "summary": "Divide a vector by its magnitude and use the standard basis.",
+   "prereqs": [
+    "vectors-in-space"
+   ],
+   "owns": "unit vector",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-53-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-53-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "scalar-triple-product",
+   "name": "The scalar triple product",
+   "summary": "Compute the volume of a parallelepiped from three vectors.",
+   "prereqs": [
+    "cross-product"
+   ],
+   "owns": "parallelepiped volume",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-53-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-53-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "distance-to-planes",
+   "name": "Distance from a point to a plane",
+   "summary": "Compute the distance from a point to a plane with the normal.",
+   "prereqs": [
+    "planes-in-space"
+   ],
+   "owns": "distance to a plane",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-53-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-53-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "quadric-surfaces",
+   "name": "Quadric surfaces",
+   "summary": "Identify an ellipsoid, a paraboloid, a cone, or a hyperboloid from its equation.",
+   "prereqs": [
+    "planes-in-space"
+   ],
+   "owns": "quadric surface",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-53-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-53-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "space-curve-length",
+   "name": "Length of a space curve",
+   "summary": "Measure a trajectory in three dimensions from its velocity magnitude.",
+   "prereqs": [
+    "vector-valued-functions",
+    "arc-length-graphs",
+    "parametric-arc-length"
+   ],
+   "owns": "velocity magnitude",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-53-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-53-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "level-curves-and-surfaces",
+   "name": "Level curves and level surfaces",
+   "summary": "Draw the level sets of a function of two or three variables.",
+   "prereqs": [
+    "graphs-and-level-curves"
+   ],
+   "owns": "level surface",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-53-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-53-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "continuity-several-variables",
+   "name": "Continuity in several variables",
+   "summary": "Decide whether a function of several variables is continuous at a point.",
+   "prereqs": [
+    "multivariable-limits-continuity",
+    "function-continuity"
+   ],
+   "owns": "joint continuity",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-53-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-53-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "second-derivative-test-two-variables",
+   "name": "Classifying a critical point with the Hessian",
+   "summary": "Use the Hessian determinant to tell a local maximum, a local minimum, or a saddle.",
+   "prereqs": [
+    "multivariable-extrema",
+    "curve-shape"
+   ],
+   "owns": "saddle point",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-53-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-53-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "space-coordinate-systems",
+   "name": "Cylindrical and spherical points",
+   "summary": "Convert a point among rectangular, cylindrical, and spherical coordinates.",
+   "prereqs": [
+    "vectors-in-space",
+    "polar-coordinates"
+   ],
+   "owns": "coordinate conversion",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-53-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-53-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "double-integrals-general",
+   "name": "Double integrals on general regions",
+   "summary": "Set the limits for a region that is not a rectangle, and swap the order.",
+   "prereqs": [
+    "double-integrals"
+   ],
+   "owns": "order of integration",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-53-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-53-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "spherical-coordinates",
+   "name": "Spherical volume elements",
+   "summary": "Switch the integrand to two angles plus radial distance, and multiply by the spherical scale.",
+   "prereqs": [
+    "cylindrical-spherical"
+   ],
+   "owns": "spherical scale",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-53-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-53-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "solid-centroids",
+   "name": "Mass center of a volume",
+   "summary": "Integrate density through a volume to place its balance.",
+   "prereqs": [
+    "triple-integrals"
+   ],
+   "owns": "volume balance",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-53-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-53-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "moments-of-inertia",
+   "name": "Moments of inertia",
+   "summary": "Compute a moment of inertia of a solid with a multiple integral.",
+   "prereqs": [
+    "solid-centroids"
+   ],
+   "owns": "moment of inertia",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-53-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-53-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "flow-lines",
+   "name": "Flow lines",
+   "summary": "Find a curve whose tangent follows a vector field.",
+   "prereqs": [
+    "vector-fields",
+    "separable-differential-equations"
+   ],
+   "owns": "flow line",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-53-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-53-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "vector-line-integrals",
+   "name": "Work along a path",
+   "summary": "Integrate a vector field along a curve to obtain work.",
+   "prereqs": [
+    "line-integrals"
+   ],
+   "owns": "work along a curve",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-53-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-53-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "potential-functions",
+   "name": "Finding a potential",
+   "summary": "Reconstruct a scalar function whose gradient is a given field.",
+   "prereqs": [
+    "conservative-vector-fields"
+   ],
+   "owns": "potential function",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-53-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-53-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "greens-flux",
+   "name": "Outward flux across a closed loop",
+   "summary": "Trade the flow leaving a region for an area integral of local expansion.",
+   "prereqs": [
+    "greens-theorem"
+   ],
+   "owns": "outward flow",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-53-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-53-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "divergence-of-vector-field",
+   "name": "Divergence",
+   "summary": "Measure how a field spreads locally.",
+   "prereqs": [
+    "vector-fields",
+    "gradient-partial-derivatives"
+   ],
+   "owns": "local expansion",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-53-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-53-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "parametric-surfaces",
+   "name": "Parametric surfaces",
+   "summary": "Describe a surface with two parameters and take a normal from the cross product of the partial velocities.",
+   "prereqs": [
+    "vector-valued-functions",
+    "cross-product"
+   ],
+   "owns": "parametrized surface",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-53-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-53-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "flux-integrals",
+   "name": "Flux through a surface",
+   "summary": "Integrate the normal component of a vector field over a surface.",
+   "prereqs": [
+    "surface-integrals",
+    "vector-fields"
+   ],
+   "owns": "flux",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-53-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-53-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "curve-sketching",
+   "name": "Sketching a graph from its derivatives",
+   "summary": "Assemble intercepts, asymptotes, increase, and concavity into one sketch.",
+   "prereqs": [
+    "curve-shape",
+    "limits-at-infinity"
+   ],
+   "owns": "sign chart",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-51-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-51-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "rationalizing-substitutions",
+   "name": "Rationalizing substitutions",
+   "summary": "Clear a root from an integrand with a substitution, then integrate the result.",
+   "prereqs": [
+    "partial-fractions-integration",
+    "substitution-rule"
+   ],
+   "owns": "rationalizing substitution",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-52-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-52-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "integral-remainder-estimate",
+   "name": "Estimating a tail with an integral",
+   "summary": "Bound the unused tail of a positive series by an improper integral.",
+   "prereqs": [
+    "series-convergence-tests"
+   ],
+   "owns": "tail estimate",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-52-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-52-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "second-order-homogeneous",
+   "name": "Homogeneous second-order equations",
+   "summary": "Solve a constant-coefficient equation with a zero right-hand side from its characteristic roots.",
+   "prereqs": [
+    "integrating-factor",
+    "cx-exp"
+   ],
+   "owns": "characteristic equation",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-52-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-52-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "undetermined-coefficients",
+   "name": "Undetermined coefficients",
+   "summary": "Guess a particular solution whose shape matches a polynomial, exponential, or trigonometric forcing term.",
+   "prereqs": [
+    "second-order-homogeneous"
+   ],
+   "owns": "undetermined coefficients",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-52-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-52-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "variation-of-parameters",
+   "name": "Variation of parameters",
+   "summary": "Build a particular solution from the two homogeneous solutions when the forcing term is arbitrary.",
+   "prereqs": [
+    "undetermined-coefficients"
+   ],
+   "owns": "variation of parameters",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-52-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-52-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "damped-oscillations",
+   "name": "Damped free oscillations",
+   "summary": "Read decay and oscillation from a spring with friction and no external force.",
+   "prereqs": [
+    "second-order-homogeneous"
+   ],
+   "owns": "damping",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-52-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-52-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "forced-resonance",
+   "name": "Forced oscillations and resonance",
+   "summary": "Find the steady response of a driven spring and the frequency that amplifies it.",
+   "prereqs": [
+    "damped-oscillations",
+    "undetermined-coefficients"
+   ],
+   "owns": "resonance",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-52-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-52-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "series-solutions-odes",
+   "name": "Series solutions of differential equations",
+   "summary": "Look for a power-series solution of a second-order equation and match coefficients.",
+   "prereqs": [
+    "second-order-homogeneous",
+    "power-series"
+   ],
+   "owns": "series solution",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-52-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-52-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "planes-in-space",
+   "name": "Planes in space",
+   "summary": "Write a plane from a point and a normal, or from three points.",
+   "prereqs": [
+    "lines-and-planes",
+    "cross-product"
+   ],
+   "owns": "point-normal equation",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-53-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-53-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "graph-surface-area",
+   "name": "Area of a graph surface",
+   "summary": "Integrate the area element of a graph z = f(x, y) over a region in the plane.",
+   "prereqs": [
+    "double-integrals-general"
+   ],
+   "owns": "graph area element",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-53-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-53-schedule",
+     "section": "scope",
+     "use": "scope only"
+    }
+   ]
+  },
+  {
+   "id": "prototype-partial-equations",
+   "name": "Prototype partial differential equations",
+   "summary": "Tell the heat equation, the wave equation, and the potential equation apart by which derivatives they use.",
+   "prereqs": [
+    "divergence-theorem"
+   ],
+   "owns": "potential equation",
+   "status": "coming-soon",
+   "sources": [
+    {
+     "ref": "berkeley-math-53-outline",
+     "section": "scope",
+     "use": "scope only"
+    },
+    {
+     "ref": "berkeley-math-53-schedule",
      "section": "scope",
      "use": "scope only"
     }

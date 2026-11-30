@@ -1,27 +1,42 @@
 {
   "id": "math51-b2",
-  "label": "Calculus I: applications of the derivative and the integral",
+  "label": "Calculus I: applications and the integral",
   "box": "Calculus I",
   "skills": [
-    "implicit-differentiation",
+    "derivative-as-rate",
     "related-rates",
+    "rolle-theorem",
     "mean-value-theorem",
     "extrema-derivative-tests",
-    "limits-at-infinity",
+    "closed-interval-method",
+    "first-derivative-test",
     "curve-shape",
+    "second-derivative-test",
+    "limits-at-infinity",
     "lhopital-rule",
+    "indeterminate-forms",
     "single-variable-optimization",
     "newton-method-scalar",
     "antiderivatives",
+    "riemann-sums",
     "definite-integral",
+    "accumulation-function",
     "fundamental-theorem-of-calculus",
-    "substitution-rule"
+    "net-change-theorem",
+    "substitution-rule",
+    "area-between-curves",
+    "curve-sketching",
+    "volumes-by-slicing",
+    "volumes-of-revolution"
   ],
   "areas": {
-    "implicit-differentiation": [
+    "derivative-as-rate": [
       "calculus"
     ],
     "related-rates": [
+      "calculus"
+    ],
+    "rolle-theorem": [
       "calculus"
     ],
     "mean-value-theorem": [
@@ -30,13 +45,25 @@
     "extrema-derivative-tests": [
       "calculus"
     ],
-    "limits-at-infinity": [
+    "closed-interval-method": [
+      "calculus"
+    ],
+    "first-derivative-test": [
       "calculus"
     ],
     "curve-shape": [
       "calculus"
     ],
+    "second-derivative-test": [
+      "calculus"
+    ],
+    "limits-at-infinity": [
+      "calculus"
+    ],
     "lhopital-rule": [
+      "calculus"
+    ],
+    "indeterminate-forms": [
       "calculus"
     ],
     "single-variable-optimization": [
@@ -48,13 +75,34 @@
     "antiderivatives": [
       "calculus"
     ],
+    "riemann-sums": [
+      "calculus"
+    ],
     "definite-integral": [
+      "calculus"
+    ],
+    "accumulation-function": [
       "calculus"
     ],
     "fundamental-theorem-of-calculus": [
       "calculus"
     ],
+    "net-change-theorem": [
+      "calculus"
+    ],
     "substitution-rule": [
+      "calculus"
+    ],
+    "area-between-curves": [
+      "calculus"
+    ],
+    "curve-sketching": [
+      "calculus"
+    ],
+    "volumes-by-slicing": [
+      "calculus"
+    ],
+    "volumes-of-revolution": [
       "calculus"
     ]
   },
