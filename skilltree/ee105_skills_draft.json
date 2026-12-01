@@ -20431,7 +20431,7 @@
     {
       "id": "dt-bibo",
       "name": "Discrete-time BIBO stability",
-      "summary": "A discrete-time linear time-invariant system is bounded-input bounded-output stable if and only if its impulse response is absolutely summable. The triangle inequality gives sufficiency. Necessity uses a bounded input that takes the sign of the impulse response at each time, which drives the output at time 0 to the sum of the absolute values.",
+      "summary": "A discrete-time linear time-invariant system is bounded-input bounded-output stable if and only if its impulse response is absolutely summable. The triangle inequality gives sufficiency. Necessity uses a bounded input that, at time minus n, takes the sign of the impulse response at time n. Convolution at time 0 then pairs each sample with its own sign, so the output equals the sum of the absolute values.",
       "prereqs": [
         "impulse-conv",
         "cauchy-schwarz-inequality",
