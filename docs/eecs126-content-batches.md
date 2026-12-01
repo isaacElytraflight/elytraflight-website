@@ -4,51 +4,61 @@ Skill graph for the course box `eecs126`. Isaac reviews this graph before any ba
 
 ## Course summary
 
-- **Course:** Probability and random processes. The selector label is `Probability and Random Processes (Berkeley EECS 126)`. The Fall 2026 catalog instructor is Venkatachalam Anantharam, and the Spring 2026 catalog instructor is Kannan Ramchandran. The Fall 2026, Spring 2026, Fall 2025, Spring 2025, and Fall 2024 course sites require a campus login, so they are not the scope. The public outline is the three-block course-information page archived as syllabus 1805, whose site footer is dated 2025 and which does not print an instructor. The blocks are a fundamentals review, random processes and estimation, and the estimation applications. The Spring 2018 week table, taught by Kannan Ramchandran, is used only to order topics that outline still names.
-- **After:** 55 skills in the box. 24 are new. 31 are skills already in the tree. The five-week review is that existing probability core.
-- **Schedule check:** The public outline is 15 week-meetings (5, then 7, then 3), not a numbered lecture list, about 3.7 skills placed per week. That is above a 2-to-3 target because the review weeks place existing skills rather than new claims. The 24 new skills sit on the weeks after that review. Every box has 5 to 8 skills. No syllabus found: none. Login-walled URLs that were not used as scope: `https://inst.eecs.berkeley.edu/~ee126/fa26/`, `https://inst.eecs.berkeley.edu/~ee126/sp26/`, `https://inst.eecs.berkeley.edu/~ee126/fa25/`, `https://inst.eecs.berkeley.edu/~ee126/sp25/`, and `https://inst.eecs.berkeley.edu/~ee126/fa24/`. `https://eecs126.org` and `https://www.eecs126.org` do not serve a course page.
-
-Topics on the 2018 table that the outline does not list are not skills. That excludes hidden Markov models, expectation maximization, random graphs, and Markov decision problems. Expectation maximization is a skill of the learning course, where the mixture meeting is. Tracking is the existing Kalman skill, not a new skill.
+- **Course:** Probability and random processes. The selector label is unchanged: `Probability and Random Processes (Berkeley EECS 126)`.
+- **Scope:** EECS 126 Fall 2026 course page (Anantharam), provided by Isaac, 2026-12-01. Topic scope only. The public outline and the Spring 2018 week table are not the scope.
+- **After:** 65 skills in the box. 12 are new. Nineteen skills added for the earlier scope stay, and the rest were already elsewhere in the tree.
+- **Schedule check:** Seventeen meetings, about 3.8 skills placed per meeting. That is above a 2-to-3 target because the early meetings place the existing probability core rather than new claims. The 12 new skills sit on the meetings that name a result this tree did not have. Every box has 5 to 8 skills.
 
 ## Topic boxes
 
+Boxes follow the meeting order. A meeting that is one or two skills shares a box with the neighboring meeting so no box has fewer than 5 skills.
+
 | box | title | skills |
 |---|---|---|
-| `eecs126/events` | Events and random variables | `probability-spaces` (reused), `conditional-probability` (reused), `independent-events` (reused), `bayes-rule` (reused), `law-of-total-probability` (reused), `random-variables` (reused), `distribution-of-a-random-variable` (reused) |
-| `eecs126/expectation` | Expectation and moment generating functions | `random-variable-expectation` (reused), `linearity-of-expectation` (reused), `variance-of-a-random-variable` (reused), `variance-of-a-sum` (reused), `covariance` (reused), `markov-inequality` (reused), `chebyshev-inequality` (reused), `moment-generating-function` |
-| `eecs126/continuous` | Densities and random vectors | `probability-density` (reused), `normal-distribution` (reused), `joint-density` (reused), `sum-of-independent-variables`, `covariance-matrix` |
-| `eecs126/limits` | Bounds and limit theorems | `characteristic-function`, `chernoff-bound`, `modes-of-convergence`, `law-of-large-numbers` (reused), `central-limit-theorem` (reused) |
-| `eecs126/markov` | Discrete-time Markov chains | `markov-chains` (reused), `transition-matrix` (reused), `hitting-times` (reused), `absorption-probabilities` (reused), `stationary-distribution` (reused), `markov-convergence` (reused), `markov-chain-classification`, `detailed-balance` |
-| `eecs126/processes` | Point processes and continuous-time chains | `poisson-distribution` (reused), `bernoulli-process`, `poisson-process`, `poisson-thinning`, `continuous-time-markov-chain`, `mm1-queue` |
-| `eecs126/information` | Information and detection | `discrete-entropy`, `mutual-information`, `noisy-channel-coding`, `bayes-hypothesis-test`, `neyman-pearson-test` |
-| `eecs126/estimation` | Likelihood and posterior estimates | `conditional-expectation`, `general-maximum-likelihood`, `general-map`, `maximum-likelihood-estimation` (reused), `maximum-a-posteriori-estimation` (reused) |
-| `eecs126/kalman` | Mean-square estimation and the Kalman filter | `linear-least-squares-estimator`, `mmse-estimator`, `gaussian-random-vectors` (reused), `gaussian-conditioning`, `kalman` (reused), `kalman-optimal-observer` (reused) |
+| `eecs126/events` | Events and discrete random variables | `probability-spaces` (reused), `conditional-probability` (reused), `law-of-total-probability` (reused), `bayes-rule` (reused), `independent-events` (reused), `random-variables` (reused), `distribution-of-a-random-variable` (reused), `poisson-distribution` (reused) |
+| `eecs126/expectation` | Expectation and continuous distributions | `random-variable-expectation` (reused), `linearity-of-expectation` (reused), `variance-of-a-random-variable` (reused), `variance-of-a-sum` (reused), `conditional-expectation`, `joint-probability-mass`, `probability-density` (reused) |
+| `eecs126/densities` | Named densities and derived distributions | `cumulative-distribution` (reused), `exponential-distribution` (reused), `normal-distribution` (reused), `joint-density` (reused), `derived-distribution` |
+| `eecs126/transforms` | Covariance, sums, and generating functions | `covariance` (reused), `correlation-coefficient` (reused), `covariance-matrix`, `sum-of-independent-variables`, `moment-generating-function`, `random-sum` |
+| `eecs126/limits` | Tail bounds and limit theorems | `markov-inequality` (reused), `chebyshev-inequality` (reused), `chernoff-bound`, `modes-of-convergence`, `law-of-large-numbers` (reused), `strong-law-of-large-numbers`, `central-limit-theorem` (reused), `bernoulli-process` |
+| `eecs126/markov` | Discrete-time Markov chains | `markov-chains` (reused), `transition-matrix` (reused), `stationary-distribution` (reused), `detailed-balance`, `markov-convergence` (reused), `markov-chain-classification`, `absorption-probabilities` (reused) |
+| `eecs126/processes` | Continuous-time chains and random graphs | `poisson-process`, `poisson-thinning`, `continuous-time-markov-chain`, `uniformization`, `erdos-renyi-random-graph` |
+| `eecs126/estimation` | Hypothesis tests and mean-square estimation | `bayes-hypothesis-test`, `neyman-pearson-test`, `hilbert-space-random-variables`, `linear-least-squares-estimator`, `mmse-estimator` |
+| `eecs126/kalman` | Gaussian estimation and hidden Markov models | `gaussian-random-vectors` (reused), `gaussian-conditioning`, `yule-walker-equations`, `kalman` (reused), `hidden-markov-model`, `viterbi-algorithm` |
+| `eecs126/inference` | Learning, regression, and significance | `pac-learning`, `general-maximum-likelihood`, `general-map`, `linear-least-squares` (reused), `least-squares-data-fitting` (reused), `maximum-likelihood-estimation` (reused), `logistic-regression` (reused), `significance-test` |
 
-## Reused skills
+The random-graph meeting is one skill, so it shares the continuous-time box. Hypothesis testing is two skills, so it shares the mean-square box. PAC learning and significance testing are one skill each, so they share the inference box with the regression meeting. The Bernoulli process closes the limit-theorem box because that meeting ends with it and the discrete-time chain box is already full.
 
-Events, random variables, expectation, variance, covariance, the Markov and Chebyshev inequalities, densities, the normal law, joint densities, the weak law, the central limit theorem, discrete Markov chains through absorption and convergence, the Poisson count, the Gaussian vector, the Gaussian-residual maximum likelihood estimate, the Gaussian-prior posterior mode, and both Kalman skills are already in the tree. This course adds the moment generating function, the characteristic function, the Chernoff bound, the two modes of convergence, the density of a sum, the covariance matrix, recurrence, detailed balance, the Bernoulli and Poisson processes, thinning, continuous-time chains, the single-server queue, discrete entropy and mutual information, the coding-rate claim, both hypothesis tests, conditional expectation, the general likelihood and posterior definitions, the affine and unrestricted mean-square estimators, and Gaussian conditioning.
+## Kept, reused, and dropped
 
-`law-of-large-numbers` stays the weak law, convergence in probability with a finite variance. `modes-of-convergence` is the definition, not a second law. `markov-convergence` already requires an irreducible chain that is not periodic. `maximum-likelihood-estimation` stays the Gaussian residual whose maximizer is least squares. `maximum-a-posteriori-estimation` stays the Gaussian prior whose maximizer is ridge. The general definitions are the new skills, and those two applications now depend on them. The column convention is unchanged: entry i, j is the probability of moving from j to i.
+`chernoff-bound` stays. The tail-inequality meeting is the exponential-moment bound, and this skill already depends only on the moment generating function. Markov's inequality and Chebyshev's inequality are the other two tail bounds, reused from the discrete-math core.
+
+`detailed-balance` stays. Steady state of a discrete-time chain is the stationary distribution, and detailed balance is the standard sufficient condition for it. The skill already says the condition implies stationarity and that the converse is false. The same column convention is unchanged: entry i, j is the probability of moving from j to i.
+
+`characteristic-function` is retired. The page names moment generating functions and does not name characteristic functions. A central-limit proof can use either transform. The existing central-limit skill is the density limit and does not gain this prerequisite. The moment generating function is the transform the page names, so the characteristic function maps to that skill.
+
+`discrete-entropy`, `mutual-information`, and `noisy-channel-coding` are retired. They sat only in this course, and nothing else depended on them except the chain among themselves. Each maps to `random-variable-expectation`. `mm1-queue` is retired and maps to `continuous-time-markov-chain`.
+
+`kalman-optimal-observer` leaves this course's box and stays in the dynamics course. The page names the filter, which is `kalman`, not the observer reading. `maximum-a-posteriori-estimation` leaves this box and stays in the optimization course. `general-map` is the posterior estimate. The Gaussian-prior ridge specialization is the optimization skill. `hitting-times` leaves this box and stays in the discrete-math course. Absorption stays here, and the expected hitting time remains its outside prerequisite.
+
+The uniform density is not a new skill. `probability-density` already says a constant density on an interval is the uniform case. Continuous Bayes is not a new skill. `bayes-rule` is that identity. The exponential density is `exponential-distribution`, now in the density box. Jointly Gaussian variables stay `gaussian-random-vectors` and `gaussian-conditioning`. Mean-square estimation stays `mmse-estimator` and `linear-least-squares-estimator`. The Kalman filter stays `kalman`. Linear regression reuses `linear-least-squares` and `least-squares-data-fitting`. The Gaussian residual whose maximizer is least squares stays `maximum-likelihood-estimation`. Classification from labeled data reuses `logistic-regression`.
+
+`law-of-large-numbers` stays the weak law, convergence in probability with a finite variance. `strong-law-of-large-numbers` is almost-sure convergence under a finite mean. `modes-of-convergence` is the definition, not a second law. `poisson-thinning` stays with the Poisson process. The page's process meetings are the definition plus the independence theorems for thinning and merging, which that skill already states.
 
 ## Outside prerequisites
 
-The discrete-math probability skills, the normal density, matrix multiplication, and the exponential are the prerequisites of the new claims. Convolution of densities uses the existing convolution skill.
+The discrete-math probability skills, the normal and exponential densities, the cumulative distribution, matrix multiplication, and the exponential function are the prerequisites of the new claims. `pac-learning` uses the existing supervised-prediction skill for the definition of risk. `erdos-renyi-random-graph` uses the existing undirected-graph skill. Convolution of densities uses the existing convolution skill.
 
 ## Reverse wiring
 
-| existing skill | prerequisite | why |
+| existing skill | prerequisite added | why |
 |---|---|---|
-| `law-of-large-numbers` | `modes-of-convergence` | The weak law is convergence in probability, which this skill defines. |
-| `maximum-likelihood-estimation` | `general-maximum-likelihood` | Least squares is the maximizer in the Gaussian equal-variance case of the general definition. |
-| `maximum-a-posteriori-estimation` | `general-map` | Ridge is the maximizer for a Gaussian likelihood and a Gaussian prior. |
+| `poisson-process` | `exponential-distribution` | The interarrival times are exponential of the process rate. |
+| `linear-least-squares-estimator` | `hilbert-space-random-variables` | The affine estimator is the projection onto the span of the constant and the observations. |
+| `mmse-estimator` | `hilbert-space-random-variables` | The conditional expectation is the projection onto the functions of the observation. The orthogonality sentence in the mean-square skill is that projection. |
 
-The central limit theorem does not gain the characteristic function. The existing statement is the density limit, not a transform proof.
+No new skill was added as a prerequisite of a skill in the learning course or the optimization course. `bias-variance-tradeoff` is a squared-error split, not a VC bound, and no learning-course skill states a uniform deviation over a hypothesis class. `pac-learning` therefore does not become a prerequisite there. Regression and classification are the existing skills, placed in this course's box rather than copied.
 
-`gaussian-random-vectors`, `kalman`, and `kalman-optimal-observer` do not gain the covariance matrix, the conditional Gaussian, or the mean-square estimators. Those edges are the right dependencies, and the content test locks the three prerequisite lists exactly, so the lists stay as they shipped. `gaussian-conditioning` still depends on the Gaussian vector and on the affine estimator. The new skills sit beside the filter in the same box.
-
-## Overlap with machine learning
-
-`general-maximum-likelihood` is the neutral definition and also sits in the learning course's density box, because that course's logistic model and mixture are maximum likelihood. The learning course does not get a second bias-variance skill, a second conditional-Gaussian skill, or a copy of the affine estimator. Expectation maximization and the mixture live only in the learning course. The Kalman skills stay here.
+`gaussian-random-vectors`, `kalman`, and `kalman-optimal-observer` do not gain prerequisites. Those three lists are locked. The Yule-Walker equations are the stationary normal equations for a linear predictor, and they would be a natural prerequisite of the filter. That edge is not added. The two skills sit in the same box. The central limit theorem does not gain a transform prerequisite. Its statement stays the density limit.
 
 ## Skills
 
@@ -56,10 +66,13 @@ The central limit theorem does not gain the characteristic function. The existin
 
 | id | title | prereqs |
 |---|---|---|
+| `joint-probability-mass` | Joint probability mass functions | `distribution-of-a-random-variable`, `independent-events` |
+| `derived-distribution` | Derived distributions | `cumulative-distribution`, `probability-density`, `distribution-of-a-random-variable` |
 | `moment-generating-function` | The moment generating function | `random-variable-expectation`, `independent-events`, `exponential-logarithm-functions` |
-| `characteristic-function` | The characteristic function | `moment-generating-function`, `normal-distribution` |
+| `random-sum` | A sum of a random number of variables | `moment-generating-function`, `conditional-expectation`, `independent-events` |
 | `chernoff-bound` | The Chernoff bound | `moment-generating-function` |
 | `modes-of-convergence` | Convergence in probability and almost surely | `probability-spaces`, `random-variable-expectation` |
+| `strong-law-of-large-numbers` | The strong law of large numbers | `modes-of-convergence`, `law-of-large-numbers`, `random-variable-expectation` |
 | `sum-of-independent-variables` | The density of a sum | `joint-density`, `independent-events`, `impulse-conv` |
 | `covariance-matrix` | The covariance matrix | `covariance`, `matrix-vector-product` |
 
@@ -70,18 +83,22 @@ The central limit theorem does not gain the characteristic function. The existin
 | `markov-chain-classification` | Recurrent and transient states | `markov-chains`, `transition-matrix`, `markov-convergence` |
 | `detailed-balance` | Detailed balance | `stationary-distribution`, `transition-matrix` |
 | `bernoulli-process` | The Bernoulli process | `binomial-distribution`, `independent-events` |
-| `poisson-process` | The Poisson process | `poisson-distribution`, `bernoulli-process`, `exponential-logarithm-functions` |
+| `poisson-process` | The Poisson process | `poisson-distribution`, `bernoulli-process`, `exponential-logarithm-functions`, `exponential-distribution` |
 | `poisson-thinning` | Thinning and merging point processes | `poisson-process`, `independent-events` |
 | `continuous-time-markov-chain` | Continuous-time Markov chains | `poisson-process`, `transition-matrix`, `markov-chains` |
-| `mm1-queue` | The single-server queue | `continuous-time-markov-chain`, `stationary-distribution` |
+| `uniformization` | Uniformization | `continuous-time-markov-chain`, `poisson-process` |
+| `erdos-renyi-random-graph` | Erdos-Renyi random graphs | `undirected-graphs`, `independent-events` |
 
 ### B3
 
 | id | title | prereqs |
 |---|---|---|
-| `discrete-entropy` | Entropy of a discrete variable | `random-variable-expectation`, `distribution-of-a-random-variable` |
-| `mutual-information` | Mutual information | `discrete-entropy`, `independent-events` |
-| `noisy-channel-coding` | Reliable rates of a noisy channel | `mutual-information` |
+| `hilbert-space-random-variables` | The Hilbert space of random variables | `random-variable-expectation`, `covariance` |
+| `yule-walker-equations` | The Yule-Walker equations | `linear-least-squares-estimator`, `covariance-matrix` |
+| `hidden-markov-model` | Hidden Markov models | `markov-chains`, `conditional-probability`, `distribution-of-a-random-variable` |
+| `viterbi-algorithm` | The Viterbi recursion | `hidden-markov-model`, `transition-matrix` |
+| `pac-learning` | PAC learning and the VC dimension | `supervised-learning-problem`, `independent-events` |
+| `significance-test` | Significance tests and p-values | `neyman-pearson-test` |
 | `bayes-hypothesis-test` | Minimum-error hypothesis test | `bayes-rule`, `conditional-probability` |
 | `neyman-pearson-test` | Most powerful test of a given size | `bayes-hypothesis-test`, `probability-density` |
 | `conditional-expectation` | Conditional expectation | `random-variable-expectation`, `law-of-total-probability` |
@@ -92,8 +109,8 @@ The central limit theorem does not gain the characteristic function. The existin
 |---|---|---|
 | `general-maximum-likelihood` | Maximum likelihood | `probability-density`, `distribution-of-a-random-variable` |
 | `general-map` | A maximum a posteriori estimate | `general-maximum-likelihood`, `bayes-rule` |
-| `linear-least-squares-estimator` | Best affine estimator | `covariance-matrix`, `random-variable-expectation` |
-| `mmse-estimator` | Minimum mean-square estimation | `conditional-expectation` |
+| `linear-least-squares-estimator` | Best affine estimator | `covariance-matrix`, `random-variable-expectation`, `hilbert-space-random-variables` |
+| `mmse-estimator` | Minimum mean-square estimation | `conditional-expectation`, `hilbert-space-random-variables` |
 | `gaussian-conditioning` | Conditioning a Gaussian vector | `gaussian-random-vectors`, `linear-least-squares-estimator` |
 
 Recommended videos are added in later content batches. This change leaves the field off.

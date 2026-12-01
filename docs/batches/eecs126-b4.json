@@ -10,21 +10,11 @@
     "gaussian-conditioning"
   ],
   "areas": {
-    "general-maximum-likelihood": [
-      "estimation"
-    ],
-    "general-map": [
-      "estimation"
-    ],
-    "linear-least-squares-estimator": [
-      "estimation"
-    ],
-    "mmse-estimator": [
-      "estimation"
-    ],
-    "gaussian-conditioning": [
-      "gaussian-vectors"
-    ]
+    "general-maximum-likelihood": ["estimation"],
+    "general-map": ["estimation"],
+    "linear-least-squares-estimator": ["estimation"],
+    "mmse-estimator": ["estimation"],
+    "gaussian-conditioning": ["gaussian-vectors"]
   },
   "sources": "docs/sources.md",
   "notation": "docs/notation.md",

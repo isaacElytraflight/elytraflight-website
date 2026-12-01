@@ -21080,12 +21080,7 @@
           "use": "scope only"
         },
         {
-          "ref": "berkeley-eecs126-outline",
-          "section": "scope",
-          "use": "scope only"
-        },
-        {
-          "ref": "berkeley-eecs126-sp18",
+          "ref": "berkeley-eecs126-fa26",
           "section": "scope",
           "use": "scope only"
         }
@@ -21108,12 +21103,7 @@
           "use": "scope only"
         },
         {
-          "ref": "berkeley-eecs126-outline",
-          "section": "scope",
-          "use": "scope only"
-        },
-        {
-          "ref": "berkeley-eecs126-sp18",
+          "ref": "berkeley-eecs126-fa26",
           "section": "scope",
           "use": "scope only"
         }
@@ -21137,12 +21127,7 @@
           "use": "scope only"
         },
         {
-          "ref": "berkeley-eecs126-outline",
-          "section": "scope",
-          "use": "scope only"
-        },
-        {
-          "ref": "berkeley-eecs126-sp18",
+          "ref": "berkeley-eecs126-fa26",
           "section": "scope",
           "use": "scope only"
         }
@@ -21165,12 +21150,7 @@
           "use": "scope only"
         },
         {
-          "ref": "berkeley-eecs126-outline",
-          "section": "scope",
-          "use": "scope only"
-        },
-        {
-          "ref": "berkeley-eecs126-sp18",
+          "ref": "berkeley-eecs126-fa26",
           "section": "scope",
           "use": "scope only"
         }
@@ -21194,40 +21174,7 @@
           "use": "scope only"
         },
         {
-          "ref": "berkeley-eecs126-outline",
-          "section": "scope",
-          "use": "scope only"
-        },
-        {
-          "ref": "berkeley-eecs126-sp18",
-          "section": "scope",
-          "use": "scope only"
-        }
-      ]
-    },
-    {
-      "id": "characteristic-function",
-      "name": "The characteristic function",
-      "summary": "The characteristic function E[e^{i t X}] is finite for every real t. The characteristic function of a sum of independent variables is the product. A normal variable with mean mu and variance sigma squared has characteristic function exp(i t mu - sigma^2 t^2 / 2).",
-      "prereqs": [
-        "moment-generating-function",
-        "normal-distribution"
-      ],
-      "owns": "characteristic function",
-      "status": "coming-soon",
-      "sources": [
-        {
-          "ref": "berkeley-eecs126-catalog",
-          "section": "scope",
-          "use": "scope only"
-        },
-        {
-          "ref": "berkeley-eecs126-outline",
-          "section": "scope",
-          "use": "scope only"
-        },
-        {
-          "ref": "berkeley-eecs126-sp18",
+          "ref": "berkeley-eecs126-fa26",
           "section": "scope",
           "use": "scope only"
         }
@@ -21251,12 +21198,7 @@
           "use": "scope only"
         },
         {
-          "ref": "berkeley-eecs126-outline",
-          "section": "scope",
-          "use": "scope only"
-        },
-        {
-          "ref": "berkeley-eecs126-sp18",
+          "ref": "berkeley-eecs126-fa26",
           "section": "scope",
           "use": "scope only"
         }
@@ -21279,12 +21221,7 @@
           "use": "scope only"
         },
         {
-          "ref": "berkeley-eecs126-outline",
-          "section": "scope",
-          "use": "scope only"
-        },
-        {
-          "ref": "berkeley-eecs126-sp18",
+          "ref": "berkeley-eecs126-fa26",
           "section": "scope",
           "use": "scope only"
         }
@@ -21307,12 +21244,7 @@
           "use": "scope only"
         },
         {
-          "ref": "berkeley-eecs126-outline",
-          "section": "scope",
-          "use": "scope only"
-        },
-        {
-          "ref": "berkeley-eecs126-sp18",
+          "ref": "berkeley-eecs126-fa26",
           "section": "scope",
           "use": "scope only"
         }
@@ -21325,7 +21257,8 @@
       "prereqs": [
         "poisson-distribution",
         "bernoulli-process",
-        "exponential-logarithm-functions"
+        "exponential-logarithm-functions",
+        "exponential-distribution"
       ],
       "owns": "Poisson process",
       "status": "coming-soon",
@@ -21336,12 +21269,7 @@
           "use": "scope only"
         },
         {
-          "ref": "berkeley-eecs126-outline",
-          "section": "scope",
-          "use": "scope only"
-        },
-        {
-          "ref": "berkeley-eecs126-sp18",
+          "ref": "berkeley-eecs126-fa26",
           "section": "scope",
           "use": "scope only"
         }
@@ -21364,12 +21292,7 @@
           "use": "scope only"
         },
         {
-          "ref": "berkeley-eecs126-outline",
-          "section": "scope",
-          "use": "scope only"
-        },
-        {
-          "ref": "berkeley-eecs126-sp18",
+          "ref": "berkeley-eecs126-fa26",
           "section": "scope",
           "use": "scope only"
         }
@@ -21393,123 +21316,7 @@
           "use": "scope only"
         },
         {
-          "ref": "berkeley-eecs126-outline",
-          "section": "scope",
-          "use": "scope only"
-        },
-        {
-          "ref": "berkeley-eecs126-sp18",
-          "section": "scope",
-          "use": "scope only"
-        }
-      ]
-    },
-    {
-      "id": "mm1-queue",
-      "name": "The single-server queue",
-      "summary": "A single-server queue with Poisson arrivals of rate lambda and independent exponential service of rate mu is a birth-death chain on the number present. It has a stationary distribution if and only if lambda is strictly less than mu. Then the number present equals k with probability (1 - rho) rho^k, where rho = lambda / mu. At rho = 1 that distribution does not exist.",
-      "prereqs": [
-        "continuous-time-markov-chain",
-        "stationary-distribution"
-      ],
-      "owns": "single-server queue",
-      "status": "coming-soon",
-      "sources": [
-        {
-          "ref": "berkeley-eecs126-catalog",
-          "section": "scope",
-          "use": "scope only"
-        },
-        {
-          "ref": "berkeley-eecs126-outline",
-          "section": "scope",
-          "use": "scope only"
-        },
-        {
-          "ref": "berkeley-eecs126-sp18",
-          "section": "scope",
-          "use": "scope only"
-        }
-      ]
-    },
-    {
-      "id": "discrete-entropy",
-      "name": "Entropy of a discrete variable",
-      "summary": "The entropy of a discrete variable is the expected negative log probability of the value it takes. With the log base fixed at 2, the unit is a bit. Entropy is nonnegative, and it is zero exactly when the variable is constant almost surely. Conditioning cannot raise it: the entropy of X given Y is at most the entropy of X.",
-      "prereqs": [
-        "random-variable-expectation",
-        "distribution-of-a-random-variable"
-      ],
-      "owns": "entropy of a discrete variable",
-      "status": "coming-soon",
-      "sources": [
-        {
-          "ref": "berkeley-eecs126-catalog",
-          "section": "scope",
-          "use": "scope only"
-        },
-        {
-          "ref": "berkeley-eecs126-outline",
-          "section": "scope",
-          "use": "scope only"
-        },
-        {
-          "ref": "berkeley-eecs126-sp18",
-          "section": "scope",
-          "use": "scope only"
-        }
-      ]
-    },
-    {
-      "id": "mutual-information",
-      "name": "Mutual information",
-      "summary": "The mutual information of two discrete variables is the entropy of one minus its entropy given the other. It is symmetric and nonnegative. For variables with finite support it is zero exactly when the variables are independent.",
-      "prereqs": [
-        "discrete-entropy",
-        "independent-events"
-      ],
-      "owns": "mutual information",
-      "status": "coming-soon",
-      "sources": [
-        {
-          "ref": "berkeley-eecs126-catalog",
-          "section": "scope",
-          "use": "scope only"
-        },
-        {
-          "ref": "berkeley-eecs126-outline",
-          "section": "scope",
-          "use": "scope only"
-        },
-        {
-          "ref": "berkeley-eecs126-sp18",
-          "section": "scope",
-          "use": "scope only"
-        }
-      ]
-    },
-    {
-      "id": "noisy-channel-coding",
-      "name": "Reliable rates of a noisy channel",
-      "summary": "A discrete memoryless channel is used once for each symbol, independently. Its capacity is the maximum, over distributions of one input, of the mutual information between that input and the output. Rates below the capacity can be sent so that the block error probability goes to 0 as the block length grows. Rates above the capacity cannot.",
-      "prereqs": [
-        "mutual-information"
-      ],
-      "owns": "channel coding theorem",
-      "status": "coming-soon",
-      "sources": [
-        {
-          "ref": "berkeley-eecs126-catalog",
-          "section": "scope",
-          "use": "scope only"
-        },
-        {
-          "ref": "berkeley-eecs126-outline",
-          "section": "scope",
-          "use": "scope only"
-        },
-        {
-          "ref": "berkeley-eecs126-sp18",
+          "ref": "berkeley-eecs126-fa26",
           "section": "scope",
           "use": "scope only"
         }
@@ -21532,12 +21339,7 @@
           "use": "scope only"
         },
         {
-          "ref": "berkeley-eecs126-outline",
-          "section": "scope",
-          "use": "scope only"
-        },
-        {
-          "ref": "berkeley-eecs126-sp18",
+          "ref": "berkeley-eecs126-fa26",
           "section": "scope",
           "use": "scope only"
         }
@@ -21560,12 +21362,7 @@
           "use": "scope only"
         },
         {
-          "ref": "berkeley-eecs126-outline",
-          "section": "scope",
-          "use": "scope only"
-        },
-        {
-          "ref": "berkeley-eecs126-sp18",
+          "ref": "berkeley-eecs126-fa26",
           "section": "scope",
           "use": "scope only"
         }
@@ -21588,12 +21385,7 @@
           "use": "scope only"
         },
         {
-          "ref": "berkeley-eecs126-outline",
-          "section": "scope",
-          "use": "scope only"
-        },
-        {
-          "ref": "berkeley-eecs126-sp18",
+          "ref": "berkeley-eecs126-fa26",
           "section": "scope",
           "use": "scope only"
         }
@@ -21616,12 +21408,7 @@
           "use": "scope only"
         },
         {
-          "ref": "berkeley-eecs126-outline",
-          "section": "scope",
-          "use": "scope only"
-        },
-        {
-          "ref": "berkeley-eecs126-sp18",
+          "ref": "berkeley-eecs126-fa26",
           "section": "scope",
           "use": "scope only"
         }
@@ -21644,12 +21431,7 @@
           "use": "scope only"
         },
         {
-          "ref": "berkeley-eecs126-outline",
-          "section": "scope",
-          "use": "scope only"
-        },
-        {
-          "ref": "berkeley-eecs126-sp18",
+          "ref": "berkeley-eecs126-fa26",
           "section": "scope",
           "use": "scope only"
         }
@@ -21661,7 +21443,8 @@
       "summary": "Among estimators of the form a + B Y, the minimum-mean-square choice makes the error have mean zero and be uncorrelated with every coordinate of Y. The coefficients solve a linear system in the means and the covariances. This affine estimator equals the conditional expectation when the variables are jointly Gaussian, and not in general.",
       "prereqs": [
         "covariance-matrix",
-        "random-variable-expectation"
+        "random-variable-expectation",
+        "hilbert-space-random-variables"
       ],
       "owns": "linear least-squares estimator",
       "status": "coming-soon",
@@ -21672,12 +21455,7 @@
           "use": "scope only"
         },
         {
-          "ref": "berkeley-eecs126-outline",
-          "section": "scope",
-          "use": "scope only"
-        },
-        {
-          "ref": "berkeley-eecs126-sp18",
+          "ref": "berkeley-eecs126-fa26",
           "section": "scope",
           "use": "scope only"
         }
@@ -21688,7 +21466,8 @@
       "name": "Minimum mean-square estimation",
       "summary": "Among all functions of Y with finite mean square, the one that minimizes the expected squared error is the conditional expectation of X given Y, when that conditional expectation has finite mean square. The error is then uncorrelated with every finite-mean-square function of Y. An affine estimator is this minimizer only in special cases, joint Gaussians among them.",
       "prereqs": [
-        "conditional-expectation"
+        "conditional-expectation",
+        "hilbert-space-random-variables"
       ],
       "owns": "minimum mean-square estimator",
       "status": "coming-soon",
@@ -21699,12 +21478,7 @@
           "use": "scope only"
         },
         {
-          "ref": "berkeley-eecs126-outline",
-          "section": "scope",
-          "use": "scope only"
-        },
-        {
-          "ref": "berkeley-eecs126-sp18",
+          "ref": "berkeley-eecs126-fa26",
           "section": "scope",
           "use": "scope only"
         }
@@ -21727,12 +21501,7 @@
           "use": "scope only"
         },
         {
-          "ref": "berkeley-eecs126-outline",
-          "section": "scope",
-          "use": "scope only"
-        },
-        {
-          "ref": "berkeley-eecs126-sp18",
+          "ref": "berkeley-eecs126-fa26",
           "section": "scope",
           "use": "scope only"
         }
@@ -22693,6 +22462,285 @@
           "use": "scope only"
         }
       ]
+    },
+    {
+      "id": "joint-probability-mass",
+      "name": "Joint probability mass functions",
+      "summary": "The joint probability mass function of two discrete variables assigns to each pair of values the probability of that pair. Those probabilities are nonnegative and sum to 1. Summing over one coordinate gives the marginal mass function of the other. The variables are independent exactly when the joint mass equals the product of the two marginals at every pair. A density on the plane is not a mass function.",
+      "prereqs": [
+        "distribution-of-a-random-variable",
+        "independent-events"
+      ],
+      "owns": "joint probability mass function",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "derived-distribution",
+      "name": "Derived distributions",
+      "summary": "If Y = g(X) and X is discrete, the probability of a value y is the sum of the probabilities of the outcomes x with g(x) = y. If X has a density and g is continuously differentiable and one-to-one, with a derivative that is never zero, the density of Y at y is the density of X at the unique preimage, divided by the absolute value of that derivative. When several such branches meet at y, the density adds one term per branch. This one-variable rule is not the convolution formula for a sum of two variables.",
+      "prereqs": [
+        "cumulative-distribution",
+        "probability-density",
+        "distribution-of-a-random-variable"
+      ],
+      "owns": "derived distribution",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "random-sum",
+      "name": "A sum of a random number of variables",
+      "summary": "Let N be a random count in the nonnegative integers, and let the later variables be independent copies of a variable X, independent of N. The sum S is 0 when N is 0, and otherwise the sum of the first N copies. When both means exist and are finite, the expectation of S equals the expectation of N times the expectation of X. When the moment generating function M of X is finite at a real t, the moment generating function of S at t equals the expectation of M(t) raised to the power N. A constant count is the special case of a fixed number of copies.",
+      "prereqs": [
+        "moment-generating-function",
+        "conditional-expectation",
+        "independent-events"
+      ],
+      "owns": "random sum",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "strong-law-of-large-numbers",
+      "name": "The strong law of large numbers",
+      "summary": "Let the variables be independent copies of a variable that has a finite mean. The sample average converges to that mean on a set of outcomes whose probability is 1. That is almost-sure convergence. The weak law in this tree is the different statement that the average converges to the mean in probability, and the argument there assumes a finite variance. Almost-sure convergence implies convergence in probability. A bound on the probability of one deviation does not by itself give almost-sure convergence.",
+      "prereqs": [
+        "modes-of-convergence",
+        "law-of-large-numbers",
+        "random-variable-expectation"
+      ],
+      "owns": "strong law of large numbers",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "uniformization",
+      "name": "Uniformization",
+      "summary": "Suppose a continuous-time chain has every exit rate at most some finite rate \u03bb. Then P = I + Q/\u03bb is a column-stochastic matrix. Off the diagonal, the entry in row i and column j is the rate from j to i divided by \u03bb, and the diagonal entry is 1 minus that state's exit rate divided by \u03bb. A discrete-time chain with transitions P, read at the event times of an independent Poisson process of rate \u03bb, has the same law as the continuous-time chain. Under that rate bound, a state is recurrent for the continuous-time chain exactly when it is recurrent for P. If no finite \u03bb dominates every exit rate, this embedding does not exist.",
+      "prereqs": [
+        "continuous-time-markov-chain",
+        "poisson-process"
+      ],
+      "owns": "uniformization",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "erdos-renyi-random-graph",
+      "name": "Erdos-Renyi random graphs",
+      "summary": "The graph G(n, p) has n vertices and includes each of the n(n-1)/2 undirected edges independently with probability p. Write p = c/n. If c < 1, the largest connected component has size proportional to log n, with probability tending to 1. If c > 1, with probability tending to 1 there is a unique component containing a positive fraction of the vertices, and that fraction tends to the unique root \u03c1 in (0, 1] of \u03c1 = 1 - exp(-c \u03c1). Write p = (log n + c)/n. The probability that the graph is connected tends to exp(-exp(-c)).",
+      "prereqs": [
+        "undirected-graphs",
+        "independent-events"
+      ],
+      "owns": "Erdos-Renyi graph",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "hilbert-space-random-variables",
+      "name": "The Hilbert space of random variables",
+      "summary": "The random variables with finite second moment form a vector space, with the inner product of two of them equal to the expectation of their product. For a closed subspace and a variable X of finite second moment, that subspace has a unique nearest point to X in mean square. The error, X minus that point, is orthogonal to every variable Z in the subspace: the expectation of the error times Z is 0. A point of the subspace with that orthogonality is the nearest point. This projection fact does not by itself name the nearest point as a conditional expectation. That identification depends on which subspace is used.",
+      "prereqs": [
+        "random-variable-expectation",
+        "covariance"
+      ],
+      "owns": "orthogonality principle",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "yule-walker-equations",
+      "name": "The Yule-Walker equations",
+      "summary": "For a wide-sense stationary sequence, center the variables so the mean is zero. The coefficients a_1 through a_k of the predictor of X_n by a_1 X_{n-1} + ... + a_k X_{n-k} satisfy, for each i from 1 to k, the sum over j from 1 to k of \u03b3(i-j) a_j equals \u03b3(i). Here \u03b3(h) is the covariance of X_t and X_{t+h}, which does not depend on t. The error is then uncorrelated with X_{n-1} through X_{n-k}. The coefficient matrix depends on the time lag only. This is the normal equation of the best linear estimator in the stationary case, not a different estimator.",
+      "prereqs": [
+        "linear-least-squares-estimator",
+        "covariance-matrix"
+      ],
+      "owns": "Yule-Walker equations",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "hidden-markov-model",
+      "name": "Hidden Markov models",
+      "summary": "A hidden Markov model is a state sequence that is a Markov chain, together with an observation at each time. Given the states, the observation at one time depends only on the state at that same time, and observations at different times are conditionally independent. The observations themselves need not be independent, and the state need not be a function of the observations. A chain whose state is observed directly is not this model.",
+      "prereqs": [
+        "markov-chains",
+        "conditional-probability",
+        "distribution-of-a-random-variable"
+      ],
+      "owns": "hidden Markov model",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "viterbi-algorithm",
+      "name": "The Viterbi recursion",
+      "summary": "The Viterbi recursion returns a state path that maximizes the joint probability of the path and a fixed observation record. With the column convention that the transition entry in row i and column j is the probability of moving from j to i, and with e_j(y) the probability or density of observation y in state j, the best score of paths that are in state j at time t equals e_j of the observation at t, times the maximum over the previous state i of the best score into i at time t-1 times the transition entry in row j and column i. The first time step uses the initial distribution in place of a previous score. Storing one maximizing predecessor at each state and time recovers a maximizing path. That path is a mode of the whole state sequence. It is not the sequence of states that are individually most likely at each time.",
+      "prereqs": [
+        "hidden-markov-model",
+        "transition-matrix"
+      ],
+      "owns": "Viterbi recursion",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "pac-learning",
+      "name": "PAC learning and the VC dimension",
+      "summary": "A class shatters a finite set of inputs when every way of labeling that set with two labels is the labeling produced by some hypothesis in the class. The VC-dimension is the number of points in the largest shattered set, and it is infinite when shattered sets are arbitrarily large. For binary classification, with no hypothesis assumed correct, finite VC-dimension d is equivalent to agnostic PAC learnability. The number of independent labeled samples that suffices so that, with probability at least 1-\u03b4, every hypothesis has true risk and empirical risk differing by at most \u03b5 is proportional to (d + log(1/\u03b4))/\u03b5^2, and a multiple of that same quantity is also necessary. Infinite VC-dimension means no finite sample size of that distribution-free form exists.",
+      "prereqs": [
+        "supervised-learning-problem",
+        "independent-events"
+      ],
+      "owns": "VC dimension",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "significance-test",
+      "name": "Significance tests and p-values",
+      "summary": "For a test statistic and a null hypothesis, the p-value of an observed sample is the probability, computed under the null, of a statistic at least as extreme as the observed one. Rejecting the null when the p-value is at most \u03b1 yields a test whose probability of rejecting a true null is at most \u03b1, when the p-value is computed from that null distribution and the extremeness ordering is fixed before the sample is seen. The p-value is not the probability that the null hypothesis is true.",
+      "prereqs": [
+        "neyman-pearson-test"
+      ],
+      "owns": "p-value",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
     }
   ],
   "retired": {
@@ -22711,6 +22759,11 @@
     "dm-cm": "half-circuit",
     "cm-gain": "cmrr",
     "pmos-ss": "pmos",
-    "margins": "stability"
+    "margins": "stability",
+    "characteristic-function": "moment-generating-function",
+    "discrete-entropy": "random-variable-expectation",
+    "mutual-information": "random-variable-expectation",
+    "noisy-channel-coding": "random-variable-expectation",
+    "mm1-queue": "continuous-time-markov-chain"
   }
 }

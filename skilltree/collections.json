@@ -3335,13 +3335,14 @@
       "children": [
         "eecs126/events",
         "eecs126/expectation",
-        "eecs126/continuous",
+        "eecs126/densities",
+        "eecs126/transforms",
         "eecs126/limits",
         "eecs126/markov",
         "eecs126/processes",
-        "eecs126/information",
         "eecs126/estimation",
-        "eecs126/kalman"
+        "eecs126/kalman",
+        "eecs126/inference"
       ],
       "top_level": true,
       "tab_title": "Probability and Random Processes (Berkeley EECS 126)",
@@ -3349,23 +3350,24 @@
     },
     {
       "id": "eecs126/events",
-      "title": "Events and random variables",
+      "title": "Events and discrete random variables",
       "kind": "chapter",
       "children": [],
       "color_index": 196,
       "skills": [
         "probability-spaces",
         "conditional-probability",
-        "independent-events",
-        "bayes-rule",
         "law-of-total-probability",
+        "bayes-rule",
+        "independent-events",
         "random-variables",
-        "distribution-of-a-random-variable"
+        "distribution-of-a-random-variable",
+        "poisson-distribution"
       ]
     },
     {
       "id": "eecs126/expectation",
-      "title": "Expectation and moment generating functions",
+      "title": "Expectation and continuous distributions",
       "kind": "chapter",
       "children": [],
       "color_index": 197,
@@ -3374,38 +3376,26 @@
         "linearity-of-expectation",
         "variance-of-a-random-variable",
         "variance-of-a-sum",
-        "covariance",
-        "markov-inequality",
-        "chebyshev-inequality",
-        "moment-generating-function"
-      ]
-    },
-    {
-      "id": "eecs126/continuous",
-      "title": "Densities and random vectors",
-      "kind": "chapter",
-      "children": [],
-      "color_index": 198,
-      "skills": [
-        "probability-density",
-        "normal-distribution",
-        "joint-density",
-        "sum-of-independent-variables",
-        "covariance-matrix"
+        "conditional-expectation",
+        "joint-probability-mass",
+        "probability-density"
       ]
     },
     {
       "id": "eecs126/limits",
-      "title": "Bounds and limit theorems",
+      "title": "Tail bounds and limit theorems",
       "kind": "chapter",
       "children": [],
       "color_index": 199,
       "skills": [
-        "characteristic-function",
+        "markov-inequality",
+        "chebyshev-inequality",
         "chernoff-bound",
         "modes-of-convergence",
         "law-of-large-numbers",
-        "central-limit-theorem"
+        "strong-law-of-large-numbers",
+        "central-limit-theorem",
+        "bernoulli-process"
       ]
     },
     {
@@ -3417,70 +3407,54 @@
       "skills": [
         "markov-chains",
         "transition-matrix",
-        "hitting-times",
-        "absorption-probabilities",
         "stationary-distribution",
+        "detailed-balance",
         "markov-convergence",
         "markov-chain-classification",
-        "detailed-balance"
+        "absorption-probabilities"
       ]
     },
     {
       "id": "eecs126/processes",
-      "title": "Point processes and continuous-time chains",
+      "title": "Continuous-time chains and random graphs",
       "kind": "chapter",
       "children": [],
       "color_index": 201,
       "skills": [
-        "poisson-distribution",
-        "bernoulli-process",
         "poisson-process",
         "poisson-thinning",
         "continuous-time-markov-chain",
-        "mm1-queue"
-      ]
-    },
-    {
-      "id": "eecs126/information",
-      "title": "Information and detection",
-      "kind": "chapter",
-      "children": [],
-      "color_index": 202,
-      "skills": [
-        "discrete-entropy",
-        "mutual-information",
-        "noisy-channel-coding",
-        "bayes-hypothesis-test",
-        "neyman-pearson-test"
+        "uniformization",
+        "erdos-renyi-random-graph"
       ]
     },
     {
       "id": "eecs126/estimation",
-      "title": "Likelihood and posterior estimates",
+      "title": "Hypothesis tests and mean-square estimation",
       "kind": "chapter",
       "children": [],
       "color_index": 203,
       "skills": [
-        "conditional-expectation",
-        "general-maximum-likelihood",
-        "general-map",
-        "maximum-likelihood-estimation",
-        "maximum-a-posteriori-estimation"
+        "bayes-hypothesis-test",
+        "neyman-pearson-test",
+        "hilbert-space-random-variables",
+        "linear-least-squares-estimator",
+        "mmse-estimator"
       ]
     },
     {
       "id": "eecs126/kalman",
-      "title": "Mean-square estimation and the Kalman filter",
+      "title": "Gaussian estimation and hidden Markov models",
       "kind": "chapter",
       "children": [],
       "color_index": 204,
       "skills": [
-        "linear-least-squares-estimator",
-        "mmse-estimator",
         "gaussian-random-vectors",
         "gaussian-conditioning",
+        "yule-walker-equations",
         "kalman",
-        "kalman-optimal-observer"
+        "hidden-markov-model",
+        "viterbi-algorithm"
       ]
     },
     {
@@ -3625,6 +3599,52 @@
         "diffusion-reverse-step",
         "self-supervised-pretext",
         "contrastive-loss"
+      ]
+    },
+    {
+      "id": "eecs126/densities",
+      "title": "Named densities and derived distributions",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 213,
+      "skills": [
+        "cumulative-distribution",
+        "exponential-distribution",
+        "normal-distribution",
+        "joint-density",
+        "derived-distribution"
+      ]
+    },
+    {
+      "id": "eecs126/transforms",
+      "title": "Covariance, sums, and generating functions",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 214,
+      "skills": [
+        "covariance",
+        "correlation-coefficient",
+        "covariance-matrix",
+        "sum-of-independent-variables",
+        "moment-generating-function",
+        "random-sum"
+      ]
+    },
+    {
+      "id": "eecs126/inference",
+      "title": "Learning, regression, and significance",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 215,
+      "skills": [
+        "pac-learning",
+        "general-maximum-likelihood",
+        "general-map",
+        "linear-least-squares",
+        "least-squares-data-fitting",
+        "maximum-likelihood-estimation",
+        "logistic-regression",
+        "significance-test"
       ]
     }
   ]

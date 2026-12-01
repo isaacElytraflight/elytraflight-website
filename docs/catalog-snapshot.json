@@ -1,13 +1,13 @@
 {
   "counts": {
-    "skills": 1037,
+    "skills": 1044,
     "playable": 300,
-    "comingSoon": 737,
-    "retired": 16,
-    "boxes": 231,
+    "comingSoon": 744,
+    "retired": 21,
+    "boxes": 232,
     "courses": 20,
     "textbooks": 1,
-    "chapters": 210
+    "chapters": 211
   },
   "courses": [
     {
@@ -178,15 +178,16 @@
       "id": "eecs126",
       "kind": "course",
       "chapters": [
-        "eecs126/continuous",
+        "eecs126/densities",
         "eecs126/estimation",
         "eecs126/events",
         "eecs126/expectation",
-        "eecs126/information",
+        "eecs126/inference",
         "eecs126/kalman",
         "eecs126/limits",
         "eecs126/markov",
-        "eecs126/processes"
+        "eecs126/processes",
+        "eecs126/transforms"
       ]
     },
     {
@@ -1039,7 +1040,7 @@
       "skills": 0
     },
     {
-      "id": "eecs126/continuous",
+      "id": "eecs126/densities",
       "kind": "chapter",
       "parent": "eecs126",
       "skills": 5
@@ -1054,19 +1055,19 @@
       "id": "eecs126/events",
       "kind": "chapter",
       "parent": "eecs126",
-      "skills": 7
+      "skills": 8
     },
     {
       "id": "eecs126/expectation",
       "kind": "chapter",
       "parent": "eecs126",
-      "skills": 8
+      "skills": 7
     },
     {
-      "id": "eecs126/information",
+      "id": "eecs126/inference",
       "kind": "chapter",
       "parent": "eecs126",
-      "skills": 5
+      "skills": 8
     },
     {
       "id": "eecs126/kalman",
@@ -1078,16 +1079,22 @@
       "id": "eecs126/limits",
       "kind": "chapter",
       "parent": "eecs126",
-      "skills": 5
+      "skills": 8
     },
     {
       "id": "eecs126/markov",
       "kind": "chapter",
       "parent": "eecs126",
-      "skills": 8
+      "skills": 7
     },
     {
       "id": "eecs126/processes",
+      "kind": "chapter",
+      "parent": "eecs126",
+      "skills": 5
+    },
+    {
+      "id": "eecs126/transforms",
       "kind": "chapter",
       "parent": "eecs126",
       "skills": 6

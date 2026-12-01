@@ -1,6 +1,6 @@
 {
   "id": "eecs126-b2",
-  "label": "Markov chains and point processes",
+  "label": "Chains, uniformization, and random graphs",
   "box": "Probability and random processes",
   "skills": [
     "markov-chain-classification",
@@ -9,30 +9,18 @@
     "poisson-process",
     "poisson-thinning",
     "continuous-time-markov-chain",
-    "mm1-queue"
+    "uniformization",
+    "erdos-renyi-random-graph"
   ],
   "areas": {
-    "markov-chain-classification": [
-      "markov-chains"
-    ],
-    "detailed-balance": [
-      "markov-chains"
-    ],
-    "bernoulli-process": [
-      "random-processes"
-    ],
-    "poisson-process": [
-      "random-processes"
-    ],
-    "poisson-thinning": [
-      "random-processes"
-    ],
-    "continuous-time-markov-chain": [
-      "random-processes"
-    ],
-    "mm1-queue": [
-      "random-processes"
-    ]
+    "markov-chain-classification": ["markov-chains"],
+    "detailed-balance": ["markov-chains"],
+    "bernoulli-process": ["markov-chains"],
+    "poisson-process": ["markov-chains"],
+    "poisson-thinning": ["markov-chains"],
+    "continuous-time-markov-chain": ["markov-chains"],
+    "uniformization": ["markov-chains"],
+    "erdos-renyi-random-graph": ["graphs"]
   },
   "sources": "docs/sources.md",
   "notation": "docs/notation.md",
