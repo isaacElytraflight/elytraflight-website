@@ -1,13 +1,13 @@
 {
   "counts": {
-    "skills": 939,
+    "skills": 1037,
     "playable": 300,
-    "comingSoon": 639,
+    "comingSoon": 737,
     "retired": 16,
-    "boxes": 202,
-    "courses": 17,
+    "boxes": 231,
+    "courses": 20,
     "textbooks": 1,
-    "chapters": 184
+    "chapters": 210
   },
   "courses": [
     {
@@ -27,6 +27,20 @@
         "am08/ch8",
         "am08/ch9",
         "am08/ch99"
+      ]
+    },
+    {
+      "id": "cs189",
+      "kind": "course",
+      "chapters": [
+        "cs189/decisions",
+        "cs189/density",
+        "cs189/framing",
+        "cs189/generation",
+        "cs189/gradients",
+        "cs189/networks",
+        "cs189/prediction",
+        "cs189/sequences"
       ]
     },
     {
@@ -122,6 +136,21 @@
       ]
     },
     {
+      "id": "ee120",
+      "kind": "course",
+      "chapters": [
+        "ee120/ct-signals",
+        "ee120/dt-lti",
+        "ee120/fourier",
+        "ee120/frequency",
+        "ee120/laplace",
+        "ee120/sampling",
+        "ee120/series",
+        "ee120/state",
+        "ee120/z"
+      ]
+    },
+    {
       "id": "ee64",
       "kind": "course",
       "chapters": [
@@ -143,6 +172,21 @@
         "ee66/fourier",
         "ee66/lti",
         "ee66/signals"
+      ]
+    },
+    {
+      "id": "eecs126",
+      "kind": "course",
+      "chapters": [
+        "eecs126/continuous",
+        "eecs126/estimation",
+        "eecs126/events",
+        "eecs126/expectation",
+        "eecs126/information",
+        "eecs126/kalman",
+        "eecs126/limits",
+        "eecs126/markov",
+        "eecs126/processes"
       ]
     },
     {
@@ -387,6 +431,60 @@
       "kind": "chapter",
       "parent": "am08",
       "skills": 8
+    },
+    {
+      "id": "cs189",
+      "kind": "course",
+      "parent": null,
+      "skills": 0
+    },
+    {
+      "id": "cs189/decisions",
+      "kind": "chapter",
+      "parent": "cs189",
+      "skills": 6
+    },
+    {
+      "id": "cs189/density",
+      "kind": "chapter",
+      "parent": "cs189",
+      "skills": 7
+    },
+    {
+      "id": "cs189/framing",
+      "kind": "chapter",
+      "parent": "cs189",
+      "skills": 8
+    },
+    {
+      "id": "cs189/generation",
+      "kind": "chapter",
+      "parent": "cs189",
+      "skills": 7
+    },
+    {
+      "id": "cs189/gradients",
+      "kind": "chapter",
+      "parent": "cs189",
+      "skills": 5
+    },
+    {
+      "id": "cs189/networks",
+      "kind": "chapter",
+      "parent": "cs189",
+      "skills": 8
+    },
+    {
+      "id": "cs189/prediction",
+      "kind": "chapter",
+      "parent": "cs189",
+      "skills": 7
+    },
+    {
+      "id": "cs189/sequences",
+      "kind": "chapter",
+      "parent": "cs189",
+      "skills": 6
     },
     {
       "id": "cs61a",
@@ -791,6 +889,66 @@
       "skills": 0
     },
     {
+      "id": "ee120",
+      "kind": "course",
+      "parent": null,
+      "skills": 0
+    },
+    {
+      "id": "ee120/ct-signals",
+      "kind": "chapter",
+      "parent": "ee120",
+      "skills": 6
+    },
+    {
+      "id": "ee120/dt-lti",
+      "kind": "chapter",
+      "parent": "ee120",
+      "skills": 7
+    },
+    {
+      "id": "ee120/fourier",
+      "kind": "chapter",
+      "parent": "ee120",
+      "skills": 8
+    },
+    {
+      "id": "ee120/frequency",
+      "kind": "chapter",
+      "parent": "ee120",
+      "skills": 5
+    },
+    {
+      "id": "ee120/laplace",
+      "kind": "chapter",
+      "parent": "ee120",
+      "skills": 7
+    },
+    {
+      "id": "ee120/sampling",
+      "kind": "chapter",
+      "parent": "ee120",
+      "skills": 5
+    },
+    {
+      "id": "ee120/series",
+      "kind": "chapter",
+      "parent": "ee120",
+      "skills": 7
+    },
+    {
+      "id": "ee120/state",
+      "kind": "chapter",
+      "parent": "ee120",
+      "skills": 7
+    },
+    {
+      "id": "ee120/z",
+      "kind": "chapter",
+      "parent": "ee120",
+      "skills": 5
+    },
+    {
       "id": "ee64",
       "kind": "course",
       "parent": null,
@@ -872,6 +1030,66 @@
       "id": "ee66/signals",
       "kind": "chapter",
       "parent": "ee66",
+      "skills": 6
+    },
+    {
+      "id": "eecs126",
+      "kind": "course",
+      "parent": null,
+      "skills": 0
+    },
+    {
+      "id": "eecs126/continuous",
+      "kind": "chapter",
+      "parent": "eecs126",
+      "skills": 5
+    },
+    {
+      "id": "eecs126/estimation",
+      "kind": "chapter",
+      "parent": "eecs126",
+      "skills": 5
+    },
+    {
+      "id": "eecs126/events",
+      "kind": "chapter",
+      "parent": "eecs126",
+      "skills": 7
+    },
+    {
+      "id": "eecs126/expectation",
+      "kind": "chapter",
+      "parent": "eecs126",
+      "skills": 8
+    },
+    {
+      "id": "eecs126/information",
+      "kind": "chapter",
+      "parent": "eecs126",
+      "skills": 5
+    },
+    {
+      "id": "eecs126/kalman",
+      "kind": "chapter",
+      "parent": "eecs126",
+      "skills": 6
+    },
+    {
+      "id": "eecs126/limits",
+      "kind": "chapter",
+      "parent": "eecs126",
+      "skills": 5
+    },
+    {
+      "id": "eecs126/markov",
+      "kind": "chapter",
+      "parent": "eecs126",
+      "skills": 8
+    },
+    {
+      "id": "eecs126/processes",
+      "kind": "chapter",
+      "parent": "eecs126",
       "skills": 6
     },
     {

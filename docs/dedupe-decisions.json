@@ -141,6 +141,491 @@
       "ids": ["multilevel-page-table", "page-table"],
       "resolution": "distinct",
       "reason": "page-table is one index from a virtual page number to a physical page and its permissions. multilevel-page-table splits that number into one index per level so an empty region allocates no lower table."
+    },
+    {
+      "ids": ["general-maximum-likelihood", "maximum-likelihood-estimation"],
+      "resolution": "distinct",
+      "reason": "general-maximum-likelihood is the definition: maximize the mass or density as a function of the parameter. maximum-likelihood-estimation is the later Gaussian-residual case, whose maximizer is least squares."
+    },
+    {
+      "ids": ["general-map", "maximum-a-posteriori-estimation"],
+      "resolution": "distinct",
+      "reason": "general-map maximizes likelihood times a prior. maximum-a-posteriori-estimation is the later Gaussian-likelihood times Gaussian-prior case, which is ridge regression."
+    },
+    {
+      "ids": ["linear-least-squares-estimator", "linear-least-squares"],
+      "resolution": "distinct",
+      "reason": "linear-least-squares solves a deterministic overdetermined linear system. linear-least-squares-estimator is the affine function of a random vector that minimizes mean-square error."
+    },
+    {
+      "ids": ["linear-least-squares-estimator", "least-squares-data-fitting"],
+      "resolution": "distinct",
+      "reason": "least-squares-data-fitting fits measurements with a linear model. linear-least-squares-estimator uses means and covariances of two random vectors and does not store a design matrix of samples."
+    },
+    {
+      "ids": ["linear-least-squares-estimator", "mmse-estimator"],
+      "resolution": "distinct",
+      "reason": "The affine estimator is the minimizer inside the family a + B Y. The minimum-mean-square estimator is the conditional expectation, the minimizer over every function of Y. They agree for a joint Gaussian and not in general."
+    },
+    {
+      "ids": ["mmse-estimator", "conditional-expectation"],
+      "resolution": "distinct",
+      "reason": "conditional-expectation is the definition and the tower property. mmse-estimator is the later fact that this function minimizes expected squared error."
+    },
+    {
+      "ids": ["gaussian-conditioning", "gaussian-random-vectors"],
+      "resolution": "distinct",
+      "reason": "gaussian-random-vectors is the joint law, the mean, and the covariance of a linear image. gaussian-conditioning is the later conditional law of one block given another."
+    },
+    {
+      "ids": ["covariance-matrix", "gaussian-random-vectors"],
+      "resolution": "distinct",
+      "reason": "covariance-matrix is the symmetric positive-semidefinite matrix of any random vector. gaussian-random-vectors adds the Gaussian density and is the application that now depends on it."
+    },
+    {
+      "ids": ["covariance-matrix", "covariance"],
+      "resolution": "distinct",
+      "reason": "covariance is the scalar covariance of two variables. covariance-matrix is the array of those scalars for a vector, and the rule for an affine image."
+    },
+    {
+      "ids": ["dt-bibo", "ct-bibo"],
+      "resolution": "distinct",
+      "reason": "dt-bibo is absolute summability of a sequence. ct-bibo is absolute integrability of a function. Same idea, two time domains."
+    },
+    {
+      "ids": ["dt-bibo", "lti-stability"],
+      "resolution": "distinct",
+      "reason": "lti-stability reads poles, eigenvalues, and the Routh array. dt-bibo is the impulse-response sum test, which that skill does not state."
+    },
+    {
+      "ids": ["ct-bibo", "lti-stability"],
+      "resolution": "distinct",
+      "reason": "lti-stability reads poles, eigenvalues, and the Routh array. ct-bibo is the impulse-response integral test, which that skill does not state."
+    },
+    {
+      "ids": ["ct-frequency-response", "freq-resp-lti"],
+      "resolution": "distinct",
+      "reason": "ct-frequency-response is the integral of the impulse response against an everlasting exponential. freq-resp-lti reads the same gain from a state-space model or a transfer function."
+    },
+    {
+      "ids": ["dt-frequency-response", "ct-frequency-response"],
+      "resolution": "distinct",
+      "reason": "One gain is a sum over the sample index. The other is an integral over time. Both are eigenfunction gains, in different time domains."
+    },
+    {
+      "ids": ["dt-frequency-response", "dtft"],
+      "resolution": "distinct",
+      "reason": "dt-frequency-response is the gain of one everlasting exponential. dtft is the transform of a sequence, which equals that gain when the sequence is an impulse response."
+    },
+    {
+      "ids": ["ctft", "dtft"],
+      "resolution": "distinct",
+      "reason": "ctft integrates over continuous time and inverts with d omega over 2 pi. dtft sums over the sample index and is 2 pi periodic."
+    },
+    {
+      "ids": ["ctft", "laplace"],
+      "resolution": "distinct",
+      "reason": "laplace is the one-sided transform, with initial-value terms in the derivative rule. ctft is that bilateral integral on the imaginary axis when the axis is inside the region of convergence."
+    },
+    {
+      "ids": ["ctft-convolution", "dtft-convolution"],
+      "resolution": "distinct",
+      "reason": "One product theorem is for an integral convolution of absolutely integrable signals. The other is for a convolution sum of absolutely summable sequences."
+    },
+    {
+      "ids": ["z-transform", "laplace"],
+      "resolution": "distinct",
+      "reason": "z-transform is a sum of x[n] z to the -n. laplace is an integral of a continuous-time signal. The sample relation z = e^{s T} connects them and does not make them the same skill."
+    },
+    {
+      "ids": ["z-transform", "z-sided-region"],
+      "resolution": "distinct",
+      "reason": "z-transform defines the sum and the ring. z-sided-region is the later fact that a one-sided sequence makes the ring an interior or an exterior, and when the unit circle is included."
+    },
+    {
+      "ids": ["z-transform", "z-transform-convolution"],
+      "resolution": "distinct",
+      "reason": "z-transform is the sum. z-transform-convolution is the product theorem on the intersection of the regions."
+    },
+    {
+      "ids": ["z-transform", "inverse-z-transform"],
+      "resolution": "distinct",
+      "reason": "z-transform is the analysis sum. inverse-z-transform is the later partial-fraction inverse, and the region chooses the side."
+    },
+    {
+      "ids": ["laplace", "laplace-region-of-convergence"],
+      "resolution": "distinct",
+      "reason": "laplace is the one-sided transform and the final-value statement. laplace-region-of-convergence is the bilateral strip and which side puts the imaginary axis inside it."
+    },
+    {
+      "ids": ["z-sided-region", "laplace-region-of-convergence"],
+      "resolution": "distinct",
+      "reason": "One region is a disk in z for a sequence. The other is a vertical strip in s for a continuous-time signal."
+    },
+    {
+      "ids": ["sampling-theorem", "discrete-time"],
+      "resolution": "distinct",
+      "reason": "discrete-time is a difference equation and stability inside the unit circle. sampling-theorem is when impulse-train samples determine a continuous-time signal."
+    },
+    {
+      "ids": ["sampling-theorem", "impulse-train-sampling"],
+      "resolution": "distinct",
+      "reason": "impulse-train-sampling is the transform of the product. sampling-theorem is the later recovery claim when the copies do not overlap."
+    },
+    {
+      "ids": ["sampling-theorem", "sinc-reconstruction"],
+      "resolution": "distinct",
+      "reason": "sampling-theorem says the samples determine the signal. sinc-reconstruction is the series that builds the value at an arbitrary time."
+    },
+    {
+      "ids": ["frequency-aliasing", "aliasing"],
+      "resolution": "distinct",
+      "reason": "aliasing is a name in a program binding to an object. frequency-aliasing is overlapping copies of a Fourier transform. The shared word is not the same claim."
+    },
+    {
+      "ids": ["frequency-aliasing", "decimation"],
+      "resolution": "distinct",
+      "reason": "frequency-aliasing is overlap in the impulse-train transform of a continuous-time signal. decimation is the transform of a sequence after keeping every Mth sample."
+    },
+    {
+      "ids": ["poisson-process", "poisson-distribution"],
+      "resolution": "distinct",
+      "reason": "poisson-distribution is one count with a given mean. poisson-process is the family of counts on every interval, with independent increments."
+    },
+    {
+      "ids": ["poisson-process", "poisson-thinning"],
+      "resolution": "distinct",
+      "reason": "poisson-process defines the counts and the exponential gaps. poisson-thinning is the later fact that independent deletion and superposition stay Poisson, at a new rate."
+    },
+    {
+      "ids": ["poisson-process", "bernoulli-process"],
+      "resolution": "distinct",
+      "reason": "bernoulli-process is independent trials at discrete times. poisson-process is counts in continuous time. The discrete process is the prerequisite, not a second copy."
+    },
+    {
+      "ids": ["bernoulli-process", "binomial-distribution"],
+      "resolution": "distinct",
+      "reason": "binomial-distribution is one count in a fixed number of trials. bernoulli-process adds the geometric wait until the next success."
+    },
+    {
+      "ids": ["markov-chain-classification", "markov-chains"],
+      "resolution": "distinct",
+      "reason": "markov-chains is the Markov property. markov-chain-classification is the later split into recurrent and transient states."
+    },
+    {
+      "ids": ["markov-chain-classification", "markov-convergence"],
+      "resolution": "distinct",
+      "reason": "markov-convergence is the limit for an irreducible chain that is not periodic. markov-chain-classification records that recurrence alone does not give that limit, and that a finite irreducible chain is recurrent."
+    },
+    {
+      "ids": ["detailed-balance", "stationary-distribution"],
+      "resolution": "distinct",
+      "reason": "stationary-distribution is a vector the transition step leaves fixed. detailed-balance is the stronger pairwise flow identity, which implies stationarity and is not implied by it."
+    },
+    {
+      "ids": ["continuous-time-markov-chain", "markov-chains"],
+      "resolution": "distinct",
+      "reason": "markov-chains is one discrete step. continuous-time-markov-chain is exponential holding times and a rate matrix whose columns sum to zero."
+    },
+    {
+      "ids": ["mm1-queue", "continuous-time-markov-chain"],
+      "resolution": "distinct",
+      "reason": "continuous-time-markov-chain is the rate matrix. mm1-queue is the birth-death chain of one queue, and the geometric stationary law only for arrival rate strictly below service rate."
+    },
+    {
+      "ids": ["discrete-entropy", "entropy"],
+      "resolution": "distinct",
+      "reason": "entropy is thermodynamic entropy. discrete-entropy is the expected negative log probability of a discrete random variable."
+    },
+    {
+      "ids": ["mutual-information", "discrete-entropy"],
+      "resolution": "distinct",
+      "reason": "discrete-entropy is the expected negative log probability. mutual-information subtracts the conditional entropy and is zero exactly at independence for a finite support."
+    },
+    {
+      "ids": ["noisy-channel-coding", "mutual-information"],
+      "resolution": "distinct",
+      "reason": "mutual-information is one number for a pair of variables. noisy-channel-coding maximizes it over the input of a memoryless channel and states which rates have block error going to zero."
+    },
+    {
+      "ids": ["bayes-hypothesis-test", "bayes-rule"],
+      "resolution": "distinct",
+      "reason": "bayes-rule converts a likelihood and a prior into a posterior. bayes-hypothesis-test is the later rule that the larger posterior minimizes the error probability."
+    },
+    {
+      "ids": ["bayes-hypothesis-test", "neyman-pearson-test"],
+      "resolution": "distinct",
+      "reason": "The Bayes test minimizes the error probability and uses the prior ratio. Neyman-Pearson holds the false-alarm probability at a chosen level and does not use a prior cost."
+    },
+    {
+      "ids": ["k-means-clustering", "gaussian-mixture-model"],
+      "resolution": "distinct",
+      "reason": "k-means alternates nearest-center assignment and the mean of each cluster. A Gaussian mixture is a weighted sum of Gaussian densities. The mixture fit is a different alternation."
+    },
+    {
+      "ids": ["gaussian-mixture-model", "expectation-maximization"],
+      "resolution": "distinct",
+      "reason": "gaussian-mixture-model is the density. expectation-maximization is the later E and M update, which does not decrease that density's likelihood."
+    },
+    {
+      "ids": ["expectation-maximization", "general-maximum-likelihood"],
+      "resolution": "distinct",
+      "reason": "general-maximum-likelihood is a maximizer of one likelihood. expectation-maximization is an alternation used when that maximizer has no linear closed form, as in a mixture."
+    },
+    {
+      "ids": ["logistic-regression", "logistic-regression-gradient"],
+      "resolution": "distinct",
+      "reason": "logistic-regression is the sigmoid model and the convex negative-log-likelihood loss. logistic-regression-gradient is the later formula for the gradient of that loss."
+    },
+    {
+      "ids": ["logistic-regression", "logistic-decision-boundary"],
+      "resolution": "distinct",
+      "reason": "logistic-regression defines the probability. logistic-decision-boundary is the hyperplane where the linear score is zero, and the distance formula."
+    },
+    {
+      "ids": ["kernel-density-estimate", "probability-density"],
+      "resolution": "distinct",
+      "reason": "probability-density is the integral definition of a continuous law. kernel-density-estimate is a particular estimator, an average of bumps of width h."
+    },
+    {
+      "ids": ["pca-reconstruction", "principal-component-analysis"],
+      "resolution": "distinct",
+      "reason": "principal-component-analysis chooses the leading directions of a covariance. pca-reconstruction is the later orthogonal projection onto those directions and the squared error it discards."
+    },
+    {
+      "ids": ["pca-reconstruction", "low-rank-approximation"],
+      "resolution": "distinct",
+      "reason": "low-rank-approximation truncates a matrix in Frobenius norm. pca-reconstruction projects centered data points and its error is a sum of discarded covariance eigenvalues."
+    },
+    {
+      "ids": ["empirical-risk", "gradient-descent"],
+      "resolution": "distinct",
+      "reason": "gradient-descent is a step on a differentiable objective. empirical-risk is the average training loss, whose gradient is the average of the per-example gradients."
+    },
+    {
+      "ids": ["reinforce-policy-gradient", "group-relative-policy"],
+      "resolution": "distinct",
+      "reason": "REINFORCE multiplies the log-probability gradient by the return, and an action-independent baseline leaves that expectation unbiased. The group-relative baseline subtracts a mean that depends on the sampled actions, so it is not claimed to stay unbiased."
+    },
+    {
+      "ids": ["diffusion-forward-process", "diffusion-reverse-step"],
+      "resolution": "distinct",
+      "reason": "The forward process multiplies by a scale below 1 and adds Gaussian noise. The reverse step is a learned predictor of that noise, trained as a regression."
+    },
+    {
+      "ids": ["scaled-dot-product-attention", "multi-head-attention"],
+      "resolution": "distinct",
+      "reason": "scaled-dot-product-attention is one softmax of scaled dot products. multi-head-attention runs several learned projections of that map and mixes them."
+    },
+    {
+      "ids": ["convolutional-layer", "finite-convolution"],
+      "resolution": "distinct",
+      "reason": "finite-convolution is the sum that defines a convolution. convolutional-layer ties one local filter across positions and counts the weights without the image size."
+    },
+    {
+      "ids": ["convolutional-layer", "pooling-layer"],
+      "resolution": "distinct",
+      "reason": "A convolutional layer has learned local weights. A pooling layer replaces a window by its maximum or its average and has no weights."
+    },
+    {
+      "ids": ["weight-decay", "ridge-regression"],
+      "resolution": "distinct",
+      "reason": "ridge-regression is the quadratic penalty on a linear least-squares loss. weight-decay is the same penalty on a network loss that is not linear least squares."
+    },
+    {
+      "ids": ["bias-variance-tradeoff", "variance-of-a-random-variable"],
+      "resolution": "distinct",
+      "reason": "variance-of-a-random-variable is E[X^2] minus the squared mean. bias-variance-tradeoff splits the expected squared prediction error into noise, squared bias, and predictor variance."
+    },
+    {
+      "ids": ["modes-of-convergence", "law-of-large-numbers"],
+      "resolution": "distinct",
+      "reason": "modes-of-convergence defines convergence in probability and almost-sure convergence. The law of large numbers is the later theorem that the sample average converges in probability."
+    },
+    {
+      "ids": ["chernoff-bound", "markov-inequality"],
+      "resolution": "distinct",
+      "reason": "markov-inequality bounds a nonnegative variable by its mean. chernoff-bound applies that idea to an exponential moment and then optimizes the exponent. It is not a second copy of Markov's inequality."
+    },
+    {
+      "ids": ["chernoff-bound", "union-bound"],
+      "resolution": "distinct",
+      "reason": "The union bound adds probabilities of events. The Chernoff bound uses an exponential moment of one variable. Neither implies the statement of the other."
+    },
+    {
+      "ids": ["moment-generating-function", "characteristic-function"],
+      "resolution": "distinct",
+      "reason": "The moment generating function is E[e^{tX}] and may be infinite. The characteristic function is E[e^{itX}] and is finite for every real t."
+    },
+    {
+      "ids": ["next-token-prediction", "pretraining-and-post-training"],
+      "resolution": "distinct",
+      "reason": "next-token-prediction is the conditional log loss. pretraining-and-post-training is the later stage that starts from those weights and optimizes a second objective."
+    },
+    {
+      "ids": ["train-and-test-split", "validation-split"],
+      "resolution": "distinct",
+      "reason": "The test sample estimates a predictor that is already chosen. The validation slice is used to choose a setting, and using the test sample for that choice destroys the estimate."
+    },
+    {
+      "ids": ["ctft", "complex-fourier-series"],
+      "resolution": "distinct",
+      "reason": "complex-fourier-series expands one periodic signal as a discrete set of harmonics. ctft integrates an aperiodic signal over the whole line."
+    },
+    {
+      "ids": ["complex-fourier-series", "fourier-coefficients"],
+      "resolution": "distinct",
+      "reason": "fourier-coefficients computes the constant term and the cosine and sine integrals. complex-fourier-series is the exponential form, and it records how those real coefficients sit in c_k and c_{-k}."
+    },
+    {
+      "ids": ["fast-fourier-transform", "dtfs-coefficients"],
+      "resolution": "distinct",
+      "reason": "dtfs-coefficients divides the inner product by the period. The length-N discrete Fourier transform sum is N times that coefficient, and the fast algorithm computes the same sum."
+    },
+    {
+      "ids": ["dirac-delta", "discrete-unit-sample"],
+      "resolution": "distinct",
+      "reason": "The discrete unit sample is 1 at time 0 and 0 elsewhere. The Dirac delta sifts a continuous function and is not a finite value at one instant."
+    },
+    {
+      "ids": ["dirac-delta", "step-resp"],
+      "resolution": "distinct",
+      "reason": "step-resp is the output of a system when the input is a step. dirac-delta is the continuous-time impulse whose running integral is that step."
+    },
+    {
+      "ids": ["lti-eigenfunction", "sinusoid-resp"],
+      "resolution": "distinct",
+      "reason": "sinusoid-resp is the steady state of one sinusoid, a phasor. lti-eigenfunction is the everlasting complex exponential, of which a sinusoid is the real part, and it excludes an exponential that is switched on at a finite time."
+    },
+    {
+      "ids": ["fourier-shift", "dtfs-shift"],
+      "resolution": "distinct",
+      "reason": "dtfs-shift multiplies one harmonic coefficient by a root of unity. fourier-shift multiplies a continuous-time transform by e^{-j omega t0} and a discrete-time transform by e^{-j omega n0}."
+    },
+    {
+      "ids": ["ctft-conjugate-symmetry", "dtfs-conjugate-symmetry"],
+      "resolution": "distinct",
+      "reason": "dtfs-conjugate-symmetry is the coefficient identity for one period of a real sequence. ctft-conjugate-symmetry is X at minus omega equals the conjugate of X at omega, for a real continuous-time signal."
+    },
+    {
+      "ids": ["signal-inner-product", "inner-products"],
+      "resolution": "distinct",
+      "reason": "inner-products is the axiom set. signal-inner-product is the integral of x(t) times the conjugate of y(t), the inner product of two finite-energy signals."
+    },
+    {
+      "ids": ["memoryless-system", "causal-lti"],
+      "resolution": "distinct",
+      "reason": "causal-lti says the output does not depend on future inputs. memoryless-system says the output at one time depends only on the input at that same time, which is the impulse response being a scalar times an impulse at 0."
+    },
+    {
+      "ids": ["delay-adder-gain", "integrator-adder-gain"],
+      "resolution": "distinct",
+      "reason": "delay-adder-gain realizes a difference equation with one-sample delays. integrator-adder-gain realizes a differential equation with integrators."
+    },
+    {
+      "ids": ["feedforward-network", "backprop-neural-network"],
+      "resolution": "distinct",
+      "reason": "feedforward-network is the composition of affine maps and coordinatewise nonlinearities. backprop-neural-network is reverse-mode differentiation of a two-layer case of that composition."
+    },
+    {
+      "ids": ["sum-of-independent-variables", "variance-of-a-sum"],
+      "resolution": "distinct",
+      "reason": "variance-of-a-sum adds variances when the variables are independent. sum-of-independent-variables is the convolution formula for the density, which variances do not determine."
+    },
+    {
+      "ids": ["k-nearest-neighbors", "k-means-clustering"],
+      "resolution": "distinct",
+      "reason": "k nearest neighbors predicts a label from stored training points. k-means has no labels. It moves centers to the means of the points assigned to them."
+    },
+    {
+      "ids": ["self-supervised-pretext", "contrastive-loss"],
+      "resolution": "distinct",
+      "reason": "self-supervised-pretext builds a target from the input. contrastive-loss is one such target: two views of the same input are pulled together and other examples are pushed away."
+    },
+    {
+      "ids": ["periodic-steady-state", "complex-fourier-series"],
+      "resolution": "distinct",
+      "reason": "complex-fourier-series expands the input. periodic-steady-state multiplies each coefficient by the frequency response, and that series is the output only after transients die."
+    },
+    {
+      "ids": ["gaussian-conditioning", "mmse-estimator"],
+      "resolution": "distinct",
+      "reason": "mmse-estimator says the conditional expectation minimizes squared error for any joint law. gaussian-conditioning adds that the conditional law is Gaussian and that its covariance ignores the observation."
+    },
+    {
+      "ids": ["characteristic-function", "normal-distribution"],
+      "resolution": "distinct",
+      "reason": "normal-distribution is the density. characteristic-function records the transform exp(i t mu - sigma squared t squared over 2) of that density, and the product rule for independent sums."
+    },
+    {
+      "ids": ["modulation", "ctft"],
+      "resolution": "distinct",
+      "reason": "ctft is the analysis integral. modulation is the later identity for multiplication by a cosine: half the transform shifted up in frequency and half shifted down."
+    },
+    {
+      "ids": ["time-frequency-uncertainty", "ctft"],
+      "resolution": "distinct",
+      "reason": "ctft defines the transform. time-frequency-uncertainty is the later lower bound of 1/2 on the product of the time and angular-frequency spreads of the normalized energies."
+    },
+    {
+      "ids": ["dropout", "weight-decay"],
+      "resolution": "distinct",
+      "reason": "dropout randomly zeroes hidden units and scales the kept ones by 1/p during training. weight-decay adds a quadratic penalty on the weights. Neither is a special case of the other."
+    },
+    {
+      "ids": ["batch-normalization", "weight-initialization"],
+      "resolution": "distinct",
+      "reason": "weight-initialization chooses the variance of the initial weights from the fan-in. batch-normalization rescales a unit using the minibatch mean and variance, and at prediction time uses running estimates."
+    },
+    {
+      "ids": ["output-layer-and-loss", "prediction-loss"],
+      "resolution": "distinct",
+      "reason": "prediction-loss is any nonnegative score of a prediction against a label. output-layer-and-loss pairs a regression vector with squared error and a softmax with negative log probability."
+    },
+    {
+      "ids": ["policy-return", "markov-decision-process"],
+      "resolution": "distinct",
+      "reason": "A Markov decision process is the transition and the reward. policy-return is a distribution over actions and the discounted sum of rewards, with the discount strictly below 1."
+    },
+    {
+      "ids": ["temperature-sampling", "next-token-prediction"],
+      "resolution": "distinct",
+      "reason": "next-token-prediction trains the conditional distribution. temperature-sampling divides the logits by a positive temperature at generation time and does not change the trained weights."
+    },
+    {
+      "ids": ["test-time-compute", "next-token-prediction"],
+      "resolution": "distinct",
+      "reason": "next-token-prediction is the training loss. test-time-compute spends extra samples or search at prediction time on a fixed model."
+    },
+    {
+      "ids": ["activation-functions", "feedforward-network"],
+      "resolution": "distinct",
+      "reason": "activation-functions is one coordinatewise nonlinearity, including the rectified linear unit and its derivative off the kink. feedforward-network is the composition of affine maps with those nonlinearities."
+    },
+    {
+      "ids": ["layer-gradient", "backprop-neural-network"],
+      "resolution": "distinct",
+      "reason": "backprop-neural-network is reverse mode on a two-layer network. layer-gradient is the outer product, for one layer, of the backpropagated gradient and the layer input."
+    },
+    {
+      "ids": ["delegated-multi-agent", "policy-return"],
+      "resolution": "distinct",
+      "reason": "policy-return scores one policy by its expected discounted reward. delegated-multi-agent scores a joint action by one person's goal, not by a sum of separate agent scores that ignore that person."
+    },
+    {
+      "ids": ["tool-using-agent", "markov-decision-process"],
+      "resolution": "distinct",
+      "reason": "A Markov decision process is the formal transition and reward. tool-using-agent is the loop that appends a tool result to the state and stops at a final answer or a step limit, and the tool result is not a gradient step."
+    },
+    {
+      "ids": ["ctft", "ctft-convolution"],
+      "resolution": "distinct",
+      "reason": "ctft is the analysis integral and the inverse with the factor 1/(2 pi). ctft-convolution is the later product theorem, and that factor is not in the convolution direction."
+    },
+    {
+      "ids": ["dtft", "dtft-convolution"],
+      "resolution": "distinct",
+      "reason": "dtft is the sum over samples and the 2 pi periodic inverse. dtft-convolution is the later product theorem for a convolution sum, with no factor of 2 pi in that direction."
     }
   ]
 }

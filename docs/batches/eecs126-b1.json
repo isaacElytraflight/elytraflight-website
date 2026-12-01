@@ -1,0 +1,37 @@
+{
+  "id": "eecs126-b1",
+  "label": "Transforms, vectors, and convergence",
+  "box": "Probability and random processes",
+  "skills": [
+    "moment-generating-function",
+    "characteristic-function",
+    "chernoff-bound",
+    "modes-of-convergence",
+    "sum-of-independent-variables",
+    "covariance-matrix"
+  ],
+  "areas": {
+    "moment-generating-function": [
+      "probability"
+    ],
+    "characteristic-function": [
+      "probability"
+    ],
+    "chernoff-bound": [
+      "probability"
+    ],
+    "modes-of-convergence": [
+      "probability"
+    ],
+    "sum-of-independent-variables": [
+      "probability"
+    ],
+    "covariance-matrix": [
+      "gaussian-vectors"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/eecs126-content-batches.md",
+  "verifier": "skilltree/verify_eecs126_b1.py"
+}

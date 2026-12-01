@@ -1,0 +1,41 @@
+{
+  "id": "cs189-b1",
+  "label": "Prediction, neighbors, and components",
+  "box": "Introduction to machine learning",
+  "skills": [
+    "supervised-learning-problem",
+    "prediction-loss",
+    "train-and-test-split",
+    "validation-split",
+    "k-nearest-neighbors",
+    "k-means-clustering",
+    "pca-reconstruction"
+  ],
+  "areas": {
+    "supervised-learning-problem": [
+      "machine-learning"
+    ],
+    "prediction-loss": [
+      "machine-learning"
+    ],
+    "train-and-test-split": [
+      "machine-learning"
+    ],
+    "validation-split": [
+      "machine-learning"
+    ],
+    "k-nearest-neighbors": [
+      "machine-learning"
+    ],
+    "k-means-clustering": [
+      "machine-learning"
+    ],
+    "pca-reconstruction": [
+      "machine-learning"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/cs189-content-batches.md",
+  "verifier": "skilltree/verify_cs189_b1.py"
+}

@@ -1,0 +1,45 @@
+{
+  "id": "ee120-b2",
+  "label": "Realizations and Fourier series",
+  "box": "Signals and systems",
+  "skills": [
+    "delay-adder-gain",
+    "integrator-adder-gain",
+    "complex-fourier-series",
+    "periodic-steady-state",
+    "fast-fourier-transform",
+    "ctft",
+    "ctft-convolution",
+    "ctft-conjugate-symmetry"
+  ],
+  "areas": {
+    "delay-adder-gain": [
+      "realization-forms"
+    ],
+    "integrator-adder-gain": [
+      "realization-forms"
+    ],
+    "complex-fourier-series": [
+      "fourier-series"
+    ],
+    "periodic-steady-state": [
+      "frequency-response"
+    ],
+    "fast-fourier-transform": [
+      "discrete-signals"
+    ],
+    "ctft": [
+      "continuous-time-fourier"
+    ],
+    "ctft-convolution": [
+      "continuous-time-fourier"
+    ],
+    "ctft-conjugate-symmetry": [
+      "continuous-time-fourier"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/ee120-content-batches.md",
+  "verifier": "skilltree/verify_ee120_b2.py"
+}

@@ -1,0 +1,45 @@
+{
+  "id": "ee120-b3",
+  "label": "Fourier transforms and sampling",
+  "box": "Signals and systems",
+  "skills": [
+    "dtft",
+    "dtft-convolution",
+    "fourier-shift",
+    "modulation",
+    "time-frequency-uncertainty",
+    "impulse-train-sampling",
+    "sampling-theorem",
+    "sinc-reconstruction"
+  ],
+  "areas": {
+    "dtft": [
+      "discrete-time-fourier"
+    ],
+    "dtft-convolution": [
+      "discrete-time-fourier"
+    ],
+    "fourier-shift": [
+      "continuous-time-fourier"
+    ],
+    "modulation": [
+      "continuous-time-fourier"
+    ],
+    "time-frequency-uncertainty": [
+      "continuous-time-fourier"
+    ],
+    "impulse-train-sampling": [
+      "sampling"
+    ],
+    "sampling-theorem": [
+      "sampling"
+    ],
+    "sinc-reconstruction": [
+      "sampling"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/ee120-content-batches.md",
+  "verifier": "skilltree/verify_ee120_b3.py"
+}

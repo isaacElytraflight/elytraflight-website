@@ -1,0 +1,41 @@
+{
+  "id": "cs189-b4",
+  "label": "Regularization, convolution, and attention",
+  "box": "Introduction to machine learning",
+  "skills": [
+    "dropout",
+    "weight-decay",
+    "convolutional-layer",
+    "pooling-layer",
+    "scaled-dot-product-attention",
+    "multi-head-attention",
+    "positional-encoding"
+  ],
+  "areas": {
+    "dropout": [
+      "machine-learning"
+    ],
+    "weight-decay": [
+      "machine-learning"
+    ],
+    "convolutional-layer": [
+      "machine-learning"
+    ],
+    "pooling-layer": [
+      "machine-learning"
+    ],
+    "scaled-dot-product-attention": [
+      "machine-learning"
+    ],
+    "multi-head-attention": [
+      "machine-learning"
+    ],
+    "positional-encoding": [
+      "machine-learning"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/cs189-content-batches.md",
+  "verifier": "skilltree/verify_cs189_b4.py"
+}

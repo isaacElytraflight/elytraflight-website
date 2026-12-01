@@ -222,3 +222,39 @@ Scope is the catalog description and the Fall 2026 lecture calendar. Dan Garcia 
 | `berkeley-cs61c-fa26` | CS 61C, Fall 2026 lecture calendar. https://cs61c.org/fa26/ | Not an open license. Scope only. Not a wording source. Checked 2026-12-01. | Topic order. The opening meeting, the three guest meetings, and the closing meeting are not skills. No section is quoted. |
 
 The skill order follows the Fall 2026 calendar. Integer encodings and floating-point encodings are one topic box because each block is too small to stand alone. And, or, and not are the existing propositional skill, placed here because the circuit meetings use them. No exercise or parameter set is reused.
+
+## Signals and systems
+
+EE 120 is scoped from the Fall 2026 course site and from the catalog. Babak Ayazifar teaches that term. The dated calendar titles the meetings through the continuous-time Fourier transform and modulation. Later meetings are still untitled on that calendar. The policies page of the same site lists the remaining topics in order: sampling, the z-transform, and the Laplace transform. Holidays, review meetings, and exams are not skills. Wording, problems, parameter sets, and figures are not taken from these pages. Learner-facing text does not name the pages, the instructor, or the optional texts named on the policies page.
+
+| id | work | license | use |
+|---|---|---|---|
+| `berkeley-ee120-catalog` | UC Berkeley EECS course page, EE 120, Signals and Systems. https://www2.eecs.berkeley.edu/Courses/EE120/ | Not an open license. Scope only. Not a wording source. Checked 2026-12-01. | The course title and the catalog description. The Fall 2026 instructor is Babak Ayazifar. |
+| `berkeley-ee120-fa26` | EE 120, Fall 2026 calendar and policies. https://ee120-course-staff.github.io/ and https://ee120-course-staff.github.io/policies/ | Not an open license. Scope only. Not a wording source. Checked 2026-12-01. | Which topics exist and their order. Untitled later meetings are not given invented titles. No sentence is copied. |
+
+The skill order follows that calendar, then the three remaining topics on the policies page. Skills already in the tree for linear time-invariant systems, convolution, causality, frequency response, state models, feedback, Fourier series, the one-sided Laplace transform, transfer functions, and Bode plots are reused.
+
+## Probability and random processes
+
+EECS 126 in Fall 2026 is taught by Venkatachalam Anantharam, and Spring 2026 by Kannan Ramchandran. Those course sites, and the Fall 2025 and Spring 2025 sites, require a campus login. The public course-information outline archived by the student honor society as syllabus 1805 has a 2025 site footer and does not print an instructor. Its three blocks are the scope. The newest public week-by-week schedule that names an instructor is Spring 2018, Kannan Ramchandran. That week table is used only to order topics the outline still names. Topics on the 2018 table that the outline does not list are not skills. Wording, problems, parameter sets, and figures are not taken from these pages.
+
+| id | work | license | use |
+|---|---|---|---|
+| `berkeley-eecs126-catalog` | UC Berkeley EECS course page, EECS 126, Probability and Random Processes. https://www2.eecs.berkeley.edu/Courses/EECS126/ | Not an open license. Scope only. Not a wording source. Checked 2026-12-01. | The course title and the catalog description. Fall 2026 instructor: Venkatachalam Anantharam. Spring 2026 instructor: Kannan Ramchandran. |
+| `berkeley-eecs126-outline` | Public course-information outline, TBP syllabus 1805. https://tbp.studentorg.berkeley.edu/syllabi/1805/download/ | Not an open license. Scope only. Not a wording source. Checked 2026-12-01. | Which blocks the course teaches. The pages do not name an instructor. The site footer is dated 2025. No sentence is copied. |
+| `berkeley-eecs126-sp18` | Kannan Ramchandran, EECS 126, Spring 2018 syllabus and week table. https://tbp.studentorg.berkeley.edu/syllabi/699/download/ | Not an open license. Scope only. Not a wording source. Checked 2026-12-01. | Order of the topics the 1805 outline still names. Not a source of extra topics. No sentence is copied. |
+
+Login-walled URLs that were not used as scope: https://inst.eecs.berkeley.edu/~ee126/fa26/ , https://inst.eecs.berkeley.edu/~ee126/sp26/ , https://inst.eecs.berkeley.edu/~ee126/fa25/ , https://inst.eecs.berkeley.edu/~ee126/sp25/ , and https://inst.eecs.berkeley.edu/~ee126/fa24/ . https://eecs126.org and https://www.eecs126.org do not serve a Berkeley course page.
+
+The five-week probability review reuses the discrete-mathematics skills. The outline's later blocks add transforms, random vectors, modes of convergence, continuous-time chains, information, detection, and mean-square estimation. Hidden Markov models, expectation maximization, random graphs, and Markov decision problems are on the 2018 table and not on the 1805 outline, so they are not skills of this course.
+
+## Introduction to machine learning
+
+CS 189 is scoped from the Fall 2026 lecture calendar. Narges Norouzi and Joseph Gonzalez teach that term. The calendar titles are the scope. The closing meeting is not a skill. This calendar has no support-vector meeting and no kernel-machine meeting. Wording, problems, parameter sets, and figures are not taken from the calendar or the catalog. Learner-facing text does not name the pages or the instructors.
+
+| id | work | license | use |
+|---|---|---|---|
+| `berkeley-cs189-catalog` | UC Berkeley EECS course page, CS 189, Introduction to Machine Learning. https://www2.eecs.berkeley.edu/Courses/CS189/ | Not an open license. Scope only. Not a wording source. Checked 2026-12-01. | The course title. Fall 2026 instructors: Joseph E. Gonzalez and Narges Norouzi. |
+| `berkeley-cs189-fa26` | CS 189/289A, Fall 2026 lecture calendar. https://eecs189.org/fa26/ | Not an open license. Scope only. Not a wording source. Checked 2026-12-01. | Topic order. The closing meeting, the midterm, and reviews are not skills. No sentence is copied. |
+
+The skill order follows that calendar. Least squares, ridge regression, principal components, gradient methods, and backpropagation are skills already in the tree. Kernel density estimation is the density meeting. It is not a kernel machine.

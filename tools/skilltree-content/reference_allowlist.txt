@@ -33,6 +33,9 @@
 *	=	Structure and Interpretation of Computer Programs (Berkeley CS 61A)
 *	=	Data Structures (Berkeley CS 61B)
 *	=	Great Ideas in Computer Architecture (Berkeley CS 61C)
+*	=	Signals and Systems (Berkeley EE 120)
+*	=	Probability and Random Processes (Berkeley EECS 126)
+*	=	Introduction to Machine Learning (Berkeley CS 189)
 #
 # Pattern choices, so they do not need a per-hit exception:
 # - Lecture slides are "the slides", "lecture slides", "slide deck", or "slide N".
