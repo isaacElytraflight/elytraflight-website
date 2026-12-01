@@ -801,6 +801,7 @@ Items above version 1:
 - `offset-r4-q3` version 2
 - `offset-r1-q1` version 2
 - `offset-r2-q3` version 2
+- `bias-current-r1-q4` version 2
 - `bias-current-r1-q3` version 2
 - `bias-current-r2-q1` version 2
 - `bias-current-r2-q2` version 2
