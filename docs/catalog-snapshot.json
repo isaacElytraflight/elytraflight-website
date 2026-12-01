@@ -1,0 +1,1164 @@
+{
+  "counts": {
+    "skills": 684,
+    "playable": 300,
+    "comingSoon": 384,
+    "retired": 16,
+    "boxes": 154,
+    "courses": 13,
+    "textbooks": 1,
+    "chapters": 140
+  },
+  "courses": [
+    {
+      "id": "am08",
+      "kind": "textbook",
+      "chapters": [
+        "am08/ch1",
+        "am08/ch10",
+        "am08/ch11",
+        "am08/ch12",
+        "am08/ch2",
+        "am08/ch3",
+        "am08/ch4",
+        "am08/ch5",
+        "am08/ch6",
+        "am08/ch7",
+        "am08/ch8",
+        "am08/ch9",
+        "am08/ch99"
+      ]
+    },
+    {
+      "id": "ee105-ucb",
+      "kind": "course",
+      "chapters": [
+        "ee105-ch1",
+        "ee105-ch10",
+        "ee105-ch11",
+        "ee105-ch12",
+        "ee105-ch13",
+        "ee105-ch14",
+        "ee105-ch15",
+        "ee105-ch16",
+        "ee105-ch17",
+        "ee105-ch18",
+        "ee105-ch2",
+        "ee105-ch3",
+        "ee105-ch4",
+        "ee105-ch5",
+        "ee105-ch6",
+        "ee105-ch7",
+        "ee105-ch8",
+        "ee105-ch9"
+      ]
+    },
+    {
+      "id": "ee64",
+      "kind": "course",
+      "chapters": [
+        "ee64/bode",
+        "ee64/devices",
+        "ee64/dynamics",
+        "ee64/feedback",
+        "ee64/opamps",
+        "ee64/rlc",
+        "ee64/transients"
+      ]
+    },
+    {
+      "id": "ee66",
+      "kind": "course",
+      "chapters": [
+        "ee66/decomposition",
+        "ee66/fitting",
+        "ee66/fourier",
+        "ee66/lti",
+        "ee66/signals"
+      ]
+    },
+    {
+      "id": "eecs127",
+      "kind": "course",
+      "chapters": [
+        "eecs127/applications",
+        "eecs127/convexity",
+        "eecs127/derivatives",
+        "eecs127/duality",
+        "eecs127/estimation",
+        "eecs127/gradient-methods",
+        "eecs127/linear-algebra",
+        "eecs127/models",
+        "eecs127/newton-methods",
+        "eecs127/programs",
+        "eecs127/sparsity"
+      ]
+    },
+    {
+      "id": "math51",
+      "kind": "course",
+      "chapters": [
+        "math51/applications",
+        "math51/derivatives",
+        "math51/functions",
+        "math51/integral-formulas",
+        "math51/integrals",
+        "math51/limits",
+        "math51/shape",
+        "math51/transcendental"
+      ]
+    },
+    {
+      "id": "math52",
+      "kind": "course",
+      "chapters": [
+        "math52/convergence",
+        "math52/differential-equations",
+        "math52/numerical",
+        "math52/power",
+        "math52/second-order",
+        "math52/series",
+        "math52/techniques"
+      ]
+    },
+    {
+      "id": "math53",
+      "kind": "course",
+      "chapters": [
+        "math53/coordinates",
+        "math53/curves",
+        "math53/derivatives",
+        "math53/functions",
+        "math53/line-integrals",
+        "math53/multiple-integrals",
+        "math53/parametric",
+        "math53/surfaces",
+        "math53/vectors"
+      ]
+    },
+    {
+      "id": "math54",
+      "kind": "course",
+      "chapters": [
+        "math54/coordinates",
+        "math54/eigenvalues",
+        "math54/fourier",
+        "math54/least-squares",
+        "math54/linear-maps",
+        "math54/linear-systems",
+        "math54/matrices",
+        "math54/odes",
+        "math54/orthogonality",
+        "math54/symmetric",
+        "math54/vector-spaces"
+      ]
+    },
+    {
+      "id": "me132",
+      "kind": "course",
+      "chapters": [
+        "me132/m1",
+        "me132/m2",
+        "me132/m3",
+        "me132/m4",
+        "me132/m5",
+        "me132/m6",
+        "me132/m7",
+        "me132/m8",
+        "me132/m9"
+      ]
+    },
+    {
+      "id": "nlo-tugraz",
+      "kind": "course",
+      "chapters": [
+        "nlo-tugraz/l1",
+        "nlo-tugraz/l10",
+        "nlo-tugraz/l11",
+        "nlo-tugraz/l12",
+        "nlo-tugraz/l2",
+        "nlo-tugraz/l3",
+        "nlo-tugraz/l4",
+        "nlo-tugraz/l5",
+        "nlo-tugraz/l6",
+        "nlo-tugraz/l7",
+        "nlo-tugraz/l8",
+        "nlo-tugraz/l9"
+      ]
+    },
+    {
+      "id": "physics7a",
+      "kind": "course",
+      "chapters": [
+        "physics7a/angular",
+        "physics7a/energy",
+        "physics7a/fluids",
+        "physics7a/forces",
+        "physics7a/gravity",
+        "physics7a/kinematics",
+        "physics7a/momentum",
+        "physics7a/oscillations",
+        "physics7a/rotation",
+        "physics7a/waves"
+      ]
+    },
+    {
+      "id": "physics7b",
+      "kind": "course",
+      "chapters": [
+        "physics7b/capacitors",
+        "physics7b/dc-circuits",
+        "physics7b/electrostatics",
+        "physics7b/engines",
+        "physics7b/gauss",
+        "physics7b/heat",
+        "physics7b/induction",
+        "physics7b/magnetostatics",
+        "physics7b/temperature",
+        "physics7b/transients"
+      ]
+    },
+    {
+      "id": "physics7c",
+      "kind": "course",
+      "chapters": [
+        "physics7c/em-waves",
+        "physics7c/lenses",
+        "physics7c/matter-waves",
+        "physics7c/measurement",
+        "physics7c/photons",
+        "physics7c/ray-optics",
+        "physics7c/relativistic-mechanics",
+        "physics7c/relativity",
+        "physics7c/schrodinger",
+        "physics7c/wave-optics"
+      ]
+    }
+  ],
+  "boxes": [
+    {
+      "id": "am08",
+      "kind": "textbook",
+      "parent": null,
+      "skills": 0
+    },
+    {
+      "id": "am08/ch1",
+      "kind": "chapter",
+      "parent": "am08",
+      "skills": 3
+    },
+    {
+      "id": "am08/ch10",
+      "kind": "chapter",
+      "parent": "am08",
+      "skills": 5
+    },
+    {
+      "id": "am08/ch11",
+      "kind": "chapter",
+      "parent": "am08",
+      "skills": 5
+    },
+    {
+      "id": "am08/ch12",
+      "kind": "chapter",
+      "parent": "am08",
+      "skills": 4
+    },
+    {
+      "id": "am08/ch2",
+      "kind": "chapter",
+      "parent": "am08",
+      "skills": 6
+    },
+    {
+      "id": "am08/ch3",
+      "kind": "chapter",
+      "parent": "am08",
+      "skills": 2
+    },
+    {
+      "id": "am08/ch4",
+      "kind": "chapter",
+      "parent": "am08",
+      "skills": 4
+    },
+    {
+      "id": "am08/ch5",
+      "kind": "chapter",
+      "parent": "am08",
+      "skills": 12
+    },
+    {
+      "id": "am08/ch6",
+      "kind": "chapter",
+      "parent": "am08",
+      "skills": 6
+    },
+    {
+      "id": "am08/ch7",
+      "kind": "chapter",
+      "parent": "am08",
+      "skills": 5
+    },
+    {
+      "id": "am08/ch8",
+      "kind": "chapter",
+      "parent": "am08",
+      "skills": 9
+    },
+    {
+      "id": "am08/ch9",
+      "kind": "chapter",
+      "parent": "am08",
+      "skills": 8
+    },
+    {
+      "id": "am08/ch99",
+      "kind": "chapter",
+      "parent": "am08",
+      "skills": 8
+    },
+    {
+      "id": "ee105-ch1",
+      "kind": "chapter",
+      "parent": "ee105-ucb",
+      "skills": 10
+    },
+    {
+      "id": "ee105-ch10",
+      "kind": "chapter",
+      "parent": "ee105-ucb",
+      "skills": 2
+    },
+    {
+      "id": "ee105-ch11",
+      "kind": "chapter",
+      "parent": "ee105-ucb",
+      "skills": 6
+    },
+    {
+      "id": "ee105-ch12",
+      "kind": "chapter",
+      "parent": "ee105-ucb",
+      "skills": 6
+    },
+    {
+      "id": "ee105-ch13",
+      "kind": "chapter",
+      "parent": "ee105-ucb",
+      "skills": 6
+    },
+    {
+      "id": "ee105-ch14",
+      "kind": "chapter",
+      "parent": "ee105-ucb",
+      "skills": 7
+    },
+    {
+      "id": "ee105-ch15",
+      "kind": "chapter",
+      "parent": "ee105-ucb",
+      "skills": 6
+    },
+    {
+      "id": "ee105-ch16",
+      "kind": "chapter",
+      "parent": "ee105-ucb",
+      "skills": 5
+    },
+    {
+      "id": "ee105-ch17",
+      "kind": "chapter",
+      "parent": "ee105-ucb",
+      "skills": 11
+    },
+    {
+      "id": "ee105-ch18",
+      "kind": "chapter",
+      "parent": "ee105-ucb",
+      "skills": 6
+    },
+    {
+      "id": "ee105-ch2",
+      "kind": "chapter",
+      "parent": "ee105-ucb",
+      "skills": 9
+    },
+    {
+      "id": "ee105-ch3",
+      "kind": "chapter",
+      "parent": "ee105-ucb",
+      "skills": 7
+    },
+    {
+      "id": "ee105-ch4",
+      "kind": "chapter",
+      "parent": "ee105-ucb",
+      "skills": 6
+    },
+    {
+      "id": "ee105-ch5",
+      "kind": "chapter",
+      "parent": "ee105-ucb",
+      "skills": 6
+    },
+    {
+      "id": "ee105-ch6",
+      "kind": "chapter",
+      "parent": "ee105-ucb",
+      "skills": 8
+    },
+    {
+      "id": "ee105-ch7",
+      "kind": "chapter",
+      "parent": "ee105-ucb",
+      "skills": 5
+    },
+    {
+      "id": "ee105-ch8",
+      "kind": "chapter",
+      "parent": "ee105-ucb",
+      "skills": 5
+    },
+    {
+      "id": "ee105-ch9",
+      "kind": "chapter",
+      "parent": "ee105-ucb",
+      "skills": 4
+    },
+    {
+      "id": "ee105-ucb",
+      "kind": "course",
+      "parent": null,
+      "skills": 0
+    },
+    {
+      "id": "ee64",
+      "kind": "course",
+      "parent": null,
+      "skills": 0
+    },
+    {
+      "id": "ee64/bode",
+      "kind": "chapter",
+      "parent": "ee64",
+      "skills": 5
+    },
+    {
+      "id": "ee64/devices",
+      "kind": "chapter",
+      "parent": "ee64",
+      "skills": 5
+    },
+    {
+      "id": "ee64/dynamics",
+      "kind": "chapter",
+      "parent": "ee64",
+      "skills": 5
+    },
+    {
+      "id": "ee64/feedback",
+      "kind": "chapter",
+      "parent": "ee64",
+      "skills": 6
+    },
+    {
+      "id": "ee64/opamps",
+      "kind": "chapter",
+      "parent": "ee64",
+      "skills": 5
+    },
+    {
+      "id": "ee64/rlc",
+      "kind": "chapter",
+      "parent": "ee64",
+      "skills": 7
+    },
+    {
+      "id": "ee64/transients",
+      "kind": "chapter",
+      "parent": "ee64",
+      "skills": 8
+    },
+    {
+      "id": "ee66",
+      "kind": "course",
+      "parent": null,
+      "skills": 0
+    },
+    {
+      "id": "ee66/decomposition",
+      "kind": "chapter",
+      "parent": "ee66",
+      "skills": 5
+    },
+    {
+      "id": "ee66/fitting",
+      "kind": "chapter",
+      "parent": "ee66",
+      "skills": 7
+    },
+    {
+      "id": "ee66/fourier",
+      "kind": "chapter",
+      "parent": "ee66",
+      "skills": 5
+    },
+    {
+      "id": "ee66/lti",
+      "kind": "chapter",
+      "parent": "ee66",
+      "skills": 7
+    },
+    {
+      "id": "ee66/signals",
+      "kind": "chapter",
+      "parent": "ee66",
+      "skills": 6
+    },
+    {
+      "id": "eecs127",
+      "kind": "course",
+      "parent": null,
+      "skills": 0
+    },
+    {
+      "id": "eecs127/applications",
+      "kind": "chapter",
+      "parent": "eecs127",
+      "skills": 2
+    },
+    {
+      "id": "eecs127/convexity",
+      "kind": "chapter",
+      "parent": "eecs127",
+      "skills": 8
+    },
+    {
+      "id": "eecs127/derivatives",
+      "kind": "chapter",
+      "parent": "eecs127",
+      "skills": 8
+    },
+    {
+      "id": "eecs127/duality",
+      "kind": "chapter",
+      "parent": "eecs127",
+      "skills": 6
+    },
+    {
+      "id": "eecs127/estimation",
+      "kind": "chapter",
+      "parent": "eecs127",
+      "skills": 8
+    },
+    {
+      "id": "eecs127/gradient-methods",
+      "kind": "chapter",
+      "parent": "eecs127",
+      "skills": 9
+    },
+    {
+      "id": "eecs127/linear-algebra",
+      "kind": "chapter",
+      "parent": "eecs127",
+      "skills": 15
+    },
+    {
+      "id": "eecs127/models",
+      "kind": "chapter",
+      "parent": "eecs127",
+      "skills": 3
+    },
+    {
+      "id": "eecs127/newton-methods",
+      "kind": "chapter",
+      "parent": "eecs127",
+      "skills": 4
+    },
+    {
+      "id": "eecs127/programs",
+      "kind": "chapter",
+      "parent": "eecs127",
+      "skills": 5
+    },
+    {
+      "id": "eecs127/sparsity",
+      "kind": "chapter",
+      "parent": "eecs127",
+      "skills": 2
+    },
+    {
+      "id": "math51",
+      "kind": "course",
+      "parent": null,
+      "skills": 0
+    },
+    {
+      "id": "math51/applications",
+      "kind": "chapter",
+      "parent": "math51",
+      "skills": 8
+    },
+    {
+      "id": "math51/derivatives",
+      "kind": "chapter",
+      "parent": "math51",
+      "skills": 7
+    },
+    {
+      "id": "math51/functions",
+      "kind": "chapter",
+      "parent": "math51",
+      "skills": 5
+    },
+    {
+      "id": "math51/integral-formulas",
+      "kind": "chapter",
+      "parent": "math51",
+      "skills": 5
+    },
+    {
+      "id": "math51/integrals",
+      "kind": "chapter",
+      "parent": "math51",
+      "skills": 5
+    },
+    {
+      "id": "math51/limits",
+      "kind": "chapter",
+      "parent": "math51",
+      "skills": 8
+    },
+    {
+      "id": "math51/shape",
+      "kind": "chapter",
+      "parent": "math51",
+      "skills": 6
+    },
+    {
+      "id": "math51/transcendental",
+      "kind": "chapter",
+      "parent": "math51",
+      "skills": 6
+    },
+    {
+      "id": "math52",
+      "kind": "course",
+      "parent": null,
+      "skills": 0
+    },
+    {
+      "id": "math52/convergence",
+      "kind": "chapter",
+      "parent": "math52",
+      "skills": 6
+    },
+    {
+      "id": "math52/differential-equations",
+      "kind": "chapter",
+      "parent": "math52",
+      "skills": 8
+    },
+    {
+      "id": "math52/numerical",
+      "kind": "chapter",
+      "parent": "math52",
+      "skills": 5
+    },
+    {
+      "id": "math52/power",
+      "kind": "chapter",
+      "parent": "math52",
+      "skills": 5
+    },
+    {
+      "id": "math52/second-order",
+      "kind": "chapter",
+      "parent": "math52",
+      "skills": 7
+    },
+    {
+      "id": "math52/series",
+      "kind": "chapter",
+      "parent": "math52",
+      "skills": 6
+    },
+    {
+      "id": "math52/techniques",
+      "kind": "chapter",
+      "parent": "math52",
+      "skills": 7
+    },
+    {
+      "id": "math53",
+      "kind": "course",
+      "parent": null,
+      "skills": 0
+    },
+    {
+      "id": "math53/coordinates",
+      "kind": "chapter",
+      "parent": "math53",
+      "skills": 6
+    },
+    {
+      "id": "math53/curves",
+      "kind": "chapter",
+      "parent": "math53",
+      "skills": 3
+    },
+    {
+      "id": "math53/derivatives",
+      "kind": "chapter",
+      "parent": "math53",
+      "skills": 6
+    },
+    {
+      "id": "math53/functions",
+      "kind": "chapter",
+      "parent": "math53",
+      "skills": 7
+    },
+    {
+      "id": "math53/line-integrals",
+      "kind": "chapter",
+      "parent": "math53",
+      "skills": 8
+    },
+    {
+      "id": "math53/multiple-integrals",
+      "kind": "chapter",
+      "parent": "math53",
+      "skills": 6
+    },
+    {
+      "id": "math53/parametric",
+      "kind": "chapter",
+      "parent": "math53",
+      "skills": 7
+    },
+    {
+      "id": "math53/surfaces",
+      "kind": "chapter",
+      "parent": "math53",
+      "skills": 8
+    },
+    {
+      "id": "math53/vectors",
+      "kind": "chapter",
+      "parent": "math53",
+      "skills": 8
+    },
+    {
+      "id": "math54",
+      "kind": "course",
+      "parent": null,
+      "skills": 0
+    },
+    {
+      "id": "math54/coordinates",
+      "kind": "chapter",
+      "parent": "math54",
+      "skills": 5
+    },
+    {
+      "id": "math54/eigenvalues",
+      "kind": "chapter",
+      "parent": "math54",
+      "skills": 5
+    },
+    {
+      "id": "math54/fourier",
+      "kind": "chapter",
+      "parent": "math54",
+      "skills": 3
+    },
+    {
+      "id": "math54/least-squares",
+      "kind": "chapter",
+      "parent": "math54",
+      "skills": 4
+    },
+    {
+      "id": "math54/linear-maps",
+      "kind": "chapter",
+      "parent": "math54",
+      "skills": 5
+    },
+    {
+      "id": "math54/linear-systems",
+      "kind": "chapter",
+      "parent": "math54",
+      "skills": 7
+    },
+    {
+      "id": "math54/matrices",
+      "kind": "chapter",
+      "parent": "math54",
+      "skills": 8
+    },
+    {
+      "id": "math54/odes",
+      "kind": "chapter",
+      "parent": "math54",
+      "skills": 6
+    },
+    {
+      "id": "math54/orthogonality",
+      "kind": "chapter",
+      "parent": "math54",
+      "skills": 5
+    },
+    {
+      "id": "math54/symmetric",
+      "kind": "chapter",
+      "parent": "math54",
+      "skills": 4
+    },
+    {
+      "id": "math54/vector-spaces",
+      "kind": "chapter",
+      "parent": "math54",
+      "skills": 6
+    },
+    {
+      "id": "me132",
+      "kind": "course",
+      "parent": null,
+      "skills": 0
+    },
+    {
+      "id": "me132/m1",
+      "kind": "chapter",
+      "parent": "me132",
+      "skills": 7
+    },
+    {
+      "id": "me132/m2",
+      "kind": "chapter",
+      "parent": "me132",
+      "skills": 10
+    },
+    {
+      "id": "me132/m3",
+      "kind": "chapter",
+      "parent": "me132",
+      "skills": 9
+    },
+    {
+      "id": "me132/m4",
+      "kind": "chapter",
+      "parent": "me132",
+      "skills": 6
+    },
+    {
+      "id": "me132/m5",
+      "kind": "chapter",
+      "parent": "me132",
+      "skills": 4
+    },
+    {
+      "id": "me132/m6",
+      "kind": "chapter",
+      "parent": "me132",
+      "skills": 8
+    },
+    {
+      "id": "me132/m7",
+      "kind": "chapter",
+      "parent": "me132",
+      "skills": 6
+    },
+    {
+      "id": "me132/m8",
+      "kind": "chapter",
+      "parent": "me132",
+      "skills": 5
+    },
+    {
+      "id": "me132/m9",
+      "kind": "chapter",
+      "parent": "me132",
+      "skills": 7
+    },
+    {
+      "id": "nlo-tugraz",
+      "kind": "course",
+      "parent": null,
+      "skills": 0
+    },
+    {
+      "id": "nlo-tugraz/l1",
+      "kind": "chapter",
+      "parent": "nlo-tugraz",
+      "skills": 8
+    },
+    {
+      "id": "nlo-tugraz/l10",
+      "kind": "chapter",
+      "parent": "nlo-tugraz",
+      "skills": 7
+    },
+    {
+      "id": "nlo-tugraz/l11",
+      "kind": "chapter",
+      "parent": "nlo-tugraz",
+      "skills": 5
+    },
+    {
+      "id": "nlo-tugraz/l12",
+      "kind": "chapter",
+      "parent": "nlo-tugraz",
+      "skills": 8
+    },
+    {
+      "id": "nlo-tugraz/l2",
+      "kind": "chapter",
+      "parent": "nlo-tugraz",
+      "skills": 17
+    },
+    {
+      "id": "nlo-tugraz/l3",
+      "kind": "chapter",
+      "parent": "nlo-tugraz",
+      "skills": 19
+    },
+    {
+      "id": "nlo-tugraz/l4",
+      "kind": "chapter",
+      "parent": "nlo-tugraz",
+      "skills": 7
+    },
+    {
+      "id": "nlo-tugraz/l5",
+      "kind": "chapter",
+      "parent": "nlo-tugraz",
+      "skills": 7
+    },
+    {
+      "id": "nlo-tugraz/l6",
+      "kind": "chapter",
+      "parent": "nlo-tugraz",
+      "skills": 5
+    },
+    {
+      "id": "nlo-tugraz/l7",
+      "kind": "chapter",
+      "parent": "nlo-tugraz",
+      "skills": 5
+    },
+    {
+      "id": "nlo-tugraz/l8",
+      "kind": "chapter",
+      "parent": "nlo-tugraz",
+      "skills": 11
+    },
+    {
+      "id": "nlo-tugraz/l9",
+      "kind": "chapter",
+      "parent": "nlo-tugraz",
+      "skills": 6
+    },
+    {
+      "id": "physics7a",
+      "kind": "course",
+      "parent": null,
+      "skills": 0
+    },
+    {
+      "id": "physics7a/angular",
+      "kind": "chapter",
+      "parent": "physics7a",
+      "skills": 2
+    },
+    {
+      "id": "physics7a/energy",
+      "kind": "chapter",
+      "parent": "physics7a",
+      "skills": 6
+    },
+    {
+      "id": "physics7a/fluids",
+      "kind": "chapter",
+      "parent": "physics7a",
+      "skills": 5
+    },
+    {
+      "id": "physics7a/forces",
+      "kind": "chapter",
+      "parent": "physics7a",
+      "skills": 7
+    },
+    {
+      "id": "physics7a/gravity",
+      "kind": "chapter",
+      "parent": "physics7a",
+      "skills": 4
+    },
+    {
+      "id": "physics7a/kinematics",
+      "kind": "chapter",
+      "parent": "physics7a",
+      "skills": 7
+    },
+    {
+      "id": "physics7a/momentum",
+      "kind": "chapter",
+      "parent": "physics7a",
+      "skills": 5
+    },
+    {
+      "id": "physics7a/oscillations",
+      "kind": "chapter",
+      "parent": "physics7a",
+      "skills": 3
+    },
+    {
+      "id": "physics7a/rotation",
+      "kind": "chapter",
+      "parent": "physics7a",
+      "skills": 7
+    },
+    {
+      "id": "physics7a/waves",
+      "kind": "chapter",
+      "parent": "physics7a",
+      "skills": 8
+    },
+    {
+      "id": "physics7b",
+      "kind": "course",
+      "parent": null,
+      "skills": 0
+    },
+    {
+      "id": "physics7b/capacitors",
+      "kind": "chapter",
+      "parent": "physics7b",
+      "skills": 5
+    },
+    {
+      "id": "physics7b/dc-circuits",
+      "kind": "chapter",
+      "parent": "physics7b",
+      "skills": 8
+    },
+    {
+      "id": "physics7b/electrostatics",
+      "kind": "chapter",
+      "parent": "physics7b",
+      "skills": 5
+    },
+    {
+      "id": "physics7b/engines",
+      "kind": "chapter",
+      "parent": "physics7b",
+      "skills": 4
+    },
+    {
+      "id": "physics7b/gauss",
+      "kind": "chapter",
+      "parent": "physics7b",
+      "skills": 5
+    },
+    {
+      "id": "physics7b/heat",
+      "kind": "chapter",
+      "parent": "physics7b",
+      "skills": 6
+    },
+    {
+      "id": "physics7b/induction",
+      "kind": "chapter",
+      "parent": "physics7b",
+      "skills": 5
+    },
+    {
+      "id": "physics7b/magnetostatics",
+      "kind": "chapter",
+      "parent": "physics7b",
+      "skills": 6
+    },
+    {
+      "id": "physics7b/temperature",
+      "kind": "chapter",
+      "parent": "physics7b",
+      "skills": 5
+    },
+    {
+      "id": "physics7b/transients",
+      "kind": "chapter",
+      "parent": "physics7b",
+      "skills": 5
+    },
+    {
+      "id": "physics7c",
+      "kind": "course",
+      "parent": null,
+      "skills": 0
+    },
+    {
+      "id": "physics7c/em-waves",
+      "kind": "chapter",
+      "parent": "physics7c",
+      "skills": 6
+    },
+    {
+      "id": "physics7c/lenses",
+      "kind": "chapter",
+      "parent": "physics7c",
+      "skills": 5
+    },
+    {
+      "id": "physics7c/matter-waves",
+      "kind": "chapter",
+      "parent": "physics7c",
+      "skills": 6
+    },
+    {
+      "id": "physics7c/measurement",
+      "kind": "chapter",
+      "parent": "physics7c",
+      "skills": 6
+    },
+    {
+      "id": "physics7c/photons",
+      "kind": "chapter",
+      "parent": "physics7c",
+      "skills": 6
+    },
+    {
+      "id": "physics7c/ray-optics",
+      "kind": "chapter",
+      "parent": "physics7c",
+      "skills": 6
+    },
+    {
+      "id": "physics7c/relativistic-mechanics",
+      "kind": "chapter",
+      "parent": "physics7c",
+      "skills": 8
+    },
+    {
+      "id": "physics7c/relativity",
+      "kind": "chapter",
+      "parent": "physics7c",
+      "skills": 7
+    },
+    {
+      "id": "physics7c/schrodinger",
+      "kind": "chapter",
+      "parent": "physics7c",
+      "skills": 6
+    },
+    {
+      "id": "physics7c/wave-optics",
+      "kind": "chapter",
+      "parent": "physics7c",
+      "skills": 7
+    }
+  ]
+}

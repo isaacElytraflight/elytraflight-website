@@ -1,0 +1,11 @@
+{
+  "id": "bode-circuits",
+  "title": "Bode plots of circuit transfer functions",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "Fixture notes for Bode plots of circuit transfer functions."
+    }
+  ]
+}

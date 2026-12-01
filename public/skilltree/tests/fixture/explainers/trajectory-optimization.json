@@ -1,0 +1,11 @@
+{
+  "id": "trajectory-optimization",
+  "title": "Trajectory planning as optimization",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "Fixture notes for Trajectory planning as optimization."
+    }
+  ]
+}

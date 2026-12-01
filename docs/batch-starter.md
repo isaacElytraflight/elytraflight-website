@@ -8,9 +8,9 @@ Read `docs/agent-map.md` first. It is the list of exact paths. Do not search the
 
 These stand for every coming-soon course, before the first question bank.
 
-- Add the new course id to the locked top-level list in `public/skilltree/tests/test-content.js`, and add its `tab_title` to the selector-label test and to `tools/skilltree-content/reference_allowlist.txt`, before the first `run_gates.py` run. A missing id fails the content test even when the graph is otherwise valid.
-- Do not leave a box of two or three skills. Merge it into a neighbor box unless the schedule makes that block its own unit. Boxes hold about 5–8 skills.
-- After a Bugbot fix, re-run `run_gates.py --batch <id> --no-browser --summary` only for the batch ids the fix touched. The browser suite stays once per pull request.
+- Content batches never edit tests. `run_gates.py` rewrites `docs/catalog-snapshot.json` from the skill graph and `skilltree/collections.json`. Commit that file. `test-content.js` checks structure (every box has a title, every skill is in a box, prerequisites resolve, course labels match the allowlist pattern) and that the snapshot still matches. Add a new course's `tab_title` to `tools/skilltree-content/reference_allowlist.txt`. Do not add the id to a test.
+- Do not leave a box of two or three skills. Merge it into a neighbor box unless the syllabus truly separates them. Boxes hold about 5–8 skills.
+- After a Bugbot fix, re-run `run_gates.py --batch <id> --no-browser --summary` only for the batch ids the fix touched. Run the browser suite once per pull request, and only if a changed path is not content.
 
 ## Reminders
 
@@ -52,7 +52,7 @@ Read `docs/agent-map.md` first. Then read each file below once. Do not re-read a
 6. `docs/notation.md` for every area the skills and their prerequisites touch. Add new symbols in the same change.
 7. `docs/sources.md` for licenses. Sources are authoring metadata. Learner-facing text never names a reader, textbook, notes, slides, professor, university, week, lecture, homework, or a source chapter. A class name appears only in the course selection tab.
 8. Copy `tools/skilltree-content/eecs127_eb1_gen.py` and `skilltree/verify_eecs127_eb1.py` as the generator and verifier. The verifier must not import the generator. Do not copy `nlo_nb2_gen.py`, `skilltree/verify_nlo_nb2.py`, or any `batch2a` / `batch2b` file. `banklib.py` and `verify_harness.py` are the helpers those files already use. Their signatures are in the cheat sheet.
-9. The coming-soon records for this batch in `skilltree/ee105_skills_draft.json`, and the playable-count assertions in `public/skilltree/tests/test-content.js`.
+9. The coming-soon records for this batch in `skilltree/ee105_skills_draft.json`. Do not edit `public/skilltree/tests/`.
 
 ## Helpers
 
@@ -91,7 +91,7 @@ python3 tools/skilltree-content/run_gates.py --batch <id> --docs --summary
 
 `--summary` is the gate output to read. It runs the same gates, writes the same `docs/gates/<id>.json`, and prints a pass/fail table. When a gate fails, it also prints that first failure's last 30 lines. Omit `--summary` only when you need every gate's one-line detail.
 
-That command runs the build, schema, video URL, reference, graph, domain, deep-quota, dedupe, numeric verifier, figure bounds, strict KaTeX, test-content, test-merge, and test-migrate gates. A content-only diff still runs those gates, including schema validation, the no-source-references gate, the 25% deep-type quota, dedupe, and the reference checks, and skips the full Puppeteer suite. The suite runs when any changed path is not content, including app or UI code (`public/skilltree/*.js`, `*.css`, `*.html`) or the app or build code. `--browser` forces it. `--no-browser` skips it. The browser suite tests the app, not the batch. Run it once per pull request, never once per batch id. On a pull request with several batch ids, pass `--no-browser` for every id, then run one id with `--browser`. Without `--summary`, the command prints that decision. With `--summary`, a skipped suite is a `SKIP` row. There is no separate CI workflow for content; this runner is the gate. `--docs` regenerates the changelog, the brief, and the report, and rewrites all of `docs/content-versions.json` from every `docs/batches/*.json`. A large diff, including pre-existing `bjt-ss` duplicate rows, is expected and is not a regression. After a text-only review fix, run only the focused check for what changed, not the full gate run again. Run the full command again only if the later edit is not content-only.
+That command first rewrites `docs/catalog-snapshot.json`, then runs the build, schema, video URL, reference, graph, domain, deep-quota, dedupe, numeric verifier, figure bounds, strict KaTeX, test-content, test-merge, and test-migrate gates. Commit the snapshot with the content. A content-only diff still runs those gates, including schema validation, the no-source-references gate, the 25% deep-type quota, dedupe, and the reference checks, and skips the full Puppeteer suite. The suite runs when any changed path is not content, including app or UI code (`public/skilltree/*.js`, `*.css`, `*.html`) or the app or build code. `docs/catalog-snapshot.json` is content, so a snapshot-only diff does not run the suite. `--browser` forces it. `--no-browser` skips it. The browser suite tests the app on a frozen fixture, not the batch. Run it once per pull request, and only if a changed path is not content, never once per batch id. On a pull request with several batch ids, pass `--no-browser` for every id. Without `--summary`, the command prints that decision. With `--summary`, a skipped suite is a `SKIP` row. There is no separate CI workflow for content; this runner is the gate. `--docs` regenerates the changelog, the brief, and the report, and rewrites all of `docs/content-versions.json` from every `docs/batches/*.json`. A large diff, including pre-existing `bjt-ss` duplicate rows, is expected and is not a regression. After a text-only review fix, run only the focused check for what changed, not the full gate run again. Run the full command again only if the later edit is not content-only.
 
 ## Generated files
 
@@ -147,7 +147,7 @@ Outside contributors do not self-merge. Branch protection on `main` uses a rules
 - Do not search the web unless the brief asks.
 - Use the shared helpers. Do not paste a new bank writer or numeric-check loop.
 - Focused tests while working, then one `run_gates.py --batch <id> --docs --summary` at the end. Read that table, not a full gate log.
-- Run the browser suite once per pull request, never once per batch id. Content gates still run for every batch id.
+- Run the browser suite once per pull request, and only if a changed path is not content. Never once per batch id. Content gates still run for every batch id. Content batches never edit tests.
 - After pushing, run `wait_bugbot.sh <head sha> <pr>` in the same run and do not end the run until it returns. Always pass the PR number. On `TOO_LARGE` (exit 3) do not merge; stop and report to the owner. Mechanical bank edits skip this wait; see Review and merge.
 - Commit no scratch files, terminal logs, or screenshots from the run.
 - One short browser smoke check on every pull request, content or UI: load the tree, open one changed skill, and take 1–2 screenshots. That check is not the full browser suite.
@@ -174,4 +174,4 @@ For data-only PRs that add `video` to existing skills (SOP §14). These run only
   `curl -s -o /dev/null -w '%{http_code}\n' "https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=<id>&format=json"`
 - Field shape is in docs/validator-cheatsheet.md. Never set `endorsed`; only Isaac does.
 - After editing the draft: `python3 tools/skilltree-content/build.py`, then `python3 tools/skilltree-content/video_gate.py`.
-- Tests that count videos: `public/skilltree/tests/test.js` checks the "N with a video" text with a regex, and some scenarios strip a specific skill's video through `videoPatch` (for example `bode`, `rc-lpf`). If you add a video to a skill a test uses as its "no video" example, switch that test's `videoPatch` to `undefined` for the skill instead of removing your video. `test-content.js` hard-codes the live skill count (300), not the video count.
+- Behavior tests in `public/skilltree/tests/test.js` load a frozen fixture, not the live catalog. Content batches do not edit that file or `test-content.js`. `test-content.js` derives playable and coming-soon counts from the graph. The committed course and box list is `docs/catalog-snapshot.json`, which `run_gates.py` rewrites.

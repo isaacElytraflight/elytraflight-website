@@ -1,0 +1,1509 @@
+{
+  "course": "Elytraflight's Skill Tree",
+  "version": 4,
+  "chapters": {},
+  "skills": [
+    {
+      "id": "fix-c01",
+      "name": "Chain step 0",
+      "prereqs": []
+    },
+    {
+      "id": "fix-c02",
+      "name": "Chain step 1",
+      "prereqs": [
+        "fix-c01"
+      ]
+    },
+    {
+      "id": "fix-c03",
+      "name": "Chain step 2",
+      "prereqs": [
+        "fix-c02"
+      ]
+    },
+    {
+      "id": "fix-c04",
+      "name": "Chain step 3",
+      "prereqs": [
+        "fix-c03"
+      ]
+    },
+    {
+      "id": "fix-c05",
+      "name": "Chain step 4",
+      "prereqs": [
+        "fix-c04"
+      ]
+    },
+    {
+      "id": "fix-c06",
+      "name": "Chain step 5",
+      "prereqs": [
+        "fix-c05"
+      ]
+    },
+    {
+      "id": "fix-c07",
+      "name": "Chain step 6",
+      "prereqs": [
+        "fix-c06"
+      ]
+    },
+    {
+      "id": "fix-c08",
+      "name": "Chain step 7",
+      "prereqs": [
+        "fix-c07"
+      ]
+    },
+    {
+      "id": "fix-c09",
+      "name": "Chain step 8",
+      "prereqs": [
+        "fix-c08"
+      ]
+    },
+    {
+      "id": "fix-c10",
+      "name": "Chain step 9",
+      "prereqs": [
+        "fix-c09"
+      ]
+    },
+    {
+      "id": "fix-c11",
+      "name": "Chain step 10",
+      "prereqs": [
+        "fix-c10"
+      ]
+    },
+    {
+      "id": "fix-c12",
+      "name": "Chain step 11",
+      "prereqs": [
+        "fix-c11"
+      ]
+    },
+    {
+      "id": "fix-c13",
+      "name": "Chain step 12",
+      "prereqs": [
+        "fix-c12"
+      ]
+    },
+    {
+      "id": "fix-c14",
+      "name": "Chain step 13",
+      "prereqs": [
+        "fix-c13"
+      ]
+    },
+    {
+      "id": "fix-c15",
+      "name": "Chain step 14",
+      "prereqs": [
+        "fix-c14"
+      ]
+    },
+    {
+      "id": "fix-c16",
+      "name": "Chain step 15",
+      "prereqs": [
+        "fix-c15"
+      ]
+    },
+    {
+      "id": "fix-c17",
+      "name": "Chain step 16",
+      "prereqs": [
+        "fix-c16"
+      ]
+    },
+    {
+      "id": "fix-c18",
+      "name": "Chain step 17",
+      "prereqs": [
+        "fix-c17",
+        "electrostatics"
+      ]
+    },
+    {
+      "id": "me-m01",
+      "name": "Dynamics step 1",
+      "prereqs": []
+    },
+    {
+      "id": "me-m02",
+      "name": "Dynamics step 2",
+      "prereqs": [
+        "me-m01"
+      ]
+    },
+    {
+      "id": "me-m03",
+      "name": "Dynamics step 3",
+      "prereqs": [
+        "me-m02"
+      ]
+    },
+    {
+      "id": "me-m04",
+      "name": "Dynamics step 4",
+      "prereqs": [
+        "me-m03"
+      ]
+    },
+    {
+      "id": "me-m05",
+      "name": "Dynamics step 5",
+      "prereqs": [
+        "me-m04"
+      ]
+    },
+    {
+      "id": "me-m06",
+      "name": "Dynamics step 6",
+      "prereqs": [
+        "me-m05"
+      ]
+    },
+    {
+      "id": "me-m07",
+      "name": "Dynamics step 7",
+      "prereqs": [
+        "me-m06"
+      ]
+    },
+    {
+      "id": "me-m08",
+      "name": "Dynamics step 8",
+      "prereqs": [
+        "me-m07"
+      ]
+    },
+    {
+      "id": "me-m09",
+      "name": "Dynamics step 9",
+      "prereqs": [
+        "me-m08"
+      ]
+    },
+    {
+      "id": "me-m10",
+      "name": "Dynamics step 10",
+      "prereqs": [
+        "me-m09"
+      ]
+    },
+    {
+      "id": "me-m11",
+      "name": "Dynamics step 11",
+      "prereqs": [
+        "me-m10"
+      ]
+    },
+    {
+      "id": "me-m12",
+      "name": "Dynamics step 12",
+      "prereqs": [
+        "me-m11"
+      ]
+    },
+    {
+      "id": "lti-def",
+      "name": "Linear time-invariant systems and superposition",
+      "prereqs": [],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        "title": "Fixture clip",
+        "start": 0
+      }
+    },
+    {
+      "id": "cx-exp",
+      "name": "Complex exponentials and Euler's relations",
+      "prereqs": []
+    },
+    {
+      "id": "sinusoid-resp",
+      "name": "Sinusoidal steady state using complex exponentials",
+      "prereqs": [
+        "cx-exp",
+        "lti-def"
+      ]
+    },
+    {
+      "id": "rc-lpf",
+      "name": "RC low-pass cutoff",
+      "prereqs": [
+        "lti-def"
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        "title": "Fixture clip",
+        "start": 0
+      }
+    },
+    {
+      "id": "lti-circuits",
+      "name": "LTI analysis of RC circuits",
+      "prereqs": [
+        "rc-lpf",
+        "fix-c18"
+      ]
+    },
+    {
+      "id": "ss-base",
+      "name": "MOS terminals",
+      "prereqs": []
+    },
+    {
+      "id": "ss-model",
+      "name": "MOS small-signal model",
+      "prereqs": [
+        "ss-base"
+      ]
+    },
+    {
+      "id": "phasors",
+      "name": "Phasors and impedance of R, L, C",
+      "prereqs": [
+        "sinusoid-resp"
+      ]
+    },
+    {
+      "id": "tf",
+      "name": "Transfer functions",
+      "prereqs": [
+        "sinusoid-resp"
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        "title": "Fixture clip",
+        "start": 0
+      }
+    },
+    {
+      "id": "pole-zero",
+      "name": "Poles and zeros of a transfer function",
+      "prereqs": [
+        "tf"
+      ]
+    },
+    {
+      "id": "bode",
+      "name": "Bode plots: magnitude and phase",
+      "prereqs": [
+        "pole-zero"
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        "title": "Fixture clip",
+        "start": 0
+      }
+    },
+    {
+      "id": "bode-circuits",
+      "name": "Bode plots of circuit transfer functions",
+      "prereqs": [
+        "bode"
+      ]
+    },
+    {
+      "id": "electrostatics",
+      "name": "Electrostatics of a capacitor",
+      "prereqs": []
+    },
+    {
+      "id": "stability",
+      "name": "Closed-loop stability and margins",
+      "prereqs": [
+        "bode",
+        "pole-zero"
+      ]
+    },
+    {
+      "id": "half-circuit",
+      "name": "Differential half circuits",
+      "prereqs": [
+        "lti-def"
+      ]
+    },
+    {
+      "id": "cs-intro",
+      "name": "Common-source amplifier",
+      "prereqs": [
+        "tf"
+      ]
+    },
+    {
+      "id": "square-law",
+      "name": "Saturation: pinch-off and the square law",
+      "prereqs": []
+    },
+    {
+      "id": "bjt-action",
+      "name": "Transistor action and current gain",
+      "prereqs": []
+    },
+    {
+      "id": "ro",
+      "name": "Output resistance",
+      "prereqs": []
+    },
+    {
+      "id": "cd",
+      "name": "Common-drain amplifier",
+      "prereqs": []
+    },
+    {
+      "id": "discrete-time",
+      "name": "Discrete-time systems and sampling",
+      "prereqs": []
+    },
+    {
+      "id": "rn-important-subsets",
+      "name": "Key subsets of R^n",
+      "prereqs": []
+    },
+    {
+      "id": "gaussian-random-vectors",
+      "name": "Gaussian random vectors",
+      "prereqs": []
+    },
+    {
+      "id": "optimization-problem-formulation",
+      "name": "Formulating an optimization problem",
+      "prereqs": [
+        "rn-important-subsets"
+      ]
+    },
+    {
+      "id": "finite-horizon-sequence",
+      "name": "Finite-horizon decision sequence",
+      "prereqs": [
+        "discrete-time",
+        "optimization-problem-formulation",
+        "gaussian-random-vectors"
+      ]
+    },
+    {
+      "id": "trajectory-optimization",
+      "name": "Trajectory planning as optimization",
+      "prereqs": [
+        "finite-horizon-sequence"
+      ]
+    },
+    {
+      "id": "optimality-over-convex-set",
+      "name": "Optimality over a convex set",
+      "prereqs": [
+        "trajectory-optimization"
+      ]
+    },
+    {
+      "id": "soon-skill",
+      "name": "A skill that is not ready yet",
+      "prereqs": [],
+      "status": "coming-soon"
+    }
+  ],
+  "banks": {
+    "fix-c01": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/fix-c01.json"
+    },
+    "fix-c02": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/fix-c02.json"
+    },
+    "fix-c03": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/fix-c03.json"
+    },
+    "fix-c04": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/fix-c04.json"
+    },
+    "fix-c05": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/fix-c05.json"
+    },
+    "fix-c06": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/fix-c06.json"
+    },
+    "fix-c07": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/fix-c07.json"
+    },
+    "fix-c08": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/fix-c08.json"
+    },
+    "fix-c09": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/fix-c09.json"
+    },
+    "fix-c10": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/fix-c10.json"
+    },
+    "fix-c11": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/fix-c11.json"
+    },
+    "fix-c12": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/fix-c12.json"
+    },
+    "fix-c13": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/fix-c13.json"
+    },
+    "fix-c14": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/fix-c14.json"
+    },
+    "fix-c15": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/fix-c15.json"
+    },
+    "fix-c16": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/fix-c16.json"
+    },
+    "fix-c17": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/fix-c17.json"
+    },
+    "fix-c18": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/fix-c18.json"
+    },
+    "me-m01": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/me-m01.json"
+    },
+    "me-m02": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/me-m02.json"
+    },
+    "me-m03": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/me-m03.json"
+    },
+    "me-m04": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/me-m04.json"
+    },
+    "me-m05": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/me-m05.json"
+    },
+    "me-m06": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/me-m06.json"
+    },
+    "me-m07": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/me-m07.json"
+    },
+    "me-m08": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/me-m08.json"
+    },
+    "me-m09": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/me-m09.json"
+    },
+    "me-m10": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/me-m10.json"
+    },
+    "me-m11": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/me-m11.json"
+    },
+    "me-m12": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/me-m12.json"
+    },
+    "lti-def": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/lti-def.json"
+    },
+    "cx-exp": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/cx-exp.json"
+    },
+    "sinusoid-resp": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/sinusoid-resp.json"
+    },
+    "rc-lpf": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/rc-lpf.json"
+    },
+    "lti-circuits": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/lti-circuits.json"
+    },
+    "ss-base": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/ss-base.json"
+    },
+    "ss-model": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/ss-model.json"
+    },
+    "phasors": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/phasors.json"
+    },
+    "tf": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/tf.json"
+    },
+    "pole-zero": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/pole-zero.json"
+    },
+    "bode": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/bode.json"
+    },
+    "bode-circuits": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/bode-circuits.json"
+    },
+    "electrostatics": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/electrostatics.json"
+    },
+    "stability": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/stability.json"
+    },
+    "half-circuit": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/half-circuit.json"
+    },
+    "cs-intro": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/cs-intro.json"
+    },
+    "square-law": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/square-law.json"
+    },
+    "bjt-action": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/bjt-action.json"
+    },
+    "ro": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/ro.json"
+    },
+    "cd": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/cd.json"
+    },
+    "discrete-time": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/discrete-time.json"
+    },
+    "rn-important-subsets": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/rn-important-subsets.json"
+    },
+    "gaussian-random-vectors": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/gaussian-random-vectors.json"
+    },
+    "optimization-problem-formulation": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/optimization-problem-formulation.json"
+    },
+    "finite-horizon-sequence": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/finite-horizon-sequence.json"
+    },
+    "trajectory-optimization": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/trajectory-optimization.json"
+    },
+    "optimality-over-convex-set": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fixture",
+      "file": "banks/optimality-over-convex-set.json"
+    }
+  },
+  "explainers": {
+    "fix-c01": {
+      "hash": "fixture",
+      "file": "explainers/fix-c01.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "fix-c02": {
+      "hash": "fixture",
+      "file": "explainers/fix-c02.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "fix-c03": {
+      "hash": "fixture",
+      "file": "explainers/fix-c03.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "fix-c04": {
+      "hash": "fixture",
+      "file": "explainers/fix-c04.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "fix-c05": {
+      "hash": "fixture",
+      "file": "explainers/fix-c05.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "fix-c06": {
+      "hash": "fixture",
+      "file": "explainers/fix-c06.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "fix-c07": {
+      "hash": "fixture",
+      "file": "explainers/fix-c07.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "fix-c08": {
+      "hash": "fixture",
+      "file": "explainers/fix-c08.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "fix-c09": {
+      "hash": "fixture",
+      "file": "explainers/fix-c09.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "fix-c10": {
+      "hash": "fixture",
+      "file": "explainers/fix-c10.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "fix-c11": {
+      "hash": "fixture",
+      "file": "explainers/fix-c11.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "fix-c12": {
+      "hash": "fixture",
+      "file": "explainers/fix-c12.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "fix-c13": {
+      "hash": "fixture",
+      "file": "explainers/fix-c13.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "fix-c14": {
+      "hash": "fixture",
+      "file": "explainers/fix-c14.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "fix-c15": {
+      "hash": "fixture",
+      "file": "explainers/fix-c15.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "fix-c16": {
+      "hash": "fixture",
+      "file": "explainers/fix-c16.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "fix-c17": {
+      "hash": "fixture",
+      "file": "explainers/fix-c17.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "fix-c18": {
+      "hash": "fixture",
+      "file": "explainers/fix-c18.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "me-m01": {
+      "hash": "fixture",
+      "file": "explainers/me-m01.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "me-m02": {
+      "hash": "fixture",
+      "file": "explainers/me-m02.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "me-m03": {
+      "hash": "fixture",
+      "file": "explainers/me-m03.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "me-m04": {
+      "hash": "fixture",
+      "file": "explainers/me-m04.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "me-m05": {
+      "hash": "fixture",
+      "file": "explainers/me-m05.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "me-m06": {
+      "hash": "fixture",
+      "file": "explainers/me-m06.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "me-m07": {
+      "hash": "fixture",
+      "file": "explainers/me-m07.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "me-m08": {
+      "hash": "fixture",
+      "file": "explainers/me-m08.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "me-m09": {
+      "hash": "fixture",
+      "file": "explainers/me-m09.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "me-m10": {
+      "hash": "fixture",
+      "file": "explainers/me-m10.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "me-m11": {
+      "hash": "fixture",
+      "file": "explainers/me-m11.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "me-m12": {
+      "hash": "fixture",
+      "file": "explainers/me-m12.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "lti-def": {
+      "hash": "fixture",
+      "file": "explainers/lti-def.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "cx-exp": {
+      "hash": "fixture",
+      "file": "explainers/cx-exp.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "sinusoid-resp": {
+      "hash": "fixture",
+      "file": "explainers/sinusoid-resp.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "rc-lpf": {
+      "hash": "fixture",
+      "file": "explainers/rc-lpf.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "lti-circuits": {
+      "hash": "fixture",
+      "file": "explainers/lti-circuits.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "ss-base": {
+      "hash": "fixture",
+      "file": "explainers/ss-base.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "ss-model": {
+      "hash": "fixture",
+      "file": "explainers/ss-model.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "phasors": {
+      "hash": "fixture",
+      "file": "explainers/phasors.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "tf": {
+      "hash": "fixture",
+      "file": "explainers/tf.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "pole-zero": {
+      "hash": "fixture",
+      "file": "explainers/pole-zero.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "bode": {
+      "hash": "fixture",
+      "file": "explainers/bode.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "bode-circuits": {
+      "hash": "fixture",
+      "file": "explainers/bode-circuits.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "electrostatics": {
+      "hash": "fixture",
+      "file": "explainers/electrostatics.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "stability": {
+      "hash": "fixture",
+      "file": "explainers/stability.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "half-circuit": {
+      "hash": "fixture",
+      "file": "explainers/half-circuit.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "cs-intro": {
+      "hash": "fixture",
+      "file": "explainers/cs-intro.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "square-law": {
+      "hash": "fixture",
+      "file": "explainers/square-law.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "bjt-action": {
+      "hash": "fixture",
+      "file": "explainers/bjt-action.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "ro": {
+      "hash": "fixture",
+      "file": "explainers/ro.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "cd": {
+      "hash": "fixture",
+      "file": "explainers/cd.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "discrete-time": {
+      "hash": "fixture",
+      "file": "explainers/discrete-time.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "rn-important-subsets": {
+      "hash": "fixture",
+      "file": "explainers/rn-important-subsets.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "gaussian-random-vectors": {
+      "hash": "fixture",
+      "file": "explainers/gaussian-random-vectors.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "optimization-problem-formulation": {
+      "hash": "fixture",
+      "file": "explainers/optimization-problem-formulation.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "finite-horizon-sequence": {
+      "hash": "fixture",
+      "file": "explainers/finite-horizon-sequence.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "trajectory-optimization": {
+      "hash": "fixture",
+      "file": "explainers/trajectory-optimization.json",
+      "sectionCount": 1,
+      "version": 1
+    },
+    "optimality-over-convex-set": {
+      "hash": "fixture",
+      "file": "explainers/optimality-over-convex-set.json",
+      "sectionCount": 1,
+      "version": 1
+    }
+  },
+  "playable": [
+    "bjt-action",
+    "bode",
+    "bode-circuits",
+    "cd",
+    "cs-intro",
+    "cx-exp",
+    "discrete-time",
+    "electrostatics",
+    "finite-horizon-sequence",
+    "fix-c01",
+    "fix-c02",
+    "fix-c03",
+    "fix-c04",
+    "fix-c05",
+    "fix-c06",
+    "fix-c07",
+    "fix-c08",
+    "fix-c09",
+    "fix-c10",
+    "fix-c11",
+    "fix-c12",
+    "fix-c13",
+    "fix-c14",
+    "fix-c15",
+    "fix-c16",
+    "fix-c17",
+    "fix-c18",
+    "gaussian-random-vectors",
+    "half-circuit",
+    "lti-circuits",
+    "lti-def",
+    "me-m01",
+    "me-m02",
+    "me-m03",
+    "me-m04",
+    "me-m05",
+    "me-m06",
+    "me-m07",
+    "me-m08",
+    "me-m09",
+    "me-m10",
+    "me-m11",
+    "me-m12",
+    "optimality-over-convex-set",
+    "optimization-problem-formulation",
+    "phasors",
+    "pole-zero",
+    "rc-lpf",
+    "rn-important-subsets",
+    "ro",
+    "sinusoid-resp",
+    "square-law",
+    "ss-base",
+    "ss-model",
+    "stability",
+    "tf",
+    "trajectory-optimization"
+  ],
+  "retired": {
+    "saturation": "square-law",
+    "bjt-gain": "bjt-action",
+    "margins": "stability",
+    "clm": "ro",
+    "cd-real": "cd",
+    "body-amp": "cd"
+  }
+}

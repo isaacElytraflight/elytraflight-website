@@ -1,0 +1,174 @@
+{
+  "skill_id": "discrete-time",
+  "version": 1,
+  "questions": [
+    {
+      "id": "discrete-time-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "Fixture prompt 1 for discrete-time.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for discrete-time."
+    },
+    {
+      "id": "discrete-time-r1-q2",
+      "round": 1,
+      "type": "mc",
+      "prompt": "Fixture prompt 2 for discrete-time.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for discrete-time."
+    },
+    {
+      "id": "discrete-time-r1-q3",
+      "round": 1,
+      "type": "mc",
+      "prompt": "Fixture prompt 3 for discrete-time.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for discrete-time."
+    },
+    {
+      "id": "discrete-time-r2-q1",
+      "round": 2,
+      "type": "mc",
+      "prompt": "Fixture prompt 1 for discrete-time.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for discrete-time."
+    },
+    {
+      "id": "discrete-time-r2-q2",
+      "round": 2,
+      "type": "mc",
+      "prompt": "Fixture prompt 2 for discrete-time.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for discrete-time."
+    },
+    {
+      "id": "discrete-time-r2-q3",
+      "round": 2,
+      "type": "mc",
+      "prompt": "Fixture prompt 3 for discrete-time.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for discrete-time."
+    },
+    {
+      "id": "discrete-time-r3-q1",
+      "round": 3,
+      "type": "mc",
+      "prompt": "Fixture prompt 1 for discrete-time.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for discrete-time."
+    },
+    {
+      "id": "discrete-time-r3-q2",
+      "round": 3,
+      "type": "mc",
+      "prompt": "Fixture prompt 2 for discrete-time.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for discrete-time."
+    },
+    {
+      "id": "discrete-time-r3-q3",
+      "round": 3,
+      "type": "mc",
+      "prompt": "Fixture prompt 3 for discrete-time.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for discrete-time."
+    },
+    {
+      "id": "discrete-time-r4-q1",
+      "round": 4,
+      "type": "mc",
+      "prompt": "Fixture prompt 1 for discrete-time.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for discrete-time."
+    },
+    {
+      "id": "discrete-time-r4-q2",
+      "round": 4,
+      "type": "mc",
+      "prompt": "Fixture prompt 2 for discrete-time.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for discrete-time."
+    },
+    {
+      "id": "discrete-time-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "Fixture prompt 3 for discrete-time.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for discrete-time."
+    }
+  ]
+}

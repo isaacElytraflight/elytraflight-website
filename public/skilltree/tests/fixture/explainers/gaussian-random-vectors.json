@@ -1,0 +1,11 @@
+{
+  "id": "gaussian-random-vectors",
+  "title": "Gaussian random vectors",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "Fixture notes for Gaussian random vectors."
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "bode",
+  "title": "Bode plots: magnitude and phase",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "A Bode plot shows gain and phase. The corner is near \\(\\omega_c\\).",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 160 48\"><rect x=\"8\" y=\"10\" width=\"36\" height=\"22\" fill=\"none\" stroke=\"#333\"/><path d=\"M52 21 H140\" stroke=\"#333\" fill=\"none\"/></svg>",
+      "figure_alt": "A block with a wire to the right."
+    }
+  ]
+}

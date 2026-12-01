@@ -1,0 +1,11 @@
+{
+  "id": "pole-zero",
+  "title": "Poles and zeros of a transfer function",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "Fixture notes for Poles and zeros of a transfer function."
+    }
+  ]
+}
