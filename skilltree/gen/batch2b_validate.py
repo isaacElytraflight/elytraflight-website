@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """[batch2b copy of validate_bank.py (derived from batch2a_validate.py): + figure/figure_alt checks, LaTeX-delimiter balance, VALIDATE_SKILLS env, leaf preview whitelist for mos-cv/mos-fields]
-Validate the EE 105 question bank in /workspace/skilltree/bank against ee105_skills_draft.json.
+Validate the EE 105 question bank in /workspace/skilltree/bank against skills.json.
 Usage: python3 validate_bank.py [bank_dir] [skills_json]
 Exit code 0 = all good."""
 import json, os, re, sys, math
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BANK = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "bank")
-SKILLS = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "ee105_skills_draft.json")
+SKILLS = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "skills.json")
 
 BATCH = ['bias-current','datasheet','fb-errors','fb-impedance','fb-intro','gbw','inverting','loop-gain','noise-dist','offset','opamp-fr','opamp-models','slew','stability','electrostatics','mim-cap','nl-cap','junction-cap','diode-iv','diode-qual','diode-ss']
 # Optional: VALIDATE_SKILLS="a,b,c" checks those skills; VALIDATE_SKILLS=ALL checks every bank/*.json present.

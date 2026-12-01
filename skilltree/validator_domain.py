@@ -26,7 +26,7 @@ if _TOOLS not in sys.path:
     sys.path.insert(0, _TOOLS)
 from banklib import DEEP_TYPES, deep_quota
 COLLECTIONS = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "collections.json")
-SKILLS = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "ee105_skills_draft.json")
+SKILLS = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "skills.json")
 
 CORES = ["lti-def", "cx-exp", "impulse-conv", "step-resp", "sinusoid-resp", "freq-char",
          "tf", "pole-zero", "bode", "fb-intro", "loop-gain", "fb-errors", "stability"]

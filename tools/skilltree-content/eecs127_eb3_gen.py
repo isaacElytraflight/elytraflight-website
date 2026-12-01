@@ -131,7 +131,7 @@ ABAR = (
 
 
 def publish_graph():
-    path = os.path.join(ROOT, "skilltree", "ee105_skills_draft.json")
+    path = os.path.join(ROOT, "skilltree", "skills.json")
     with open(path, encoding="utf-8") as f:
         graph = json.load(f)
     for skill in graph["skills"]:

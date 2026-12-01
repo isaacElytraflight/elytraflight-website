@@ -100,7 +100,7 @@ AAB = "A 3 by 2 matrix with two copies of the first standard basis row and one c
 
 
 def publish_graph():
-    path = os.path.join(ROOT, "skilltree", "ee105_skills_draft.json")
+    path = os.path.join(ROOT, "skilltree", "skills.json")
     with open(path, encoding="utf-8") as f:
         graph = json.load(f)
     for skill in graph["skills"]:

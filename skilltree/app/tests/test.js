@@ -2,7 +2,7 @@ const puppeteer=require('puppeteer-core'),fs=require('fs'),path=require('path'),
 const URL='file:///workspace/skilltree/app/skilltree.html', SH='/workspace/skilltree/app/shots/';
 const BANK={};for(const f of fs.readdirSync('/workspace/skilltree/bank')){const b=JSON.parse(fs.readFileSync('/workspace/skilltree/bank/'+f));BANK[b.skill_id]=b.questions}
 const KEY='skilltree.progress.v1';
-const SKJ=JSON.parse(fs.readFileSync('/workspace/skilltree/ee105_skills_draft.json')).skills;
+const SKJ=JSON.parse(fs.readFileSync('/workspace/skilltree/skills.json')).skills;
 const NPLAY=Object.keys(BANK).length, NSOON=SKJ.length-NPLAY;                       // 55 playable / 66 coming soon
 const ORIG=['lti-def','rc-lpf','cx-exp','sinusoid-resp','impulse-conv','step-resp','freq-char','tf','phasors','direct-h','pole-zero','rlc','bode','ac-power'];
 const ROOTS=SKJ.filter(s=>BANK[s.id]&&!s.prereqs.some(q=>BANK[q])).map(s=>s.id).sort();   // playable skills with no playable prerequisite
@@ -338,7 +338,7 @@ async function test(name,fn){
  });
 
  /* ---------------- layout: homogeneous tree vs chapter groups ---------------- */
- const SK=JSON.parse(fs.readFileSync('/workspace/skilltree/ee105_skills_draft.json')).skills;
+ const SK=JSON.parse(fs.readFileSync('/workspace/skilltree/skills.json')).skills;
  const geom=p=>p.evaluate(()=>{const o={};document.querySelectorAll('#world .tile').forEach(t=>{o[t.dataset.id]={x:parseFloat(t.style.left),y:parseFloat(t.style.top),w:t.offsetWidth,h:t.offsetHeight}});
    const bl={};document.querySelectorAll('#world .blob').forEach(b=>{bl[b.dataset.ch]={x:b.offsetLeft,y:b.offsetTop,w:b.offsetWidth,h:b.offsetHeight,vis:getComputedStyle(b).visibility,op:+getComputedStyle(b).opacity}});
    return {tiles:o,blobs:bl,mode:document.getElementById('world').dataset.layout,morphing:document.getElementById('world').dataset.morphing}});

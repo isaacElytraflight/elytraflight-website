@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Independent cross-check of the learning-plan simulation (does not share code with the JS).
-Reads the prerequisite graph straight from ../../ee105_skills_draft.json and the playable set from ../../bank/*.json.
+Reads the prerequisite graph straight from ../../skills.json and the playable set from ../../bank/*.json.
 Prints JSON: {sessions, minutes, depth, closed_form, chain, per_session:[...]} for a from-scratch start.
 Usage: python3 xcheck.py [practice_min] [challenge_min]"""
 import json, glob, sys, os
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 tp = float(sys.argv[1]) if len(sys.argv) > 1 else 10.0
 tc = float(sys.argv[2]) if len(sys.argv) > 2 else 10.0
-skills = json.load(open(os.path.join(ROOT, "ee105_skills_draft.json")))["skills"]
+skills = json.load(open(os.path.join(ROOT, "skills.json")))["skills"]
 play = set()
 for f in glob.glob(os.path.join(ROOT, "bank", "*.json")):
     b = json.load(open(f))

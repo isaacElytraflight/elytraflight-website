@@ -20,7 +20,7 @@ from urllib.parse import parse_qs, urlparse
 
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-DRAFT = os.path.join(ROOT, "skilltree", "ee105_skills_draft.json")
+DRAFT = os.path.join(ROOT, "skilltree", "skills.json")
 FIELDS = ("url", "title", "start", "endorsed")
 
 

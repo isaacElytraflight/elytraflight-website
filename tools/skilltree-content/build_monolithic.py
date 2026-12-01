@@ -140,7 +140,7 @@ def dfs(i,stack):
     for p in next(s for s in skills if s["id"]==i)["prereqs"]: dfs(p,stack)
     seen[i]=2
 for i in ids: dfs(i,[])
-json.dump(dict(course="EE 105",source="Niknejad EE105 Reader (Oct 31, 2022)",version=1,chapters={str(k):v for k,v in C.items()},skills=skills),open("ee105_skills_draft.json","w"),indent=1)
+json.dump(dict(course="EE 105",source="Niknejad EE105 Reader (Oct 31, 2022)",version=1,chapters={str(k):v for k,v in C.items()},skills=skills),open("skills.json","w"),indent=1)
 print(len(skills))
 from collections import Counter
 print(Counter(s["chapter"] for s in skills))

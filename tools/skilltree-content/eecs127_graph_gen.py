@@ -10,7 +10,7 @@ import json
 import os
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-GRAPH = os.path.join(ROOT, "skilltree", "ee105_skills_draft.json")
+GRAPH = os.path.join(ROOT, "skilltree", "skills.json")
 BOXES = os.path.join(ROOT, "skilltree", "collections.json")
 
 REF = "reference only"

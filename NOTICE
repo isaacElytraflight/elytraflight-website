@@ -14,7 +14,7 @@ Learning content
 ----------------
 Questions, explanations, explainers, figure captions, and skill-graph data
 (the files under skilltree/bank/, skilltree/explainers/, skilltree/collections.json,
-and skilltree/ee105_skills_draft.json, and the copies the build writes under
+and skilltree/skills.json, and the copies the build writes under
 public/skilltree/) are licensed under the Creative Commons Attribution-ShareAlike
 4.0 International License. See LICENSE-CONTENT. The official legal code is
 https://creativecommons.org/licenses/by-sa/4.0/legalcode.

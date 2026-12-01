@@ -12,7 +12,7 @@ CONTENT = [
     "skilltree/bank/bode.json",
     "./skilltree/explainers/bode.json",
     "skilltree/bank_retired/v3_archive.json",
-    "skilltree/ee105_skills_draft.json",
+    "skilltree/skills.json",
     "skilltree/collections.json",
     "skilltree/deep_quota_grandfather.json",
     "skilltree/gen/s_bode.py",

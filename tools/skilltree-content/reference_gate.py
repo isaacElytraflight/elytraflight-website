@@ -228,7 +228,7 @@ def targets():
     paths.extend(sorted(glob.glob(os.path.join(bank, "*.json"))))
     paths.extend(sorted(glob.glob(os.path.join(expl, "*.json"))))
     paths.append(os.path.join(ROOT, "skilltree", "collections.json"))
-    paths.append(os.path.join(ROOT, "skilltree", "ee105_skills_draft.json"))
+    paths.append(os.path.join(ROOT, "skilltree", "skills.json"))
     public = os.path.join(ROOT, "public", "skilltree")
     for pattern in ("skills.*.json", "collections.*.json", "banks/*.json", "explainers/*.json"):
         paths.extend(sorted(glob.glob(os.path.join(public, pattern))))

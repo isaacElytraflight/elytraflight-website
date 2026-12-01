@@ -255,7 +255,8 @@
       "name": "Bode plots: magnitude and phase",
       "chapter": 2,
       "prereqs": [
-        "pole-zero"
+        "pole-zero",
+        "ct-frequency-response"
       ],
       "owns": "Bode magnitude/phase sketching",
       "sources": [
@@ -1951,7 +1952,8 @@
       "summary": "Decide asymptotic and BIBO stability from eigenvalues or poles; Routh-Hurwitz test.",
       "prereqs": [
         "eig-modes",
-        "pole-zero"
+        "pole-zero",
+        "laplace-region-of-convergence"
       ],
       "sources": [
         {
@@ -2557,7 +2559,8 @@
       "name": "Gaussian random vectors",
       "summary": "Mean and covariance of a Gaussian vector, and the covariance of a linear image.",
       "prereqs": [
-        "lin-algebra-review"
+        "lin-algebra-review",
+        "covariance-matrix"
       ],
       "video": {
         "url": "https://www.youtube.com/watch?v=UVvuwv-ne1I",
@@ -2571,7 +2574,9 @@
       "prereqs": [
         "lin-algebra-review",
         "gaussian-random-vectors",
-        "discrete-time"
+        "discrete-time",
+        "gaussian-conditioning",
+        "yule-walker-equations"
       ],
       "sources": [
         {
@@ -2595,7 +2600,9 @@
       "summary": "Choose the linear correction that minimizes the variance of the state error.",
       "prereqs": [
         "kalman",
-        "observer"
+        "observer",
+        "linear-least-squares-estimator",
+        "mmse-estimator"
       ],
       "video": {
         "url": "https://www.youtube.com/watch?v=7QM4CHSAad4",
@@ -22584,7 +22591,7 @@
     {
       "id": "erdos-renyi-random-graph",
       "name": "Erdos-Renyi random graphs",
-      "summary": "The graph G(n, p) has n vertices and includes each of the n(n-1)/2 undirected edges independently with probability p. Write p = c/n. If c < 1, the largest connected component has size proportional to log n, with probability tending to 1. If c > 1, with probability tending to 1 there is a unique component containing a positive fraction of the vertices, and that fraction tends to the unique root \u03c1 in (0, 1] of \u03c1 = 1 - exp(-c \u03c1). Write p = (log n + c)/n. The probability that the graph is connected tends to exp(-exp(-c)).",
+      "summary": "The graph G(n, p) has n vertices and includes each of the n(n-1)/2 undirected edges independently with probability p. Write p = c/n. If c < 1, the largest connected component has size proportional to log n, with probability tending to 1. If c > 1, with probability tending to 1 there is a unique component containing a positive fraction of the vertices, and that fraction tends to the unique root \u03c1 in (0, 1) of \u03c1 = 1 - exp(-c \u03c1). Write p = (log n + c)/n. The probability that the graph is connected tends to exp(-exp(-c)).",
       "prereqs": [
         "undirected-graphs",
         "independent-events"

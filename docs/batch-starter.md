@@ -52,7 +52,7 @@ Read `docs/agent-map.md` first. Then read each file below once. Do not re-read a
 6. `docs/notation.md` for every area the skills and their prerequisites touch. Add new symbols in the same change.
 7. `docs/sources.md` for licenses. Sources are authoring metadata. Learner-facing text never names a reader, textbook, notes, slides, professor, university, week, lecture, homework, or a source chapter. A class name appears only in the course selection tab.
 8. Copy `tools/skilltree-content/eecs127_eb1_gen.py` and `skilltree/verify_eecs127_eb1.py` as the generator and verifier. The verifier must not import the generator. Do not copy `nlo_nb2_gen.py`, `skilltree/verify_nlo_nb2.py`, or any `batch2a` / `batch2b` file. `banklib.py` and `verify_harness.py` are the helpers those files already use. Their signatures are in the cheat sheet.
-9. The coming-soon records for this batch in `skilltree/ee105_skills_draft.json`. Do not edit `public/skilltree/tests/`.
+9. The coming-soon records for this batch in `skilltree/skills.json`. Do not edit `public/skilltree/tests/`.
 
 ## Helpers
 
@@ -167,8 +167,8 @@ These come from measured batch transcripts (EB1 read 43 files before its first w
 
 For data-only PRs that add `video` to existing skills (SOP §14). These run only the schema and video checks below: no full gates, no Bugbot.
 
-- Skills still missing a video (source of truth is `skilltree/ee105_skills_draft.json`, a dict with a `skills` list):
-  `python3 -c "import json;[print(s['id'],'|',s.get('name','')) for s in json.load(open('skilltree/ee105_skills_draft.json'))['skills'] if 'video' not in s]"`
+- Skills still missing a video (source of truth is `skilltree/skills.json`, a dict with a `skills` list):
+  `python3 -c "import json;[print(s['id'],'|',s.get('name','')) for s in json.load(open('skilltree/skills.json'))['skills'] if 'video' not in s]"`
 - Search: `python3 tools/skilltree-content/yt_search.py "<query>" --n 8` prints `id | title | channel | duration`. Run at least 3 queries per skill (exact skill name, plain-words concept, topic plus a trusted channel) and list the queries in the PR for any skill left without a video.
 - Embed check, required for every new link (must print 200):
   `curl -s -o /dev/null -w '%{http_code}\n' "https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=<id>&format=json"`

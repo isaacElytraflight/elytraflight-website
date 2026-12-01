@@ -79,7 +79,7 @@ This regenerates:
 
 ### Adding Skills
 
-Edit `/skilltree/ee105_skills_draft.json` to add skills to the graph, then rebuild.
+Edit `/skilltree/skills.json` to add skills to the graph, then rebuild.
 
 ## Collections (Courses & Chapters)
 
@@ -115,7 +115,7 @@ Skills are organized into a hierarchy of "boxes" (courses, chapters, units) via 
 
 1. Create a course box with `kind: "course"` and list its chapter children
 2. Create chapter boxes with `kind: "chapter"` and list their skills
-3. Skills stay in `ee105_skills_draft.json`—boxes just reference them by ID
+3. Skills stay in `skills.json`—boxes just reference them by ID
 4. A skill can appear in multiple boxes (for example, phasors in both a circuits topic and a waves topic)
 5. Run `python3 tools/skilltree-content/build.py` to regenerate
 
