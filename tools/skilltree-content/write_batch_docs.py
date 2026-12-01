@@ -246,7 +246,7 @@ def main():
     paths = sorted(glob.glob(os.path.join(ROOT, "docs", "batches", "*.json")))
     if only:
         paths = [p for p in paths if os.path.splitext(os.path.basename(p))[0] == only]
-    skills = load_json(os.path.join(ROOT, "skilltree", "ee105_skills_draft.json"))
+    skills = load_json(os.path.join(ROOT, "skilltree", "skills.json"))
     collections = load_json(os.path.join(ROOT, "skilltree", "collections.json"))
     batches = []
     all_items = []

@@ -49,7 +49,7 @@ CONTENT_PREFIXES = (
     "docs/",
 )
 CONTENT_FILES = {
-    "skilltree/ee105_skills_draft.json",
+    "skilltree/skills.json",
     "skilltree/collections.json",
     "skilltree/deep_quota_grandfather.json",
     "public/skilltree/manifest.json",
@@ -391,7 +391,7 @@ def main(argv=None):
     steps = [
         ("snapshot", ["node", "public/skilltree/tests/write-catalog-snapshot.js"], 30),
         ("build", [sys.executable, "tools/skilltree-content/build.py"], 120),
-        ("schema", [sys.executable, "skilltree/validate_bank.py", "skilltree/bank", "skilltree/ee105_skills_draft.json"], 120),
+        ("schema", [sys.executable, "skilltree/validate_bank.py", "skilltree/bank", "skilltree/skills.json"], 120),
         ("video", [sys.executable, "tools/skilltree-content/video_gate.py"], 60),
         ("reference", [sys.executable, "tools/skilltree-content/reference_gate.py"], 120),
         ("graph", [sys.executable, "skilltree/validate_graph.py"], 60),

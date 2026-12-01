@@ -15,7 +15,7 @@ from banklib import BANK, EXP, Bank, save_explainer, words
 from templates import block_diagram, bode_sketch, splane
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-GRAPH = os.path.join(ROOT, "skilltree", "ee105_skills_draft.json")
+GRAPH = os.path.join(ROOT, "skilltree", "skills.json")
 GRAND = os.path.join(ROOT, "skilltree", "deep_quota_grandfather.json")
 COLL = os.path.join(ROOT, "skilltree", "collections.json")
 

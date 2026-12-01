@@ -20,7 +20,7 @@ import re
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-GRAPH = os.path.join(ROOT, "skilltree", "ee105_skills_draft.json")
+GRAPH = os.path.join(ROOT, "skilltree", "skills.json")
 DECISIONS = os.path.join(ROOT, "docs", "dedupe-decisions.json")
 NAME_J = 0.6
 NAME_SHARED = 2

@@ -53,7 +53,7 @@ function buildSnapshot(graph, collections) {
 }
 
 function readAuthoring() {
-  const graph = JSON.parse(fs.readFileSync(path.join(REPO, 'skilltree', 'ee105_skills_draft.json'), 'utf8'));
+  const graph = JSON.parse(fs.readFileSync(path.join(REPO, 'skilltree', 'skills.json'), 'utf8'));
   const collections = JSON.parse(fs.readFileSync(path.join(REPO, 'skilltree', 'collections.json'), 'utf8'));
   return { graph, collections };
 }

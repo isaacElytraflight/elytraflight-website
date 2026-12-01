@@ -32,7 +32,7 @@ The live sidebar is the to-do list (`#todoBook`), the course scope picker, and t
 
 | Path | What it is |
 | --- | --- |
-| `skilltree/ee105_skills_draft.json` | Skill graph: ids, names, prerequisites, optional `video`. |
+| `skilltree/skills.json` | Skill graph: ids, names, prerequisites, optional `video`. |
 | `skilltree/collections.json` | Course and topic boxes (`boxes[].id`, `title`, `skills`). |
 | `skilltree/bank/<id>.json` | Question bank for one skill. This is the bank folder to edit. |
 | `skilltree/explainers/<id>.json` | Explainer for one skill. |
@@ -78,7 +78,7 @@ Mechanical bank edits (small, predictable, scripted changes across existing bank
 
 ## Rebuild
 
-Served content, after any edit under `skilltree/bank/`, `skilltree/explainers/`, `skilltree/ee105_skills_draft.json`, or `skilltree/collections.json`:
+Served content, after any edit under `skilltree/bank/`, `skilltree/explainers/`, `skilltree/skills.json`, or `skilltree/collections.json`:
 
 ```bash
 python3 tools/skilltree-content/build.py

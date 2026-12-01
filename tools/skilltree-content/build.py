@@ -3,7 +3,7 @@
 Build script for Elytraflight's Skill Tree multi-file app.
 
 Reads:
-  - skilltree/ee105_skills_draft.json (skill graph)
+  - skilltree/skills.json (skill graph)
   - skilltree/collections.json (box/collection hierarchy)
   - skilltree/bank/*.json (question banks)
   - skilltree/explainers/*.json (skill explainers)
@@ -99,7 +99,7 @@ def clear_stale_outputs():
             path.unlink()
 
 def main():
-    skills_file = SRC / "ee105_skills_draft.json"
+    skills_file = SRC / "skills.json"
     bank_dir = SRC / "bank"
     
     if not skills_file.exists():

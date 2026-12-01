@@ -2,7 +2,7 @@
 """Build the single-file Elytraflight's Skill Tree demo.
 
 Usage:  python3 /workspace/skilltree/app/build_app.py
-Reads   ../ee105_skills_draft.json and ../bank/*.json, plus template.html
+Reads   ../skills.json and ../bank/*.json, plus template.html
 Writes  skilltree.html (self-contained; data inlined; works from file://)
 """
 import json, glob, os, sys
@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(os.path.dirname(ROOT), "tools", "skilltree-content"))
 from video_gate import video_error
-SKILLS = os.path.join(ROOT, "ee105_skills_draft.json")
+SKILLS = os.path.join(ROOT, "skills.json")
 BANK = os.path.join(ROOT, "bank", "*.json")
 TEMPLATE = os.path.join(HERE, "template.html")
 OUT = os.path.join(HERE, "skilltree.html")

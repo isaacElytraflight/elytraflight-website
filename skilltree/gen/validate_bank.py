@@ -11,7 +11,7 @@ import json, os, re, sys, math
 _d = os.path.dirname(os.path.abspath(__file__))
 HERE = _d if os.path.isdir(os.path.join(_d, "bank")) else os.path.dirname(_d)   # works from gen/ or the repo root
 BANK = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "bank")
-SKILLS = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "ee105_skills_draft.json")
+SKILLS = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "skills.json")
 
 BATCH = None   # default: every bank/*.json (all 55 skills)
 # Optional: VALIDATE_SKILLS="a,b,c" checks those skills; VALIDATE_SKILLS=ALL checks every bank/*.json present.

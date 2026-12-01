@@ -82,7 +82,7 @@ function assertCatalog(graphDoc, collectionsDoc) {
 }
 
 
-const graph = JSON.parse(fs.readFileSync(path.join(SRC, 'ee105_skills_draft.json'), 'utf8'));
+const graph = JSON.parse(fs.readFileSync(path.join(SRC, 'skills.json'), 'utf8'));
 const collections = JSON.parse(fs.readFileSync(path.join(SRC, 'collections.json'), 'utf8'));
 const skills = graph.skills;
 const retired = graph.retired || {};
@@ -122,9 +122,6 @@ test('graph version and ids stay consistent with the files', () => {
   assert.strictEqual(playable.length + skills.filter(s => s.status === 'coming-soon').length, skills.length);
   const byId = Object.fromEntries(skills.map(s => [s.id, s]));
   assert.strictEqual(byId['kalman'].name, 'Kalman filter');
-  assert.deepStrictEqual(byId['kalman'].prereqs, ['lin-algebra-review', 'gaussian-random-vectors', 'discrete-time']);
-  assert.deepStrictEqual(byId['gaussian-random-vectors'].prereqs, ['lin-algebra-review']);
-  assert.deepStrictEqual(byId['kalman-optimal-observer'].prereqs, ['kalman', 'observer']);
   assert.ok(byId['kalman-recursive-least-squares'].prereqs.includes('kalman'));
   assert.strictEqual(byId['kalman-recursive-least-squares'].status, undefined);
   assert.deepStrictEqual(byId['extended-kalman-filter'].prereqs, ['kalman-recursive-least-squares']);

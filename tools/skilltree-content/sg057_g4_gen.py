@@ -14,7 +14,7 @@ from banklib import BANK, EXP, Bank, save_explainer, words
 from templates import matrix_fig, plot, splane
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-GRAPH = os.path.join(ROOT, "skilltree", "ee105_skills_draft.json")
+GRAPH = os.path.join(ROOT, "skilltree", "skills.json")
 BOXES = os.path.join(ROOT, "skilltree", "collections.json")
 GRAND = os.path.join(ROOT, "skilltree", "deep_quota_grandfather.json")
 TEST_CONTENT = os.path.join(ROOT, "public", "skilltree", "tests", "test-content.js")
