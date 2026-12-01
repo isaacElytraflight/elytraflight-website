@@ -1,0 +1,61 @@
+{
+  "id": "cs61c-b7",
+  "label": "Parallelism and virtual memory",
+  "box": "Great ideas in computer architecture",
+  "skills": [
+    "amdahl-law",
+    "simd-execution",
+    "shared-memory-thread",
+    "data-race",
+    "mutual-exclusion-lock",
+    "deadlock",
+    "cache-coherence",
+    "virtual-page",
+    "page-table",
+    "translation-lookaside-buffer",
+    "page-fault",
+    "multilevel-page-table"
+  ],
+  "areas": {
+    "amdahl-law": [
+      "parallel-programs"
+    ],
+    "simd-execution": [
+      "parallel-programs"
+    ],
+    "shared-memory-thread": [
+      "parallel-programs"
+    ],
+    "data-race": [
+      "parallel-programs"
+    ],
+    "mutual-exclusion-lock": [
+      "parallel-programs"
+    ],
+    "deadlock": [
+      "parallel-programs"
+    ],
+    "cache-coherence": [
+      "parallel-programs"
+    ],
+    "virtual-page": [
+      "memory-hierarchy"
+    ],
+    "page-table": [
+      "memory-hierarchy"
+    ],
+    "translation-lookaside-buffer": [
+      "memory-hierarchy"
+    ],
+    "page-fault": [
+      "memory-hierarchy"
+    ],
+    "multilevel-page-table": [
+      "memory-hierarchy"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/cs61c-content-batches.md",
+  "verifier": "skilltree/verify_cs61c_b7.py"
+}

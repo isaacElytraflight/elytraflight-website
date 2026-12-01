@@ -1,0 +1,37 @@
+{
+  "id": "cs61c-b1",
+  "label": "Machine numbers",
+  "box": "Great ideas in computer architecture",
+  "skills": [
+    "unsigned-binary",
+    "twos-complement",
+    "twos-complement-wrap",
+    "floating-point-value",
+    "floating-point-specials",
+    "floating-point-rounding"
+  ],
+  "areas": {
+    "unsigned-binary": [
+      "machine-numbers"
+    ],
+    "twos-complement": [
+      "machine-numbers"
+    ],
+    "twos-complement-wrap": [
+      "machine-numbers"
+    ],
+    "floating-point-value": [
+      "machine-numbers"
+    ],
+    "floating-point-specials": [
+      "machine-numbers"
+    ],
+    "floating-point-rounding": [
+      "machine-numbers"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/cs61c-content-batches.md",
+  "verifier": "skilltree/verify_cs61c_b1.py"
+}

@@ -1,0 +1,57 @@
+{
+  "id": "cs61c-b5",
+  "label": "Datapath and pipelining",
+  "box": "Great ideas in computer architecture",
+  "skills": [
+    "single-cycle-datapath",
+    "instruction-fetch",
+    "data-memory-access",
+    "register-writeback",
+    "datapath-control-signals",
+    "five-stage-pipeline",
+    "pipeline-throughput",
+    "data-hazard",
+    "operand-forwarding",
+    "load-use-stall",
+    "control-hazard"
+  ],
+  "areas": {
+    "single-cycle-datapath": [
+      "digital-systems"
+    ],
+    "instruction-fetch": [
+      "digital-systems"
+    ],
+    "data-memory-access": [
+      "digital-systems"
+    ],
+    "register-writeback": [
+      "digital-systems"
+    ],
+    "datapath-control-signals": [
+      "digital-systems"
+    ],
+    "five-stage-pipeline": [
+      "digital-systems"
+    ],
+    "pipeline-throughput": [
+      "digital-systems"
+    ],
+    "data-hazard": [
+      "digital-systems"
+    ],
+    "operand-forwarding": [
+      "digital-systems"
+    ],
+    "load-use-stall": [
+      "digital-systems"
+    ],
+    "control-hazard": [
+      "digital-systems"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/cs61c-content-batches.md",
+  "verifier": "skilltree/verify_cs61c_b5.py"
+}

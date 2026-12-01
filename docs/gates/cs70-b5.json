@@ -5,7 +5,7 @@
     {
       "name": "snapshot",
       "ok": true,
-      "summary": "catalog snapshot: 826 skills, 15 courses, 180 boxes"
+      "summary": "catalog snapshot: 939 skills, 17 courses, 202 boxes"
     },
     {
       "name": "build",
@@ -20,7 +20,7 @@
     {
       "name": "video",
       "ok": true,
-      "summary": "video ok: 826 skills, 299 with a video"
+      "summary": "video ok: 939 skills, 299 with a video"
     },
     {
       "name": "reference",
@@ -30,7 +30,7 @@
     {
       "name": "graph",
       "ok": true,
-      "summary": "graph ok: 826 skills, acyclic, every skill in a top-level box"
+      "summary": "graph ok: 939 skills, acyclic, every skill in a top-level box"
     },
     {
       "name": "domain",

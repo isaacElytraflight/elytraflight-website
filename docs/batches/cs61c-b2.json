@@ -1,0 +1,57 @@
+{
+  "id": "cs61c-b2",
+  "label": "Pointers, arrays, and heap allocation",
+  "box": "Great ideas in computer architecture",
+  "skills": [
+    "typed-memory-locations",
+    "contiguous-array",
+    "null-terminated-string",
+    "memory-address-pointer",
+    "pointer-arithmetic",
+    "stack-and-heap",
+    "heap-allocation",
+    "dangling-pointer",
+    "void-pointer",
+    "function-pointer",
+    "opaque-data-type"
+  ],
+  "areas": {
+    "typed-memory-locations": [
+      "program-memory"
+    ],
+    "contiguous-array": [
+      "program-memory"
+    ],
+    "null-terminated-string": [
+      "program-memory"
+    ],
+    "memory-address-pointer": [
+      "program-memory"
+    ],
+    "pointer-arithmetic": [
+      "program-memory"
+    ],
+    "stack-and-heap": [
+      "program-memory"
+    ],
+    "heap-allocation": [
+      "program-memory"
+    ],
+    "dangling-pointer": [
+      "program-memory"
+    ],
+    "void-pointer": [
+      "program-memory"
+    ],
+    "function-pointer": [
+      "program-memory"
+    ],
+    "opaque-data-type": [
+      "program-memory"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/cs61c-content-batches.md",
+  "verifier": "skilltree/verify_cs61c_b2.py"
+}

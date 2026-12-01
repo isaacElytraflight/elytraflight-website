@@ -1,0 +1,49 @@
+{
+  "id": "cs61b-b1",
+  "label": "Lists, interfaces, and subtyping",
+  "box": "Data structures",
+  "skills": [
+    "sentinel-node",
+    "doubly-linked-list",
+    "array-backed-list",
+    "geometric-resizing",
+    "circular-buffer",
+    "unit-testing",
+    "interface-types",
+    "subtype-substitution",
+    "comparator-order"
+  ],
+  "areas": {
+    "sentinel-node": [
+      "data-structures"
+    ],
+    "doubly-linked-list": [
+      "data-structures"
+    ],
+    "array-backed-list": [
+      "data-structures"
+    ],
+    "geometric-resizing": [
+      "data-structures"
+    ],
+    "circular-buffer": [
+      "data-structures"
+    ],
+    "unit-testing": [
+      "data-structures"
+    ],
+    "interface-types": [
+      "data-structures"
+    ],
+    "subtype-substitution": [
+      "data-structures"
+    ],
+    "comparator-order": [
+      "data-structures"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/cs61b-content-batches.md",
+  "verifier": "skilltree/verify_cs61b_b1.py"
+}

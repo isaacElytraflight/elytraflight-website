@@ -31,6 +31,8 @@
 *	=	Introduction to Circuits and Devices (Berkeley EE 64)
 *	=	Discrete Mathematics and Probability Theory (Berkeley CS 70)
 *	=	Structure and Interpretation of Computer Programs (Berkeley CS 61A)
+*	=	Data Structures (Berkeley CS 61B)
+*	=	Great Ideas in Computer Architecture (Berkeley CS 61C)
 #
 # Pattern choices, so they do not need a per-hit exception:
 # - Lecture slides are "the slides", "lecture slides", "slide deck", or "slide N".

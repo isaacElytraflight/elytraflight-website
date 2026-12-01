@@ -1,0 +1,45 @@
+{
+  "id": "cs61b-b4",
+  "label": "Graphs, paths, and spanning trees",
+  "box": "Data structures",
+  "skills": [
+    "traversal-orders",
+    "graph-representation",
+    "directed-graph",
+    "dijkstra-shortest-path",
+    "minimum-spanning-tree",
+    "kruskal-algorithm",
+    "prim-algorithm",
+    "topological-order"
+  ],
+  "areas": {
+    "traversal-orders": [
+      "data-structures"
+    ],
+    "graph-representation": [
+      "data-structures"
+    ],
+    "directed-graph": [
+      "data-structures"
+    ],
+    "dijkstra-shortest-path": [
+      "data-structures"
+    ],
+    "minimum-spanning-tree": [
+      "data-structures"
+    ],
+    "kruskal-algorithm": [
+      "data-structures"
+    ],
+    "prim-algorithm": [
+      "data-structures"
+    ],
+    "topological-order": [
+      "data-structures"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/cs61b-content-batches.md",
+  "verifier": "skilltree/verify_cs61b_b4.py"
+}

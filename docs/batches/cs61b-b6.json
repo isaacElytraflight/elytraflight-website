@@ -1,0 +1,49 @@
+{
+  "id": "cs61b-b6",
+  "label": "Sorting",
+  "box": "Data structures",
+  "skills": [
+    "selection-sort",
+    "insertion-sort",
+    "mergesort",
+    "quicksort",
+    "quicksort-runtime",
+    "sort-stability",
+    "comparison-sort-bound",
+    "counting-sort",
+    "radix-sort"
+  ],
+  "areas": {
+    "selection-sort": [
+      "data-structures"
+    ],
+    "insertion-sort": [
+      "data-structures"
+    ],
+    "mergesort": [
+      "data-structures"
+    ],
+    "quicksort": [
+      "data-structures"
+    ],
+    "quicksort-runtime": [
+      "data-structures"
+    ],
+    "sort-stability": [
+      "data-structures"
+    ],
+    "comparison-sort-bound": [
+      "data-structures"
+    ],
+    "counting-sort": [
+      "data-structures"
+    ],
+    "radix-sort": [
+      "data-structures"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/cs61b-content-batches.md",
+  "verifier": "skilltree/verify_cs61b_b6.py"
+}

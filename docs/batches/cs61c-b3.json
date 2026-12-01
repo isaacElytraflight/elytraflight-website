@@ -1,0 +1,41 @@
+{
+  "id": "cs61c-b3",
+  "label": "Instructions and calling",
+  "box": "Great ideas in computer architecture",
+  "skills": [
+    "general-purpose-registers",
+    "register-only-arithmetic",
+    "immediate-operand",
+    "load-and-store",
+    "conditional-branch",
+    "procedure-call",
+    "register-calling-convention"
+  ],
+  "areas": {
+    "general-purpose-registers": [
+      "instruction-set"
+    ],
+    "register-only-arithmetic": [
+      "instruction-set"
+    ],
+    "immediate-operand": [
+      "instruction-set"
+    ],
+    "load-and-store": [
+      "instruction-set"
+    ],
+    "conditional-branch": [
+      "instruction-set"
+    ],
+    "procedure-call": [
+      "instruction-set"
+    ],
+    "register-calling-convention": [
+      "instruction-set"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/cs61c-content-batches.md",
+  "verifier": "skilltree/verify_cs61c_b3.py"
+}

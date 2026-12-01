@@ -1,0 +1,37 @@
+{
+  "id": "cs61b-b5",
+  "label": "Hashing and tries",
+  "box": "Data structures",
+  "skills": [
+    "hash-table",
+    "hash-function",
+    "collision-chaining",
+    "open-addressing",
+    "hash-load-factor",
+    "trie"
+  ],
+  "areas": {
+    "hash-table": [
+      "data-structures"
+    ],
+    "hash-function": [
+      "data-structures"
+    ],
+    "collision-chaining": [
+      "data-structures"
+    ],
+    "open-addressing": [
+      "data-structures"
+    ],
+    "hash-load-factor": [
+      "data-structures"
+    ],
+    "trie": [
+      "data-structures"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/cs61b-content-batches.md",
+  "verifier": "skilltree/verify_cs61b_b5.py"
+}

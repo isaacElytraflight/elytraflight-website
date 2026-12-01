@@ -200,3 +200,25 @@ Scope is the catalog description, the Fall 2026 lecture calendar, and the readin
 | `composing-programs-3ed` | Composing Programs, third edition. https://composingprograms.com/3ed/ | Creative Commons Attribution-NonCommercial-ShareAlike 4.0. The edition page states the license. | Scope only for the readings named on the Fall 2026 calendar. Not a wording source. Checked 2026-12-01. No sentence is copied. |
 
 The skill order follows the Fall 2026 calendar. The catalog names macros, and this calendar has no macros meeting, so there is no macros skill. Streams are the lazy-sequence skill under the generators meeting. No exercise or parameter set is reused.
+
+## Data structures
+
+Scope is the catalog description and the Fall 2026 lecture calendar. Josh Hug and Manuel Sabin teach that term. The meeting titles decide which ideas exist. Wording, problems, parameter sets, and figures are not taken from the calendar or the catalog. Learner-facing text does not name the pages or the instructors.
+
+| id | work | license | use |
+|---|---|---|---|
+| `berkeley-cs61b-catalog` | UC Berkeley EECS course page, CS 61B, Data Structures. https://www2.eecs.berkeley.edu/Courses/CS61B/ | Not an open license. Scope only. Not a wording source. Checked 2026-12-01. | The course title and the description: dynamic data structures, lists, queues, trees, hash tables, storage management, software engineering, abstract data types, and sorting and searching. The Fall 2026 instructors are Joshua Hug and Manuel Sabin. |
+| `berkeley-cs61b-fa26` | CS 61B, Fall 2026 lecture calendar. https://fa26.datastructur.es/ | Not an open license. Scope only. Not a wording source. Checked 2026-12-01. | Topic order. Review meetings, the midterm meeting, project workshops, the social-implications meeting, and the closing meeting are not skills. No section is quoted. |
+
+The skill order follows the Fall 2026 calendar. A file-organization convention on the recursion meeting is not a skill. The basic-sorts meeting is where the worst-case linearithmic comparison sort sits. The bounds meeting is the comparison lower bound, not a second copy of the heap. No exercise or parameter set is reused.
+
+## Great ideas in computer architecture
+
+Scope is the catalog description and the Fall 2026 lecture calendar. Dan Garcia teaches that term. The meeting titles, and the reading titles named beside them, decide which ideas exist. Those readings were not opened as wording sources. Wording, problems, parameter sets, and figures are not taken from the calendar or the catalog. Learner-facing text does not name the pages or the instructors.
+
+| id | work | license | use |
+|---|---|---|---|
+| `berkeley-cs61c-catalog` | UC Berkeley EECS course page, CS 61C, Great Ideas of Computer Architecture (Machine Structures). https://www2.eecs.berkeley.edu/Courses/CS61C/ | Not an open license. Scope only. Not a wording source. Checked 2026-12-01. | The course title and the description: machine organization, support for high-level languages and operating systems, logic design, and architectural tradeoffs. The Fall 2026 instructor is Dan Garcia. |
+| `berkeley-cs61c-fa26` | CS 61C, Fall 2026 lecture calendar. https://cs61c.org/fa26/ | Not an open license. Scope only. Not a wording source. Checked 2026-12-01. | Topic order. The opening meeting, the three guest meetings, and the closing meeting are not skills. No section is quoted. |
+
+The skill order follows the Fall 2026 calendar. Integer encodings and floating-point encodings are one topic box because each block is too small to stand alone. And, or, and not are the existing propositional skill, placed here because the circuit meetings use them. No exercise or parameter set is reused.

@@ -1,0 +1,61 @@
+{
+  "id": "cs61c-b4",
+  "label": "Encoding, linking, and circuits",
+  "box": "Great ideas in computer architecture",
+  "skills": [
+    "instruction-format",
+    "sign-extended-immediate",
+    "pc-relative-branch",
+    "upper-immediate",
+    "relocatable-object-code",
+    "symbol-resolution",
+    "combinational-logic",
+    "multiplexor",
+    "clocked-register",
+    "critical-path",
+    "finite-state-machine",
+    "arithmetic-logic-unit"
+  ],
+  "areas": {
+    "instruction-format": [
+      "instruction-set"
+    ],
+    "sign-extended-immediate": [
+      "instruction-set"
+    ],
+    "pc-relative-branch": [
+      "instruction-set"
+    ],
+    "upper-immediate": [
+      "instruction-set"
+    ],
+    "relocatable-object-code": [
+      "instruction-set"
+    ],
+    "symbol-resolution": [
+      "instruction-set"
+    ],
+    "combinational-logic": [
+      "digital-systems"
+    ],
+    "multiplexor": [
+      "digital-systems"
+    ],
+    "clocked-register": [
+      "digital-systems"
+    ],
+    "critical-path": [
+      "digital-systems"
+    ],
+    "finite-state-machine": [
+      "digital-systems"
+    ],
+    "arithmetic-logic-unit": [
+      "digital-systems"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/cs61c-content-batches.md",
+  "verifier": "skilltree/verify_cs61c_b4.py"
+}

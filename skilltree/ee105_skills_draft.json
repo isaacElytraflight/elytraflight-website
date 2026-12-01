@@ -13743,7 +13743,8 @@
       "summary": "Each bit closes a switch onto a resistor weighted by a power of two, and the output voltage is proportional to the integer the bits encode.",
       "prereqs": [
         "mos-switch",
-        "kirchhoff-junction"
+        "kirchhoff-junction",
+        "unsigned-binary"
       ],
       "owns": "resistor digital-to-analog converter",
       "status": "coming-soon",
@@ -15374,7 +15375,7 @@
     {
       "id": "binomial-distribution",
       "name": "The binomial distribution",
-      "summary": "Count the yeses in n independent trials that each say yes with the same probability. One trial is the n equals 1 case, and the probabilities are the combination counts.",
+      "summary": "Count the yeses among n independent trials that each say yes with probability p. Each count k has probability C(n, k) p^k (1-p)^(n-k).",
       "prereqs": [
         "distribution-of-a-random-variable",
         "counting-combinations",
@@ -17769,6 +17770,2559 @@
         },
         {
           "ref": "composing-programs-3ed",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "sentinel-node",
+      "name": "A sentinel node",
+      "summary": "A sentinel is a node that does not store a list element. The empty list still has that node, so inserting or deleting at the front does not treat emptiness as a separate case.",
+      "prereqs": [
+        "linked-list-pairs"
+      ],
+      "owns": "sentinel node",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "doubly-linked-list",
+      "name": "A doubly linked list",
+      "summary": "Each node stores the next node and the previous node. When the node itself is known, unlinking it takes constant time, because both neighbors are reached without a scan from the front.",
+      "prereqs": [
+        "sentinel-node"
+      ],
+      "owns": "doubly linked list",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "array-backed-list",
+      "name": "An array-backed list",
+      "summary": "The elements sit in a contiguous array. The list's size is how many slots are occupied, and the array may be longer than that size. Reading an index is one address computation.",
+      "prereqs": [
+        "lists-and-indexing",
+        "linked-list-versus-array"
+      ],
+      "owns": "array-backed list",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "geometric-resizing",
+      "name": "Geometric resizing",
+      "summary": "When the array is full, allocate a new one a constant factor larger, such as twice as long, and copy. One append may copy every element. Across n appends that start from a constant capacity, the copies still add up to a linear total.",
+      "prereqs": [
+        "array-backed-list",
+        "orders-of-growth"
+      ],
+      "owns": "geometric resizing",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "circular-buffer",
+      "name": "A circular buffer",
+      "summary": "The slot after the last index is index 0. The head and the tail advance modulo the capacity, so a deque adds or removes at either end without sliding the other elements along the array.",
+      "prereqs": [
+        "array-backed-list"
+      ],
+      "owns": "circular buffer",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "unit-testing",
+      "name": "Unit tests",
+      "summary": "A unit test calls one behavior and checks an assertion about the result. A failing assertion names that behavior. Passing tests do not by themselves prove the behaviors that were not called.",
+      "prereqs": [
+        "defining-functions"
+      ],
+      "owns": "unit test",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "interface-types",
+      "name": "Interface types",
+      "summary": "An interface names methods and the contracts those methods must keep, and it supplies no fields. A class implements the interface by providing the methods. Callers can depend on the interface instead of one class.",
+      "prereqs": [
+        "data-abstraction",
+        "class-definitions"
+      ],
+      "owns": "interface type",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "subtype-substitution",
+      "name": "Subtype substitution",
+      "summary": "If S is a subtype of T, a value of type S may be passed where a T is required. The subtype must keep T's contracts. An override that breaks a caller who knows only T is not a valid subtype.",
+      "prereqs": [
+        "inheritance",
+        "interface-types"
+      ],
+      "owns": "subtype substitution",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "comparator-order",
+      "name": "An order supplied from outside",
+      "summary": "A type can carry one order of its own. A separate comparator object supplies an order from outside, so the same values can be ordered in more than one way. The order decides which of two values comes first. It does not decide whether they are the same object.",
+      "prereqs": [
+        "interface-types",
+        "object-identity"
+      ],
+      "owns": "comparator order",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "asymptotic-bounds",
+      "name": "Asymptotic bounds",
+      "summary": "Big-O says that for all large n the cost is at most a constant times a chosen function. Big-Omega says it is at least a constant times a function. Big-Theta says both. None of the three is a claim about small n or about the constant.",
+      "prereqs": [
+        "orders-of-growth"
+      ],
+      "owns": "big-O big-Omega big-Theta",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "best-and-worst-case",
+      "name": "Best case and worst case",
+      "summary": "The worst-case cost at size n is the maximum over inputs of that size. The best-case cost is the minimum. Those two can have different orders. An average over inputs is a third quantity, and it is not the worst case.",
+      "prereqs": [
+        "orders-of-growth"
+      ],
+      "owns": "best and worst case",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "summed-loop-cost",
+      "name": "The cost of a loop is a sum",
+      "summary": "The cost of a loop is the sum of the costs of its iterations. If the iteration at i does Theta(i) work for i from 1 to n, the loop does Theta(n^2) work, because 1 + 2 + ... + n = n(n+1)/2.",
+      "prereqs": [
+        "orders-of-growth",
+        "nested-iteration-cost"
+      ],
+      "owns": "summed loop cost",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "amortized-cost",
+      "name": "Amortized cost",
+      "summary": "The amortized cost of an operation in a sequence is the total cost of the sequence divided by the number of operations. One operation may cost more than that average. For doubling appends the amortized cost is constant, even though a single append may copy every element.",
+      "prereqs": [
+        "geometric-resizing",
+        "summed-loop-cost"
+      ],
+      "owns": "amortized cost",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "disjoint-sets",
+      "name": "Disjoint sets",
+      "summary": "The elements are partitioned into sets. find returns the representative of the set that contains an element. union merges the two sets that contain two elements. Each element starts in a set by itself.",
+      "prereqs": [
+        "set-membership"
+      ],
+      "owns": "disjoint set union",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "union-by-size",
+      "name": "Union by size",
+      "summary": "Link the root of the smaller tree under the root of the larger tree, and store the new size on that root. Without path compression, the height of any tree stays O(log n).",
+      "prereqs": [
+        "disjoint-sets"
+      ],
+      "owns": "union by size",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "path-compression",
+      "name": "Path compression",
+      "summary": "During find, point every node on the path at the root that find returns. Together with union by size, m finds and unions on n elements run in O(m alpha(n)) time. alpha(n) is at most 4 for every n up to 2^65536.",
+      "prereqs": [
+        "union-by-size"
+      ],
+      "owns": "path compression",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "binary-search-tree",
+      "name": "Binary search trees",
+      "summary": "Every key in the left subtree compares less than the node's key, and every key in the right subtree compares greater, under one fixed order. A search follows one child and does not look at the other subtree. Equal keys are not given a second node.",
+      "prereqs": [
+        "tree-data-abstraction",
+        "comparator-order"
+      ],
+      "owns": "binary search tree",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "search-tree-height",
+      "name": "The cost of a search tree",
+      "summary": "A search examines one node per level, so its cost is proportional to the height. A chain of n nodes has height n and the search is linear. A tree whose height is floor(log2 n) examines O(log n) nodes.",
+      "prereqs": [
+        "binary-search-tree",
+        "orders-of-growth"
+      ],
+      "owns": "search tree height",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "b-tree",
+      "name": "B-trees",
+      "summary": "A node holds keys in sorted order and a child between each adjacent pair, plus a child at each end. Every leaf is at the same depth, and every node other than the root keeps at least half of its key slots occupied. A search follows the one child whose neighboring keys bracket the target, so the height is logarithmic in the number of keys.",
+      "prereqs": [
+        "binary-search-tree"
+      ],
+      "owns": "b-tree",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "tree-rotation",
+      "name": "Tree rotations",
+      "summary": "A rotation makes one of two adjacent nodes the parent of the other and reattaches a single subtree. The inorder sequence of keys does not change. The pointer changes take constant time.",
+      "prereqs": [
+        "binary-search-tree"
+      ],
+      "owns": "tree rotation",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "red-black-invariants",
+      "name": "Red-black balance",
+      "summary": "A left-leaning red-black tree paints each link red or black. A red link leans left, no path has two red links in a row, and every path from the root to an empty child has the same number of black links. The height is therefore O(log n).",
+      "prereqs": [
+        "binary-search-tree",
+        "search-tree-height",
+        "tree-rotation"
+      ],
+      "owns": "left-leaning red-black tree",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "priority-queue",
+      "name": "Priority queues",
+      "summary": "A priority queue supports insert and delete-min. delete-min returns the best key under the order and removes it. The interface does not say that the keys are stored in a tree or an array.",
+      "prereqs": [
+        "comparator-order",
+        "data-abstraction"
+      ],
+      "owns": "priority queue",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "binary-heap",
+      "name": "Binary heaps",
+      "summary": "A binary heap is a complete binary tree: every level is full except possibly the last, which is filled from the left. In a min-heap a parent is smaller than both children. Stored in an array with the root at index 0, the children of index i are at 2i+1 and 2i+2.",
+      "prereqs": [
+        "priority-queue",
+        "tree-data-abstraction"
+      ],
+      "owns": "binary heap",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "heap-restore",
+      "name": "Restoring the heap order",
+      "summary": "After a new key is placed in the next open slot, swap it with its parent while it is smaller than that parent. After the root is replaced by the last key, swap it with its smaller child while it is larger than that child. Either walk stops when the heap order holds again.",
+      "prereqs": [
+        "binary-heap"
+      ],
+      "owns": "heap restore",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "traversal-orders",
+      "name": "Preorder, inorder, and postorder",
+      "summary": "Preorder handles the node, then the left subtree, then the right. Inorder handles the left subtree, the node, then the right. Postorder handles both subtrees, then the node. On a binary search tree, inorder visits the keys from smallest to largest.",
+      "prereqs": [
+        "processing-trees",
+        "binary-search-tree"
+      ],
+      "owns": "tree traversal orders",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "graph-representation",
+      "name": "Graph representations",
+      "summary": "An adjacency list stores, for each vertex, the vertices it touches. A matrix stores one entry for every pair of vertices. An edge test is constant time in the matrix and proportional to the degree in the list. The list uses space proportional to the number of vertices plus edges. The matrix uses space proportional to the square of the number of vertices.",
+      "prereqs": [
+        "undirected-graphs",
+        "lists-and-indexing"
+      ],
+      "owns": "adjacency list and matrix",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "directed-graph",
+      "name": "Directed graphs",
+      "summary": "A directed edge has a source and a target. A walk may follow an edge only from its source to its target. The out-neighbors of a vertex are the targets of its edges. The graph can fail to let every vertex reach every other even when ignoring direction would connect them.",
+      "prereqs": [
+        "undirected-graphs"
+      ],
+      "owns": "directed graph",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "dijkstra-shortest-path",
+      "name": "Shortest paths with nonnegative weights",
+      "summary": "Each edge has a weight, and every weight is nonnegative. The distance of a vertex is the minimum total weight of a directed path from the source. Extract the unsettled vertex with the smallest tentative distance and relax its outgoing edges. The distance is final at the moment of extraction. A negative weight can make that claim false. With a binary heap the running time is O((V + E) log V).",
+      "prereqs": [
+        "shortest-search-path",
+        "binary-heap",
+        "graph-representation",
+        "directed-graph"
+      ],
+      "owns": "nonnegative shortest paths",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "minimum-spanning-tree",
+      "name": "Minimum spanning trees",
+      "summary": "A spanning tree of a connected undirected graph on n vertices is a subset of n-1 edges that connects every vertex and has no cycle. A minimum spanning tree is one whose edge weights sum to the smallest possible total. If all weights are distinct, that tree is unique.",
+      "prereqs": [
+        "graph-trees",
+        "graph-connectivity",
+        "walks-paths-cycles"
+      ],
+      "owns": "minimum spanning tree",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "kruskal-algorithm",
+      "name": "Kruskal's algorithm",
+      "summary": "Consider edges from lightest to heaviest. Add an edge when its endpoints lie in different sets, and union those sets. Skip an edge whose endpoints are already connected, because that edge would close a cycle. Each added edge is a lightest edge across the cut between the two sets it joins. The result is a minimum spanning tree.",
+      "prereqs": [
+        "minimum-spanning-tree",
+        "disjoint-sets"
+      ],
+      "owns": "Kruskal",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "prim-algorithm",
+      "name": "Prim's algorithm",
+      "summary": "Grow one tree from a start vertex. Repeatedly add the lightest edge with one end in the tree and the other end outside it. A priority queue of the outside vertices yields that edge. On a connected graph the result is a minimum spanning tree, in O((V + E) log V) time with a binary heap.",
+      "prereqs": [
+        "minimum-spanning-tree",
+        "binary-heap"
+      ],
+      "owns": "Prim",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "topological-order",
+      "name": "Topological order",
+      "summary": "A topological order lists every vertex so that each directed edge goes from earlier to later. Such an order exists exactly when the graph has no directed cycle. One construction repeatedly outputs a vertex of in-degree zero and then deletes its outgoing edges.",
+      "prereqs": [
+        "directed-graph",
+        "breadth-first-search"
+      ],
+      "owns": "topological order",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "hash-table",
+      "name": "Hash tables",
+      "summary": "A hash table is an array of buckets that implements lookup by key. A key is placed in the bucket at index h(key) modulo the number of buckets. The dictionary operations do not by themselves require this layout.",
+      "prereqs": [
+        "dictionaries",
+        "array-backed-list"
+      ],
+      "owns": "hash table",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "hash-function",
+      "name": "Hash functions",
+      "summary": "The function depends only on the key, and equal keys produce equal results. A usable function spreads distinct keys across the buckets. A constant function puts every key in one bucket, and lookup then scans every key.",
+      "prereqs": [
+        "hash-table"
+      ],
+      "owns": "hash function",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "collision-chaining",
+      "name": "Chaining",
+      "summary": "Each bucket is a list of the keys whose hash selected that bucket. A lookup scans only that list. One list can be long while other buckets stay empty.",
+      "prereqs": [
+        "hash-table",
+        "linked-list-pairs"
+      ],
+      "owns": "collision chaining",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "open-addressing",
+      "name": "Open addressing",
+      "summary": "Every key sits in the array itself. If the home index is occupied, a probe sequence tries further indexes. A lookup stops at the key or at an empty slot. Deleting a key must leave a marker, or a later probe can stop before it reaches a key stored further along the same sequence.",
+      "prereqs": [
+        "hash-table"
+      ],
+      "owns": "open addressing",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "hash-load-factor",
+      "name": "The load factor",
+      "summary": "The load factor is the number of keys divided by the number of buckets. When it passes a fixed threshold, allocate a larger array and insert every key again. The indexes change because they depend on the array length.",
+      "prereqs": [
+        "hash-table",
+        "geometric-resizing"
+      ],
+      "owns": "hash load factor",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "trie",
+      "name": "Tries",
+      "summary": "Each edge is labeled with a character, and a key is a path from the root. Lookup follows one edge per character and does not inspect the other keys. Once the children of a node can be selected in constant time, the lookup time is proportional to the length of the key, not to the number of keys.",
+      "prereqs": [
+        "tree-data-abstraction",
+        "hash-table"
+      ],
+      "owns": "trie",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "selection-sort",
+      "name": "Selection sort",
+      "summary": "For each position i from the front, swap it with a minimum of the suffix that starts at i. After k steps the first k positions hold the k smallest keys, in order. Every input of size n uses Theta(n^2) comparisons.",
+      "prereqs": [
+        "lists-and-indexing",
+        "comparator-order",
+        "orders-of-growth"
+      ],
+      "owns": "selection sort",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "insertion-sort",
+      "name": "Insertion sort",
+      "summary": "The prefix before index i is sorted. Insert the key at i into that prefix by shifting strictly larger keys one position toward the end. A sorted input uses Theta(n) comparisons. A reverse-sorted input uses Theta(n^2).",
+      "prereqs": [
+        "selection-sort"
+      ],
+      "owns": "insertion sort",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "mergesort",
+      "name": "Mergesort",
+      "summary": "Split the array in half, sort each half, and merge. The merge walks the two sorted runs and each time writes the smaller head, taking the left run when the heads are equal, so it is stable and Theta(n). Every input uses Theta(n log n) comparisons. The usual merge writes into an auxiliary array of n elements.",
+      "prereqs": [
+        "insertion-sort",
+        "recursive-functions"
+      ],
+      "owns": "mergesort",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "quicksort",
+      "name": "Quicksort",
+      "summary": "Choose a pivot and partition so that keys less than the pivot sit to its left and keys greater than the pivot sit to its right. The pivot is then in its final position. Partition examines each key in the range a constant number of times. Sort the two sides by the same method.",
+      "prereqs": [
+        "mergesort"
+      ],
+      "owns": "quicksort",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "quicksort-runtime",
+      "name": "The cost of quicksort",
+      "summary": "If every pivot splits its range into two parts that are each at least a fixed positive fraction of the range, the cost is Theta(n log n). If the pivot is always the extreme key, one side is empty and the cost is Theta(n^2). A pivot chosen uniformly from the current range has expected cost O(n log n).",
+      "prereqs": [
+        "quicksort",
+        "best-and-worst-case"
+      ],
+      "owns": "quicksort runtime",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "sort-stability",
+      "name": "Stable sorts",
+      "summary": "A stable sort leaves equal keys in the same relative order they had in the input. Insertion sort is stable when an equal key is not shifted past. Mergesort is stable when a tie takes the left run. Selection sort and the usual in-place quicksort are not stable, because a swap can move an earlier equal key past a later one.",
+      "prereqs": [
+        "insertion-sort",
+        "mergesort"
+      ],
+      "owns": "sort stability",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "comparison-sort-bound",
+      "name": "The comparison lower bound",
+      "summary": "Any sort that learns the order only by comparing pairs of keys needs at least log2(n!) comparisons in the worst case. log2(n!) is Theta(n log n), so Omega(n log n) comparisons are required. Mergesort matches the bound. The bound does not apply to a sort that uses the representation of the keys instead of comparing them.",
+      "prereqs": [
+        "mergesort",
+        "quicksort-runtime",
+        "asymptotic-bounds"
+      ],
+      "owns": "comparison sort lower bound",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "counting-sort",
+      "name": "Counting sort",
+      "summary": "If every key is an integer in 0 through R-1, count how many keys have each value and write the values back from those counts. The time is Theta(n + R), which is linear in n when R is O(n). Keys are not compared. Writing each value's keys in the order they appeared makes the sort stable.",
+      "prereqs": [
+        "comparison-sort-bound"
+      ],
+      "owns": "counting sort",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "radix-sort",
+      "name": "Radix sort",
+      "summary": "Sort by one digit at a time, starting at the least significant digit, and use a stable sort for each digit. After the pass on the digit of weight R^k, the keys are sorted by their lowest k+1 digits. With a fixed number of digits and a linear stable digit sort, the total time is linear in the number of keys.",
+      "prereqs": [
+        "counting-sort",
+        "sort-stability"
+      ],
+      "owns": "radix sort",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61b-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61b-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "unsigned-binary",
+      "name": "Unsigned binary",
+      "summary": "n bits represent the integers 0 through 2^n - 1. Numbering the bits from 0 at the right, bit i has place value 2^i. The value is the sum of the place values of the bits that are 1.",
+      "prereqs": [],
+      "owns": "unsigned binary",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "twos-complement",
+      "name": "Two's complement",
+      "summary": "In an n-bit two's-complement encoding the bits 0 through n-2 keep place values 2^0 through 2^(n-2), and the high bit has place value -2^(n-1). The representable integers run from -2^(n-1) through 2^(n-1)-1, and zero has only the all-zero encoding. Negating any value except the minimum is inverting every bit and adding one. Negating -2^(n-1) is not representable.",
+      "prereqs": [
+        "unsigned-binary"
+      ],
+      "owns": "two's complement",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "twos-complement-wrap",
+      "name": "Two's-complement wrap",
+      "summary": "Bit arithmetic on n-bit two's-complement words is arithmetic modulo 2^n, then read again as two's complement. Adding one to the maximum, 2^(n-1)-1, yields the minimum, -2^(n-1). The wrapped result is not the integer sum when that sum lies outside the representable range.",
+      "prereqs": [
+        "twos-complement"
+      ],
+      "owns": "two's complement wrap",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "floating-point-value",
+      "name": "Normal floating-point values",
+      "summary": "A normal binary floating-point number stores a sign bit, a biased exponent field, and a fraction field. Its value is plus or minus (1 + fraction) times 2 raised to (stored exponent minus bias). The leading 1 is not stored. The stored exponent of a normal number is neither all zeros nor all ones. In binary32 the bias is 127 and the fraction has 23 bits. In binary64 the bias is 1023 and the fraction has 52 bits.",
+      "prereqs": [
+        "unsigned-binary"
+      ],
+      "owns": "normal floating-point value",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "floating-point-specials",
+      "name": "Subnormals, infinities, and NaN",
+      "summary": "An all-zero exponent and an all-zero fraction encode zero, and the sign bit still distinguishes +0 from -0. An all-zero exponent with a nonzero fraction is subnormal: there is no hidden 1, and the power of two is 2^(1-bias). An all-ones exponent with a zero fraction is infinity of the stored sign. An all-ones exponent with a nonzero fraction is NaN.",
+      "prereqs": [
+        "floating-point-value"
+      ],
+      "owns": "floating-point specials",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "floating-point-rounding",
+      "name": "Round to nearest even",
+      "summary": "The default rounding mode chooses the representable value nearest to the exact result. A tie rounds to the value whose least significant fraction bit is 0. Addition is not associative: a summand much smaller than the current magnitude can be lost.",
+      "prereqs": [
+        "floating-point-value"
+      ],
+      "owns": "floating-point rounding",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "typed-memory-locations",
+      "name": "A typed memory location",
+      "summary": "A variable names a location that holds one value of a fixed type, and the type determines how many bytes that location occupies. Assigning a new value overwrites that location. It does not attach the name to a different object.",
+      "prereqs": [
+        "defining-functions"
+      ],
+      "owns": "typed memory location",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "contiguous-array",
+      "name": "Contiguous arrays",
+      "summary": "An array of n elements of one type is n adjacent locations of that size. The address of element i is the address of element 0 plus i times the element size. The length is not stored in the block unless the program stores it separately.",
+      "prereqs": [
+        "typed-memory-locations",
+        "lists-and-indexing"
+      ],
+      "owns": "contiguous array",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "null-terminated-string",
+      "name": "Null-terminated strings",
+      "summary": "A string is a contiguous sequence of character codes whose end is the first zero byte. That zero byte occupies one location and is not one of the characters in the text. A missing zero byte makes the end of the string undefined.",
+      "prereqs": [
+        "contiguous-array"
+      ],
+      "owns": "null-terminated string",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "memory-address-pointer",
+      "name": "Pointers",
+      "summary": "A pointer stores the address of a location. Dereferencing it reads or writes that location. Two pointers that store the same address refer to one location, so a write through either is visible through the other. A null pointer stores no location, and dereferencing it is an error.",
+      "prereqs": [
+        "typed-memory-locations",
+        "aliasing"
+      ],
+      "owns": "memory address pointer",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "pointer-arithmetic",
+      "name": "Pointer arithmetic",
+      "summary": "Adding an integer k to a pointer whose element type is T produces the address k elements away, which is k times the size of T bytes away. It does not add k to the byte address. Subtracting two pointers of the same type yields the number of elements between them.",
+      "prereqs": [
+        "memory-address-pointer",
+        "contiguous-array"
+      ],
+      "owns": "pointer arithmetic",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "stack-and-heap",
+      "name": "Stack and heap lifetimes",
+      "summary": "Storage for a local variable exists until its call returns, and a pointer to that storage must not be used after the return. Storage obtained from the allocator survives the return and lasts until it is freed. Which of the two rules applies depends on where the storage came from, not on the type of the pointer.",
+      "prereqs": [
+        "memory-address-pointer",
+        "defining-functions"
+      ],
+      "owns": "stack and heap lifetimes",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "heap-allocation",
+      "name": "Heap allocation",
+      "summary": "The allocator returns a pointer to a fresh block of the requested number of bytes, or a null pointer if it cannot. Freeing takes the pointer the allocator returned and releases that whole block. It does not take a byte count. The bytes are uninitialized unless the program writes them.",
+      "prereqs": [
+        "stack-and-heap"
+      ],
+      "owns": "heap allocation",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "dangling-pointer",
+      "name": "Heap ownership mistakes",
+      "summary": "A heap pointer may be dereferenced only before its block is freed, and that block may be freed only once. A second free, or a use after the free, is an error. Losing the last pointer to a block leaks the block: it is still allocated and can no longer be freed.",
+      "prereqs": [
+        "heap-allocation"
+      ],
+      "owns": "dangling pointer",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "void-pointer",
+      "name": "Void pointers",
+      "summary": "A void pointer stores an address and no element type. It must be converted to a pointer of a real element type before the location is read or written. Arithmetic that steps by an element size is not defined on the void pointer itself.",
+      "prereqs": [
+        "memory-address-pointer"
+      ],
+      "owns": "void pointer",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "function-pointer",
+      "name": "Function pointers",
+      "summary": "A function pointer stores the address of code, not the address of a data object. Calling through it runs that code on the arguments that are passed. The address can be stored and passed onward, and the call happens only when the program applies it.",
+      "prereqs": [
+        "functions-as-arguments",
+        "memory-address-pointer"
+      ],
+      "owns": "function pointer",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "opaque-data-type",
+      "name": "Opaque types",
+      "summary": "Clients hold a pointer to a structure and call functions to create, use, and destroy it. The fields of the structure are declared only where those functions are defined, so client code cannot read or write a field by name.",
+      "prereqs": [
+        "data-abstraction",
+        "interface-types",
+        "memory-address-pointer"
+      ],
+      "owns": "opaque data type",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "general-purpose-registers",
+      "name": "General-purpose registers",
+      "summary": "A RISC-V integer core has 32 registers, each XLEN bits wide. Register x0 reads as zero, and a write to x0 does not change it. The other registers hold only the values the program has written there.",
+      "prereqs": [
+        "typed-memory-locations"
+      ],
+      "owns": "general-purpose registers",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "register-only-arithmetic",
+      "name": "Register arithmetic",
+      "summary": "An arithmetic instruction reads two source registers and writes one destination register. It does not read or write memory. The destination may be the same register as a source.",
+      "prereqs": [
+        "general-purpose-registers"
+      ],
+      "owns": "register-only arithmetic",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "immediate-operand",
+      "name": "Immediate operands",
+      "summary": "An instruction can take one source from a register and the other from a constant stored in the instruction itself. The constant is part of the fetched instruction. It is not loaded from a separate data address.",
+      "prereqs": [
+        "register-only-arithmetic"
+      ],
+      "owns": "immediate operand",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "load-and-store",
+      "name": "Loads and stores",
+      "summary": "The address of a load or a store is a base register plus a constant offset. A load copies bytes from that address into a register. A store copies bytes from a register to that address. No other integer arithmetic instruction reads or writes memory.",
+      "prereqs": [
+        "general-purpose-registers",
+        "memory-address-pointer"
+      ],
+      "owns": "load and store",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "conditional-branch",
+      "name": "Conditional branches",
+      "summary": "A branch compares two registers. If the comparison holds, the next instruction is at the branch's own address plus a byte offset. Otherwise the next instruction is four bytes later. The offset is a multiple of two.",
+      "prereqs": [
+        "register-only-arithmetic",
+        "conditional-execution"
+      ],
+      "owns": "conditional branch",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "procedure-call",
+      "name": "Procedure calls",
+      "summary": "A jump-and-link writes the address of the following instruction into a destination register, normally ra, and sets the PC to the target. Returning sets the PC from the address saved in ra. A nested call overwrites ra unless that saved address was stored elsewhere first.",
+      "prereqs": [
+        "conditional-branch",
+        "defining-functions"
+      ],
+      "owns": "procedure call",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "register-calling-convention",
+      "name": "The calling convention",
+      "summary": "Arguments travel in a0 through a7, and the return value comes back in a0, using a1 as well when a second word is required. A call may overwrite those registers, the temporary registers t0 through t6, and ra. It must return s0 through s11 and the stack pointer unchanged. The stack pointer stays aligned to 16 bytes.",
+      "prereqs": [
+        "procedure-call",
+        "stack-and-heap"
+      ],
+      "owns": "register calling convention",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "instruction-format",
+      "name": "Instruction fields",
+      "summary": "Every instruction is 32 bits. The low bits are the opcode, and the opcode selects how the remaining bits split among register numbers, a function code, and an immediate. The same 32-bit pattern is not read as a register instruction and a memory instruction at once.",
+      "prereqs": [
+        "register-only-arithmetic"
+      ],
+      "owns": "instruction format",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "sign-extended-immediate",
+      "name": "Sign-extended immediates",
+      "summary": "An immediate occupies fewer bits than XLEN. It is sign-extended: the high bit of the stored field is copied into every bit above it. A stored field whose high bit is 1 denotes a negative integer.",
+      "prereqs": [
+        "instruction-format",
+        "twos-complement"
+      ],
+      "owns": "sign-extended immediate",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "pc-relative-branch",
+      "name": "PC-relative branches and jumps",
+      "summary": "The immediate in a branch or a jump is a byte offset added to the address of that branch or jump itself, not to the address of the following instruction. The stored field omits the zero low bit, because the offset is a multiple of two.",
+      "prereqs": [
+        "instruction-format",
+        "conditional-branch"
+      ],
+      "owns": "PC-relative branch",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "upper-immediate",
+      "name": "Upper immediates",
+      "summary": "LUI writes a 20-bit immediate into bits 12 through 31 of the destination and clears the low 12 bits. AUIPC adds that same shifted immediate to the PC of the AUIPC instruction. A following 12-bit immediate fills the low bits, so the pair builds a 32-bit constant or a PC-relative address.",
+      "prereqs": [
+        "instruction-format",
+        "immediate-operand"
+      ],
+      "owns": "upper immediate",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "relocatable-object-code",
+      "name": "Relocatable object code",
+      "summary": "The assembler turns instructions into machine code and a table of symbols. Where an address is not yet known, it records a relocation entry: which instruction bits to rewrite once the symbol has an address. Those bits are not final in the object file.",
+      "prereqs": [
+        "instruction-format"
+      ],
+      "owns": "relocatable object code",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "symbol-resolution",
+      "name": "Linking and loading",
+      "summary": "The linker assigns addresses to symbols and applies each relocation entry so that every reference uses the address of its definition. Two definitions of one global symbol are an error. The loader then copies the finished segments into memory and transfers control to the entry point.",
+      "prereqs": [
+        "relocatable-object-code"
+      ],
+      "owns": "symbol resolution",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "combinational-logic",
+      "name": "Combinational circuits",
+      "summary": "The outputs of a combinational circuit are a function of its present inputs alone. It stores no bit. The same inputs produce the same outputs, and an output changes only because an input changed.",
+      "prereqs": [
+        "propositional-connectives"
+      ],
+      "owns": "combinational circuit",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "multiplexor",
+      "name": "Multiplexors",
+      "summary": "A select input chooses which data input is copied to the output. A 2-to-1 multiplexor copies exactly one of its two data inputs. The inputs that are not selected do not affect the output.",
+      "prereqs": [
+        "combinational-logic"
+      ],
+      "owns": "multiplexor",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "clocked-register",
+      "name": "Clocked registers",
+      "summary": "An edge-triggered register copies its input on the rising clock edge and holds that bit on its output until the next rising edge. The input must be stable for a setup time before the edge and a hold time after the edge. Between edges the output does not follow the input.",
+      "prereqs": [
+        "combinational-logic"
+      ],
+      "owns": "clocked register",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "critical-path",
+      "name": "The critical path",
+      "summary": "The clock period must be at least the longest combinational delay from a register output to a register input, plus that register's setup time. A shorter period makes the input of that path miss the capturing edge. Shorter paths do not set the period.",
+      "prereqs": [
+        "clocked-register",
+        "combinational-logic"
+      ],
+      "owns": "critical path",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "finite-state-machine",
+      "name": "Finite-state machines",
+      "summary": "A finite-state machine has a finite set of states, and a register holds the current one. The next state is a combinational function of the current state and the inputs. The outputs are a combinational function of the state, and also of the inputs when the outputs may change without a clock edge. This update is not multiplication by a matrix.",
+      "prereqs": [
+        "clocked-register",
+        "combinational-logic"
+      ],
+      "owns": "finite-state machine",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "arithmetic-logic-unit",
+      "name": "The arithmetic logic unit",
+      "summary": "Given two operands and a control value, the unit produces one result: a sum, a bitwise operation, or a difference. Subtraction adds the two's-complement negation of the second operand. The control value selects which of those results is driven out. It does not run a separate circuit for each opcode in sequence.",
+      "prereqs": [
+        "combinational-logic",
+        "twos-complement",
+        "multiplexor"
+      ],
+      "owns": "arithmetic logic unit",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "single-cycle-datapath",
+      "name": "A single-cycle datapath",
+      "summary": "One instruction runs to completion before the next begins. The same program counter, instruction memory, register file, ALU, and data memory serve every instruction. An instruction simply ignores the parts it does not use.",
+      "prereqs": [
+        "arithmetic-logic-unit",
+        "load-and-store",
+        "general-purpose-registers"
+      ],
+      "owns": "single-cycle datapath",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "instruction-fetch",
+      "name": "Instruction fetch",
+      "summary": "Instruction memory is read at the address in the program counter. Every instruction is four bytes, so the sequential next address is the current one plus 4. A branch or jump replaces that sequential address with its target.",
+      "prereqs": [
+        "single-cycle-datapath"
+      ],
+      "owns": "instruction fetch",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "data-memory-access",
+      "name": "Data memory in the datapath",
+      "summary": "The ALU result is the address sent to data memory. A load writes the value from that address into the register file at the end of the instruction. A store writes a register value to that address. An instruction that is neither a load nor a store does not use data memory.",
+      "prereqs": [
+        "single-cycle-datapath",
+        "load-and-store"
+      ],
+      "owns": "datapath data memory",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "register-writeback",
+      "name": "Register writeback",
+      "summary": "The value written to the destination register is the ALU result, or the value just loaded from memory, and a multiplexor chooses which. The register file is written only when the instruction has a destination. A store and a branch do not write a destination register.",
+      "prereqs": [
+        "data-memory-access",
+        "register-only-arithmetic"
+      ],
+      "owns": "register writeback",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "datapath-control-signals",
+      "name": "Datapath control",
+      "summary": "The opcode and the function fields set the ALU operation, the data-memory write enable, the register-file write enable, and the select inputs of the multiplexors. An instruction that must not write a register or memory leaves that enable off. The fields do not themselves travel on the data buses.",
+      "prereqs": [
+        "register-writeback",
+        "conditional-branch",
+        "multiplexor"
+      ],
+      "owns": "datapath control signals",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "five-stage-pipeline",
+      "name": "A five-stage pipeline",
+      "summary": "The stages are fetch, decode, execute, memory, and writeback. A register between two stages holds an instruction's values until the next clock edge. A new instruction may enter fetch while earlier instructions occupy later stages. The instructions still complete in program order in this pipeline.",
+      "prereqs": [
+        "single-cycle-datapath",
+        "register-writeback"
+      ],
+      "owns": "five-stage pipeline",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "pipeline-throughput",
+      "name": "Pipeline throughput",
+      "summary": "With no stalls, one instruction finishes each cycle, so the throughput is one instruction per cycle. The clock period is the longest stage plus the pipeline-register overhead, not the sum of the stages. The speedup over a single-cycle clock is that single-cycle period divided by this shorter period. It equals the number of stages only when the stages are equal and the overhead is ignored. One instruction's latency is about five cycles.",
+      "prereqs": [
+        "five-stage-pipeline",
+        "critical-path"
+      ],
+      "owns": "pipeline throughput",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "data-hazard",
+      "name": "Data hazards",
+      "summary": "A data hazard is an instruction that reads a register an earlier in-flight instruction writes, before that write has updated the register file. Reading the register file alone would return the old value. The instructions are still required to behave as if they ran one after another.",
+      "prereqs": [
+        "five-stage-pipeline"
+      ],
+      "owns": "data hazard",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "operand-forwarding",
+      "name": "Forwarding",
+      "summary": "Forwarding takes the needed value from the pipeline register where the earlier instruction has already computed it, and supplies that value to the later instruction's ALU input. The register file is not the source of that value. Forwarding does not change which instruction produces it.",
+      "prereqs": [
+        "data-hazard"
+      ],
+      "owns": "operand forwarding",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "load-use-stall",
+      "name": "Load-use stalls",
+      "summary": "A load produces its memory result at the end of the memory stage. The next instruction would need that result at the start of its own execute stage, which is the same cycle as the load's memory stage. Forwarding cannot supply a result that does not exist yet. The pipeline inserts one bubble, and forwarding then supplies the loaded value to the delayed user.",
+      "prereqs": [
+        "operand-forwarding",
+        "load-and-store"
+      ],
+      "owns": "load-use stall",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "control-hazard",
+      "name": "Control hazards",
+      "summary": "The branch direction and target are not known while the branch is being fetched. Instructions already fetched along the path that is not taken are discarded once the decision is known, and the program counter is corrected. Predicting the branch reduces how many fetched instructions are discarded. It does not change the instruction that must run next.",
+      "prereqs": [
+        "five-stage-pipeline",
+        "conditional-branch"
+      ],
+      "owns": "control hazard",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "memory-locality",
+      "name": "Locality",
+      "summary": "Temporal locality means an address that was just used is likely to be used again soon. Spatial locality means addresses near one that was just used are likely to be used soon. A cache is sized and blocked to capture those two patterns.",
+      "prereqs": [
+        "contiguous-array",
+        "load-and-store"
+      ],
+      "owns": "memory locality",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "average-memory-access-time",
+      "name": "Average memory access time",
+      "summary": "Average memory access time is the hit time plus the miss rate times the miss penalty, where the miss penalty is the extra delay beyond a hit. A hit does not pay the miss penalty. Improving only the miss rate does not change the hit time.",
+      "prereqs": [
+        "memory-locality"
+      ],
+      "owns": "average memory access time",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "direct-mapped-cache",
+      "name": "Direct-mapped caches",
+      "summary": "The offset bits of an address select the byte inside a block. The index bits select exactly one slot. The access hits only when that slot's valid bit is set and its tag equals the tag bits of the address. Two blocks with the same index cannot be resident at the same time, because they compete for that one slot.",
+      "prereqs": [
+        "memory-locality",
+        "unsigned-binary"
+      ],
+      "owns": "direct-mapped cache",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "set-associative-cache",
+      "name": "Set-associative caches",
+      "summary": "The index selects a set of several ways, and the block may sit in any way of that set. The tags of the ways are compared at the same time. A cache with one way is direct-mapped. A cache with a single set is fully associative.",
+      "prereqs": [
+        "direct-mapped-cache"
+      ],
+      "owns": "set-associative cache",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "cache-miss-classes",
+      "name": "The three kinds of cache miss",
+      "summary": "A compulsory miss is the first reference to a block. A capacity miss happens because the working set does not fit in the cache even with every block free to occupy any slot. A conflict miss happens because too many live blocks map to one set, even though they would fit in the cache. A fully associative cache has no conflict misses.",
+      "prereqs": [
+        "set-associative-cache"
+      ],
+      "owns": "cache miss classes",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "cache-write-policy",
+      "name": "Write policies",
+      "summary": "Write-through updates memory on every store to a cached block. Write-back updates memory only when a dirty block is evicted, and a dirty bit records that the block differs from memory. Write-allocate brings the block into the cache on a write miss. A policy that does not allocate writes memory and leaves the cache unchanged.",
+      "prereqs": [
+        "direct-mapped-cache"
+      ],
+      "owns": "cache write policy",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "cache-replacement",
+      "name": "Replacement",
+      "summary": "When a miss finds every way of the set valid, one way must be evicted before the new block is installed. Least recently used evicts the way whose last access is the oldest. The choice does not arise in a direct-mapped cache, which has only one way.",
+      "prereqs": [
+        "set-associative-cache"
+      ],
+      "owns": "cache replacement",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "amdahl-law",
+      "name": "Amdahl's law",
+      "summary": "If a fraction s of the work stays serial and the rest is sped up by a factor p, the speedup is 1 / (s + (1 - s) / p). As p grows, the speedup approaches 1/s and does not grow without bound. The formula assumes the parallel portion really scales by p and counts no extra communication.",
+      "prereqs": [
+        "orders-of-growth"
+      ],
+      "owns": "Amdahl's law",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "simd-execution",
+      "name": "SIMD lanes",
+      "summary": "One instruction applies the same operation to several lanes of a vector register. The lanes do not have separate program counters. A lane that must take a different control path is masked off or handled outside the vector instruction.",
+      "prereqs": [
+        "amdahl-law"
+      ],
+      "owns": "SIMD execution",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "shared-memory-thread",
+      "name": "Shared-memory threads",
+      "summary": "Threads of one process share an address space. Each thread has its own program counter and registers. A write by one thread to a shared location is visible to the others once synchronization orders the accesses. Each thread's stack is its own.",
+      "prereqs": [
+        "amdahl-law",
+        "stack-and-heap"
+      ],
+      "owns": "shared-memory thread",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "data-race",
+      "name": "Data races",
+      "summary": "A data race is two accesses to the same memory location by different threads, with no synchronization that orders them, at least one of them a write. The result is not fixed by the program order of either thread alone.",
+      "prereqs": [
+        "shared-memory-thread"
+      ],
+      "owns": "data race",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "mutual-exclusion-lock",
+      "name": "Locks",
+      "summary": "A lock is owned by at most one thread at a time. The statements between a matching acquire and release do not interleave with another thread's statements on the same lock. A thread that acquires a lock it already holds, or that releases a lock it does not hold, is outside this rule.",
+      "prereqs": [
+        "data-race"
+      ],
+      "owns": "mutual exclusion lock",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "deadlock",
+      "name": "Deadlock",
+      "summary": "A deadlock is a cycle of threads in which each holds a lock that the next thread in the cycle is waiting to acquire. None of them can run. Acquiring two locks in the same order on every thread removes that cycle.",
+      "prereqs": [
+        "mutual-exclusion-lock"
+      ],
+      "owns": "deadlock",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "cache-coherence",
+      "name": "Cache coherence",
+      "summary": "A coherence protocol keeps a single current value for a location that several caches may hold. A core that writes obtains an exclusive copy, and the other caches' copies of that block are invalidated or updated. A later read on another core then obtains the written value. Coherence does not by itself order two different locations.",
+      "prereqs": [
+        "shared-memory-thread",
+        "direct-mapped-cache"
+      ],
+      "owns": "cache coherence",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "virtual-page",
+      "name": "Virtual pages",
+      "summary": "A virtual address splits into a virtual page number and a page offset. Translation replaces the page number with a physical page number and leaves the offset unchanged. Two processes can use the same virtual page number for different physical pages.",
+      "prereqs": [
+        "memory-address-pointer",
+        "unsigned-binary"
+      ],
+      "owns": "virtual page",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "page-table",
+      "name": "Page tables",
+      "summary": "A page table is indexed by the virtual page number. The entry holds the physical page number together with a present bit and permission bits. A translation that fails a permission check does not produce a usable physical address.",
+      "prereqs": [
+        "virtual-page"
+      ],
+      "owns": "page table",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "translation-lookaside-buffer",
+      "name": "The translation lookaside buffer",
+      "summary": "The translation lookaside buffer is a cache of page-table entries, not a cache of the pages' data. A hit translates without a memory access to the page table. A miss walks the page table and installs the entry. A miss can still find a page that is present.",
+      "prereqs": [
+        "page-table",
+        "direct-mapped-cache"
+      ],
+      "owns": "translation lookaside buffer",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "page-fault",
+      "name": "Page faults",
+      "summary": "A page fault is a translation whose present bit is clear: the page is not in physical memory. The operating system loads the page, sets the present bit and the physical page number, and restarts the faulting instruction. A fault is not the same event as a miss in the translation lookaside buffer.",
+      "prereqs": [
+        "page-table"
+      ],
+      "owns": "page fault",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "multilevel-page-table",
+      "name": "Multilevel page tables",
+      "summary": "The virtual page number is split into one index per level. The entry at an upper level is the address of the next table, or it is empty. An empty upper entry means that whole region has no lower table, so unused parts of the address space do not allocate a flat table of every page.",
+      "prereqs": [
+        "page-table"
+      ],
+      "owns": "multilevel page table",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs61c-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs61c-fa26",
           "section": "scope",
           "use": "scope only"
         }

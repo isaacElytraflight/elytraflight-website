@@ -1,13 +1,13 @@
 {
   "counts": {
-    "skills": 826,
+    "skills": 939,
     "playable": 300,
-    "comingSoon": 526,
+    "comingSoon": 639,
     "retired": 16,
-    "boxes": 180,
-    "courses": 15,
+    "boxes": 202,
+    "courses": 17,
     "textbooks": 1,
-    "chapters": 164
+    "chapters": 184
   },
   "courses": [
     {
@@ -44,6 +44,38 @@
         "cs61a/scope",
         "cs61a/search",
         "cs61a/trees"
+      ]
+    },
+    {
+      "id": "cs61b",
+      "kind": "course",
+      "chapters": [
+        "cs61b/abstraction",
+        "cs61b/cost",
+        "cs61b/hashing",
+        "cs61b/lists",
+        "cs61b/objects",
+        "cs61b/paths",
+        "cs61b/sorting",
+        "cs61b/traversal",
+        "cs61b/trees"
+      ]
+    },
+    {
+      "id": "cs61c",
+      "kind": "course",
+      "chapters": [
+        "cs61c/assembly",
+        "cs61c/caches",
+        "cs61c/datapath",
+        "cs61c/heap",
+        "cs61c/logic",
+        "cs61c/numbers",
+        "cs61c/parallel",
+        "cs61c/pipeline",
+        "cs61c/pointers",
+        "cs61c/translation",
+        "cs61c/vm"
       ]
     },
     {
@@ -426,6 +458,138 @@
       "id": "cs61a/trees",
       "kind": "chapter",
       "parent": "cs61a",
+      "skills": 5
+    },
+    {
+      "id": "cs61b",
+      "kind": "course",
+      "parent": null,
+      "skills": 0
+    },
+    {
+      "id": "cs61b/abstraction",
+      "kind": "chapter",
+      "parent": "cs61b",
+      "skills": 8
+    },
+    {
+      "id": "cs61b/cost",
+      "kind": "chapter",
+      "parent": "cs61b",
+      "skills": 8
+    },
+    {
+      "id": "cs61b/hashing",
+      "kind": "chapter",
+      "parent": "cs61b",
+      "skills": 6
+    },
+    {
+      "id": "cs61b/lists",
+      "kind": "chapter",
+      "parent": "cs61b",
+      "skills": 8
+    },
+    {
+      "id": "cs61b/objects",
+      "kind": "chapter",
+      "parent": "cs61b",
+      "skills": 6
+    },
+    {
+      "id": "cs61b/paths",
+      "kind": "chapter",
+      "parent": "cs61b",
+      "skills": 8
+    },
+    {
+      "id": "cs61b/sorting",
+      "kind": "chapter",
+      "parent": "cs61b",
+      "skills": 9
+    },
+    {
+      "id": "cs61b/traversal",
+      "kind": "chapter",
+      "parent": "cs61b",
+      "skills": 6
+    },
+    {
+      "id": "cs61b/trees",
+      "kind": "chapter",
+      "parent": "cs61b",
+      "skills": 8
+    },
+    {
+      "id": "cs61c",
+      "kind": "course",
+      "parent": null,
+      "skills": 0
+    },
+    {
+      "id": "cs61c/assembly",
+      "kind": "chapter",
+      "parent": "cs61c",
+      "skills": 7
+    },
+    {
+      "id": "cs61c/caches",
+      "kind": "chapter",
+      "parent": "cs61c",
+      "skills": 7
+    },
+    {
+      "id": "cs61c/datapath",
+      "kind": "chapter",
+      "parent": "cs61c",
+      "skills": 5
+    },
+    {
+      "id": "cs61c/heap",
+      "kind": "chapter",
+      "parent": "cs61c",
+      "skills": 5
+    },
+    {
+      "id": "cs61c/logic",
+      "kind": "chapter",
+      "parent": "cs61c",
+      "skills": 7
+    },
+    {
+      "id": "cs61c/numbers",
+      "kind": "chapter",
+      "parent": "cs61c",
+      "skills": 6
+    },
+    {
+      "id": "cs61c/parallel",
+      "kind": "chapter",
+      "parent": "cs61c",
+      "skills": 7
+    },
+    {
+      "id": "cs61c/pipeline",
+      "kind": "chapter",
+      "parent": "cs61c",
+      "skills": 6
+    },
+    {
+      "id": "cs61c/pointers",
+      "kind": "chapter",
+      "parent": "cs61c",
+      "skills": 6
+    },
+    {
+      "id": "cs61c/translation",
+      "kind": "chapter",
+      "parent": "cs61c",
+      "skills": 6
+    },
+    {
+      "id": "cs61c/vm",
+      "kind": "chapter",
+      "parent": "cs61c",
       "skills": 5
     },
     {
