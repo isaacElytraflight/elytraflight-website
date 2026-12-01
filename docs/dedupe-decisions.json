@@ -111,6 +111,21 @@
       "ids": ["capacitors-in-parallel", "resistors-in-parallel"],
       "resolution": "distinct",
       "reason": "Parallel capacitors add capacitance at one potential difference. Parallel resistors add conductance at one potential difference. The elements are different."
+    },
+    {
+      "ids": ["markov-inequality", "chebyshev-inequality"],
+      "resolution": "distinct",
+      "reason": "Markov's inequality bounds a nonnegative variable by a multiple of its mean. Chebyshev's inequality bounds the distance from the mean in standard deviations, by applying the first bound to the squared gap. The second depends on the first."
+    },
+    {
+      "ids": ["stationary-distribution", "markov-convergence"],
+      "resolution": "distinct",
+      "reason": "A stationary distribution is a probability vector the transition step leaves fixed. Convergence is the later fact that an irreducible aperiodic chain approaches that vector. One is the prerequisite of the other."
+    },
+    {
+      "ids": ["linked-list-pairs", "linked-list-versus-array"],
+      "resolution": "distinct",
+      "reason": "linked-list-pairs is the empty-or-pair representation. linked-list-versus-array is the later cost comparison: an indexable list reaches a position in one step, and a linked list follows the pairs in front of it."
     }
   ]
 }

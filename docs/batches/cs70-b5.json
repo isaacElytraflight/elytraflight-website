@@ -1,0 +1,61 @@
+{
+  "id": "cs70-b5",
+  "label": "Continuous distributions and Markov chains",
+  "box": "Discrete mathematics and probability theory",
+  "skills": [
+    "probability-density",
+    "cumulative-distribution",
+    "exponential-distribution",
+    "normal-distribution",
+    "central-limit-theorem",
+    "joint-density",
+    "markov-chains",
+    "transition-matrix",
+    "stationary-distribution",
+    "hitting-times",
+    "absorption-probabilities",
+    "markov-convergence"
+  ],
+  "areas": {
+    "probability-density": [
+      "probability"
+    ],
+    "cumulative-distribution": [
+      "probability"
+    ],
+    "exponential-distribution": [
+      "probability"
+    ],
+    "normal-distribution": [
+      "probability"
+    ],
+    "central-limit-theorem": [
+      "probability"
+    ],
+    "joint-density": [
+      "probability"
+    ],
+    "markov-chains": [
+      "markov-chains"
+    ],
+    "transition-matrix": [
+      "markov-chains"
+    ],
+    "stationary-distribution": [
+      "markov-chains"
+    ],
+    "hitting-times": [
+      "markov-chains"
+    ],
+    "absorption-probabilities": [
+      "markov-chains"
+    ],
+    "markov-convergence": [
+      "markov-chains"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/cs70-content-batches.md",
+  "verifier": "skilltree/verify_cs70_b5.py"
+}

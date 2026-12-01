@@ -1,0 +1,61 @@
+{
+  "id": "cs61a-b3",
+  "label": "Lazy sequences and functional data",
+  "box": "Structure and interpretation of computer programs",
+  "skills": [
+    "iterators",
+    "generators",
+    "lazy-sequences",
+    "orders-of-growth",
+    "memoization",
+    "nested-iteration-cost",
+    "pure-functions",
+    "pattern-matching",
+    "sum-types",
+    "recursive-data-types",
+    "immutable-updates",
+    "structural-sharing"
+  ],
+  "areas": {
+    "iterators": [
+      "program-data"
+    ],
+    "generators": [
+      "program-data"
+    ],
+    "lazy-sequences": [
+      "program-data"
+    ],
+    "orders-of-growth": [
+      "program-data"
+    ],
+    "memoization": [
+      "program-data"
+    ],
+    "nested-iteration-cost": [
+      "program-data"
+    ],
+    "pure-functions": [
+      "program-data"
+    ],
+    "pattern-matching": [
+      "program-data"
+    ],
+    "sum-types": [
+      "program-data"
+    ],
+    "recursive-data-types": [
+      "program-data"
+    ],
+    "immutable-updates": [
+      "program-data"
+    ],
+    "structural-sharing": [
+      "program-data"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/cs61a-content-batches.md",
+  "verifier": "skilltree/verify_cs61a_b3.py"
+}

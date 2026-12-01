@@ -1,0 +1,81 @@
+{
+  "id": "cs70-b3",
+  "label": "Infinity, counting, and conditional probability",
+  "box": "Discrete mathematics and probability theory",
+  "skills": [
+    "bijections",
+    "countable-sets",
+    "diagonal-argument",
+    "power-set-cardinality",
+    "halting-problem",
+    "incompleteness-theorem",
+    "counting-sequences",
+    "counting-combinations",
+    "counting-with-replacement",
+    "probability-spaces",
+    "uniform-probability",
+    "conditional-probability",
+    "law-of-total-probability",
+    "bayes-rule",
+    "independent-events",
+    "inclusion-exclusion",
+    "union-bound"
+  ],
+  "areas": {
+    "bijections": [
+      "infinity"
+    ],
+    "countable-sets": [
+      "infinity"
+    ],
+    "diagonal-argument": [
+      "infinity"
+    ],
+    "power-set-cardinality": [
+      "infinity"
+    ],
+    "halting-problem": [
+      "infinity"
+    ],
+    "incompleteness-theorem": [
+      "infinity"
+    ],
+    "counting-sequences": [
+      "probability"
+    ],
+    "counting-combinations": [
+      "probability"
+    ],
+    "counting-with-replacement": [
+      "probability"
+    ],
+    "probability-spaces": [
+      "probability"
+    ],
+    "uniform-probability": [
+      "probability"
+    ],
+    "conditional-probability": [
+      "probability"
+    ],
+    "law-of-total-probability": [
+      "probability"
+    ],
+    "bayes-rule": [
+      "probability"
+    ],
+    "independent-events": [
+      "probability"
+    ],
+    "inclusion-exclusion": [
+      "probability"
+    ],
+    "union-bound": [
+      "probability"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/cs70-content-batches.md",
+  "verifier": "skilltree/verify_cs70_b3.py"
+}

@@ -1,0 +1,89 @@
+{
+  "id": "cs70-b1",
+  "label": "Propositions, induction, and modular arithmetic",
+  "box": "Discrete mathematics and probability theory",
+  "skills": [
+    "set-membership",
+    "set-operations",
+    "propositional-connectives",
+    "logical-implication",
+    "quantifier-negation",
+    "direct-proof",
+    "proof-by-contraposition",
+    "proof-by-contradiction",
+    "proof-by-cases",
+    "pigeonhole-principle",
+    "mathematical-induction",
+    "strong-induction",
+    "modular-congruence",
+    "modular-arithmetic",
+    "euclidean-algorithm",
+    "modular-inverse",
+    "chinese-remainder-theorem",
+    "fermats-little-theorem",
+    "rsa-cryptosystem"
+  ],
+  "areas": {
+    "set-membership": [
+      "sets-and-proofs"
+    ],
+    "set-operations": [
+      "sets-and-proofs"
+    ],
+    "propositional-connectives": [
+      "sets-and-proofs"
+    ],
+    "logical-implication": [
+      "sets-and-proofs"
+    ],
+    "quantifier-negation": [
+      "sets-and-proofs"
+    ],
+    "direct-proof": [
+      "sets-and-proofs"
+    ],
+    "proof-by-contraposition": [
+      "sets-and-proofs"
+    ],
+    "proof-by-contradiction": [
+      "sets-and-proofs"
+    ],
+    "proof-by-cases": [
+      "sets-and-proofs"
+    ],
+    "pigeonhole-principle": [
+      "sets-and-proofs"
+    ],
+    "mathematical-induction": [
+      "sets-and-proofs"
+    ],
+    "strong-induction": [
+      "sets-and-proofs"
+    ],
+    "modular-congruence": [
+      "congruences"
+    ],
+    "modular-arithmetic": [
+      "congruences"
+    ],
+    "euclidean-algorithm": [
+      "congruences"
+    ],
+    "modular-inverse": [
+      "congruences"
+    ],
+    "chinese-remainder-theorem": [
+      "congruences"
+    ],
+    "fermats-little-theorem": [
+      "congruences"
+    ],
+    "rsa-cryptosystem": [
+      "congruences"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/cs70-content-batches.md",
+  "verifier": "skilltree/verify_cs70_b1.py"
+}

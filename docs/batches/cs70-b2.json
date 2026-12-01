@@ -1,0 +1,77 @@
+{
+  "id": "cs70-b2",
+  "label": "Polynomials, graphs, and matchings",
+  "box": "Discrete mathematics and probability theory",
+  "skills": [
+    "polynomial-roots",
+    "polynomial-interpolation",
+    "secret-sharing",
+    "erasure-codes",
+    "error-locating-codes",
+    "undirected-graphs",
+    "handshaking-lemma",
+    "walks-paths-cycles",
+    "eulerian-tours",
+    "graph-trees",
+    "graph-connectivity",
+    "planar-graphs",
+    "stable-matching",
+    "propose-and-reject",
+    "matching-stability",
+    "proposer-optimality"
+  ],
+  "areas": {
+    "polynomial-roots": [
+      "polynomials-and-codes"
+    ],
+    "polynomial-interpolation": [
+      "polynomials-and-codes"
+    ],
+    "secret-sharing": [
+      "polynomials-and-codes"
+    ],
+    "erasure-codes": [
+      "polynomials-and-codes"
+    ],
+    "error-locating-codes": [
+      "polynomials-and-codes"
+    ],
+    "undirected-graphs": [
+      "graphs"
+    ],
+    "handshaking-lemma": [
+      "graphs"
+    ],
+    "walks-paths-cycles": [
+      "graphs"
+    ],
+    "eulerian-tours": [
+      "graphs"
+    ],
+    "graph-trees": [
+      "graphs"
+    ],
+    "graph-connectivity": [
+      "graphs"
+    ],
+    "planar-graphs": [
+      "graphs"
+    ],
+    "stable-matching": [
+      "graphs"
+    ],
+    "propose-and-reject": [
+      "graphs"
+    ],
+    "matching-stability": [
+      "graphs"
+    ],
+    "proposer-optimality": [
+      "graphs"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/cs70-content-batches.md",
+  "verifier": "skilltree/verify_cs70_b2.py"
+}

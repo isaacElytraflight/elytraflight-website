@@ -2182,7 +2182,7 @@
     },
     {
       "id": "physics7c/schrodinger",
-      "title": "The Schrödinger equation",
+      "title": "The Schr\u00f6dinger equation",
       "kind": "chapter",
       "children": [],
       "color_index": 129,
@@ -2418,6 +2418,406 @@
         "reachability",
         "linearization"
       ]
+    },
+    {
+      "id": "cs70",
+      "title": "Discrete mathematics and probability theory",
+      "kind": "course",
+      "children": [
+        "cs70/logic",
+        "cs70/techniques",
+        "cs70/modular",
+        "cs70/polynomials",
+        "cs70/graphs",
+        "cs70/matching",
+        "cs70/infinity",
+        "cs70/counting",
+        "cs70/conditional",
+        "cs70/random-variables",
+        "cs70/spread",
+        "cs70/continuous",
+        "cs70/markov"
+      ],
+      "top_level": true,
+      "tab_title": "Discrete Mathematics and Probability Theory (Berkeley CS 70)"
+    },
+    {
+      "id": "cs70/logic",
+      "title": "Propositions and direct proof",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "set-membership",
+        "set-operations",
+        "propositional-connectives",
+        "logical-implication",
+        "quantifier-negation",
+        "direct-proof"
+      ],
+      "color_index": 143
+    },
+    {
+      "id": "cs70/techniques",
+      "title": "Proof techniques and induction",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "proof-by-contraposition",
+        "proof-by-contradiction",
+        "proof-by-cases",
+        "pigeonhole-principle",
+        "mathematical-induction",
+        "strong-induction"
+      ],
+      "color_index": 144
+    },
+    {
+      "id": "cs70/modular",
+      "title": "Congruences and public-key encryption",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "modular-congruence",
+        "modular-arithmetic",
+        "euclidean-algorithm",
+        "modular-inverse",
+        "chinese-remainder-theorem",
+        "fermats-little-theorem",
+        "rsa-cryptosystem"
+      ],
+      "color_index": 145
+    },
+    {
+      "id": "cs70/polynomials",
+      "title": "Polynomials and codes",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "polynomial-roots",
+        "polynomial-interpolation",
+        "secret-sharing",
+        "erasure-codes",
+        "error-locating-codes"
+      ],
+      "color_index": 146
+    },
+    {
+      "id": "cs70/graphs",
+      "title": "Graphs",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "undirected-graphs",
+        "handshaking-lemma",
+        "walks-paths-cycles",
+        "eulerian-tours",
+        "graph-trees",
+        "graph-connectivity",
+        "planar-graphs"
+      ],
+      "color_index": 147
+    },
+    {
+      "id": "cs70/matching",
+      "title": "Stable matchings",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "stable-matching",
+        "propose-and-reject",
+        "matching-stability",
+        "proposer-optimality"
+      ],
+      "color_index": 148
+    },
+    {
+      "id": "cs70/infinity",
+      "title": "Countability and computability",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "bijections",
+        "countable-sets",
+        "diagonal-argument",
+        "power-set-cardinality",
+        "halting-problem",
+        "incompleteness-theorem"
+      ],
+      "color_index": 149
+    },
+    {
+      "id": "cs70/counting",
+      "title": "Counting and probability spaces",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "counting-sequences",
+        "counting-combinations",
+        "counting-with-replacement",
+        "probability-spaces",
+        "uniform-probability"
+      ],
+      "color_index": 150
+    },
+    {
+      "id": "cs70/conditional",
+      "title": "Conditional probability",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "conditional-probability",
+        "law-of-total-probability",
+        "bayes-rule",
+        "independent-events",
+        "inclusion-exclusion",
+        "union-bound"
+      ],
+      "color_index": 151
+    },
+    {
+      "id": "cs70/random-variables",
+      "title": "Random variables and expectation",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "random-variables",
+        "distribution-of-a-random-variable",
+        "random-variable-expectation",
+        "binomial-distribution",
+        "geometric-distribution",
+        "poisson-distribution",
+        "linearity-of-expectation"
+      ],
+      "color_index": 152
+    },
+    {
+      "id": "cs70/spread",
+      "title": "Variance and concentration",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "variance-of-a-random-variable",
+        "variance-of-a-sum",
+        "covariance",
+        "correlation-coefficient",
+        "markov-inequality",
+        "chebyshev-inequality",
+        "law-of-large-numbers"
+      ],
+      "color_index": 153
+    },
+    {
+      "id": "cs70/continuous",
+      "title": "Continuous distributions",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "probability-density",
+        "cumulative-distribution",
+        "exponential-distribution",
+        "normal-distribution",
+        "central-limit-theorem",
+        "joint-density"
+      ],
+      "color_index": 154
+    },
+    {
+      "id": "cs70/markov",
+      "title": "Markov chains",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "markov-chains",
+        "transition-matrix",
+        "stationary-distribution",
+        "hitting-times",
+        "absorption-probabilities",
+        "markov-convergence"
+      ],
+      "color_index": 155
+    },
+    {
+      "id": "cs61a",
+      "title": "Structure and interpretation of computer programs",
+      "kind": "course",
+      "children": [
+        "cs61a/functions",
+        "cs61a/scope",
+        "cs61a/recursion",
+        "cs61a/data",
+        "cs61a/trees",
+        "cs61a/objects",
+        "cs61a/efficiency",
+        "cs61a/functional",
+        "cs61a/interpreters",
+        "cs61a/queries",
+        "cs61a/search"
+      ],
+      "top_level": true,
+      "tab_title": "Structure and Interpretation of Computer Programs (Berkeley CS 61A)"
+    },
+    {
+      "id": "cs61a/functions",
+      "title": "Functions and control",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "call-expression-evaluation",
+        "defining-functions",
+        "conditional-execution",
+        "short-circuit-evaluation",
+        "while-statements"
+      ],
+      "color_index": 156
+    },
+    {
+      "id": "cs61a/scope",
+      "title": "Higher-order functions and scope",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "functions-as-arguments",
+        "returning-functions",
+        "lambda-expressions",
+        "environment-frames",
+        "lexical-scope"
+      ],
+      "color_index": 157
+    },
+    {
+      "id": "cs61a/recursion",
+      "title": "Abstraction and recursion",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "abstraction-barriers",
+        "recursive-functions",
+        "tree-recursion",
+        "mutual-recursion",
+        "iterative-and-recursive-processes"
+      ],
+      "color_index": 158
+    },
+    {
+      "id": "cs61a/data",
+      "title": "Lists and compound data",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "lists-and-indexing",
+        "sequence-iteration",
+        "list-comprehensions",
+        "sequence-slicing",
+        "tuples",
+        "dictionaries",
+        "data-abstraction"
+      ],
+      "color_index": 159
+    },
+    {
+      "id": "cs61a/trees",
+      "title": "Linked lists and trees",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "linked-list-pairs",
+        "recursive-list-processing",
+        "linked-list-versus-array",
+        "tree-data-abstraction",
+        "processing-trees"
+      ],
+      "color_index": 160
+    },
+    {
+      "id": "cs61a/objects",
+      "title": "Mutation and objects",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "list-mutation",
+        "aliasing",
+        "object-identity",
+        "class-definitions",
+        "attribute-lookup",
+        "class-and-instance-attributes",
+        "inheritance"
+      ],
+      "color_index": 161
+    },
+    {
+      "id": "cs61a/efficiency",
+      "title": "Lazy sequences and growth",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "iterators",
+        "generators",
+        "lazy-sequences",
+        "orders-of-growth",
+        "memoization",
+        "nested-iteration-cost"
+      ],
+      "color_index": 162
+    },
+    {
+      "id": "cs61a/functional",
+      "title": "Functional data",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "pure-functions",
+        "pattern-matching",
+        "sum-types",
+        "recursive-data-types",
+        "immutable-updates",
+        "structural-sharing"
+      ],
+      "color_index": 163
+    },
+    {
+      "id": "cs61a/interpreters",
+      "title": "Interpreters and interactive programs",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "parsing-to-a-tree",
+        "eval-and-apply",
+        "special-forms",
+        "request-and-response",
+        "interface-callbacks"
+      ],
+      "color_index": 164
+    },
+    {
+      "id": "cs61a/queries",
+      "title": "Relational queries",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "select-from-queries",
+        "filtering-rows",
+        "joining-tables",
+        "aggregate-functions",
+        "grouping-rows",
+        "table-declarations",
+        "keys-and-foreign-keys",
+        "declarative-queries"
+      ],
+      "color_index": 165
+    },
+    {
+      "id": "cs61a/search",
+      "title": "State-space search",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "search-problems",
+        "depth-first-search",
+        "breadth-first-search",
+        "repeated-state-detection",
+        "shortest-search-path"
+      ],
+      "color_index": 166
     }
   ]
 }
