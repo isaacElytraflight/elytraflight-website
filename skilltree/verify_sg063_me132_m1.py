@@ -164,8 +164,8 @@ def main():
         grandfather = json.load(f)["skills"]
     if len(grandfather) != len(set(grandfather)):
         mismatches.append("grandfather has duplicate ids")
-    if len(grandfather) != 29:
-        mismatches.append(f"grandfather count {len(grandfather)} != 29")
+    if len(grandfather) != 0:
+        mismatches.append(f"grandfather count {len(grandfather)} != 0")
     still = sorted(set(SKILLS) & set(grandfather))
     if still:
         mismatches.append("still grandfathered: " + ", ".join(still))

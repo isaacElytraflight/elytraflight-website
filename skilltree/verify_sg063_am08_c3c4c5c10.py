@@ -114,12 +114,7 @@ HELD = {
     "pid-impl-r4-q3": {"type": "numeric", "version": 1},
 }
 
-REMAINING = [
-    "feedforward",
-    "gen-gain-phase",
-    "min-phase",
-    "perf-specs-freq",
-]
+REMAINING = []
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
@@ -241,8 +236,8 @@ def main():
         mismatches.append("grandfather list changed beyond this slice: " + ", ".join(grandfather))
     if len(grandfather) != len(set(grandfather)):
         mismatches.append("grandfather has duplicate ids")
-    if len(grandfather) != 4:
-        mismatches.append(f"grandfather count {len(grandfather)} != 4")
+    if len(grandfather) != 0:
+        mismatches.append(f"grandfather count {len(grandfather)} != 0")
     still = sorted(set(SKILLS) & set(grandfather))
     if still:
         mismatches.append("still grandfathered: " + ", ".join(still))

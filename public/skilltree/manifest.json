@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "generated": "2026-12-01T21:07:23.085234Z",
+  "generated": "2026-12-01T22:02:20.423443Z",
   "skills": {
-    "file": "skills.0c45b8d7.json",
-    "hash": "0c45b8d7"
+    "file": "skills.1cedf961.json",
+    "hash": "1cedf961"
   },
   "collections": {
     "file": "collections.1cecc6ab.json",
@@ -188,8 +188,8 @@
         "3": 3,
         "4": 3
       },
-      "hash": "f8ffc540",
-      "file": "banks/bias-current.f8ffc540.json"
+      "hash": "d00b027f",
+      "file": "banks/bias-current.d00b027f.json"
     },
     "big-circuit": {
       "version": 3,

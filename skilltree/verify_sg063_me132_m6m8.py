@@ -95,22 +95,7 @@ HELD = {
     "equilibria-r4-q3": {"type": "mc", "version": 1},
 }
 
-REMAINING = [
-    "app-examples",
-    "cauchy-schwarz-inequality",
-    "discrete-time",
-    "feedforward",
-    "gen-gain-phase",
-    "inner-products",
-    "limit-cycles",
-    "min-phase",
-    "perf-specs-freq",
-    "pid-impl",
-    "rayleigh-quotient",
-    "rn-important-subsets",
-    "singular-value-decomposition",
-    "vector-norms-lp",
-]
+REMAINING = []
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
@@ -202,8 +187,8 @@ def main():
         mismatches.append("grandfather list changed beyond this slice")
     if len(grandfather) != len(set(grandfather)):
         mismatches.append("grandfather has duplicate ids")
-    if len(grandfather) != 14:
-        mismatches.append(f"grandfather count {len(grandfather)} != 14")
+    if len(grandfather) != 0:
+        mismatches.append(f"grandfather count {len(grandfather)} != 0")
     still = sorted(set(SKILLS) & set(grandfather))
     if still:
         mismatches.append("still grandfathered: " + ", ".join(still))
