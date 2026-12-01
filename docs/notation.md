@@ -993,7 +993,7 @@ Added for gates, registers, and the pipeline. A register here copies on the risi
 |---|---|---|
 | combinational | outputs depend only on the present inputs | no stored bit |
 | setup time | the input must be stable before the capturing edge | hold time is after the edge |
-| critical path | the longest register-to-register combinational delay | sets the clock period, plus setup |
+| critical path | clock-to-Q, plus the longest combinational delay, plus setup | that sum is the minimum clock period |
 | five stages | fetch, decode, execute, memory, writeback | one instruction finishes per cycle when nothing stalls |
 
 ## memory-hierarchy

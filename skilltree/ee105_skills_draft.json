@@ -18160,7 +18160,7 @@
     {
       "id": "search-tree-height",
       "name": "The cost of a search tree",
-      "summary": "A search examines one node per level, so its cost is proportional to the height. A chain of n nodes has height n and the search is linear. A tree whose height is floor(log2 n) examines O(log n) nodes.",
+      "summary": "Height is the number of edges on the longest root-to-leaf path. A search that reaches a leaf examines one node per level, which is one more node than the height. A chain of n nodes has height n-1, and that search is linear. The smallest height of an n-node binary tree is floor(log2 n), and a search then examines O(log n) nodes.",
       "prereqs": [
         "binary-search-tree",
         "orders-of-growth"
@@ -19563,7 +19563,7 @@
     {
       "id": "clocked-register",
       "name": "Clocked registers",
-      "summary": "An edge-triggered register copies its input on the rising clock edge and holds that bit on its output until the next rising edge. The input must be stable for a setup time before the edge and a hold time after the edge. Between edges the output does not follow the input.",
+      "summary": "An edge-triggered register copies its input on the rising clock edge. The output shows the new bit after a clock-to-Q delay and then holds it until the next rising edge. The input must be stable for a setup time before the edge and a hold time after the edge. Between edges the output does not follow the input.",
       "prereqs": [
         "combinational-logic"
       ],
@@ -19585,7 +19585,7 @@
     {
       "id": "critical-path",
       "name": "The critical path",
-      "summary": "The clock period must be at least the longest combinational delay from a register output to a register input, plus that register's setup time. A shorter period makes the input of that path miss the capturing edge. Shorter paths do not set the period.",
+      "summary": "The clock period must be at least the launching register's clock-to-Q delay, plus the longest combinational delay from a register output to a register input, plus the capturing register's setup time. A shorter period makes that path miss the capturing edge. Shorter paths do not set the period.",
       "prereqs": [
         "clocked-register",
         "combinational-logic"
