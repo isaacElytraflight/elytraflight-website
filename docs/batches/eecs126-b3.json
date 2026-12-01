@@ -1,0 +1,37 @@
+{
+  "id": "eecs126-b3",
+  "label": "Information, detection, and conditional expectation",
+  "box": "Probability and random processes",
+  "skills": [
+    "discrete-entropy",
+    "mutual-information",
+    "noisy-channel-coding",
+    "bayes-hypothesis-test",
+    "neyman-pearson-test",
+    "conditional-expectation"
+  ],
+  "areas": {
+    "discrete-entropy": [
+      "information"
+    ],
+    "mutual-information": [
+      "information"
+    ],
+    "noisy-channel-coding": [
+      "information"
+    ],
+    "bayes-hypothesis-test": [
+      "estimation"
+    ],
+    "neyman-pearson-test": [
+      "estimation"
+    ],
+    "conditional-expectation": [
+      "estimation"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/eecs126-content-batches.md",
+  "verifier": "skilltree/verify_eecs126_b3.py"
+}

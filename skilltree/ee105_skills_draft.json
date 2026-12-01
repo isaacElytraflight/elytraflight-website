@@ -128,7 +128,8 @@
       "summary": "The step is the running integral of the impulse, and a pulse is a difference of two steps.",
       "chapter": 1,
       "prereqs": [
-        "impulse-conv"
+        "impulse-conv",
+        "dirac-delta"
       ],
       "owns": "step as the integral of an impulse, pulse as a difference of steps",
       "sources": [
@@ -149,7 +150,8 @@
       "chapter": 1,
       "prereqs": [
         "sinusoid-resp",
-        "impulse-conv"
+        "impulse-conv",
+        "lti-eigenfunction"
       ],
       "owns": "frequency-domain view of signals and systems",
       "sources": [
@@ -1973,7 +1975,8 @@
       "summary": "Get steady-state sinusoidal response from G(j omega) for state-space and TF models.",
       "prereqs": [
         "ss-to-tf",
-        "sinusoid-resp"
+        "sinusoid-resp",
+        "ct-frequency-response"
       ],
       "sources": [
         {
@@ -2044,7 +2047,9 @@
       "name": "Discrete-time systems and sampling",
       "summary": "Model sampled systems as difference equations and check stability inside the unit circle.",
       "prereqs": [
-        "ss-solution"
+        "ss-solution",
+        "sampling-theorem",
+        "z-transform"
       ],
       "sources": [
         {
@@ -2944,7 +2949,8 @@
         "freq-char",
         "tf",
         "rc-lpf",
-        "phasors"
+        "phasors",
+        "ct-frequency-response"
       ],
       "summary": "Sinusoidal steady state of RC/RL filters, impedance magnitudes, voltage gain and transimpedance.",
       "chapter": 1,
@@ -3553,7 +3559,8 @@
       "name": "Backpropagation for a small neural network",
       "summary": "Apply reverse-mode differentiation to the weights of a two-layer classifier loss.",
       "prereqs": [
-        "ad-reverse-mode"
+        "ad-reverse-mode",
+        "feedforward-network"
       ],
       "video": {
         "url": "https://www.youtube.com/watch?v=Ilg3gGewQ5U",
@@ -4657,7 +4664,8 @@
       "summary": "Maximize the Gaussian density of the residuals. For independent equal-variance noise, that maximizer is the least-squares fit.",
       "prereqs": [
         "least-squares-data-fitting",
-        "gaussian-random-vectors"
+        "gaussian-random-vectors",
+        "general-maximum-likelihood"
       ],
       "sources": [
         {
@@ -4767,7 +4775,8 @@
       "prereqs": [
         "gradient-descent",
         "random-variable-expectation",
-        "law-of-large-numbers"
+        "law-of-large-numbers",
+        "empirical-risk"
       ],
       "sources": [
         {
@@ -4848,7 +4857,8 @@
       "prereqs": [
         "maximum-likelihood-estimation",
         "ridge-regression",
-        "bayes-rule"
+        "bayes-rule",
+        "general-map"
       ],
       "sources": [
         {
@@ -15656,7 +15666,8 @@
       "prereqs": [
         "chebyshev-inequality",
         "linearity-of-expectation",
-        "independent-events"
+        "independent-events",
+        "modes-of-convergence"
       ],
       "owns": "law of large numbers",
       "status": "coming-soon",
@@ -20323,6 +20334,2361 @@
         },
         {
           "ref": "berkeley-cs61c-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "discrete-unit-sample",
+      "name": "The discrete unit sample",
+      "summary": "The discrete unit sample is 1 at time 0 and 0 at every other integer. The discrete unit step is 1 at every nonnegative integer and 0 before that, and it equals the running sum of the unit sample.",
+      "prereqs": [],
+      "owns": "discrete unit sample and unit step",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "memoryless-system",
+      "name": "Memoryless systems",
+      "summary": "A system is memoryless when the output at one time depends only on the input at that same time. A convolution system is memoryless exactly when its impulse response is a scalar times a unit impulse at time 0.",
+      "prereqs": [
+        "lti-def",
+        "discrete-unit-sample"
+      ],
+      "owns": "memoryless system",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "lti-eigenfunction",
+      "name": "Complex exponentials as eigenfunctions",
+      "summary": "An everlasting complex exponential, one that has been running for all time, is an eigenfunction of a linear time-invariant system whenever the sum or integral that defines the gain converges absolutely. The output is that same exponential times the gain. An exponential that is switched on at a finite time is a different input: the output then also contains a transient.",
+      "prereqs": [
+        "lti-def",
+        "cx-exp",
+        "impulse-conv"
+      ],
+      "owns": "eigenfunction of an LTI system",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "dt-frequency-response",
+      "name": "Discrete-time frequency response",
+      "summary": "For a discrete-time impulse response, the gain of the everlasting exponential e^{j omega n} is the sum of h[n] e^{-j omega n}, when that sum converges absolutely. The gain is 2 pi periodic in omega. Its modulus is the amplitude change of an everlasting sinusoid, and its argument is the phase shift.",
+      "prereqs": [
+        "lti-eigenfunction"
+      ],
+      "owns": "discrete-time frequency response",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "dt-bibo",
+      "name": "Discrete-time BIBO stability",
+      "summary": "A discrete-time linear time-invariant system is bounded-input bounded-output stable if and only if its impulse response is absolutely summable. The triangle inequality gives sufficiency. Necessity uses a bounded input that takes the sign of the impulse response at each time, which drives the output at time 0 to the sum of the absolute values.",
+      "prereqs": [
+        "impulse-conv",
+        "cauchy-schwarz-inequality",
+        "discrete-unit-sample"
+      ],
+      "owns": "absolute summability and BIBO",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "dirac-delta",
+      "name": "The Dirac delta",
+      "summary": "The Dirac delta sifts a continuous function: the integral of x(tau) times delta(t - tau) over the whole line equals x(t). It is not a finite number sitting at one instant. The unit step, as a running integral of the delta, jumps by 1 at the origin.",
+      "prereqs": [
+        "improper-integrals"
+      ],
+      "owns": "Dirac delta and sifting",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "signal-inner-product",
+      "name": "Inner product of signals",
+      "summary": "The inner product of two continuous-time finite-energy signals is the integral of x(t) times the conjugate of y(t) over the line. It satisfies the inner-product axioms. The energy of a signal is its inner product with itself.",
+      "prereqs": [
+        "inner-products",
+        "improper-integrals"
+      ],
+      "owns": "inner product of finite-energy signals",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "ct-frequency-response",
+      "name": "Continuous-time frequency response",
+      "summary": "For a continuous-time impulse response, the gain of the everlasting exponential e^{j omega t} is the integral of h(t) e^{-j omega t}, when that integral converges absolutely. A rational transfer function, evaluated on the imaginary axis, equals this gain when that axis lies in the region of convergence.",
+      "prereqs": [
+        "lti-eigenfunction",
+        "dirac-delta"
+      ],
+      "owns": "continuous-time frequency response",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "ct-bibo",
+      "name": "Continuous-time BIBO stability",
+      "summary": "A continuous-time linear time-invariant system is bounded-input bounded-output stable if and only if its impulse response is absolutely integrable. Sufficiency is the triangle inequality. Necessity uses a bounded input that, at time minus t, takes the sign of the impulse response at time t, for an impulse response that is a locally integrable function. That input drives the output at time 0 to the integral of the absolute value.",
+      "prereqs": [
+        "impulse-conv",
+        "dirac-delta",
+        "cauchy-schwarz-inequality"
+      ],
+      "owns": "absolute integrability and BIBO",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "delay-adder-gain",
+      "name": "Delay, add, and scale",
+      "summary": "A linear constant-coefficient difference equation is realized by scaling signals, adding them, and delaying them by one sample. The delays hold the state. One delay for each order of the equation is enough.",
+      "prereqs": [
+        "discrete-state-model",
+        "finite-convolution"
+      ],
+      "owns": "delay-adder-gain realization",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "integrator-adder-gain",
+      "name": "Integrate, add, and scale",
+      "summary": "A linear constant-coefficient differential equation is realized by scaling signals, adding them, and integrating them. The integrator outputs hold the state. One integrator for each order of the equation is enough.",
+      "prereqs": [
+        "state-space-model"
+      ],
+      "owns": "integrator-adder-gain realization",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "complex-fourier-series",
+      "name": "Complex Fourier series",
+      "summary": "For a signal of period T, with omega0 = 2 pi / T, the coefficient c_k is (1/T) times the integral over one period of x(t) e^{-j k omega0 t} dt. The series of c_k e^{j k omega0 t} returns x at a point of continuity, and the average of the two limits at a jump. The constant term c_0 is the average of x over a period. For k at least 1, the cosine coefficient of the real series is c_k + c_{-k} and the sine coefficient is j times (c_k - c_{-k}), when that real series uses the same constant term.",
+      "prereqs": [
+        "fourier-coefficients",
+        "cx-exp"
+      ],
+      "owns": "complex Fourier series",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "periodic-steady-state",
+      "name": "Steady state of a periodic input",
+      "summary": "If a linear time-invariant system has frequency response H(j omega) at the harmonics k omega0, and the input is a complex Fourier series with coefficients c_k, the steady-state output is the series with coefficients c_k H(j k omega0). This is the output after transients have died. It is not the full output from a nonzero initial state.",
+      "prereqs": [
+        "complex-fourier-series",
+        "ct-frequency-response",
+        "lti-stability"
+      ],
+      "owns": "periodic steady-state response",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "fast-fourier-transform",
+      "name": "The fast Fourier transform",
+      "summary": "The length-N discrete Fourier transform is the sum of x[n] e^{-j 2 pi k n / N} for n from 0 to N - 1. That sum is N times the harmonic coefficient of period N. When N is a power of two, splitting even and odd samples reduces the sum to two transforms of length N/2 plus a linear number of multiplications, and repeating the split uses a constant times N log2(N) arithmetic operations. The split computes the same sums. It is not a different transform.",
+      "prereqs": [
+        "dtfs-coefficients"
+      ],
+      "owns": "fast Fourier transform",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "ctft",
+      "name": "The continuous-time Fourier transform",
+      "summary": "The continuous-time Fourier transform is the integral of x(t) e^{-j omega t} over the whole line, which is the bilateral Laplace transform on the imaginary axis when that axis is in the region of convergence. The inverse integral carries a factor 1/(2 pi) and uses e^{j omega t}. An absolutely integrable signal has a continuous transform, and the inverse recovers the signal at every point of continuity, with the average of the two limits at a jump.",
+      "prereqs": [
+        "signal-inner-product",
+        "cx-exp",
+        "laplace"
+      ],
+      "owns": "continuous-time Fourier transform",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "fourier-shift",
+      "name": "A shift in the Fourier transform",
+      "summary": "Shifting a continuous-time signal by t0 multiplies its Fourier transform by e^{-j omega t0}. Shifting a sequence by n0 samples multiplies its discrete-time Fourier transform by e^{-j omega n0}. In both cases the magnitude is unchanged.",
+      "prereqs": [
+        "ctft",
+        "dtft"
+      ],
+      "owns": "Fourier shift theorem",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "ctft-convolution",
+      "name": "Convolution and the continuous-time transform",
+      "summary": "The continuous-time Fourier transform of a convolution is the product of the transforms, when both signals are absolutely integrable. The factor 1/(2 pi) does not appear in that direction. The transform of a pointwise product is a different identity and is not this claim.",
+      "prereqs": [
+        "ctft",
+        "impulse-conv"
+      ],
+      "owns": "continuous-time convolution theorem",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "ctft-conjugate-symmetry",
+      "name": "Conjugate symmetry of a real signal",
+      "summary": "If every value of a continuous-time signal is real, its Fourier transform at -omega is the complex conjugate of the transform at omega. The magnitude is even and the phase is odd.",
+      "prereqs": [
+        "ctft"
+      ],
+      "owns": "conjugate symmetry of a real Fourier transform",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "dtft",
+      "name": "The discrete-time Fourier transform",
+      "summary": "The discrete-time Fourier transform of an absolutely summable sequence is the sum of x[n] e^{-j omega n}. It is always 2 pi periodic. The inverse integrates over any interval of length 2 pi and multiplies by 1/(2 pi). For an impulse response, this transform is the discrete-time frequency response.",
+      "prereqs": [
+        "dt-frequency-response",
+        "signal-as-vector"
+      ],
+      "owns": "discrete-time Fourier transform",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "dtft-convolution",
+      "name": "Convolution and the discrete-time transform",
+      "summary": "The discrete-time Fourier transform of a convolution sum is the product of the transforms, when both sequences are absolutely summable. No factor of 2 pi appears in that direction.",
+      "prereqs": [
+        "dtft",
+        "finite-convolution"
+      ],
+      "owns": "discrete-time convolution theorem",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "modulation",
+      "name": "Amplitude modulation",
+      "summary": "Multiplying a continuous-time signal by cos(omega_c t) replaces its Fourier transform X(j omega) by one half of X at omega - omega_c plus one half of X at omega + omega_c. Each copy keeps the shape of X and is scaled by 1/2.",
+      "prereqs": [
+        "ctft"
+      ],
+      "owns": "amplitude modulation",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "time-frequency-uncertainty",
+      "name": "Time-frequency uncertainty",
+      "summary": "Let the time spread be the standard deviation of the normalized energy density |x(t)|^2, and let the frequency spread be the standard deviation of the normalized energy density |X(j omega)|^2 in angular frequency. Their product is at least 1/2. Equality holds for a Gaussian pulse. The bound is on those two spreads. It does not say that a nonzero signal can be exactly limited in both time and frequency.",
+      "prereqs": [
+        "ctft"
+      ],
+      "owns": "time-frequency uncertainty",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "impulse-train-sampling",
+      "name": "Sampling with an impulse train",
+      "summary": "Multiplying a continuous-time signal by an impulse train of period T produces impulses at the sample instants, weighted by the sample values. The Fourier transform of that product is (1/T) times the sum over integers k of the original transform shifted by k times 2 pi / T.",
+      "prereqs": [
+        "dirac-delta",
+        "ctft"
+      ],
+      "owns": "impulse-train sampling",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "sampling-theorem",
+      "name": "The sampling theorem",
+      "summary": "If the continuous-time Fourier transform is zero for every angular frequency of magnitude at least pi/T, the shifted copies in the impulse-train transform do not overlap. An ideal low-pass filter of gain T and cutoff pi/T then recovers the original signal, so the samples x(nT) determine it. A transform that is still nonzero at the cutoff is not covered by this claim.",
+      "prereqs": [
+        "impulse-train-sampling"
+      ],
+      "owns": "sampling theorem",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "sinc-reconstruction",
+      "name": "Sinc reconstruction",
+      "summary": "When the sampling theorem applies, the value at time t is the sum over n of x(nT) times sinc(t/T - n), where sinc(u) = sin(pi u)/(pi u) and sinc(0) = 1. That kernel is the impulse response of the ideal low-pass filter of gain T and cutoff pi/T.",
+      "prereqs": [
+        "sampling-theorem"
+      ],
+      "owns": "sinc reconstruction",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "frequency-aliasing",
+      "name": "Overlapping spectral copies",
+      "summary": "If a continuous-time transform is nonzero at or beyond pi/T, the shifted copies in the impulse-train transform add inside the principal period. The samples then agree with a different signal whose transform lives inside that period, and no filter applied after sampling can separate the copies.",
+      "prereqs": [
+        "impulse-train-sampling"
+      ],
+      "owns": "frequency-domain aliasing",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "decimation",
+      "name": "Keeping every Mth sample",
+      "summary": "If y[n] = x[M n], the discrete-time Fourier transform of y at omega is (1/M) times the sum, for k from 0 to M - 1, of the transform of x at (omega - 2 pi k)/M. Those M terms occupy disjoint frequency sets only when the transform of x is zero for pi/M at most |omega| at most pi. Otherwise the kept samples mix frequencies that the original sequence could distinguish.",
+      "prereqs": [
+        "dtft"
+      ],
+      "owns": "decimation",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "z-transform",
+      "name": "The z-transform",
+      "summary": "The bilateral z-transform of a sequence is the sum over n of x[n] z^{-n}, on the set of z where the sum converges absolutely. That region of convergence is a ring between two radii, which may degenerate to the whole plane except possibly 0 or infinity, and it contains no pole.",
+      "prereqs": [
+        "dt-frequency-response",
+        "cx-exp"
+      ],
+      "owns": "bilateral z-transform",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "z-sided-region",
+      "name": "Which side the sequence lives on",
+      "summary": "If a sequence is zero before some time N, its region of convergence is the exterior of a circle, out through infinity, and it excludes every pole. If a sequence is zero after some time N, the region is the interior of a circle and may include the origin. A two-sided sequence can converge only on an annulus. For a right-sided impulse response, the unit circle lies in the region exactly when every pole has magnitude strictly less than 1. For a left-sided impulse response, the unit circle lies in the region exactly when every pole has magnitude strictly greater than 1.",
+      "prereqs": [
+        "z-transform"
+      ],
+      "owns": "region of convergence and sidedness",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "z-transform-convolution",
+      "name": "Products of z-transforms",
+      "summary": "The z-transform of a convolution of two sequences is the product of the transforms, on the intersection of the two regions of convergence, when that intersection is nonempty. The identity is not claimed at a z where either factor fails to converge absolutely.",
+      "prereqs": [
+        "z-transform",
+        "finite-convolution"
+      ],
+      "owns": "z-transform convolution theorem",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "inverse-z-transform",
+      "name": "Inverting a rational z-transform",
+      "summary": "A rational z-transform and a chosen region of convergence have one inverse sequence. For a proper rational function and a right-sided region, partial fractions give a right-sided sequence: a simple pole p contributes a term proportional to p^n for n at least 0, and a repeated pole also brings powers of n. The same partial fractions with a left-sided region give a sequence that is zero for large positive n. The algebra does not choose the region. The region does.",
+      "prereqs": [
+        "z-sided-region"
+      ],
+      "owns": "inverse z-transform",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "laplace-region-of-convergence",
+      "name": "The bilateral Laplace strip",
+      "summary": "The bilateral Laplace transform integrates x(t) e^{-s t} over the whole line, on the vertical strip where the integral converges absolutely. A right-sided signal has a strip that is a right half-plane to the right of the rightmost pole. On a causal signal this bilateral transform agrees with the one-sided transform inside that half-plane. For a right-sided impulse response, the imaginary axis lies in the strip exactly when every pole has a negative real part. For a left-sided impulse response, the axis lies in the strip exactly when every pole has a positive real part.",
+      "prereqs": [
+        "laplace",
+        "tf"
+      ],
+      "owns": "bilateral Laplace region of convergence",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-ee120-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-ee120-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "chernoff-bound",
+      "name": "The Chernoff bound",
+      "summary": "Suppose the moment generating function E[e^{tX}] is finite for some t > 0. Then the probability that X is at least a is at most e^{-t a} times that value. The bound that is used is the infimum of those upper bounds over t > 0. The argument uses an exponential moment. It is not the union bound, which only adds probabilities.",
+      "prereqs": [
+        "moment-generating-function"
+      ],
+      "owns": "Chernoff bound",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-outline",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-sp18",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "modes-of-convergence",
+      "name": "Convergence in probability and almost surely",
+      "summary": "A sequence of random variables converges in probability to a constant c when, for every fixed positive epsilon, the probability that the variable differs from c by more than epsilon goes to 0. Almost-sure convergence says the set of outcomes on which the sequence fails to approach c has probability 0. Almost-sure convergence implies convergence in probability. The converse is false.",
+      "prereqs": [
+        "probability-spaces",
+        "random-variable-expectation"
+      ],
+      "owns": "modes of convergence",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-outline",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-sp18",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "sum-of-independent-variables",
+      "name": "The density of a sum",
+      "summary": "The density of a sum of independent continuous random variables is the convolution of their densities. Uncorrelated variables need not have a convolution density, because the formula uses independence.",
+      "prereqs": [
+        "joint-density",
+        "independent-events",
+        "impulse-conv"
+      ],
+      "owns": "convolution of densities",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-outline",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-sp18",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "covariance-matrix",
+      "name": "The covariance matrix",
+      "summary": "The covariance matrix of a random vector has entry i, j equal to the covariance of coordinates i and j. It is symmetric and positive semidefinite. The covariance matrix of an affine image A X + b is A times that matrix times A transpose. Positive semidefinite includes the zero matrix of a constant vector. It does not require positive definite.",
+      "prereqs": [
+        "covariance",
+        "matrix-vector-product"
+      ],
+      "owns": "covariance matrix",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-outline",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-sp18",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "moment-generating-function",
+      "name": "The moment generating function",
+      "summary": "The moment generating function M(t) = E[e^{tX}] is defined for the real t where that expectation is finite. If it is finite on an open interval around 0, every moment exists, and the kth derivative at 0 is the kth moment. The moment generating function of a sum of independent variables is the product of the functions, on the intersection of the domains.",
+      "prereqs": [
+        "random-variable-expectation",
+        "independent-events",
+        "exponential-logarithm-functions"
+      ],
+      "owns": "moment generating function",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-outline",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-sp18",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "characteristic-function",
+      "name": "The characteristic function",
+      "summary": "The characteristic function E[e^{i t X}] is finite for every real t. The characteristic function of a sum of independent variables is the product. A normal variable with mean mu and variance sigma squared has characteristic function exp(i t mu - sigma^2 t^2 / 2).",
+      "prereqs": [
+        "moment-generating-function",
+        "normal-distribution"
+      ],
+      "owns": "characteristic function",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-outline",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-sp18",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "markov-chain-classification",
+      "name": "Recurrent and transient states",
+      "summary": "A state is recurrent when the probability of returning to it is 1, and transient otherwise. In a finite chain, irreducibility implies every state is recurrent. Recurrence does not give convergence: a periodic irreducible chain does not settle to one distribution from every start. The transition matrix stays column-stochastic, with entry i, j the probability of moving from j to i.",
+      "prereqs": [
+        "markov-chains",
+        "transition-matrix",
+        "markov-convergence"
+      ],
+      "owns": "recurrent and transient states",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-outline",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-sp18",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "detailed-balance",
+      "name": "Detailed balance",
+      "summary": "A distribution pi and a column-stochastic transition matrix P are in detailed balance when pi_j P_{ij} = pi_i P_{ji} for every pair, where P_{ij} is the probability of moving from j to i. Detailed balance implies pi = P pi, so pi is stationary. The converse is false: a stationary distribution need not satisfy detailed balance.",
+      "prereqs": [
+        "stationary-distribution",
+        "transition-matrix"
+      ],
+      "owns": "detailed balance",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-outline",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-sp18",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "bernoulli-process",
+      "name": "The Bernoulli process",
+      "summary": "A Bernoulli process is a sequence of independent trials with one common success probability. The number of trials up to and including the next success is geometric with that probability, and its expectation is 1 over the success probability. The count in a fixed number of trials is binomial.",
+      "prereqs": [
+        "binomial-distribution",
+        "independent-events"
+      ],
+      "owns": "Bernoulli process",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-outline",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-sp18",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "poisson-process",
+      "name": "The Poisson process",
+      "summary": "A Poisson process of rate lambda has independent counts on disjoint intervals, and the count on an interval of length t is a Poisson random variable with mean lambda t. The times between points are independent exponentials of that same rate. The count depends on an interval only through its length.",
+      "prereqs": [
+        "poisson-distribution",
+        "bernoulli-process",
+        "exponential-logarithm-functions"
+      ],
+      "owns": "Poisson process",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-outline",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-sp18",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "poisson-thinning",
+      "name": "Thinning and merging point processes",
+      "summary": "Keeping each point of a rate-lambda Poisson process independently with probability p yields a Poisson process of rate lambda p, and the kept points and the discarded points are independent Poisson processes. The superposition of independent Poisson processes is a Poisson process whose rate is the sum of the rates.",
+      "prereqs": [
+        "poisson-process",
+        "independent-events"
+      ],
+      "owns": "thinning and merging",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-outline",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-sp18",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "continuous-time-markov-chain",
+      "name": "Continuous-time Markov chains",
+      "summary": "A continuous-time chain waits an exponential time in the current state and then jumps. The rate matrix Q has nonnegative off-diagonal entries, and each column sums to 0. Entry i, j for i different from j is the rate of jumps from j to i, the same column convention as the discrete transition matrix. The distribution evolves by the derivative p' = Q p.",
+      "prereqs": [
+        "poisson-process",
+        "transition-matrix",
+        "markov-chains"
+      ],
+      "owns": "continuous-time Markov chain",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-outline",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-sp18",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "mm1-queue",
+      "name": "The single-server queue",
+      "summary": "A single-server queue with Poisson arrivals of rate lambda and independent exponential service of rate mu is a birth-death chain on the number present. It has a stationary distribution if and only if lambda is strictly less than mu. Then the number present equals k with probability (1 - rho) rho^k, where rho = lambda / mu. At rho = 1 that distribution does not exist.",
+      "prereqs": [
+        "continuous-time-markov-chain",
+        "stationary-distribution"
+      ],
+      "owns": "single-server queue",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-outline",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-sp18",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "discrete-entropy",
+      "name": "Entropy of a discrete variable",
+      "summary": "The entropy of a discrete variable is the expected negative log probability of the value it takes. With the log base fixed at 2, the unit is a bit. Entropy is nonnegative, and it is zero exactly when the variable is constant almost surely. Conditioning cannot raise it: the entropy of X given Y is at most the entropy of X.",
+      "prereqs": [
+        "random-variable-expectation",
+        "distribution-of-a-random-variable"
+      ],
+      "owns": "entropy of a discrete variable",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-outline",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-sp18",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "mutual-information",
+      "name": "Mutual information",
+      "summary": "The mutual information of two discrete variables is the entropy of one minus its entropy given the other. It is symmetric and nonnegative. For variables with finite support it is zero exactly when the variables are independent.",
+      "prereqs": [
+        "discrete-entropy",
+        "independent-events"
+      ],
+      "owns": "mutual information",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-outline",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-sp18",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "noisy-channel-coding",
+      "name": "Reliable rates of a noisy channel",
+      "summary": "A discrete memoryless channel is used once for each symbol, independently. Its capacity is the maximum, over distributions of one input, of the mutual information between that input and the output. Rates below the capacity can be sent so that the block error probability goes to 0 as the block length grows. Rates above the capacity cannot.",
+      "prereqs": [
+        "mutual-information"
+      ],
+      "owns": "channel coding theorem",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-outline",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-sp18",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "bayes-hypothesis-test",
+      "name": "Minimum-error hypothesis test",
+      "summary": "For two hypotheses, the rule that minimizes the probability of an error picks the hypothesis with the larger posterior probability. That comparison is a likelihood-ratio test: the ratio of the two likelihoods is compared with the ratio of the prior probabilities. A tie can be given to either hypothesis.",
+      "prereqs": [
+        "bayes-rule",
+        "conditional-probability"
+      ],
+      "owns": "minimum-error hypothesis test",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-outline",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-sp18",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "neyman-pearson-test",
+      "name": "Most powerful test of a given size",
+      "summary": "Among tests whose false-alarm probability is at most alpha, a test that rejects the null when the likelihood ratio exceeds a threshold, randomizing on the threshold if needed to meet alpha exactly, maximizes the detection probability. A threshold chosen for a different tradeoff need not be most powerful at that false-alarm level.",
+      "prereqs": [
+        "bayes-hypothesis-test",
+        "probability-density"
+      ],
+      "owns": "most powerful test",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-outline",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-sp18",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "conditional-expectation",
+      "name": "Conditional expectation",
+      "summary": "The conditional expectation of X given Y is a function of Y. For every set A in the range of Y, the integral of X and the integral of that function agree on the event that Y lands in A. The tower property says the expectation of the conditional expectation is the expectation of X. This is the definition. It is not yet the claim about mean-square error.",
+      "prereqs": [
+        "random-variable-expectation",
+        "law-of-total-probability"
+      ],
+      "owns": "conditional expectation",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-outline",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-sp18",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "general-maximum-likelihood",
+      "name": "Maximum likelihood",
+      "summary": "The likelihood is the probability mass or the density of the observations, read as a function of the parameter at the observed sample. A maximum-likelihood estimate maximizes it. The maximizer need not be unbiased. A different loss on the parameter would select a different function of the sample.",
+      "prereqs": [
+        "probability-density",
+        "distribution-of-a-random-variable"
+      ],
+      "owns": "maximum likelihood",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-outline",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-sp18",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "general-map",
+      "name": "A maximum a posteriori estimate",
+      "summary": "A maximum a posteriori estimate maximizes the likelihood times a prior mass or density of the parameter. By Bayes' rule that is the same as maximizing the posterior. If the prior is constant on the parameter's range, the maximizer agrees with maximum likelihood wherever the likelihood is positive. A prior that is not constant moves the maximizer.",
+      "prereqs": [
+        "general-maximum-likelihood",
+        "bayes-rule"
+      ],
+      "owns": "maximum a posteriori estimate",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-outline",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-sp18",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "linear-least-squares-estimator",
+      "name": "Best affine estimator",
+      "summary": "Among estimators of the form a + B Y, the minimum-mean-square choice makes the error have mean zero and be uncorrelated with every coordinate of Y. The coefficients solve a linear system in the means and the covariances. This affine estimator equals the conditional expectation when the variables are jointly Gaussian, and not in general.",
+      "prereqs": [
+        "covariance-matrix",
+        "random-variable-expectation"
+      ],
+      "owns": "linear least-squares estimator",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-outline",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-sp18",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "mmse-estimator",
+      "name": "Minimum mean-square estimation",
+      "summary": "Among all functions of Y with finite mean square, the one that minimizes the expected squared error is the conditional expectation of X given Y, when that conditional expectation has finite mean square. The error is then uncorrelated with every finite-mean-square function of Y. An affine estimator is this minimizer only in special cases, joint Gaussians among them.",
+      "prereqs": [
+        "conditional-expectation"
+      ],
+      "owns": "minimum mean-square estimator",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-outline",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-sp18",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "gaussian-conditioning",
+      "name": "Conditioning a Gaussian vector",
+      "summary": "If a random vector is jointly Gaussian, the conditional distribution of one block given the other is Gaussian. Its mean is the best affine estimator of that block, and its covariance does not depend on the value that was observed.",
+      "prereqs": [
+        "gaussian-random-vectors",
+        "linear-least-squares-estimator"
+      ],
+      "owns": "conditional Gaussian",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-eecs126-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-outline",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-eecs126-sp18",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "supervised-learning-problem",
+      "name": "A supervised prediction problem",
+      "summary": "A supervised problem is a distribution over pairs of an input and a label. A predictor is a function from inputs to labels, or to distributions over labels. The goal is a predictor whose expected loss on a fresh pair is small.",
+      "prereqs": [
+        "probability-spaces"
+      ],
+      "owns": "supervised prediction problem",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "prediction-loss",
+      "name": "A prediction loss",
+      "summary": "A loss scores one prediction against one label. It is nonnegative, and it is zero when the prediction matches the label in the sense the task chose, such as equal labels or a probability that puts mass 1 on the observed label. The expected loss is the average of that score under the pair's distribution.",
+      "prereqs": [
+        "supervised-learning-problem"
+      ],
+      "owns": "prediction loss",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "train-and-test-split",
+      "name": "Training and test data",
+      "summary": "The predictor is fit on a training sample. A separate test sample estimates the expected loss of that fixed predictor. Fitting on the test sample makes the estimate optimistic, so the test sample is not used to choose the predictor.",
+      "prereqs": [
+        "prediction-loss",
+        "random-variable-expectation"
+      ],
+      "owns": "train and test split",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "validation-split",
+      "name": "A validation split",
+      "summary": "A validation slice, held out of the training sample, is used to choose a discrete setting such as a neighbor count or a penalty weight. The test sample is not used for that choice. Using the test sample to pick the setting turns it into another validation slice and its loss is no longer an untouched estimate.",
+      "prereqs": [
+        "train-and-test-split"
+      ],
+      "owns": "validation split",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "k-nearest-neighbors",
+      "name": "k nearest neighbors",
+      "summary": "Predict the label of a point by the majority label among its k nearest training points in a chosen distance. A smaller k follows the training sample more closely, including its noise. The rule stores the training sample. It does not fit a fixed-length parameter vector.",
+      "prereqs": [
+        "train-and-test-split",
+        "vector-norms-lp"
+      ],
+      "owns": "k nearest neighbors",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "k-means-clustering",
+      "name": "k-means clustering",
+      "summary": "Alternate two steps: assign each point to the nearest center, then replace each center by the mean of the points assigned to it. The sum of squared distances to the assigned centers does not increase at either step. The centers that result can depend on the initialization. The alternation does not promise a global minimum.",
+      "prereqs": [
+        "vector-norms-lp",
+        "random-variable-expectation"
+      ],
+      "owns": "k-means clustering",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "pca-reconstruction",
+      "name": "Reconstructing from principal components",
+      "summary": "The reconstruction of a centered point is its orthogonal projection onto the span of the leading principal directions. Summed over the sample, the squared length of what that projection discards equals the sum of the discarded eigenvalues of the scatter matrix, the sum of the outer products of the centered points. If that matrix has already been divided by the sample size, the same error equals the sample size times the sum of the discarded eigenvalues.",
+      "prereqs": [
+        "principal-component-analysis",
+        "orthogonal-projection"
+      ],
+      "owns": "principal-component reconstruction",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "kernel-density-estimate",
+      "name": "Kernel density estimation",
+      "summary": "A kernel density estimate at a point is the average of a bump of width h centered at each sample. The kernel is nonnegative and integrates to 1. A smaller h follows the sample more tightly and has higher variance. This kernel is a bump function. It is not the kernel of a maximum-margin separator.",
+      "prereqs": [
+        "probability-density"
+      ],
+      "owns": "kernel density estimate",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "gaussian-mixture-model",
+      "name": "A Gaussian mixture",
+      "summary": "A Gaussian mixture density is a weighted sum of Gaussian densities, with nonnegative weights that add to 1. The log of that sum is not the sum of the logs, so maximizing the mixture likelihood is not a linear least-squares problem and has no linear closed form.",
+      "prereqs": [
+        "gaussian-random-vectors",
+        "general-maximum-likelihood",
+        "k-means-clustering"
+      ],
+      "owns": "Gaussian mixture",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "expectation-maximization",
+      "name": "Expectation maximization for a mixture",
+      "summary": "In the E step, compute the probability that each example belongs to each component given the current parameters. In the M step, refit each component by a weighted maximum likelihood, with those probabilities as weights. Each full step does not decrease the mixture likelihood. A stationary point of this alternation need not be the global maximizer.",
+      "prereqs": [
+        "gaussian-mixture-model",
+        "general-maximum-likelihood"
+      ],
+      "owns": "expectation maximization for a mixture",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "bias-variance-tradeoff",
+      "name": "Bias and variance of a predictor",
+      "summary": "For squared error, the expected error of a predictor at a fixed input, with the expectation over the training sample and over fresh label noise, equals the noise variance plus the square of the bias plus the variance of the predictor. The noise term does not depend on the predictor. A more flexible predictor can lower the bias and raise the variance. This decomposition is for squared error. It is not claimed for every loss.",
+      "prereqs": [
+        "least-squares-data-fitting",
+        "train-and-test-split",
+        "variance-of-a-random-variable"
+      ],
+      "owns": "bias-variance decomposition",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "logistic-regression",
+      "name": "Logistic regression",
+      "summary": "The model predicts the probability of a binary label as the sigmoid of a linear score in the features. The training loss is the negative log probability of the observed labels, which is the negative log likelihood. That loss is convex in the weights. A fitted probability of exactly 0 or 1 is not required for a correct label.",
+      "prereqs": [
+        "general-maximum-likelihood",
+        "prediction-loss",
+        "matrix-vector-product"
+      ],
+      "owns": "logistic regression",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "logistic-decision-boundary",
+      "name": "The logistic decision boundary",
+      "summary": "The predicted label flips where the linear score is zero, which is a hyperplane in the features. The Euclidean distance from a point to that hyperplane is the absolute score divided by the Euclidean norm of the weight vector, when that norm is positive.",
+      "prereqs": [
+        "logistic-regression",
+        "vector-norms-lp"
+      ],
+      "owns": "logistic decision boundary",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "logistic-regression-gradient",
+      "name": "Gradient of the logistic loss",
+      "summary": "The gradient of the average negative-log-likelihood loss with respect to the weight vector is the average of (predicted probability minus the observed label) times the feature vector. There is no closed-form zero of that gradient in general. A minimizer is computed by an iterative method.",
+      "prereqs": [
+        "logistic-regression",
+        "gradient-descent"
+      ],
+      "owns": "gradient of the logistic loss",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "empirical-risk",
+      "name": "Empirical risk",
+      "summary": "The empirical risk is the average loss on the training sample. A minimizer of the empirical risk need not minimize the expected loss on a fresh draw from the same distribution. The full gradient of the empirical risk is the average of the per-example gradients.",
+      "prereqs": [
+        "prediction-loss",
+        "random-variable-expectation"
+      ],
+      "owns": "empirical risk",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "feedforward-network",
+      "name": "A feedforward network",
+      "summary": "A feedforward network is a composition of maps. Each map is an affine function followed by a scalar nonlinearity applied one coordinate at a time. The input of one layer is the output of the previous layer. A single affine map is the depth-one case and cannot represent every function the composition can.",
+      "prereqs": [
+        "matrix-vector-product",
+        "activation-functions"
+      ],
+      "owns": "feedforward network",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "activation-functions",
+      "name": "Coordinatewise nonlinearities",
+      "summary": "A coordinatewise nonlinearity lets a network represent functions that one affine map cannot. A rectified linear unit is zero on negative inputs and the identity on positive inputs. Its derivative is 0 or 1 except at the kink, where a subgradient may be any value between 0 and 1.",
+      "prereqs": [
+        "jacobian-chain-rule"
+      ],
+      "owns": "activation function",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "output-layer-and-loss",
+      "name": "Matching the output to the loss",
+      "summary": "A regression output is an unrestricted vector trained with squared error. A multiclass output is a softmax of scores, trained with the negative log probability of the observed class. Squared error on a probability, or a softmax on an unrestricted real target, mixes two different output models.",
+      "prereqs": [
+        "feedforward-network",
+        "prediction-loss",
+        "general-maximum-likelihood"
+      ],
+      "owns": "output layer and loss",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "layer-gradient",
+      "name": "The gradient of one layer",
+      "summary": "For a layer that multiplies an input vector by a weight matrix and then applies a coordinatewise nonlinearity, the gradient of the loss with respect to that matrix is the outer product of the backpropagated output gradient and the layer input. The output gradient is the upstream gradient pushed through the local derivative of the nonlinearity. This is reverse mode on that layer, not a second algorithm.",
+      "prereqs": [
+        "backprop-neural-network",
+        "feedforward-network"
+      ],
+      "owns": "layer gradient",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "weight-initialization",
+      "name": "Scaling the initial weights",
+      "summary": "If the weights into a unit are drawn independently with mean zero, the variance of a pre-activation is the fan-in times the variance of one weight, times the variance of a typical input, while the unit is still linear. When a typical input coordinate has variance 1, variance 1 over the fan-in keeps the pre-activation variance at 1 for a linear unit, and for a tanh unit near zero. A rectified linear unit drops the negative half, so the weight variance that keeps the pre-activation variance at 1 is 2 over the fan-in. A variance that ignores the fan-in makes pre-activations explode or vanish as depth grows.",
+      "prereqs": [
+        "feedforward-network",
+        "variance-of-a-random-variable"
+      ],
+      "owns": "weight initialization",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "batch-normalization",
+      "name": "Normalizing a minibatch",
+      "summary": "On a minibatch, subtract the batch mean of a unit and divide by the batch standard deviation, then apply a learned scale and shift. At prediction time the mean and variance are running estimates from training, not the statistics of one new example. The normalization uses the batch. It does not by itself choose the initial weight variance.",
+      "prereqs": [
+        "feedforward-network",
+        "variance-of-a-random-variable"
+      ],
+      "owns": "batch normalization",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "dropout",
+      "name": "Dropout",
+      "summary": "During training, each hidden unit is kept independently with probability p and set to zero otherwise, and each kept unit is scaled by 1/p so the expected activation is unchanged. At prediction time every unit is kept and there is no extra scale. This is inverted dropout. Scaling at prediction time instead, and not during training, is a different convention.",
+      "prereqs": [
+        "feedforward-network",
+        "random-variable-expectation"
+      ],
+      "owns": "dropout",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "weight-decay",
+      "name": "Weight decay",
+      "summary": "Add a positive multiple of the sum of squares of the weights to the training loss. A gradient step then shrinks every weight by a factor before applying the data term. The added term is the same quadratic penalty as ridge regression, on a loss that is not a linear least-squares loss.",
+      "prereqs": [
+        "feedforward-network",
+        "ridge-regression"
+      ],
+      "owns": "weight decay",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "convolutional-layer",
+      "name": "A convolutional layer",
+      "summary": "A convolutional layer applies the same local weights at every spatial position. The number of weights is the number of entries in one local filter, times the number of input channels, times the number of output channels. It does not grow with the number of positions in the image. A shift of the input shifts the output by the same number of steps where the filter does not hang off the edge.",
+      "prereqs": [
+        "feedforward-network",
+        "finite-convolution"
+      ],
+      "owns": "convolutional layer",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "pooling-layer",
+      "name": "Pooling",
+      "summary": "A pooling layer replaces each local window by one number, the maximum or the average of the window, and it has no weights. It shortens the spatial axes. It is not a convolution: the window has no learned coefficients.",
+      "prereqs": [
+        "convolutional-layer"
+      ],
+      "owns": "pooling layer",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "scaled-dot-product-attention",
+      "name": "Scaled dot-product attention",
+      "summary": "A query vector scores each key by a dot product. The scores are divided by the square root of the key dimension and passed through a softmax, and the output is the weighted sum of the value vectors. The division keeps a typical dot product from growing like the square root of the dimension when the coordinates are order one.",
+      "prereqs": [
+        "matrix-vector-product",
+        "exponential-logarithm-functions"
+      ],
+      "owns": "scaled dot-product attention",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "multi-head-attention",
+      "name": "Multi-head attention",
+      "summary": "Several attention maps are computed from different learned linear projections of the same input, concatenated, and mixed by one more linear map. Each head can use a different notion of similarity. The heads are not separate copies of the same projection unless the learned maps happen to agree.",
+      "prereqs": [
+        "scaled-dot-product-attention"
+      ],
+      "owns": "multi-head attention",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "positional-encoding",
+      "name": "Position in an attention model",
+      "summary": "Attention by itself does not see the order of the tokens: a permutation of the tokens permutes the outputs the same way. Adding a position-dependent vector to each token, or letting the score depend on the offset between positions, makes the result depend on order.",
+      "prereqs": [
+        "scaled-dot-product-attention"
+      ],
+      "owns": "positional encoding",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "next-token-prediction",
+      "name": "Next-token prediction",
+      "summary": "A next-token model defines a conditional distribution of the next token given the previous tokens. The training loss is the average negative log probability of the observed next token. That is maximum likelihood for this conditional model.",
+      "prereqs": [
+        "general-maximum-likelihood",
+        "prediction-loss"
+      ],
+      "owns": "next-token prediction",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "pretraining-and-post-training",
+      "name": "Pre-training and post-training",
+      "summary": "Pre-training minimizes a loss on a large corpus, usually next-token prediction. Post-training starts from those weights and minimizes a second objective, such as a preference or a reward, without discarding the pre-trained weights. The second objective is not the same loss as the first, and it is fit on a different sample.",
+      "prereqs": [
+        "next-token-prediction"
+      ],
+      "owns": "pre-training and post-training",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "markov-decision-process",
+      "name": "A Markov decision process",
+      "summary": "A Markov decision process has states, actions, a reward that depends on the state and the action, and a transition distribution for the next state that depends on the past only through the current state and action. The column convention of a Markov chain is the special case of one action.",
+      "prereqs": [
+        "markov-chains",
+        "conditional-probability"
+      ],
+      "owns": "Markov decision process",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "policy-return",
+      "name": "Policies and discounted return",
+      "summary": "A policy picks a distribution over actions in each state. With a discount factor gamma in [0, 1), the return of a trajectory is the sum of gamma to the t times the reward at step t. The value of a state under the policy is the expected return from that state. The discount strictly below 1 keeps the infinite sum finite when rewards are bounded.",
+      "prereqs": [
+        "markov-decision-process",
+        "random-variable-expectation"
+      ],
+      "owns": "policy and discounted return",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "delegated-multi-agent",
+      "name": "Several agents acting for one person",
+      "summary": "When several agents act together for one person, the objective is a return that scores the joint action by that person's goal. Scoring each agent by a separate reward that ignores the person is a different problem: a joint action can win those separate scores and still be bad for the person.",
+      "prereqs": [
+        "policy-return"
+      ],
+      "owns": "delegated multi-agent objective",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "reinforce-policy-gradient",
+      "name": "The REINFORCE gradient",
+      "summary": "The gradient of the expected return of a policy is the expected value of the return times the gradient of the log probability of the action that was taken, when the return is treated as a number and not differentiated through. An unbiased sample of that product is a gradient estimate for raising the probability of actions that produced a high return. A baseline that does not depend on the action can be subtracted from the return without changing the expected gradient.",
+      "prereqs": [
+        "policy-return",
+        "stochastic-gradient-descent"
+      ],
+      "owns": "REINFORCE policy gradient",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "group-relative-policy",
+      "name": "A group-relative baseline",
+      "summary": "Draw a group of actions from the current policy for one prompt. Subtract the group's mean reward from each reward, and ascend the log probability of each action weighted by that centered reward. The group mean depends on the sampled actions, including the action being weighted, so this baseline is not the action-independent baseline that leaves the REINFORCE gradient unbiased. A reward that only matches the group mean contributes zero weight.",
+      "prereqs": [
+        "reinforce-policy-gradient"
+      ],
+      "owns": "group-relative policy baseline",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "temperature-sampling",
+      "name": "Temperature in next-token sampling",
+      "summary": "Divide the next-token scores, the logits, by a positive temperature before the softmax. Dividing already-normalized log probabilities is a different map. A temperature below 1 sharpens the distribution toward the mode. A temperature above 1 flattens it. Temperature 1 leaves the model's distribution unchanged.",
+      "prereqs": [
+        "next-token-prediction"
+      ],
+      "owns": "temperature sampling",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "test-time-compute",
+      "name": "Compute spent at prediction time",
+      "summary": "Spending more computation at prediction time, by drawing several samples or by searching over partial outputs, can raise accuracy on a fixed model. The extra work does not change the trained weights.",
+      "prereqs": [
+        "next-token-prediction"
+      ],
+      "owns": "test-time compute",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "tool-using-agent",
+      "name": "A tool-using agent loop",
+      "summary": "An agent loop gives the model a state, applies the action it returns, which may be a call to a tool, and appends the tool's result to the state before the next call. The loop stops when the model returns a final answer or a step limit is hit. The tool result is an observation. It is not a gradient step on the weights.",
+      "prereqs": [
+        "next-token-prediction",
+        "markov-decision-process"
+      ],
+      "owns": "tool-using agent",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "diffusion-forward-process",
+      "name": "The forward noising process",
+      "summary": "A forward diffusion step multiplies the current sample by a scale strictly between 0 and 1 and adds independent Gaussian noise. After enough steps the law is close to a standard normal, whatever the clean sample was, when the scales shrink the clean signal to zero. The clean sample is not a standard normal. The noise added at each step is.",
+      "prereqs": [
+        "normal-distribution",
+        "gaussian-random-vectors"
+      ],
+      "owns": "forward diffusion process",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "diffusion-reverse-step",
+      "name": "A learned denoising step",
+      "summary": "A reverse step predicts the noise that the forward step added, or predicts the clean sample, from the noisy sample and the step index, and then draws a slightly less noisy sample. The predictor is trained by a regression loss on that target. One reverse step does not jump to the clean sample unless the schedule has a single step.",
+      "prereqs": [
+        "diffusion-forward-process",
+        "least-squares-data-fitting"
+      ],
+      "owns": "reverse diffusion step",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "self-supervised-pretext",
+      "name": "A self-supervised pretext",
+      "summary": "A self-supervised task builds the target from the input itself, so the training pairs need no external annotation. The model trained on that task is then used on a downstream task that does have labels. The pretext target is a function of the input. It is not a label drawn independently of the input.",
+      "prereqs": [
+        "prediction-loss",
+        "train-and-test-split"
+      ],
+      "owns": "self-supervised pretext",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
+          "section": "scope",
+          "use": "scope only"
+        }
+      ]
+    },
+    {
+      "id": "contrastive-loss",
+      "name": "A contrastive loss",
+      "summary": "A contrastive loss pulls together two different views of the same example and pushes them away from views of other examples. The positive pair is two functions of one input. It is not two independently labeled inputs. The loss is a self-supervised pretext of this particular form.",
+      "prereqs": [
+        "self-supervised-pretext"
+      ],
+      "owns": "contrastive loss",
+      "status": "coming-soon",
+      "sources": [
+        {
+          "ref": "berkeley-cs189-catalog",
+          "section": "scope",
+          "use": "scope only"
+        },
+        {
+          "ref": "berkeley-cs189-fa26",
           "section": "scope",
           "use": "scope only"
         }

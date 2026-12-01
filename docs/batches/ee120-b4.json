@@ -1,0 +1,41 @@
+{
+  "id": "ee120-b4",
+  "label": "Aliasing, the z-transform, and the Laplace strip",
+  "box": "Signals and systems",
+  "skills": [
+    "frequency-aliasing",
+    "decimation",
+    "z-transform",
+    "z-sided-region",
+    "z-transform-convolution",
+    "inverse-z-transform",
+    "laplace-region-of-convergence"
+  ],
+  "areas": {
+    "frequency-aliasing": [
+      "sampling"
+    ],
+    "decimation": [
+      "sampling"
+    ],
+    "z-transform": [
+      "z-transform"
+    ],
+    "z-sided-region": [
+      "z-transform"
+    ],
+    "z-transform-convolution": [
+      "z-transform"
+    ],
+    "inverse-z-transform": [
+      "z-transform"
+    ],
+    "laplace-region-of-convergence": [
+      "laplace"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/ee120-content-batches.md",
+  "verifier": "skilltree/verify_ee120_b4.py"
+}

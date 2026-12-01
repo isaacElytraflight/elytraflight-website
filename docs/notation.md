@@ -40,6 +40,15 @@ Added in B1.
 | final value | \(\lim_{t\to\infty} f(t) = \lim_{s\to 0} sF(s)\), only when every pole of \(sF(s)\) is in the open left half-plane | |
 | initial value | \(\lim_{t\to 0^+} f(t) = \lim_{s\to\infty} sF(s)\) when that limit exists | |
 
+
+The transform already in this area is one-sided: the integral of \(f(t)e^{-st}\) from 0 to \(\infty\). Derivative rules may include initial values. The final-value statement above stays that one-sided statement.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| one-sided | \(\int_0^{\infty} f(t)e^{-st}\,dt\) | on a causal signal, agrees with the bilateral transform inside the right half-plane of convergence |
+| bilateral strip | \(\int_{-\infty}^{\infty} x(t)e^{-st}\,dt\), a vertical strip containing no pole | a right-sided signal has a right half-plane to the right of the rightmost pole |
+| right-sided impulse response | the imaginary axis is in the strip exactly when every pole has a negative real part | a left-sided impulse response instead needs every pole to have a positive real part |
+
 ## linear-algebra
 
 Added in B1. Domain-neutral: no plant in the practice rounds.
@@ -689,6 +698,15 @@ Added for the Fourier-series skills. \(n\) here is the mode number, not a sample
 | \(a_0, a_n, b_n\) | constant, cosine, and sine coefficients of a periodic function | integrals of the function against those modes |
 | even extension | the periodic extension that keeps only cosines | an odd extension keeps only sines |
 
+
+The constant term \(a_0\) is the average over a period, and the synthesis uses that constant term, not twice the average. The complex coefficients use the same average as \(c_0\).
+
+| symbol | meaning | aliases |
+|---|---|---|
+| \(c_k\) | \(\frac1T\int_T x(t)e^{-jk\omega_0 t}\,dt\), with \(\omega_0=2\pi/T\) | synthesis is \(\sum_k c_k e^{jk\omega_0 t}\) |
+| \(c_0\) | the average of \(x\) over a period | the constant term \(a_0\) |
+| \(k\ge 1\) | the cosine coefficient is \(c_k+c_{-k}\) and the sine coefficient is \(j(c_k-c_{-k})\) | |
+
 ## linear-odes
 
 Added for first-order linear systems. The scalar second-order symbols stay with the calculus skills and with second-order systems.
@@ -897,6 +915,17 @@ Added for finite and continuous probability. \(E\) here is expectation, not ener
 | correlation | covariance divided by the two standard deviations | between \(-1\) and \(1\) |
 | density \(f\) | probability of an interval is the integral of \(f\) | \(f\ge 0\) and the total integral is 1 |
 
+
+The moment generating function and the characteristic function are added here. Expectation, variance, and density stay as above. Logarithms in the entropy skills are base 2 when the unit is a bit. Any base greater than 1 leaves the inequalities unchanged if every term uses that same base.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| \(M(t)=E[e^{tX}]\) | moment generating function, where the expectation is finite | an open interval around 0 gives every moment, and \(M^{(k)}(0)=E[X^k]\) |
+| \(\varphi(t)=E[e^{itX}]\) | characteristic function | finite for every real \(t\) |
+| independent sum | moment generating functions multiply, and characteristic functions multiply | on the intersection of the domains |
+| convergence in probability | for every \(\varepsilon>0\), the probability of a deviation past \(\varepsilon\) goes to 0 | almost-sure convergence implies this, and the converse is false |
+| Chernoff | \(P(X\ge a)\le e^{-ta}M(t)\) for \(t>0\), then the infimum over such \(t\) | not the union bound |
+
 ## markov-chains
 
 Added for a finite-state chain. The transition matrix is column-stochastic here: a column is the next-state distribution from one state. It is not the link matrix of a ranking unless a sentence says so.
@@ -906,6 +935,17 @@ Added for a finite-state chain. The transition matrix is column-stochastic here:
 | \(P_{ij}\) | probability of moving from \(j\) to \(i\) | |
 | stationary \(\pi\) | \(\pi = P\pi\) | a distribution the step leaves fixed |
 | hitting time | expected steps to reach a state | |
+
+
+The column convention is unchanged: \(P_{ij}\) is the probability of moving from \(j\) to \(i\), and one step replaces a distribution \(p\) by \(Pp\). Continuous time uses the same direction.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| detailed balance | \(\pi_j P_{ij}=\pi_i P_{ji}\) | implies \(\pi=P\pi\), and the converse is false |
+| recurrent | the probability of returning is 1 | a finite irreducible chain has every state recurrent |
+| \(Q\) | rate matrix, nonnegative off the diagonal, columns sum to 0 | \(Q_{ij}\) for \(i\neq j\) is the rate from \(j\) to \(i\), and \(p'=Qp\) |
+| Poisson process of rate \(\lambda\) | independent counts, and a Poisson count of mean \(\lambda t\) on an interval of length \(t\) | interarrival times are exponential of rate \(\lambda\) |
+| single server | stationary only for arrival rate strictly below service rate | \(\rho=\lambda/\mu\), and \(P(N=k)=(1-\rho)\rho^k\) |
 
 ## program-evaluation
 
@@ -1017,3 +1057,103 @@ Added for speedup and shared memory. Amdahl's fraction \(s\) is the serial part 
 | SIMD | one instruction, several data lanes, one program counter | |
 | data race | two unsynchronized accesses, at least one a write | |
 | lock | owned by at most one thread | |
+
+## continuous-time-fourier
+
+Added for the continuous-time Fourier transform. The one-sided Laplace transform stays in the laplace area. This transform is that bilateral integral on the imaginary axis, when the axis is inside the region of convergence. Angular frequency is \(\omega\), in radians per second, not hertz.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| \(X(j\omega)=\int_{-\infty}^{\infty} x(t)e^{-j\omega t}\,dt\) | analysis | no factor of \(1/(2\pi)\) on this integral |
+| \(x(t)=\frac{1}{2\pi}\int_{-\infty}^{\infty} X(j\omega)e^{j\omega t}\,d\omega\) | synthesis | the factor sits on the inverse |
+| convolution theorem | the transform of a convolution of two absolutely integrable signals is the product of the transforms | the factor \(1/(2\pi)\) is not in this direction |
+| shift | a shift by \(t_0\) multiplies the transform by \(e^{-j\omega t_0}\) | the magnitude is unchanged |
+| real signal | \(X(-j\omega)\) is the conjugate of \(X(j\omega)\) | magnitude even, phase odd |
+| modulation | multiplication by \(\cos(\omega_c t)\) makes \(\tfrac12 X(j(\omega-\omega_c))+\tfrac12 X(j(\omega+\omega_c))\) | |
+| uncertainty | \(\sigma_t\sigma_\omega\ge 1/2\), the spreads of the normalized energies \(\lvert x(t)\rvert^2\) and \(\lvert X(j\omega)\rvert^2\) | equality for a Gaussian pulse |
+
+The symbol \(X(-j\omega)\) above means the transform evaluated at angular frequency \(-\omega\).
+
+
+## discrete-time-fourier
+
+Added for sequences. \(\omega\) is in radians per sample. The transform is always \(2\pi\)-periodic. The harmonic coefficients of one period stay in the discrete-signals area, and those coefficients divide by the period.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| \(X(e^{j\omega})=\sum_n x[n]e^{-j\omega n}\) | analysis, for an absolutely summable sequence | |
+| inverse | \(\frac{1}{2\pi}\) times the integral of \(X(e^{j\omega})e^{j\omega n}\) over any interval of length \(2\pi\) | |
+| convolution theorem | the transform of a convolution sum is the product, when both sequences are absolutely summable | no factor of \(2\pi\) in this direction |
+| length-\(N\) discrete Fourier transform | \(\sum_{n=0}^{N-1} x[n]e^{-j 2\pi kn/N}\) | \(N\) times the harmonic coefficient of period \(N\) |
+
+
+## z-transform
+
+Added for the bilateral z-transform. The unit circle is the discrete-time Fourier transform when it lies in the region of convergence. The transition matrix \(P\) is not this \(z\).
+
+| symbol | meaning | aliases |
+|---|---|---|
+| \(X(z)=\sum_n x[n]z^{-n}\) | bilateral transform, where the sum converges absolutely | the region contains no pole |
+| right-sided | the region is the exterior of a circle | unit circle included exactly when every pole has magnitude \(<1\), for a right-sided impulse response |
+| left-sided | the region is the interior of a circle | unit circle included exactly when every pole has magnitude \(>1\), for a left-sided impulse response |
+| convolution | the transform of a convolution is the product, on the intersection of the regions, when the intersection is nonempty | |
+
+
+## sampling
+
+Added for impulse-train sampling. \(T\) is the sample period, the same symbol as in discrete-time systems. The Nyquist frequency \(f_N=1/(2T)\) in hertz stays in that area. Here the cutoff is written in radians per second as \(\pi/T\).
+
+| symbol | meaning | aliases |
+|---|---|---|
+| impulse train of period \(T\) | the transform of the product is \(\frac1T\sum_k X\!\left(j(\omega-k 2\pi/T)\right)\) | |
+| recoverable | the copies do not overlap when \(X(j\omega)=0\) for every \(\lvert\omega\rvert\ge\pi/T\) | a transform that is nonzero at the cutoff is not this case |
+| \(\operatorname{sinc}(u)=\sin(\pi u)/(\pi u)\) | reconstruction kernel, with value 1 at 0 | the ideal low-pass of gain \(T\) and cutoff \(\pi/T\) |
+| decimation | \(y[n]=x[Mn]\) has transform \(\frac1M\sum_{k=0}^{M-1} X\!\left(e^{j(\omega-2\pi k)/M}\right)\) | the terms are disjoint only when \(X\) vanishes for \(\pi/M\le\lvert\omega\rvert\le\pi\) |
+
+
+## estimation
+
+Added for likelihood, posterior mode, and mean-square estimation. The Gaussian-residual maximizer and the Gaussian-prior ridge fit stay the skills that already have those names. This block is the general definition.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| likelihood | mass or density of the sample, read as a function of the parameter | a maximizer need not be unbiased |
+| posterior mode | maximizes likelihood times a prior | agrees with maximum likelihood when the prior is constant on the range |
+| \(E[X\mid Y]\) | the function of \(Y\) that matches \(X\) on events defined by \(Y\) | tower property \(E[E[X\mid Y]]=E[X]\) |
+| minimum mean square | the minimizer over functions of \(Y\) is \(E[X\mid Y]\) | |
+| best affine | \(a+BY\) whose error has mean zero and is uncorrelated with \(Y\) | equals the conditional expectation for a joint Gaussian, and not in general |
+| conditional Gaussian | the conditional law is Gaussian, the mean is the best affine estimator, and the covariance does not depend on the observation | |
+
+
+## information
+
+Added for discrete variables. This entropy is not the thermodynamic entropy. The base of the log is 2 when the unit is a bit.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| \(H(X)\) | expected negative log probability of the value | nonnegative, and zero exactly for a constant |
+| \(H(X\mid Y)\le H(X)\) | conditioning cannot raise entropy | |
+| \(I(X;Y)=H(X)-H(X\mid Y)\) | mutual information | symmetric, nonnegative, and zero exactly at independence for a finite support |
+| capacity | the maximum of \(I(X;Y)\) over the input distribution of one use of a memoryless channel | rates below it can be sent with block error going to 0, and rates above it cannot |
+
+
+## machine-learning
+
+Added for prediction, networks, and generation. \(x\) here is a feature vector, not a state, unless the sentence is about a decision process. The empirical risk is an average on the training sample, not the expected loss on a fresh draw.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| empirical risk | the average training loss | its gradient is the average of the per-example gradients |
+| squared-error decomposition | noise variance, plus squared bias, plus predictor variance | this split is for squared error |
+| logistic model | probability is the sigmoid of a linear score | the loss is the negative log likelihood, convex in the weights |
+| rectified linear unit | zero on negatives and the identity on positives | derivative 0 or 1 off the kink |
+| fan-in | weight variance \(1\) over the fan-in for a linear or tanh unit, and \(2\) over the fan-in for a rectified linear unit, when input coordinates have variance \(1\) | independent draws of mean zero |
+| inverted dropout | keep a unit with probability \(p\) and scale it by \(1/p\) during training | at prediction time every unit is kept, with no extra scale |
+| weight decay | a positive multiple of the sum of squares of the weights | the same quadratic penalty as ridge regression, on a loss that need not be linear least squares |
+| attention | scores \(q\cdot k/\sqrt{d}\), then a softmax, then a weighted sum of values | \(d\) is the key dimension |
+| discount \(\gamma\in[0,1)\) | return \(\sum_t \gamma^t r_t\) | the value is the expected return |
+| REINFORCE | the expected gradient is the expected product of the return and the gradient of the log probability of the action taken | an action-independent baseline does not change that expectation |
+| group mean baseline | the mean reward inside a sampled group | this baseline depends on the sampled actions, so it is not claimed to leave the gradient unbiased |
+| temperature \(\tau>0\) | divide next-token logits by \(\tau\) before the softmax | \(\tau=1\) leaves the distribution unchanged. Dividing normalized log probabilities is a different map |
+| forward diffusion | multiply by a scale in \((0,1)\) and add independent Gaussian noise | after enough steps the law is close to a standard normal when the clean signal is scaled to zero |
+

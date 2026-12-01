@@ -3170,6 +3170,462 @@
         "multilevel-page-table"
       ],
       "color_index": 186
+    },
+    {
+      "id": "ee120",
+      "title": "Signals and systems",
+      "kind": "course",
+      "children": [
+        "ee120/dt-lti",
+        "ee120/frequency",
+        "ee120/ct-signals",
+        "ee120/state",
+        "ee120/series",
+        "ee120/fourier",
+        "ee120/sampling",
+        "ee120/z",
+        "ee120/laplace"
+      ],
+      "top_level": true,
+      "tab_title": "Signals and Systems (Berkeley EE 120)",
+      "skills": []
+    },
+    {
+      "id": "ee120/dt-lti",
+      "title": "Discrete-time signals and systems",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 187,
+      "skills": [
+        "discrete-unit-sample",
+        "memoryless-system",
+        "signal-as-vector",
+        "lti-def",
+        "impulse-conv",
+        "finite-convolution",
+        "causal-lti"
+      ]
+    },
+    {
+      "id": "ee120/frequency",
+      "title": "Frequency response and BIBO stability",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 188,
+      "skills": [
+        "lti-eigenfunction",
+        "dt-frequency-response",
+        "dt-bibo",
+        "freq-char",
+        "freq-resp-lti"
+      ]
+    },
+    {
+      "id": "ee120/ct-signals",
+      "title": "Continuous-time signals",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 189,
+      "skills": [
+        "dirac-delta",
+        "step-resp",
+        "signal-inner-product",
+        "ct-frequency-response",
+        "ct-bibo",
+        "lti-circuits"
+      ]
+    },
+    {
+      "id": "ee120/state",
+      "title": "State and feedback",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 190,
+      "skills": [
+        "delay-adder-gain",
+        "integrator-adder-gain",
+        "state-space-model",
+        "discrete-state-model",
+        "lti-mech",
+        "fb-intro",
+        "loop-gain"
+      ]
+    },
+    {
+      "id": "ee120/series",
+      "title": "Fourier series",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 191,
+      "skills": [
+        "fourier-coefficients",
+        "complex-fourier-series",
+        "periodic-steady-state",
+        "dtfs-coefficients",
+        "dtfs-reconstruction",
+        "dtfs-parseval",
+        "fast-fourier-transform"
+      ]
+    },
+    {
+      "id": "ee120/fourier",
+      "title": "Fourier transforms",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 192,
+      "skills": [
+        "ctft",
+        "ctft-convolution",
+        "ctft-conjugate-symmetry",
+        "dtft",
+        "dtft-convolution",
+        "fourier-shift",
+        "modulation",
+        "time-frequency-uncertainty"
+      ]
+    },
+    {
+      "id": "ee120/sampling",
+      "title": "Sampling",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 193,
+      "skills": [
+        "impulse-train-sampling",
+        "sampling-theorem",
+        "sinc-reconstruction",
+        "frequency-aliasing",
+        "decimation"
+      ]
+    },
+    {
+      "id": "ee120/z",
+      "title": "The z-transform",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 194,
+      "skills": [
+        "z-transform",
+        "z-sided-region",
+        "z-transform-convolution",
+        "inverse-z-transform",
+        "discrete-time"
+      ]
+    },
+    {
+      "id": "ee120/laplace",
+      "title": "Laplace transforms and Bode plots",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 195,
+      "skills": [
+        "laplace",
+        "laplace-region-of-convergence",
+        "tf",
+        "pole-zero",
+        "bode",
+        "ss-to-tf",
+        "lti-stability"
+      ]
+    },
+    {
+      "id": "eecs126",
+      "title": "Probability and random processes",
+      "kind": "course",
+      "children": [
+        "eecs126/events",
+        "eecs126/expectation",
+        "eecs126/continuous",
+        "eecs126/limits",
+        "eecs126/markov",
+        "eecs126/processes",
+        "eecs126/information",
+        "eecs126/estimation",
+        "eecs126/kalman"
+      ],
+      "top_level": true,
+      "tab_title": "Probability and Random Processes (Berkeley EECS 126)",
+      "skills": []
+    },
+    {
+      "id": "eecs126/events",
+      "title": "Events and random variables",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 196,
+      "skills": [
+        "probability-spaces",
+        "conditional-probability",
+        "independent-events",
+        "bayes-rule",
+        "law-of-total-probability",
+        "random-variables",
+        "distribution-of-a-random-variable"
+      ]
+    },
+    {
+      "id": "eecs126/expectation",
+      "title": "Expectation and moment generating functions",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 197,
+      "skills": [
+        "random-variable-expectation",
+        "linearity-of-expectation",
+        "variance-of-a-random-variable",
+        "variance-of-a-sum",
+        "covariance",
+        "markov-inequality",
+        "chebyshev-inequality",
+        "moment-generating-function"
+      ]
+    },
+    {
+      "id": "eecs126/continuous",
+      "title": "Densities and random vectors",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 198,
+      "skills": [
+        "probability-density",
+        "normal-distribution",
+        "joint-density",
+        "sum-of-independent-variables",
+        "covariance-matrix"
+      ]
+    },
+    {
+      "id": "eecs126/limits",
+      "title": "Bounds and limit theorems",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 199,
+      "skills": [
+        "characteristic-function",
+        "chernoff-bound",
+        "modes-of-convergence",
+        "law-of-large-numbers",
+        "central-limit-theorem"
+      ]
+    },
+    {
+      "id": "eecs126/markov",
+      "title": "Discrete-time Markov chains",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 200,
+      "skills": [
+        "markov-chains",
+        "transition-matrix",
+        "hitting-times",
+        "absorption-probabilities",
+        "stationary-distribution",
+        "markov-convergence",
+        "markov-chain-classification",
+        "detailed-balance"
+      ]
+    },
+    {
+      "id": "eecs126/processes",
+      "title": "Point processes and continuous-time chains",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 201,
+      "skills": [
+        "poisson-distribution",
+        "bernoulli-process",
+        "poisson-process",
+        "poisson-thinning",
+        "continuous-time-markov-chain",
+        "mm1-queue"
+      ]
+    },
+    {
+      "id": "eecs126/information",
+      "title": "Information and detection",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 202,
+      "skills": [
+        "discrete-entropy",
+        "mutual-information",
+        "noisy-channel-coding",
+        "bayes-hypothesis-test",
+        "neyman-pearson-test"
+      ]
+    },
+    {
+      "id": "eecs126/estimation",
+      "title": "Likelihood and posterior estimates",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 203,
+      "skills": [
+        "conditional-expectation",
+        "general-maximum-likelihood",
+        "general-map",
+        "maximum-likelihood-estimation",
+        "maximum-a-posteriori-estimation"
+      ]
+    },
+    {
+      "id": "eecs126/kalman",
+      "title": "Mean-square estimation and the Kalman filter",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 204,
+      "skills": [
+        "linear-least-squares-estimator",
+        "mmse-estimator",
+        "gaussian-random-vectors",
+        "gaussian-conditioning",
+        "kalman",
+        "kalman-optimal-observer"
+      ]
+    },
+    {
+      "id": "cs189",
+      "title": "Introduction to machine learning",
+      "kind": "course",
+      "children": [
+        "cs189/framing",
+        "cs189/density",
+        "cs189/prediction",
+        "cs189/gradients",
+        "cs189/networks",
+        "cs189/sequences",
+        "cs189/decisions",
+        "cs189/generation"
+      ],
+      "top_level": true,
+      "tab_title": "Introduction to Machine Learning (Berkeley CS 189)",
+      "skills": []
+    },
+    {
+      "id": "cs189/framing",
+      "title": "Prediction, neighbors, and components",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 205,
+      "skills": [
+        "supervised-learning-problem",
+        "prediction-loss",
+        "train-and-test-split",
+        "validation-split",
+        "k-nearest-neighbors",
+        "k-means-clustering",
+        "principal-component-analysis",
+        "pca-reconstruction"
+      ]
+    },
+    {
+      "id": "cs189/density",
+      "title": "Densities and mixtures",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 206,
+      "skills": [
+        "probability-density",
+        "kernel-density-estimate",
+        "normal-distribution",
+        "gaussian-random-vectors",
+        "general-maximum-likelihood",
+        "gaussian-mixture-model",
+        "expectation-maximization"
+      ]
+    },
+    {
+      "id": "cs189/prediction",
+      "title": "Regression, penalties, and logistic models",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 207,
+      "skills": [
+        "linear-least-squares",
+        "least-squares-data-fitting",
+        "bias-variance-tradeoff",
+        "ridge-regression",
+        "logistic-regression",
+        "logistic-decision-boundary",
+        "logistic-regression-gradient"
+      ]
+    },
+    {
+      "id": "cs189/gradients",
+      "title": "Gradients of the empirical risk",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 208,
+      "skills": [
+        "empirical-risk",
+        "gradient-descent",
+        "stochastic-gradient-descent",
+        "incremental-gradient-methods",
+        "backprop-neural-network"
+      ]
+    },
+    {
+      "id": "cs189/networks",
+      "title": "Feedforward networks",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 209,
+      "skills": [
+        "activation-functions",
+        "feedforward-network",
+        "output-layer-and-loss",
+        "layer-gradient",
+        "weight-initialization",
+        "batch-normalization",
+        "dropout",
+        "weight-decay"
+      ]
+    },
+    {
+      "id": "cs189/sequences",
+      "title": "Convolutions, attention, and tokens",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 210,
+      "skills": [
+        "convolutional-layer",
+        "pooling-layer",
+        "scaled-dot-product-attention",
+        "multi-head-attention",
+        "positional-encoding",
+        "next-token-prediction"
+      ]
+    },
+    {
+      "id": "cs189/decisions",
+      "title": "Post-training and decisions",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 211,
+      "skills": [
+        "pretraining-and-post-training",
+        "markov-decision-process",
+        "policy-return",
+        "delegated-multi-agent",
+        "reinforce-policy-gradient",
+        "group-relative-policy"
+      ]
+    },
+    {
+      "id": "cs189/generation",
+      "title": "Sampling, diffusion, and self-supervision",
+      "kind": "chapter",
+      "children": [],
+      "color_index": 212,
+      "skills": [
+        "temperature-sampling",
+        "test-time-compute",
+        "tool-using-agent",
+        "diffusion-forward-process",
+        "diffusion-reverse-step",
+        "self-supervised-pretext",
+        "contrastive-loss"
+      ]
     }
   ]
 }

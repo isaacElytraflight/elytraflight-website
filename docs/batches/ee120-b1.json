@@ -1,0 +1,49 @@
+{
+  "id": "ee120-b1",
+  "label": "Discrete-time and continuous-time fundamentals",
+  "box": "Signals and systems",
+  "skills": [
+    "discrete-unit-sample",
+    "memoryless-system",
+    "lti-eigenfunction",
+    "dt-frequency-response",
+    "dt-bibo",
+    "dirac-delta",
+    "signal-inner-product",
+    "ct-frequency-response",
+    "ct-bibo"
+  ],
+  "areas": {
+    "discrete-unit-sample": [
+      "signals"
+    ],
+    "memoryless-system": [
+      "signals"
+    ],
+    "lti-eigenfunction": [
+      "signals"
+    ],
+    "dt-frequency-response": [
+      "frequency-response"
+    ],
+    "dt-bibo": [
+      "lti-stability"
+    ],
+    "dirac-delta": [
+      "signals"
+    ],
+    "signal-inner-product": [
+      "signals"
+    ],
+    "ct-frequency-response": [
+      "frequency-response"
+    ],
+    "ct-bibo": [
+      "lti-stability"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/ee120-content-batches.md",
+  "verifier": "skilltree/verify_ee120_b1.py"
+}

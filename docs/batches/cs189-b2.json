@@ -1,0 +1,41 @@
+{
+  "id": "cs189-b2",
+  "label": "Densities, mixtures, and logistic models",
+  "box": "Introduction to machine learning",
+  "skills": [
+    "kernel-density-estimate",
+    "gaussian-mixture-model",
+    "expectation-maximization",
+    "bias-variance-tradeoff",
+    "logistic-regression",
+    "logistic-decision-boundary",
+    "logistic-regression-gradient"
+  ],
+  "areas": {
+    "kernel-density-estimate": [
+      "machine-learning"
+    ],
+    "gaussian-mixture-model": [
+      "machine-learning"
+    ],
+    "expectation-maximization": [
+      "machine-learning"
+    ],
+    "bias-variance-tradeoff": [
+      "machine-learning"
+    ],
+    "logistic-regression": [
+      "machine-learning"
+    ],
+    "logistic-decision-boundary": [
+      "machine-learning"
+    ],
+    "logistic-regression-gradient": [
+      "machine-learning"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/cs189-content-batches.md",
+  "verifier": "skilltree/verify_cs189_b2.py"
+}

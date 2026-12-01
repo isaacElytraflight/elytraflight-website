@@ -1,0 +1,41 @@
+{
+  "id": "eecs126-b2",
+  "label": "Markov chains and point processes",
+  "box": "Probability and random processes",
+  "skills": [
+    "markov-chain-classification",
+    "detailed-balance",
+    "bernoulli-process",
+    "poisson-process",
+    "poisson-thinning",
+    "continuous-time-markov-chain",
+    "mm1-queue"
+  ],
+  "areas": {
+    "markov-chain-classification": [
+      "markov-chains"
+    ],
+    "detailed-balance": [
+      "markov-chains"
+    ],
+    "bernoulli-process": [
+      "random-processes"
+    ],
+    "poisson-process": [
+      "random-processes"
+    ],
+    "poisson-thinning": [
+      "random-processes"
+    ],
+    "continuous-time-markov-chain": [
+      "random-processes"
+    ],
+    "mm1-queue": [
+      "random-processes"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/eecs126-content-batches.md",
+  "verifier": "skilltree/verify_eecs126_b2.py"
+}

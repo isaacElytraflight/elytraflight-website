@@ -1,0 +1,41 @@
+{
+  "id": "cs189-b6",
+  "label": "Sampling, diffusion, and self-supervision",
+  "box": "Introduction to machine learning",
+  "skills": [
+    "temperature-sampling",
+    "test-time-compute",
+    "tool-using-agent",
+    "diffusion-forward-process",
+    "diffusion-reverse-step",
+    "self-supervised-pretext",
+    "contrastive-loss"
+  ],
+  "areas": {
+    "temperature-sampling": [
+      "machine-learning"
+    ],
+    "test-time-compute": [
+      "machine-learning"
+    ],
+    "tool-using-agent": [
+      "machine-learning"
+    ],
+    "diffusion-forward-process": [
+      "machine-learning"
+    ],
+    "diffusion-reverse-step": [
+      "machine-learning"
+    ],
+    "self-supervised-pretext": [
+      "machine-learning"
+    ],
+    "contrastive-loss": [
+      "machine-learning"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/cs189-content-batches.md",
+  "verifier": "skilltree/verify_cs189_b6.py"
+}

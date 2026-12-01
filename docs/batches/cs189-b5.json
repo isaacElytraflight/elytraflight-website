@@ -1,0 +1,41 @@
+{
+  "id": "cs189-b5",
+  "label": "Tokens, post-training, and decisions",
+  "box": "Introduction to machine learning",
+  "skills": [
+    "next-token-prediction",
+    "pretraining-and-post-training",
+    "markov-decision-process",
+    "policy-return",
+    "delegated-multi-agent",
+    "reinforce-policy-gradient",
+    "group-relative-policy"
+  ],
+  "areas": {
+    "next-token-prediction": [
+      "machine-learning"
+    ],
+    "pretraining-and-post-training": [
+      "machine-learning"
+    ],
+    "markov-decision-process": [
+      "machine-learning"
+    ],
+    "policy-return": [
+      "machine-learning"
+    ],
+    "delegated-multi-agent": [
+      "machine-learning"
+    ],
+    "reinforce-policy-gradient": [
+      "machine-learning"
+    ],
+    "group-relative-policy": [
+      "machine-learning"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/cs189-content-batches.md",
+  "verifier": "skilltree/verify_cs189_b5.py"
+}
