@@ -2818,6 +2818,358 @@
         "shortest-search-path"
       ],
       "color_index": 166
+    },
+    {
+      "id": "cs61b",
+      "title": "Data structures",
+      "kind": "course",
+      "children": [
+        "cs61b/objects",
+        "cs61b/lists",
+        "cs61b/abstraction",
+        "cs61b/cost",
+        "cs61b/trees",
+        "cs61b/traversal",
+        "cs61b/paths",
+        "cs61b/hashing",
+        "cs61b/sorting"
+      ],
+      "top_level": true,
+      "tab_title": "Data Structures (Berkeley CS 61B)"
+    },
+    {
+      "id": "cs61b/objects",
+      "title": "Classes, lists, and references",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "class-definitions",
+        "class-and-instance-attributes",
+        "lists-and-indexing",
+        "dictionaries",
+        "aliasing",
+        "object-identity"
+      ],
+      "color_index": 167
+    },
+    {
+      "id": "cs61b/lists",
+      "title": "Linked lists and array lists",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "recursive-functions",
+        "linked-list-pairs",
+        "recursive-list-processing",
+        "sentinel-node",
+        "doubly-linked-list",
+        "array-backed-list",
+        "geometric-resizing",
+        "circular-buffer"
+      ],
+      "color_index": 168
+    },
+    {
+      "id": "cs61b/abstraction",
+      "title": "Interfaces, tests, and subtyping",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "abstraction-barriers",
+        "data-abstraction",
+        "unit-testing",
+        "inheritance",
+        "interface-types",
+        "iterators",
+        "subtype-substitution",
+        "comparator-order"
+      ],
+      "color_index": 169
+    },
+    {
+      "id": "cs61b/cost",
+      "title": "Asymptotics and disjoint sets",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "orders-of-growth",
+        "asymptotic-bounds",
+        "best-and-worst-case",
+        "summed-loop-cost",
+        "amortized-cost",
+        "disjoint-sets",
+        "union-by-size",
+        "path-compression"
+      ],
+      "color_index": 170
+    },
+    {
+      "id": "cs61b/trees",
+      "title": "Search trees and heaps",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "binary-search-tree",
+        "search-tree-height",
+        "b-tree",
+        "tree-rotation",
+        "red-black-invariants",
+        "priority-queue",
+        "binary-heap",
+        "heap-restore"
+      ],
+      "color_index": 171
+    },
+    {
+      "id": "cs61b/traversal",
+      "title": "Traversals and graph storage",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "undirected-graphs",
+        "graph-representation",
+        "traversal-orders",
+        "depth-first-search",
+        "breadth-first-search",
+        "repeated-state-detection"
+      ],
+      "color_index": 172
+    },
+    {
+      "id": "cs61b/paths",
+      "title": "Shortest paths and spanning trees",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "walks-paths-cycles",
+        "shortest-search-path",
+        "dijkstra-shortest-path",
+        "minimum-spanning-tree",
+        "kruskal-algorithm",
+        "prim-algorithm",
+        "directed-graph",
+        "topological-order"
+      ],
+      "color_index": 173
+    },
+    {
+      "id": "cs61b/hashing",
+      "title": "Hashing and tries",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "hash-table",
+        "hash-function",
+        "collision-chaining",
+        "open-addressing",
+        "hash-load-factor",
+        "trie"
+      ],
+      "color_index": 174
+    },
+    {
+      "id": "cs61b/sorting",
+      "title": "Sorting",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "selection-sort",
+        "insertion-sort",
+        "mergesort",
+        "quicksort",
+        "quicksort-runtime",
+        "sort-stability",
+        "comparison-sort-bound",
+        "counting-sort",
+        "radix-sort"
+      ],
+      "color_index": 175
+    },
+    {
+      "id": "cs61c",
+      "title": "Great ideas in computer architecture",
+      "kind": "course",
+      "children": [
+        "cs61c/numbers",
+        "cs61c/pointers",
+        "cs61c/heap",
+        "cs61c/assembly",
+        "cs61c/translation",
+        "cs61c/logic",
+        "cs61c/datapath",
+        "cs61c/pipeline",
+        "cs61c/caches",
+        "cs61c/parallel",
+        "cs61c/vm"
+      ],
+      "top_level": true,
+      "tab_title": "Great Ideas in Computer Architecture (Berkeley CS 61C)"
+    },
+    {
+      "id": "cs61c/numbers",
+      "title": "Machine numbers",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "unsigned-binary",
+        "twos-complement",
+        "twos-complement-wrap",
+        "floating-point-value",
+        "floating-point-specials",
+        "floating-point-rounding"
+      ],
+      "color_index": 176
+    },
+    {
+      "id": "cs61c/pointers",
+      "title": "Pointers and contiguous storage",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "typed-memory-locations",
+        "contiguous-array",
+        "null-terminated-string",
+        "memory-address-pointer",
+        "pointer-arithmetic",
+        "stack-and-heap"
+      ],
+      "color_index": 177
+    },
+    {
+      "id": "cs61c/heap",
+      "title": "Heap allocation and opaque types",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "heap-allocation",
+        "dangling-pointer",
+        "void-pointer",
+        "function-pointer",
+        "opaque-data-type"
+      ],
+      "color_index": 178
+    },
+    {
+      "id": "cs61c/assembly",
+      "title": "Registers and machine instructions",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "general-purpose-registers",
+        "register-only-arithmetic",
+        "immediate-operand",
+        "load-and-store",
+        "conditional-branch",
+        "procedure-call",
+        "register-calling-convention"
+      ],
+      "color_index": 179
+    },
+    {
+      "id": "cs61c/translation",
+      "title": "Encoding, assembly, and linking",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "instruction-format",
+        "sign-extended-immediate",
+        "pc-relative-branch",
+        "upper-immediate",
+        "relocatable-object-code",
+        "symbol-resolution"
+      ],
+      "color_index": 180
+    },
+    {
+      "id": "cs61c/logic",
+      "title": "Combinational and sequential circuits",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "propositional-connectives",
+        "combinational-logic",
+        "multiplexor",
+        "clocked-register",
+        "critical-path",
+        "finite-state-machine",
+        "arithmetic-logic-unit"
+      ],
+      "color_index": 181
+    },
+    {
+      "id": "cs61c/datapath",
+      "title": "A single-cycle datapath",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "single-cycle-datapath",
+        "instruction-fetch",
+        "data-memory-access",
+        "register-writeback",
+        "datapath-control-signals"
+      ],
+      "color_index": 182
+    },
+    {
+      "id": "cs61c/pipeline",
+      "title": "Pipelining and hazards",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "five-stage-pipeline",
+        "pipeline-throughput",
+        "data-hazard",
+        "operand-forwarding",
+        "load-use-stall",
+        "control-hazard"
+      ],
+      "color_index": 183
+    },
+    {
+      "id": "cs61c/caches",
+      "title": "Caches",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "memory-locality",
+        "average-memory-access-time",
+        "direct-mapped-cache",
+        "set-associative-cache",
+        "cache-miss-classes",
+        "cache-write-policy",
+        "cache-replacement"
+      ],
+      "color_index": 184
+    },
+    {
+      "id": "cs61c/parallel",
+      "title": "Parallelism",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "amdahl-law",
+        "simd-execution",
+        "shared-memory-thread",
+        "data-race",
+        "mutual-exclusion-lock",
+        "deadlock",
+        "cache-coherence"
+      ],
+      "color_index": 185
+    },
+    {
+      "id": "cs61c/vm",
+      "title": "Virtual memory",
+      "kind": "chapter",
+      "children": [],
+      "skills": [
+        "virtual-page",
+        "page-table",
+        "translation-lookaside-buffer",
+        "page-fault",
+        "multilevel-page-table"
+      ],
+      "color_index": 186
     }
   ]
 }

@@ -126,6 +126,21 @@
       "ids": ["linked-list-pairs", "linked-list-versus-array"],
       "resolution": "distinct",
       "reason": "linked-list-pairs is the empty-or-pair representation. linked-list-versus-array is the later cost comparison: an indexable list reaches a position in one step, and a linked list follows the pairs in front of it."
+    },
+    {
+      "ids": ["doubly-linked-list", "recursive-list-processing"],
+      "resolution": "distinct",
+      "reason": "recursive-list-processing is the walk that handles the first value and then the rest. doubly-linked-list is the later representation that stores both directions so a known node can be unlinked in constant time."
+    },
+    {
+      "ids": ["twos-complement", "twos-complement-wrap"],
+      "resolution": "distinct",
+      "reason": "twos-complement is the place-value encoding and the range. twos-complement-wrap is the later fact that n-bit arithmetic is modulo 2^n, so one past the maximum is the minimum."
+    },
+    {
+      "ids": ["multilevel-page-table", "page-table"],
+      "resolution": "distinct",
+      "reason": "page-table is one index from a virtual page number to a physical page and its permissions. multilevel-page-table splits that number into one index per level so an empty region allocates no lower table."
     }
   ]
 }

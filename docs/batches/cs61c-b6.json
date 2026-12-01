@@ -1,0 +1,41 @@
+{
+  "id": "cs61c-b6",
+  "label": "Caches",
+  "box": "Great ideas in computer architecture",
+  "skills": [
+    "memory-locality",
+    "average-memory-access-time",
+    "direct-mapped-cache",
+    "set-associative-cache",
+    "cache-miss-classes",
+    "cache-write-policy",
+    "cache-replacement"
+  ],
+  "areas": {
+    "memory-locality": [
+      "memory-hierarchy"
+    ],
+    "average-memory-access-time": [
+      "memory-hierarchy"
+    ],
+    "direct-mapped-cache": [
+      "memory-hierarchy"
+    ],
+    "set-associative-cache": [
+      "memory-hierarchy"
+    ],
+    "cache-miss-classes": [
+      "memory-hierarchy"
+    ],
+    "cache-write-policy": [
+      "memory-hierarchy"
+    ],
+    "cache-replacement": [
+      "memory-hierarchy"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/cs61c-content-batches.md",
+  "verifier": "skilltree/verify_cs61c_b6.py"
+}

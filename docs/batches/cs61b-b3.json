@@ -1,0 +1,45 @@
+{
+  "id": "cs61b-b3",
+  "label": "Search trees and heaps",
+  "box": "Data structures",
+  "skills": [
+    "binary-search-tree",
+    "search-tree-height",
+    "b-tree",
+    "tree-rotation",
+    "red-black-invariants",
+    "priority-queue",
+    "binary-heap",
+    "heap-restore"
+  ],
+  "areas": {
+    "binary-search-tree": [
+      "data-structures"
+    ],
+    "search-tree-height": [
+      "data-structures"
+    ],
+    "b-tree": [
+      "data-structures"
+    ],
+    "tree-rotation": [
+      "data-structures"
+    ],
+    "red-black-invariants": [
+      "data-structures"
+    ],
+    "priority-queue": [
+      "data-structures"
+    ],
+    "binary-heap": [
+      "data-structures"
+    ],
+    "heap-restore": [
+      "data-structures"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/cs61b-content-batches.md",
+  "verifier": "skilltree/verify_cs61b_b3.py"
+}

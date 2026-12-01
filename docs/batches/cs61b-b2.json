@@ -1,0 +1,41 @@
+{
+  "id": "cs61b-b2",
+  "label": "Asymptotics and disjoint sets",
+  "box": "Data structures",
+  "skills": [
+    "asymptotic-bounds",
+    "best-and-worst-case",
+    "summed-loop-cost",
+    "amortized-cost",
+    "disjoint-sets",
+    "union-by-size",
+    "path-compression"
+  ],
+  "areas": {
+    "asymptotic-bounds": [
+      "data-structures"
+    ],
+    "best-and-worst-case": [
+      "data-structures"
+    ],
+    "summed-loop-cost": [
+      "data-structures"
+    ],
+    "amortized-cost": [
+      "data-structures"
+    ],
+    "disjoint-sets": [
+      "data-structures"
+    ],
+    "union-by-size": [
+      "data-structures"
+    ],
+    "path-compression": [
+      "data-structures"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/cs61b-content-batches.md",
+  "verifier": "skilltree/verify_cs61b_b2.py"
+}

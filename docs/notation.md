@@ -938,3 +938,82 @@ Added for tables. A key identifies a row. It is not a cryptographic key unless a
 | filter | keep rows that satisfy a predicate | |
 | join | pair rows whose key columns match | |
 | group | compute an aggregate inside each key | |
+
+## data-structures
+
+Added for lists, trees, graphs, and sorts beyond the pair representation. A binary search tree is an ordered tree of keys. It is not an undirected graph with no cycle. \(\Theta\) ignores constant factors from both sides. Big-O is only the upper side.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| sentinel | a node that holds no list element | the empty list still has it |
+| amortized cost | total cost of a sequence divided by the number of operations | one operation may cost more |
+| \(\alpha(n)\) | inverse Ackermann factor in the disjoint-set bound | at most 4 up to \(2^{65536}\) elements |
+| heap index | children of index \(i\) are \(2i+1\) and \(2i+2\), root at 0 | |
+| load factor | number of keys divided by number of buckets | |
+
+## machine-numbers
+
+Added for fixed-width integers and binary floating point. The high bit of a two's-complement word is negative. A normal floating-point number hides a leading 1.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| unsigned | bits \(0\) through \(n-1\) have places \(2^0\) through \(2^{n-1}\) | range \(0\) to \(2^n-1\) |
+| two's complement | high bit has place \(-2^{n-1}\) | range \(-2^{n-1}\) to \(2^{n-1}-1\) |
+| wrap | \(n\)-bit arithmetic modulo \(2^n\) | one past the maximum is the minimum |
+| bias | amount subtracted from the stored exponent | 127 in binary32, 1023 in binary64 |
+| subnormal | exponent field all zeros, no hidden 1 | power \(2^{1-\mathrm{bias}}\) |
+
+## program-memory
+
+Added for addresses and lifetimes. A pointer stores an address. It is not a name bound to an object.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| pointer | an address of a location | null denotes no location |
+| element step | adding \(k\) moves \(k\) elements, not \(k\) bytes | |
+| stack lifetime | a local ends when its call returns | |
+| heap block | storage that lasts until it is freed | free the pointer once |
+
+## instruction-set
+
+Added for a RISC-V integer core. \(x0\) is zero. The PC is the address of the instruction being fetched. An immediate is sign-extended unless a sentence says it is an upper immediate.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| \(x0\) | the register that reads as zero | writes are ignored |
+| PC | address of the current instruction | the next sequential address is PC + 4 |
+| jal | writes PC + 4 and sets the PC to the target | the return uses the saved address |
+| LUI | writes a 20-bit immediate into bits 12–31 | AUIPC adds that shift to the PC |
+
+## digital-systems
+
+Added for gates, registers, and the pipeline. A register here copies on the rising clock. It is not the register file unless a sentence says so. A finite-state machine is not the linear update \(x_+ = Ax + Bu\).
+
+| symbol | meaning | aliases |
+|---|---|---|
+| combinational | outputs depend only on the present inputs | no stored bit |
+| setup time | the input must be stable before the capturing edge | hold time is after the edge |
+| critical path | clock-to-Q, plus the longest combinational delay, plus setup | that sum is the minimum clock period |
+| five stages | fetch, decode, execute, memory, writeback | one instruction finishes per cycle when nothing stalls |
+
+## memory-hierarchy
+
+Added for caches and address translation. The miss penalty in the access-time formula is the extra delay beyond a hit. A page offset is not translated.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| hit time + miss rate × miss penalty | average memory access time | the penalty is the extra delay |
+| index, tag, offset | slot or set, identity check, byte inside the block | |
+| compulsory, capacity, conflict | first touch, working set, set collision | a fully associative cache has no conflict misses |
+| virtual page | page number translated, offset kept | |
+
+## parallel-programs
+
+Added for speedup and shared memory. Amdahl's fraction \(s\) is the serial part of the work. A data race is not a data hazard in a pipeline.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| \(1/(s+(1-s)/p)\) | speedup when fraction \(s\) stays serial and the rest scales by \(p\) | approaches \(1/s\) |
+| SIMD | one instruction, several data lanes, one program counter | |
+| data race | two unsynchronized accesses, at least one a write | |
+| lock | owned by at most one thread | |
