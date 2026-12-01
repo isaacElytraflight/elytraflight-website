@@ -1,0 +1,89 @@
+{
+  "id": "cs61a-b2",
+  "label": "Data, trees, and objects",
+  "box": "Structure and interpretation of computer programs",
+  "skills": [
+    "lists-and-indexing",
+    "sequence-iteration",
+    "list-comprehensions",
+    "sequence-slicing",
+    "tuples",
+    "dictionaries",
+    "data-abstraction",
+    "linked-list-pairs",
+    "recursive-list-processing",
+    "linked-list-versus-array",
+    "tree-data-abstraction",
+    "processing-trees",
+    "list-mutation",
+    "aliasing",
+    "object-identity",
+    "class-definitions",
+    "attribute-lookup",
+    "class-and-instance-attributes",
+    "inheritance"
+  ],
+  "areas": {
+    "lists-and-indexing": [
+      "program-data"
+    ],
+    "sequence-iteration": [
+      "program-data"
+    ],
+    "list-comprehensions": [
+      "program-data"
+    ],
+    "sequence-slicing": [
+      "program-data"
+    ],
+    "tuples": [
+      "program-data"
+    ],
+    "dictionaries": [
+      "program-data"
+    ],
+    "data-abstraction": [
+      "program-data"
+    ],
+    "linked-list-pairs": [
+      "program-data"
+    ],
+    "recursive-list-processing": [
+      "program-data"
+    ],
+    "linked-list-versus-array": [
+      "program-data"
+    ],
+    "tree-data-abstraction": [
+      "program-data"
+    ],
+    "processing-trees": [
+      "program-data"
+    ],
+    "list-mutation": [
+      "program-data"
+    ],
+    "aliasing": [
+      "program-data"
+    ],
+    "object-identity": [
+      "program-data"
+    ],
+    "class-definitions": [
+      "program-data"
+    ],
+    "attribute-lookup": [
+      "program-data"
+    ],
+    "class-and-instance-attributes": [
+      "program-data"
+    ],
+    "inheritance": [
+      "program-data"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/cs61a-content-batches.md",
+  "verifier": "skilltree/verify_cs61a_b2.py"
+}

@@ -1,0 +1,73 @@
+{
+  "id": "cs61a-b1",
+  "label": "Functions, scope, and recursion",
+  "box": "Structure and interpretation of computer programs",
+  "skills": [
+    "call-expression-evaluation",
+    "defining-functions",
+    "conditional-execution",
+    "short-circuit-evaluation",
+    "while-statements",
+    "functions-as-arguments",
+    "returning-functions",
+    "lambda-expressions",
+    "environment-frames",
+    "lexical-scope",
+    "abstraction-barriers",
+    "recursive-functions",
+    "tree-recursion",
+    "mutual-recursion",
+    "iterative-and-recursive-processes"
+  ],
+  "areas": {
+    "call-expression-evaluation": [
+      "program-evaluation"
+    ],
+    "defining-functions": [
+      "program-evaluation"
+    ],
+    "conditional-execution": [
+      "program-evaluation"
+    ],
+    "short-circuit-evaluation": [
+      "program-evaluation"
+    ],
+    "while-statements": [
+      "program-evaluation"
+    ],
+    "functions-as-arguments": [
+      "program-evaluation"
+    ],
+    "returning-functions": [
+      "program-evaluation"
+    ],
+    "lambda-expressions": [
+      "program-evaluation"
+    ],
+    "environment-frames": [
+      "program-evaluation"
+    ],
+    "lexical-scope": [
+      "program-evaluation"
+    ],
+    "abstraction-barriers": [
+      "program-evaluation"
+    ],
+    "recursive-functions": [
+      "program-evaluation"
+    ],
+    "tree-recursion": [
+      "program-evaluation"
+    ],
+    "mutual-recursion": [
+      "program-evaluation"
+    ],
+    "iterative-and-recursive-processes": [
+      "program-evaluation"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/cs61a-content-batches.md",
+  "verifier": "skilltree/verify_cs61a_b1.py"
+}

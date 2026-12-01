@@ -1,0 +1,69 @@
+{
+  "id": "cs70-b4",
+  "label": "Random variables, variance, and concentration",
+  "box": "Discrete mathematics and probability theory",
+  "skills": [
+    "random-variables",
+    "distribution-of-a-random-variable",
+    "random-variable-expectation",
+    "binomial-distribution",
+    "geometric-distribution",
+    "poisson-distribution",
+    "linearity-of-expectation",
+    "variance-of-a-random-variable",
+    "variance-of-a-sum",
+    "covariance",
+    "correlation-coefficient",
+    "markov-inequality",
+    "chebyshev-inequality",
+    "law-of-large-numbers"
+  ],
+  "areas": {
+    "random-variables": [
+      "probability"
+    ],
+    "distribution-of-a-random-variable": [
+      "probability"
+    ],
+    "random-variable-expectation": [
+      "probability"
+    ],
+    "binomial-distribution": [
+      "probability"
+    ],
+    "geometric-distribution": [
+      "probability"
+    ],
+    "poisson-distribution": [
+      "probability"
+    ],
+    "linearity-of-expectation": [
+      "probability"
+    ],
+    "variance-of-a-random-variable": [
+      "probability"
+    ],
+    "variance-of-a-sum": [
+      "probability"
+    ],
+    "covariance": [
+      "probability"
+    ],
+    "correlation-coefficient": [
+      "probability"
+    ],
+    "markov-inequality": [
+      "probability"
+    ],
+    "chebyshev-inequality": [
+      "probability"
+    ],
+    "law-of-large-numbers": [
+      "probability"
+    ]
+  },
+  "sources": "docs/sources.md",
+  "notation": "docs/notation.md",
+  "plan": "docs/cs70-content-batches.md",
+  "verifier": "skilltree/verify_cs70_b4.py"
+}

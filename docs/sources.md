@@ -174,3 +174,29 @@ EE 64 is the course formerly numbered EECS 16B. Scope is the current catalog des
 | `berkeley-eecs16b-sp24` | EECS 16B, Spring 2024 lecture list. https://eecs16b.org/ | Not an open license. Scope only. Not a wording source. Checked 2026-11-30. | Topic order for the circuit, device, state-space, and feedback lectures. No section is quoted. |
 
 EE 64 follows that circuit order and adds the op-amp processors named in the catalog, which the 2024 lecture list does not itemize. Kirchhoff's laws, the first-order transients, phasors, Bode plots, the state model, and feedback are skills already in the tree. The switch model and the ideal op-amp constraints are the gaps. No exercise or parameter set is reused.
+
+## Discrete mathematics and probability theory
+
+Scope is the catalog description and the Fall 2026 lecture calendar. The Fall 2025 and Spring 2025 calendars were checked only to confirm the same topic families. The notes linked from the Fall 2026 calendar decide which ideas each meeting contains. Wording, problems, parameter sets, and figures are not taken from any of these pages. Learner-facing text does not name the pages, the instructors, or the notes.
+
+| id | work | license | use |
+|---|---|---|---|
+| `berkeley-cs70-catalog` | UC Berkeley EECS course page, CS 70, Discrete Mathematics and Probability Theory. https://www2.eecs.berkeley.edu/Courses/CS70/ | Not an open license. Scope only. Not a wording source. Checked 2026-12-01. | The course title and the description: logic, infinity, and induction; modular arithmetic and greatest common divisors; polynomials; probability through the law of large numbers; and the named applications. |
+| `berkeley-cs70-fa26` | CS 70, Fall 2026 lecture calendar. https://eecs70.org/ | Not an open license. Scope only. Not a wording source. Checked 2026-12-01. | Topic order. Quizzes, the midterm, and the review week are not skills. No section is quoted. |
+| `berkeley-cs70-notes` | Notes linked from that Fall 2026 calendar, from the sets review through the Markov-chain meetings. https://eecs70.org/assets/pdf/notes/n0.pdf and the later files linked beside each meeting. | Not an open license. Scope only. Not a wording source. Checked 2026-12-01. | Which ideas each meeting contains. No sentence is copied. |
+| `berkeley-cs70-fa25` | CS 70, Fall 2025 lecture calendar. https://fa25.eecs70.org/ | Not an open license. Scope only. Not a wording source. Checked 2026-12-01. | Confirms the same families: proofs, induction, graphs, public-key exponents, polynomials, counting, countability, computability, conditioning, continuous probability, and Markov chains. Not the skill order. |
+| `berkeley-cs70-sp25` | CS 70, Spring 2025 lecture calendar. https://sp25.eecs70.org/ | Not an open license. Scope only. Not a wording source. Checked 2026-12-01. | The same check against one earlier term, including the normal law and the central limit theorem beside continuous probability. Not the skill order. |
+
+The skill order follows the Fall 2026 calendar. A uniform density is the constant-density example, not a separate skill. A single yes-or-no trial is the one-step case of a binomial count. The symbol-generation meeting is the same chain, not a separate skill. No exercise or parameter set is reused.
+
+## Structure and interpretation of computer programs
+
+Scope is the catalog description, the Fall 2026 lecture calendar, and the readings that calendar assigns. The open text is used only to see which ideas those readings contain. Wording, problems, parameter sets, and figures are not taken from them.
+
+| id | work | license | use |
+|---|---|---|---|
+| `berkeley-cs61a-catalog` | UC Berkeley EECS course page, CS 61A, The Structure and Interpretation of Computer Programs. https://www2.eecs.berkeley.edu/Courses/CS61A/ | Not an open license. Scope only. Not a wording source. Checked 2026-12-01. | The course title and the description: procedural abstraction, recursion, higher-order functions, generators and streams, data abstraction, objects and classes, interpreters, functional and declarative styles, and asymptotic analysis. |
+| `berkeley-cs61a-fa26` | CS 61A, Fall 2026 lecture calendar. https://cs61a.org/fa26/ | Not an open license. Scope only. Not a wording source. Checked 2026-12-01. | Topic order. Review meetings, example meetings, the empty meeting, the ethics discussion, and the concluding meeting are not skills. No section is quoted. |
+| `composing-programs-3ed` | Composing Programs, third edition. https://composingprograms.com/3ed/ | Creative Commons Attribution-NonCommercial-ShareAlike 4.0. The edition page states the license. | Scope only for the readings named on the Fall 2026 calendar. Not a wording source. Checked 2026-12-01. No sentence is copied. |
+
+The skill order follows the Fall 2026 calendar. The catalog names macros, and this calendar has no macros meeting, so there is no macros skill. Streams are the lazy-sequence skill under the generators meeting. No exercise or parameter set is reused.

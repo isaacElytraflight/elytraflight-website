@@ -836,3 +836,105 @@ Added for the on/off model used before the full device equations. Threshold volt
 | on state | a small resistance between the other two terminals | |
 | off state | no current | |
 | complementary inverter | one device pulls the output up and the other is off | the output is the opposite of the input |
+
+## sets-and-proofs
+
+Added for membership, connectives, and proofs. \(P\) and \(Q\) are propositions. This \(n\) is a whole number, not a refractive index.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| \(x \in A\) | \(x\) is an element of \(A\) | |
+| \(A \subseteq B\) | every element of \(A\) is in \(B\) | |
+| \(A \cup B\), \(A \cap B\) | union and intersection | |
+| \(\neg P\), \(P \wedge Q\), \(P \vee Q\) | not, and, or | |
+| \(P \Rightarrow Q\) | implication | equivalent to \(\neg Q \Rightarrow \neg P\) |
+| \(\forall\), \(\exists\) | every, some | negating swaps them and negates the inner claim |
+
+## congruences
+
+Added for remainders, inverses, and polynomials used as codes. \(m\) is the modulus. It is not a mass.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| \(a \equiv b \pmod{m}\) | \(m\) divides \(a-b\) | remainder in \(\{0,\ldots,m-1\}\) |
+| \(\gcd(a,b)\) | greatest common divisor | |
+| inverse | \(a b \equiv 1 \pmod{m}\) | exists when \(\gcd(a,m)=1\) |
+| degree \(d\) | at most \(d\) roots | \(d+1\) points with distinct inputs fix one polynomial of degree at most \(d\) |
+
+## graphs
+
+Added for undirected graphs and stable matchings. This graph is vertices and edges, not a plot and not a computational graph.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| degree | number of edges that touch a vertex | the degrees add to twice the number of edges |
+| path | a walk that does not repeat a vertex | |
+| tree | connected and has no cycle | one fewer edge than vertices |
+| \(v-e+f=2\) | a connected plane drawing | \(v\) vertices, \(e\) edges, \(f\) faces |
+| blocking pair | two people who both prefer each other to their assigned partners | |
+
+## infinity
+
+Added for comparing infinite sets and for the limits of programs and proofs.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| bijection | pairs every element of each set with one element of the other | |
+| countable | the elements can be listed in one sequence | |
+| power set | the set of all subsets | strictly larger than the set itself |
+
+## probability
+
+Added for finite and continuous probability. \(E\) here is expectation, not energy and not an electric field. \(\lambda\) is a rate or a Poisson mean, not an eigenvalue, unless the sentence says eigenvalue.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| \(P(A)\) | probability of event \(A\) | nonnegative and the whole space sums to 1 |
+| \(P(A\mid B)\) | probability of \(A\) given \(B\) | \(P(A\cap B)/P(B)\) |
+| \(E[X]\) | expectation of a random variable | sum of value times probability |
+| \(\mathrm{Var}(X)\) | expected square gap from the mean | \(E[X^2]-(E[X])^2\) |
+| \(\mathrm{Cov}(X,Y)\) | \(E[XY]-E[X]E[Y]\) | |
+| correlation | covariance divided by the two standard deviations | between \(-1\) and \(1\) |
+| density \(f\) | probability of an interval is the integral of \(f\) | \(f\ge 0\) and the total integral is 1 |
+
+## markov-chains
+
+Added for a finite-state chain. The transition matrix is column-stochastic here: a column is the next-state distribution from one state. It is not the link matrix of a ranking unless a sentence says so.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| \(P_{ij}\) | probability of moving from \(j\) to \(i\) | |
+| stationary \(\pi\) | \(\pi = P\pi\) | a distribution the step leaves fixed |
+| hitting time | expected steps to reach a state | |
+
+## program-evaluation
+
+Added for calls, scope, and recursion. A frame is a map from names to values. It is not a coordinate frame.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| call | evaluate the operator and the operands, then apply | |
+| frame | bindings created by one call | lookup starts here |
+| lexical parent | the frame where the function was defined | |
+| recursive process | deferred work grows with the input | an iterative process keeps a fixed set of names |
+
+## program-data
+
+Added for lists, trees, mutation, growth, and search. A tree here is a label plus child trees, not an undirected graph with no cycle.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| index | position in an indexable list | a linked list reaches a position by following pairs |
+| alias | two names for one object | |
+| order of growth | how the step count grows with the input, ignoring constant factors | |
+| successor | a state reached in one action | |
+
+## relational-queries
+
+Added for tables. A key identifies a row. It is not a cryptographic key unless a sentence says so.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| filter | keep rows that satisfy a predicate | |
+| join | pair rows whose key columns match | |
+| group | compute an aggregate inside each key | |

@@ -1,13 +1,13 @@
 {
   "counts": {
-    "skills": 684,
+    "skills": 826,
     "playable": 300,
-    "comingSoon": 384,
+    "comingSoon": 526,
     "retired": 16,
-    "boxes": 154,
-    "courses": 13,
+    "boxes": 180,
+    "courses": 15,
     "textbooks": 1,
-    "chapters": 140
+    "chapters": 164
   },
   "courses": [
     {
@@ -27,6 +27,42 @@
         "am08/ch8",
         "am08/ch9",
         "am08/ch99"
+      ]
+    },
+    {
+      "id": "cs61a",
+      "kind": "course",
+      "chapters": [
+        "cs61a/data",
+        "cs61a/efficiency",
+        "cs61a/functional",
+        "cs61a/functions",
+        "cs61a/interpreters",
+        "cs61a/objects",
+        "cs61a/queries",
+        "cs61a/recursion",
+        "cs61a/scope",
+        "cs61a/search",
+        "cs61a/trees"
+      ]
+    },
+    {
+      "id": "cs70",
+      "kind": "course",
+      "chapters": [
+        "cs70/conditional",
+        "cs70/continuous",
+        "cs70/counting",
+        "cs70/graphs",
+        "cs70/infinity",
+        "cs70/logic",
+        "cs70/markov",
+        "cs70/matching",
+        "cs70/modular",
+        "cs70/polynomials",
+        "cs70/random-variables",
+        "cs70/spread",
+        "cs70/techniques"
       ]
     },
     {
@@ -319,6 +355,162 @@
       "kind": "chapter",
       "parent": "am08",
       "skills": 8
+    },
+    {
+      "id": "cs61a",
+      "kind": "course",
+      "parent": null,
+      "skills": 0
+    },
+    {
+      "id": "cs61a/data",
+      "kind": "chapter",
+      "parent": "cs61a",
+      "skills": 7
+    },
+    {
+      "id": "cs61a/efficiency",
+      "kind": "chapter",
+      "parent": "cs61a",
+      "skills": 6
+    },
+    {
+      "id": "cs61a/functional",
+      "kind": "chapter",
+      "parent": "cs61a",
+      "skills": 6
+    },
+    {
+      "id": "cs61a/functions",
+      "kind": "chapter",
+      "parent": "cs61a",
+      "skills": 5
+    },
+    {
+      "id": "cs61a/interpreters",
+      "kind": "chapter",
+      "parent": "cs61a",
+      "skills": 5
+    },
+    {
+      "id": "cs61a/objects",
+      "kind": "chapter",
+      "parent": "cs61a",
+      "skills": 7
+    },
+    {
+      "id": "cs61a/queries",
+      "kind": "chapter",
+      "parent": "cs61a",
+      "skills": 8
+    },
+    {
+      "id": "cs61a/recursion",
+      "kind": "chapter",
+      "parent": "cs61a",
+      "skills": 5
+    },
+    {
+      "id": "cs61a/scope",
+      "kind": "chapter",
+      "parent": "cs61a",
+      "skills": 5
+    },
+    {
+      "id": "cs61a/search",
+      "kind": "chapter",
+      "parent": "cs61a",
+      "skills": 5
+    },
+    {
+      "id": "cs61a/trees",
+      "kind": "chapter",
+      "parent": "cs61a",
+      "skills": 5
+    },
+    {
+      "id": "cs70",
+      "kind": "course",
+      "parent": null,
+      "skills": 0
+    },
+    {
+      "id": "cs70/conditional",
+      "kind": "chapter",
+      "parent": "cs70",
+      "skills": 6
+    },
+    {
+      "id": "cs70/continuous",
+      "kind": "chapter",
+      "parent": "cs70",
+      "skills": 6
+    },
+    {
+      "id": "cs70/counting",
+      "kind": "chapter",
+      "parent": "cs70",
+      "skills": 5
+    },
+    {
+      "id": "cs70/graphs",
+      "kind": "chapter",
+      "parent": "cs70",
+      "skills": 7
+    },
+    {
+      "id": "cs70/infinity",
+      "kind": "chapter",
+      "parent": "cs70",
+      "skills": 6
+    },
+    {
+      "id": "cs70/logic",
+      "kind": "chapter",
+      "parent": "cs70",
+      "skills": 6
+    },
+    {
+      "id": "cs70/markov",
+      "kind": "chapter",
+      "parent": "cs70",
+      "skills": 6
+    },
+    {
+      "id": "cs70/matching",
+      "kind": "chapter",
+      "parent": "cs70",
+      "skills": 4
+    },
+    {
+      "id": "cs70/modular",
+      "kind": "chapter",
+      "parent": "cs70",
+      "skills": 7
+    },
+    {
+      "id": "cs70/polynomials",
+      "kind": "chapter",
+      "parent": "cs70",
+      "skills": 5
+    },
+    {
+      "id": "cs70/random-variables",
+      "kind": "chapter",
+      "parent": "cs70",
+      "skills": 7
+    },
+    {
+      "id": "cs70/spread",
+      "kind": "chapter",
+      "parent": "cs70",
+      "skills": 7
+    },
+    {
+      "id": "cs70/techniques",
+      "kind": "chapter",
+      "parent": "cs70",
+      "skills": 6
     },
     {
       "id": "ee105-ch1",
