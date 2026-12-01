@@ -1,0 +1,11 @@
+{
+  "id": "lti-circuits",
+  "title": "LTI analysis of RC circuits",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "Fixture notes for LTI analysis of RC circuits."
+    }
+  ]
+}

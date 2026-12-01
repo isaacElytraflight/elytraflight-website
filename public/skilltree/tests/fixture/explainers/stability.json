@@ -1,0 +1,11 @@
+{
+  "id": "stability",
+  "title": "Closed-loop stability and margins",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "Fixture notes for Closed-loop stability and margins."
+    }
+  ]
+}

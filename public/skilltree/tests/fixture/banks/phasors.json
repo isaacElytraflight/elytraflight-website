@@ -1,0 +1,174 @@
+{
+  "skill_id": "phasors",
+  "version": 1,
+  "questions": [
+    {
+      "id": "phasors-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "Fixture prompt 1 for phasors.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for phasors."
+    },
+    {
+      "id": "phasors-r1-q2",
+      "round": 1,
+      "type": "mc",
+      "prompt": "Fixture prompt 2 for phasors.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for phasors."
+    },
+    {
+      "id": "phasors-r1-q3",
+      "round": 1,
+      "type": "mc",
+      "prompt": "Fixture prompt 3 for phasors.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for phasors."
+    },
+    {
+      "id": "phasors-r2-q1",
+      "round": 2,
+      "type": "mc",
+      "prompt": "Fixture prompt 1 for phasors.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for phasors."
+    },
+    {
+      "id": "phasors-r2-q2",
+      "round": 2,
+      "type": "mc",
+      "prompt": "Fixture prompt 2 for phasors.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for phasors."
+    },
+    {
+      "id": "phasors-r2-q3",
+      "round": 2,
+      "type": "mc",
+      "prompt": "Fixture prompt 3 for phasors.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for phasors."
+    },
+    {
+      "id": "phasors-r3-q1",
+      "round": 3,
+      "type": "mc",
+      "prompt": "Fixture prompt 1 for phasors.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for phasors."
+    },
+    {
+      "id": "phasors-r3-q2",
+      "round": 3,
+      "type": "mc",
+      "prompt": "Fixture prompt 2 for phasors.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for phasors."
+    },
+    {
+      "id": "phasors-r3-q3",
+      "round": 3,
+      "type": "mc",
+      "prompt": "Fixture prompt 3 for phasors.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for phasors."
+    },
+    {
+      "id": "phasors-r4-q1",
+      "round": 4,
+      "type": "mc",
+      "prompt": "Fixture prompt 1 for phasors.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for phasors."
+    },
+    {
+      "id": "phasors-r4-q2",
+      "round": 4,
+      "type": "mc",
+      "prompt": "Fixture prompt 2 for phasors.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for phasors."
+    },
+    {
+      "id": "phasors-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "Fixture prompt 3 for phasors.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for phasors."
+    }
+  ]
+}

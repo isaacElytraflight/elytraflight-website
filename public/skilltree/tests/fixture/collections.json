@@ -1,0 +1,254 @@
+{
+  "version": 1,
+  "boxes": [
+    {
+      "id": "ee105-ucb",
+      "title": "Microelectronic devices and circuits",
+      "tab_title": "Microelectronic Devices and Circuits (Berkeley EE 105)",
+      "kind": "course",
+      "children": [
+        "ee105-ch1",
+        "ee105-ch2",
+        "ee105-ch8",
+        "ee105-ch11",
+        "ee105-ch17"
+      ]
+    },
+    {
+      "id": "ee105-ch1",
+      "title": "Linear Time-Invariant Systems",
+      "kind": "chapter",
+      "color_index": 1,
+      "skills": [
+        "fix-c01",
+        "fix-c02",
+        "fix-c03",
+        "fix-c04",
+        "fix-c05",
+        "fix-c06",
+        "fix-c07",
+        "fix-c08",
+        "fix-c09",
+        "fix-c10",
+        "fix-c11",
+        "fix-c12",
+        "fix-c13",
+        "fix-c14",
+        "fix-c15",
+        "fix-c16",
+        "fix-c17",
+        "fix-c18",
+        "lti-def",
+        "cx-exp",
+        "sinusoid-resp",
+        "rc-lpf",
+        "lti-circuits",
+        "ss-base",
+        "ss-model"
+      ]
+    },
+    {
+      "id": "ee105-ch2",
+      "title": "AC Circuits and AC Analysis",
+      "kind": "chapter",
+      "color_index": 2,
+      "skills": [
+        "phasors",
+        "tf",
+        "pole-zero",
+        "bode",
+        "bode-circuits"
+      ]
+    },
+    {
+      "id": "ee105-ch8",
+      "title": "MOSFET Device Physics",
+      "kind": "chapter",
+      "color_index": 8,
+      "skills": [
+        "square-law"
+      ]
+    },
+    {
+      "id": "ee105-ch11",
+      "title": "Bipolar Junction Transistors",
+      "kind": "chapter",
+      "color_index": 11,
+      "skills": [
+        "bjt-action"
+      ]
+    },
+    {
+      "id": "ee105-ch17",
+      "title": "Feedback and Op-Amps",
+      "kind": "chapter",
+      "color_index": 17,
+      "skills": [
+        "stability",
+        "electrostatics",
+        "half-circuit",
+        "cs-intro",
+        "ro"
+      ]
+    },
+    {
+      "id": "me132",
+      "title": "Dynamic systems and feedback",
+      "tab_title": "Dynamic Systems and Feedback (Berkeley ME 132)",
+      "kind": "course",
+      "children": [
+        "me132/m1",
+        "me132/m3",
+        "me132/m4",
+        "me132/m9"
+      ]
+    },
+    {
+      "id": "me132/m1",
+      "title": "Course introduction",
+      "kind": "chapter",
+      "color_index": 1,
+      "skills": [
+        "cd",
+        "me-m01",
+        "me-m02",
+        "me-m03",
+        "me-m04",
+        "me-m05",
+        "me-m06",
+        "me-m07",
+        "me-m08",
+        "me-m09",
+        "me-m10",
+        "me-m11",
+        "me-m12"
+      ]
+    },
+    {
+      "id": "me132/m3",
+      "title": "Signals and transfer functions",
+      "kind": "chapter",
+      "color_index": 3,
+      "skills": [
+        "lti-def",
+        "cx-exp",
+        "sinusoid-resp",
+        "tf",
+        "pole-zero",
+        "bode"
+      ]
+    },
+    {
+      "id": "me132/m4",
+      "title": "Stability",
+      "kind": "chapter",
+      "color_index": 4,
+      "skills": [
+        "stability"
+      ]
+    },
+    {
+      "id": "me132/m9",
+      "title": "Planning sequences",
+      "kind": "chapter",
+      "color_index": 9,
+      "skills": [
+        "finite-horizon-sequence"
+      ]
+    },
+    {
+      "id": "am08",
+      "title": "Feedback Systems",
+      "tab_title": "Feedback Systems (Generic)",
+      "kind": "textbook",
+      "children": [
+        "am08/ch5",
+        "am08/ch8",
+        "am08/ch9",
+        "am08/ch99"
+      ]
+    },
+    {
+      "id": "am08/ch5",
+      "title": "Linear systems",
+      "kind": "chapter",
+      "color_index": 5,
+      "skills": [
+        "lti-def",
+        "discrete-time"
+      ]
+    },
+    {
+      "id": "am08/ch8",
+      "title": "Frequency response",
+      "kind": "chapter",
+      "color_index": 8,
+      "skills": [
+        "cx-exp",
+        "sinusoid-resp",
+        "tf",
+        "pole-zero",
+        "bode"
+      ]
+    },
+    {
+      "id": "am08/ch9",
+      "title": "Loop stability",
+      "kind": "chapter",
+      "color_index": 9,
+      "skills": [
+        "stability"
+      ]
+    },
+    {
+      "id": "am08/ch99",
+      "title": "Linear algebra, estimation, and adaptation",
+      "kind": "chapter",
+      "color_index": 12,
+      "skills": [
+        "gaussian-random-vectors"
+      ]
+    },
+    {
+      "id": "nlo-tugraz",
+      "title": "Nonlinear optimization",
+      "tab_title": "Nonlinear Optimization (TU Graz)",
+      "kind": "course",
+      "children": [
+        "nlo-tugraz/l1",
+        "nlo-tugraz/l2",
+        "nlo-tugraz/l12"
+      ]
+    },
+    {
+      "id": "nlo-tugraz/l1",
+      "title": "Models",
+      "kind": "chapter",
+      "color_index": 1,
+      "skills": [
+        "optimization-problem-formulation",
+        "trajectory-optimization"
+      ]
+    },
+    {
+      "id": "nlo-tugraz/l2",
+      "title": "Sets and vectors",
+      "kind": "chapter",
+      "color_index": 2,
+      "skills": [
+        "rn-important-subsets",
+        "gaussian-random-vectors"
+      ]
+    },
+    {
+      "id": "nlo-tugraz/l12",
+      "title": "Later topics",
+      "kind": "chapter",
+      "color_index": 12,
+      "skills": [
+        "optimality-over-convex-set",
+        "soon-skill"
+      ]
+    }
+  ]
+}

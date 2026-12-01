@@ -1,0 +1,170 @@
+{
+  "skill_id": "cs-intro",
+  "version": 1,
+  "questions": [
+    {
+      "id": "cs-intro-r1-q1",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "The fixture bias is \\(V_{GS}\\).",
+      "answer": 2,
+      "tolerance": 0.02,
+      "unit": "V",
+      "explanation": "The fixture numeric prompt is 2 volts."
+    },
+    {
+      "id": "cs-intro-r1-q2",
+      "round": 1,
+      "type": "mc",
+      "prompt": "Fixture prompt 2 for cs-intro.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for cs-intro."
+    },
+    {
+      "id": "cs-intro-r1-q3",
+      "round": 1,
+      "type": "mc",
+      "prompt": "Fixture prompt 3 for cs-intro.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for cs-intro."
+    },
+    {
+      "id": "cs-intro-r2-q1",
+      "round": 2,
+      "type": "mc",
+      "prompt": "Fixture prompt 1 for cs-intro.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for cs-intro."
+    },
+    {
+      "id": "cs-intro-r2-q2",
+      "round": 2,
+      "type": "mc",
+      "prompt": "Fixture prompt 2 for cs-intro.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for cs-intro."
+    },
+    {
+      "id": "cs-intro-r2-q3",
+      "round": 2,
+      "type": "mc",
+      "prompt": "Fixture prompt 3 for cs-intro.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for cs-intro."
+    },
+    {
+      "id": "cs-intro-r3-q1",
+      "round": 3,
+      "type": "mc",
+      "prompt": "Fixture prompt 1 for cs-intro.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for cs-intro."
+    },
+    {
+      "id": "cs-intro-r3-q2",
+      "round": 3,
+      "type": "mc",
+      "prompt": "Fixture prompt 2 for cs-intro.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for cs-intro."
+    },
+    {
+      "id": "cs-intro-r3-q3",
+      "round": 3,
+      "type": "mc",
+      "prompt": "Fixture prompt 3 for cs-intro.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for cs-intro."
+    },
+    {
+      "id": "cs-intro-r4-q1",
+      "round": 4,
+      "type": "mc",
+      "prompt": "Fixture prompt 1 for cs-intro.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for cs-intro."
+    },
+    {
+      "id": "cs-intro-r4-q2",
+      "round": 4,
+      "type": "mc",
+      "prompt": "Fixture prompt 2 for cs-intro.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for cs-intro."
+    },
+    {
+      "id": "cs-intro-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "Fixture prompt 3 for cs-intro.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for cs-intro."
+    }
+  ]
+}

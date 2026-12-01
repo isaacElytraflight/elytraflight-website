@@ -11,6 +11,76 @@ const SRC = path.join(REPO, 'skilltree');
 const PUB = path.join(REPO, 'public', 'skilltree');
 
 const { migrateRetiredProgress } = require('../migrate.js');
+const { buildSnapshot, loadSnapshot, snapshotText } = require('./catalog-snapshot.js');
+
+const LABEL_RE = /^.+ \((?:Berkeley [A-Z][A-Za-z]* \d+[A-Z]?|Generic|TU Graz)\)$/;
+const TITLE_CODE_RE = /\b(Berkeley|Graz|Stanford|EECS)\b|\b(?:EE|ME|Math|Physics)\s+\d+/;
+
+function allowlistedLabels() {
+  const raw = fs.readFileSync(path.join(REPO, 'tools', 'skilltree-content', 'reference_allowlist.txt'), 'utf8');
+  const labels = new Set();
+  for (const line of raw.split('\n')) {
+    if (!line || line.startsWith('#')) continue;
+    const parts = line.split('\t');
+    if (parts[1] === '=') labels.add(parts[2]);
+  }
+  return labels;
+}
+
+function playableSkills(list) {
+  return list.filter(skill => skill.status !== 'coming-soon');
+}
+
+function assertCatalog(graphDoc, collectionsDoc) {
+  const rows = graphDoc.skills;
+  const ids = new Set(rows.map(skill => skill.id));
+  assert.strictEqual(ids.size, rows.length, 'skill ids are unique');
+  const boxes = collectionsDoc.boxes;
+  const byId = Object.fromEntries(boxes.map(box => [box.id, box]));
+  assert.strictEqual(Object.keys(byId).length, boxes.length, 'box ids are unique');
+  const seen = new Set();
+  for (const box of boxes) {
+    assert(box.title && !TITLE_CODE_RE.test(box.title), box.id + ' title names a course: ' + box.title);
+    if (box.kind === 'chapter') {
+      assert(Array.isArray(box.skills) && box.skills.length > 0, box.id + ' has no skills');
+      assert.strictEqual((box.children || []).length, 0, box.id + ' chapter also has children');
+    } else {
+      assert(box.kind === 'course' || box.kind === 'textbook', box.id + ' kind ' + box.kind);
+      assert(Array.isArray(box.children) && box.children.length > 0, box.id + ' has no chapters');
+      assert(LABEL_RE.test(box.tab_title), box.id + ' tab_title ' + box.tab_title);
+    }
+    for (const sid of box.skills || []) {
+      assert(ids.has(sid), box.id + ' lists unknown skill ' + sid);
+      seen.add(sid);
+    }
+    for (const child of box.children || []) {
+      const nested = byId[child];
+      assert(nested, box.id + ' child ' + child + ' does not resolve');
+      assert.strictEqual(nested.kind, 'chapter', child + ' is nested but is not a chapter');
+    }
+  }
+  for (const id of ids) assert(seen.has(id), 'skill missing from every box: ' + id);
+  const visiting = new Set();
+  const visited = new Set();
+  const bySkill = Object.fromEntries(rows.map(skill => [skill.id, skill]));
+  const retiredIds = new Set(Object.keys(graphDoc.retired || {}));
+  function walk(id, stack) {
+    assert(ids.has(id), 'missing skill ' + id);
+    if (visited.has(id)) return;
+    assert(!visiting.has(id), 'cycle: ' + stack.concat(id).join(' -> '));
+    visiting.add(id);
+    const skill = bySkill[id];
+    assert(Array.isArray(skill.prereqs), id + ' has no prereqs array');
+    for (const pre of skill.prereqs) {
+      assert(!retiredIds.has(pre), id + ' prerequisite ' + pre + ' is retired');
+      walk(pre, stack.concat(id));
+    }
+    visiting.delete(id);
+    visited.add(id);
+  }
+  for (const skill of rows) walk(skill.id, []);
+}
+
 
 const graph = JSON.parse(fs.readFileSync(path.join(SRC, 'ee105_skills_draft.json'), 'utf8'));
 const collections = JSON.parse(fs.readFileSync(path.join(SRC, 'collections.json'), 'utf8'));
@@ -18,9 +88,6 @@ const skills = graph.skills;
 const retired = graph.retired || {};
 const skillIds = new Set(skills.map(s => s.id));
 const retiredIds = new Set(Object.keys(retired));
-const CORES = ['lti-def', 'cx-exp', 'impulse-conv', 'step-resp', 'sinusoid-resp', 'freq-char', 'tf', 'pole-zero', 'bode', 'fb-intro', 'loop-gain', 'fb-errors', 'stability'];
-const EE_APPS = ['lti-circuits', 'freq-resp-circuits', 'bode-circuits', 'fb-amp', 'fb-amp-errors', 'amp-compensation'];
-const ME_APPS = ['lti-mech', 'loop-margin-design'];
 
 let passed = 0, failed = 0;
 function test(name, fn) {
@@ -47,417 +114,13 @@ function readJsonDir(dir) {
 
 console.log("\n=== Elytraflight's Skill Tree content integrity ===\n");
 
-test('graph is version 4 with 684 live skills and 16 retired ids', () => {
+test('graph version and ids stay consistent with the files', () => {
   assert.strictEqual(graph.version, 4);
-  assert.strictEqual(skills.length, 684);
-  assert.strictEqual(retiredIds.size, 16);
+  assert.strictEqual(new Set(skills.map(s => s.id)).size, skills.length, 'skill ids are unique');
   assert.strictEqual(retired.margins, 'stability');
-  assert.strictEqual(new Set(skills.map(s => s.id)).size, 684, 'skill ids are unique');
-  const soon = skills.filter(s => s.status === 'coming-soon');
-  assert.deepStrictEqual(soon.map(s => s.id).sort(), [
-    'absolute-convergence',
-    'accumulation-function',
-    'adc-thresholds',
-    'adjacency-matrix',
-    'alternating-series',
-    'amperes-law',
-    'amperes-law-applications',
-    'angular-momentum',
-    'angular-momentum-conservation',
-    'antiderivatives',
-    'arc-length-graphs',
-    'area-between-curves',
-    'barrier-tunneling',
-    'basic-function-classes',
-    'basis-of-a-subspace',
-    'bernoulli-principle',
-    'biot-savart',
-    'blackbody-spectrum',
-    'bohr-postulates',
-    'buoyant-force',
-    'calorimetry',
-    'capacitance',
-    'capacitor-energy',
-    'capacitors-in-parallel',
-    'capacitors-in-series',
-    'carnot-efficiency',
-    'causal-lti',
-    'center-of-mass-motion',
-    'centripetal-acceleration',
-    'centripetal-force',
-    'chain-rule',
-    'change-of-basis',
-    'change-of-variables',
-    'chromatic-dispersion',
-    'circuit-power',
-    'circular-orbits',
-    'closed-interval-method',
-    'cmos-inverter',
-    'column-space',
-    'complex-eigenvalues',
-    'compton-scattering',
-    'conservative-vector-fields',
-    'constant-acceleration',
-    'constant-force-work',
-    'continuity-several-variables',
-    'continuous-charge-field',
-    'coordinate-vectors',
-    'coulombs-law',
-    'cramers-rule',
-    'cross-product',
-    'curl-and-divergence',
-    'curvature-and-motion',
-    'curve-shape',
-    'curve-sketching',
-    'cylindrical-spherical',
-    'damped-oscillations',
-    'de-broglie-wavelength',
-    'definite-integral',
-    'derivative-as-rate',
-    'derivative-definition',
-    'derivative-function',
-    'determinant-cofactors',
-    'determinant-product-rule',
-    'determinant-row-reduction',
-    'determinant-volume',
-    'diagonalization-criterion',
-    'dielectrics',
-    'differential-equations-intro',
-    'differentiation-rules',
-    'dimension',
-    'direct-comparison',
-    'discrete-forced-response',
-    'discrete-free-response',
-    'discrete-periodicity',
-    'discrete-state-model',
-    'displacement-current',
-    'distance-to-planes',
-    'divergence-of-vector-field',
-    'divergence-test',
-    'divergence-theorem',
-    'doppler-effect',
-    'dot-product',
-    'double-integrals',
-    'double-integrals-general',
-    'double-integrals-polar',
-    'double-slit-interference',
-    'double-slit-spacing',
-    'dtfs-coefficients',
-    'dtfs-conjugate-symmetry',
-    'dtfs-parseval',
-    'dtfs-reconstruction',
-    'dtfs-shift',
-    'elastic-collisions',
-    'electric-charge',
-    'electric-current',
-    'electric-dipole',
-    'electric-field',
-    'electric-flux',
-    'electric-potential',
-    'electromagnetic-spectrum',
-    'electron-diffraction',
-    'em-wave-amplitudes',
-    'em-wave-speed',
-    'em-wave-structure',
-    'energy-momentum-relation',
-    'entropy',
-    'epsilon-delta-limit',
-    'equipartition',
-    'equivalence-principle',
-    'euler-method',
-    'expectation-value',
-    'exponential-derivatives',
-    'exponential-growth-decay',
-    'exponential-logarithm-functions',
-    'extrema-derivative-tests',
-    'faradays-law',
-    'finite-convolution',
-    'first-derivative-test',
-    'first-law',
-    'flow-lines',
-    'fluid-pressure',
-    'flux-integrals',
-    'forced-resonance',
-    'fourier-coefficients',
-    'fourier-extensions',
-    'fourier-series-operations',
-    'free-body-diagram',
-    'function-continuity',
-    'function-families',
-    'fundamental-theorem-of-calculus',
-    'gauss-law',
-    'gauss-law-symmetry',
-    'geometric-series',
-    'gram-schmidt-process',
-    'graph-surface-area',
-    'graphs-and-level-curves',
-    'gravitational-potential',
-    'gravitational-redshift',
-    'greens-flux',
-    'greens-theorem',
-    'hall-effect',
-    'heat-conduction',
-    'heat-engines',
-    'higher-order-to-system',
-    'huygens-principle',
-    'hydrogen-energy-levels',
-    'hydrogen-spectrum',
-    'ideal-gas-law',
-    'ideal-opamp-constraints',
-    'implicit-differentiation',
-    'improper-integrals',
-    'improper-integrals-unbounded',
-    'impulse-momentum',
-    'indeterminate-forms',
-    'index-of-refraction',
-    'inductance',
-    'inductor-energy',
-    'inelastic-collisions',
-    'inertial-frames',
-    'infinite-limits',
-    'infinite-series',
-    'infinite-well-energies',
-    'infinite-well-wavefunctions',
-    'initial-value-problems',
-    'integral-remainder-estimate',
-    'integrating-factor',
-    'integration-by-parts',
-    'integrator-opamp',
-    'intermediate-value-theorem',
-    'inverse-function-derivative',
-    'inverse-functions',
-    'inverse-trig-derivatives',
-    'invertible-matrix-theorem',
-    'kinetic-friction',
-    'kinetic-theory-pressure',
-    'kirchhoff-junction',
-    'kirchhoff-loop',
-    'lagrange-multipliers',
-    'latent-heat',
-    'lateral-magnification',
-    'law-of-reflection',
-    'lc-oscillations',
-    'length-contraction',
-    'lens-combinations',
-    'lenz-law',
-    'level-curves-and-surfaces',
-    'lhopital-rule',
-    'light-speed-postulate',
-    'limit-comparison',
-    'limits-and-limit-laws',
-    'limits-at-infinity',
-    'line-integrals',
-    'linear-independence',
-    'linear-phase-portrait',
-    'linear-polarization',
-    'linear-system-complex-modes',
-    'linear-system-real-modes',
-    'linear-systems',
-    'linear-transformations',
-    'lines-and-planes',
-    'link-eigenvector',
-    'logarithmic-derivatives',
-    'logistic-equation',
-    'lorentz-force',
-    'lorentz-transformation',
-    'magnetic-dipole-torque',
-    'malus-law',
-    'matrix-algebra',
-    'matrix-inverse',
-    'matrix-relative-to-bases',
-    'matrix-vector-product',
-    'maxwell-equations',
-    'mean-value-theorem',
-    'mechanical-energy',
-    'midpoint-rule',
-    'minkowski-interval',
-    'moment-of-inertia',
-    'moments-of-inertia',
-    'momentum-conservation',
-    'mos-switch',
-    'motional-emf',
-    'multivariable-extrema',
-    'multivariable-limits-continuity',
-    'near-earth-gravity',
-    'net-change-theorem',
-    'newton-first-law',
-    'newton-gravitation',
-    'newton-method-scalar',
-    'newton-second-law',
-    'newton-third-law',
-    'noninverting-closed-loop-gain',
-    'null-space',
-    'numerical-integration',
-    'ohms-law',
-    'one-dimensional-motion',
-    'one-sided-limits',
-    'one-to-one-linear-maps',
-    'onto-linear-maps',
-    'operators-and-observables',
-    'orthogonal-expansion',
-    'orthogonal-projection',
-    'orthogonal-sets',
-    'oscillator-energy',
-    'pagerank-iteration',
-    'parallel-axis-theorem',
-    'parametric-arc-length',
-    'parametric-curves',
-    'parametric-derivatives',
-    'parametric-solution-sets',
-    'parametric-surfaces',
-    'partial-fractions-integration',
-    'photoelectric-effect',
-    'planar-components',
-    'planck-relation',
-    'planes-in-space',
-    'polar-arc-length',
-    'polar-area',
-    'polar-coordinates',
-    'polar-slope',
-    'potential-energy',
-    'potential-functions',
-    'potential-gradient',
-    'potential-step-scattering',
-    'power-series',
-    'power-series-operations',
-    'poynting-vector',
-    'principal-ray-diagram',
-    'principle-of-relativity',
-    'process-work',
-    'product-rule',
-    'projectile-motion',
-    'prototype-partial-equations',
-    'quadratic-forms',
-    'quadric-surfaces',
-    'quotient-rule',
-    'radiation-pressure',
-    'rank-and-nullity',
-    'rank-nullity-theorem',
-    'ratio-test',
-    'rationalizing-substitutions',
-    'ray-model-of-light',
-    'rayleigh-criterion',
-    'rc-switch-model',
-    'rc-transient',
-    'real-virtual-images',
-    'reduced-row-echelon-form',
-    'related-rates',
-    'relativistic-doppler',
-    'relativistic-dynamics',
-    'relativistic-energy',
-    'relativistic-momentum',
-    'relativistic-velocity-addition',
-    'relativity-of-simultaneity',
-    'resistivity',
-    'resistor-dac',
-    'resistors-in-parallel',
-    'resistors-in-series',
-    'rest-energy',
-    'riemann-sums',
-    'rl-transient',
-    'rolle-theorem',
-    'root-test',
-    'rotational-kinematics',
-    'rotational-second-law',
-    'row-echelon-form',
-    'rutherford-nucleus',
-    'scalar-triple-product',
-    'schrodinger-equation',
-    'secant-tangent-integrals',
-    'second-derivative-test',
-    'second-derivative-test-two-variables',
-    'second-law',
-    'second-order-homogeneous',
-    'separable-differential-equations',
-    'sequences-and-series',
-    'series-convergence-tests',
-    'series-solutions-odes',
-    'signal-as-vector',
-    'similar-matrices',
-    'similar-matrix-spectrum',
-    'simple-harmonic-motion',
-    'simple-pendulum',
-    'simpson-rule',
-    'single-slit-diffraction',
-    'single-variable-optimization',
-    'slope-fields-euler',
-    'snells-law',
-    'solid-centroids',
-    'sound-intensity',
-    'sound-waves',
-    'space-coordinate-systems',
-    'space-curve-length',
-    'span-of-vectors',
-    'specific-heat',
-    'spherical-coordinates',
-    'squeeze-theorem',
-    'standard-matrix',
-    'standing-waves',
-    'static-equilibrium',
-    'static-friction',
-    'stationary-states',
-    'stokes-theorem',
-    'string-harmonics',
-    'subspaces',
-    'substitution-rule',
-    'summing-opamp',
-    'surface-integrals',
-    'svd-expansion',
-    'tangential-velocity',
-    'taylor-remainder',
-    'taylor-series',
-    'taylor-series-combinations',
-    'temperature-kinetic-energy',
-    'thermal-expansion',
-    'thin-lens-equation',
-    'time-dilation',
-    'torque',
-    'total-internal-reflection',
-    'transcendental-derivatives',
-    'traveling-waves',
-    'trigonometric-functions',
-    'trigonometric-integrals',
-    'trigonometric-substitution',
-    'triple-integrals',
-    'twin-paradox',
-    'uncertainty-principle',
-    'undetermined-coefficients',
-    'unit-vectors',
-    'variable-force-work',
-    'variation-of-parameters',
-    'vector-fields',
-    'vector-line-integrals',
-    'vector-space-axioms',
-    'vector-valued-functions',
-    'vectors-and-linear-combinations',
-    'vectors-in-space',
-    'volume-flow-rate',
-    'volumes-by-slicing',
-    'volumes-of-revolution',
-    'wave-particle-duality',
-    'wave-speed-string',
-    'wave-superposition',
-    'wavefunction-probability',
-    'work-energy-theorem'
-  ]);
+  const playable = playableSkills(skills);
+  assert.strictEqual(playable.length + skills.filter(s => s.status === 'coming-soon').length, skills.length);
   const byId = Object.fromEntries(skills.map(s => [s.id, s]));
-  assert.strictEqual(byId['lin-algebra-review'].name, 'Linear algebra review');
-  assert.strictEqual(byId['lin-algebra-review'].id, 'lin-algebra-review');
-  for (const id of ['rn-important-subsets', 'spectral-decomposition', 'positive-definite-matrices', 'singular-value-decomposition', 'rayleigh-quotient', 'inner-products', 'vector-norms-lp', 'cauchy-schwarz-inequality', 'induced-matrix-norms', 'frobenius-schatten-norms', 'open-closed-sets', 'compact-sets', 'level-sets-contours', 'convex-sets', 'directional-derivative', 'gradient-partial-derivatives', 'differentiability-multivariable', 'hessian-matrix', 'jacobian-chain-rule', 'matrix-calculus-gradients', 'fundamental-theorem-along-segment', 'taylor-approximation-multivariable', 'taylor-exact-mean-value', 'convex-functions', 'convexity-first-order', 'convexity-second-order', 'finite-difference-derivatives', 'computational-graphs', 'ad-forward-mode', 'ad-reverse-mode', 'hessian-vector-products-ad', 'backprop-neural-network', 'optimization-problem-formulation', 'graphical-2d-optimization', 'optimization-problem-classes', 'local-global-minima', 'existence-of-minimizers', 'first-order-optimality', 'second-order-optimality', 'stationary-point-classification', 'convex-optimality-global', 'quadratic-function-minimization', 'lp-standard-form', 'lp-graphical-solution', 'polyhedra-extreme-points', 'basic-feasible-solutions', 'simplex-feasible-directions', 'simplex-method-iteration', 'simplex-phase-one', 'lagrangian-duality-lower-bounds', 'lagrange-multiplier-equality', 'kkt-conditions', 'lp-duality-kkt', 'projection-affine-halfspace-kkt', 'linear-least-squares', 'least-squares-data-fitting', 'nonlinear-least-squares', 'circle-fitting-least-squares', 'svm-quadratic-program', 'descent-directions', 'descent-method-framework', 'convergence-rates', 'exact-line-search-quadratic', 'armijo-backtracking', 'gradient-zigzag', 'condition-number-gradient-rate', 'lipschitz-gradient', 'descent-lemma', 'sufficient-decrease-lemma', 'gradient-method-convergence', 'gauss-newton-method', 'levenberg-marquardt', 'incremental-gradient-methods', 'kalman-recursive-least-squares', 'extended-kalman-filter', 'newton-root-finding', 'newton-method-optimization', 'newton-local-quadratic-convergence', 'newton-globalization', 'wolfe-conditions', 'quasi-newton-secant', 'bfgs-update', 'gram-schmidt-orthogonalization', 'q-conjugate-directions', 'conjugate-gradient-method', 'heavy-ball-method', 'nesterov-accelerated-gradient', 'optimality-over-convex-set', 'projection-onto-convex-set', 'gradient-projection-method', 'scaled-gradient-projection', 'affine-scaling-method', 'primal-dual-interior-point', 'frank-wolfe-conditional-gradient', 'power-method-eigenvector', 'calculus-of-variations', 'largest-inscribed-ellipsoid', 'trajectory-optimization']) {
-    assert.strictEqual(byId[id].status, undefined, id + ' has a bank and is not coming soon');
-  }
-  for (const id of ['feedforward', 'freq-resp-lti', 'gen-gain-phase', 'linearization', 'lti-stability', 'perf-specs-freq', 'pid-impl', 'pid-tuning', 'realization', 'uncertainty', 'windup']) {
-    assert.strictEqual(byId[id].status, undefined, id + ' has a bank and is not coming soon');
-  }
-  for (const id of ['loop-shaping', 'lyapunov', 'observability', 'reachability', 'robust-stability', 'root-locus', 'sys-id', 'time-delay']) {
-    assert.strictEqual(byId[id].status, undefined, id + ' has a bank and is not coming soon');
-  }
-  for (const id of ['adaptive', 'fund-limits', 'observer', 'robust-perf', 'state-feedback']) {
-    assert.strictEqual(byId[id].status, undefined, id + ' has a bank and is not coming soon');
-  }
-  for (const id of ['fb-linearization', 'gain-scheduling', 'gen-controller', 'integral-action', 'kalman', 'kalman-optimal-observer', 'lqr', 'mpc', 'separation', 'gaussian-random-vectors']) {
-    assert.strictEqual(byId[id].status, undefined, id + ' has a bank and is not coming soon');
-  }
   assert.strictEqual(byId['kalman'].name, 'Kalman filter');
   assert.deepStrictEqual(byId['kalman'].prereqs, ['lin-algebra-review', 'gaussian-random-vectors', 'discrete-time']);
   assert.deepStrictEqual(byId['gaussian-random-vectors'].prereqs, ['lin-algebra-review']);
@@ -478,9 +141,10 @@ test('every retired id points at a live survivor and is not itself live', () => 
 
 test('playable skills have quiz banks and coming-soon skills do not', () => {
   const banks = readJsonDir(path.join(SRC, 'bank'));
-  assert.strictEqual(Object.keys(banks).length, 300);
+  const playable = playableSkills(skills);
   const soon = skills.filter(s => s.status === 'coming-soon');
-  assert.strictEqual(soon.length, 384, 'coming-soon skills');
+  assert.strictEqual(Object.keys(banks).length, playable.length);
+  assert.strictEqual(soon.length, skills.length - playable.length);
   for (const skill of skills) {
     const bank = banks[skill.id];
     if (skill.status === 'coming-soon') {
@@ -500,7 +164,7 @@ test('playable skills have quiz banks and coming-soon skills do not', () => {
 
 test('playable skills have explainers and coming-soon skills do not', () => {
   const explainers = readJsonDir(path.join(SRC, 'explainers'));
-  assert.strictEqual(Object.keys(explainers).length, 300);
+  assert.strictEqual(Object.keys(explainers).length, playableSkills(skills).length);
   for (const skill of skills) {
     const exp = explainers[skill.id];
     if (skill.status === 'coming-soon') {
@@ -587,69 +251,16 @@ test('collections reference no retired ids and every skill sits in a top-level b
   }
   for (const id of skillIds) assert(seen.has(id), 'live skill missing from collections: ' + id);
 
-  const tops = topLevelBoxes(collections.boxes);
-  const topIds = tops.map(box => box.id);
-  assert.deepStrictEqual(topIds, ['ee105-ucb', 'me132', 'am08', 'nlo-tugraz', 'eecs127', 'math51', 'math52', 'math53', 'math54', 'physics7a', 'physics7b', 'physics7c', 'ee66', 'ee64']);
-  const nlo = tops.find(box => box.id === 'nlo-tugraz');
-  assert.strictEqual(nlo.title, 'Nonlinear optimization');
-  assert.strictEqual(nlo.tab_title, 'Nonlinear Optimization (TU Graz)');
-  assert.strictEqual(nlo.kind, 'course');
-  assert.strictEqual(nlo.children.length, 12);
-  const me132 = tops.find(box => box.id === 'me132');
-  const am08 = tops.find(box => box.id === 'am08');
-  assert.strictEqual(me132.title, 'Dynamic systems and feedback');
-  assert.strictEqual(me132.tab_title, 'Dynamic Systems and Feedback (Berkeley ME 132)');
-  assert.strictEqual(me132.kind, 'course');
-  assert.strictEqual(me132.children.length, 9);
-  assert.strictEqual(am08.title, 'Feedback Systems');
-  assert.strictEqual(am08.tab_title, 'Feedback Systems (Generic)');
-  assert.strictEqual(am08.kind, 'textbook');
-  assert.strictEqual(am08.children.length, 13);
-  assert(!me132.children.includes('am08') && !am08.children.includes('me132'), 'the two new boxes must stay independent');
-
-  const covered = new Set();
-  for (const top of tops) {
-    const members = skillsInBox(top, byId);
-    const chapters = (top.children || []).map(id => byId[id]);
+  assertCatalog(graph, collections);
+  const byBox = Object.fromEntries(collections.boxes.map(box => [box.id, box]));
+  for (const top of topLevelBoxes(collections.boxes)) {
     const seenInTop = new Set();
-    for (const chapter of chapters) {
-      for (const sid of chapter.skills || []) {
+    for (const child of top.children || []) {
+      for (const sid of byBox[child].skills || []) {
         assert(!seenInTop.has(sid), sid + ' is in two chapters of ' + top.id);
         seenInTop.add(sid);
       }
     }
-    for (const sid of members) covered.add(sid);
-  }
-  for (const id of skillIds) assert(covered.has(id), 'skill missing from every top-level box: ' + id);
-  assert.strictEqual(skillsInBox(me132, byId).size, 62);
-  assert.strictEqual(skillsInBox(am08, byId).size, 77);
-  assert.strictEqual(skillsInBox(nlo, byId).size, 105);
-  const nloChapters = collections.boxes.filter(box => (box.skills || []).includes('lin-algebra-review')).map(box => box.id).sort();
-  assert.deepStrictEqual(nloChapters, ['am08/ch99', 'eecs127/linear-algebra', 'me132/m6', 'nlo-tugraz/l2']);
-  for (const shared of ['tf', 'bode', 'fb-intro', 'stability']) {
-    const boxes = collections.boxes.filter(box => (box.skills || []).includes(shared)).map(box => box.id);
-    assert(boxes.some(id => id.startsWith('ee105-')), shared + ' should stay in EE 105');
-    assert(boxes.some(id => id.startsWith('me132/')), shared + ' should appear in ME 132');
-    assert(boxes.some(id => id.startsWith('am08/')), shared + ' should appear in Feedback Systems');
-  }
-  for (const eeOnly of ['rc-lpf', ...EE_APPS]) {
-    const boxes = collections.boxes.filter(box => (box.skills || []).includes(eeOnly)).map(box => box.id);
-    assert(boxes.some(id => id.startsWith('ee105-')), eeOnly + ' should stay in EE 105');
-    assert(!boxes.some(id => id.startsWith('me132/') || id.startsWith('am08/')), eeOnly + ' is EE-only: ' + boxes.join(','));
-  }
-  const chapterOf = {
-    'lti-circuits': 'ee105-ch1',
-    'freq-resp-circuits': ['ee105-ch1', 'ee64/bode'],
-    'bode-circuits': ['ee105-ch2', 'ee64/bode'],
-    'fb-amp': 'ee105-ch17',
-    'fb-amp-errors': 'ee105-ch17',
-    'amp-compensation': 'ee105-ch17',
-    'lti-mech': ['me132/m2', 'am08/ch2'],
-    'loop-margin-design': ['me132/m5', 'am08/ch9']
-  };
-  for (const [sid, homes] of Object.entries(chapterOf)) {
-    const boxes = collections.boxes.filter(box => (box.skills || []).includes(sid)).map(box => box.id).sort();
-    assert.deepStrictEqual(boxes, [].concat(homes).sort(), sid + ' boxes ' + boxes.join(','));
   }
 });
 
@@ -670,18 +281,20 @@ test('margins progress merges into stability and new application skills start at
   assert.strictEqual(progress.skills.stability.lastPracticed, 20);
   assert.deepStrictEqual(progress.skills.stability.history.map(h => h.t), [2, 4]);
   assert.strictEqual(progress.skills.bode.tier, 2);
-  for (const id of [...EE_APPS, ...ME_APPS]) {
+  const untouched = skills.map(s => s.id).filter(id => !input.skills[id]).slice(0, 4);
+  for (const id of untouched) {
     assert.strictEqual(progress.skills[id], undefined, id + ' starts with no progress record');
   }
   const again = migrateRetiredProgress(progress, retired);
   assert.strictEqual(again.changed, false);
 });
 
-test('from the ME 132 box, no core skill prerequisite closure contains an EE-only skill', () => {
+test('ME 132 and Feedback Systems closures contain no EE-only skill', () => {
   const byId = Object.fromEntries(collections.boxes.map(box => [box.id, box]));
   const me = skillsInBox(byId.me132, byId);
+  const book = skillsInBox(byId.am08, byId);
   const ee = skillsInBox(byId['ee105-ucb'], byId);
-  const eeOnly = new Set([...ee].filter(id => !me.has(id)));
+  const eeOnly = new Set([...ee].filter(id => !me.has(id) && !book.has(id)));
   const prereqs = Object.fromEntries(skills.map(s => [s.id, s.prereqs]));
   function closure(id) {
     const out = new Set();
@@ -694,8 +307,7 @@ test('from the ME 132 box, no core skill prerequisite closure contains an EE-onl
     }
     return out;
   }
-  for (const id of CORES) {
-    assert(me.has(id), id + ' is in the ME 132 box');
+  for (const id of new Set([...me, ...book])) {
     const leak = [...closure(id)].filter(pre => eeOnly.has(pre));
     assert.deepStrictEqual(leak, [], id + ' closure includes an EE-only skill: ' + leak.join(', '));
   }
@@ -706,9 +318,10 @@ test('no retired id is referenced by the built app payload', () => {
   const built = JSON.parse(fs.readFileSync(path.join(PUB, manifest.skills.file), 'utf8'));
   assert.deepStrictEqual(built.retired, retired);
   const builtIds = built.skills.map(s => s.id);
-  assert.strictEqual(builtIds.length, 684);
-  assert.strictEqual(Object.keys(built.banks).length, 300);
-  assert.strictEqual(Object.keys(built.explainers).length, 300);
+  assert.strictEqual(builtIds.length, skills.length);
+  const playableCount = playableSkills(skills).length;
+  assert.strictEqual(Object.keys(built.banks).length, playableCount);
+  assert.strictEqual(Object.keys(built.explainers).length, playableCount);
   for (const id of builtIds) {
     assert(!retiredIds.has(id), 'built graph still contains ' + id);
     const skill = built.skills.find(s => s.id === id);
@@ -730,7 +343,7 @@ test('no retired id is referenced by the built app payload', () => {
   const builtCollections = JSON.parse(fs.readFileSync(path.join(PUB, manifest.collections.file), 'utf8'));
   const builtById = Object.fromEntries(builtCollections.boxes.map(box => [box.id, box]));
   const builtTops = topLevelBoxes(builtCollections.boxes).map(box => box.id);
-  assert.deepStrictEqual(builtTops, ['ee105-ucb', 'me132', 'am08', 'nlo-tugraz', 'eecs127', 'math51', 'math52', 'math53', 'math54', 'physics7a', 'physics7b', 'physics7c', 'ee66', 'ee64']);
+  assert.deepStrictEqual(builtTops, topLevelBoxes(collections.boxes).map(box => box.id));
   const covered = new Set();
   for (const topId of builtTops) for (const sid of skillsInBox(builtById[topId], builtById)) covered.add(sid);
   for (const id of builtIds) assert(covered.has(id), 'built skill missing from top-level boxes: ' + id);
@@ -742,40 +355,61 @@ test('no retired id is referenced by the built app payload', () => {
   }
 });
 
-test('course selector labels are the fourteen allowlisted names', () => {
-  const labels = {
-    'ee105-ucb': 'Microelectronic Devices and Circuits (Berkeley EE 105)',
-    me132: 'Dynamic Systems and Feedback (Berkeley ME 132)',
-    am08: 'Feedback Systems (Generic)',
-    'nlo-tugraz': 'Nonlinear Optimization (TU Graz)',
-    eecs127: 'Optimization Models in Engineering (Berkeley EECS 127)',
-    math51: 'Calculus I (Berkeley Math 51)',
-    math52: 'Calculus II (Berkeley Math 52)',
-    math53: 'Multivariable Calculus (Berkeley Math 53)',
-    math54: 'Linear Algebra and Differential Equations (Berkeley Math 54)',
-    physics7a: 'Physics for Scientists and Engineers: Mechanics (Berkeley Physics 7A)',
-    physics7b: 'Physics for Scientists and Engineers: Heat, Electricity, and Magnetism (Berkeley Physics 7B)',
-    physics7c: 'Physics for Scientists and Engineers: Electromagnetic Waves, Optics, Relativity, and Quantum Physics (Berkeley Physics 7C)',
-    ee66: 'Introduction to Signals, Dynamics, and Information (Berkeley EE 66)',
-    ee64: 'Introduction to Circuits and Devices (Berkeley EE 64)'
-  };
+test('course selector labels follow the pattern and the allowlist', () => {
+  const allow = allowlistedLabels();
   const byId = Object.fromEntries(collections.boxes.map(box => [box.id, box]));
-  for (const [id, label] of Object.entries(labels)) {
-    assert.strictEqual(byId[id].tab_title, label, id);
-    assert(!/\b(Berkeley|Graz|Stanford|EECS)\b|\b(?:EE|ME)\s+\d+/.test(byId[id].title), byId[id].title);
-  }
   const shell = fs.readFileSync(path.join(REPO, 'public', 'skilltree', 'skilltree.js'), 'utf8');
   assert(!shell.includes('EECS 127'), 'the course label lives on the box, not in the app shell');
-  assert.strictEqual(byId['nlo-tugraz'].tab_title, labels['nlo-tugraz']);
-  assert.strictEqual(byId.eecs127.tab_title, labels.eecs127);
-  const allow = fs.readFileSync(path.join(REPO, 'tools', 'skilltree-content', 'reference_allowlist.txt'), 'utf8');
-  for (const label of Object.values(labels)) assert(allow.includes(label), 'allowlist missing ' + label);
   const manifest = JSON.parse(fs.readFileSync(path.join(PUB, 'manifest.json'), 'utf8'));
   const built = JSON.parse(fs.readFileSync(path.join(PUB, manifest.collections.file), 'utf8'));
   const builtById = Object.fromEntries(built.boxes.map(box => [box.id, box]));
-  for (const [id, label] of Object.entries(labels)) {
-    assert.strictEqual(builtById[id].tab_title, label, 'built ' + id);
+  for (const box of topLevelBoxes(collections.boxes)) {
+    assert(LABEL_RE.test(box.tab_title), box.id + ' ' + box.tab_title);
+    assert(allow.has(box.tab_title), 'allowlist missing ' + box.tab_title);
+    assert(!TITLE_CODE_RE.test(box.title), box.title);
+    assert.strictEqual(builtById[box.id].tab_title, box.tab_title, 'built ' + box.id);
   }
+  for (const box of collections.boxes) assert(byId[box.id].title, box.id);
+});
+
+test('the committed catalog snapshot matches the authoring files', () => {
+  assert.deepStrictEqual(loadSnapshot(), buildSnapshot(graph, collections));
+});
+
+test('adding a course box needs no new expected list', () => {
+  const graph2 = JSON.parse(JSON.stringify(graph));
+  const cols2 = JSON.parse(JSON.stringify(collections));
+  graph2.skills.push({ id: 'fake-skill', name: 'Fake skill', prereqs: [], status: 'coming-soon' });
+  cols2.boxes.push({
+    id: 'fake-ee199',
+    title: 'Example topic',
+    tab_title: 'Example Topic (Berkeley EE 199)',
+    kind: 'course',
+    children: ['fake-ee199/ch1']
+  });
+  cols2.boxes.push({
+    id: 'fake-ee199/ch1',
+    title: 'First ideas',
+    kind: 'chapter',
+    skills: ['fake-skill'],
+    color_index: 3
+  });
+  assertCatalog(graph2, cols2);
+  const before = buildSnapshot(graph, collections);
+  const after = buildSnapshot(graph2, cols2);
+  const beforeIds = new Set(before.boxes.map(box => box.id));
+  const added = after.boxes.filter(box => !beforeIds.has(box.id)).map(box => box.id);
+  assert.deepStrictEqual(added, ['fake-ee199', 'fake-ee199/ch1']);
+  assert.strictEqual(after.counts.skills, before.counts.skills + 1);
+  assert.strictEqual(after.counts.comingSoon, before.counts.comingSoon + 1);
+  assert.strictEqual(after.counts.courses, before.counts.courses + 1);
+  assert.notStrictEqual(snapshotText(before), snapshotText(after));
+  const committed = loadSnapshot();
+  assert.strictEqual(committed.courses.some(course => course.id === 'fake-ee199'), false);
+  console.log('  snapshot diff: skills ' + before.counts.skills + ' -> ' + after.counts.skills
+    + ', comingSoon ' + before.counts.comingSoon + ' -> ' + after.counts.comingSoon
+    + ', courses ' + before.counts.courses + ' -> ' + after.counts.courses
+    + ', added ' + added.join(', '));
 });
 
 test('series block-diagram alt text matches the number of blocks drawn', () => {

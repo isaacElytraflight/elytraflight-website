@@ -1,0 +1,11 @@
+{
+  "id": "ss-base",
+  "title": "MOS terminals",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "Fixture notes for MOS terminals."
+    }
+  ]
+}

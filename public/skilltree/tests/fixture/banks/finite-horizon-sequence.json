@@ -1,0 +1,174 @@
+{
+  "skill_id": "finite-horizon-sequence",
+  "version": 1,
+  "questions": [
+    {
+      "id": "finite-horizon-sequence-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "Fixture prompt 1 for finite-horizon-sequence.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for finite-horizon-sequence."
+    },
+    {
+      "id": "finite-horizon-sequence-r1-q2",
+      "round": 1,
+      "type": "mc",
+      "prompt": "Fixture prompt 2 for finite-horizon-sequence.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for finite-horizon-sequence."
+    },
+    {
+      "id": "finite-horizon-sequence-r1-q3",
+      "round": 1,
+      "type": "mc",
+      "prompt": "Fixture prompt 3 for finite-horizon-sequence.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for finite-horizon-sequence."
+    },
+    {
+      "id": "finite-horizon-sequence-r2-q1",
+      "round": 2,
+      "type": "mc",
+      "prompt": "Fixture prompt 1 for finite-horizon-sequence.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for finite-horizon-sequence."
+    },
+    {
+      "id": "finite-horizon-sequence-r2-q2",
+      "round": 2,
+      "type": "mc",
+      "prompt": "Fixture prompt 2 for finite-horizon-sequence.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for finite-horizon-sequence."
+    },
+    {
+      "id": "finite-horizon-sequence-r2-q3",
+      "round": 2,
+      "type": "mc",
+      "prompt": "Fixture prompt 3 for finite-horizon-sequence.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for finite-horizon-sequence."
+    },
+    {
+      "id": "finite-horizon-sequence-r3-q1",
+      "round": 3,
+      "type": "mc",
+      "prompt": "Fixture prompt 1 for finite-horizon-sequence.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for finite-horizon-sequence."
+    },
+    {
+      "id": "finite-horizon-sequence-r3-q2",
+      "round": 3,
+      "type": "mc",
+      "prompt": "Fixture prompt 2 for finite-horizon-sequence.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for finite-horizon-sequence."
+    },
+    {
+      "id": "finite-horizon-sequence-r3-q3",
+      "round": 3,
+      "type": "mc",
+      "prompt": "Fixture prompt 3 for finite-horizon-sequence.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for finite-horizon-sequence."
+    },
+    {
+      "id": "finite-horizon-sequence-r4-q1",
+      "round": 4,
+      "type": "mc",
+      "prompt": "Fixture prompt 1 for finite-horizon-sequence.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for finite-horizon-sequence."
+    },
+    {
+      "id": "finite-horizon-sequence-r4-q2",
+      "round": 4,
+      "type": "mc",
+      "prompt": "Fixture prompt 2 for finite-horizon-sequence.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for finite-horizon-sequence."
+    },
+    {
+      "id": "finite-horizon-sequence-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "Fixture prompt 3 for finite-horizon-sequence.",
+      "options": [
+        "First",
+        "Second",
+        "Third",
+        "Fourth"
+      ],
+      "correct_index": 0,
+      "explanation": "The fixture grades option 0 for finite-horizon-sequence."
+    }
+  ]
+}

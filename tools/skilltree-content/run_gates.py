@@ -389,6 +389,7 @@ def main(argv=None):
             if os.path.exists(os.path.join(ROOT, rel)):
                 katex_files.append(rel)
     steps = [
+        ("snapshot", ["node", "public/skilltree/tests/write-catalog-snapshot.js"], 30),
         ("build", [sys.executable, "tools/skilltree-content/build.py"], 120),
         ("schema", [sys.executable, "skilltree/validate_bank.py", "skilltree/bank", "skilltree/ee105_skills_draft.json"], 120),
         ("video", [sys.executable, "tools/skilltree-content/video_gate.py"], 60),
