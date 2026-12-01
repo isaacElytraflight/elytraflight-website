@@ -890,6 +890,9 @@ Added for undirected graphs and stable matchings. This graph is vertices and edg
 | tree | connected and has no cycle | one fewer edge than vertices |
 | \(v-e+f=2\) | a connected plane drawing | \(v\) vertices, \(e\) edges, \(f\) faces |
 | blocking pair | two people who both prefer each other to their assigned partners | |
+| \(G(n,p)\) | \(n\) vertices, each undirected edge included independently with probability \(p\) | Added for `erdos-renyi-random-graph` |
+| giant component | for \(p=c/n\) and \(c>1\), one component holds a fraction tending to the unique root \(\rho\in(0,1]\) of \(\rho=1-e^{-c\rho}\) | for \(c<1\) the largest component is proportional to \(\log n\), with probability tending to 1 |
+| connectivity threshold | for \(p=(\log n+c)/n\), the probability of being connected tends to \(e^{-e^{-c}}\) | |
 
 ## infinity
 
@@ -925,6 +928,11 @@ The moment generating function and the characteristic function are added here. E
 | independent sum | moment generating functions multiply, and characteristic functions multiply | on the intersection of the domains |
 | convergence in probability | for every \(\varepsilon>0\), the probability of a deviation past \(\varepsilon\) goes to 0 | almost-sure convergence implies this, and the converse is false |
 | Chernoff | \(P(X\ge a)\le e^{-ta}M(t)\) for \(t>0\), then the infimum over such \(t\) | not the union bound |
+| joint mass | probability of each pair of discrete values | marginals by summing one coordinate. Independence is the product of the marginals. Added for `joint-probability-mass` |
+| derived density | \(f_X(x)/\lvert g'(x)\rvert\) at each smooth preimage of \(y=g(x)\) | a discrete variable instead adds the masses of the preimages. Added for `derived-distribution` |
+| random sum | \(S=X_1+\cdots+X_N\), with \(S=0\) when \(N=0\) | \(E[S]=E[N]E[X]\) when \(N\) is independent of the copies and both means are finite. \(E[e^{tS}]=E[M(t)^N]\) when \(M(t)=E[e^{tX}]\) is finite. Added for `random-sum` |
+| strong law | the sample average of independent copies with a finite mean converges almost surely | the weak law in this tree is convergence in probability under a finite variance. Almost-sure convergence implies convergence in probability. Added for `strong-law-of-large-numbers` |
+| p-value | the null probability of a statistic at least as extreme as the one observed | rejecting at level \(\alpha\) has false-alarm probability at most \(\alpha\). Not the probability that the null is true. Added for `significance-test` |
 
 ## markov-chains
 
@@ -946,6 +954,9 @@ The column convention is unchanged: \(P_{ij}\) is the probability of moving from
 | \(Q\) | rate matrix, nonnegative off the diagonal, columns sum to 0 | \(Q_{ij}\) for \(i\neq j\) is the rate from \(j\) to \(i\), and \(p'=Qp\) |
 | Poisson process of rate \(\lambda\) | independent counts, and a Poisson count of mean \(\lambda t\) on an interval of length \(t\) | interarrival times are exponential of rate \(\lambda\) |
 | single server | stationary only for arrival rate strictly below service rate | \(\rho=\lambda/\mu\), and \(P(N=k)=(1-\rho)\rho^k\) |
+| uniformization | \(P=I+Q/\lambda\) when every exit rate is at most a finite \(\lambda\) | column-stochastic. The continuous-time chain is this discrete chain read on a rate-\(\lambda\) Poisson process. A state is recurrent for the continuous-time chain exactly when it is recurrent for \(P\). Added for `uniformization` |
+| hidden Markov model | the state is a Markov chain, and the observation at a time depends only on the state at that time | observations need not be independent of each other. Added for `hidden-markov-model` |
+| Viterbi score | \(e_j(y_t)\max_i \delta_{t-1}(i)\, P_{ji}\) | \(P_{ji}\) is the probability of moving from \(i\) to \(j\), the column convention. The stored predecessors recover a most likely path, not the sequence of marginal modes. Added for `viterbi-algorithm` |
 
 ## program-evaluation
 
@@ -1123,6 +1134,8 @@ Added for likelihood, posterior mode, and mean-square estimation. The Gaussian-r
 | minimum mean square | the minimizer over functions of \(Y\) is \(E[X\mid Y]\) | |
 | best affine | \(a+BY\) whose error has mean zero and is uncorrelated with \(Y\) | equals the conditional expectation for a joint Gaussian, and not in general |
 | conditional Gaussian | the conditional law is Gaussian, the mean is the best affine estimator, and the covariance does not depend on the observation | |
+| orthogonality | \(E[(X-\hat X)Z]=0\) for every \(Z\) in a closed subspace | characterizes the mean-square nearest point \(\hat X\) in that subspace. Added for `hilbert-space-random-variables` |
+| Yule-Walker | \(\sum_{j=1}^{k}\gamma(i-j)a_j=\gamma(i)\) for \(i=1,\ldots,k\) | \(\gamma(h)=\mathrm{Cov}(X_t,X_{t+h})\) for a centered wide-sense stationary sequence. The predictor is \(\sum_j a_j X_{n-j}\). Added for `yule-walker-equations` |
 
 
 ## information
@@ -1156,4 +1169,6 @@ Added for prediction, networks, and generation. \(x\) here is a feature vector, 
 | group mean baseline | the mean reward inside a sampled group | this baseline depends on the sampled actions, so it is not claimed to leave the gradient unbiased |
 | temperature \(\tau>0\) | divide next-token logits by \(\tau\) before the softmax | \(\tau=1\) leaves the distribution unchanged. Dividing normalized log probabilities is a different map |
 | forward diffusion | multiply by a scale in \((0,1)\) and add independent Gaussian noise | after enough steps the law is close to a standard normal when the clean signal is scaled to zero |
+| VC-dimension | size of the largest shattered set of inputs | a set is shattered when every binary labeling is realized by some hypothesis. Infinite when no finite maximum exists. Added for `pac-learning` |
+| agnostic PAC sample size | proportional to \((d+\log(1/\delta))/\varepsilon^2\) | for binary classification with no hypothesis assumed correct, finite VC-dimension \(d\) is equivalent to the existence of such a distribution-free sample size. A constant multiple is also necessary. Added for `pac-learning` |
 

@@ -5,7 +5,7 @@
     {
       "name": "snapshot",
       "ok": true,
-      "summary": "catalog snapshot: 1037 skills, 20 courses, 231 boxes"
+      "summary": "catalog snapshot: 1044 skills, 20 courses, 232 boxes"
     },
     {
       "name": "build",
@@ -20,7 +20,7 @@
     {
       "name": "video",
       "ok": true,
-      "summary": "video ok: 1037 skills, 299 with a video"
+      "summary": "video ok: 1044 skills, 299 with a video"
     },
     {
       "name": "reference",
@@ -30,7 +30,7 @@
     {
       "name": "graph",
       "ok": true,
-      "summary": "graph ok: 1037 skills, acyclic, every skill in a top-level box"
+      "summary": "graph ok: 1044 skills, acyclic, every skill in a top-level box"
     },
     {
       "name": "domain",
@@ -45,7 +45,7 @@
     {
       "name": "dedupe",
       "ok": true,
-      "summary": "OK: dedupe gate, 0 unresolved overlaps (7 skills checked)"
+      "summary": "OK: dedupe gate, 0 unresolved overlaps (8 skills checked)"
     },
     {
       "name": "numeric",

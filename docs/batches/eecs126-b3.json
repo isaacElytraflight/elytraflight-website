@@ -1,34 +1,28 @@
 {
   "id": "eecs126-b3",
-  "label": "Information, detection, and conditional expectation",
+  "label": "Estimation, hidden chains, and learning bounds",
   "box": "Probability and random processes",
   "skills": [
-    "discrete-entropy",
-    "mutual-information",
-    "noisy-channel-coding",
+    "hilbert-space-random-variables",
+    "yule-walker-equations",
+    "hidden-markov-model",
+    "viterbi-algorithm",
+    "pac-learning",
+    "significance-test",
     "bayes-hypothesis-test",
     "neyman-pearson-test",
     "conditional-expectation"
   ],
   "areas": {
-    "discrete-entropy": [
-      "information"
-    ],
-    "mutual-information": [
-      "information"
-    ],
-    "noisy-channel-coding": [
-      "information"
-    ],
-    "bayes-hypothesis-test": [
-      "estimation"
-    ],
-    "neyman-pearson-test": [
-      "estimation"
-    ],
-    "conditional-expectation": [
-      "estimation"
-    ]
+    "hilbert-space-random-variables": ["estimation"],
+    "yule-walker-equations": ["estimation"],
+    "hidden-markov-model": ["markov-chains"],
+    "viterbi-algorithm": ["markov-chains"],
+    "pac-learning": ["machine-learning"],
+    "significance-test": ["probability"],
+    "bayes-hypothesis-test": ["estimation"],
+    "neyman-pearson-test": ["estimation"],
+    "conditional-expectation": ["estimation"]
   },
   "sources": "docs/sources.md",
   "notation": "docs/notation.md",

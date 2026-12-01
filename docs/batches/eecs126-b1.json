@@ -1,34 +1,28 @@
 {
   "id": "eecs126-b1",
-  "label": "Transforms, vectors, and convergence",
+  "label": "Joints, transforms, and the strong law",
   "box": "Probability and random processes",
   "skills": [
+    "joint-probability-mass",
+    "derived-distribution",
     "moment-generating-function",
-    "characteristic-function",
+    "random-sum",
     "chernoff-bound",
     "modes-of-convergence",
+    "strong-law-of-large-numbers",
     "sum-of-independent-variables",
     "covariance-matrix"
   ],
   "areas": {
-    "moment-generating-function": [
-      "probability"
-    ],
-    "characteristic-function": [
-      "probability"
-    ],
-    "chernoff-bound": [
-      "probability"
-    ],
-    "modes-of-convergence": [
-      "probability"
-    ],
-    "sum-of-independent-variables": [
-      "probability"
-    ],
-    "covariance-matrix": [
-      "gaussian-vectors"
-    ]
+    "joint-probability-mass": ["probability"],
+    "derived-distribution": ["probability"],
+    "moment-generating-function": ["probability"],
+    "random-sum": ["probability"],
+    "chernoff-bound": ["probability"],
+    "modes-of-convergence": ["probability"],
+    "strong-law-of-large-numbers": ["probability"],
+    "sum-of-independent-variables": ["probability"],
+    "covariance-matrix": ["gaussian-vectors"]
   },
   "sources": "docs/sources.md",
   "notation": "docs/notation.md",

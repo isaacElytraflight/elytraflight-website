@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "generated": "2026-12-01T17:45:28.186819Z",
+  "generated": "2026-12-01T19:28:44.329445Z",
   "skills": {
-    "file": "skills.57ae777f.json",
-    "hash": "57ae777f"
+    "file": "skills.8b8e8b0e.json",
+    "hash": "8b8e8b0e"
   },
   "collections": {
-    "file": "collections.bbdd5867.json",
-    "hash": "bbdd5867",
-    "boxCount": 231
+    "file": "collections.1cecc6ab.json",
+    "hash": "1cecc6ab",
+    "boxCount": 232
   },
   "banks": {
     "ac-power": {

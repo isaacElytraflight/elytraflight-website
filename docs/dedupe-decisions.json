@@ -626,6 +626,11 @@
       "ids": ["dtft", "dtft-convolution"],
       "resolution": "distinct",
       "reason": "dtft is the sum over samples and the 2 pi periodic inverse. dtft-convolution is the later product theorem for a convolution sum, with no factor of 2 pi in that direction."
+    },
+    {
+      "ids": ["strong-law-of-large-numbers", "law-of-large-numbers"],
+      "resolution": "distinct",
+      "reason": "law-of-large-numbers is convergence in probability of the sample average, under a finite variance. strong-law-of-large-numbers is almost-sure convergence under a finite mean. Almost-sure convergence implies convergence in probability, and a single-deviation bound does not give the almost-sure statement. The weak law is a prerequisite of the strong law, not a second copy of it."
     }
   ]
 }
