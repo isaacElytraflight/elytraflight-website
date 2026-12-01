@@ -122,7 +122,7 @@ Calculus supplies the geometric series, the definite integral, the improper inte
 | `distribution-of-a-random-variable` | The distribution of a random variable | `random-variables` |
 | `random-variable-expectation` | Expectation of a random variable | `distribution-of-a-random-variable` |
 | `binomial-distribution` | The binomial distribution | `distribution-of-a-random-variable`, `counting-combinations`, `independent-events` |
-| `geometric-distribution` | The geometric distribution | `distribution-of-a-random-variable`, `geometric-series` |
+| `geometric-distribution` | The geometric distribution | `distribution-of-a-random-variable`, `geometric-series`, `independent-events` |
 | `poisson-distribution` | The Poisson distribution | `binomial-distribution`, `exponential-logarithm-functions` |
 | `linearity-of-expectation` | Linearity of expectation | `random-variable-expectation` |
 | `variance-of-a-random-variable` | Variance of a random variable | `random-variable-expectation` |
@@ -131,7 +131,7 @@ Calculus supplies the geometric series, the definite integral, the improper inte
 | `correlation-coefficient` | Correlation | `covariance` |
 | `markov-inequality` | Markov's inequality | `random-variable-expectation` |
 | `chebyshev-inequality` | Chebyshev's inequality | `markov-inequality`, `variance-of-a-random-variable` |
-| `law-of-large-numbers` | The law of large numbers | `chebyshev-inequality`, `linearity-of-expectation` |
+| `law-of-large-numbers` | The law of large numbers | `chebyshev-inequality`, `linearity-of-expectation`, `independent-events` |
 
 ### B5
 

@@ -107,7 +107,7 @@ No existing skill gains a prerequisite from this course. The programming ideas w
 | `eval-and-apply` | Eval and apply | `parsing-to-a-tree`, `environment-frames`, `lexical-scope` |
 | `special-forms` | Special forms | `eval-and-apply`, `conditional-execution` |
 | `request-and-response` | Requests and responses | `defining-functions` |
-| `interface-callbacks` | Callbacks for user actions | `functions-as-arguments`, `request-and-response` |
+| `interface-callbacks` | Callbacks for user actions | `functions-as-arguments`, `request-and-response`, `lexical-scope` |
 | `select-from-queries` | Selecting rows and columns | `lists-and-indexing` |
 | `filtering-rows` | Filtering rows | `select-from-queries`, `conditional-execution` |
 | `joining-tables` | Joining tables | `filtering-rows` |

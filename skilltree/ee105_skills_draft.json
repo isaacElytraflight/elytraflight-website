@@ -15265,7 +15265,7 @@
     {
       "id": "union-bound",
       "name": "The union bound",
-      "summary": "The probability of a union is at most the sum of the separate probabilities. Overlaps are counted more than once in that sum, so dropping them only makes the sum larger.",
+      "summary": "The probability of a union is at most the sum of the separate probabilities, because that sum counts an outcome in an overlap more than once.",
       "prereqs": [
         "inclusion-exclusion",
         "probability-spaces"
@@ -15406,7 +15406,8 @@
       "summary": "Count the trials until the first success when each trial succeeds with probability p, independently. The expectation is 1 over p, from the geometric series.",
       "prereqs": [
         "distribution-of-a-random-variable",
-        "geometric-series"
+        "geometric-series",
+        "independent-events"
       ],
       "owns": "geometric distribution",
       "status": "coming-soon",
@@ -15513,7 +15514,7 @@
     {
       "id": "variance-of-a-sum",
       "name": "Variance of a sum",
-      "summary": "For independent variables the variance of a sum is the sum of the variances. Without independence a cross term remains.",
+      "summary": "When the variables are independent, the variance of a sum is the sum of the variances. Dependence can add a cross term.",
       "prereqs": [
         "variance-of-a-random-variable",
         "independent-events"
@@ -15568,7 +15569,7 @@
     {
       "id": "correlation-coefficient",
       "name": "Correlation",
-      "summary": "Dividing the covariance by the two standard deviations yields a number between minus 1 and 1 that does not change when either variable is shifted or rescaled.",
+      "summary": "Dividing the covariance by the two standard deviations yields a number between minus 1 and 1. Shifting a variable, or stretching it by a positive factor, leaves that number unchanged.",
       "prereqs": [
         "covariance"
       ],
@@ -15653,7 +15654,8 @@
       "summary": "The average of independent copies with the same mean and a finite variance gets arbitrarily close to that mean with probability approaching 1.",
       "prereqs": [
         "chebyshev-inequality",
-        "linearity-of-expectation"
+        "linearity-of-expectation",
+        "independent-events"
       ],
       "owns": "law of large numbers",
       "status": "coming-soon",
@@ -17393,7 +17395,8 @@
       "summary": "An interface registers a function to run when a particular user action happens. The function closes over the data it needs to update.",
       "prereqs": [
         "functions-as-arguments",
-        "request-and-response"
+        "request-and-response",
+        "lexical-scope"
       ],
       "owns": "interface callback",
       "status": "coming-soon",
