@@ -74,10 +74,30 @@ function readLayout() {
     };
   });
   const ctl = getComputedStyle(document.querySelector('.zoomctl'));
+  const zoomBox = document.querySelector('.zoomctl').getBoundingClientRect();
+  const bookBox = book.getBoundingClientRect();
+  const overlap = Math.min(zoomBox.right, bookBox.right) - Math.max(zoomBox.left, bookBox.left) > 0
+    && Math.min(zoomBox.bottom, bookBox.bottom) - Math.max(zoomBox.top, bookBox.top) > 0;
+  function topAt(node) {
+    const r = node.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return {
+      id: node.id || node.className,
+      x: r.x, y: r.y, w: r.width, h: r.height,
+      right: r.right, bottom: r.bottom,
+      self: !!(hit && (hit === node || node.contains(hit))),
+      hitId: hit && (hit.id || hit.className)
+    };
+  }
+  const headerHits = {
+    toggle: topAt(document.getElementById('todoToggle')),
+    title: topAt(document.querySelector('.todo-title'))
+  };
   return {
     vw: window.innerWidth,
     vh: window.innerHeight,
     open,
+    overlap,
     flex: ctl.flexDirection,
     ringBottom,
     todayTop: todayBox ? todayBox.top : null,
@@ -86,7 +106,8 @@ function readLayout() {
     queueLines: queueRects.length,
     queueFits: queue.scrollWidth <= queue.clientWidth + 1,
     bookWidth: Math.round(book.getBoundingClientRect().width),
-    buttons
+    buttons,
+    headerHits
   };
 }
 
@@ -139,6 +160,14 @@ function readLayout() {
           prevX = b.x;
         }
         if (Math.max(...ys) - Math.min(...ys) > 2) failures.push(label + ' zoom buttons are not in one horizontal row');
+        if (layout.overlap) failures.push(label + ' zoom row overlaps the to-do panel');
+        for (const part of ['toggle', 'title']) {
+          const hit = layout.headerHits[part];
+          if (hit.x < -1 || hit.y < -1 || hit.right > layout.vw + 1 || hit.bottom > layout.vh + 1) {
+            failures.push(label + ' to-do ' + part + ' is outside the viewport');
+          }
+          if (!hit.self) failures.push(label + ' to-do ' + part + ' is covered by ' + (hit.hitId || 'nothing'));
+        }
         console.log((failures.length ? 'FAIL' : 'ok') + '  ' + where);
         if (failures.length) break;
       }
