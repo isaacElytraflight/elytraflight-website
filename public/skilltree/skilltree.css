@@ -648,11 +648,14 @@ header #btnProfile.ready{--c:var(--accent);--cs:rgba(108,92,231,.5)}
   .profile-card{padding:16px 14px 18px}
   .profile-facts{flex-direction:column;gap:4px}
 }
-/* A short tree cannot stack the notebook and the zoom row. Keep the notebook
-   on the left and the row along the bottom right so neither covers the other. */
+/* A short tree cannot stack the notebook on the zoom row. The toolbar scrolls
+   sideways so the tree is tall enough for the notebook header above that row.
+   The row stays at the bottom left, clear of the topic legend and the skill panel. */
 @media (max-width:720px) and (max-height:480px){
-  #todoBook{right:auto;width:min(276px, calc(100% - 210px))}
-  .zoomctl{left:auto;right:14px}
+  #strip{flex-wrap:nowrap;overflow-x:auto}
+  #strip>*{flex:none}
+  #todoBook{max-height:calc(100% - 72px);overflow:hidden}
+  #todoBook .todo-paper{min-height:0}
 }
 
 #profilePage{position:fixed;inset:0;z-index:70;background:rgba(29,36,51,.45);display:flex;justify-content:center;align-items:flex-start;padding:28px 16px;overflow:auto}
