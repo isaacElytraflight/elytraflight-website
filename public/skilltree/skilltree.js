@@ -5690,10 +5690,11 @@ function renderTodo() {
       onclick: queueNextSession
     }, 'Queue up learning session from exam plan'));
   const todayStatus = planStatusNode('todoTodayStatus');
-  host.append(head, spiral);
-  if (todayStatus) host.append(todayStatus);
-  if (examsEl) host.append(examsEl);
-  host.append(paper, actions);
+  const body = el('div', { class: 'todo-body' });
+  if (todayStatus) body.append(todayStatus);
+  if (examsEl) body.append(examsEl);
+  body.append(paper, actions);
+  host.append(head, spiral, body);
   renderPlanBadge();
 }
 
