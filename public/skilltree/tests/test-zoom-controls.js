@@ -22,6 +22,7 @@ function sleep(ms) {
 async function prepare(page) {
   await page.goto(BASE, { waitUntil: 'networkidle0', timeout: 60000 });
   await page.waitForSelector('#zIn', { timeout: 30000 });
+  await page.waitForSelector('#lbToggle', { timeout: 30000 });
   await page.waitForFunction(() => window.__skillgrove && window.__skillgrove.exams, { timeout: 30000 });
   await page.evaluate(() => {
     window.__skillgrove.collections.setSelected(['ee105-ucb']);
@@ -93,6 +94,15 @@ function readLayout() {
     toggle: topAt(document.getElementById('todoToggle')),
     title: topAt(document.querySelector('.todo-title'))
   };
+  const lb = document.getElementById('lbToggle');
+  const lbBox = lb ? lb.getBoundingClientRect() : null;
+  const lbOverlap = !!(lbBox && bookBox.width > 0
+    && Math.min(lbBox.right, bookBox.right) - Math.max(lbBox.left, bookBox.left) > 1
+    && Math.min(lbBox.bottom, bookBox.bottom) - Math.max(lbBox.top, bookBox.top) > 1);
+  queue.scrollIntoView({ block: 'center', inline: 'nearest' });
+  const qr = queue.getBoundingClientRect();
+  const qHit = document.elementFromPoint(qr.left + qr.width / 2, qr.top + qr.height / 2);
+  const queueHit = !!(qHit && (qHit === queue || queue.contains(qHit)));
   return {
     vw: window.innerWidth,
     vh: window.innerHeight,
@@ -107,7 +117,10 @@ function readLayout() {
     queueFits: queue.scrollWidth <= queue.clientWidth + 1,
     bookWidth: Math.round(book.getBoundingClientRect().width),
     buttons,
-    headerHits
+    headerHits,
+    queueHit,
+    lbOverlap,
+    lbMissing: !lb
   };
 }
 
@@ -161,6 +174,9 @@ function readLayout() {
         }
         if (Math.max(...ys) - Math.min(...ys) > 2) failures.push(label + ' zoom buttons are not in one horizontal row');
         if (layout.overlap) failures.push(label + ' zoom row overlaps the to-do panel');
+        if (!layout.queueHit) failures.push(label + ' queue button is not clickable');
+        if (layout.lbMissing) failures.push(label + ' leaderboard button is missing');
+        if (layout.lbOverlap) failures.push(label + ' leaderboard overlaps the to-do panel');
         for (const part of ['toggle', 'title']) {
           const hit = layout.headerHits[part];
           if (hit.x < -1 || hit.y < -1 || hit.right > layout.vw + 1 || hit.bottom > layout.vh + 1) {

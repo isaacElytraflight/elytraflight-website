@@ -532,6 +532,7 @@ header #btnProfile.ready{--c:var(--accent);--cs:rgba(108,92,231,.5)}
 .todo-edit{margin-left:auto}
 .todo-edit[aria-pressed=true]{background:#6d2044;color:#fff}
 .todo-spiral{display:flex;justify-content:space-between;align-items:flex-end;height:15px;margin:0 10px -8px;position:relative;z-index:2;pointer-events:none;flex:none}
+.todo-body{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column}
 .todo-spiral i{box-sizing:border-box;width:14px;height:15px;border:2.5px solid #1c1c1c;border-bottom-color:transparent;border-radius:9px 9px 2px 2px;background:transparent;box-shadow:0 1px 0 #1c1c1c}
 .todo-paper{
   position:relative;z-index:1;flex:1 1 auto;min-height:96px;overflow:auto;
@@ -600,6 +601,7 @@ header #btnProfile.ready{--c:var(--accent);--cs:rgba(108,92,231,.5)}
 .exam-modes{display:flex;gap:14px;font-size:13px;font-weight:650}
 .exam-skills{max-height:220px;overflow:auto;border:2px solid var(--line);border-radius:12px;padding:6px 8px;background:#fff}
 .exam-skills label{display:flex;gap:6px;align-items:flex-start;font-weight:550;color:var(--ink);padding:2px 0}
+#todoBook.collapsed .todo-body,
 #todoBook.collapsed .todo-paper,
 #todoBook.collapsed .todo-actions,
 #todoBook.collapsed .todo-edit,
@@ -648,14 +650,15 @@ header #btnProfile.ready{--c:var(--accent);--cs:rgba(108,92,231,.5)}
   .profile-card{padding:16px 14px 18px}
   .profile-facts{flex-direction:column;gap:4px}
 }
-/* A short tree cannot stack the notebook on the zoom row. The toolbar scrolls
-   sideways so the tree is tall enough for the notebook header above that row.
-   The row stays at the bottom left, clear of the topic legend and the skill panel. */
+/* A short tree cannot stack a full notebook on the zoom row. The toolbar scrolls
+   sideways, the notebook stays 276px so the leaderboard keeps the right side,
+   and the body under the rings scrolls instead of clipping Plan and Queue. */
 @media (max-width:720px) and (max-height:480px){
   #strip{flex-wrap:nowrap;overflow-x:auto}
   #strip>*{flex:none}
-  #todoBook{max-height:calc(100% - 72px);overflow:hidden}
-  #todoBook .todo-paper{min-height:0}
+  .stats{flex-wrap:nowrap;overflow-x:auto}
+  #todoBook{right:auto;width:276px;max-height:calc(100% - 72px)}
+  .lb-pop{top:8px;right:8px}
 }
 
 #profilePage{position:fixed;inset:0;z-index:70;background:rgba(29,36,51,.45);display:flex;justify-content:center;align-items:flex-start;padding:28px 16px;overflow:auto}
