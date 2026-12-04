@@ -202,7 +202,7 @@ begin
         from public.analytics_flags
         where install_id = sess.install_id
           and question_id = question;
-        if owned is distinct from sess.id then
+        if owned is not null and owned is distinct from sess.id then
           return jsonb_build_object('ok', false, 'error', 'forbidden');
         end if;
     end;
@@ -213,10 +213,11 @@ begin
   update public.analytics_flags
   set reason = tutor_flag_revise.reason,
       comment = nullif(btrim(coalesce(flag_comment, '')), ''),
-      question_version = coalesce(tutor_flag_revise.question_version, analytics_flags.question_version)
+      question_version = coalesce(tutor_flag_revise.question_version, analytics_flags.question_version),
+      tutor_session_id = sess.id
   where install_id = sess.install_id
     and question_id = question
-    and tutor_session_id = sess.id;
+    and (tutor_session_id is null or tutor_session_id = sess.id);
   get diagnostics touched = row_count;
   return jsonb_build_object('ok', touched = 1);
 end;

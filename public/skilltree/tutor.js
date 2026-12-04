@@ -9,6 +9,7 @@
 
   const MEMORY_KEY = 'skilltree.tutor.memory.v1';
   const SESSION_KEY = 'skilltree.tutor.session.v1';
+  const FLAG_SESSION_KEY = 'skilltree.tutor.flag-session.v1';
   const REPORT_KEY = 'skilltree.tutor.reports.v1';
   const PKCE_KEY = 'skilltree.tutor.pkce.v1';
 
@@ -227,25 +228,26 @@
     return !!(session && session.transport === 'rpc' && session.token && session.id && Date.parse(session.expires_at) > Date.now());
   }
 
+  function readFlagSession() {
+    try { return JSON.parse(storageGet(FLAG_SESSION_KEY) || 'null'); } catch (e) { return null; }
+  }
+
+  function keepFlagSession(session) {
+    state.flagSession = session;
+    if (session && session.transport === 'rpc') storageSet(FLAG_SESSION_KEY, JSON.stringify(session));
+    return session;
+  }
+
   async function ensureFlagSession() {
     if (flagSessionFresh(state.flagSession)) return state.flagSession;
-    if (flagSessionFresh(state.session)) {
-      state.flagSession = state.session;
-      return state.session;
-    }
-    let remembered = null;
-    try { remembered = JSON.parse(sessionGet('skilltree.tutor.flag-session.v1') || 'null'); } catch (e) { remembered = null; }
-    if (flagSessionFresh(remembered)) {
-      state.flagSession = remembered;
-      return remembered;
-    }
+    if (flagSessionFresh(state.session)) return keepFlagSession(state.session);
+    const remembered = readFlagSession();
+    if (flagSessionFresh(remembered)) return keepFlagSession(remembered);
     const install = browserInstallId();
     if (!install) return null;
     const created = await rpcCreate(studentId(), install);
     if (!created) return null;
-    state.flagSession = created;
-    sessionSet('skilltree.tutor.flag-session.v1', JSON.stringify(created));
-    return created;
+    return keepFlagSession(created);
   }
 
   async function bindFlagContext(session, context) {
@@ -253,11 +255,16 @@
     return rpcCall(session, 'bind', { context: context });
   }
 
-  async function flagAuth() {
+  async function flagAuth(questionId, snap) {
     const session = await ensureFlagSession();
-    const snap = quizSnapshot();
-    if (!session || !snap || !snap.question) return null;
-    const context = core.deepContext(Object.assign({}, snap, { topics: state.topics }), state.topics);
+    let source = snap || quizSnapshot();
+    if (!session || !source) return null;
+    const wanted = questionId == null || questionId === '' ? '' : String(questionId);
+    if (!source.question || (wanted && String(source.question.id) !== wanted)) {
+      if (!wanted) return null;
+      source = { skill: source.skill, question: { id: wanted } };
+    }
+    const context = core.deepContext(Object.assign({}, source, { topics: state.topics }), state.topics);
     const bound = await bindFlagContext(session, context);
     if (!bound || bound.ok === false) return null;
     return { token: session.token, sessionId: session.id };
@@ -753,19 +760,24 @@
     if (type === 'report') {
       const report = eventReport(event);
       if (!report || !report.questionId) return;
-      state.reports = {
-        count: state.reports.count,
-        byQuestion: Object.assign({}, state.reports.byQuestion, { [report.questionId]: report })
-      };
-      saveReports();
       const snap = quizSnapshot();
       const skillId = event.skillId || (event.body && event.body.skillId) || state.lastSkillId || (snap && snap.skill && snap.skill.id) || '';
       if (skillId) {
         state.lastSkillId = skillId;
         if (state.session) writeSession(state.session);
       }
-      const filed = await fileFlag(report, skillId);
-      state.reportNote = !filed || filed.ok === false ? 'The report is on this panel. The review queue did not accept it.' : '';
+      const filed = await fileFlag(report, skillId, snap);
+      if (!filed || filed.ok === false) {
+        state.reportNote = flagFailureNote(filed && filed.error);
+        renderReport();
+        return;
+      }
+      state.reports = {
+        count: state.reports.count,
+        byQuestion: Object.assign({}, state.reports.byQuestion, { [report.questionId]: report })
+      };
+      saveReports();
+      state.reportNote = '';
       renderReport();
       return;
     }
@@ -785,7 +797,7 @@
     state.reportNote = '';
     const telemetry = window.SkillgroveTelemetry;
     if (telemetry && telemetry.withdrawTutorFlag) {
-      const auth = await flagAuth();
+      const auth = await flagAuth(id);
       const withdrawn = await telemetry.withdrawTutorFlag(id, auth);
       if (!withdrawn || withdrawn.ok === false) {
         state.reports = previous;
@@ -797,12 +809,18 @@
     return true;
   }
 
-  async function fileFlag(report, skillId) {
+  function flagFailureNote(error) {
+    if (error === 'forbidden') return 'This question already has a report.';
+    if (error === 'rate') return 'Report limit reached. Try again later.';
+    return 'The report was not saved.';
+  }
+
+  async function fileFlag(report, skillId, snap) {
     const telemetry = window.SkillgroveTelemetry;
-    const snap = quizSnapshot();
-    const skill = skillId || state.lastSkillId || (snap && snap.skill && snap.skill.id) || '';
+    const source = snap || quizSnapshot();
+    const skill = skillId || state.lastSkillId || (source && source.skill && source.skill.id) || '';
     if (!telemetry || !telemetry.submitTutorFlag || !skill) return { ok: false, error: 'unavailable' };
-    const auth = await flagAuth();
+    const auth = await flagAuth(report && report.questionId, source);
     return telemetry.submitTutorFlag({
       skill_id: skill,
       question_id: report.questionId,
@@ -823,17 +841,15 @@
       renderReport();
       return { ok: false, error: 'rate' };
     }
+    const filed = await fileFlag(validated.report, snap.skill && snap.skill.id, snap);
+    if (!filed || filed.ok === false) {
+      state.reportNote = flagFailureNote(filed && filed.error);
+      renderReport();
+      return { ok: false, error: (filed && filed.error) || 'error' };
+    }
     state.reports = applied.state;
     saveReports();
     state.reportNote = '';
-    const filed = await fileFlag(validated.report, snap.skill && snap.skill.id);
-    if (filed && filed.ok === false && filed.error === 'invalid') {
-      const undone = core.undoReport(state.reports, validated.report.questionId);
-      if (undone.ok) state.reports = undone.state;
-      saveReports();
-      renderReport();
-      return { ok: false, error: 'invalid' };
-    }
     renderReport();
     return { ok: true, updated: applied.updated, reason: validated.report.reason };
   }
