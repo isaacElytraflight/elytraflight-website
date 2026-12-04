@@ -91,6 +91,11 @@ begin
       new.comment := left(new.comment, 500);
     end if;
   end if;
+  if auth.uid() is not null and exists (
+    select 1 from public.trusted_testers t where t.user_id = auth.uid()
+  ) then
+    return new;
+  end if;
   select count(*) into recent_install
   from public.analytics_flags
   where install_id = new.install_id
