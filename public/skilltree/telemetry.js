@@ -466,7 +466,8 @@ async function reviseFlag(op, questionId, patch, auth) {
     question: question,
     reason: patch && patch.reason ? patch.reason : null,
     flag_comment: patch && patch.comment != null ? patch.comment : null,
-    question_version: Number.isInteger(version) && version >= 1 && version <= 100000 ? version : null
+    question_version: Number.isInteger(version) && version >= 1 && version <= 100000 ? version : null,
+    skill: patch && patch.skill_id ? patch.skill_id : null
   };
   const result = await tableRequest('POST', 'rpc/tutor_flag_revise', '', body);
   if (result.ok) return { ok: true, deleted: result.deleted };
@@ -479,6 +480,19 @@ async function submitTutorFlag(partial, auth) {
   const version = Number(partial && partial.question_version);
   const posted = normalizeFlag(row);
   if (Number.isInteger(version) && version >= 1 && version <= 100000) posted.question_version = version;
+  if (auth && auth.token) {
+    const patch = { reason: row.reason, comment: row.comment == null ? null : row.comment, skill_id: row.skill_id };
+    if (posted.question_version) patch.question_version = posted.question_version;
+    const revised = await reviseFlag('insert', row.question_id, patch, auth);
+    if (revised.ok) return { ok: true, stored: 'inserted' };
+    if (revised.error === 'rate') {
+      rememberFlag(normalizeFlag(row));
+      return { ok: false, stored: 'queued', error: 'rate' };
+    }
+    if (revised.error !== 'missing' && revised.error !== 'unavailable' && revised.error !== 'network') {
+      return { ok: false, error: revised.error || 'error' };
+    }
+  }
   let result = await tableRequest('POST', 'analytics_flags', '', [posted]);
   if (!result.ok && result.kind === 'column') {
     delete posted.question_version;

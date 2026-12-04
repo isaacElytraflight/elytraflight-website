@@ -7308,13 +7308,16 @@ async function test(name, fn) {
     assert.strictEqual(stored.local.includes('sk-or-v1-test-key'), false);
     assert.strictEqual(stored.local.includes('I reported the wording.'), false);
     assert.strictEqual(stored.session.includes('I reported the wording.'), false);
-    const flag = p._flagPosts.find(row => row.method === 'POST');
+    const flag = p._flagPosts.find(row => row.url.includes('tutor_flag_revise') && row.body && row.body.includes('"op":"insert"'));
     assert.ok(flag, 'tutor report posted a flag');
     const posted = JSON.parse(flag.body);
-    assert.strictEqual(posted[0].reason, 'unclear');
-    assert.strictEqual(posted[0].comment, 'Wording: The prompt never defines the symbol.');
-    assert.strictEqual(posted[0].question_id, 'cs-intro-r1-q1');
-    assert.strictEqual(posted[0].question_version, 1);
+    assert.strictEqual(posted.reason, 'unclear');
+    assert.strictEqual(posted.flag_comment, 'Wording: The prompt never defines the symbol.');
+    assert.strictEqual(posted.question, 'cs-intro-r1-q1');
+    assert.strictEqual(posted.question_version, 1);
+    assert.strictEqual(posted.skill, 'cs-intro');
+    assert.ok(posted.token && posted.session_id);
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(posted, 'install'), false);
     assert.strictEqual(JSON.stringify(posted).includes('why is this worded'), false);
 
     await p.click('#tutorUndo');
@@ -7473,11 +7476,13 @@ async function test(name, fn) {
         })
       });
       await p.waitForFunction(() => document.getElementById('tutorReportText').textContent === 'Reported: The keyed number does not match the explainer.', { timeout: 8000 });
-      const flag = p._flagPosts.find(row => row.method === 'POST');
+      const flag = p._flagPosts.find(row => row.url.includes('tutor_flag_revise') && row.body && row.body.includes('"op":"insert"'));
       assert.ok(flag);
       const posted = JSON.parse(flag.body);
-      assert.strictEqual(posted[0].reason, 'wrong');
-      assert.strictEqual(posted[0].comment, 'Answer: The keyed number does not match the explainer.');
+      assert.strictEqual(posted.reason, 'wrong');
+      assert.strictEqual(posted.flag_comment, 'Answer: The keyed number does not match the explainer.');
+      assert.ok(posted.token && posted.session_id);
+      assert.strictEqual(Object.prototype.hasOwnProperty.call(posted, 'install'), false);
       assert.strictEqual(JSON.stringify(posted).includes('walk me through'), false);
       await p.click('#tutorUndo');
       await p.waitForFunction(() => document.getElementById('tutorReport').hidden);

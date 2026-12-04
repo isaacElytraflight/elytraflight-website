@@ -364,6 +364,10 @@ test('the tutor migration is present and does not edit question content', () => 
   assert.equal(sql.includes('tutor_agent_call'), true);
   assert.equal(sql.includes('tutor_flag_revise'), true);
   assert.equal(sql.includes('install_id = sess.install_id'), true);
+  assert.equal(sql.includes('tutor_session_id = sess.id'), true);
+  assert.equal(sql.includes("set_config('skillgrove.tutor_session'"), true);
+  assert.equal(sql.includes('new.tutor_session_id := null'), true);
+  assert.equal(sql.includes('owner_id = auth.uid()'), true);
   assert.equal(sql.includes('token_hash = encode(digest(token, \'sha256\'), \'hex\')'), true);
   assert.equal(sql.includes('coalesce(tutor_flag_revise.question_version, analytics_flags.question_version)'), true);
   assert.equal(sql.includes("'deleted', touched"), true);

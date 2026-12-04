@@ -10,6 +10,7 @@ create table if not exists public.tutor_sessions (
   token_hash text not null,
   student_id text not null,
   install_id uuid not null,
+  owner_id uuid,
   expires_at timestamptz not null,
   report_count integer not null default 0,
   agent_seen_at timestamptz,
@@ -50,21 +51,74 @@ alter table public.analytics_flags
   add column if not exists question_version integer;
 
 alter table public.analytics_flags
+  add column if not exists tutor_session_id uuid;
+
+alter table public.analytics_flags
   drop constraint if exists analytics_flags_version;
 alter table public.analytics_flags
   add constraint analytics_flags_version check (
     question_version is null or (question_version between 1 and 100000)
   );
 
+-- A direct insert cannot claim a tutor session. Only tutor_flag_revise sets the stamp.
+create or replace function public.analytics_flags_before_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $flags$
+declare
+  recent_install int;
+  recent_all int;
+  stamp text;
+begin
+  new.created_at := now();
+  new.tutor_session_id := null;
+  if auth.uid() is null then
+    new.user_id := null;
+  else
+    new.user_id := auth.uid();
+  end if;
+  stamp := nullif(current_setting('skillgrove.tutor_session', true), '');
+  if stamp ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+    new.tutor_session_id := stamp::uuid;
+  end if;
+  if new.comment is not null then
+    new.comment := btrim(new.comment);
+    if new.comment = '' then
+      new.comment := null;
+    elsif char_length(new.comment) > 500 then
+      new.comment := left(new.comment, 500);
+    end if;
+  end if;
+  select count(*) into recent_install
+  from public.analytics_flags
+  where install_id = new.install_id
+    and created_at > now() - interval '1 hour';
+  if recent_install >= 12 then
+    raise exception 'rate limit' using errcode = '54000';
+  end if;
+  select count(*) into recent_all
+  from public.analytics_flags
+  where created_at > now() - interval '1 hour';
+  if recent_all >= 120 then
+    raise exception 'rate limit' using errcode = '54000';
+  end if;
+  return new;
+end;
+$flags$;
+
 -- Flags stay insert-only at the table. A caller-supplied install id is not accepted.
 revoke update, delete on table public.analytics_flags from anon, authenticated;
 drop policy if exists analytics_flags_update on public.analytics_flags;
 drop policy if exists analytics_flags_delete on public.analytics_flags;
 drop function if exists public.analytics_flag_revise(text, uuid, text, text, text, integer);
+drop function if exists public.tutor_flag_revise(text, uuid, text, text, text, text, integer);
 
--- Update or undo one flag. The session token is required. The install id is the
--- one stored on that session, and the question must be that session's current
--- question or a question that session already reported.
+-- Insert, update, or undo one flag. The session token is required. The install
+-- id is the one stored on that session at create, and a caller who only knows
+-- an install id cannot mint a token that revises rows another session filed.
+-- Update and delete touch a row only when tutor_session_id is this session.
 create or replace function public.tutor_flag_revise(
   token text,
   session_id uuid,
@@ -72,7 +126,8 @@ create or replace function public.tutor_flag_revise(
   question text,
   reason text default null,
   flag_comment text default null,
-  question_version integer default null
+  question_version integer default null,
+  skill text default null
 )
 returns jsonb
 language plpgsql
@@ -82,6 +137,7 @@ as $revise$
 declare
   sess public.tutor_sessions%rowtype;
   touched int;
+  owned uuid;
 begin
   if token is null or session_id is null or char_length(token) < 32 then
     return jsonb_build_object('ok', false, 'error', 'unauthorized');
@@ -106,11 +162,12 @@ begin
   if op = 'delete' then
     delete from public.analytics_flags
     where install_id = sess.install_id
-      and question_id = question;
+      and question_id = question
+      and tutor_session_id = sess.id;
     get diagnostics touched = row_count;
-    return jsonb_build_object('ok', true, 'deleted', touched);
+    return jsonb_build_object('ok', touched = 1, 'deleted', touched);
   end if;
-  if op <> 'update' then
+  if op <> 'update' and op <> 'insert' then
     return jsonb_build_object('ok', false, 'error', 'op');
   end if;
   if reason is null or reason not in ('wrong', 'unclear', 'typo', 'figure', 'other') then
@@ -119,19 +176,54 @@ begin
   if question_version is not null and (question_version < 1 or question_version > 100000) then
     return jsonb_build_object('ok', false, 'error', 'version');
   end if;
+  if op = 'insert' then
+    if skill is null or skill !~ '^[A-Za-z0-9_.:/-]+$' or char_length(skill) > 80 then
+      return jsonb_build_object('ok', false, 'error', 'skill');
+    end if;
+    if sess.last_context #>> '{question,id}' is distinct from question then
+      return jsonb_build_object('ok', false, 'error', 'question');
+    end if;
+    perform set_config('skillgrove.tutor_session', sess.id::text, true);
+    begin
+      insert into public.analytics_flags (
+        install_id, skill_id, question_id, reason, comment, question_version
+      )
+      values (
+        sess.install_id,
+        skill,
+        question,
+        tutor_flag_revise.reason,
+        nullif(btrim(coalesce(flag_comment, '')), ''),
+        tutor_flag_revise.question_version
+      );
+    exception
+      when unique_violation then
+        select tutor_session_id into owned
+        from public.analytics_flags
+        where install_id = sess.install_id
+          and question_id = question;
+        if owned is distinct from sess.id then
+          return jsonb_build_object('ok', false, 'error', 'forbidden');
+        end if;
+    end;
+    update public.tutor_sessions
+    set reports = reports || jsonb_build_object(question, true)
+    where id = sess.id;
+  end if;
   update public.analytics_flags
   set reason = tutor_flag_revise.reason,
       comment = nullif(btrim(coalesce(flag_comment, '')), ''),
       question_version = coalesce(tutor_flag_revise.question_version, analytics_flags.question_version)
   where install_id = sess.install_id
-    and question_id = question;
+    and question_id = question
+    and tutor_session_id = sess.id;
   get diagnostics touched = row_count;
   return jsonb_build_object('ok', touched = 1);
 end;
 $revise$;
 
-revoke all on function public.tutor_flag_revise(text, uuid, text, text, text, text, integer) from public;
-grant execute on function public.tutor_flag_revise(text, uuid, text, text, text, text, integer) to anon, authenticated;
+revoke all on function public.tutor_flag_revise(text, uuid, text, text, text, text, integer, text) from public;
+grant execute on function public.tutor_flag_revise(text, uuid, text, text, text, text, integer, text) to anon, authenticated;
 
 create or replace function public.tutor_agent_call(
   op text,
@@ -174,19 +266,23 @@ begin
     install := (payload->>'install_id')::uuid;
     select count(*)::int into fresh
     from public.tutor_sessions
-    where student_id = student
-      and created_at > now() - interval '1 hour';
+    where created_at > now() - interval '1 hour'
+      and (
+        install_id = install
+        or (auth.uid() is not null and owner_id = auth.uid())
+      );
     if fresh >= 20 then
       return jsonb_build_object('ok', false, 'error', 'rate');
     end if;
     raw_token := encode(gen_random_bytes(32), 'hex');
     sid := gen_random_uuid();
-    insert into public.tutor_sessions (id, token_hash, student_id, install_id, expires_at)
+    insert into public.tutor_sessions (id, token_hash, student_id, install_id, owner_id, expires_at)
     values (
       sid,
       encode(digest(raw_token, 'sha256'), 'hex'),
       student,
       install,
+      auth.uid(),
       now() + interval '24 hours'
     );
     return jsonb_build_object(

@@ -17,6 +17,7 @@
     mode: null,
     key: null,
     session: null,
+    flagSession: null,
     connected: false,
     messages: [],
     topics: [],
@@ -222,32 +223,34 @@
     return rpcCreate(student, install);
   }
 
+  function flagSessionFresh(session) {
+    return !!(session && session.transport === 'rpc' && session.token && session.id && Date.parse(session.expires_at) > Date.now());
+  }
+
   async function ensureFlagSession() {
-    if (state.session && state.session.token && state.session.id) return state.session;
-    const saved = readSession();
-    if (saved) {
-      state.session = saved;
-      state.lastSkillId = state.lastSkillId || saved.lastSkillId || '';
-      return saved;
+    if (flagSessionFresh(state.flagSession)) return state.flagSession;
+    if (flagSessionFresh(state.session)) {
+      state.flagSession = state.session;
+      return state.session;
     }
     let remembered = null;
     try { remembered = JSON.parse(sessionGet('skilltree.tutor.flag-session.v1') || 'null'); } catch (e) { remembered = null; }
-    if (remembered && remembered.token && remembered.id && Date.parse(remembered.expires_at) > Date.now()) {
-      state.session = remembered;
+    if (flagSessionFresh(remembered)) {
+      state.flagSession = remembered;
       return remembered;
     }
-    const created = await createRemote();
+    const install = browserInstallId();
+    if (!install) return null;
+    const created = await rpcCreate(studentId(), install);
     if (!created) return null;
-    state.session = created;
-    if (state.mode === 'agent') writeSession(created);
-    else sessionSet('skilltree.tutor.flag-session.v1', JSON.stringify(created));
+    state.flagSession = created;
+    sessionSet('skilltree.tutor.flag-session.v1', JSON.stringify(created));
     return created;
   }
 
-  async function bindContext(context) {
-    if (!state.session) return null;
-    if (state.session.transport === 'rpc') return rpcCall(state.session, 'bind', { context: context });
-    return sessionRequest('/bind', { method: 'POST', body: JSON.stringify({ context: context }) });
+  async function bindFlagContext(session, context) {
+    if (!session || session.transport !== 'rpc') return null;
+    return rpcCall(session, 'bind', { context: context });
   }
 
   async function flagAuth() {
@@ -255,7 +258,7 @@
     const snap = quizSnapshot();
     if (!session || !snap || !snap.question) return null;
     const context = core.deepContext(Object.assign({}, snap, { topics: state.topics }), state.topics);
-    const bound = await bindContext(context);
+    const bound = await bindFlagContext(session, context);
     if (!bound || bound.ok === false) return null;
     return { token: session.token, sessionId: session.id };
   }
