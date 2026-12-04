@@ -630,6 +630,13 @@
     if (exams) merged.exams = exams;
     const savedPlan = mergeSavedPlan(local, remote);
     if (savedPlan) merged.savedPlan = savedPlan;
+    const nav = typeof globalThis !== 'undefined' ? globalThis.PlacementNav : null;
+    if (nav && nav.mergeBest) {
+      const best = nav.mergeBest(local.bestAttempts, remote.bestAttempts);
+      if (best) merged.bestAttempts = best;
+      const placement = nav.mergePlacement(local, remote);
+      if (placement) merged.placement = placement;
+    }
     const lt = Number(local.savedAt);
     const rt = Number(remote.savedAt);
     if (Number.isFinite(lt) || Number.isFinite(rt)) {

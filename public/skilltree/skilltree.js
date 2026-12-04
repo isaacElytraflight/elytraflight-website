@@ -192,6 +192,12 @@ function normalizeProgress(raw) {
     if (plan) out.savedPlan = plan;
   }
   if (raw.savedAt != null && Number.isFinite(Number(raw.savedAt))) out.savedAt = Number(raw.savedAt);
+  if (window.PlacementNav) {
+    const best = window.PlacementNav.normalizeBest(raw.bestAttempts);
+    if (best) out.bestAttempts = best;
+    const place = window.PlacementNav.normalizePlacement(raw.placement);
+    if (place) out.placement = place;
+  }
   return out;
 }
 
@@ -3078,6 +3084,7 @@ function refreshAll() {
   renderTodo();
   scheduleTreeCanvas();
   scheduleTreeCull();
+  syncPlaceButton();
 }
 
 function renderStats() {
@@ -3342,12 +3349,182 @@ async function doStartQuiz(id, round, mode) {
   startQuiz(id, round, mode, qs);
 }
 
+const DIAG_DOWN = 'I think I need to check my fundamental skills first before this';
+const DIAG_PARALLEL = 'I feel good about the fundamentals but I want to learn more about this problem before moving on';
+const DIAG_UP = "I feel confident about this problem, let's move forward";
+let diagBusy = false;
+
+function sectionKey(id) {
+  const chs = (skillToBoxes[id] || []).map(bid => boxById[bid]).filter(b => b && b.kind === 'chapter').map(b => b.id).sort();
+  if (chs.length) return chs.join('\0');
+  const s = byId[id];
+  if (s && s.chapter != null) return 'chapter:' + s.chapter;
+  return '';
+}
+
+function placementOpts() {
+  const ids = skills.map(s => s.id);
+  const prereqs = {};
+  ids.forEach(id => { prereqs[id] = (byId[id].prereqs || []).slice(); });
+  const sections = {};
+  ids.forEach(id => { sections[id] = sectionKey(id); });
+  const place = progress.placement || { visited: [] };
+  return {
+    ids: ids,
+    prereqs: prereqs,
+    depth: window.PlacementNav.depths(ids, prereqs),
+    sections: sections,
+    playable: isPlayable,
+    tier: tierOf,
+    visited: place.visited || [],
+    name: id => byId[id] ? byId[id].name : id
+  };
+}
+
+function syncPlaceButton() {
+  const b = $('btnPlace');
+  if (!b) return;
+  const p = progress.placement;
+  if (p && p.done) b.textContent = 'Placement summary';
+  else if (p && (p.paused || p.current)) b.textContent = 'Continue placement';
+  else b.textContent = 'Placement';
+}
+
+function showPlacementSummary() {
+  const place = progress.placement || {};
+  quiz = { id: place.current, mode: 'diagnostic', items: [], i: 0, result: null, summary: true, t0: Date.now() };
+  quizOpen = true;
+  if (quizEl) quizEl.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  closeModal();
+  if (panelOpen()) { panel.classList.remove('open'); panel.setAttribute('aria-hidden', 'true'); }
+  renderQuiz();
+}
+
+async function openDiagnosticQuestion(id) {
+  if (!byId[id] || !window.PlacementNav) { showPlacementSummary(); return; }
+  let bank;
+  try { bank = await fetchBank(id); }
+  catch (e) {
+    toast('Could not load that question. You can come back later.');
+    showPlacementSummary();
+    return;
+  }
+  const qs = (bank || []).filter(q => q.round === 1);
+  const place = progress.placement || { visited: [], current: null, paused: false, done: false };
+  const visited = (place.visited || []).slice();
+  if (!qs.length) {
+    if (visited.indexOf(id) < 0) visited.push(id);
+    const opts = placementOpts();
+    opts.visited = visited;
+    const next = window.PlacementNav.feed(id, opts);
+    progress.placement = { current: next, visited: visited, paused: !next, done: !next };
+    saveProgress();
+    if (!next) { showPlacementSummary(); return; }
+    return openDiagnosticQuestion(next);
+  }
+  progress.placement = { current: id, visited: visited, paused: false, done: false };
+  saveProgress();
+  syncPlaceButton();
+  startQuiz(id, 1, 'diagnostic', [qs[0]]);
+}
+
+async function startDiagnostic(force) {
+  if (diagBusy || !window.PlacementNav) return;
+  diagBusy = true;
+  try {
+    const place = progress.placement;
+    const opts = placementOpts();
+    // "I'm done" keeps the summary. Continue is the only way back in, including
+    // when a skill becomes playable after the earlier pass was finished.
+    if (place && place.done && !force) { showPlacementSummary(); return; }
+    const resumeState = place && place.done ? Object.assign({}, place, { done: false }) : place;
+    let id = resumeState ? window.PlacementNav.resumeTarget(resumeState, opts) : null;
+    if (!id) id = window.PlacementNav.startingSkill(opts);
+    if (!id) {
+      progress.placement = { current: null, visited: (place && place.visited) || [], paused: false, done: true };
+      saveProgress();
+      showPlacementSummary();
+      return;
+    }
+    await openDiagnosticQuestion(id);
+  } finally { diagBusy = false; }
+}
+
+async function moveDiagnostic(dir) {
+  if (diagBusy || !quiz || quiz.mode !== 'diagnostic' || quiz.summary || !window.PlacementNav) return;
+  diagBusy = true;
+  try {
+    const opts = placementOpts();
+    const state = progress.placement || { current: quiz.id, visited: [], paused: false, done: false };
+    if (!state.current) state.current = quiz.id;
+    const result = window.PlacementNav.applyMove(state, dir, opts);
+    if (result.tier && byId[result.tier.id]) {
+      const rec = sk(result.tier.id);
+      if (rec.tier < 3) rec.tier = 3;
+    }
+    progress.placement = {
+      current: result.current,
+      visited: result.visited.slice(),
+      paused: !!result.paused,
+      done: !!result.done
+    };
+    saveProgress();
+    refreshAll();
+    if (dir === 'done' || result.paused || result.done || !result.current) {
+      showPlacementSummary();
+      return;
+    }
+    await openDiagnosticQuestion(result.current);
+  } finally { diagBusy = false; }
+}
+
+function diagnosticActions() {
+  return el('div', { class: 'diag-actions', id: 'diagActions' },
+    el('button', { type: 'button', class: 'btn', id: 'diagDown', onclick: () => moveDiagnostic('down') }, DIAG_DOWN),
+    el('button', { type: 'button', class: 'btn', id: 'diagParallel', onclick: () => moveDiagnostic('parallel') }, DIAG_PARALLEL),
+    el('button', { type: 'button', class: 'btn', id: 'diagUp', onclick: () => moveDiagnostic('up') }, DIAG_UP),
+    el('button', { type: 'button', class: 'btn', id: 'diagDone', onclick: () => moveDiagnostic('done') }, "I'm done"),
+    el('div', { class: 'kv diag-note', id: 'diagNote', text: 'You can come back later. Your place is saved, and a skill you already finished is not asked again.' }));
+}
+
+function renderPlacementSummaryBody() {
+  const surface = quizSurface();
+  surface.replaceChildren();
+  const wrap = el('div', { class: 'qwrap' });
+  surface.append(wrap);
+  const place = progress.placement || {};
+  const opts = placementOpts();
+  const sum = window.PlacementNav.summary(opts);
+  const remaining = window.PlacementNav.showable(opts.ids, opts.playable, opts.tier, place.visited || []).length;
+  wrap.append(el('div', { class: 'qtop' },
+    el('button', { class: 'btn small', type: 'button', id: 'placeBack', onclick: () => closeQuizUI() }, '← Back to the tree'),
+    el('h2', { text: 'Placement summary' })));
+  const card = el('div', { class: 'qcard result', id: 'placeSummary' });
+  card.append(el('p', { class: 'kv', id: 'placeNote', text: remaining
+    ? 'You can come back later. Your place is saved, and a skill you already finished is not asked again.'
+    : 'That covers every unpracticed skill. Mastery still needs a mastery challenge.' }));
+  card.append(el('h3', { text: 'At Level 2' }));
+  if (!sum.level2.length) card.append(el('p', { class: 'kv', id: 'placeLevel2Empty', text: 'No skill is at Level 2 yet.' }));
+  else card.append(el('div', { class: 'diag-actions', id: 'placeLevel2' }, sum.level2.map(id => el('button', {
+    type: 'button', class: 'btn', onclick: () => { closeQuizUI(); selectSkill(id, true); }
+  }, byId[id] ? byId[id].name : id))));
+  card.append(el('h3', { text: 'Where to start' }));
+  if (!sum.start.length) card.append(el('p', { class: 'kv', id: 'placeStartEmpty', text: 'Nothing is ready to start yet.' }));
+  else card.append(el('div', { class: 'diag-actions', id: 'placeStart' }, sum.start.map(id => el('button', {
+    type: 'button', class: 'btn primary', onclick: () => { closeQuizUI(); selectSkill(id, true); }
+  }, byId[id] ? byId[id].name : id))));
+  if (remaining) card.append(el('button', { type: 'button', class: 'btn hot', id: 'placeContinue', onclick: () => startDiagnostic(true) }, 'Continue placement'));
+  wrap.append(card);
+  quizEl.scrollTop = 0;
+}
+
 function startQuiz(id, round, mode, qs) {
   quiz = { id, round, mode, items: qs.map(prepareQ), i: 0, result: null, t0: Date.now() };
   quizOpen = true; quizEl.classList.add('open'); document.body.style.overflow = 'hidden';
   closeModal(); renderPanel(); renderQuiz();
   if (panelOpen()) { panel.classList.remove('open'); panel.setAttribute('aria-hidden', 'true') }
-  sgEmit('quiz_start', { skill_id: id, round: round, mode: mode, q_count: qs.length });
+  if (mode !== 'diagnostic') sgEmit('quiz_start', { skill_id: id, round: round, mode: mode, q_count: qs.length });
 }
 
 function parseNum(s) {
@@ -3404,15 +3581,16 @@ function answerLine(it) {
 
 function renderQuiz() {
   const Q = quiz; if (!Q) return;
+  if (Q.summary) { renderPlacementSummaryBody(); return; }
   const s = byId[Q.id]; quizEl.style.cssText = colorOf(s.id);
   const surface = quizSurface();
   surface.replaceChildren();
   const wrap = el('div', { class: 'qwrap' }); surface.append(wrap);
   const label = Q.round === 1 ? 'Round 1 · Practice quiz' : `Round ${Q.round} · Mastery challenge → ${TIERS[Q.round]}`;
   const qtop = el('div', { class: 'qtop' },
-    el('button', { class: 'btn small', type: 'button', onclick: leaveQuiz, id: 'qLeave' }, '← Leave'),
+    el('button', { class: 'btn small', type: 'button', onclick: leaveQuiz, id: 'qLeave' }, Q.mode === 'diagnostic' ? "I'm done" : '← Leave'),
     el('h2', { text: s.name }),
-    el('span', { class: 'rbadge', id: 'rbadge', text: Q.mode === 'review' ? 'Review · no tier change' : label }));
+    el('span', { class: 'rbadge', id: 'rbadge', text: Q.mode === 'review' ? 'Review · no tier change' : (Q.mode === 'diagnostic' ? 'Placement' : label) }));
   if (Q.mode === 'challenge') qtop.append(todoAddButton('challenge', Q.id, { id: 'addTodoQuiz', compact: true }));
   qtop.append(calcToggleButton());
   wrap.append(qtop);
@@ -3421,6 +3599,7 @@ function renderQuiz() {
   wrap.append(el('div', { class: 'prog', role: 'img', 'aria-label': `Question ${Q.i + 1} of ${n}` }, Q.items.map((it, i) => el('i', { class: it.done ? (it.correct ? 'ok' : 'no') : (i === Q.i ? 'cur' : '') }))));
   if (Q.mode === 'challenge') wrap.append(el('div', { class: 'kv', id: 'rule', style: 'margin:-6px 0 10px', text: `Mastery challenge: get at least ${need(n)} of ${n} right to reach ${TIERS[Q.round]}. Missing it never costs you a tier.` }));
   else if (Q.mode === 'practice') wrap.append(el('div', { class: 'kv', id: 'rule', style: 'margin:-6px 0 10px', text: 'Practice quiz (not a mastery challenge): finish all questions to color this skill in as Practiced.' }));
+  else if (Q.mode === 'diagnostic') wrap.append(el('div', { class: 'kv', id: 'rule', style: 'margin:-6px 0 10px', text: 'Placement check: no score, no penalty, and no reward. You can answer, or skip straight to a choice.' }));
   const it = Q.items[Q.i], q = it.q;
   const card = el('div', { class: 'qcard' });
   const fig = figureNode(q);
@@ -3518,9 +3697,10 @@ function renderQuiz() {
       card.append(el('div', { class: 'coming', id: 'coming' }, el('b', { text: 'Coming up: ' }), 'this skill feeds into ',
         q.preview.map((p, i) => [i ? ', ' : '', el('button', { class: 'pill', style: colorOf(p), onclick: () => selectSkill(p, false), title: 'Open this skill' }, byId[p].name)])));
     }
-    card.append(el('div', { class: 'qact' }, el('button', { class: 'btn primary', id: 'nextBtn', onclick: nextQ }, Q.i === n - 1 ? 'See results' : 'Next question →')));
+    if (Q.mode !== 'diagnostic') card.append(el('div', { class: 'qact' }, el('button', { class: 'btn primary', id: 'nextBtn', onclick: nextQ }, Q.i === n - 1 ? 'See results' : 'Next question →')));
   }
   wrap.append(card);
+  if (Q.mode === 'diagnostic') wrap.append(diagnosticActions());
   if (it.done) { const nb = $('nextBtn'); nb && nb.focus({ preventScroll: true }); setTimeout(() => { const f = card.querySelector('.fb'); f && f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, 50) }
 }
 
@@ -3541,7 +3721,7 @@ function gradedPayload(it) {
   else if (q.type === 'multi' && it.picks && it.picks.length && it.perm) detail.choices = it.picks.map(i => it.perm[i]);
   return detail;
 }
-function noteGraded(it) { sgEmit('quiz_answer', gradedPayload(it)); }
+function noteGraded(it) { if (quiz && quiz.mode === 'diagnostic') return; sgEmit('quiz_answer', gradedPayload(it)); }
 
 function answerMC(i) {
   const it = quiz.items[quiz.i]; if (it.done) return;
@@ -3631,7 +3811,9 @@ function nextQ() {
 }
 
 function finishQuiz() {
-  const Q = quiz, n = Q.items.length, correct = Q.items.filter(i => i.correct).length;
+  const Q = quiz;
+  if (!Q || Q.mode === 'diagnostic') return;
+  const n = Q.items.length, correct = Q.items.filter(i => i.correct).length;
   const passed = Q.round === 1 ? true : correct >= need(n);
   sgEmit('quiz_finish', { skill_id: Q.id, round: Q.round, mode: Q.mode, score: correct, n_total: n, passed: !!passed });
   const before = tierOf(Q.id); let after = before;
@@ -3641,6 +3823,11 @@ function finishQuiz() {
     rec.lastPracticed = now;
     if (passed && rec.tier < Q.round) rec.tier = Q.round;
     after = rec.tier;
+    if ((Q.mode === 'practice' || Q.mode === 'challenge') && window.PlacementNav) {
+      const best = window.PlacementNav.recordBest(progress.bestAttempts, Q.id, Q.round, correct);
+      progress.bestAttempts = best.map;
+      syncEffortAttempt(Q.id, Q.round, best.stored);
+    }
     saveProgress();
     recordTiming(Q.round === 1 ? 'practice' : 'challenge', (Date.now() - Q.t0) / 1000);
   }
@@ -3706,6 +3893,11 @@ function closeQuizUI() {
 function exitQuiz(id) { closeQuizUI(); selectSkill(id, true) }
 
 function leaveQuiz() {
+  if (quiz && quiz.mode === 'diagnostic') {
+    if (quiz.summary) { closeQuizUI(); return; }
+    moveDiagnostic('done');
+    return;
+  }
   if (quiz && quiz.result) { exitQuiz(quiz.id); return }
   openModal({ title: 'Leave this quiz?', body: el('p', { text: "Your answers in this attempt won't be saved, and your tier stays as it is." }), actions: [{ label: 'Keep going' }, { label: 'Leave quiz', kind: 'danger', id: 'confirmLeave', onClick: () => {
     if (quiz && !quiz.result) sgEmit('quiz_leave', { skill_id: quiz.id, q_index: quiz.i, q_count: quiz.items.length, round: quiz.round, mode: quiz.mode });
@@ -5952,6 +6144,34 @@ async function profileRequest(path, options) {
   if (profileSchemaMissing(res.status, body || {})) return { ok: false, missing: true, status: res.status, body };
   return { ok: res.ok, status: res.status, body };
 }
+function syncEffortAttempt(skillId, level, best) {
+  const user = currentUser();
+  if (!user || !isUuid(user.id) || !progress.bestAttempts) return;
+  profileRequest('/rest/v1/effort_best_attempts?on_conflict=user_id,skill_id,level', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
+    body: JSON.stringify({ user_id: user.id, skill_id: skillId, level: level, best_correct: best })
+  }).catch(() => {});
+}
+
+async function syncLocalEffort() {
+  const user = currentUser();
+  if (!user || !isUuid(user.id) || !progress.bestAttempts) return;
+  const rows = [];
+  Object.keys(progress.bestAttempts).forEach(skill => {
+    const levels = progress.bestAttempts[skill] || {};
+    Object.keys(levels).forEach(level => {
+      rows.push({ user_id: user.id, skill_id: skill, level: Number(level), best_correct: levels[level] });
+    });
+  });
+  if (!rows.length) return;
+  await profileRequest('/rest/v1/effort_best_attempts?on_conflict=user_id,skill_id,level', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
+    body: JSON.stringify(rows)
+  });
+}
+
 async function fetchLeaderboard() {
   const result = await profileRequest('/rest/v1/rpc/public_leaderboard', {
     method: 'POST',
@@ -6251,6 +6471,10 @@ function openLeaderboard(fromKeyboard) {
   if (btn) btn.setAttribute('aria-expanded', 'true');
   if (fromKeyboard) focusLeaderboard();
 }
+function leaderboardUsesEffort(rows) {
+  return Array.isArray(rows) && rows.some(row => row && row.effort_points != null && row.effort_points !== '');
+}
+
 function renderLeaderboard() {
   bindLeaderboardDismiss();
   const strip = $('strip');
@@ -6262,6 +6486,8 @@ function renderLeaderboard() {
     return;
   }
   const open = leaderboardOpen;
+  const effort = leaderboardUsesEffort(leaderboardRows);
+  const label = effort ? 'Leaderboard (Effort points)' : 'Leaderboard';
   if (!host) {
     host = el('div', { id: 'lbDock', class: 'lb-dock' });
     strip.parentNode.insertBefore(host, strip.nextSibling);
@@ -6273,32 +6499,55 @@ function renderLeaderboard() {
     'aria-expanded': open ? 'true' : 'false',
     'aria-controls': 'todoBoard',
     'aria-haspopup': 'true',
-    'aria-label': 'Leaderboard',
+    'aria-label': label,
     onclick: e => {
       e.stopPropagation();
       if (leaderboardOpen) closeLeaderboard(false);
       else openLeaderboard(e.detail === 0);
     }
-  }, 'Leaderboard');
+  }, label);
   const board = el('section', {
     class: 'todo-board',
     id: 'todoBoard',
-    'aria-label': 'Leaderboard',
+    'aria-label': label,
     hidden: !open
   });
-  board.append(el('div', { class: 'todo-board-title', id: 'todoBoardTitle', text: 'Leaderboard' }));
+  const title = el('div', { class: 'todo-board-title lb-title-row', id: 'todoBoardTitle' });
+  title.append(el('span', { text: label }));
+  if (effort) {
+    const tip = el('p', {
+      class: 'lb-tip',
+      id: 'lbTip',
+      role: 'tooltip',
+      text: 'Each correct answer is worth 1 plus the length of the longest chain of mastered prerequisites below that skill. Only the best attempt at each level of a skill counts. Placement checks earn nothing. Mastering a prerequisite later raises points from earlier quizzes.'
+    });
+    const info = el('button', {
+      type: 'button',
+      class: 'lb-info',
+      id: 'lbInfo',
+      'aria-label': 'How effort points work',
+      'aria-describedby': 'lbTip'
+    }, 'i');
+    const showTip = on => { tip.classList.toggle('show', !!on); };
+    info.addEventListener('focus', () => showTip(true));
+    info.addEventListener('blur', () => showTip(false));
+    info.addEventListener('mouseenter', () => showTip(true));
+    info.addEventListener('mouseleave', () => showTip(false));
+    title.append(info);
+    board.append(title, tip);
+  } else board.append(title);
   const list = el('ol', { class: 'todo-board-list' });
   leaderboardRows.slice(0, 5).forEach((row, i) => {
     const name = sanitizeUsername(row && row.username);
     if (usernameError(name)) return;
-    const score = Math.max(0, Math.round(Number(row.skills_completed) || 0));
+    const score = Math.max(0, Math.round(Number(effort ? row.effort_points : row.skills_completed) || 0));
     const link = el('a', { class: 'todo-board-link', href: publicProfileHref(name) });
     link.append(
       el('span', { class: 'todo-board-rank', text: String(i + 1) }),
       el('span', { class: 'todo-board-name', text: name }),
       el('span', { class: 'todo-board-score', text: String(score) })
     );
-    link.setAttribute('aria-label', name + ', ' + score + ' skills completed');
+    link.setAttribute('aria-label', name + ', ' + score + (effort ? ' effort points' : ' skills completed'));
     list.append(el('li', {}, link));
   });
   if (!list.childNodes.length) board.append(el('p', { class: 'todo-board-empty', text: 'No public profiles yet.' }));
@@ -6531,6 +6780,9 @@ async function init() {
   
   loadProgress();
   loadTiming();
+  const placeBtn = $('btnPlace');
+  if (placeBtn) placeBtn.addEventListener('click', () => startDiagnostic());
+  syncPlaceButton();
   if (profileStandalone()) cleanProfileUrl();
   else bootFocus();
   $('playableNote').textContent = `${playable.length} of ${skills.length} skills ready`;
@@ -6626,6 +6878,7 @@ async function init() {
     onAuthChange: () => {
       syncProfileLink();
       refreshAccountNudge();
+      syncLocalEffort();
       const page = $('profilePage');
       const editor = $('profileEditor');
       if (profileStandalone() && profileRouteInflight > 0) {

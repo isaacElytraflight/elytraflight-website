@@ -308,15 +308,21 @@ function respondProfile(req, p) {
     let limit = 5;
     try { limit = JSON.parse(call.body || '{}').p_limit || 5; } catch (e) { limit = 5; }
     limit = Math.max(1, Math.min(20, Number(limit) || 5));
+    const effort = p._profiles.some(r => r.effort_points != null);
     const rows = p._profiles.filter(r => r.is_public).slice().sort((a, b) => (
-      (b.skills_completed - a.skills_completed)
+      (effort ? ((Number(b.effort_points) || 0) - (Number(a.effort_points) || 0)) : (b.skills_completed - a.skills_completed))
+      || (b.skills_completed - a.skills_completed)
       || String(a.created_at).localeCompare(String(b.created_at))
       || a.username.localeCompare(b.username)
-    )).slice(0, limit).map(r => ({
-      username: r.username,
-      skills_completed: r.skills_completed,
-      joined_at: r.created_at
-    }));
+    )).slice(0, limit).map(r => {
+      const out = {
+        username: r.username,
+        skills_completed: r.skills_completed,
+        joined_at: r.created_at
+      };
+      if (effort) out.effort_points = Number(r.effort_points) || 0;
+      return out;
+    });
     send(200, rows);
     return;
   }
@@ -6885,6 +6891,145 @@ async function test(name, fn) {
     assert(z10.median < 20, zoomLine('zoomed 10x', z10));
     assert(z10.p95 < 34, zoomLine('zoomed 10x', z10));
     console.log('zoomed bench base ' + base + '; ' + zoomLine('2x', z2) + '; ' + zoomLine('10x', z10));
+    await p._ctx.close();
+  });
+
+  await test('placement walks down, across, and up without repeats, points, or mastery', async () => {
+    const skills = {};
+    Object.keys(BANK).forEach(id => {
+      if (id === 'fix-c01' || id === 'fix-c02' || id === 'fix-c03' || id === 'fix-c04') return;
+      skills[id] = { tier: 1, lastPracticed: 1, history: [] };
+    });
+    const p = await newPage({ version: 1, skills: skills });
+    await p.setViewport({ width: 1100, height: 1200 });
+    await p.waitForFunction(() => !document.getElementById('loadingOverlay') && document.getElementById('btnPlace'));
+    await p.click('#btnPlace');
+    await p.waitForSelector('#diagDown', { timeout: 10000 });
+    const opened = await p.evaluate(() => ({
+      name: document.querySelector('#quiz h2').textContent,
+      down: document.getElementById('diagDown').textContent,
+      parallel: document.getElementById('diagParallel').textContent,
+      up: document.getElementById('diagUp').textContent,
+      done: document.getElementById('diagDone').textContent,
+      note: document.getElementById('diagNote').textContent,
+      score: !!document.getElementById('score'),
+      rule: document.getElementById('rule').textContent
+    }));
+    assert.strictEqual(opened.name, 'Chain step 1');
+    assert.strictEqual(opened.down, 'I think I need to check my fundamental skills first before this');
+    assert.strictEqual(opened.parallel, 'I feel good about the fundamentals but I want to learn more about this problem before moving on');
+    assert.strictEqual(opened.up, "I feel confident about this problem, let's move forward");
+    assert.strictEqual(opened.done, "I'm done");
+    assert(/come back later/i.test(opened.note));
+    assert.strictEqual(opened.score, false);
+    assert(/no score/i.test(opened.rule));
+    fs.mkdirSync('/opt/cursor/artifacts', { recursive: true });
+    await p.screenshot({ path: '/opt/cursor/artifacts/placement-question.png' });
+    await p.click('.opt[data-o="0"]');
+    await p.waitForSelector('#feedback');
+    assert.strictEqual(await p.$eval('#diagUp', el => el.textContent), opened.up);
+    await flushMeasure(p);
+    const kinds = eventRows(p).map(row => row.kind);
+    assert.strictEqual(kinds.includes('quiz_start'), false);
+    assert.strictEqual(kinds.includes('quiz_answer'), false);
+    assert.strictEqual(kinds.includes('quiz_finish'), false);
+    await p.click('#diagDown');
+    await p.waitForFunction(() => document.querySelector('#quiz h2') && document.querySelector('#quiz h2').textContent === 'Chain step 0');
+    const saved = await p.evaluate(k => JSON.parse(localStorage.getItem(k)).placement, KEY);
+    assert.strictEqual(saved.current, 'fix-c01');
+    assert.ok(saved.visited.includes('fix-c02'));
+    assert.strictEqual(saved.visited.includes('fix-c01'), false);
+    await p.reload({ waitUntil: 'networkidle0' });
+    await p.waitForFunction(() => !document.getElementById('loadingOverlay') && document.getElementById('btnPlace') && document.getElementById('btnPlace').textContent === 'Continue placement');
+    await p.click('#btnPlace');
+    await p.waitForFunction(() => document.querySelector('#quiz h2') && document.querySelector('#quiz h2').textContent === 'Chain step 0');
+    await p.click('#diagUp');
+    await p.waitForFunction(() => document.querySelector('#quiz h2') && document.querySelector('#quiz h2').textContent === 'Chain step 2');
+    const leveled = await p.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY);
+    assert.strictEqual(leveled.skills['fix-c01'].tier, 3);
+    assert.notStrictEqual(leveled.skills['fix-c01'].tier, 4);
+    assert.strictEqual((leveled.skills['fix-c01'].history || []).length, 0);
+    assert.strictEqual(leveled.bestAttempts, undefined);
+    assert.ok(leveled.placement.visited.includes('fix-c01'));
+    assert.ok(leveled.placement.visited.includes('fix-c02'));
+    await p.click('#diagDone');
+    await p.waitForSelector('#placeSummary');
+    const summary = await p.evaluate(() => ({
+      level2: document.getElementById('placeLevel2').textContent,
+      start: document.getElementById('placeStart').textContent,
+      note: document.getElementById('placeNote').textContent,
+      claimed: /claimed/i.test(document.getElementById('placeSummary').textContent)
+    }));
+    assert.ok(summary.level2.includes('Chain step 0'));
+    assert.ok(summary.start.includes('Chain step 1'));
+    assert(/come back later/i.test(summary.note));
+    assert.strictEqual(summary.claimed, false);
+    await p.screenshot({ path: '/opt/cursor/artifacts/placement-summary.png' });
+    await p.reload({ waitUntil: 'networkidle0' });
+    await p.waitForFunction(() => !document.getElementById('loadingOverlay') && document.getElementById('btnPlace') && document.getElementById('btnPlace').textContent === 'Continue placement');
+    assert.strictEqual(await p.$eval('#btnPlace', el => el.textContent), 'Continue placement');
+    await p.click('#btnPlace');
+    await p.waitForFunction(() => document.querySelector('#quiz h2') && document.querySelector('#quiz h2').textContent === 'Chain step 3');
+    const resumed = await p.evaluate(k => JSON.parse(localStorage.getItem(k)).placement, KEY);
+    assert.strictEqual(resumed.current, 'fix-c04');
+    assert.ok(resumed.visited.includes('fix-c03'));
+    await p.click('#qLeave');
+    await p.waitForSelector('#placeSummary');
+    await p.click('#placeBack');
+    await showAll(p);
+    await openSkill(p, 'fix-c01');
+    const panelTier = await p.$eval('#panelTier', el => el.textContent);
+    assert.ok(panelTier.includes('Level 2'), panelTier);
+    assert.strictEqual(/Mastered/.test(panelTier), false);
+    assert(/Start mastery challenge → Mastered/.test(await p.$eval('#startBtn', el => el.textContent)));
+    assert.strictEqual(/claimed/i.test(await p.$eval('#panel', el => el.textContent)), false);
+    await p._ctx.close();
+  });
+
+  await test('a practice quiz stores the best correct count and a signed-out session does not call the server', async () => {
+    const p = await newPage();
+    await showAll(p);
+    await openSkill(p, 'fix-c01');
+    await p.click('#startBtn');
+    await p.waitForSelector('#qPrompt');
+    const n = await p.evaluate(() => document.querySelectorAll('.prog i').length);
+    for (let i = 0; i < n; i++) {
+      await p.waitForSelector('.opt');
+      await p.click('.opt[data-o="0"]');
+      await p.waitForSelector('#feedback');
+      await p.click('#nextBtn');
+      await sleep(40);
+    }
+    await p.waitForSelector('#score');
+    const saved = await p.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY);
+    assert.strictEqual(saved.bestAttempts['fix-c01']['1'], n);
+    assert.strictEqual(saved.skills['fix-c01'].tier, 1);
+    const calls = p._profileCalls.filter(c => c.url.includes('effort_best_attempts'));
+    assert.strictEqual(calls.length, 0);
+    await p._ctx.close();
+  });
+
+  await test('effort leaderboard label and tooltip', async () => {
+    const profiles = PROFILE_FIXTURES.map(row => Object.assign({}, row, { effort_points: row.skills_completed * 10 }));
+    const p = await newPage(null, { profileMode: 'ready', profiles: profiles });
+    await p.waitForSelector('#lbToggle');
+    assert.strictEqual(await p.$eval('#lbToggle', el => el.textContent), 'Leaderboard (Effort points)');
+    await p.click('#lbToggle');
+    await p.waitForSelector('#lbInfo');
+    const scores = await p.$$eval('#todoBoard .todo-board-score', els => els.map(el => el.textContent));
+    assert.deepStrictEqual(scores, ['100', '100', '80', '70', '30']);
+    await p.focus('#lbInfo');
+    const tip = await p.$eval('#lbTip', el => ({ shown: el.classList.contains('show'), text: el.textContent }));
+    assert.strictEqual(tip.shown, true);
+    assert(/longest chain of mastered prerequisites/i.test(tip.text));
+    assert(/best attempt/i.test(tip.text));
+    assert(/Placement checks earn nothing/i.test(tip.text));
+    fs.mkdirSync('/opt/cursor/artifacts', { recursive: true });
+    const clip = await p.$eval('.lb-pop', el => {
+      const r = el.getBoundingClientRect();
+      return { x: Math.max(0, r.x), y: Math.max(0, r.y), width: Math.ceil(r.width), height: Math.ceil(r.height) };
+    });
+    await p.screenshot({ path: '/opt/cursor/artifacts/effort-leaderboard.png', clip: clip });
     await p._ctx.close();
   });
 
