@@ -8016,6 +8016,45 @@ async function test(name, fn) {
     reloadDeletes.forEach(row => assert.strictEqual(JSON.parse(row.body).session_id, reloadIds.flagId));
     studentFlagUntouched(reloaded, reloadIds.studentQuestion);
     await reloaded._ctx.close();
+
+    const reloadedEvent = await newPage();
+    const reloadEventIds = await splitFlagAndAgent(reloadedEvent);
+    await reloadedEvent.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await sleep(500);
+    await openSkill(reloadedEvent, 'cs-intro');
+    await reloadedEvent.click('#startBtn');
+    await reloadedEvent.waitForSelector('#numIn', { timeout: 10000 });
+    if (await reloadedEvent.$eval('#qPrompt', el => el.dataset.qid) !== reloadEventIds.tutorQuestion) {
+      await reloadedEvent.type('#numIn', '0');
+      await reloadedEvent.click('#checkBtn');
+      await reloadedEvent.waitForSelector('#nextBtn');
+      await reloadedEvent.click('#nextBtn');
+      await reloadedEvent.waitForFunction(id => document.getElementById('qPrompt').dataset.qid === id, {}, reloadEventIds.tutorQuestion);
+    }
+    await reloadedEvent.click('#tutorBtn');
+    await reloadedEvent.waitForSelector('#tutorPanel:not([hidden])');
+    await reloadedEvent.waitForFunction(() => {
+      const text = document.getElementById('tutorReportText');
+      return text && text.textContent === 'Reported: The prompt never defines the symbol.';
+    }, { timeout: 8000 });
+    delete reloadedEvent._tutorLedger.bySession[reloadEventIds.agentId];
+    reloadedEvent._tutorLedger.seq += 1;
+    reloadedEvent._tutorLedger.events.push({
+      n: reloadedEvent._tutorLedger.seq,
+      type: 'undo',
+      body: { questionId: reloadEventIds.tutorQuestion }
+    });
+    await reloadedEvent.waitForFunction(() => document.getElementById('tutorReport').hidden, { timeout: 8000 });
+    await sleep(2500);
+    assert.strictEqual(await reloadedEvent.$eval('#tutorReport', el => el.hidden), true);
+    assert.strictEqual(await reloadedEvent.$eval('#tutorReportNote', el => el.textContent), '');
+    assert.strictEqual(reloadedEvent._tutorLedger.flags[reloadEventIds.tutorQuestion], undefined);
+    const reloadEventDeletes = reloadedEvent._flagPosts.filter(row => row.body && row.body.includes('"op":"delete"'));
+    assert.strictEqual(reloadEventDeletes.length, 1);
+    assert.strictEqual(JSON.parse(reloadEventDeletes[0].body).session_id, reloadEventIds.flagId);
+    assert.notStrictEqual(JSON.parse(reloadEventDeletes[0].body).session_id, reloadEventIds.agentId);
+    studentFlagUntouched(reloadedEvent, reloadEventIds.studentQuestion);
+    await reloadedEvent._ctx.close();
   });
 
   await browser.close();
