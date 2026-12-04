@@ -1,6 +1,7 @@
-/* Quiz tutor panel. OpenRouter streams in this tab and is billed to the student.
+/* Tutor sidebar. OpenRouter streams in this tab and is billed to the student.
    The OpenRouter key stays in memory and is not written to storage.
-   Bring-your-own-agent uses the session-token API. Topic notes are local summaries. */
+   The discussion tree is stored on this device. Bring-your-own-agent uses the session-token API.
+   Topic notes are local summaries. */
 (function () {
   'use strict';
 
@@ -12,6 +13,7 @@
   const FLAG_SESSION_KEY = 'skilltree.tutor.flag-session.v1';
   const REPORT_KEY = 'skilltree.tutor.reports.v1';
   const PKCE_KEY = 'skilltree.tutor.pkce.v1';
+  const TREE_KEY = 'skilltree.tutor.tree.v1';
 
   const state = {
     open: false,
@@ -20,7 +22,10 @@
     session: null,
     flagSession: null,
     connected: false,
-    messages: [],
+    tree: core.emptyDiscussion(),
+    rawById: Object.create(null),
+    awaiting: [],
+    opener: 'quiz',
     topics: [],
     reports: core.emptyReportState(),
     clientCursor: 0,
@@ -85,6 +90,14 @@
     } catch (e) { state.topics = []; }
   }
   function saveTopics() { storageSet(MEMORY_KEY, JSON.stringify(state.topics)); }
+
+  function loadTree() {
+    try { state.tree = core.discussionNormalize(JSON.parse(storageGet(TREE_KEY) || 'null')); }
+    catch (e) { state.tree = core.emptyDiscussion(); }
+  }
+  function saveTree() {
+    storageSet(TREE_KEY, JSON.stringify(state.tree));
+  }
 
   function loadReports() {
     try {
@@ -331,32 +344,58 @@
       'aria-expanded': open ? 'true' : 'false',
       'aria-controls': 'tutorPanel',
       'aria-label': open ? 'Close tutor' : 'Open tutor',
-      onclick: () => setOpen(!state.open, { restoreFocus: true })
+      onclick: () => setOpen(!state.open, { restoreFocus: true, source: 'quiz' })
     }, ['Tutor']);
+  }
+
+  function syncToggles() {
+    ['tutorBtn', 'tutorDashBtn'].forEach(id => {
+      const btn = $(id);
+      if (!btn) return;
+      btn.setAttribute('aria-expanded', state.open ? 'true' : 'false');
+      btn.setAttribute('aria-label', state.open ? 'Close tutor' : 'Open tutor');
+    });
+  }
+
+  function placeTutor() {
+    const panel = $('tutorPanel');
+    if (!panel) return;
+    const narrow = window.matchMedia('(max-width: 720px)').matches;
+    const quiz = $('quiz');
+    const quizOpen = !!(quiz && quiz.classList.contains('open'));
+    if (narrow || quizOpen) {
+      panel.style.top = '';
+      return;
+    }
+    const strip = $('strip');
+    const header = document.querySelector('header');
+    const edge = strip || header;
+    const bottom = edge ? edge.getBoundingClientRect().bottom : 0;
+    panel.style.top = Math.max(0, Math.round(bottom)) + 'px';
   }
 
   function setOpen(open, opts) {
     opts = opts || {};
+    if (opts.source) state.opener = opts.source;
     state.open = !!open;
     const quiz = $('quiz');
-    const btn = $('tutorBtn');
-    if (btn) {
-      btn.setAttribute('aria-expanded', state.open ? 'true' : 'false');
-      btn.setAttribute('aria-label', state.open ? 'Close tutor' : 'Open tutor');
-    }
-    if (!quiz) return;
+    syncToggles();
     if (!state.open) {
       const panel = $('tutorPanel');
       if (panel) panel.hidden = true;
-      quiz.classList.remove('tutor-open');
-      if (opts.restoreFocus && btn) btn.focus();
+      if (quiz) quiz.classList.remove('tutor-open');
+      if (opts.restoreFocus) {
+        const back = state.opener === 'dash' ? $('tutorDashBtn') : $('tutorBtn');
+        if (back) back.focus();
+      }
       return;
     }
     if (!$('tutorPanel')) mount();
     const shown = $('tutorPanel');
     if (!shown) return;
     shown.hidden = false;
-    quiz.classList.add('tutor-open');
+    if (quiz) quiz.classList.add('tutor-open');
+    placeTutor();
     renderPanel();
     if (opts.focus !== false) {
       const input = $('tutorInput');
@@ -367,17 +406,16 @@
   }
 
   function mount() {
-    const quiz = $('quiz');
-    if (!quiz || $('tutorPanel')) return;
+    if ($('tutorPanel')) return;
     const panel = el('aside', {
       id: 'tutorPanel',
       class: 'tutor-panel',
       hidden: !state.open,
-      'aria-label': 'AI tutor'
+      'aria-label': 'AI Tutor Sidebar'
     }, [
       el('div', { class: 'calc-grab', 'aria-hidden': 'true' }),
       el('div', { class: 'calc-bar' }, [
-        el('h2', { id: 'tutorTitle', text: 'Tutor' }),
+        el('h2', { id: 'tutorTitle', text: 'AI Tutor Sidebar' }),
         el('button', {
           type: 'button',
           class: 'calc-close',
@@ -400,17 +438,19 @@
           el('button', { type: 'button', class: 'btn small', id: 'tutorUndo', onclick: undoCurrent }, 'Undo')
         ]),
         el('p', { id: 'tutorReportNote', class: 'tutor-note' }),
-        el('div', { id: 'tutorLog', role: 'log', 'aria-live': 'polite' }),
-        el('form', { id: 'tutorForm' }, [
-          el('textarea', { id: 'tutorInput', maxlength: '2000', rows: '3', 'aria-label': 'Message the tutor' }),
-          el('button', { type: 'submit', class: 'btn primary', id: 'tutorSend' }, 'Send')
-        ]),
-        el('details', { id: 'tutorMemory' }, [
-          el('summary', { text: 'What the tutor remembers' }),
-          el('ul', { id: 'tutorMemoryList' }),
-          el('button', { type: 'button', class: 'btn small', id: 'tutorMemoryClear', onclick: clearMemory }, 'Clear'),
-          el('p', { class: 'tutor-note', text: 'Short topic notes on this device, or in your own agent. Not a full chat log. You can clear them.' })
-        ])
+        el('h3', { id: 'tutorTreeLabel', class: 'tutor-tree-label', text: 'Discussion Tree' }),
+        el('div', { id: 'tutorTree', class: 'tutor-tree', role: 'group', 'aria-label': 'Discussion tree' }),
+        el('div', { id: 'tutorLog', class: 'tutor-selected', role: 'log', 'aria-live': 'polite', 'aria-label': 'Selected message' })
+      ]),
+      el('form', { id: 'tutorForm', class: 'tutor-compose' }, [
+        el('input', { id: 'tutorInput', type: 'text', maxlength: '2000', placeholder: 'Write a message', autocomplete: 'off', 'aria-label': 'Message the tutor' }),
+        el('button', { type: 'submit', class: 'btn primary small', id: 'tutorSend' }, 'Send')
+      ]),
+      el('details', { id: 'tutorMemory' }, [
+        el('summary', { text: 'What the tutor remembers' }),
+        el('ul', { id: 'tutorMemoryList' }),
+        el('button', { type: 'button', class: 'btn small', id: 'tutorMemoryClear', onclick: clearMemory }, 'Clear'),
+        el('p', { class: 'tutor-note', text: 'Short topic notes on this device, or in your own agent. Not a full chat log. You can clear them.' })
       ])
     ]);
     const form = panel.querySelector('#tutorForm');
@@ -425,7 +465,7 @@
         send();
       }
     });
-    quiz.append(panel);
+    document.body.append(panel);
   }
 
   function statusText() {
@@ -490,18 +530,83 @@
     if (note) note.textContent = state.reportNote || '';
   }
 
-  function renderLog() {
+  function renderTree() {
+    const host = $('tutorTree');
+    if (!host) return;
+    const layout = core.discussionLayout(state.tree);
+    host.replaceChildren();
+    if (!layout.nodes.length) {
+      host.append(el('p', { class: 'tutor-tree-empty', text: 'No messages yet. A reply starts the tree.' }));
+      return;
+    }
+    const stage = el('div', {
+      class: 'tutor-tree-stage',
+      style: 'width:' + layout.width + 'px;height:' + layout.height + 'px'
+    });
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'tutor-tree-edges');
+    svg.setAttribute('width', String(layout.width));
+    svg.setAttribute('height', String(layout.height));
+    svg.setAttribute('aria-hidden', 'true');
+    layout.edges.forEach(edge => {
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', String(edge.x1));
+      line.setAttribute('y1', String(edge.y1));
+      line.setAttribute('x2', String(edge.x2));
+      line.setAttribute('y2', String(edge.y2));
+      svg.append(line);
+    });
+    stage.append(svg);
+    layout.nodes.forEach(node => {
+      const selected = node.id === state.tree.selectedId;
+      const source = state.tree.nodes.filter(item => item.id === node.id)[0];
+      const label = node.role === 'student' ? 'Your message' : 'Tutor message';
+      stage.append(el('button', {
+        type: 'button',
+        class: 'disc-node ' + node.role + (node.leaf ? ' leaf' : '') + (selected ? ' sel' : ''),
+        'data-id': node.id,
+        'data-role': node.role,
+        'aria-pressed': selected ? 'true' : 'false',
+        'aria-label': selected ? label + ', selected' : label,
+        title: core.clip(source ? source.text : '', 80),
+        style: 'left:' + (node.x - 11) + 'px;top:' + (node.y - 11) + 'px',
+        onclick: () => chooseNode(node.id)
+      }));
+    });
+    host.append(stage);
+    const current = stage.querySelector('.disc-node.sel');
+    if (current) {
+      const pad = 8;
+      const hostRect = host.getBoundingClientRect();
+      const nodeRect = current.getBoundingClientRect();
+      if (nodeRect.top < hostRect.top + pad) host.scrollTop += nodeRect.top - hostRect.top - pad;
+      else if (nodeRect.bottom > hostRect.bottom - pad) host.scrollTop += nodeRect.bottom - hostRect.bottom + pad;
+      if (nodeRect.left < hostRect.left + pad) host.scrollLeft += nodeRect.left - hostRect.left - pad;
+      else if (nodeRect.right > hostRect.right - pad) host.scrollLeft += nodeRect.right - hostRect.right + pad;
+    }
+  }
+
+  function renderSelected() {
     const log = $('tutorLog');
     if (!log) return;
-    const stick = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-    log.replaceChildren();
-    state.messages.forEach(message => {
-      log.append(el('p', { class: 'tutor-msg ' + message.role }, [
-        el('span', { class: 'tutor-who', text: message.role === 'student' ? 'You' : 'Tutor' }),
-        document.createTextNode(message.text)
-      ]));
-    });
-    if (stick) log.scrollTop = log.scrollHeight;
+    const node = state.tree.nodes.filter(item => item.id === state.tree.selectedId)[0];
+    if (!node) {
+      log.classList.add('empty');
+      log.replaceChildren();
+      return;
+    }
+    log.classList.remove('empty');
+    log.replaceChildren(
+      el('span', { class: 'tutor-who', text: node.role === 'student' ? 'You' : 'Tutor' }),
+      document.createTextNode(node.text)
+    );
+  }
+
+  function chooseNode(id) {
+    state.tree = core.discussionSelect(state.tree, id);
+    saveTree();
+    renderTree();
+    renderSelected();
   }
 
   function renderMemory() {
@@ -520,7 +625,8 @@
     renderConnect();
     renderSkill();
     renderReport();
-    renderLog();
+    renderTree();
+    renderSelected();
     renderMemory();
     const sendBtn = $('tutorSend');
     if (sendBtn) sendBtn.disabled = state.sending || !canSend();
@@ -532,28 +638,30 @@
     return false;
   }
 
-  function addMessage(role, text, raw) {
-    const message = { role: role, text: text, raw: raw || '' };
-    state.messages.push(message);
-    if (state.messages.length > 40) state.messages.splice(0, state.messages.length - 40);
-    renderLog();
-    return message;
+  function priorMessages(parentId) {
+    if (!parentId) return [];
+    return core.discussionPath(state.tree, parentId, core.DISCUSSION_PATH_LIMIT).map(node => {
+      const stored = node.role === 'student' ? state.rawById[node.id] : '';
+      const content = stored || node.text;
+      if (!content) return null;
+      return { role: node.role === 'tutor' ? 'assistant' : 'user', content: content };
+    }).filter(Boolean);
   }
 
-  function updateBubble(message, text) {
-    message.text = text;
-    const log = $('tutorLog');
-    if (!log) return;
-    const nodes = log.querySelectorAll('.tutor-msg.tutor');
-    const last = nodes[nodes.length - 1];
-    if (!last) {
-      renderLog();
-      return;
-    }
-    last.replaceChildren(
-      el('span', { class: 'tutor-who', text: 'Tutor' }),
-      document.createTextNode(text)
-    );
+  function addTreeNode(role, text, parentId, raw) {
+    const added = core.discussionAdd(state.tree, { role: role, text: text, parentId: parentId });
+    state.tree = added.tree;
+    if (added.node && raw) state.rawById[added.node.id] = raw;
+    saveTree();
+    renderTree();
+    renderSelected();
+    return added.node;
+  }
+
+  function showTutorText(id, text) {
+    state.tree = core.discussionUpdate(state.tree, id, text);
+    saveTree();
+    renderSelected();
   }
 
   async function copySkill() {
@@ -744,10 +852,13 @@
     const type = event.type;
     if (type === 'reply') {
       const text = event.text || (event.body && event.body.text) || '';
-      if (text) addMessage('tutor', text);
-      const lastStudent = state.messages.slice().reverse().find(message => message.role === 'student');
+      if (!text) return;
+      const queued = state.awaiting.shift();
+      const parentId = queued || core.discussionAttachId(state.tree);
+      addTreeNode('tutor', text, parentId);
+      const parent = state.tree.nodes.filter(node => node.id === parentId)[0];
       const snap = quizSnapshot();
-      state.topics = core.rememberTopic(state.topics, lastStudent ? lastStudent.text : '', snap && snap.question && snap.question.id);
+      state.topics = core.rememberTopic(state.topics, parent && parent.role === 'student' ? parent.text : '', snap && snap.question && snap.question.id);
       saveTopics();
       renderMemory();
       return;
@@ -877,7 +988,7 @@
     renderReport();
   }
 
-  async function streamCompletion(body, bubble) {
+  async function streamCompletion(body, onText) {
     const res = await doFetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -891,7 +1002,7 @@
     });
     const accum = core.createStreamAccum();
     if (!res || !res.ok || !res.body) {
-      updateBubble(bubble, 'The tutor could not reply' + (res && res.status ? ' (' + res.status + ').' : '.'));
+      onText('The tutor could not reply' + (res && res.status ? ' (' + res.status + ').' : '.'));
       return accum;
     }
     const reader = res.body.getReader();
@@ -912,7 +1023,7 @@
               const json = JSON.parse(data);
               const delta = json.choices && json.choices[0] && json.choices[0].delta;
               if (delta) core.applyChatDelta(accum, delta);
-              if (accum.content) updateBubble(bubble, accum.content);
+              if (accum.content) onText(accum.content);
             } catch (e) { /* a split JSON line arrives with the next chunk */ }
           }
         }
@@ -924,19 +1035,25 @@
 
   async function sendOpenRouter(text, snap) {
     const packed = core.envelope(Object.assign({}, snap, { topics: state.topics }), text, state.topics);
-    const prior = state.messages.slice(-8).map(message => ({
-      role: message.role === 'tutor' ? 'assistant' : 'user',
-      content: message.role === 'student' && message.raw ? message.raw : message.text
-    }));
-    addMessage('student', text, JSON.stringify(packed));
-    const bubble = addMessage('tutor', '');
+    const parentId = core.discussionAttachId(state.tree);
+    const prior = priorMessages(parentId);
+    const student = addTreeNode('student', text, parentId, JSON.stringify(packed));
+    let tutorId = null;
+    function showReply(replyText) {
+      if (!tutorId) {
+        const node = addTreeNode('tutor', replyText, student ? student.id : parentId);
+        tutorId = node && node.id;
+        return;
+      }
+      showTutorText(tutorId, replyText);
+    }
     let nextBody = core.openRouterBody({
       hintOnly: packed.context.hintOnly,
       messages: prior,
       envelope: packed
     });
     for (let round = 0; round < 2; round++) {
-      const accum = await streamCompletion(nextBody, bubble);
+      const accum = await streamCompletion(nextBody, showReply);
       const calls = core.toolCalls(accum).filter(call => call.name);
       if (!calls.length) break;
       const toolMessages = [];
@@ -971,6 +1088,8 @@
         ], toolMessages)
       };
     }
+    if (!tutorId) showReply('The tutor could not reply.');
+    saveTree();
     state.topics = core.rememberTopic(state.topics, text, snap.question && snap.question.id);
     saveTopics();
     renderMemory();
@@ -979,9 +1098,25 @@
   async function sendAgent(text, snap) {
     const packed = core.envelope(Object.assign({}, snap, { topics: state.topics }), text, state.topics);
     packed.deepContext = core.deepContext(Object.assign({}, snap, { topics: state.topics }), state.topics);
-    addMessage('student', text);
+    const parentId = core.discussionAttachId(state.tree);
+    const student = addTreeNode('student', text, parentId);
+    if (student) state.awaiting.push(student.id);
     const posted = await postStudent(packed);
-    if (!posted || !posted.ok) addMessage('tutor', 'The message did not reach your agent.');
+    if (!posted || !posted.ok) {
+      if (student) state.awaiting = state.awaiting.filter(id => id !== student.id);
+      addTreeNode('tutor', 'The message did not reach your agent.', student ? student.id : parentId);
+    }
+  }
+
+  function blankSnapshot() {
+    return {
+      mode: '',
+      skill: null,
+      question: null,
+      attempt: null,
+      currentMisses: [],
+      placement: null
+    };
   }
 
   async function send() {
@@ -989,12 +1124,8 @@
     const input = $('tutorInput');
     const text = input ? input.value.trim() : '';
     if (!text) return;
-    const snap = quizSnapshot();
-    if (!snap || !snap.question) {
-      addMessage('tutor', 'Open a quiz question first.');
-      return;
-    }
-    state.lastSkillId = snap.skill && snap.skill.id;
+    const snap = quizSnapshot() || blankSnapshot();
+    if (snap.skill && snap.skill.id) state.lastSkillId = snap.skill.id;
     if (state.session) writeSession(state.session);
     state.sending = true;
     if (input) input.value = '';
@@ -1003,7 +1134,7 @@
       if (state.mode === 'openrouter' && state.key) await sendOpenRouter(text, snap);
       else await sendAgent(text, snap);
     } catch (e) {
-      addMessage('tutor', 'The tutor could not reply.');
+      addTreeNode('tutor', 'The tutor could not reply.', core.discussionAttachId(state.tree));
     }
     state.sending = false;
     const sendBtn = $('tutorSend');
@@ -1017,8 +1148,27 @@
     if (state.open) renderPanel();
   }
 
+  function wireDash() {
+    const dash = $('tutorDashBtn');
+    if (!dash || dash.dataset.wired) return;
+    dash.dataset.wired = '1';
+    dash.addEventListener('click', () => setOpen(!state.open, { restoreFocus: true, source: 'dash' }));
+  }
+
+  function watchQuiz() {
+    const quiz = $('quiz');
+    if (!quiz || quiz.dataset.tutorWatch) return;
+    quiz.dataset.tutorWatch = '1';
+    const observer = new MutationObserver(() => { if (state.open) placeTutor(); });
+    observer.observe(quiz, { attributes: true, attributeFilter: ['class'] });
+    window.addEventListener('resize', () => { if (state.open) placeTutor(); });
+  }
+
   loadTopics();
+  loadTree();
   loadReports();
+  wireDash();
+  watchQuiz();
   const rememberedFlag = readFlagSession();
   if (flagSessionFresh(rememberedFlag)) state.flagSession = rememberedFlag;
   const saved = readSession();

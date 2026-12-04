@@ -40,6 +40,13 @@
     return s.slice(0, Math.max(0, max - 1)).trim() + '…';
   }
 
+  function clipMessage(text, max) {
+    let s = text == null ? '' : String(text).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    s = s.replace(/[^\S\n]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    if (s.length <= max) return s;
+    return s.slice(0, Math.max(0, max - 1)).trimEnd() + '…';
+  }
+
   function tierName(tier) {
     const n = Number(tier);
     if (!Number.isInteger(n) || n < 0 || n >= TIER_NAME.length) return TIER_NAME[0];
@@ -391,6 +398,273 @@
       .replaceAll('{{EXPIRES}}', session.expires || '');
   }
 
+  const DISCUSSION_NODE_LIMIT = 80;
+  const DISCUSSION_PATH_LIMIT = 8;
+  const DISCUSSION_GAP_X = 40;
+  const DISCUSSION_GAP_Y = 46;
+  const DISCUSSION_PAD = 16;
+
+  function emptyDiscussion() {
+    return { seq: 0, nodes: [], selectedId: null, branchTipId: null };
+  }
+
+  function discussionMap(nodes) {
+    const map = Object.create(null);
+    (nodes || []).forEach(node => {
+      if (node && node.id) map[node.id] = node;
+    });
+    return map;
+  }
+
+  function discussionChildren(nodes, id) {
+    return (nodes || []).filter(node => node.parentId === id).sort((a, b) => a.created - b.created || (a.id < b.id ? -1 : 1));
+  }
+
+  function discussionLatest(tree, id) {
+    const nodes = tree && Array.isArray(tree.nodes) ? tree.nodes : [];
+    const map = discussionMap(nodes);
+    if (!id || !map[id]) return null;
+    let cur = id;
+    const seen = Object.create(null);
+    while (cur && !seen[cur]) {
+      seen[cur] = 1;
+      const kids = discussionChildren(nodes, cur);
+      if (!kids.length) return cur;
+      cur = kids[kids.length - 1].id;
+    }
+    return cur;
+  }
+
+  function discussionAttachId(tree) {
+    const nodes = tree && Array.isArray(tree.nodes) ? tree.nodes : [];
+    const map = discussionMap(nodes);
+    if (tree && tree.selectedId && map[tree.selectedId]) return tree.selectedId;
+    if (tree && tree.branchTipId && map[tree.branchTipId]) return tree.branchTipId;
+    return null;
+  }
+
+  function discussionNormalize(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return emptyDiscussion();
+    const incoming = Array.isArray(raw.nodes) ? raw.nodes : [];
+    const nodes = [];
+    const seen = Object.create(null);
+    incoming.forEach(item => {
+      if (!item || typeof item !== 'object') return;
+      const id = typeof item.id === 'string' ? item.id : '';
+      if (!/^n[1-9][0-9]{0,8}$/.test(id) || seen[id]) return;
+      const role = item.role === 'tutor' ? 'tutor' : (item.role === 'student' ? 'student' : '');
+      if (!role) return;
+      const created = Number(item.created);
+      if (!Number.isInteger(created) || created < 1 || created > 100000000) return;
+      seen[id] = 1;
+      nodes.push({
+        id: id,
+        role: role,
+        text: clipMessage(item.text, 8000),
+        parentId: typeof item.parentId === 'string' ? item.parentId : null,
+        created: created
+      });
+    });
+    nodes.sort((a, b) => a.created - b.created || (a.id < b.id ? -1 : 1));
+    const map = discussionMap(nodes);
+    nodes.forEach(node => {
+      const parent = node.parentId && map[node.parentId];
+      if (!parent || parent.created >= node.created) node.parentId = null;
+    });
+    const maxCreated = nodes.reduce((max, node) => Math.max(max, node.created), 0);
+    let seq = Number(raw.seq);
+    if (!Number.isInteger(seq) || seq < maxCreated || seq > 100000000) seq = maxCreated;
+    function live(id) {
+      return typeof id === 'string' && map[id] ? id : null;
+    }
+    let branchTipId = live(raw.branchTipId);
+    if (!branchTipId && nodes.length) branchTipId = nodes[nodes.length - 1].id;
+    return {
+      seq: seq,
+      nodes: nodes,
+      selectedId: live(raw.selectedId),
+      branchTipId: branchTipId
+    };
+  }
+
+  function discussionSelect(tree, id) {
+    const base = discussionNormalize(tree);
+    const map = discussionMap(base.nodes);
+    if (!map[id]) return base;
+    const tip = discussionLatest(base, id);
+    if (base.selectedId === id) {
+      return { seq: base.seq, nodes: base.nodes, selectedId: null, branchTipId: tip };
+    }
+    return { seq: base.seq, nodes: base.nodes, selectedId: id, branchTipId: tip };
+  }
+
+  function pruneDiscussion(tree, keepId) {
+    let nodes = tree.nodes.map(node => ({
+      id: node.id,
+      role: node.role,
+      text: node.text,
+      parentId: node.parentId,
+      created: node.created
+    }));
+    let guard = 0;
+    while (nodes.length > DISCUSSION_NODE_LIMIT && guard < DISCUSSION_NODE_LIMIT + 5) {
+      guard += 1;
+      const map = discussionMap(nodes);
+      const protect = Object.create(null);
+      let cur = keepId;
+      const walked = Object.create(null);
+      while (cur && map[cur] && !walked[cur]) {
+        walked[cur] = 1;
+        protect[cur] = 1;
+        cur = map[cur].parentId;
+      }
+      const victim = nodes.slice().sort((a, b) => a.created - b.created).find(node => !protect[node.id]);
+      if (!victim) break;
+      nodes = nodes.filter(node => node.id !== victim.id).map(node => {
+        if (node.parentId !== victim.id) return node;
+        return {
+          id: node.id,
+          role: node.role,
+          text: node.text,
+          parentId: victim.parentId,
+          created: node.created
+        };
+      });
+    }
+    const map = discussionMap(nodes);
+    return {
+      seq: tree.seq,
+      nodes: nodes,
+      selectedId: tree.selectedId && map[tree.selectedId] ? tree.selectedId : null,
+      branchTipId: tree.branchTipId && map[tree.branchTipId] ? tree.branchTipId : (map[keepId] ? keepId : null)
+    };
+  }
+
+  function discussionAdd(tree, spec) {
+    const base = discussionNormalize(tree);
+    const input = spec && typeof spec === 'object' ? spec : {};
+    const role = input.role === 'tutor' ? 'tutor' : 'student';
+    const text = clipMessage(input.text, 8000);
+    const explicit = Object.prototype.hasOwnProperty.call(input, 'parentId');
+    let parentId = explicit ? input.parentId : discussionAttachId(base);
+    const map = discussionMap(base.nodes);
+    if (!parentId || !map[parentId]) parentId = null;
+    const seq = base.seq + 1;
+    const id = 'n' + seq;
+    const nodes = base.nodes.map(node => ({
+      id: node.id,
+      role: node.role,
+      text: node.text,
+      parentId: node.parentId,
+      created: node.created
+    }));
+    nodes.push({ id: id, role: role, text: text, parentId: parentId, created: seq });
+    const selectedId = input.select === false ? base.selectedId : id;
+    const next = pruneDiscussion({
+      seq: seq,
+      nodes: nodes,
+      selectedId: selectedId,
+      branchTipId: id
+    }, id);
+    return { tree: next, node: next.nodes.filter(node => node.id === id)[0] || null };
+  }
+
+  function discussionUpdate(tree, id, text) {
+    const base = discussionNormalize(tree);
+    const nextText = clipMessage(text, 8000);
+    let found = false;
+    const nodes = base.nodes.map(node => {
+      if (node.id !== id) return node;
+      found = true;
+      return { id: node.id, role: node.role, text: nextText, parentId: node.parentId, created: node.created };
+    });
+    if (!found) return base;
+    return { seq: base.seq, nodes: nodes, selectedId: base.selectedId, branchTipId: base.branchTipId };
+  }
+
+  function discussionPath(tree, id, limit) {
+    const base = tree && Array.isArray(tree.nodes) ? tree : emptyDiscussion();
+    const map = discussionMap(base.nodes);
+    const path = [];
+    const seen = Object.create(null);
+    let cur = map[id];
+    while (cur && !seen[cur.id]) {
+      seen[cur.id] = 1;
+      path.push(cur);
+      cur = cur.parentId ? map[cur.parentId] : null;
+    }
+    path.reverse();
+    const cap = Number(limit);
+    if (Number.isInteger(cap) && cap >= 0 && path.length > cap) return path.slice(path.length - cap);
+    return path;
+  }
+
+  function discussionLayout(tree) {
+    const base = discussionNormalize(tree);
+    if (!base.nodes.length) return { width: 0, height: 0, nodes: [], edges: [] };
+    const map = discussionMap(base.nodes);
+    const childIds = Object.create(null);
+    base.nodes.forEach(node => {
+      const parent = node.parentId && map[node.parentId] ? node.parentId : '';
+      if (!childIds[parent]) childIds[parent] = [];
+      childIds[parent].push(node.id);
+    });
+    Object.keys(childIds).forEach(key => {
+      childIds[key].sort((a, b) => map[a].created - map[b].created);
+    });
+    function measure(id) {
+      const kids = (childIds[id] || []).map(measure);
+      const summed = kids.reduce((sum, kid) => sum + kid.width, 0);
+      return { id: id, width: Math.max(DISCUSSION_GAP_X, summed), kids: kids };
+    }
+    const boxes = (childIds[''] || []).map(measure);
+    const total = boxes.reduce((sum, box) => sum + box.width, 0);
+    const placed = [];
+    let maxDepth = 0;
+    function place(box, left, depth) {
+      if (depth > maxDepth) maxDepth = depth;
+      placed.push({ id: box.id, x: left + box.width / 2, depth: depth });
+      let cursor = left;
+      box.kids.forEach(kid => {
+        place(kid, cursor, depth + 1);
+        cursor += kid.width;
+      });
+    }
+    let cursor = 0;
+    boxes.forEach(box => {
+      place(box, cursor, 0);
+      cursor += box.width;
+    });
+    const nodes = placed.map(item => {
+      const kids = childIds[item.id] || [];
+      return {
+        id: item.id,
+        role: map[item.id].role,
+        leaf: kids.length === 0,
+        x: item.x + DISCUSSION_PAD,
+        y: DISCUSSION_PAD + 11 + (maxDepth - item.depth) * DISCUSSION_GAP_Y
+      };
+    });
+    const at = Object.create(null);
+    nodes.forEach(node => { at[node.id] = node; });
+    const edges = [];
+    base.nodes.forEach(node => {
+      if (!node.parentId || !at[node.id] || !at[node.parentId]) return;
+      edges.push({
+        x1: at[node.parentId].x,
+        y1: at[node.parentId].y,
+        x2: at[node.id].x,
+        y2: at[node.id].y
+      });
+    });
+    return {
+      width: total + DISCUSSION_PAD * 2,
+      height: DISCUSSION_PAD * 2 + 22 + maxDepth * DISCUSSION_GAP_Y,
+      nodes: nodes,
+      edges: edges
+    };
+  }
+
   function containsPersonalContext(value) {
     const banned = ['user_id', 'install_id', 'email', 'student_name', 'transcript'];
     const seen = [];
@@ -437,6 +711,17 @@
     transportNotes: transportNotes,
     skillDocument: skillDocument,
     containsPersonalContext: containsPersonalContext,
-    clip: clip
+    clip: clip,
+    DISCUSSION_NODE_LIMIT: DISCUSSION_NODE_LIMIT,
+    DISCUSSION_PATH_LIMIT: DISCUSSION_PATH_LIMIT,
+    emptyDiscussion: emptyDiscussion,
+    discussionNormalize: discussionNormalize,
+    discussionAttachId: discussionAttachId,
+    discussionLatest: discussionLatest,
+    discussionSelect: discussionSelect,
+    discussionAdd: discussionAdd,
+    discussionUpdate: discussionUpdate,
+    discussionPath: discussionPath,
+    discussionLayout: discussionLayout
   };
 });
