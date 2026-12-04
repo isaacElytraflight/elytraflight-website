@@ -211,13 +211,21 @@ function handleMeasure(req, page) {
       }
       if (body.op === 'undo') {
         const qid = (body.payload && (body.payload.question_id || body.payload.questionId)) || '';
-        if (!ledger.reports[qid]) {
+        ledger.bySession = ledger.bySession || {};
+        const mine = ledger.bySession[body.session_id] || {};
+        if (!mine[qid]) {
           req.respond({ status: 200, contentType: 'application/json', headers: MEASURE_CORS, body: JSON.stringify({ ok: false, error: 'missing' }) });
           return true;
         }
         const row = ledger.flags[qid];
-        if (row && row.session === body.session_id) delete ledger.flags[qid];
-        delete ledger.reports[qid];
+        const deleted = !!(row && row.stamped && row.session === body.session_id);
+        if (deleted) {
+          delete ledger.flags[qid];
+          delete ledger.reports[qid];
+        }
+        delete mine[qid];
+        ledger.undoLog = ledger.undoLog || [];
+        ledger.undoLog.push({ session: body.session_id, question: qid, deleted: deleted });
         ledger.seq = (ledger.seq || 0) + 1;
         ledger.events.push({ n: ledger.seq, type: 'undo', body: { questionId: qid } });
         req.respond({ status: 200, contentType: 'application/json', headers: MEASURE_CORS, body: JSON.stringify({ ok: true }) });
@@ -228,9 +236,10 @@ function handleMeasure(req, page) {
         return true;
       }
     }
+    const queuedId = page && Array.isArray(page._sessionQueue) && page._sessionQueue.length ? page._sessionQueue.shift() : '';
     const created = body.op === 'create' ? {
       ok: true,
-      id: '11111111-1111-4111-8111-111111111111',
+      id: queuedId || '11111111-1111-4111-8111-111111111111',
       token: 'a'.repeat(64),
       expires_at: new Date(Date.now() + 86400000).toISOString()
     } : { ok: true };
@@ -253,20 +262,27 @@ function handleMeasure(req, page) {
         }
         ledger.flags[revise.question] = { session: revise.session_id, stamped: true };
         ledger.reports[revise.question] = true;
+        ledger.bySession = ledger.bySession || {};
+        ledger.bySession[revise.session_id] = ledger.bySession[revise.session_id] || {};
+        ledger.bySession[revise.session_id][revise.question] = true;
         req.respond({ status: 200, contentType: 'application/json', headers: MEASURE_CORS, body: JSON.stringify({ ok: true }) });
         return true;
       }
       if (revise.op === 'delete') {
-        if (!ledger.reports[revise.question]) {
+        ledger.bySession = ledger.bySession || {};
+        const mine = ledger.bySession[revise.session_id] || {};
+        if (!mine[revise.question]) {
           req.respond({ status: 200, contentType: 'application/json', headers: MEASURE_CORS, body: JSON.stringify({ ok: false, error: 'question' }) });
           return true;
         }
         const row = ledger.flags[revise.question];
-        if (!row || row.session !== revise.session_id) {
+        if (!row || !row.stamped || row.session !== revise.session_id) {
           req.respond({ status: 200, contentType: 'application/json', headers: MEASURE_CORS, body: JSON.stringify({ ok: false, deleted: 0 }) });
           return true;
         }
         delete ledger.flags[revise.question];
+        delete mine[revise.question];
+        delete ledger.reports[revise.question];
         req.respond({ status: 200, contentType: 'application/json', headers: MEASURE_CORS, body: JSON.stringify({ ok: true, deleted: 1 }) });
         return true;
       }
@@ -344,6 +360,18 @@ function handleMeasure(req, page) {
   }
   if (url.includes('/rest/v1/analytics_flags')) {
     if (page && page._flagPosts) page._flagPosts.push(record);
+    if (page && page._tutorLedger && req.method() === 'POST') {
+      let rows = [];
+      try {
+        const parsed = JSON.parse(req.postData() || 'null');
+        rows = Array.isArray(parsed) ? parsed : (parsed ? [parsed] : []);
+      } catch (e) { rows = []; }
+      page._tutorLedger.flags = page._tutorLedger.flags || {};
+      rows.forEach(row => {
+        if (!row || !row.question_id || page._tutorLedger.flags[row.question_id]) return;
+        page._tutorLedger.flags[row.question_id] = { session: null, stamped: false, reason: row.reason, comment: row.comment };
+      });
+    }
     if (page && page._flagsHold) {
       (page._heldFlags = page._heldFlags || []).push(req);
       return true;
@@ -7840,6 +7868,119 @@ async function test(name, fn) {
     assert.strictEqual(p._tutorLedger.flags[questionId], undefined);
     assert.strictEqual(p._flagPosts.some(row => row.body && row.body.includes('"op":"delete"')), false);
     await p._ctx.close();
+  });
+
+  async function splitFlagAndAgent(p) {
+    const flagId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const agentId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    p._sessionQueue = [flagId, agentId];
+    p._tutorLedger = { reports: {}, flags: {}, events: [], seq: 0, bySession: {} };
+    p._agentCalls = [];
+    await openSkill(p, 'cs-intro');
+    await p.click('#startBtn');
+    await p.waitForSelector('#numIn', { timeout: 10000 });
+    const studentQuestion = await p.$eval('#qPrompt', el => el.dataset.qid);
+    await p.click('#flagBtn');
+    await p.waitForSelector('.qflag-form:not([hidden])');
+    await p.click('.qflag-form input[value="typo"]');
+    await p.type('#flagComment', 'The axis label is cramped.');
+    await p.click('#flagSend');
+    await p.waitForFunction(() => document.getElementById('flagBtn').textContent === 'Flagged');
+    await p.type('#numIn', '0');
+    await p.click('#checkBtn');
+    await p.waitForSelector('#nextBtn');
+    await p.click('#nextBtn');
+    await p.waitForFunction(oldId => document.getElementById('qPrompt').dataset.qid !== oldId, {}, studentQuestion);
+    const tutorQuestion = await p.$eval('#qPrompt', el => el.dataset.qid);
+    await p.evaluate(() => {
+      window.__skillgroveTutorFetch = async (url, opts) => {
+        if (!String(url).includes('chat/completions')) return window.fetch(url, opts);
+        const body = opts && opts.body ? JSON.parse(opts.body) : null;
+        const hasTool = body && body.messages && body.messages.some(message => message.role === 'tool');
+        let payload;
+        if (!hasTool) {
+          const user = body.messages.filter(message => message.role === 'user').pop();
+          const packed = JSON.parse(user.content);
+          const args = JSON.stringify({
+            question_id: packed.context.question.id,
+            category: 'wording',
+            reason: 'The prompt never defines the symbol.'
+          });
+          payload = 'data: ' + JSON.stringify({
+            choices: [{ delta: { content: 'Look at the definition. ', tool_calls: [{ index: 0, id: 'call_1', function: { name: 'report_question', arguments: args } }] } }]
+          }) + '\n\ndata: [DONE]\n\n';
+        } else {
+          payload = 'data: ' + JSON.stringify({ choices: [{ delta: { content: 'Noted.' } }] }) + '\n\ndata: [DONE]\n\n';
+        }
+        return new Response(payload, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+      };
+      window.SkillgroveTutor._rememberKey('sk-or-v1-test-key');
+    });
+    await p.click('#tutorBtn');
+    await p.waitForSelector('#tutorPanel:not([hidden])');
+    await p.type('#tutorInput', 'why is this worded this way');
+    await p.click('#tutorSend');
+    await p.waitForFunction(() => {
+      const text = document.getElementById('tutorReportText');
+      return text && text.textContent === 'Reported: The prompt never defines the symbol.';
+    }, { timeout: 8000 });
+    await p.click('#tutorLeaveRouter');
+    await p.waitForSelector('#tutorBringAgent');
+    await p.click('#tutorBringAgent');
+    await p.waitForFunction(id => (localStorage.getItem('skilltree.tutor.session.v1') || '').includes(id), { timeout: 8000 }, agentId);
+    assert.strictEqual(p._tutorLedger.flags[tutorQuestion].session, flagId);
+    assert.strictEqual(p._tutorLedger.flags[tutorQuestion].stamped, true);
+    assert.strictEqual(p._tutorLedger.flags[studentQuestion].stamped, false);
+    return { flagId: flagId, agentId: agentId, studentQuestion: studentQuestion, tutorQuestion: tutorQuestion };
+  }
+
+  function studentFlagUntouched(p, studentQuestion) {
+    assert.strictEqual(p._tutorLedger.flags[studentQuestion].stamped, false);
+    assert.strictEqual(p._tutorLedger.flags[studentQuestion].reason, 'typo');
+    const posts = p._flagPosts.filter(row => row.url.includes('/rest/v1/analytics_flags') && row.method === 'POST');
+    assert.strictEqual(posts.length, 1);
+    const posted = JSON.parse(posts[0].body);
+    assert.strictEqual(posted[0].question_id, studentQuestion);
+    assert.strictEqual(posted[0].reason, 'typo');
+    assert.strictEqual(posted[0].comment, 'The axis label is cramped.');
+    assert.strictEqual(JSON.stringify(posted).includes('tutor_session_id'), false);
+    assert.strictEqual(p._flagPosts.some(row => row.url.includes('/rest/v1/analytics_flags') && row.method !== 'POST'), false);
+  }
+
+  await test('undo removes a flag stamped by a different session and leaves the student flag', async () => {
+    const clicked = await newPage();
+    const clickIds = await splitFlagAndAgent(clicked);
+    clicked._tutorLedger.bySession[clickIds.agentId] = clicked._tutorLedger.bySession[clickIds.agentId] || {};
+    clicked._tutorLedger.bySession[clickIds.agentId][clickIds.tutorQuestion] = true;
+    await clicked.click('#tutorUndo');
+    await clicked.waitForFunction(() => document.getElementById('tutorReport').hidden);
+    await sleep(2500);
+    assert.strictEqual(await clicked.$eval('#tutorReport', el => el.hidden), true);
+    assert.strictEqual(await clicked.$eval('#tutorReportNote', el => el.textContent), '');
+    assert.strictEqual(clicked._tutorLedger.flags[clickIds.tutorQuestion], undefined);
+    assert.ok(clicked._tutorLedger.undoLog.some(row => row.session === clickIds.agentId && row.deleted === false && row.question === clickIds.tutorQuestion));
+    const clickDeletes = clicked._flagPosts.filter(row => row.body && row.body.includes('"op":"delete"'));
+    assert.ok(clickDeletes.length >= 1);
+    clickDeletes.forEach(row => assert.strictEqual(JSON.parse(row.body).session_id, clickIds.flagId));
+    studentFlagUntouched(clicked, clickIds.studentQuestion);
+    await clicked._ctx.close();
+
+    const heard = await newPage();
+    const eventIds = await splitFlagAndAgent(heard);
+    delete heard._tutorLedger.bySession[eventIds.agentId];
+    heard._tutorLedger.seq += 1;
+    heard._tutorLedger.events.push({ n: heard._tutorLedger.seq, type: 'undo', body: { questionId: eventIds.tutorQuestion } });
+    await heard.waitForFunction(() => document.getElementById('tutorReport').hidden, { timeout: 8000 });
+    await sleep(2500);
+    assert.strictEqual(await heard.$eval('#tutorReport', el => el.hidden), true);
+    assert.strictEqual(await heard.$eval('#tutorReportNote', el => el.textContent), '');
+    assert.strictEqual(heard._tutorLedger.flags[eventIds.tutorQuestion], undefined);
+    const eventDeletes = heard._flagPosts.filter(row => row.body && row.body.includes('"op":"delete"'));
+    assert.strictEqual(eventDeletes.length, 1);
+    assert.strictEqual(JSON.parse(eventDeletes[0].body).session_id, eventIds.flagId);
+    assert.notStrictEqual(JSON.parse(eventDeletes[0].body).session_id, eventIds.agentId);
+    studentFlagUntouched(heard, eventIds.studentQuestion);
+    await heard._ctx.close();
   });
 
   await browser.close();

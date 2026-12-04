@@ -250,6 +250,14 @@
     return keepFlagSession(created);
   }
 
+  function flagWriterId() {
+    if (flagSessionFresh(state.flagSession)) return state.flagSession.id;
+    if (flagSessionFresh(state.session)) return state.session.id;
+    const remembered = readFlagSession();
+    if (flagSessionFresh(remembered)) return remembered.id;
+    return '';
+  }
+
   async function flagAuth(questionId) {
     const session = await ensureFlagSession();
     const id = questionId == null ? '' : String(questionId);
@@ -770,13 +778,11 @@
     }
     if (type === 'undo') {
       const id = event.questionId || (event.body && event.body.questionId);
-      if (state.session && state.session.transport === 'rpc') dropLocalReport(id);
-      else await undoFlag(id);
+      await applyUndo(id, state.session);
       renderReport();
     }
   }
 
-  // tutor_agent_call undo already deleted this session's stamped flag, then removed the reports key.
   function dropLocalReport(id) {
     const undone = core.undoReport(state.reports, id);
     if (!undone.ok) return false;
@@ -784,6 +790,15 @@
     saveReports();
     state.reportNote = '';
     return true;
+  }
+
+  function undoClearedStampedFlag(session) {
+    return !!(session && session.transport === 'rpc' && flagWriterId() === session.id);
+  }
+
+  async function applyUndo(id, session) {
+    if (undoClearedStampedFlag(session)) dropLocalReport(id);
+    else await undoFlag(id);
   }
 
   async function undoFlag(id) {
@@ -857,7 +872,7 @@
     const id = snap && snap.question && snap.question.id;
     if (!id) return;
     const posted = await postUndo(id);
-    if (posted && posted.ok && state.session && state.session.transport === 'rpc') dropLocalReport(id);
+    if (posted && posted.ok) await applyUndo(id, state.session);
     else await undoFlag(id);
     renderReport();
   }
