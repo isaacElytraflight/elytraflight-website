@@ -255,18 +255,16 @@
     return rpcCall(session, 'bind', { context: context });
   }
 
-  async function flagAuth(questionId, snap) {
+  async function flagAuth(questionId) {
     const session = await ensureFlagSession();
-    let source = snap || quizSnapshot();
-    if (!session || !source) return null;
-    const wanted = questionId == null || questionId === '' ? '' : String(questionId);
-    if (!source.question || (wanted && String(source.question.id) !== wanted)) {
-      if (!wanted) return null;
-      source = { skill: source.skill, question: { id: wanted } };
+    if (!session) return null;
+    const live = quizSnapshot();
+    const liveId = live && live.question ? live.question.id : '';
+    if (core.shouldBindFlagContext(liveId, questionId)) {
+      const context = core.deepContext(Object.assign({}, live, { topics: state.topics }), state.topics);
+      const bound = await bindFlagContext(session, context);
+      if (!bound || bound.ok === false) return null;
     }
-    const context = core.deepContext(Object.assign({}, source, { topics: state.topics }), state.topics);
-    const bound = await bindFlagContext(session, context);
-    if (!bound || bound.ok === false) return null;
     return { token: session.token, sessionId: session.id };
   }
 
@@ -820,7 +818,7 @@
     const source = snap || quizSnapshot();
     const skill = skillId || state.lastSkillId || (source && source.skill && source.skill.id) || '';
     if (!telemetry || !telemetry.submitTutorFlag || !skill) return { ok: false, error: 'unavailable' };
-    const auth = await flagAuth(report && report.questionId, source);
+    const auth = await flagAuth(report && report.questionId);
     return telemetry.submitTutorFlag({
       skill_id: skill,
       question_id: report.questionId,
@@ -847,7 +845,7 @@
       renderReport();
       return { ok: false, error: (filed && filed.error) || 'error' };
     }
-    state.reports = applied.state;
+    state.reports = core.mergeReport(state.reports, validated.report);
     saveReports();
     state.reportNote = '';
     renderReport();

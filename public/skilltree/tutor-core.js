@@ -204,6 +204,11 @@
     return { count: 0, byQuestion: {} };
   }
 
+  function shouldBindFlagContext(liveQuestionId, reportQuestionId) {
+    if (liveQuestionId == null || liveQuestionId === '' || reportQuestionId == null || reportQuestionId === '') return false;
+    return String(liveQuestionId) === String(reportQuestionId);
+  }
+
   function applyReport(state, report) {
     const current = state || emptyReportState();
     const byQuestion = Object.assign({}, current.byQuestion);
@@ -214,6 +219,17 @@
     byQuestion[report.questionId] = report;
     const next = { count: current.count + 1, byQuestion: byQuestion };
     return { ok: true, updated: updated, report: report, state: next };
+  }
+
+  function mergeReport(state, report) {
+    const current = state || emptyReportState();
+    const byQuestion = Object.assign({}, current.byQuestion);
+    const already = !!byQuestion[report.questionId];
+    byQuestion[report.questionId] = report;
+    return {
+      count: already ? current.count : current.count + 1,
+      byQuestion: byQuestion
+    };
   }
 
   function undoReport(state, questionId) {
@@ -410,7 +426,9 @@
     deepContext: deepContext,
     validateReport: validateReport,
     emptyReportState: emptyReportState,
+    shouldBindFlagContext: shouldBindFlagContext,
     applyReport: applyReport,
+    mergeReport: mergeReport,
     undoReport: undoReport,
     flagComment: flagComment,
     rememberTopic: rememberTopic,

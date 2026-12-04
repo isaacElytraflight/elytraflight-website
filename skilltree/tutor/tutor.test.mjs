@@ -365,6 +365,10 @@ test('the tutor migration is present and does not edit question content', () => 
   assert.equal(sql.includes('tutor_flag_revise'), true);
   assert.equal(sql.includes('install_id = sess.install_id'), true);
   assert.equal(sql.includes('tutor_session_id = sess.id'), true);
+  assert.equal(sql.includes('if owned is distinct from sess.id then'), true);
+  assert.equal(sql.includes('tutor_session_id is null or tutor_session_id = sess.id'), false);
+  const flagUpdate = sql.slice(sql.indexOf('update public.analytics_flags'));
+  assert.equal(flagUpdate.slice(0, flagUpdate.indexOf('where')).includes('tutor_session_id'), false);
   assert.equal(sql.includes("set_config('skillgrove.tutor_session'"), true);
   assert.equal(sql.includes('new.tutor_session_id := null'), true);
   assert.equal(sql.includes('owner_id = auth.uid()'), true);
@@ -382,4 +386,22 @@ test('the tutor migration is present and does not edit question content', () => 
   assert.equal(/update\s+[\w.]*explainers/i.test(sql), false);
   assert.equal(/update\s+[\w.]*questions/i.test(sql), false);
   assert.equal(sql.includes('Do not run it from the app'), true);
+});
+
+test('a flag bind is only for the question on screen, and a late report keeps concurrent ones', () => {
+  assert.equal(core.shouldBindFlagContext('cs-intro-r1-q1', 'cs-intro-r1-q1'), true);
+  assert.equal(core.shouldBindFlagContext('cs-intro-r1-q1', 'cs-intro-r1-q2'), false);
+  assert.equal(core.shouldBindFlagContext('', 'cs-intro-r1-q1'), false);
+  assert.equal(core.shouldBindFlagContext('cs-intro-r1-q1', ''), false);
+  const first = core.applyReport(core.emptyReportState(), { questionId: 'a', reason: 'one' });
+  const during = core.applyReport(first.state, { questionId: 'c', reason: 'three' });
+  const merged = core.mergeReport(during.state, { questionId: 'b', reason: 'two' });
+  assert.equal(merged.byQuestion.a.reason, 'one');
+  assert.equal(merged.byQuestion.b.reason, 'two');
+  assert.equal(merged.byQuestion.c.reason, 'three');
+  assert.equal(merged.count, 3);
+  const again = core.mergeReport(merged, { questionId: 'b', reason: 'two revised' });
+  assert.equal(again.byQuestion.c.reason, 'three');
+  assert.equal(again.byQuestion.b.reason, 'two revised');
+  assert.equal(again.count, 3);
 });

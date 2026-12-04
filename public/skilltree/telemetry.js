@@ -485,10 +485,7 @@ async function submitTutorFlag(partial, auth) {
     if (posted.question_version) patch.question_version = posted.question_version;
     const revised = await reviseFlag('insert', row.question_id, patch, auth);
     if (revised.ok) return { ok: true, stored: 'inserted' };
-    if (revised.error === 'rate') {
-      rememberFlag(normalizeFlag(row));
-      return { ok: false, stored: 'queued', error: 'rate' };
-    }
+    if (revised.error === 'rate') return { ok: false, error: 'rate' };
     if (revised.error !== 'missing' && revised.error !== 'unavailable' && revised.error !== 'network') {
       return { ok: false, error: revised.error || 'error' };
     }
@@ -506,11 +503,11 @@ async function submitTutorFlag(partial, auth) {
     if (updated.ok) return { ok: true, stored: 'updated' };
     return { ok: false, error: updated.error || 'update' };
   }
-  if (result.kind === 'missing' || result.kind === 'unavailable' || result.kind === 'network' || result.kind === 'rate') {
+  if (result.kind === 'rate') return { ok: false, error: 'rate' };
+  if (result.kind === 'missing' || result.kind === 'unavailable' || result.kind === 'network') {
     rememberFlag(normalizeFlag(row));
-    return { ok: result.kind !== 'rate', stored: 'queued', error: result.kind };
+    return { ok: true, stored: 'queued', error: result.kind };
   }
-  rememberFlag(normalizeFlag(row));
   return { ok: false, error: result.kind || 'error' };
 }
 

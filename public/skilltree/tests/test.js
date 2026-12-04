@@ -189,6 +189,7 @@ function handleMeasure(req, page) {
   }
   const record = { method: req.method(), url, body: req.postData(), headers: req.headers() };
   if (url.includes('/rest/v1/rpc/tutor_agent_call')) {
+    if (page && page._agentCalls) page._agentCalls.push(record);
     let body = {};
     try { body = JSON.parse(req.postData() || '{}'); } catch (e) { body = {}; }
     const created = body.op === 'create' ? {
@@ -202,7 +203,18 @@ function handleMeasure(req, page) {
   }
   if (url.includes('/rest/v1/rpc/tutor_flag_revise')) {
     if (page && page._flagPosts) page._flagPosts.push(record);
-    req.respond({ status: 200, contentType: 'application/json', headers: MEASURE_CORS, body: JSON.stringify({ ok: true, deleted: 1 }) });
+    const mode = page && page._flagReviseMode;
+    const refused = mode === 'unstamped'
+      ? { ok: false, error: 'forbidden' }
+      : mode === 'rate'
+        ? { ok: false, error: 'rate' }
+        : null;
+    req.respond({
+      status: 200,
+      contentType: 'application/json',
+      headers: MEASURE_CORS,
+      body: JSON.stringify(refused || { ok: true, deleted: 1 })
+    });
     return true;
   }
   if (url.includes('/rest/v1/analytics_events')) {
@@ -7496,6 +7508,103 @@ async function test(name, fn) {
       if (p) await p._ctx.close().catch(() => {});
       await new Promise(resolve => server.close(resolve));
     }
+  });
+
+  async function tutorReportsQuestion(p) {
+    await p.evaluate(() => {
+      window.__skillgroveTutorFetch = async (url, opts) => {
+        if (!String(url).includes('chat/completions')) return window.fetch(url, opts);
+        const body = opts && opts.body ? JSON.parse(opts.body) : null;
+        const hasTool = body && body.messages && body.messages.some(message => message.role === 'tool');
+        let payload;
+        if (!hasTool) {
+          const user = body.messages.filter(message => message.role === 'user').pop();
+          const packed = JSON.parse(user.content);
+          const args = JSON.stringify({
+            question_id: packed.context.question.id,
+            category: 'wording',
+            reason: 'The prompt never defines the symbol.'
+          });
+          payload = 'data: ' + JSON.stringify({
+            choices: [{ delta: { content: 'Look at the definition. ', tool_calls: [{ index: 0, id: 'call_1', function: { name: 'report_question', arguments: args } }] } }]
+          }) + '\n\ndata: [DONE]\n\n';
+        } else {
+          payload = 'data: ' + JSON.stringify({ choices: [{ delta: { content: 'Noted.' } }] }) + '\n\ndata: [DONE]\n\n';
+        }
+        return new Response(payload, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+      };
+      window.SkillgroveTutor._rememberKey('sk-or-v1-test-key');
+    });
+    await p.click('#tutorBtn');
+    await p.waitForSelector('#tutorPanel:not([hidden])');
+    await p.type('#tutorInput', 'why is this worded this way');
+    await p.click('#tutorSend');
+  }
+
+  await test('a tutor report leaves an unstamped flag-button row unchanged', async () => {
+    const p = await newPage();
+    p._agentCalls = [];
+    await openSkill(p, 'cs-intro');
+    await p.click('#startBtn');
+    await p.waitForSelector('#numIn', { timeout: 10000 });
+    await p.click('#flagBtn');
+    await p.waitForSelector('.qflag-form:not([hidden])');
+    await p.click('.qflag-form input[value="typo"]');
+    await p.type('#flagComment', 'The axis label is cramped.');
+    await p.click('#flagSend');
+    await p.waitForFunction(() => document.getElementById('flagBtn').textContent === 'Flagged');
+    const student = p._flagPosts.filter(row => row.url.includes('/rest/v1/analytics_flags'));
+    assert.strictEqual(student.length, 1);
+    p._flagReviseMode = 'unstamped';
+    await tutorReportsQuestion(p);
+    await p.waitForFunction(() => {
+      const note = document.getElementById('tutorReportNote');
+      return note && note.textContent === 'This question already has a report.';
+    }, { timeout: 8000 });
+    assert.strictEqual(await p.$eval('#tutorReport', el => el.hidden), true);
+    assert.strictEqual(await p.$eval('#tutorReportText', el => el.textContent), '');
+    assert.strictEqual(await p.$eval('#flagBtn', el => el.textContent), 'Flagged');
+    const flags = p._flagPosts.filter(row => row.url.includes('/rest/v1/analytics_flags'));
+    assert.strictEqual(flags.length, 1);
+    assert.strictEqual(flags[0].body, student[0].body);
+    const posted = JSON.parse(flags[0].body);
+    assert.strictEqual(posted[0].reason, 'typo');
+    assert.strictEqual(posted[0].comment, 'The axis label is cramped.');
+    assert.strictEqual(JSON.stringify(posted).includes('tutor_session_id'), false);
+    const revises = p._flagPosts.filter(row => row.url.includes('tutor_flag_revise'));
+    assert.ok(revises.some(row => row.body && row.body.includes('"op":"insert"')));
+    revises.forEach(row => {
+      assert.strictEqual(row.body.includes('"op":"delete"'), false);
+      assert.strictEqual(row.body.includes('"op":"update"'), false);
+    });
+    const binds = p._agentCalls.filter(row => row.body && row.body.includes('"op":"bind"'));
+    assert.ok(binds.length >= 1);
+    binds.forEach(row => {
+      const body = JSON.parse(row.body);
+      assert.strictEqual(body.payload.context.question.id, 'cs-intro-r1-q1');
+      assert.ok(body.payload.context.question.prompt && body.payload.context.question.prompt.length > 0);
+    });
+    const queued = await p.evaluate(() => localStorage.getItem('skilltree.flags.q.v1') || '');
+    assert.strictEqual(queued.includes('The prompt never defines the symbol'), false);
+    await p._ctx.close();
+  });
+
+  await test('a rejected tutor report is not queued for a later flush', async () => {
+    const p = await newPage();
+    await openSkill(p, 'cs-intro');
+    await p.click('#startBtn');
+    await p.waitForSelector('#numIn', { timeout: 10000 });
+    p._flagReviseMode = 'rate';
+    await tutorReportsQuestion(p);
+    await p.waitForFunction(() => {
+      const note = document.getElementById('tutorReportNote');
+      return note && note.textContent === 'Report limit reached. Try again later.';
+    }, { timeout: 8000 });
+    assert.strictEqual(await p.$eval('#tutorReport', el => el.hidden), true);
+    const queued = await p.evaluate(() => localStorage.getItem('skilltree.flags.q.v1') || '');
+    assert.strictEqual(queued.includes('cs-intro-r1-q1'), false);
+    assert.strictEqual(p._flagPosts.some(row => row.url.includes('/rest/v1/analytics_flags')), false);
+    await p._ctx.close();
   });
 
   await browser.close();

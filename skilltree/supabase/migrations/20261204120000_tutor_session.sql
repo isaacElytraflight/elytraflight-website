@@ -116,9 +116,9 @@ drop function if exists public.analytics_flag_revise(text, uuid, text, text, tex
 drop function if exists public.tutor_flag_revise(text, uuid, text, text, text, text, integer);
 
 -- Insert, update, or undo one flag. The session token is required. The install
--- id is the one stored on that session at create, and a caller who only knows
--- an install id cannot mint a token that revises rows another session filed.
--- Update and delete touch a row only when tutor_session_id is this session.
+-- id is the one stored on that session at create. Update and delete touch a row
+-- only when tutor_session_id is already this session. An unstamped flag-button
+-- row is left unchanged and is not stamped.
 create or replace function public.tutor_flag_revise(
   token text,
   session_id uuid,
@@ -202,7 +202,7 @@ begin
         from public.analytics_flags
         where install_id = sess.install_id
           and question_id = question;
-        if owned is not null and owned is distinct from sess.id then
+        if owned is distinct from sess.id then
           return jsonb_build_object('ok', false, 'error', 'forbidden');
         end if;
     end;
@@ -213,11 +213,10 @@ begin
   update public.analytics_flags
   set reason = tutor_flag_revise.reason,
       comment = nullif(btrim(coalesce(flag_comment, '')), ''),
-      question_version = coalesce(tutor_flag_revise.question_version, analytics_flags.question_version),
-      tutor_session_id = sess.id
+      question_version = coalesce(tutor_flag_revise.question_version, analytics_flags.question_version)
   where install_id = sess.install_id
     and question_id = question
-    and (tutor_session_id is null or tutor_session_id = sess.id);
+    and tutor_session_id = sess.id;
   get diagnostics touched = row_count;
   return jsonb_build_object('ok', touched = 1);
 end;
