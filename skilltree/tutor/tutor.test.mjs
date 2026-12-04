@@ -366,6 +366,9 @@ test('the tutor migration is present and does not edit question content', () => 
   assert.equal(sql.includes('install_id = sess.install_id'), true);
   assert.equal(sql.includes('tutor_session_id = sess.id'), true);
   assert.equal(sql.includes('if owned is distinct from sess.id then'), true);
+  const reviseSql = sql.slice(sql.indexOf('function public.tutor_flag_revise'), sql.indexOf('function public.tutor_agent_call'));
+  assert.equal(reviseSql.includes('last_context'), false);
+  assert.equal(reviseSql.includes('sess.reports ? question'), true);
   assert.equal(sql.includes('tutor_session_id is null or tutor_session_id = sess.id'), false);
   const flagUpdate = sql.slice(sql.indexOf('update public.analytics_flags'));
   assert.equal(flagUpdate.slice(0, flagUpdate.indexOf('where')).includes('tutor_session_id'), false);
@@ -388,11 +391,7 @@ test('the tutor migration is present and does not edit question content', () => 
   assert.equal(sql.includes('Do not run it from the app'), true);
 });
 
-test('a flag bind is only for the question on screen, and a late report keeps concurrent ones', () => {
-  assert.equal(core.shouldBindFlagContext('cs-intro-r1-q1', 'cs-intro-r1-q1'), true);
-  assert.equal(core.shouldBindFlagContext('cs-intro-r1-q1', 'cs-intro-r1-q2'), false);
-  assert.equal(core.shouldBindFlagContext('', 'cs-intro-r1-q1'), false);
-  assert.equal(core.shouldBindFlagContext('cs-intro-r1-q1', ''), false);
+test('a late report keeps reports that arrived while it was saving', () => {
   const first = core.applyReport(core.emptyReportState(), { questionId: 'a', reason: 'one' });
   const during = core.applyReport(first.state, { questionId: 'c', reason: 'three' });
   const merged = core.mergeReport(during.state, { questionId: 'b', reason: 'two' });

@@ -204,6 +204,19 @@ function handleMeasure(req, page) {
   if (url.includes('/rest/v1/rpc/tutor_flag_revise')) {
     if (page && page._flagPosts) page._flagPosts.push(record);
     const mode = page && page._flagReviseMode;
+    if (mode === 'network') {
+      req.abort('failed');
+      return true;
+    }
+    if (mode === 'missing') {
+      req.respond({
+        status: 404,
+        contentType: 'application/json',
+        headers: MEASURE_CORS,
+        body: JSON.stringify({ code: 'PGRST205', message: "Could not find the function public.tutor_flag_revise in the schema cache" })
+      });
+      return true;
+    }
     const refused = mode === 'unstamped'
       ? { ok: false, error: 'forbidden' }
       : mode === 'rate'
@@ -852,7 +865,8 @@ async function test(name, fn) {
   }
   const newErrs = errs.slice(before).filter(e => 
     !e.includes('favicon') && 
-    !e.includes('404') && 
+    !e.includes('404') &&
+    !e.includes('net::ERR_FAILED') && 
     !e.includes('blob:fake') &&
     !e.includes('status of 400') &&
     !e.includes('status of 409') &&
@@ -7510,8 +7524,8 @@ async function test(name, fn) {
     }
   });
 
-  async function tutorReportsQuestion(p) {
-    await p.evaluate(() => {
+  async function tutorReportsQuestion(p, questionId) {
+    await p.evaluate(named => {
       window.__skillgroveTutorFetch = async (url, opts) => {
         if (!String(url).includes('chat/completions')) return window.fetch(url, opts);
         const body = opts && opts.body ? JSON.parse(opts.body) : null;
@@ -7521,7 +7535,7 @@ async function test(name, fn) {
           const user = body.messages.filter(message => message.role === 'user').pop();
           const packed = JSON.parse(user.content);
           const args = JSON.stringify({
-            question_id: packed.context.question.id,
+            question_id: named || packed.context.question.id,
             category: 'wording',
             reason: 'The prompt never defines the symbol.'
           });
@@ -7534,7 +7548,7 @@ async function test(name, fn) {
         return new Response(payload, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
       };
       window.SkillgroveTutor._rememberKey('sk-or-v1-test-key');
-    });
+    }, questionId);
     await p.click('#tutorBtn');
     await p.waitForSelector('#tutorPanel:not([hidden])');
     await p.type('#tutorInput', 'why is this worded this way');
@@ -7577,13 +7591,7 @@ async function test(name, fn) {
       assert.strictEqual(row.body.includes('"op":"delete"'), false);
       assert.strictEqual(row.body.includes('"op":"update"'), false);
     });
-    const binds = p._agentCalls.filter(row => row.body && row.body.includes('"op":"bind"'));
-    assert.ok(binds.length >= 1);
-    binds.forEach(row => {
-      const body = JSON.parse(row.body);
-      assert.strictEqual(body.payload.context.question.id, 'cs-intro-r1-q1');
-      assert.ok(body.payload.context.question.prompt && body.payload.context.question.prompt.length > 0);
-    });
+    assert.strictEqual(p._agentCalls.some(row => row.body && row.body.includes('"op":"bind"')), false);
     const queued = await p.evaluate(() => localStorage.getItem('skilltree.flags.q.v1') || '');
     assert.strictEqual(queued.includes('The prompt never defines the symbol'), false);
     await p._ctx.close();
@@ -7605,6 +7613,90 @@ async function test(name, fn) {
     assert.strictEqual(queued.includes('cs-intro-r1-q1'), false);
     assert.strictEqual(p._flagPosts.some(row => row.url.includes('/rest/v1/analytics_flags')), false);
     await p._ctx.close();
+  });
+
+  await test('an off-screen tutor report is filed for the named question without binding context', async () => {
+    const p = await newPage();
+    p._agentCalls = [];
+    await openSkill(p, 'cs-intro');
+    await p.click('#startBtn');
+    await p.waitForSelector('#numIn', { timeout: 10000 });
+    const asked = await p.$eval('#qPrompt', el => el.dataset.qid);
+    await p.evaluate(() => {
+      window.__tutorRelease = null;
+      window.__tutorSaw = '';
+      window.__tutorHold = new Promise(resolve => { window.__tutorRelease = resolve; });
+      window.__skillgroveTutorFetch = async (url, opts) => {
+        if (!String(url).includes('chat/completions')) return window.fetch(url, opts);
+        const body = opts && opts.body ? JSON.parse(opts.body) : null;
+        const hasTool = body && body.messages && body.messages.some(message => message.role === 'tool');
+        let payload;
+        if (!hasTool) {
+          const user = body.messages.filter(message => message.role === 'user').pop();
+          const packed = JSON.parse(user.content);
+          window.__tutorSaw = packed.context.question.id;
+          await window.__tutorHold;
+          const args = JSON.stringify({
+            question_id: packed.context.question.id,
+            category: 'wording',
+            reason: 'The prompt never defines the symbol.'
+          });
+          payload = 'data: ' + JSON.stringify({
+            choices: [{ delta: { content: 'Look at the definition. ', tool_calls: [{ index: 0, id: 'call_1', function: { name: 'report_question', arguments: args } }] } }]
+          }) + '\n\ndata: [DONE]\n\n';
+        } else {
+          payload = 'data: ' + JSON.stringify({ choices: [{ delta: { content: 'Noted.' } }] }) + '\n\ndata: [DONE]\n\n';
+        }
+        return new Response(payload, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+      };
+      window.SkillgroveTutor._rememberKey('sk-or-v1-test-key');
+    });
+    await p.click('#tutorBtn');
+    await p.waitForSelector('#tutorPanel:not([hidden])');
+    await p.type('#tutorInput', 'why is this worded this way');
+    await p.click('#tutorSend');
+    await p.waitForFunction(() => window.__tutorSaw);
+    await p.type('#numIn', '0');
+    await p.click('#checkBtn');
+    await p.waitForSelector('#nextBtn');
+    await p.click('#nextBtn');
+    await p.waitForFunction(oldId => document.getElementById('qPrompt').dataset.qid !== oldId, {}, asked);
+    await p.evaluate(() => window.__tutorRelease());
+    await p.waitForFunction(id => (sessionStorage.getItem('skilltree.tutor.reports.v1') || '').includes(id), { timeout: 8000 }, asked);
+    assert.notStrictEqual(await p.$eval('#qPrompt', el => el.dataset.qid), asked);
+    const filed = p._flagPosts.find(row => row.url.includes('tutor_flag_revise') && row.body && row.body.includes('"op":"insert"'));
+    assert.ok(filed);
+    const body = JSON.parse(filed.body);
+    assert.strictEqual(body.question, asked);
+    assert.ok(body.token && body.session_id);
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(body, 'install'), false);
+    assert.strictEqual(p._agentCalls.some(row => row.body && row.body.includes('"op":"bind"')), false);
+    assert.strictEqual(p._flagPosts.some(row => row.url.includes('/rest/v1/analytics_flags')), false);
+    await p._ctx.close();
+  });
+
+  await test('a tutor report is not saved when the revise call is missing or the network fails', async () => {
+    async function rejected(mode, note) {
+      const p = await newPage();
+      await openSkill(p, 'cs-intro');
+      await p.click('#startBtn');
+      await p.waitForSelector('#numIn', { timeout: 10000 });
+      p._flagReviseMode = mode;
+      await tutorReportsQuestion(p);
+      await p.waitForFunction(expected => {
+        const node = document.getElementById('tutorReportNote');
+        return node && node.textContent === expected;
+      }, { timeout: 8000 }, note);
+      assert.strictEqual(await p.$eval('#tutorReport', el => el.hidden), true);
+      const queued = await p.evaluate(() => localStorage.getItem('skilltree.flags.q.v1') || '');
+      assert.strictEqual(queued.includes('cs-intro-r1-q1'), false);
+      assert.strictEqual(p._flagPosts.some(row => row.url.includes('/rest/v1/analytics_flags')), false);
+      const saved = await p.evaluate(() => sessionStorage.getItem('skilltree.tutor.reports.v1') || '');
+      assert.strictEqual(saved.includes('cs-intro-r1-q1'), false);
+      await p._ctx.close();
+    }
+    await rejected('missing', 'The report was not saved.');
+    await rejected('network', 'The report was not saved.');
   });
 
   await browser.close();

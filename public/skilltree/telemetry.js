@@ -477,38 +477,13 @@ async function reviseFlag(op, questionId, patch, auth) {
 async function submitTutorFlag(partial, auth) {
   const row = cleanFlag(partial);
   if (!row) return { ok: false, error: 'invalid' };
+  if (!auth || !auth.token) return { ok: false, error: 'unauthorized' };
   const version = Number(partial && partial.question_version);
-  const posted = normalizeFlag(row);
-  if (Number.isInteger(version) && version >= 1 && version <= 100000) posted.question_version = version;
-  if (auth && auth.token) {
-    const patch = { reason: row.reason, comment: row.comment == null ? null : row.comment, skill_id: row.skill_id };
-    if (posted.question_version) patch.question_version = posted.question_version;
-    const revised = await reviseFlag('insert', row.question_id, patch, auth);
-    if (revised.ok) return { ok: true, stored: 'inserted' };
-    if (revised.error === 'rate') return { ok: false, error: 'rate' };
-    if (revised.error !== 'missing' && revised.error !== 'unavailable' && revised.error !== 'network') {
-      return { ok: false, error: revised.error || 'error' };
-    }
-  }
-  let result = await tableRequest('POST', 'analytics_flags', '', [posted]);
-  if (!result.ok && result.kind === 'column') {
-    delete posted.question_version;
-    result = await tableRequest('POST', 'analytics_flags', '', [normalizeFlag(row)]);
-  }
-  if (result.ok) return { ok: true, stored: 'inserted' };
-  if (result.kind === 'duplicate') {
-    const patch = { reason: row.reason, comment: row.comment == null ? null : row.comment };
-    if (Number.isInteger(version) && version >= 1 && version <= 100000) patch.question_version = version;
-    const updated = await reviseFlag('update', row.question_id, patch, auth);
-    if (updated.ok) return { ok: true, stored: 'updated' };
-    return { ok: false, error: updated.error || 'update' };
-  }
-  if (result.kind === 'rate') return { ok: false, error: 'rate' };
-  if (result.kind === 'missing' || result.kind === 'unavailable' || result.kind === 'network') {
-    rememberFlag(normalizeFlag(row));
-    return { ok: true, stored: 'queued', error: result.kind };
-  }
-  return { ok: false, error: result.kind || 'error' };
+  const patch = { reason: row.reason, comment: row.comment == null ? null : row.comment, skill_id: row.skill_id };
+  if (Number.isInteger(version) && version >= 1 && version <= 100000) patch.question_version = version;
+  const revised = await reviseFlag('insert', row.question_id, patch, auth);
+  if (revised.ok) return { ok: true, stored: 'inserted' };
+  return { ok: false, error: revised.error || 'error' };
 }
 
 async function withdrawTutorFlag(questionId, auth) {

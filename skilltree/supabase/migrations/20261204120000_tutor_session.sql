@@ -116,9 +116,11 @@ drop function if exists public.analytics_flag_revise(text, uuid, text, text, tex
 drop function if exists public.tutor_flag_revise(text, uuid, text, text, text, text, integer);
 
 -- Insert, update, or undo one flag. The session token is required. The install
--- id is the one stored on that session at create. Update and delete touch a row
--- only when tutor_session_id is already this session. An unstamped flag-button
--- row is left unchanged and is not stamped.
+-- id is the one stored on that session at create. The question on an insert is
+-- the question the report names; last_context is not read and is not replaced.
+-- Update and delete require that this session already reported that question,
+-- and they touch a row only when tutor_session_id is already this session.
+-- An unstamped flag-button row is left unchanged and is not stamped.
 create or replace function public.tutor_flag_revise(
   token text,
   session_id uuid,
@@ -155,11 +157,10 @@ begin
     or char_length(question) > 120 then
     return jsonb_build_object('ok', false, 'error', 'invalid');
   end if;
-  if sess.last_context #>> '{question,id}' is distinct from question
-    and not (sess.reports ? question) then
-    return jsonb_build_object('ok', false, 'error', 'question');
-  end if;
   if op = 'delete' then
+    if not (sess.reports ? question) then
+      return jsonb_build_object('ok', false, 'error', 'question');
+    end if;
     delete from public.analytics_flags
     where install_id = sess.install_id
       and question_id = question
@@ -176,12 +177,12 @@ begin
   if question_version is not null and (question_version < 1 or question_version > 100000) then
     return jsonb_build_object('ok', false, 'error', 'version');
   end if;
+  if op = 'update' and not (sess.reports ? question) then
+    return jsonb_build_object('ok', false, 'error', 'question');
+  end if;
   if op = 'insert' then
     if skill is null or skill !~ '^[A-Za-z0-9_.:/-]+$' or char_length(skill) > 80 then
       return jsonb_build_object('ok', false, 'error', 'skill');
-    end if;
-    if sess.last_context #>> '{question,id}' is distinct from question then
-      return jsonb_build_object('ok', false, 'error', 'question');
     end if;
     perform set_config('skillgrove.tutor_session', sess.id::text, true);
     begin

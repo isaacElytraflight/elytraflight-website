@@ -250,21 +250,10 @@
     return keepFlagSession(created);
   }
 
-  async function bindFlagContext(session, context) {
-    if (!session || session.transport !== 'rpc') return null;
-    return rpcCall(session, 'bind', { context: context });
-  }
-
   async function flagAuth(questionId) {
     const session = await ensureFlagSession();
-    if (!session) return null;
-    const live = quizSnapshot();
-    const liveId = live && live.question ? live.question.id : '';
-    if (core.shouldBindFlagContext(liveId, questionId)) {
-      const context = core.deepContext(Object.assign({}, live, { topics: state.topics }), state.topics);
-      const bound = await bindFlagContext(session, context);
-      if (!bound || bound.ok === false) return null;
-    }
+    const id = questionId == null ? '' : String(questionId);
+    if (!session || !id || id.length > 120 || !/^[A-Za-z0-9_.:/-]+$/.test(id)) return null;
     return { token: session.token, sessionId: session.id };
   }
 
