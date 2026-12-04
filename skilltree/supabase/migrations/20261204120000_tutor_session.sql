@@ -482,6 +482,10 @@ begin
   if op = 'undo' then
     qid := coalesce(payload->>'question_id', payload->>'questionId', '');
     if sess.reports ? qid then
+      delete from public.analytics_flags
+      where install_id = sess.install_id
+        and question_id = qid
+        and tutor_session_id = sess.id;
       update public.tutor_sessions
       set reports = reports - qid
       where id = sess.id;

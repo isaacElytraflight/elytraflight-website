@@ -192,6 +192,42 @@ function handleMeasure(req, page) {
     if (page && page._agentCalls) page._agentCalls.push(record);
     let body = {};
     try { body = JSON.parse(req.postData() || '{}'); } catch (e) { body = {}; }
+    const ledger = page && page._tutorLedger;
+    if (ledger && body.op !== 'create') {
+      ledger.reports = ledger.reports || {};
+      ledger.flags = ledger.flags || {};
+      ledger.events = ledger.events || [];
+      if (body.op === 'poll_client') {
+        const cursor = Number(body.payload && body.payload.cursor) || 0;
+        const events = ledger.events.filter(event => event.n > cursor);
+        const last = events.length ? events[events.length - 1].n : cursor;
+        req.respond({
+          status: 200,
+          contentType: 'application/json',
+          headers: MEASURE_CORS,
+          body: JSON.stringify({ ok: true, events: events, cursor: last, connected: true })
+        });
+        return true;
+      }
+      if (body.op === 'undo') {
+        const qid = (body.payload && (body.payload.question_id || body.payload.questionId)) || '';
+        if (!ledger.reports[qid]) {
+          req.respond({ status: 200, contentType: 'application/json', headers: MEASURE_CORS, body: JSON.stringify({ ok: false, error: 'missing' }) });
+          return true;
+        }
+        const row = ledger.flags[qid];
+        if (row && row.session === body.session_id) delete ledger.flags[qid];
+        delete ledger.reports[qid];
+        ledger.seq = (ledger.seq || 0) + 1;
+        ledger.events.push({ n: ledger.seq, type: 'undo', body: { questionId: qid } });
+        req.respond({ status: 200, contentType: 'application/json', headers: MEASURE_CORS, body: JSON.stringify({ ok: true }) });
+        return true;
+      }
+      if (body.op === 'status') {
+        req.respond({ status: 200, contentType: 'application/json', headers: MEASURE_CORS, body: JSON.stringify({ ok: true, connected: true }) });
+        return true;
+      }
+    }
     const created = body.op === 'create' ? {
       ok: true,
       id: '11111111-1111-4111-8111-111111111111',
@@ -203,6 +239,38 @@ function handleMeasure(req, page) {
   }
   if (url.includes('/rest/v1/rpc/tutor_flag_revise')) {
     if (page && page._flagPosts) page._flagPosts.push(record);
+    if (page && page._tutorLedger) {
+      let revise = {};
+      try { revise = JSON.parse(record.body || '{}'); } catch (e) { revise = {}; }
+      const ledger = page._tutorLedger;
+      ledger.reports = ledger.reports || {};
+      ledger.flags = ledger.flags || {};
+      if (revise.op === 'insert') {
+        const existing = ledger.flags[revise.question];
+        if (existing && existing.session !== revise.session_id) {
+          req.respond({ status: 200, contentType: 'application/json', headers: MEASURE_CORS, body: JSON.stringify({ ok: false, error: 'forbidden' }) });
+          return true;
+        }
+        ledger.flags[revise.question] = { session: revise.session_id, stamped: true };
+        ledger.reports[revise.question] = true;
+        req.respond({ status: 200, contentType: 'application/json', headers: MEASURE_CORS, body: JSON.stringify({ ok: true }) });
+        return true;
+      }
+      if (revise.op === 'delete') {
+        if (!ledger.reports[revise.question]) {
+          req.respond({ status: 200, contentType: 'application/json', headers: MEASURE_CORS, body: JSON.stringify({ ok: false, error: 'question' }) });
+          return true;
+        }
+        const row = ledger.flags[revise.question];
+        if (!row || row.session !== revise.session_id) {
+          req.respond({ status: 200, contentType: 'application/json', headers: MEASURE_CORS, body: JSON.stringify({ ok: false, deleted: 0 }) });
+          return true;
+        }
+        delete ledger.flags[revise.question];
+        req.respond({ status: 200, contentType: 'application/json', headers: MEASURE_CORS, body: JSON.stringify({ ok: true, deleted: 1 }) });
+        return true;
+      }
+    }
     const mode = page && page._flagReviseMode;
     if (mode === 'network') {
       req.abort('failed');
@@ -7697,6 +7765,81 @@ async function test(name, fn) {
     }
     await rejected('missing', 'The report was not saved.');
     await rejected('network', 'The report was not saved.');
+  });
+
+  async function openSupabaseTutor(p) {
+    p._tutorLedger = { reports: {}, flags: {}, events: [], seq: 0 };
+    p._agentCalls = [];
+    await openSkill(p, 'cs-intro');
+    await p.click('#startBtn');
+    await p.waitForSelector('#tutorBtn');
+    await p.click('#tutorBtn');
+    await p.waitForSelector('#tutorPanel:not([hidden])');
+    await p.click('#tutorBringAgent');
+    await p.waitForFunction(() => (localStorage.getItem('skilltree.tutor.session.v1') || '').includes('"transport":"rpc"'), { timeout: 8000 });
+  }
+
+  function queueTutorReport(p, questionId) {
+    p._tutorLedger.seq += 1;
+    p._tutorLedger.events.push({
+      n: p._tutorLedger.seq,
+      type: 'report',
+      body: {
+        skillId: 'cs-intro',
+        report: {
+          questionId: questionId,
+          version: 1,
+          category: 'wording',
+          reason: 'The prompt never defines the symbol.',
+          flagReason: 'unclear'
+        }
+      }
+    });
+  }
+
+  await test('one-click undo on a Supabase session removes the stamped flag', async () => {
+    const p = await newPage();
+    await openSupabaseTutor(p);
+    const questionId = await p.$eval('#qPrompt', el => el.dataset.qid);
+    queueTutorReport(p, questionId);
+    await p.waitForFunction(() => {
+      const text = document.getElementById('tutorReportText');
+      return text && text.textContent === 'Reported: The prompt never defines the symbol.';
+    }, { timeout: 8000 });
+    assert.strictEqual(p._tutorLedger.flags[questionId].stamped, true);
+    await p.click('#tutorUndo');
+    await p.waitForFunction(() => document.getElementById('tutorReport').hidden);
+    await sleep(2500);
+    assert.strictEqual(await p.$eval('#tutorReport', el => el.hidden), true);
+    assert.strictEqual(await p.$eval('#tutorReportNote', el => el.textContent), '');
+    assert.strictEqual(p._tutorLedger.flags[questionId], undefined);
+    assert.strictEqual(p._tutorLedger.reports[questionId], undefined);
+    const undos = (p._agentCalls || []).filter(row => row.body && row.body.includes('"op":"undo"'));
+    assert.strictEqual(undos.length, 1);
+    assert.strictEqual(p._flagPosts.some(row => row.body && row.body.includes('"op":"delete"')), false);
+    await p._ctx.close();
+  });
+
+  await test('an agent undo event clears the report after the stamped flag is already gone', async () => {
+    const p = await newPage();
+    await openSupabaseTutor(p);
+    const questionId = await p.$eval('#qPrompt', el => el.dataset.qid);
+    queueTutorReport(p, questionId);
+    await p.waitForFunction(() => {
+      const text = document.getElementById('tutorReportText');
+      return text && text.textContent === 'Reported: The prompt never defines the symbol.';
+    }, { timeout: 8000 });
+    delete p._tutorLedger.flags[questionId];
+    delete p._tutorLedger.reports[questionId];
+    p._tutorLedger.seq += 1;
+    p._tutorLedger.events.push({ n: p._tutorLedger.seq, type: 'undo', body: { questionId: questionId } });
+    await p.waitForFunction(() => document.getElementById('tutorReport').hidden, { timeout: 8000 });
+    await sleep(2500);
+    assert.strictEqual(await p.$eval('#tutorReport', el => el.hidden), true);
+    assert.strictEqual(await p.$eval('#tutorReportNote', el => el.textContent), '');
+    assert.strictEqual(p._tutorLedger.flags[questionId], undefined);
+    assert.strictEqual(p._flagPosts.some(row => row.body && row.body.includes('"op":"delete"')), false);
+    await p._ctx.close();
   });
 
   await browser.close();

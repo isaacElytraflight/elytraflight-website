@@ -369,6 +369,11 @@ test('the tutor migration is present and does not edit question content', () => 
   const reviseSql = sql.slice(sql.indexOf('function public.tutor_flag_revise'), sql.indexOf('function public.tutor_agent_call'));
   assert.equal(reviseSql.includes('last_context'), false);
   assert.equal(reviseSql.includes('sess.reports ? question'), true);
+  const undoSql = sql.slice(sql.indexOf("if op = 'undo'"), sql.indexOf("if op = 'context'"));
+  const undoDelete = undoSql.indexOf('delete from public.analytics_flags');
+  const undoDrop = undoSql.indexOf('reports = reports - qid');
+  assert.equal(undoDelete >= 0 && undoDelete < undoDrop, true);
+  assert.equal(undoSql.includes('tutor_session_id = sess.id'), true);
   assert.equal(sql.includes('tutor_session_id is null or tutor_session_id = sess.id'), false);
   const flagUpdate = sql.slice(sql.indexOf('update public.analytics_flags'));
   assert.equal(flagUpdate.slice(0, flagUpdate.indexOf('where')).includes('tutor_session_id'), false);

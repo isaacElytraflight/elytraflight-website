@@ -770,9 +770,20 @@
     }
     if (type === 'undo') {
       const id = event.questionId || (event.body && event.body.questionId);
-      await undoFlag(id);
+      if (state.session && state.session.transport === 'rpc') dropLocalReport(id);
+      else await undoFlag(id);
       renderReport();
     }
+  }
+
+  // tutor_agent_call undo already deleted this session's stamped flag, then removed the reports key.
+  function dropLocalReport(id) {
+    const undone = core.undoReport(state.reports, id);
+    if (!undone.ok) return false;
+    state.reports = undone.state;
+    saveReports();
+    state.reportNote = '';
+    return true;
   }
 
   async function undoFlag(id) {
@@ -845,8 +856,9 @@
     const snap = quizSnapshot();
     const id = snap && snap.question && snap.question.id;
     if (!id) return;
-    await postUndo(id);
-    await undoFlag(id);
+    const posted = await postUndo(id);
+    if (posted && posted.ok && state.session && state.session.transport === 'rpc') dropLocalReport(id);
+    else await undoFlag(id);
     renderReport();
   }
 
