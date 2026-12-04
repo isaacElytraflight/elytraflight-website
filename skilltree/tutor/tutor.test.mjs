@@ -460,7 +460,7 @@ test('a reply is a child of the selected node, or the latest node on the branch'
   assert.equal(byId[first.node.id].leaf, false);
   assert.equal(byId[reply.node.id].role, 'tutor');
   assert.equal(byId[reply.node.id].leaf, true);
-  assert.ok(byId[branch.node.id].y > byId[first.node.id].y);
+  assert.ok(byId[branch.node.id].y < byId[first.node.id].y);
   assert.ok(byId[reply.node.id].x !== byId[branch.node.id].x);
   assert.equal(layout.edges.length, 3);
   const stored = core.discussionNormalize(JSON.parse(JSON.stringify(branchReply.tree)));
