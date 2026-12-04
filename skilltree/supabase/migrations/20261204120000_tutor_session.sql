@@ -88,7 +88,7 @@ begin
         or user_id = auth.uid()
       );
     get diagnostics touched = row_count;
-    return jsonb_build_object('ok', touched = 1);
+    return jsonb_build_object('ok', true, 'deleted', touched);
   end if;
   if op <> 'update' then
     return jsonb_build_object('ok', false, 'error', 'op');
@@ -102,7 +102,7 @@ begin
   update public.analytics_flags
   set reason = analytics_flag_revise.reason,
       comment = nullif(btrim(coalesce(flag_comment, '')), ''),
-      question_version = analytics_flag_revise.question_version
+      question_version = coalesce(analytics_flag_revise.question_version, analytics_flags.question_version)
   where install_id = install
     and question_id = question
     and (

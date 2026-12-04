@@ -500,13 +500,14 @@ async function withdrawTutorFlag(questionId) {
   const id = installId();
   const question = questionId == null ? '' : String(questionId);
   if (!id || !question || question.length > 120 || !ID_RE.test(question)) return { ok: false, error: 'invalid' };
+  const queued = flagQueue.some(row => row.question_id === question);
   const result = await reviseFlag('delete', question, null);
-  if (result.ok) {
+  if (result.ok || queued) {
     flagQueue = flagQueue.filter(row => row.question_id !== question);
     persistFlags();
     return { ok: true };
   }
-  return { ok: false, error: result.kind || 'error' };
+  return { ok: false, error: result.error || 'error' };
 }
 
 async function submitFlag(partial) {

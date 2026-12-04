@@ -364,6 +364,8 @@ test('the tutor migration is present and does not edit question content', () => 
   assert.equal(sql.includes('tutor_agent_call'), true);
   assert.equal(sql.includes('analytics_flag_revise'), true);
   assert.equal(sql.includes('install_id = install'), true);
+  assert.equal(sql.includes('coalesce(analytics_flag_revise.question_version, analytics_flags.question_version)'), true);
+  assert.equal(sql.includes("'deleted', touched"), true);
   assert.equal(sql.includes('create policy analytics_flags_update'), false);
   assert.equal(/grant update/i.test(sql), false);
   assert.equal(/grant delete/i.test(sql), false);
