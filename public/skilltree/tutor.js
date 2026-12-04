@@ -105,7 +105,11 @@
       return raw;
     } catch (e) { return null; }
   }
-  function writeSession(session) { storageSet(SESSION_KEY, JSON.stringify(session)); }
+  function writeSession(session) {
+    const stored = Object.assign({}, session);
+    if (state.lastSkillId) stored.lastSkillId = state.lastSkillId;
+    storageSet(SESSION_KEY, JSON.stringify(stored));
+  }
 
   function quizSnapshot() {
     const grove = window.__skillgrove;
@@ -704,7 +708,14 @@
         byQuestion: Object.assign({}, state.reports.byQuestion, { [report.questionId]: report })
       };
       saveReports();
-      await fileFlag(report, state.lastSkillId);
+      const snap = quizSnapshot();
+      const skillId = event.skillId || (event.body && event.body.skillId) || state.lastSkillId || (snap && snap.skill && snap.skill.id) || '';
+      if (skillId) {
+        state.lastSkillId = skillId;
+        if (state.session) writeSession(state.session);
+      }
+      const filed = await fileFlag(report, skillId);
+      state.reportNote = !filed || filed.ok === false ? 'The report is on this panel. The review queue did not accept it.' : '';
       renderReport();
       return;
     }
@@ -737,9 +748,11 @@
 
   async function fileFlag(report, skillId) {
     const telemetry = window.SkillgroveTelemetry;
-    if (!telemetry || !telemetry.submitTutorFlag || !skillId) return { ok: false, error: 'unavailable' };
+    const snap = quizSnapshot();
+    const skill = skillId || state.lastSkillId || (snap && snap.skill && snap.skill.id) || '';
+    if (!telemetry || !telemetry.submitTutorFlag || !skill) return { ok: false, error: 'unavailable' };
     return telemetry.submitTutorFlag({
-      skill_id: skillId,
+      skill_id: skill,
       question_id: report.questionId,
       reason: report.flagReason,
       comment: core.flagComment(report),
@@ -900,6 +913,7 @@
       return;
     }
     state.lastSkillId = snap.skill && snap.skill.id;
+    if (state.session) writeSession(state.session);
     state.sending = true;
     if (input) input.value = '';
     renderPanel();
@@ -926,6 +940,7 @@
   const saved = readSession();
   if (saved) {
     state.session = saved;
+    state.lastSkillId = saved.lastSkillId || '';
     state.mode = 'agent';
     fillSkill(saved).then(text => {
       state.skillText = text;

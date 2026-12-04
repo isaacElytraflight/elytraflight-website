@@ -181,13 +181,18 @@ const MEASURE_CORS = {
 
 function handleMeasure(req, page) {
   const url = req.url();
-  const hit = url.includes('/rest/v1/analytics_events') || url.includes('/rest/v1/analytics_flags') || url.includes('/rest/v1/rpc/analytics_dashboard');
+  const hit = url.includes('/rest/v1/analytics_events') || url.includes('/rest/v1/analytics_flags') || url.includes('/rest/v1/rpc/analytics_dashboard') || url.includes('/rest/v1/rpc/analytics_flag_revise');
   if (!hit) return false;
   if (req.method() === 'OPTIONS') {
     req.respond({ status: 204, headers: MEASURE_CORS, body: '' });
     return true;
   }
   const record = { method: req.method(), url, body: req.postData(), headers: req.headers() };
+  if (url.includes('/rest/v1/rpc/analytics_flag_revise')) {
+    if (page && page._flagPosts) page._flagPosts.push(record);
+    req.respond({ status: 200, contentType: 'application/json', headers: MEASURE_CORS, body: JSON.stringify({ ok: true }) });
+    return true;
+  }
   if (url.includes('/rest/v1/analytics_events')) {
     if (page && page._eventPosts) page._eventPosts.push(record);
     if (page && page._eventsMode === 'missing') {
@@ -7155,8 +7160,8 @@ async function test(name, fn) {
 
     await p.click('#tutorUndo');
     await p.waitForFunction(() => document.getElementById('tutorReport').hidden);
-    const removed = p._flagPosts.find(row => row.method === 'DELETE');
-    assert.ok(removed && removed.url.includes('question_id=eq.cs-intro-r1-q1'), removed && removed.url);
+    const removed = p._flagPosts.find(row => row.url.includes('analytics_flag_revise') && row.body && row.body.includes('"op":"delete"'));
+    assert.ok(removed && removed.body.includes('cs-intro-r1-q1'), removed && removed.body);
 
     await p.click('#calcBtn');
     await p.waitForSelector('#calcPanel:not([hidden])');
@@ -7191,6 +7196,15 @@ async function test(name, fn) {
     });
     assert.ok(mobile.sheetTop > 80, 'mobile tutor is a bottom sheet, top ' + mobile.sheetTop);
     assert.ok(mobile.sheetLeft < 8);
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcPanel:not([hidden])');
+    const stacked = await p.evaluate(() => {
+      const tutor = document.getElementById('tutorPanel').getBoundingClientRect();
+      const calc = document.getElementById('calcPanel').getBoundingClientRect();
+      return { tutorBottom: tutor.bottom, calcTop: calc.top, calcHeight: calc.height, tutorHeight: tutor.height };
+    });
+    assert.ok(stacked.calcHeight > 80 && stacked.tutorHeight > 80, JSON.stringify(stacked));
+    assert.ok(stacked.tutorBottom <= stacked.calcTop + 2, JSON.stringify(stacked));
     await p._ctx.close();
   });
 
@@ -7305,7 +7319,7 @@ async function test(name, fn) {
       assert.strictEqual(JSON.stringify(posted).includes('walk me through'), false);
       await p.click('#tutorUndo');
       await p.waitForFunction(() => document.getElementById('tutorReport').hidden);
-      assert.ok(p._flagPosts.some(row => row.method === 'DELETE'));
+      assert.ok(p._flagPosts.some(row => row.url.includes('analytics_flag_revise') && row.body && row.body.includes('"op":"delete"')));
       const saved = await p.evaluate(() => JSON.stringify(localStorage));
       assert.strictEqual(saved.includes('Start from the bias point.'), false);
     } finally {

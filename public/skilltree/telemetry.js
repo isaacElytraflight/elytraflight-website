@@ -231,7 +231,12 @@ async function postTable(table, rows, opts) {
   } catch (e) {
     return { ok: false, kind: 'network' };
   }
-  if (res.ok) return { ok: true, status: res.status };
+  if (res.ok) {
+    let payload = {};
+    try { payload = await res.json(); } catch (e) { payload = {}; }
+    if (payload && payload.ok === false) return { ok: false, kind: payload.error || 'error', status: res.status };
+    return { ok: true, status: res.status };
+  }
   let body = {};
   try { body = await res.json(); } catch (e) { body = {}; }
   const code = String(body.code || '');
@@ -427,7 +432,12 @@ async function tableRequest(method, table, query, body) {
   } catch (e) {
     return { ok: false, kind: 'network' };
   }
-  if (res.ok) return { ok: true, status: res.status };
+  if (res.ok) {
+    let payload = {};
+    try { payload = await res.json(); } catch (e) { payload = {}; }
+    if (payload && payload.ok === false) return { ok: false, kind: payload.error || 'error', status: res.status };
+    return { ok: true, status: res.status };
+  }
   let payload = {};
   try { payload = await res.json(); } catch (e) { payload = {}; }
   const code = String(payload.code || '');
@@ -441,8 +451,22 @@ async function tableRequest(method, table, query, body) {
   return { ok: false, kind: 'error', status: res.status };
 }
 
-function flagFilter(install, questionId) {
-  return 'install_id=eq.' + encodeURIComponent(install) + '&question_id=eq.' + encodeURIComponent(questionId);
+async function reviseFlag(op, questionId, patch) {
+  const id = installId();
+  const question = questionId == null ? '' : String(questionId);
+  if (!id || !question || question.length > 120 || !ID_RE.test(question)) return { ok: false, error: 'invalid' };
+  const version = patch && Number(patch.question_version);
+  const body = {
+    op: op,
+    install: id,
+    question: question,
+    reason: patch && patch.reason ? patch.reason : null,
+    flag_comment: patch && patch.comment != null ? patch.comment : null,
+    question_version: Number.isInteger(version) && version >= 1 && version <= 100000 ? version : null
+  };
+  const result = await tableRequest('POST', 'rpc/analytics_flag_revise', '', body);
+  if (result.ok) return { ok: true };
+  return { ok: false, error: result.kind || 'error' };
 }
 
 async function submitTutorFlag(partial) {
@@ -460,13 +484,9 @@ async function submitTutorFlag(partial) {
   if (result.kind === 'duplicate') {
     const patch = { reason: row.reason, comment: row.comment == null ? null : row.comment };
     if (Number.isInteger(version) && version >= 1 && version <= 100000) patch.question_version = version;
-    let updated = await tableRequest('PATCH', 'analytics_flags', flagFilter(row.install_id, row.question_id), patch);
-    if (!updated.ok && updated.kind === 'column') {
-      delete patch.question_version;
-      updated = await tableRequest('PATCH', 'analytics_flags', flagFilter(row.install_id, row.question_id), patch);
-    }
+    const updated = await reviseFlag('update', row.question_id, patch);
     if (updated.ok) return { ok: true, stored: 'updated' };
-    return { ok: false, error: updated.kind || 'update' };
+    return { ok: false, error: updated.error || 'update' };
   }
   if (result.kind === 'missing' || result.kind === 'unavailable' || result.kind === 'network' || result.kind === 'rate') {
     rememberFlag(normalizeFlag(row));
@@ -480,7 +500,7 @@ async function withdrawTutorFlag(questionId) {
   const id = installId();
   const question = questionId == null ? '' : String(questionId);
   if (!id || !question || question.length > 120 || !ID_RE.test(question)) return { ok: false, error: 'invalid' };
-  const result = await tableRequest('DELETE', 'analytics_flags', flagFilter(id, question), null);
+  const result = await reviseFlag('delete', question, null);
   if (result.ok) {
     flagQueue = flagQueue.filter(row => row.question_id !== question);
     persistFlags();

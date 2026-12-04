@@ -211,12 +211,21 @@ export function createHub(opts) {
     if (found.error) return { ok: false, error: found.error };
     seeAgent(found.session);
     found.session.listeners.push(listener);
+    const pending = found.session.inbox.slice();
     return {
       ok: true,
+      pending: pending,
       close: () => {
         found.session.listeners = found.session.listeners.filter(item => item !== listener);
       }
     };
+  }
+
+  function touch(id, token) {
+    const found = live(id, token);
+    if (found.error) return { ok: false, error: found.error };
+    seeAgent(found.session);
+    return { ok: true, connected: true };
   }
 
   function reply(id, token, text) {
@@ -241,7 +250,9 @@ export function createHub(opts) {
     const applied = core.applyReport(session.reports, validated.report);
     session.reports = applied.state;
     if (!applied.ok) return { ok: false, error: applied.error };
-    pushClient(session, 'report', { report: applied.report, updated: applied.updated });
+    const skillId = session.lastContext && session.lastContext.skill && session.lastContext.skill.id
+      ? String(session.lastContext.skill.id) : '';
+    pushClient(session, 'report', { report: applied.report, updated: applied.updated, skillId: skillId });
     return { ok: true, report: applied.report, updated: applied.updated };
   }
 
@@ -360,6 +371,7 @@ export function createHub(opts) {
     pollMessages: pollMessages,
     ack: ack,
     subscribe: subscribe,
+    touch: touch,
     reply: reply,
     report: report,
     undo: undo,

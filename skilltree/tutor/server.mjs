@@ -163,7 +163,14 @@ export function createTutorServer(hub) {
           Connection: 'keep-alive'
         }, CORS));
         res.write(': ok\n\n');
-        const beat = setInterval(() => { res.write(': ping\n\n'); }, 15000);
+        (sub.pending || []).forEach(message => {
+          const note = { jsonrpc: '2.0', method: 'notifications/tutor/message', params: message };
+          res.write('event: message\ndata: ' + JSON.stringify(note) + '\n\n');
+        });
+        const beat = setInterval(() => {
+          sessions.touch(id, token);
+          res.write(': ping\n\n');
+        }, 15000);
         req.on('close', () => {
           clearInterval(beat);
           sub.close();

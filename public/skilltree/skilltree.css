@@ -774,6 +774,7 @@ html.profile-standalone .profile-card{margin:0 auto;box-shadow:var(--shadow)}
   #quiz.tutor-open{--tutor-w:0px}
   #tutorPanel{top:auto;left:0;right:0;bottom:0;width:auto;height:min(58dvh,560px);max-height:70dvh;border-left:0;border-top:2px solid var(--line);border-radius:18px 18px 0 0;box-shadow:0 -10px 28px rgba(40,50,90,.18)}
   #quiz.tutor-open #quizBody{margin-right:0;padding-bottom:min(58dvh,560px)}
-  #quiz.calc-open.tutor-open #tutorPanel{right:0}
-  #quiz.calc-open.tutor-open #quizBody{margin-right:0;padding-bottom:min(58dvh,560px)}
+  #quiz.calc-open.tutor-open #calcPanel{height:min(34dvh,320px);max-height:40dvh}
+  #quiz.calc-open.tutor-open #tutorPanel{right:0;bottom:min(34dvh,320px);height:min(34dvh,300px);max-height:40dvh}
+  #quiz.calc-open.tutor-open #quizBody{margin-right:0;padding-bottom:min(68dvh,620px)}
 }

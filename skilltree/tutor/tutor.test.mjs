@@ -249,6 +249,19 @@ test('a session token is one student, expires, pushes, and long-polls', async ()
   });
   assert.equal(filed.ok, true);
   assert.equal(filed.report.flagReason, 'figure');
+  const afterReport = await hub.pollClient(made.id, made.token, client.cursor, 0);
+  const reportEvent = afterReport.events.find(event => event.type === 'report');
+  assert.equal(reportEvent.skillId, 'cs-intro');
+  hub.postStudent(made.id, made.token, packed);
+  const queued = hub.subscribe(made.id, made.token, () => {});
+  assert.equal(queued.pending.length, 1);
+  assert.equal(queued.pending[0].body.context.question.id, 'cs-intro-r1-q1');
+  queued.close();
+  clock += 40000;
+  assert.equal(hub.touch(made.id, made.token).ok, true);
+  assert.equal(hub.status(made.id, made.token).connected, true);
+  clock += 50000;
+  assert.equal(hub.status(made.id, made.token).connected, false);
   const updated = hub.report(made.id, made.token, {
     question_id: 'cs-intro-r1-q1',
     category: 'diagram',
@@ -315,6 +328,28 @@ test('the HTTP API streams a notification and rejects the wrong token', async ()
         });
       });
     assert.equal(events.includes('notifications/tutor/message'), true);
+    await request(port, 'POST', '/api/agent/session/' + id + '/messages', core.envelope(snapshot('practice'), 'already waiting', []), token);
+    const replay = await new Promise((resolve, reject) => {
+      const req = http.get({
+        hostname: '127.0.0.1',
+        port: port,
+        path: '/api/agent/session/' + id + '/events',
+        headers: { Authorization: 'Bearer ' + token, Accept: 'text/event-stream' }
+      }, res => {
+        let buf = '';
+        res.on('data', chunk => {
+          buf += chunk.toString('utf8');
+          if (buf.includes('already waiting')) {
+            res.destroy();
+            resolve(buf);
+          }
+        });
+      });
+      req.on('error', err => {
+        if (err.code !== 'ECONNRESET') reject(err);
+      });
+    });
+    assert.equal(replay.includes('already waiting'), true);
     const acked = await request(port, 'POST', '/api/agent/session/' + id + '/ack', { cursor: 1 }, token);
     assert.equal(acked.json.ok, true);
     const names = toolList().map(tool => tool.name);
@@ -327,8 +362,11 @@ test('the HTTP API streams a notification and rejects the wrong token', async ()
 test('the tutor migration is present and does not edit question content', () => {
   const sql = fs.readFileSync(path.join(root, 'skilltree', 'supabase', 'migrations', '20261204120000_tutor_session.sql'), 'utf8');
   assert.equal(sql.includes('tutor_agent_call'), true);
-  assert.equal(sql.includes('analytics_flags_update'), true);
-  assert.equal(sql.includes('analytics_flags_delete'), true);
+  assert.equal(sql.includes('analytics_flag_revise'), true);
+  assert.equal(sql.includes('install_id = install'), true);
+  assert.equal(sql.includes('create policy analytics_flags_update'), false);
+  assert.equal(/grant update/i.test(sql), false);
+  assert.equal(/grant delete/i.test(sql), false);
   assert.equal(sql.includes('question_version'), true);
   assert.equal(sql.includes('report_count >= 12'), true);
   assert.equal(/update\s+[\w.]*explainers/i.test(sql), false);

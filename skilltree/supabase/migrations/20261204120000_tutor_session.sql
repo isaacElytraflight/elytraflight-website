@@ -55,33 +55,67 @@ alter table public.analytics_flags
     question_version is null or (question_version between 1 and 100000)
   );
 
-grant update (reason, comment, question_version)
-  on table public.analytics_flags to anon, authenticated;
-grant delete on table public.analytics_flags to anon, authenticated;
+-- One row per call, and only the row whose install_id the caller names.
+-- A table policy of "user_id is null" would let the public anon key rewrite
+-- every anonymous flag. This function cannot.
+create or replace function public.analytics_flag_revise(
+  op text,
+  install uuid,
+  question text,
+  reason text default null,
+  flag_comment text default null,
+  question_version integer default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $revise$
+declare
+  touched int;
+begin
+  if install is null or question is null
+    or question !~ '^[A-Za-z0-9_.:/-]+$'
+    or char_length(question) > 120 then
+    return jsonb_build_object('ok', false, 'error', 'invalid');
+  end if;
+  if op = 'delete' then
+    delete from public.analytics_flags
+    where install_id = install
+      and question_id = question
+      and (
+        (auth.uid() is null and user_id is null)
+        or user_id = auth.uid()
+      );
+    get diagnostics touched = row_count;
+    return jsonb_build_object('ok', touched = 1);
+  end if;
+  if op <> 'update' then
+    return jsonb_build_object('ok', false, 'error', 'op');
+  end if;
+  if reason is null or reason not in ('wrong', 'unclear', 'typo', 'figure', 'other') then
+    return jsonb_build_object('ok', false, 'error', 'reason');
+  end if;
+  if question_version is not null and (question_version < 1 or question_version > 100000) then
+    return jsonb_build_object('ok', false, 'error', 'version');
+  end if;
+  update public.analytics_flags
+  set reason = analytics_flag_revise.reason,
+      comment = nullif(btrim(coalesce(flag_comment, '')), ''),
+      question_version = analytics_flag_revise.question_version
+  where install_id = install
+    and question_id = question
+    and (
+      (auth.uid() is null and user_id is null)
+      or user_id = auth.uid()
+    );
+  get diagnostics touched = row_count;
+  return jsonb_build_object('ok', touched = 1);
+end;
+$revise$;
 
-drop policy if exists analytics_flags_update on public.analytics_flags;
-create policy analytics_flags_update
-  on public.analytics_flags
-  for update
-  to anon, authenticated
-  using (
-    (auth.uid() is null and user_id is null)
-    or user_id = auth.uid()
-  )
-  with check (
-    (auth.uid() is null and user_id is null)
-    or user_id = auth.uid()
-  );
-
-drop policy if exists analytics_flags_delete on public.analytics_flags;
-create policy analytics_flags_delete
-  on public.analytics_flags
-  for delete
-  to anon, authenticated
-  using (
-    (auth.uid() is null and user_id is null)
-    or user_id = auth.uid()
-  );
+revoke all on function public.analytics_flag_revise(text, uuid, text, text, text, integer) from public;
+grant execute on function public.analytics_flag_revise(text, uuid, text, text, text, integer) to anon, authenticated;
 
 create or replace function public.tutor_agent_call(
   op text,
@@ -302,7 +336,8 @@ begin
           'reason', reason,
           'flagReason', flag_reason
         ),
-        'updated', existing is not null
+        'updated', existing is not null,
+        'skillId', sess.last_context #>> '{skill,id}'
       )
     );
     return jsonb_build_object('ok', true, 'updated', existing is not null);
