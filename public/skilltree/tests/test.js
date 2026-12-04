@@ -7981,6 +7981,41 @@ async function test(name, fn) {
     assert.notStrictEqual(JSON.parse(eventDeletes[0].body).session_id, eventIds.agentId);
     studentFlagUntouched(heard, eventIds.studentQuestion);
     await heard._ctx.close();
+
+    const reloaded = await newPage();
+    const reloadIds = await splitFlagAndAgent(reloaded);
+    reloaded._tutorLedger.bySession[reloadIds.agentId] = reloaded._tutorLedger.bySession[reloadIds.agentId] || {};
+    reloaded._tutorLedger.bySession[reloadIds.agentId][reloadIds.tutorQuestion] = true;
+    await reloaded.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await sleep(500);
+    await openSkill(reloaded, 'cs-intro');
+    await reloaded.click('#startBtn');
+    await reloaded.waitForSelector('#numIn', { timeout: 10000 });
+    if (await reloaded.$eval('#qPrompt', el => el.dataset.qid) !== reloadIds.tutorQuestion) {
+      await reloaded.type('#numIn', '0');
+      await reloaded.click('#checkBtn');
+      await reloaded.waitForSelector('#nextBtn');
+      await reloaded.click('#nextBtn');
+      await reloaded.waitForFunction(id => document.getElementById('qPrompt').dataset.qid === id, {}, reloadIds.tutorQuestion);
+    }
+    await reloaded.click('#tutorBtn');
+    await reloaded.waitForSelector('#tutorPanel:not([hidden])');
+    await reloaded.waitForFunction(() => {
+      const text = document.getElementById('tutorReportText');
+      return text && text.textContent === 'Reported: The prompt never defines the symbol.';
+    }, { timeout: 8000 });
+    await reloaded.click('#tutorUndo');
+    await reloaded.waitForFunction(() => document.getElementById('tutorReport').hidden);
+    await sleep(2500);
+    assert.strictEqual(await reloaded.$eval('#tutorReport', el => el.hidden), true);
+    assert.strictEqual(await reloaded.$eval('#tutorReportNote', el => el.textContent), '');
+    assert.strictEqual(reloaded._tutorLedger.flags[reloadIds.tutorQuestion], undefined);
+    assert.ok(reloaded._tutorLedger.undoLog.some(row => row.session === reloadIds.agentId && row.deleted === false && row.question === reloadIds.tutorQuestion));
+    const reloadDeletes = reloaded._flagPosts.filter(row => row.body && row.body.includes('"op":"delete"'));
+    assert.ok(reloadDeletes.length >= 1);
+    reloadDeletes.forEach(row => assert.strictEqual(JSON.parse(row.body).session_id, reloadIds.flagId));
+    studentFlagUntouched(reloaded, reloadIds.studentQuestion);
+    await reloaded._ctx.close();
   });
 
   await browser.close();

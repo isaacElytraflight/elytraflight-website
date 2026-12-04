@@ -240,9 +240,9 @@
 
   async function ensureFlagSession() {
     if (flagSessionFresh(state.flagSession)) return state.flagSession;
-    if (flagSessionFresh(state.session)) return keepFlagSession(state.session);
     const remembered = readFlagSession();
     if (flagSessionFresh(remembered)) return keepFlagSession(remembered);
+    if (flagSessionFresh(state.session)) return keepFlagSession(state.session);
     const install = browserInstallId();
     if (!install) return null;
     const created = await rpcCreate(studentId(), install);
@@ -252,9 +252,9 @@
 
   function flagWriterId() {
     if (flagSessionFresh(state.flagSession)) return state.flagSession.id;
-    if (flagSessionFresh(state.session)) return state.session.id;
     const remembered = readFlagSession();
     if (flagSessionFresh(remembered)) return remembered.id;
+    if (flagSessionFresh(state.session)) return state.session.id;
     return '';
   }
 
@@ -1019,6 +1019,8 @@
 
   loadTopics();
   loadReports();
+  const rememberedFlag = readFlagSession();
+  if (flagSessionFresh(rememberedFlag)) state.flagSession = rememberedFlag;
   const saved = readSession();
   if (saved) {
     state.session = saved;
