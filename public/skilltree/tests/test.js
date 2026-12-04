@@ -174,7 +174,7 @@ async function panTo(p, selector) {
 
 const MEASURE_CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS, GET',
+  'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'apikey, authorization, content-type, prefer, accept',
   'Access-Control-Max-Age': '600'
 };
@@ -234,6 +234,19 @@ function handleMeasure(req, page) {
   }
   if (url.includes('/rest/v1/analytics_flags')) {
     if (page && page._flagPosts) page._flagPosts.push(record);
+    if (page && page._flagsMode === 'missing') {
+      req.respond({
+        status: 404,
+        contentType: 'application/json',
+        headers: MEASURE_CORS,
+        body: JSON.stringify({ code: 'PGRST205', message: "Could not find the table 'public.analytics_flags' in the schema cache" })
+      });
+      return true;
+    }
+    if (req.method() === 'PATCH' || req.method() === 'DELETE') {
+      req.respond({ status: 204, headers: MEASURE_CORS, body: '' });
+      return true;
+    }
     if (page && page._flagsMode === 'duplicate') {
       let rows = [];
       try {
@@ -250,15 +263,6 @@ function handleMeasure(req, page) {
         });
         return true;
       }
-    }
-    if (page && page._flagsMode === 'missing') {
-      req.respond({
-        status: 404,
-        contentType: 'application/json',
-        headers: MEASURE_CORS,
-        body: JSON.stringify({ code: 'PGRST205', message: "Could not find the table 'public.analytics_flags' in the schema cache" })
-      });
-      return true;
     }
     req.respond({ status: 201, contentType: 'application/json', headers: MEASURE_CORS, body: '' });
     return true;
@@ -793,6 +797,8 @@ async function openOwnProfile(p) {
 }
 
 async function test(name, fn) {
+  const only = process.env.SKILLTREE_GREP;
+  if (only && !new RegExp(only, 'i').test(name)) return;
   const before = errs.length;
   const started = Date.now();
   try {
@@ -7043,6 +7049,269 @@ async function test(name, fn) {
     assert(report.tiles > 100, 'published tree rendered ' + report.tiles + ' tiles');
     assert(/\d+ of \d+ skills ready/.test(report.note), report.note);
     await p._ctx.close();
+  });
+
+  await test('tutor buttons sit with flag and calculator, and OpenRouter reports a question', async () => {
+    const p = await newPage();
+    await openSkill(p, 'cs-intro');
+    await p.click('#startBtn');
+    await p.waitForSelector('#numIn', { timeout: 10000 });
+    const layout = await p.evaluate(() => {
+      const tools = document.getElementById('qTools');
+      const ids = tools ? [...tools.children].map(node => node.id) : [];
+      const buttons = ['flagBtn', 'calcBtn', 'tutorBtn'].map(id => {
+        const node = document.getElementById(id);
+        const box = node.getBoundingClientRect();
+        return { id, className: node.className, height: box.height, top: box.top };
+      });
+      return {
+        calcInTop: !!document.querySelector('.qtop #calcBtn'),
+        calcCount: document.querySelectorAll('#calcBtn').length,
+        ids: ids,
+        buttons: buttons,
+        settings: !!document.querySelector('#tutorPanel input[name=tone], #tutorPanel input[name=language], #tutorPanel select')
+      };
+    });
+    assert.strictEqual(layout.calcInTop, false);
+    assert.strictEqual(layout.calcCount, 1);
+    assert.deepStrictEqual(layout.ids, ['flagBtn', 'calcBtn', 'tutorBtn']);
+    layout.buttons.forEach(button => {
+      assert.ok(button.className.split(/\s+/).includes('btn') && button.className.split(/\s+/).includes('small'), button.className);
+    });
+    const heights = layout.buttons.map(button => button.height);
+    assert.ok(Math.max.apply(null, heights) - Math.min.apply(null, heights) <= 4, heights.join(','));
+    assert.strictEqual(layout.settings, false);
+
+    await p.evaluate(() => {
+      window.__tutorCalls = [];
+      window.__skillgroveTutorFetch = async (url, opts) => {
+        const body = opts && opts.body ? JSON.parse(opts.body) : null;
+        window.__tutorCalls.push({ url: String(url), body: body, headers: opts && opts.headers });
+        if (!String(url).includes('chat/completions')) return new Response('{}', { status: 404 });
+        const hasTool = body && body.messages && body.messages.some(message => message.role === 'tool');
+        let payload;
+        if (!hasTool) {
+          const user = body.messages.filter(message => message.role === 'user').pop();
+          const packed = JSON.parse(user.content);
+          const args = JSON.stringify({
+            question_id: packed.context.question.id,
+            category: 'wording',
+            reason: 'The prompt never defines the symbol.'
+          });
+          payload = 'data: ' + JSON.stringify({
+            choices: [{ delta: { content: 'Look at the definition. ', tool_calls: [{ index: 0, id: 'call_1', function: { name: 'report_question', arguments: args } }] } }]
+          }) + '\n\ndata: [DONE]\n\n';
+        } else {
+          payload = 'data: ' + JSON.stringify({ choices: [{ delta: { content: 'I reported the wording.' } }] }) + '\n\ndata: [DONE]\n\n';
+        }
+        return new Response(payload, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+      };
+      window.SkillgroveTutor._rememberKey('sk-or-v1-test-key');
+    });
+    await p.click('#tutorBtn');
+    await p.waitForSelector('#tutorPanel:not([hidden])');
+    assert.strictEqual(await p.$eval('#tutorStatus', el => el.textContent), 'Tutor connected');
+    assert.strictEqual(await p.$eval('#tutorPanel', el => /tone|language/i.test(el.textContent) && /setting/i.test(el.textContent)), false);
+    await p.type('#tutorInput', 'why is this worded this way');
+    await p.click('#tutorSend');
+    await p.waitForFunction(() => {
+      const node = document.getElementById('tutorReportText');
+      return node && node.textContent === 'Reported: The prompt never defines the symbol.';
+    }, { timeout: 8000 });
+    const log = await p.$eval('#tutorLog', el => el.textContent);
+    assert.ok(log.includes('I reported the wording.'), log);
+    const call = await p.evaluate(() => window.__tutorCalls[0]);
+    assert.strictEqual(call.body.model, 'openrouter/auto');
+    assert.strictEqual(call.body.stream, true);
+    assert.strictEqual(call.headers.Authorization, 'Bearer sk-or-v1-test-key');
+    assert.ok(call.body.messages[0].content.includes('call report_question without waiting to be asked'), call.body.messages[0].content);
+    assert.ok(call.body.messages[0].content.includes('explained fully'));
+    const names = call.body.tools.map(tool => tool.function.name);
+    assert.deepStrictEqual(names, ['report_question', 'get_learner_context']);
+    const packed = JSON.parse(call.body.messages.filter(message => message.role === 'user').pop().content);
+    assert.strictEqual(packed.context.hintOnly, false);
+    assert.strictEqual(packed.context.skill.id, 'cs-intro');
+    assert.strictEqual(packed.context.question.id, 'cs-intro-r1-q1');
+    assert.ok(packed.context.weakPrerequisites.some(row => row.id === 'tf'));
+    assert.ok(Array.isArray(packed.context.recentMistakes));
+    assert.ok(Array.isArray(packed.context.recentTopics));
+    assert.strictEqual(JSON.stringify(packed).includes('install_id'), false);
+    assert.strictEqual(JSON.stringify(packed).includes('user_id'), false);
+    const stored = await p.evaluate(() => ({
+      local: JSON.stringify(localStorage),
+      session: JSON.stringify(sessionStorage)
+    }));
+    assert.strictEqual(stored.local.includes('sk-or-v1-test-key'), false);
+    assert.strictEqual(stored.local.includes('I reported the wording.'), false);
+    assert.strictEqual(stored.session.includes('I reported the wording.'), false);
+    const flag = p._flagPosts.find(row => row.method === 'POST');
+    assert.ok(flag, 'tutor report posted a flag');
+    const posted = JSON.parse(flag.body);
+    assert.strictEqual(posted[0].reason, 'unclear');
+    assert.strictEqual(posted[0].comment, 'Wording: The prompt never defines the symbol.');
+    assert.strictEqual(posted[0].question_id, 'cs-intro-r1-q1');
+    assert.strictEqual(posted[0].question_version, 1);
+    assert.strictEqual(JSON.stringify(posted).includes('why is this worded'), false);
+
+    await p.click('#tutorUndo');
+    await p.waitForFunction(() => document.getElementById('tutorReport').hidden);
+    const removed = p._flagPosts.find(row => row.method === 'DELETE');
+    assert.ok(removed && removed.url.includes('question_id=eq.cs-intro-r1-q1'), removed && removed.url);
+
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcPanel:not([hidden])');
+    const side = await p.evaluate(() => {
+      const tutor = document.getElementById('tutorPanel').getBoundingClientRect();
+      const calc = document.getElementById('calcPanel').getBoundingClientRect();
+      return calc.left - tutor.right;
+    });
+    assert.ok(Math.abs(side) < 3, 'tutor sits beside the calculator, gap ' + side);
+    await p.keyboard.press('Escape');
+    assert.strictEqual(await p.$eval('#tutorPanel', el => el.hidden), true);
+    assert.strictEqual(await p.$eval('#calcPanel', el => el.hidden), false);
+    assert.strictEqual(await p.$eval('#quiz', el => el.classList.contains('open')), true);
+    await p.keyboard.press('Escape');
+    assert.strictEqual(await p.$eval('#calcPanel', el => el.hidden), true);
+    assert.strictEqual(await p.$eval('#quiz', el => el.classList.contains('open')), true);
+
+    await p.setViewport({ width: 390, height: 700 });
+    await p.click('#tutorBtn');
+    await p.waitForSelector('#tutorPanel:not([hidden])');
+    const mobile = await p.evaluate(() => {
+      const quiz = document.getElementById('quiz').getBoundingClientRect();
+      const buttons = ['flagBtn', 'calcBtn', 'tutorBtn'].map(id => {
+        const box = document.getElementById(id).getBoundingClientRect();
+        return { right: box.right, left: box.left, height: box.height };
+      });
+      const sheet = document.getElementById('tutorPanel').getBoundingClientRect();
+      return { quizLeft: quiz.left, quizRight: quiz.right, buttons: buttons, sheetTop: sheet.top, sheetLeft: sheet.left, inner: window.innerHeight };
+    });
+    mobile.buttons.forEach(button => {
+      assert.ok(button.left >= mobile.quizLeft - 1 && button.right <= mobile.quizRight + 1);
+    });
+    assert.ok(mobile.sheetTop > 80, 'mobile tutor is a bottom sheet, top ' + mobile.sheetTop);
+    assert.ok(mobile.sheetLeft < 8);
+    await p._ctx.close();
+  });
+
+  await test('a scored mastery round asks the tutor for hints only', async () => {
+    const p = await newPage(T({ 'cs-intro': { tier: 1, lastPracticed: now, history: [{ t: now, round: 1, correct: 3, total: 3, passed: true }] } }));
+    await openSkill(p, 'cs-intro');
+    await p.click('#startBtn');
+    await p.waitForSelector('#qPrompt');
+    await p.evaluate(() => {
+      window.__tutorCalls = [];
+      window.__skillgroveTutorFetch = async (url, opts) => {
+        const body = opts && opts.body ? JSON.parse(opts.body) : null;
+        window.__tutorCalls.push({ body: body });
+        const payload = 'data: ' + JSON.stringify({ choices: [{ delta: { content: 'Check the sign of the term.' } }] }) + '\n\ndata: [DONE]\n\n';
+        return new Response(payload, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+      };
+      window.SkillgroveTutor._rememberKey('sk-or-v1-test-key');
+    });
+    await p.click('#tutorBtn');
+    await p.waitForSelector('#tutorHintMode');
+    assert.strictEqual(await p.$eval('#tutorHintMode', el => el.textContent), 'Hints only on this mastery round.');
+    await p.type('#tutorInput', 'what is the answer');
+    await p.click('#tutorSend');
+    await p.waitForFunction(() => window.__tutorCalls.length > 0);
+    const body = await p.evaluate(() => window.__tutorCalls[0].body);
+    assert.ok(body.messages[0].content.includes('Give hints only'));
+    const packed = JSON.parse(body.messages.filter(message => message.role === 'user').pop().content);
+    assert.strictEqual(packed.context.hintOnly, true);
+    assert.strictEqual(packed.context.mode, 'challenge');
+    await p._ctx.close();
+  });
+
+  await test('bring your own agent uses the session API and shows connection status', async () => {
+    const { pathToFileURL } = await import('node:url');
+    const hubUrl = pathToFileURL(path.join(REPO, 'skilltree', 'tutor', 'hub.js')).href;
+    const serverUrl = pathToFileURL(path.join(REPO, 'skilltree', 'tutor', 'server.mjs')).href;
+    const hubMod = await import(hubUrl);
+    const serverMod = await import(serverUrl);
+    const server = serverMod.createTutorServer(hubMod.createHub());
+    const port = await new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(server.address().port)));
+    const base = 'http://127.0.0.1:' + port;
+    let p = null;
+    try {
+      const offline = await newPage();
+      await openSkill(offline, 'cs-intro');
+      await offline.click('#startBtn');
+      await offline.waitForSelector('#tutorBtn');
+      await offline.click('#tutorBtn');
+      await offline.click('#tutorBringAgent');
+      await offline.waitForFunction(() => document.getElementById('tutorStatus').textContent === 'Tutor offline, paste the skill to reconnect');
+      await offline._ctx.close();
+
+      p = await newPage();
+      await openSkill(p, 'cs-intro');
+      await p.click('#startBtn');
+      await p.waitForSelector('#tutorBtn');
+      await p.evaluate(api => { window.SKILLTREE_CONFIG.agentApi = api; }, base);
+      await p.click('#tutorBtn');
+      await p.click('#tutorBringAgent');
+      await p.waitForFunction(() => {
+        const area = document.getElementById('tutorSkillText');
+        return area && area.value.includes('call report_question without waiting to be asked');
+      }, { timeout: 8000 });
+      assert.strictEqual(await p.$eval('#tutorStatus', el => el.textContent), 'Tutor offline, paste the skill to reconnect');
+      const skill = await p.$eval('#tutorSkillText', el => el.value);
+      assert.ok(skill.includes('notifications/tutor/message'));
+      assert.ok(/Bearer [0-9a-f]{32,}/.test(skill));
+      const session = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.tutor.session.v1')));
+      const headers = { Authorization: 'Bearer ' + session.token, Accept: 'application/json' };
+      const seen = await fetch(base + '/api/agent/session/' + session.id + '/messages?cursor=0&wait=0', { headers: headers });
+      assert.strictEqual(seen.status, 200);
+      await p.waitForFunction(() => document.getElementById('tutorStatus').textContent === 'Tutor connected', { timeout: 6000 });
+      await p.type('#tutorInput', 'walk me through this one');
+      await p.click('#tutorSend');
+      let delivered = null;
+      for (let i = 0; i < 20 && !delivered; i++) {
+        const polled = await fetch(base + '/api/agent/session/' + session.id + '/messages?cursor=0&wait=1', { headers: headers });
+        const data = await polled.json();
+        if (data.messages && data.messages.length) delivered = data.messages[0];
+      }
+      assert.ok(delivered, 'the agent received the student message');
+      assert.strictEqual(delivered.body.context.skill.id, 'cs-intro');
+      assert.strictEqual(delivered.body.context.question.id, 'cs-intro-r1-q1');
+      assert.strictEqual(delivered.body.context.hintOnly, false);
+      assert.ok(Array.isArray(delivered.body.context.weakPrerequisites));
+      assert.ok(Array.isArray(delivered.body.context.masteredPrerequisites));
+      assert.ok(Array.isArray(delivered.body.context.recentMistakes));
+      assert.ok(Array.isArray(delivered.body.context.recentTopics));
+      assert.strictEqual(JSON.stringify(delivered.body).includes('install_id'), false);
+      await fetch(base + '/api/agent/session/' + session.id + '/reply', {
+        method: 'POST',
+        headers: Object.assign({ 'Content-Type': 'application/json' }, headers),
+        body: JSON.stringify({ text: 'Start from the bias point.' })
+      });
+      await p.waitForFunction(() => document.getElementById('tutorLog').textContent.includes('Start from the bias point.'), { timeout: 8000 });
+      await fetch(base + '/api/agent/session/' + session.id + '/report', {
+        method: 'POST',
+        headers: Object.assign({ 'Content-Type': 'application/json' }, headers),
+        body: JSON.stringify({
+          question_id: 'cs-intro-r1-q1',
+          version: 1,
+          category: 'answer',
+          reason: 'The keyed number does not match the explainer.'
+        })
+      });
+      await p.waitForFunction(() => document.getElementById('tutorReportText').textContent === 'Reported: The keyed number does not match the explainer.', { timeout: 8000 });
+      const flag = p._flagPosts.find(row => row.method === 'POST');
+      assert.ok(flag);
+      const posted = JSON.parse(flag.body);
+      assert.strictEqual(posted[0].reason, 'wrong');
+      assert.strictEqual(posted[0].comment, 'Answer: The keyed number does not match the explainer.');
+      assert.strictEqual(JSON.stringify(posted).includes('walk me through'), false);
+      await p.click('#tutorUndo');
+      await p.waitForFunction(() => document.getElementById('tutorReport').hidden);
+      assert.ok(p._flagPosts.some(row => row.method === 'DELETE'));
+      const saved = await p.evaluate(() => JSON.stringify(localStorage));
+      assert.strictEqual(saved.includes('Start from the bias point.'), false);
+    } finally {
+      if (p) await p._ctx.close().catch(() => {});
+      await new Promise(resolve => server.close(resolve));
+    }
   });
 
   await browser.close();

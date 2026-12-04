@@ -1,0 +1,337 @@
+/* Tutor rules, the in-memory session API, and the unapplied SQL. */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import test from 'node:test';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+import { createHub } from './hub.js';
+import { createTutorServer } from './server.mjs';
+import { toolList } from './mcp-stdio.mjs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.join(here, '..', '..');
+const core = loadCore();
+
+function loadCore() {
+  const file = path.join(root, 'public', 'skilltree', 'tutor-core.js');
+  const context = { console };
+  context.globalThis = context;
+  vm.createContext(context);
+  vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
+  return context.SkillgroveTutorCore;
+}
+
+function prereqs(n) {
+  const rows = [];
+  for (let i = 0; i < n; i++) {
+    rows.push({ id: 'p' + i, name: 'Prereq ' + i, tier: i % 2 === 0 ? 0 : 4 });
+  }
+  return rows;
+}
+
+function snapshot(mode) {
+  return {
+    mode: mode,
+    round: mode === 'challenge' ? 2 : 1,
+    skill: {
+      id: 'cs-intro',
+      name: 'Common-source amplifier',
+      summary: 'A first amplifier.',
+      tier: 1,
+      prereqs: prereqs(8),
+      history: [
+        { round: 1, correct: 2, total: 3, passed: false },
+        { round: 1, correct: 3, total: 3, passed: true }
+      ]
+    },
+    question: {
+      id: 'cs-intro-r1-q1',
+      version: 3,
+      type: 'numeric',
+      prompt: 'The fixture bias is 2 volts.',
+      choices: [],
+      explanation: 'The fixture numeric prompt is 2 volts.',
+      figure: false,
+      figureAlt: '',
+      answerText: 'Answer: 2 V'
+    },
+    attempt: { done: false },
+    currentMisses: ['cs-intro-r1-q9'],
+    placement: { done: false, paused: false, visited: [{ id: 'tf', name: 'Transfer functions' }] },
+    topics: ['bias point', 'load line']
+  };
+}
+
+function listen(server) {
+  return new Promise(resolve => {
+    server.listen(0, '127.0.0.1', () => resolve(server.address().port));
+  });
+}
+
+function request(port, method, pathname, body, token) {
+  return new Promise((resolve, reject) => {
+    const req = http.request({
+      hostname: '127.0.0.1',
+      port: port,
+      method: method,
+      path: pathname,
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        Authorization: token ? 'Bearer ' + token : ''
+      }
+    }, res => {
+      const chunks = [];
+      res.on('data', chunk => chunks.push(chunk));
+      res.on('end', () => {
+        const text = Buffer.concat(chunks).toString('utf8');
+        let json = null;
+        try { json = text ? JSON.parse(text) : null; } catch (e) { json = { raw: text }; }
+        resolve({ status: res.statusCode, json: json });
+      });
+    });
+    req.on('error', reject);
+    if (body != null) req.write(JSON.stringify(body));
+    req.end();
+  });
+}
+
+test('hints are only for a scored mastery round, and every message carries learner context', () => {
+  assert.equal(core.hintOnly('challenge'), true);
+  assert.equal(core.hintOnly('practice'), false);
+  assert.equal(core.hintOnly('review'), false);
+  assert.equal(core.hintOnly('diagnostic'), false);
+  const packed = core.envelope(snapshot('practice'), 'why is the bias 2?', snapshot('practice').topics);
+  const ctx = packed.context;
+  assert.equal(ctx.hintOnly, false);
+  assert.equal(ctx.skill.id, 'cs-intro');
+  assert.equal(ctx.question.id, 'cs-intro-r1-q1');
+  assert.equal(ctx.question.version, 3);
+  assert.equal(ctx.question.explainer.includes('2 volts'), true);
+  assert.equal(ctx.question.tutorOnly.answer, 'Answer: 2 V');
+  assert.equal(ctx.weakPrerequisites.length, 4);
+  assert.equal(ctx.masteredPrerequisites.length, 4);
+  assert.equal(ctx.recentMistakes.some(row => row.correct === 2), true);
+  assert.deepEqual(ctx.recentTopics, ['bias point', 'load line']);
+  assert.equal(ctx.placement.visited, undefined);
+  assert.equal(core.containsPersonalContext(ctx).length, 0);
+  const deep = core.deepContext(snapshot('challenge'), snapshot('challenge').topics);
+  assert.equal(deep.hintOnly, true);
+  assert.equal(deep.weakPrerequisites.length, 4);
+  assert.equal(deep.masteredPrerequisites.length, 4);
+  const wide = snapshot('practice');
+  wide.skill.prereqs = prereqs(14);
+  const shortWide = core.envelope(wide, 'more', []).context;
+  const deepWide = core.deepContext(wide, []);
+  assert.equal(shortWide.weakPrerequisites.length, 6);
+  assert.equal(deepWide.weakPrerequisites.length, 7);
+  assert.equal(deep.placement.visited.length, 1);
+  const mastery = core.systemPrompt(true);
+  const practice = core.systemPrompt(false);
+  assert.equal(mastery.includes(core.PROACTIVE_RULES), true);
+  assert.equal(mastery.includes('Give hints only'), true);
+  assert.equal(practice.includes('explained fully'), true);
+  assert.equal(core.TOOLS.map(tool => tool.function.name).join(','), 'report_question,get_learner_context');
+});
+
+test('a report is one per question, rate limited, undoable, and rejects personal data', () => {
+  const good = core.validateReport({
+    question_id: 'cs-intro-r1-q1',
+    version: 3,
+    category: 'wording',
+    reason: 'The prompt never defines the symbol.'
+  }, 'cs-intro-r1-q1');
+  assert.equal(good.ok, true);
+  assert.equal(good.report.flagReason, 'unclear');
+  assert.equal(core.flagComment(good.report), 'Wording: The prompt never defines the symbol.');
+  assert.equal(core.validateReport({ question_id: 'other-q', category: 'wording', reason: 'no' }, 'cs-intro-r1-q1').error, 'question');
+  assert.equal(core.validateReport({ question_id: 'cs-intro-r1-q1', category: 'wording', reason: 'see ada@example.com' }, 'cs-intro-r1-q1').error, 'personal');
+  assert.equal(core.validateReport({ question_id: 'cs-intro-r1-q1', category: 'wording', reason: 'x', transcript: 'secret' }, 'cs-intro-r1-q1').error, 'personal');
+  let state = core.emptyReportState();
+  let first = core.applyReport(state, good.report);
+  state = first.state;
+  const again = core.applyReport(state, Object.assign({}, good.report, { reason: 'Still ambiguous.' }));
+  assert.equal(again.updated, true);
+  assert.equal(again.state.count, 2);
+  state = again.state;
+  for (let i = state.count; i < 12; i++) {
+    const next = core.applyReport(state, Object.assign({}, good.report, { questionId: 'q' + i, reason: 'Reason ' + i }));
+    assert.equal(next.ok, true);
+    state = next.state;
+  }
+  const blocked = core.applyReport(state, good.report);
+  assert.equal(blocked.error, 'rate');
+  const undone = core.undoReport(state, good.report.questionId);
+  assert.equal(undone.ok, true);
+  assert.equal(undone.state.count, 12);
+  assert.equal(core.applyReport(undone.state, good.report).error, 'rate');
+});
+
+test('the pasted skill tells the agent to report on its own', () => {
+  const template = fs.readFileSync(path.join(root, 'public', 'skilltree', 'tutor-skill.md'), 'utf8');
+  assert.equal(template.includes('{{PROACTIVE_RULES}}'), true);
+  assert.equal(template.includes('report_question'), true);
+  const doc = core.skillDocument(template, {
+    transport: 'http',
+    apiBase: 'http://127.0.0.1:8787',
+    token: 'abc123token',
+    id: '11111111-1111-1111-1111-111111111111',
+    expires: '2026-12-05T00:00:00.000Z'
+  });
+  assert.equal(doc.includes(core.PROACTIVE_RULES), true);
+  assert.equal(doc.includes('{{PROACTIVE_RULES}}'), false);
+  assert.equal(doc.includes('without waiting to be asked'), true);
+  assert.equal(doc.includes('abc123token'), true);
+  assert.equal(doc.includes('notifications/tutor/message'), true);
+  assert.equal(doc.includes('wait=20000'), true);
+  assert.equal(doc.includes('one student'), true);
+  const rpc = core.skillDocument(template, {
+    transport: 'rpc',
+    apiBase: 'http://127.0.0.1',
+    token: 'rpc-token',
+    id: '22222222-2222-2222-2222-222222222222',
+    expires: '2026-12-05T00:00:00.000Z',
+    supabaseUrl: 'https://example.supabase.co',
+    anonKey: 'anon-key'
+  });
+  assert.equal(rpc.includes('about every 2 seconds'), true);
+  assert.equal(rpc.includes('tutor_agent_call'), true);
+});
+
+test('a session token is one student, expires, pushes, and long-polls', async () => {
+  let clock = 1_000_000;
+  const hub = createHub({ now: () => clock });
+  const made = hub.createSession({ student_id: 'install:anon' });
+  assert.equal(made.ok, true);
+  const other = hub.status(made.id, 'not-the-token');
+  assert.equal(other.error, 'unauthorized');
+  const second = hub.createSession({ student_id: 'user:11111111-1111-1111-1111-111111111111' });
+  assert.equal(hub.postStudent(second.id, made.token, core.envelope(snapshot('practice'), 'nope', [])).error, 'unauthorized');
+  assert.equal(hub.status(made.id, made.token).connected, false);
+  const notes = [];
+  const sub = hub.subscribe(made.id, made.token, note => notes.push(note));
+  assert.equal(hub.status(made.id, made.token).connected, true);
+  const packed = core.envelope(snapshot('practice'), 'why is the bias 2?', ['bias point']);
+  const posted = hub.postStudent(made.id, made.token, packed);
+  assert.equal(posted.ok, true);
+  assert.equal(notes.length, 1);
+  assert.equal(notes[0].method, 'notifications/tutor/message');
+  assert.equal(notes[0].params.body.context.question.id, 'cs-intro-r1-q1');
+  assert.equal(notes[0].params.body.context.hintOnly, false);
+  const personal = hub.postStudent(made.id, made.token, {
+    studentText: 'hi',
+    context: { user_id: 'secret', question: { id: 'cs-intro-r1-q1' } }
+  });
+  assert.equal(personal.error, 'personal');
+  const waiting = hub.pollMessages(made.id, made.token, 0, 500);
+  const got = await waiting;
+  assert.equal(got.messages.length, 1);
+  assert.equal(got.messages[0].body.studentText, 'why is the bias 2?');
+  const empty = await hub.pollMessages(made.id, made.token, got.cursor, 0);
+  assert.equal(empty.messages.length, 0);
+  const slow = hub.pollMessages(made.id, made.token, got.cursor, 2000);
+  const started = Date.now();
+  setTimeout(() => hub.postStudent(made.id, made.token, packed), 30);
+  const woke = await slow;
+  assert.equal(woke.messages.length, 1);
+  assert.ok(Date.now() - started < 1500);
+  assert.equal(hub.reply(made.id, made.token, 'Look at the definition.').ok, true);
+  const client = await hub.pollClient(made.id, made.token, 0, 0);
+  assert.equal(client.events[0].type, 'reply');
+  assert.equal(client.events[0].text, 'Look at the definition.');
+  const filed = hub.report(made.id, made.token, {
+    question_id: 'cs-intro-r1-q1',
+    version: 3,
+    category: 'diagram',
+    reason: 'The figure shows the wrong node.'
+  });
+  assert.equal(filed.ok, true);
+  assert.equal(filed.report.flagReason, 'figure');
+  const updated = hub.report(made.id, made.token, {
+    question_id: 'cs-intro-r1-q1',
+    category: 'diagram',
+    reason: 'The figure shows the wrong node.'
+  });
+  assert.equal(updated.updated, true);
+  assert.equal(hub.report(made.id, made.token, {
+    question_id: 'somewhere-else',
+    category: 'other',
+    reason: 'not this question'
+  }).error, 'question');
+  const deep = hub.context(made.id, made.token);
+  assert.equal(deep.context.question.id, 'cs-intro-r1-q1');
+  const listed = await hub.mcp(made.id, made.token, { jsonrpc: '2.0', id: 1, method: 'tools/list' });
+  assert.deepEqual(listed.result.tools.map(tool => tool.name), ['receive_message', 'send_reply', 'report_question', 'get_learner_context']);
+  assert.equal(listed.result.tools[2].description, core.PROACTIVE_RULES);
+  const called = await hub.mcp(made.id, made.token, {
+    jsonrpc: '2.0',
+    id: 2,
+    method: 'tools/call',
+    params: { name: 'send_reply', arguments: { text: 'From MCP.' } }
+  });
+  assert.equal(called.result.content[0].text, 'sent');
+  sub.close();
+  clock += 24 * 60 * 60 * 1000 + 1;
+  assert.equal(hub.status(made.id, made.token).error, 'expired');
+  assert.equal(hub.postStudent(made.id, made.token, packed).error, 'expired');
+});
+
+test('the HTTP API streams a notification and rejects the wrong token', async () => {
+  const hub = createHub();
+  const server = createTutorServer(hub);
+  const port = await listen(server);
+  try {
+    const created = await request(port, 'POST', '/api/agent/session', { student_id: 'install:anon' });
+    assert.equal(created.status, 200);
+    const id = created.json.id;
+    const token = created.json.token;
+    const denied = await request(port, 'GET', '/api/agent/session/' + id, null, 'wrong-token');
+    assert.equal(denied.status, 401);
+      const events = await new Promise((resolve, reject) => {
+        let posted = false;
+        const req = http.get({
+          hostname: '127.0.0.1',
+          port: port,
+          path: '/api/agent/session/' + id + '/events',
+          headers: { Authorization: 'Bearer ' + token, Accept: 'text/event-stream' }
+        }, res => {
+          let buf = '';
+          res.on('data', chunk => {
+            buf += chunk.toString('utf8');
+            if (!posted && buf.includes(': ok')) {
+              posted = true;
+              request(port, 'POST', '/api/agent/session/' + id + '/messages', core.envelope(snapshot('review'), 'explain it', []), token).catch(reject);
+            }
+            if (buf.includes('notifications/tutor/message')) {
+              res.destroy();
+              resolve(buf);
+            }
+          });
+        });
+        req.on('error', err => {
+          if (err.code !== 'ECONNRESET') reject(err);
+        });
+      });
+    assert.equal(events.includes('notifications/tutor/message'), true);
+    const acked = await request(port, 'POST', '/api/agent/session/' + id + '/ack', { cursor: 1 }, token);
+    assert.equal(acked.json.ok, true);
+    const names = toolList().map(tool => tool.name);
+    assert.deepEqual(names, ['receive_message', 'send_reply', 'report_question', 'get_learner_context']);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
+test('the tutor migration is present and does not edit question content', () => {
+  const sql = fs.readFileSync(path.join(root, 'skilltree', 'supabase', 'migrations', '20261204120000_tutor_session.sql'), 'utf8');
+  assert.equal(sql.includes('tutor_agent_call'), true);
+  assert.equal(sql.includes('analytics_flags_update'), true);
+  assert.equal(sql.includes('analytics_flags_delete'), true);
+  assert.equal(sql.includes('question_version'), true);
+  assert.equal(sql.includes('report_count >= 12'), true);
+  assert.equal(/update\s+[\w.]*explainers/i.test(sql), false);
+  assert.equal(/update\s+[\w.]*questions/i.test(sql), false);
+  assert.equal(sql.includes('Do not run it from the app'), true);
+});

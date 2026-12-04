@@ -3592,9 +3592,8 @@ function renderQuiz() {
     el('h2', { text: s.name }),
     el('span', { class: 'rbadge', id: 'rbadge', text: Q.mode === 'review' ? 'Review · no tier change' : (Q.mode === 'diagnostic' ? 'Placement' : label) }));
   if (Q.mode === 'challenge') qtop.append(todoAddButton('challenge', Q.id, { id: 'addTodoQuiz', compact: true }));
-  qtop.append(calcToggleButton());
   wrap.append(qtop);
-  if (Q.result) { renderResult(wrap); quizEl.scrollTop = 0; return }
+  if (Q.result) { wrap.append(mountQuestionTools(null)); renderResult(wrap); quizEl.scrollTop = 0; return }
   const n = Q.items.length;
   wrap.append(el('div', { class: 'prog', role: 'img', 'aria-label': `Question ${Q.i + 1} of ${n}` }, Q.items.map((it, i) => el('i', { class: it.done ? (it.correct ? 'ok' : 'no') : (i === Q.i ? 'cur' : '') }))));
   if (Q.mode === 'challenge') wrap.append(el('div', { class: 'kv', id: 'rule', style: 'margin:-6px 0 10px', text: `Mastery challenge: get at least ${need(n)} of ${n} right to reach ${TIERS[Q.round]}. Missing it never costs you a tier.` }));
@@ -3604,7 +3603,8 @@ function renderQuiz() {
   const card = el('div', { class: 'qcard' });
   const fig = figureNode(q);
   card.append(el('div', { class: 'qn', text: `Question ${Q.i + 1} of ${n}` }));
-  if (window.SkillgroveTelemetry && window.SkillgroveTelemetry.flagControl) card.append(window.SkillgroveTelemetry.flagControl(q.id, Q.id, true));
+  if (window.SkillgroveTelemetry && window.SkillgroveTelemetry.flagControl) card.append(mountQuestionTools(window.SkillgroveTelemetry.flagControl(q.id, Q.id, true)));
+  else card.append(mountQuestionTools(null));
   if (fig) card.append(fig);
   card.append(el('p', { class: 'qp', math: q.prompt, id: 'qPrompt', 'data-qid': q.id }));
   if (q.type === 'mc') {
@@ -3885,8 +3885,9 @@ function renderResult(wrap) {
 
 function closeQuizUI() {
   setCalcOpen(false, { restoreFocus: false });
+  if (window.SkillgroveTutor && window.SkillgroveTutor.close) window.SkillgroveTutor.close(false);
   quiz = null; quizOpen = false;
-  quizEl.classList.remove('open', 'calc-open');
+  quizEl.classList.remove('open', 'calc-open', 'tutor-open');
   quizEl.innerHTML = '';
   document.body.style.overflow = '';
 }
@@ -3909,18 +3910,92 @@ function leaveQuiz() {
    Expressions go through SkillExpr (expr.js), the same language as symbolic
    answers. No Desmos embed, no network call, no API key. SkillExpr and this
    panel are project code under Apache-2.0 (see NOTICE). */
+function mountQuestionTools(flagNode) {
+  const row = el('div', { class: 'qtools', id: 'qTools' });
+  if (flagNode) {
+    const btn = flagNode.querySelector('.qflag-btn');
+    if (btn) row.append(btn);
+  }
+  row.append(calcToggleButton());
+  if (window.SkillgroveTutor && window.SkillgroveTutor.button) row.append(window.SkillgroveTutor.button());
+  if (!flagNode) return row;
+  flagNode.insertBefore(row, flagNode.firstChild);
+  return flagNode;
+}
+
+function tutorSnapshot() {
+  if (!quiz || !byId[quiz.id]) return null;
+  const skill = byId[quiz.id];
+  const it = quiz.items && quiz.items[quiz.i];
+  const q = it && it.q;
+  let choiceText = '';
+  if (it && it.done && q) {
+    if ((q.type === 'mc' || q.type === 'multi') && it.opts) {
+      const picks = q.type === 'mc' ? [it.chosen] : (it.picks || []);
+      choiceText = picks.filter(i => i != null && it.opts[i]).map(i => it.opts[i]).join('; ');
+    } else if (it.text) choiceText = String(it.text);
+  }
+  const meta = bankMeta[quiz.id];
+  const version = q && Number.isInteger(Number(q.version)) ? Number(q.version) : (meta && Number.isInteger(Number(meta.version)) ? Number(meta.version) : null);
+  const rec = progress.skills[quiz.id];
+  return {
+    mode: quiz.mode,
+    round: quiz.round,
+    skill: {
+      id: skill.id,
+      name: skill.name,
+      summary: skill.summary || '',
+      tier: tierOf(quiz.id),
+      prereqs: (skill.prereqs || []).map(id => ({
+        id: id,
+        name: byId[id] ? byId[id].name : id,
+        tier: tierOf(id)
+      })),
+      history: rec && rec.history ? rec.history.map(h => ({
+        round: h.round,
+        correct: h.correct,
+        total: h.total,
+        passed: h.passed
+      })) : []
+    },
+    question: q ? {
+      id: q.id,
+      version: version,
+      type: q.type,
+      prompt: q.prompt || '',
+      choices: (it.opts || q.options || q.steps || []).slice(),
+      explanation: q.explanation || '',
+      figure: !!q.figure,
+      figureAlt: q.figure_alt || '',
+      answerText: answerLine(it)
+    } : null,
+    attempt: it ? { done: !!it.done, correct: !!it.correct, choiceText: choiceText } : null,
+    currentMisses: (quiz.items || []).filter(item => item.done && !item.correct && item.q).map(item => item.q.id),
+    placement: progress.placement ? {
+      done: !!progress.placement.done,
+      paused: !!progress.placement.paused,
+      visited: (progress.placement.visited || []).map(id => ({ id: id, name: byId[id] ? byId[id].name : id }))
+    } : null
+  };
+}
+
 function quizSurface() {
   let body = $('quizBody');
   if (!body || body.parentNode !== quizEl) {
-    const keep = $('calcPanel');
+    const keepCalc = $('calcPanel');
+    const keepTutor = $('tutorPanel');
     quizEl.innerHTML = '';
     body = el('div', { id: 'quizBody' });
     quizEl.append(body);
-    if (keep) quizEl.append(keep);
+    if (keepCalc) quizEl.append(keepCalc);
+    if (keepTutor) quizEl.append(keepTutor);
   }
   if (calcState.open) {
     if (!$('calcPanel')) mountCalcPanel();
     quizEl.classList.add('calc-open');
+  }
+  if (window.SkillgroveTutor && window.SkillgroveTutor.isOpen && window.SkillgroveTutor.isOpen()) {
+    quizEl.classList.add('tutor-open');
   }
   return body;
 }
@@ -6737,6 +6812,7 @@ function setupKeyboard() {
       if (mb.classList.contains('open')) closeModal();
       else if (openFlag && window.SkillgroveTelemetry && window.SkillgroveTelemetry.dismissFlag) window.SkillgroveTelemetry.dismissFlag(openFlag);
       else if (openFlag) openFlag.hidden = true;
+      else if (window.SkillgroveTutor && window.SkillgroveTutor.isOpen && window.SkillgroveTutor.isOpen()) window.SkillgroveTutor.close(true);
       else if (calcState.open) setCalcOpen(false, { restoreFocus: true });
       else if (quizOpen) leaveQuiz();
       else if (leaderboardOpen) closeLeaderboard(true);
@@ -6859,6 +6935,7 @@ async function init() {
       getBoxSkills, getBoxDescendantSkills, skillInBox
     },
     queue,
+    tutorSnapshot: tutorSnapshot,
     todo: { list: todoList, add: addTodo, remove: removeTodo, move: moveTodo, queueSession: queueNextSession },
     savedPlan: () => savedPlanNow(),
     calculatePlan: () => calculateAndSavePlan(),

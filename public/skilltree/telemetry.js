@@ -408,6 +408,87 @@ async function flushFlags() {
   if (result.kind === 'missing' || result.kind === 'unavailable') flagsOff = true;
 }
 
+async function tableRequest(method, table, query, body) {
+  const cfg = cfgClient();
+  if (!cfg) return { ok: false, kind: 'unavailable' };
+  const token = await authToken(cfg);
+  let res;
+  try {
+    res = await fetch(String(cfg.url).replace(/\/$/, '') + '/rest/v1/' + table + (query ? '?' + query : ''), {
+      method: method,
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: cfg.anonKey,
+        Authorization: 'Bearer ' + token,
+        Prefer: 'return=minimal'
+      },
+      body: body == null ? undefined : JSON.stringify(body)
+    });
+  } catch (e) {
+    return { ok: false, kind: 'network' };
+  }
+  if (res.ok) return { ok: true, status: res.status };
+  let payload = {};
+  try { payload = await res.json(); } catch (e) { payload = {}; }
+  const code = String(payload.code || '');
+  const message = String(payload.message || payload.details || '').toLowerCase();
+  if (res.status === 409 || code === '23505') return { ok: false, kind: 'duplicate', status: res.status };
+  if (code === 'PGRST204') return { ok: false, kind: 'column', status: res.status };
+  if (code === '54000' || message.includes('rate limit')) return { ok: false, kind: 'rate', status: res.status };
+  const missing = res.status === 404 || code === 'PGRST205' || code === '42P01'
+    || message.includes('schema cache') || message.includes('does not exist') || message.includes('could not find the table');
+  if (missing) return { ok: false, kind: 'missing', status: res.status };
+  return { ok: false, kind: 'error', status: res.status };
+}
+
+function flagFilter(install, questionId) {
+  return 'install_id=eq.' + encodeURIComponent(install) + '&question_id=eq.' + encodeURIComponent(questionId);
+}
+
+async function submitTutorFlag(partial) {
+  const row = cleanFlag(partial);
+  if (!row) return { ok: false, error: 'invalid' };
+  const version = Number(partial && partial.question_version);
+  const posted = normalizeFlag(row);
+  if (Number.isInteger(version) && version >= 1 && version <= 100000) posted.question_version = version;
+  let result = await tableRequest('POST', 'analytics_flags', '', [posted]);
+  if (!result.ok && result.kind === 'column') {
+    delete posted.question_version;
+    result = await tableRequest('POST', 'analytics_flags', '', [normalizeFlag(row)]);
+  }
+  if (result.ok) return { ok: true, stored: 'inserted' };
+  if (result.kind === 'duplicate') {
+    const patch = { reason: row.reason, comment: row.comment == null ? null : row.comment };
+    if (Number.isInteger(version) && version >= 1 && version <= 100000) patch.question_version = version;
+    let updated = await tableRequest('PATCH', 'analytics_flags', flagFilter(row.install_id, row.question_id), patch);
+    if (!updated.ok && updated.kind === 'column') {
+      delete patch.question_version;
+      updated = await tableRequest('PATCH', 'analytics_flags', flagFilter(row.install_id, row.question_id), patch);
+    }
+    if (updated.ok) return { ok: true, stored: 'updated' };
+    return { ok: false, error: updated.kind || 'update' };
+  }
+  if (result.kind === 'missing' || result.kind === 'unavailable' || result.kind === 'network' || result.kind === 'rate') {
+    rememberFlag(normalizeFlag(row));
+    return { ok: result.kind !== 'rate', stored: 'queued', error: result.kind };
+  }
+  rememberFlag(normalizeFlag(row));
+  return { ok: false, error: result.kind || 'error' };
+}
+
+async function withdrawTutorFlag(questionId) {
+  const id = installId();
+  const question = questionId == null ? '' : String(questionId);
+  if (!id || !question || question.length > 120 || !ID_RE.test(question)) return { ok: false, error: 'invalid' };
+  const result = await tableRequest('DELETE', 'analytics_flags', flagFilter(id, question), null);
+  if (result.ok) {
+    flagQueue = flagQueue.filter(row => row.question_id !== question);
+    persistFlags();
+    return { ok: true };
+  }
+  return { ok: false, error: result.kind || 'error' };
+}
+
 async function submitFlag(partial) {
   const row = cleanFlag(partial);
   if (!row) return 'invalid';
@@ -808,7 +889,9 @@ window.SkillgroveTelemetry = {
   flush: flush,
   flagControl: flagControl,
   dismissFlag: dismissFlag,
-  trackingAllowed: trackingAllowed
+  trackingAllowed: trackingAllowed,
+  submitTutorFlag: submitTutorFlag,
+  withdrawTutorFlag: withdrawTutorFlag
 };
 
 if (window.__skillgrove) start();
