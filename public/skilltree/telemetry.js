@@ -451,25 +451,29 @@ async function tableRequest(method, table, query, body) {
   return { ok: false, kind: 'error', status: res.status };
 }
 
-async function reviseFlag(op, questionId, patch) {
-  const id = installId();
+async function reviseFlag(op, questionId, patch, auth) {
   const question = questionId == null ? '' : String(questionId);
-  if (!id || !question || question.length > 120 || !ID_RE.test(question)) return { ok: false, error: 'invalid' };
+  const token = auth && auth.token ? String(auth.token) : '';
+  const sessionId = auth && (auth.sessionId || auth.session_id) ? String(auth.sessionId || auth.session_id) : '';
+  if (!token || token.length < 32 || !sessionId || !question || question.length > 120 || !ID_RE.test(question)) {
+    return { ok: false, error: 'unauthorized' };
+  }
   const version = patch && Number(patch.question_version);
   const body = {
+    token: token,
+    session_id: sessionId,
     op: op,
-    install: id,
     question: question,
     reason: patch && patch.reason ? patch.reason : null,
     flag_comment: patch && patch.comment != null ? patch.comment : null,
     question_version: Number.isInteger(version) && version >= 1 && version <= 100000 ? version : null
   };
-  const result = await tableRequest('POST', 'rpc/analytics_flag_revise', '', body);
-  if (result.ok) return { ok: true };
+  const result = await tableRequest('POST', 'rpc/tutor_flag_revise', '', body);
+  if (result.ok) return { ok: true, deleted: result.deleted };
   return { ok: false, error: result.kind || 'error' };
 }
 
-async function submitTutorFlag(partial) {
+async function submitTutorFlag(partial, auth) {
   const row = cleanFlag(partial);
   if (!row) return { ok: false, error: 'invalid' };
   const version = Number(partial && partial.question_version);
@@ -484,7 +488,7 @@ async function submitTutorFlag(partial) {
   if (result.kind === 'duplicate') {
     const patch = { reason: row.reason, comment: row.comment == null ? null : row.comment };
     if (Number.isInteger(version) && version >= 1 && version <= 100000) patch.question_version = version;
-    const updated = await reviseFlag('update', row.question_id, patch);
+    const updated = await reviseFlag('update', row.question_id, patch, auth);
     if (updated.ok) return { ok: true, stored: 'updated' };
     return { ok: false, error: updated.error || 'update' };
   }
@@ -496,12 +500,11 @@ async function submitTutorFlag(partial) {
   return { ok: false, error: result.kind || 'error' };
 }
 
-async function withdrawTutorFlag(questionId) {
-  const id = installId();
+async function withdrawTutorFlag(questionId, auth) {
   const question = questionId == null ? '' : String(questionId);
-  if (!id || !question || question.length > 120 || !ID_RE.test(question)) return { ok: false, error: 'invalid' };
+  if (!question || question.length > 120 || !ID_RE.test(question)) return { ok: false, error: 'invalid' };
   const queued = flagQueue.some(row => row.question_id === question);
-  const result = await reviseFlag('delete', question, null);
+  const result = await reviseFlag('delete', question, null, auth);
   if (result.ok || queued) {
     flagQueue = flagQueue.filter(row => row.question_id !== question);
     persistFlags();
@@ -753,12 +756,14 @@ function dismissFlag(form) {
 }
 function rememberFlagDraft(questionId, form, btn, area) {
   const picked = form.querySelector('input[type="radio"]:checked');
+  const prevNotSaved = flagDraft && flagDraft.questionId === questionId && flagDraft.notSaved;
   flagDraft = {
     questionId: questionId,
     open: !form.hidden,
     reason: picked ? picked.value : '',
     comment: area.value,
-    flagged: !!btn.disabled
+    flagged: !!btn.disabled,
+    notSaved: !!prevNotSaved
   };
 }
 function flagControl(questionId, skillId, primary) {
@@ -812,6 +817,10 @@ function flagControl(questionId, skillId, primary) {
   row.className = 'qflag-row';
   const status = document.createElement('span');
   status.className = 'qflag-status';
+  if (saved && !saved.flagged && saved.notSaved) {
+    status.className = 'qflag-status bad';
+    status.textContent = 'Flag was not saved. Try again later.';
+  }
   const send = document.createElement('button');
   send.type = 'button';
   send.className = 'btn small primary';
@@ -855,6 +864,21 @@ function flagControl(questionId, skillId, primary) {
       send.disabled = false;
       status.className = 'qflag-status bad';
       status.textContent = 'Try again later.';
+      return;
+    }
+    if (outcome === 'queued') {
+      send.disabled = false;
+      status.className = 'qflag-status bad';
+      status.textContent = 'Flag was not saved. Try again later.';
+      const picked = form.querySelector('input[type="radio"]:checked');
+      flagDraft = {
+        questionId: questionId,
+        open: !form.hidden,
+        reason: picked ? picked.value : '',
+        comment: area.value,
+        flagged: false,
+        notSaved: true
+      };
       return;
     }
     form.hidden = true;

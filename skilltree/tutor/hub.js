@@ -228,6 +228,17 @@ export function createHub(opts) {
     return { ok: true, connected: true };
   }
 
+  function bind(id, token, context) {
+    const found = live(id, token);
+    if (found.error) return { ok: false, error: found.error };
+    if (!context || typeof context !== 'object' || Array.isArray(context)) return { ok: false, error: 'context' };
+    if (core.containsPersonalContext(context).length) return { ok: false, error: 'personal' };
+    const question = context.question && context.question.id;
+    if (!question) return { ok: false, error: 'question' };
+    found.session.lastContext = context;
+    return { ok: true };
+  }
+
   function reply(id, token, text) {
     const found = live(id, token);
     if (found.error) return { ok: false, error: found.error };
@@ -374,6 +385,7 @@ export function createHub(opts) {
     touch: touch,
     reply: reply,
     report: report,
+    bind: bind,
     undo: undo,
     context: context,
     pollClient: pollClient,

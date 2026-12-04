@@ -181,16 +181,28 @@ const MEASURE_CORS = {
 
 function handleMeasure(req, page) {
   const url = req.url();
-  const hit = url.includes('/rest/v1/analytics_events') || url.includes('/rest/v1/analytics_flags') || url.includes('/rest/v1/rpc/analytics_dashboard') || url.includes('/rest/v1/rpc/analytics_flag_revise');
+  const hit = url.includes('/rest/v1/analytics_events') || url.includes('/rest/v1/analytics_flags') || url.includes('/rest/v1/rpc/analytics_dashboard') || url.includes('/rest/v1/rpc/tutor_flag_revise') || url.includes('/rest/v1/rpc/tutor_agent_call');
   if (!hit) return false;
   if (req.method() === 'OPTIONS') {
     req.respond({ status: 204, headers: MEASURE_CORS, body: '' });
     return true;
   }
   const record = { method: req.method(), url, body: req.postData(), headers: req.headers() };
-  if (url.includes('/rest/v1/rpc/analytics_flag_revise')) {
+  if (url.includes('/rest/v1/rpc/tutor_agent_call')) {
+    let body = {};
+    try { body = JSON.parse(req.postData() || '{}'); } catch (e) { body = {}; }
+    const created = body.op === 'create' ? {
+      ok: true,
+      id: '11111111-1111-4111-8111-111111111111',
+      token: 'a'.repeat(64),
+      expires_at: new Date(Date.now() + 86400000).toISOString()
+    } : { ok: true };
+    req.respond({ status: 200, contentType: 'application/json', headers: MEASURE_CORS, body: JSON.stringify(created) });
+    return true;
+  }
+  if (url.includes('/rest/v1/rpc/tutor_flag_revise')) {
     if (page && page._flagPosts) page._flagPosts.push(record);
-    req.respond({ status: 200, contentType: 'application/json', headers: MEASURE_CORS, body: JSON.stringify({ ok: true }) });
+    req.respond({ status: 200, contentType: 'application/json', headers: MEASURE_CORS, body: JSON.stringify({ ok: true, deleted: 1 }) });
     return true;
   }
   if (url.includes('/rest/v1/analytics_events')) {
@@ -239,13 +251,8 @@ function handleMeasure(req, page) {
   }
   if (url.includes('/rest/v1/analytics_flags')) {
     if (page && page._flagPosts) page._flagPosts.push(record);
-    if (page && page._flagsMode === 'missing') {
-      req.respond({
-        status: 404,
-        contentType: 'application/json',
-        headers: MEASURE_CORS,
-        body: JSON.stringify({ code: 'PGRST205', message: "Could not find the table 'public.analytics_flags' in the schema cache" })
-      });
+    if (page && page._flagsHold) {
+      (page._heldFlags = page._heldFlags || []).push(req);
       return true;
     }
     if (req.method() === 'PATCH' || req.method() === 'DELETE') {
@@ -268,6 +275,24 @@ function handleMeasure(req, page) {
         });
         return true;
       }
+    }
+    if (page && page._flagsMode === 'missing') {
+      req.respond({
+        status: 404,
+        contentType: 'application/json',
+        headers: MEASURE_CORS,
+        body: JSON.stringify({ code: 'PGRST205', message: "Could not find the table 'public.analytics_flags' in the schema cache" })
+      });
+      return true;
+    }
+    if (page && page._flagsMode === 'rate') {
+      req.respond({
+        status: 429,
+        contentType: 'application/json',
+        headers: MEASURE_CORS,
+        body: JSON.stringify({ code: '54000', message: 'hourly flag rate limit exceeded' })
+      });
+      return true;
     }
     req.respond({ status: 201, contentType: 'application/json', headers: MEASURE_CORS, body: '' });
     return true;
@@ -820,6 +845,7 @@ async function test(name, fn) {
     !e.includes('status of 400') &&
     !e.includes('status of 409') &&
     !e.includes('status of 422') &&
+    !e.includes('status of 429') &&
     !e.includes('status of 500')
   );
   if (newErrs.length > 0) results.push(['FAIL', name + ' :: console errors ' + newErrs.join(' | '), Date.now() - started]);
@@ -4396,7 +4422,11 @@ async function test(name, fn) {
     await p.click('.qflag-form input[value="wrong"]');
     await p.click('#flagSend');
     await sleep(250);
-    assert.strictEqual(await p.$eval('#flagBtn', e => e.textContent), 'Flagged');
+    assert.strictEqual(await p.$eval('#flagBtn', e => e.textContent), 'Flag question', 'queued flag does not mark Flagged');
+    assert.strictEqual(await p.$eval('.qflag-form', e => e.hidden), false, 'queued flag keeps form open');
+    assert.strictEqual(await p.$eval('#flagSend', e => e.disabled), false, 'queued flag keeps send button enabled');
+    const statusText = await p.$eval('.qflag-status', e => e.textContent);
+    assert(/not saved|try again/i.test(statusText), 'queued flag shows not-saved message: ' + statusText);
     assert(!/schema cache|isn't set up|could not find the table/i.test(await p.evaluate(() => document.body.innerText)));
     const queuedFlag = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.flags.q.v1') || '[]'));
     assert(queuedFlag.some(row => row.reason === 'wrong' && row.question_id === 'bode-r1-q1'));
@@ -4409,6 +4439,135 @@ async function test(name, fn) {
     await p.waitForSelector('#feedback');
     assert(await p.$('#nextBtn'));
     await p._ctx.close();
+  });
+
+  await test('flag rate limit keeps form open and shows not-saved message', async () => {
+    const p = await newPage(null, { flagsMode: 'rate' });
+    await openSkill(p, 'bode');
+    await p.click('#startBtn');
+    await p.waitForSelector('#flagBtn', { timeout: 10000 });
+    await p.click('#flagBtn');
+    await p.click('.qflag-form input[value="typo"]');
+    await p.type('#flagComment', 'Rate-limited test.');
+    await p.click('#flagSend');
+    await sleep(250);
+    assert.strictEqual(await p.$eval('#flagBtn', e => e.textContent), 'Flag question', 'rate-limited flag does not mark Flagged');
+    assert.strictEqual(await p.$eval('.qflag-form', e => e.hidden), false, 'rate-limited flag keeps form open');
+    assert.strictEqual(await p.$eval('#flagSend', e => e.disabled), false, 'rate-limited flag keeps send button enabled');
+    const statusText = await p.$eval('.qflag-status', e => e.textContent);
+    assert(/not saved|try again/i.test(statusText), 'rate-limited flag shows not-saved message: ' + statusText);
+    const queuedFlag = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.flags.q.v1') || '[]'));
+    assert(queuedFlag.some(row => row.reason === 'typo' && row.question_id === 'bode-r1-q1'), 'rate-limited flag is queued locally');
+    await p._ctx.close();
+  });
+
+  await test('flag not-saved message persists after quiz redraw', async () => {
+    const p = await newPage(null, { flagsMode: 'rate' });
+    await openSkill(p, 'bode');
+    await p.click('#startBtn');
+    await p.waitForSelector('#flagBtn', { timeout: 10000 });
+    await p.click('#flagBtn');
+    await p.click('.qflag-form input[value="wrong"]');
+    await p.type('#flagComment', 'Redraw test note.');
+    await p.click('#flagSend');
+    await sleep(250);
+    const statusBefore = await p.$eval('.qflag-status', e => e.textContent);
+    assert(/not saved|try again/i.test(statusBefore), 'initial not-saved message: ' + statusBefore);
+    await p.evaluate(() => window.__skillgrove.qa.renderQuiz());
+    await sleep(100);
+    assert.strictEqual(await p.$eval('.qflag-form', e => e.hidden), false, 'form stays open after redraw');
+    assert.strictEqual(await p.$eval('#flagBtn', e => e.textContent), 'Flag question', 'button text after redraw');
+    const statusAfter = await p.$eval('.qflag-status', e => e.textContent);
+    assert(/not saved|try again/i.test(statusAfter), 'not-saved message persists after redraw: ' + statusAfter);
+    const reason = await p.$eval('.qflag-form input[type="radio"]:checked', e => e.value);
+    assert.strictEqual(reason, 'wrong', 'reason preserved after redraw');
+    const comment = await p.$eval('#flagComment', e => e.value);
+    assert.strictEqual(comment, 'Redraw test note.', 'comment preserved after redraw');
+    await p._ctx.close();
+  });
+
+  await test('editing or closing a queued flag keeps the not-saved message', async () => {
+    const p = await newPage(null, { flagsMode: 'rate' });
+    await openSkill(p, 'bode');
+    await p.click('#startBtn');
+    await p.waitForSelector('#flagBtn', { timeout: 10000 });
+    await p.click('#flagBtn');
+    await p.click('.qflag-form input[value="wrong"]');
+    await p.type('#flagComment', 'Before the edit.');
+    await p.click('#flagSend');
+    await sleep(250);
+    await p.click('.qflag-form input[value="typo"]');
+    await p.type('#flagComment', ' After.');
+    await p.evaluate(() => window.__skillgrove.qa.renderQuiz());
+    await sleep(100);
+    assert.strictEqual(await p.$eval('.qflag-form', e => e.hidden), false, 'editing keeps the form open');
+    assert.strictEqual(await p.$eval('#flagBtn', e => e.textContent), 'Flag question');
+    assert.strictEqual(await p.$eval('#flagSend', e => e.disabled), false, 'the send button stays usable');
+    let statusText = await p.$eval('.qflag-status', e => e.textContent);
+    assert(/not saved/i.test(statusText), 'an edit does not clear the not-saved message: ' + statusText);
+    assert.strictEqual(await p.$eval('.qflag-form input[type="radio"]:checked', e => e.value), 'typo');
+    assert.strictEqual(await p.$eval('#flagComment', e => e.value), 'Before the edit. After.');
+    await p.click('#flagBtn');
+    assert.strictEqual(await p.$eval('.qflag-form', e => e.hidden), true, 'the flag button still closes the form');
+    await p.evaluate(() => window.__skillgrove.qa.renderQuiz());
+    await sleep(100);
+    assert.strictEqual(await p.$eval('.qflag-form', e => e.hidden), true, 'closing the form stays closed after a redraw');
+    assert.strictEqual(await p.$eval('#flagBtn', e => e.textContent), 'Flag question');
+    await p.click('#flagBtn');
+    statusText = await p.$eval('.qflag-status', e => e.textContent);
+    assert(/not saved/i.test(statusText), 'reopening still shows the flag was not saved: ' + statusText);
+    assert.strictEqual(await p.$eval('#flagSend', e => e.disabled), false);
+    await p._ctx.close();
+  });
+
+  await test('closing the form while a flag send is in flight stays closed', async () => {
+    const p = await newPage(null, { flagsMode: 'rate' });
+    const release = () => {
+      const held = p._heldFlags || [];
+      p._heldFlags = [];
+      p._flagsHold = false;
+      held.forEach(req => {
+        try {
+          req.respond({
+            status: 429,
+            contentType: 'application/json',
+            headers: MEASURE_CORS,
+            body: JSON.stringify({ code: '54000', message: 'hourly flag rate limit exceeded' })
+          });
+        } catch (e) { }
+      });
+      return held.length;
+    };
+    try {
+      await openSkill(p, 'bode');
+      await p.click('#startBtn');
+      await p.waitForSelector('#flagBtn', { timeout: 10000 });
+      await p.click('#flagBtn');
+      await p.click('.qflag-form input[value="figure"]');
+      p._flagsHold = true;
+      await p.click('#flagSend');
+      for (let i = 0; i < 40 && !(p._heldFlags && p._heldFlags.length); i++) await sleep(50);
+      assert.strictEqual((p._heldFlags || []).length, 1, 'the flag request stays in flight');
+      await p.click('#flagBtn');
+      assert.strictEqual(await p.$eval('.qflag-form', e => e.hidden), true, 'the form closes while the send is in flight');
+      assert.strictEqual(release(), 1);
+      await sleep(250);
+      assert.strictEqual(await p.$eval('.qflag-form', e => e.hidden), true, 'the late queued result does not reopen the form');
+      assert.strictEqual(await p.$eval('#flagBtn', e => e.textContent), 'Flag question', 'a queued flag is not marked Flagged');
+      assert.strictEqual(await p.$eval('#flagBtn', e => e.disabled), false);
+      await p.evaluate(() => window.__skillgrove.qa.renderQuiz());
+      await sleep(100);
+      assert.strictEqual(await p.$eval('.qflag-form', e => e.hidden), true, 'a redraw keeps the dismissed form closed');
+      await p.click('#flagBtn');
+      const statusText = await p.$eval('.qflag-status', e => e.textContent);
+      assert(/not saved/i.test(statusText), 'reopening shows the flag was not saved: ' + statusText);
+      assert.strictEqual(await p.$eval('#flagSend', e => e.disabled), false, 'the send button stays usable');
+      const queuedFlag = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.flags.q.v1') || '[]'));
+      assert(queuedFlag.some(row => row.reason === 'figure' && row.question_id === 'bode-r1-q1'));
+    } finally {
+      release();
+      await p._ctx.close();
+    }
   });
 
   await test('a rate-limited usage batch stays queued and is sent again', async () => {
@@ -7092,7 +7251,7 @@ async function test(name, fn) {
       window.__skillgroveTutorFetch = async (url, opts) => {
         const body = opts && opts.body ? JSON.parse(opts.body) : null;
         window.__tutorCalls.push({ url: String(url), body: body, headers: opts && opts.headers });
-        if (!String(url).includes('chat/completions')) return new Response('{}', { status: 404 });
+        if (!String(url).includes('chat/completions')) return window.fetch(url, opts);
         const hasTool = body && body.messages && body.messages.some(message => message.role === 'tool');
         let payload;
         if (!hasTool) {
@@ -7160,8 +7319,11 @@ async function test(name, fn) {
 
     await p.click('#tutorUndo');
     await p.waitForFunction(() => document.getElementById('tutorReport').hidden);
-    const removed = p._flagPosts.find(row => row.url.includes('analytics_flag_revise') && row.body && row.body.includes('"op":"delete"'));
+    const removed = p._flagPosts.find(row => row.url.includes('tutor_flag_revise') && row.body && row.body.includes('"op":"delete"'));
     assert.ok(removed && removed.body.includes('cs-intro-r1-q1'), removed && removed.body);
+    assert.strictEqual(removed.body.includes('"install"'), false);
+    assert.ok(removed.body.includes('"token"'));
+    assert.ok(removed.body.includes('"session_id"'));
 
     await p.click('#calcBtn');
     await p.waitForSelector('#calcPanel:not([hidden])');
@@ -7319,7 +7481,10 @@ async function test(name, fn) {
       assert.strictEqual(JSON.stringify(posted).includes('walk me through'), false);
       await p.click('#tutorUndo');
       await p.waitForFunction(() => document.getElementById('tutorReport').hidden);
-      assert.ok(p._flagPosts.some(row => row.url.includes('analytics_flag_revise') && row.body && row.body.includes('"op":"delete"')));
+      assert.ok(p._flagPosts.some(row => {
+        if (!row.url.includes('tutor_flag_revise') || !row.body || !row.body.includes('"op":"delete"')) return false;
+        return row.body.includes('"token"') && row.body.includes('"session_id"') && !row.body.includes('"install"');
+      }));
       const saved = await p.evaluate(() => JSON.stringify(localStorage));
       assert.strictEqual(saved.includes('Start from the bias point.'), false);
     } finally {

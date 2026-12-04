@@ -362,10 +362,14 @@ test('the HTTP API streams a notification and rejects the wrong token', async ()
 test('the tutor migration is present and does not edit question content', () => {
   const sql = fs.readFileSync(path.join(root, 'skilltree', 'supabase', 'migrations', '20261204120000_tutor_session.sql'), 'utf8');
   assert.equal(sql.includes('tutor_agent_call'), true);
-  assert.equal(sql.includes('analytics_flag_revise'), true);
-  assert.equal(sql.includes('install_id = install'), true);
-  assert.equal(sql.includes('coalesce(analytics_flag_revise.question_version, analytics_flags.question_version)'), true);
+  assert.equal(sql.includes('tutor_flag_revise'), true);
+  assert.equal(sql.includes('install_id = sess.install_id'), true);
+  assert.equal(sql.includes('token_hash = encode(digest(token, \'sha256\'), \'hex\')'), true);
+  assert.equal(sql.includes('coalesce(tutor_flag_revise.question_version, analytics_flags.question_version)'), true);
   assert.equal(sql.includes("'deleted', touched"), true);
+  assert.equal(sql.includes('revoke update, delete on table public.analytics_flags'), true);
+  assert.equal(sql.includes('drop policy if exists analytics_flags_update'), true);
+  assert.equal(sql.includes('drop policy if exists analytics_flags_delete'), true);
   assert.equal(sql.includes('create policy analytics_flags_update'), false);
   assert.equal(/grant update/i.test(sql), false);
   assert.equal(/grant delete/i.test(sql), false);

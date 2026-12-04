@@ -116,6 +116,12 @@ export function createTutorServer(hub) {
         send(res, statusFor(sent), sent);
         return;
       }
+      if (req.method === 'POST' && action === 'bind') {
+        const body = await readBody(req, 20000);
+        const bound = sessions.bind(id, token, body.context);
+        send(res, statusFor(bound), bound);
+        return;
+      }
       if (req.method === 'POST' && action === 'report') {
         const body = await readBody(req, 4000);
         const filed = sessions.report(id, token, body);

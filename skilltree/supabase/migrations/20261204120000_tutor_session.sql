@@ -9,6 +9,7 @@ create table if not exists public.tutor_sessions (
   id uuid primary key default gen_random_uuid(),
   token_hash text not null,
   student_id text not null,
+  install_id uuid not null,
   expires_at timestamptz not null,
   report_count integer not null default 0,
   agent_seen_at timestamptz,
@@ -55,12 +56,19 @@ alter table public.analytics_flags
     question_version is null or (question_version between 1 and 100000)
   );
 
--- One row per call, and only the row whose install_id the caller names.
--- A table policy of "user_id is null" would let the public anon key rewrite
--- every anonymous flag. This function cannot.
-create or replace function public.analytics_flag_revise(
+-- Flags stay insert-only at the table. A caller-supplied install id is not accepted.
+revoke update, delete on table public.analytics_flags from anon, authenticated;
+drop policy if exists analytics_flags_update on public.analytics_flags;
+drop policy if exists analytics_flags_delete on public.analytics_flags;
+drop function if exists public.analytics_flag_revise(text, uuid, text, text, text, integer);
+
+-- Update or undo one flag. The session token is required. The install id is the
+-- one stored on that session, and the question must be that session's current
+-- question or a question that session already reported.
+create or replace function public.tutor_flag_revise(
+  token text,
+  session_id uuid,
   op text,
-  install uuid,
   question text,
   reason text default null,
   flag_comment text default null,
@@ -69,24 +77,36 @@ create or replace function public.analytics_flag_revise(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $revise$
 declare
+  sess public.tutor_sessions%rowtype;
   touched int;
 begin
-  if install is null or question is null
+  if token is null or session_id is null or char_length(token) < 32 then
+    return jsonb_build_object('ok', false, 'error', 'unauthorized');
+  end if;
+  select * into sess
+  from public.tutor_sessions
+  where id = session_id
+    and token_hash = encode(digest(token, 'sha256'), 'hex')
+    and expires_at > now();
+  if not found then
+    return jsonb_build_object('ok', false, 'error', 'unauthorized');
+  end if;
+  if question is null
     or question !~ '^[A-Za-z0-9_.:/-]+$'
     or char_length(question) > 120 then
     return jsonb_build_object('ok', false, 'error', 'invalid');
   end if;
+  if sess.last_context #>> '{question,id}' is distinct from question
+    and not (sess.reports ? question) then
+    return jsonb_build_object('ok', false, 'error', 'question');
+  end if;
   if op = 'delete' then
     delete from public.analytics_flags
-    where install_id = install
-      and question_id = question
-      and (
-        (auth.uid() is null and user_id is null)
-        or user_id = auth.uid()
-      );
+    where install_id = sess.install_id
+      and question_id = question;
     get diagnostics touched = row_count;
     return jsonb_build_object('ok', true, 'deleted', touched);
   end if;
@@ -100,22 +120,18 @@ begin
     return jsonb_build_object('ok', false, 'error', 'version');
   end if;
   update public.analytics_flags
-  set reason = analytics_flag_revise.reason,
+  set reason = tutor_flag_revise.reason,
       comment = nullif(btrim(coalesce(flag_comment, '')), ''),
-      question_version = coalesce(analytics_flag_revise.question_version, analytics_flags.question_version)
-  where install_id = install
-    and question_id = question
-    and (
-      (auth.uid() is null and user_id is null)
-      or user_id = auth.uid()
-    );
+      question_version = coalesce(tutor_flag_revise.question_version, analytics_flags.question_version)
+  where install_id = sess.install_id
+    and question_id = question;
   get diagnostics touched = row_count;
   return jsonb_build_object('ok', touched = 1);
 end;
 $revise$;
 
-revoke all on function public.analytics_flag_revise(text, uuid, text, text, text, integer) from public;
-grant execute on function public.analytics_flag_revise(text, uuid, text, text, text, integer) to anon, authenticated;
+revoke all on function public.tutor_flag_revise(text, uuid, text, text, text, text, integer) from public;
+grant execute on function public.tutor_flag_revise(text, uuid, text, text, text, text, integer) to anon, authenticated;
 
 create or replace function public.tutor_agent_call(
   op text,
@@ -143,6 +159,7 @@ declare
   existing jsonb;
   fresh integer;
   connected boolean;
+  install uuid;
 begin
   delete from public.tutor_sessions where expires_at <= now();
 
@@ -151,6 +168,10 @@ begin
     if student !~ '^[A-Za-z0-9_.:/-]+$' or char_length(student) < 1 or char_length(student) > 80 then
       return jsonb_build_object('ok', false, 'error', 'student');
     end if;
+    if coalesce(payload->>'install_id', '') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+      return jsonb_build_object('ok', false, 'error', 'install');
+    end if;
+    install := (payload->>'install_id')::uuid;
     select count(*)::int into fresh
     from public.tutor_sessions
     where student_id = student
@@ -160,11 +181,12 @@ begin
     end if;
     raw_token := encode(gen_random_bytes(32), 'hex');
     sid := gen_random_uuid();
-    insert into public.tutor_sessions (id, token_hash, student_id, expires_at)
+    insert into public.tutor_sessions (id, token_hash, student_id, install_id, expires_at)
     values (
       sid,
       encode(digest(raw_token, 'sha256'), 'hex'),
       student,
+      install,
       now() + interval '24 hours'
     );
     return jsonb_build_object(
@@ -225,6 +247,23 @@ begin
         'context', payload->'context'
       )
     );
+    return jsonb_build_object('ok', true);
+  end if;
+
+  if op = 'bind' then
+    if payload->'context' is null or jsonb_typeof(payload->'context') <> 'object' then
+      return jsonb_build_object('ok', false, 'error', 'context');
+    end if;
+    if (payload->'context') ? 'user_id' or (payload->'context') ? 'install_id'
+      or (payload->'context') ? 'email' or (payload->'context') ? 'transcript' then
+      return jsonb_build_object('ok', false, 'error', 'personal');
+    end if;
+    if coalesce(payload->'context' #>> '{question,id}', '') !~ '^[A-Za-z0-9_.:/-]+$' then
+      return jsonb_build_object('ok', false, 'error', 'question');
+    end if;
+    update public.tutor_sessions
+    set last_context = payload->'context'
+    where id = sess.id;
     return jsonb_build_object('ok', true);
   end if;
 

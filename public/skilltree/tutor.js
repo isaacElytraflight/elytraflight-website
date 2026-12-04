@@ -140,13 +140,20 @@
     try { return await res.json(); } catch (e) { return null; }
   }
 
-  async function httpCreate(origin, student) {
+  function browserInstallId() {
+    let id = '';
+    try { id = localStorage.getItem('skilltree.install.v1') || ''; } catch (e) { id = ''; }
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return id;
+    return '';
+  }
+
+  async function httpCreate(origin, student, install) {
     let res;
     try {
       res = await doFetch(origin.replace(/\/$/, '') + '/api/agent/session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ student_id: student })
+        body: JSON.stringify({ student_id: student, install_id: install })
       });
     } catch (e) { return null; }
     if (!res || !res.ok) return null;
@@ -189,10 +196,10 @@
     return data;
   }
 
-  async function rpcCreate(student) {
+  async function rpcCreate(student, install) {
     const cfg = supabaseCfg();
     if (!cfg) return null;
-    const data = await rpcCall({ supabaseUrl: cfg.url, anonKey: cfg.anonKey, token: null, id: null }, 'create', { student_id: student });
+    const data = await rpcCall({ supabaseUrl: cfg.url, anonKey: cfg.anonKey, token: null, id: null }, 'create', { student_id: student, install_id: install });
     if (!data || !data.ok || !data.id || !data.token) return null;
     return {
       transport: 'rpc',
@@ -206,11 +213,51 @@
 
   async function createRemote() {
     const student = studentId();
+    const install = browserInstallId();
+    if (!install) return null;
     const configured = window.SKILLTREE_CONFIG && window.SKILLTREE_CONFIG.agentApi;
-    if (configured) return httpCreate(String(configured), student);
-    const same = await httpCreate(location.origin, student);
+    if (configured) return httpCreate(String(configured), student, install);
+    const same = await httpCreate(location.origin, student, install);
     if (same) return same;
-    return rpcCreate(student);
+    return rpcCreate(student, install);
+  }
+
+  async function ensureFlagSession() {
+    if (state.session && state.session.token && state.session.id) return state.session;
+    const saved = readSession();
+    if (saved) {
+      state.session = saved;
+      state.lastSkillId = state.lastSkillId || saved.lastSkillId || '';
+      return saved;
+    }
+    let remembered = null;
+    try { remembered = JSON.parse(sessionGet('skilltree.tutor.flag-session.v1') || 'null'); } catch (e) { remembered = null; }
+    if (remembered && remembered.token && remembered.id && Date.parse(remembered.expires_at) > Date.now()) {
+      state.session = remembered;
+      return remembered;
+    }
+    const created = await createRemote();
+    if (!created) return null;
+    state.session = created;
+    if (state.mode === 'agent') writeSession(created);
+    else sessionSet('skilltree.tutor.flag-session.v1', JSON.stringify(created));
+    return created;
+  }
+
+  async function bindContext(context) {
+    if (!state.session) return null;
+    if (state.session.transport === 'rpc') return rpcCall(state.session, 'bind', { context: context });
+    return sessionRequest('/bind', { method: 'POST', body: JSON.stringify({ context: context }) });
+  }
+
+  async function flagAuth() {
+    const session = await ensureFlagSession();
+    const snap = quizSnapshot();
+    if (!session || !snap || !snap.question) return null;
+    const context = core.deepContext(Object.assign({}, snap, { topics: state.topics }), state.topics);
+    const bound = await bindContext(context);
+    if (!bound || bound.ok === false) return null;
+    return { token: session.token, sessionId: session.id };
   }
 
   async function sessionRequest(path, opts) {
@@ -735,7 +782,8 @@
     state.reportNote = '';
     const telemetry = window.SkillgroveTelemetry;
     if (telemetry && telemetry.withdrawTutorFlag) {
-      const withdrawn = await telemetry.withdrawTutorFlag(id);
+      const auth = await flagAuth();
+      const withdrawn = await telemetry.withdrawTutorFlag(id, auth);
       if (!withdrawn || withdrawn.ok === false) {
         state.reports = previous;
         saveReports();
@@ -751,13 +799,14 @@
     const snap = quizSnapshot();
     const skill = skillId || state.lastSkillId || (snap && snap.skill && snap.skill.id) || '';
     if (!telemetry || !telemetry.submitTutorFlag || !skill) return { ok: false, error: 'unavailable' };
+    const auth = await flagAuth();
     return telemetry.submitTutorFlag({
       skill_id: skill,
       question_id: report.questionId,
       reason: report.flagReason,
       comment: core.flagComment(report),
       question_version: report.version
-    });
+    }, auth);
   }
 
   async function fileReport(input, snap) {
