@@ -203,9 +203,11 @@
 
   function resumeTarget(state, opts) {
     if (!state || state.done) return null;
-    const current = state.current;
-    if (current && opts.playable(current) && (opts.tier(current) || 0) === 0) return current;
     const visited = state.visited || [];
+    const seen = new Set(visited);
+    const current = state.current;
+    // A merged save can name a current skill that the other device already left.
+    if (current && !seen.has(current) && opts.playable(current) && (opts.tier(current) || 0) === 0) return current;
     const pool = showable(opts.ids, opts.playable, opts.tier, visited);
     if (!pool.length) return null;
     if (current) {

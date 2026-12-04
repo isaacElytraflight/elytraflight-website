@@ -3429,14 +3429,17 @@ async function openDiagnosticQuestion(id) {
   startQuiz(id, 1, 'diagnostic', [qs[0]]);
 }
 
-async function startDiagnostic() {
+async function startDiagnostic(force) {
   if (diagBusy || !window.PlacementNav) return;
   diagBusy = true;
   try {
     const place = progress.placement;
-    if (place && place.done) { showPlacementSummary(); return; }
     const opts = placementOpts();
-    let id = place ? window.PlacementNav.resumeTarget(place, opts) : null;
+    // "I'm done" keeps the summary. Continue is the only way back in, including
+    // when a skill becomes playable after the earlier pass was finished.
+    if (place && place.done && !force) { showPlacementSummary(); return; }
+    const resumeState = place && place.done ? Object.assign({}, place, { done: false }) : place;
+    let id = resumeState ? window.PlacementNav.resumeTarget(resumeState, opts) : null;
     if (!id) id = window.PlacementNav.startingSkill(opts);
     if (!id) {
       progress.placement = { current: null, visited: (place && place.visited) || [], paused: false, done: true };
@@ -3511,7 +3514,7 @@ function renderPlacementSummaryBody() {
   else card.append(el('div', { class: 'diag-actions', id: 'placeStart' }, sum.start.map(id => el('button', {
     type: 'button', class: 'btn primary', onclick: () => { closeQuizUI(); selectSkill(id, true); }
   }, byId[id] ? byId[id].name : id))));
-  if (remaining) card.append(el('button', { type: 'button', class: 'btn hot', id: 'placeContinue', onclick: () => startDiagnostic() }, 'Continue placement'));
+  if (remaining) card.append(el('button', { type: 'button', class: 'btn hot', id: 'placeContinue', onclick: () => startDiagnostic(true) }, 'Continue placement'));
   wrap.append(card);
   quizEl.scrollTop = 0;
 }

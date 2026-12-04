@@ -5,8 +5,9 @@
 --
 -- Scoring: each stored best correct count is worth
 --   1 + the longest chain of mastered prerequisites below that skill.
--- Mastered means progress tier >= 4. The chain walks skill_prereqs and stops
--- at a prerequisite that is not mastered. The multiplier is not stored.
+-- Mastered means progress tier >= 4. The chain length is the longest path
+-- through mastered prerequisites, in prerequisite order. A cycle is not
+-- expanded. The multiplier is not stored.
 -- public.public_leaderboard recomputes it from current progress on every read,
 -- so mastering a prerequisite later raises points from earlier quizzes.
 -- Placement checks are not quizzes and are not in this table.
@@ -1886,48 +1887,97 @@ create trigger effort_best_attempts_keep_best
   for each row execute function public.effort_best_attempts_keep_best();
 
 -- Points for one account. Callable only from the leaderboard function.
+-- Depth is the longest mastered-prerequisite chain, one node at a time.
+-- A cycle cannot be queued, so it cannot multiply paths or raise the depth.
 create or replace function public.profile_effort_points(p_user_id uuid)
 returns integer
-language sql
+language plpgsql
 stable
 security definer
 set search_path = public
 as $$
-  with recursive mastered as (
-    select skill.id as skill_id
-    from public.progress pr
-    cross join lateral jsonb_each(
-      case
-        when jsonb_typeof(coalesce(pr.data #> '{progress,skills}', pr.data #> '{skills}')) = 'object'
-          then coalesce(pr.data #> '{progress,skills}', pr.data #> '{skills}')
-        else '{}'::jsonb
-      end
-    ) as skill(id, rec)
-    where pr.user_id = p_user_id
-      and jsonb_typeof(skill.rec) = 'object'
-      and coalesce(skill.rec->>'tier', '') ~ '^[0-9]+$'
-      and (skill.rec->>'tier')::integer >= 4
-  ),
-  walk as (
-    select e.skill_id, e.prereq_id, 1 as len
+declare
+  depth jsonb := '{}'::jsonb;
+  indegree jsonb := '{}'::jsonb;
+  ready text[] := array[]::text[];
+  nxt text[] := array[]::text[];
+  sid text;
+  dep text;
+  rounds integer := 0;
+  total integer;
+begin
+  select coalesce(jsonb_object_agg(skill.id, 1), '{}'::jsonb)
+    into depth
+  from public.progress pr
+  cross join lateral jsonb_each(
+    case
+      when jsonb_typeof(coalesce(pr.data #> '{progress,skills}', pr.data #> '{skills}')) = 'object'
+        then coalesce(pr.data #> '{progress,skills}', pr.data #> '{skills}')
+      else '{}'::jsonb
+    end
+  ) as skill(id, rec)
+  where pr.user_id = p_user_id
+    and jsonb_typeof(skill.rec) = 'object'
+    and coalesce(skill.rec->>'tier', '') ~ '^[0-9]+$'
+    and (skill.rec->>'tier')::integer >= 4;
+
+  if depth = '{}'::jsonb then
+    select coalesce(sum(a.best_correct)::integer, 0)
+      into total
+    from public.effort_best_attempts a
+    where a.user_id = p_user_id;
+    return coalesce(total, 0);
+  end if;
+
+  select coalesce(jsonb_object_agg(m.skill_id, coalesce(c.n, 0)), '{}'::jsonb)
+    into indegree
+  from jsonb_object_keys(depth) as m(skill_id)
+  left join lateral (
+    select count(*)::integer as n
     from public.skill_prereqs e
-    join mastered m on m.skill_id = e.prereq_id
-    union all
-    select w.skill_id, e.prereq_id, w.len + 1
-    from walk w
-    join public.skill_prereqs e on e.skill_id = w.prereq_id
-    join mastered m on m.skill_id = e.prereq_id
-    where w.len < 64
-  ),
-  chain as (
-    select skill_id, max(len) as depth
-    from walk
-    group by skill_id
-  )
+    where e.skill_id = m.skill_id
+      and depth ? e.prereq_id
+  ) c on true;
+
+  select coalesce(array_agg(i.key), array[]::text[])
+    into ready
+  from jsonb_each(indegree) as i(key, value)
+  where (i.value)::text::integer = 0;
+
+  while coalesce(array_length(ready, 1), 0) > 0 and rounds < 64 loop
+    rounds := rounds + 1;
+    nxt := array[]::text[];
+    foreach sid in array ready loop
+      for dep in
+        select e.skill_id
+        from public.skill_prereqs e
+        where e.prereq_id = sid
+          and depth ? e.skill_id
+      loop
+        if (depth->>dep)::integer < (depth->>sid)::integer + 1 then
+          depth := jsonb_set(depth, array[dep], to_jsonb((depth->>sid)::integer + 1));
+        end if;
+        indegree := jsonb_set(indegree, array[dep], to_jsonb((indegree->>dep)::integer - 1));
+        if (indegree->>dep)::integer = 0 then
+          nxt := array_append(nxt, dep);
+        end if;
+      end loop;
+    end loop;
+    ready := nxt;
+  end loop;
+
   select coalesce(sum(a.best_correct * (1 + coalesce(c.depth, 0)))::integer, 0)
+    into total
   from public.effort_best_attempts a
-  left join chain c on c.skill_id = a.skill_id
+  left join lateral (
+    select max((depth->>e.prereq_id)::integer) as depth
+    from public.skill_prereqs e
+    where e.skill_id = a.skill_id
+      and depth ? e.prereq_id
+  ) c on true
   where a.user_id = p_user_id;
+  return coalesce(total, 0);
+end;
 $$;
 
 drop function if exists public.public_leaderboard(integer);

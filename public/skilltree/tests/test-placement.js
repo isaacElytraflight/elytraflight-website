@@ -168,6 +168,16 @@ test('later mastery raises points from earlier quizzes', () => {
   assert.strictEqual(Placement.effortFromBest(attempts, pre, id => id === 'a'), 4);
 });
 
+test('resume skips a current skill that a merge already marked visited', () => {
+  const opts = graph([
+    { id: 'a', prereqs: [], section: 'S' },
+    { id: 'b', prereqs: [], section: 'S' },
+    { id: 'c', prereqs: [], section: 'T' }
+  ]);
+  const merged = { current: 'b', visited: ['a', 'b'], paused: false, done: false };
+  assert.strictEqual(Placement.resumeTarget(merged, opts), 'c');
+});
+
 test('signed-in merge keeps the better attempt and the newer placement position', () => {
   const skill = { tier: 1, lastPracticed: 1, history: [] };
   const merged = mergeProgress(
@@ -191,6 +201,8 @@ test('migration stores best correct counts and recomputes points', () => {
   assert(/enable row level security/i.test(sql));
   assert(sql.includes('user_id = auth.uid()'));
   assert(sql.includes('function public.profile_effort_points'));
+  const fn = sql.slice(sql.indexOf('function public.profile_effort_points'), sql.indexOf('drop function if exists public.public_leaderboard'));
+  assert(!/union\s+all/i.test(fn), 'effort points do not expand every prerequisite path');
   assert(sql.includes('best_correct * (1 + coalesce(c.depth, 0))'));
   assert(sql.includes("e.mode in ('practice', 'challenge')"));
   assert(sql.includes('from public.analytics_events e'));
