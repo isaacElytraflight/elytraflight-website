@@ -608,6 +608,8 @@ header #btnProfile.ready{--c:var(--accent);--cs:rgba(108,92,231,.5)}
 #todoBook.collapsed .todo-exams,
 #todoBook.collapsed .plan-status{display:none}
 .qflag-block{display:flex;flex-direction:column;align-items:flex-end;gap:8px;margin:0 0 10px}
+.qtools{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center;align-self:stretch}
+.qtools .btn.small{min-height:30px}
 .qflag-btn[aria-expanded="true"]{border-color:var(--accent);color:var(--accent)}
 .qflag-form{align-self:stretch;display:flex;flex-direction:column;gap:8px;background:#fffaf1;border:2px solid var(--line);border-radius:14px;padding:10px 12px;text-align:left}
 .qflag-form p{margin:0;font-size:12.5px;font-weight:750;color:var(--ink2)}
@@ -742,4 +744,37 @@ html.profile-standalone .profile-card{margin:0 auto;box-shadow:var(--shadow)}
 }
 @media (max-height:520px){
   .calc-graph{height:140px}
+}
+
+/* Tutor panel. Same slot as the calculator, to its left when both are open. */
+#quiz.tutor-open{--tutor-w:min(400px,42vw)}
+#tutorPanel{position:fixed;top:0;right:0;bottom:0;width:var(--tutor-w,min(400px,42vw));z-index:3;background:#fff;border-left:2px solid var(--line);box-shadow:-8px 0 28px rgba(40,50,90,.14);display:flex;flex-direction:column;min-width:0}
+#tutorPanel[hidden]{display:none !important}
+#quiz.tutor-open #quizBody{margin-right:var(--tutor-w)}
+#quiz.calc-open.tutor-open #tutorPanel{right:var(--calc-w)}
+#quiz.calc-open.tutor-open #quizBody{margin-right:calc(var(--calc-w) + var(--tutor-w))}
+.tutor-body{gap:10px}
+.tutor-status{margin:0;font-weight:800;font-size:13px}
+.tutor-note{margin:0;color:var(--ink2);font-size:12.5px;line-height:1.4}
+.tutor-report{display:flex;align-items:center;gap:8px;margin:0;font-weight:750}
+.tutor-report[hidden]{display:none !important}
+#tutorSkillBox[hidden]{display:none !important}
+#tutorSkillText{width:100%;min-height:140px;font:inherit;font-size:12px;border:2px solid var(--line);border-radius:10px;padding:8px}
+#tutorLog{display:flex;flex-direction:column;gap:8px;min-height:80px;max-height:240px;overflow:auto;border:2px solid var(--line);border-radius:14px;padding:8px 10px;background:#fffaf1}
+.tutor-msg{margin:0;font-size:14px;line-height:1.4;white-space:pre-wrap}
+.tutor-who{display:block;font-size:11px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+#tutorForm{display:flex;flex-direction:column;gap:8px}
+#tutorInput{width:100%;min-height:72px;font:inherit;border:2px solid var(--line);border-radius:10px;padding:8px}
+#tutorInput:focus,#tutorSkillText:focus{border-color:var(--accent);outline:none}
+#tutorMemory{font-size:13px}
+#tutorMemoryList{margin:8px 0;padding-left:18px}
+#tutorConnect{display:flex;flex-wrap:wrap;gap:8px}
+#tutorConnect .tutor-note{flex-basis:100%}
+@media (max-width:720px){
+  #quiz.tutor-open{--tutor-w:0px}
+  #tutorPanel{top:auto;left:0;right:0;bottom:0;width:auto;height:min(58dvh,560px);max-height:70dvh;border-left:0;border-top:2px solid var(--line);border-radius:18px 18px 0 0;box-shadow:0 -10px 28px rgba(40,50,90,.18)}
+  #quiz.tutor-open #quizBody{margin-right:0;padding-bottom:min(58dvh,560px)}
+  #quiz.calc-open.tutor-open #calcPanel{height:min(34dvh,320px);max-height:40dvh}
+  #quiz.calc-open.tutor-open #tutorPanel{right:0;bottom:min(34dvh,320px);height:min(34dvh,300px);max-height:40dvh}
+  #quiz.calc-open.tutor-open #quizBody{margin-right:0;padding-bottom:min(68dvh,620px)}
 }

@@ -231,7 +231,12 @@ async function postTable(table, rows, opts) {
   } catch (e) {
     return { ok: false, kind: 'network' };
   }
-  if (res.ok) return { ok: true, status: res.status };
+  if (res.ok) {
+    let payload = {};
+    try { payload = await res.json(); } catch (e) { payload = {}; }
+    if (payload && payload.ok === false) return { ok: false, kind: payload.error || 'error', status: res.status };
+    return { ok: true, status: res.status };
+  }
   let body = {};
   try { body = await res.json(); } catch (e) { body = {}; }
   const code = String(body.code || '');
@@ -406,6 +411,92 @@ async function flushFlags() {
     return;
   }
   if (result.kind === 'missing' || result.kind === 'unavailable') flagsOff = true;
+}
+
+async function tableRequest(method, table, query, body) {
+  const cfg = cfgClient();
+  if (!cfg) return { ok: false, kind: 'unavailable' };
+  const token = await authToken(cfg);
+  let res;
+  try {
+    res = await fetch(String(cfg.url).replace(/\/$/, '') + '/rest/v1/' + table + (query ? '?' + query : ''), {
+      method: method,
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: cfg.anonKey,
+        Authorization: 'Bearer ' + token,
+        Prefer: 'return=minimal'
+      },
+      body: body == null ? undefined : JSON.stringify(body)
+    });
+  } catch (e) {
+    return { ok: false, kind: 'network' };
+  }
+  if (res.ok) {
+    let payload = {};
+    try { payload = await res.json(); } catch (e) { payload = {}; }
+    if (payload && payload.ok === false) return { ok: false, kind: payload.error || 'error', status: res.status };
+    return { ok: true, status: res.status };
+  }
+  let payload = {};
+  try { payload = await res.json(); } catch (e) { payload = {}; }
+  const code = String(payload.code || '');
+  const message = String(payload.message || payload.details || '').toLowerCase();
+  if (res.status === 409 || code === '23505') return { ok: false, kind: 'duplicate', status: res.status };
+  if (code === 'PGRST204') return { ok: false, kind: 'column', status: res.status };
+  if (code === '54000' || message.includes('rate limit')) return { ok: false, kind: 'rate', status: res.status };
+  const missing = res.status === 404 || code === 'PGRST205' || code === '42P01'
+    || message.includes('schema cache') || message.includes('does not exist') || message.includes('could not find the table');
+  if (missing) return { ok: false, kind: 'missing', status: res.status };
+  return { ok: false, kind: 'error', status: res.status };
+}
+
+async function reviseFlag(op, questionId, patch, auth) {
+  const question = questionId == null ? '' : String(questionId);
+  const token = auth && auth.token ? String(auth.token) : '';
+  const sessionId = auth && (auth.sessionId || auth.session_id) ? String(auth.sessionId || auth.session_id) : '';
+  if (!token || token.length < 32 || !sessionId || !question || question.length > 120 || !ID_RE.test(question)) {
+    return { ok: false, error: 'unauthorized' };
+  }
+  const version = patch && Number(patch.question_version);
+  const body = {
+    token: token,
+    session_id: sessionId,
+    op: op,
+    question: question,
+    reason: patch && patch.reason ? patch.reason : null,
+    flag_comment: patch && patch.comment != null ? patch.comment : null,
+    question_version: Number.isInteger(version) && version >= 1 && version <= 100000 ? version : null,
+    skill: patch && patch.skill_id ? patch.skill_id : null
+  };
+  const result = await tableRequest('POST', 'rpc/tutor_flag_revise', '', body);
+  if (result.ok) return { ok: true, deleted: result.deleted };
+  return { ok: false, error: result.kind || 'error' };
+}
+
+async function submitTutorFlag(partial, auth) {
+  const row = cleanFlag(partial);
+  if (!row) return { ok: false, error: 'invalid' };
+  if (!auth || !auth.token) return { ok: false, error: 'unauthorized' };
+  const version = Number(partial && partial.question_version);
+  const patch = { reason: row.reason, comment: row.comment == null ? null : row.comment, skill_id: row.skill_id };
+  if (Number.isInteger(version) && version >= 1 && version <= 100000) patch.question_version = version;
+  const revised = await reviseFlag('insert', row.question_id, patch, auth);
+  if (revised.ok) return { ok: true, stored: 'inserted' };
+  return { ok: false, error: revised.error || 'error' };
+}
+
+async function withdrawTutorFlag(questionId, auth) {
+  const question = questionId == null ? '' : String(questionId);
+  if (!question || question.length > 120 || !ID_RE.test(question)) return { ok: false, error: 'invalid' };
+  const queued = flagQueue.some(row => row.question_id === question);
+  const result = await reviseFlag('delete', question, null, auth);
+  if (result.ok || queued) {
+    flagQueue = flagQueue.filter(row => row.question_id !== question);
+    persistFlags();
+    return { ok: true };
+  }
+  return { ok: false, error: result.error || 'error' };
 }
 
 async function submitFlag(partial) {
@@ -829,7 +920,9 @@ window.SkillgroveTelemetry = {
   flush: flush,
   flagControl: flagControl,
   dismissFlag: dismissFlag,
-  trackingAllowed: trackingAllowed
+  trackingAllowed: trackingAllowed,
+  submitTutorFlag: submitTutorFlag,
+  withdrawTutorFlag: withdrawTutorFlag
 };
 
 if (window.__skillgrove) start();

@@ -174,20 +174,146 @@ async function panTo(p, selector) {
 
 const MEASURE_CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS, GET',
+  'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'apikey, authorization, content-type, prefer, accept',
   'Access-Control-Max-Age': '600'
 };
 
 function handleMeasure(req, page) {
   const url = req.url();
-  const hit = url.includes('/rest/v1/analytics_events') || url.includes('/rest/v1/analytics_flags') || url.includes('/rest/v1/rpc/analytics_dashboard');
+  const hit = url.includes('/rest/v1/analytics_events') || url.includes('/rest/v1/analytics_flags') || url.includes('/rest/v1/rpc/analytics_dashboard') || url.includes('/rest/v1/rpc/tutor_flag_revise') || url.includes('/rest/v1/rpc/tutor_agent_call');
   if (!hit) return false;
   if (req.method() === 'OPTIONS') {
     req.respond({ status: 204, headers: MEASURE_CORS, body: '' });
     return true;
   }
   const record = { method: req.method(), url, body: req.postData(), headers: req.headers() };
+  if (url.includes('/rest/v1/rpc/tutor_agent_call')) {
+    if (page && page._agentCalls) page._agentCalls.push(record);
+    let body = {};
+    try { body = JSON.parse(req.postData() || '{}'); } catch (e) { body = {}; }
+    const ledger = page && page._tutorLedger;
+    if (ledger && body.op !== 'create') {
+      ledger.reports = ledger.reports || {};
+      ledger.flags = ledger.flags || {};
+      ledger.events = ledger.events || [];
+      if (body.op === 'poll_client') {
+        const cursor = Number(body.payload && body.payload.cursor) || 0;
+        const events = ledger.events.filter(event => event.n > cursor);
+        const last = events.length ? events[events.length - 1].n : cursor;
+        req.respond({
+          status: 200,
+          contentType: 'application/json',
+          headers: MEASURE_CORS,
+          body: JSON.stringify({ ok: true, events: events, cursor: last, connected: true })
+        });
+        return true;
+      }
+      if (body.op === 'undo') {
+        const qid = (body.payload && (body.payload.question_id || body.payload.questionId)) || '';
+        ledger.bySession = ledger.bySession || {};
+        const mine = ledger.bySession[body.session_id] || {};
+        if (!mine[qid]) {
+          req.respond({ status: 200, contentType: 'application/json', headers: MEASURE_CORS, body: JSON.stringify({ ok: false, error: 'missing' }) });
+          return true;
+        }
+        const row = ledger.flags[qid];
+        const deleted = !!(row && row.stamped && row.session === body.session_id);
+        if (deleted) {
+          delete ledger.flags[qid];
+          delete ledger.reports[qid];
+        }
+        delete mine[qid];
+        ledger.undoLog = ledger.undoLog || [];
+        ledger.undoLog.push({ session: body.session_id, question: qid, deleted: deleted });
+        ledger.seq = (ledger.seq || 0) + 1;
+        ledger.events.push({ n: ledger.seq, type: 'undo', body: { questionId: qid } });
+        req.respond({ status: 200, contentType: 'application/json', headers: MEASURE_CORS, body: JSON.stringify({ ok: true }) });
+        return true;
+      }
+      if (body.op === 'status') {
+        req.respond({ status: 200, contentType: 'application/json', headers: MEASURE_CORS, body: JSON.stringify({ ok: true, connected: true }) });
+        return true;
+      }
+    }
+    const queuedId = page && Array.isArray(page._sessionQueue) && page._sessionQueue.length ? page._sessionQueue.shift() : '';
+    const created = body.op === 'create' ? {
+      ok: true,
+      id: queuedId || '11111111-1111-4111-8111-111111111111',
+      token: 'a'.repeat(64),
+      expires_at: new Date(Date.now() + 86400000).toISOString()
+    } : { ok: true };
+    req.respond({ status: 200, contentType: 'application/json', headers: MEASURE_CORS, body: JSON.stringify(created) });
+    return true;
+  }
+  if (url.includes('/rest/v1/rpc/tutor_flag_revise')) {
+    if (page && page._flagPosts) page._flagPosts.push(record);
+    if (page && page._tutorLedger) {
+      let revise = {};
+      try { revise = JSON.parse(record.body || '{}'); } catch (e) { revise = {}; }
+      const ledger = page._tutorLedger;
+      ledger.reports = ledger.reports || {};
+      ledger.flags = ledger.flags || {};
+      if (revise.op === 'insert') {
+        const existing = ledger.flags[revise.question];
+        if (existing && existing.session !== revise.session_id) {
+          req.respond({ status: 200, contentType: 'application/json', headers: MEASURE_CORS, body: JSON.stringify({ ok: false, error: 'forbidden' }) });
+          return true;
+        }
+        ledger.flags[revise.question] = { session: revise.session_id, stamped: true };
+        ledger.reports[revise.question] = true;
+        ledger.bySession = ledger.bySession || {};
+        ledger.bySession[revise.session_id] = ledger.bySession[revise.session_id] || {};
+        ledger.bySession[revise.session_id][revise.question] = true;
+        req.respond({ status: 200, contentType: 'application/json', headers: MEASURE_CORS, body: JSON.stringify({ ok: true }) });
+        return true;
+      }
+      if (revise.op === 'delete') {
+        ledger.bySession = ledger.bySession || {};
+        const mine = ledger.bySession[revise.session_id] || {};
+        if (!mine[revise.question]) {
+          req.respond({ status: 200, contentType: 'application/json', headers: MEASURE_CORS, body: JSON.stringify({ ok: false, error: 'question' }) });
+          return true;
+        }
+        const row = ledger.flags[revise.question];
+        if (!row || !row.stamped || row.session !== revise.session_id) {
+          req.respond({ status: 200, contentType: 'application/json', headers: MEASURE_CORS, body: JSON.stringify({ ok: false, deleted: 0 }) });
+          return true;
+        }
+        delete ledger.flags[revise.question];
+        delete mine[revise.question];
+        delete ledger.reports[revise.question];
+        req.respond({ status: 200, contentType: 'application/json', headers: MEASURE_CORS, body: JSON.stringify({ ok: true, deleted: 1 }) });
+        return true;
+      }
+    }
+    const mode = page && page._flagReviseMode;
+    if (mode === 'network') {
+      req.abort('failed');
+      return true;
+    }
+    if (mode === 'missing') {
+      req.respond({
+        status: 404,
+        contentType: 'application/json',
+        headers: MEASURE_CORS,
+        body: JSON.stringify({ code: 'PGRST205', message: "Could not find the function public.tutor_flag_revise in the schema cache" })
+      });
+      return true;
+    }
+    const refused = mode === 'unstamped'
+      ? { ok: false, error: 'forbidden' }
+      : mode === 'rate'
+        ? { ok: false, error: 'rate' }
+        : null;
+    req.respond({
+      status: 200,
+      contentType: 'application/json',
+      headers: MEASURE_CORS,
+      body: JSON.stringify(refused || { ok: true, deleted: 1 })
+    });
+    return true;
+  }
   if (url.includes('/rest/v1/analytics_events')) {
     if (page && page._eventPosts) page._eventPosts.push(record);
     if (page && page._eventsMode === 'missing') {
@@ -234,8 +360,24 @@ function handleMeasure(req, page) {
   }
   if (url.includes('/rest/v1/analytics_flags')) {
     if (page && page._flagPosts) page._flagPosts.push(record);
+    if (page && page._tutorLedger && req.method() === 'POST') {
+      let rows = [];
+      try {
+        const parsed = JSON.parse(req.postData() || 'null');
+        rows = Array.isArray(parsed) ? parsed : (parsed ? [parsed] : []);
+      } catch (e) { rows = []; }
+      page._tutorLedger.flags = page._tutorLedger.flags || {};
+      rows.forEach(row => {
+        if (!row || !row.question_id || page._tutorLedger.flags[row.question_id]) return;
+        page._tutorLedger.flags[row.question_id] = { session: null, stamped: false, reason: row.reason, comment: row.comment };
+      });
+    }
     if (page && page._flagsHold) {
       (page._heldFlags = page._heldFlags || []).push(req);
+      return true;
+    }
+    if (req.method() === 'PATCH' || req.method() === 'DELETE') {
+      req.respond({ status: 204, headers: MEASURE_CORS, body: '' });
       return true;
     }
     if (page && page._flagsMode === 'duplicate') {
@@ -806,6 +948,8 @@ async function openOwnProfile(p) {
 }
 
 async function test(name, fn) {
+  const only = process.env.SKILLTREE_GREP;
+  if (only && !new RegExp(only, 'i').test(name)) return;
   const before = errs.length;
   const started = Date.now();
   try {
@@ -817,7 +961,8 @@ async function test(name, fn) {
   }
   const newErrs = errs.slice(before).filter(e => 
     !e.includes('favicon') && 
-    !e.includes('404') && 
+    !e.includes('404') &&
+    !e.includes('net::ERR_FAILED') && 
     !e.includes('blob:fake') &&
     !e.includes('status of 400') &&
     !e.includes('status of 409') &&
@@ -7190,6 +7335,726 @@ async function test(name, fn) {
     assert(report.tiles > 100, 'published tree rendered ' + report.tiles + ' tiles');
     assert(/\d+ of \d+ skills ready/.test(report.note), report.note);
     await p._ctx.close();
+  });
+
+  await test('tutor buttons sit with flag and calculator, and OpenRouter reports a question', async () => {
+    const p = await newPage();
+    await openSkill(p, 'cs-intro');
+    await p.click('#startBtn');
+    await p.waitForSelector('#numIn', { timeout: 10000 });
+    const layout = await p.evaluate(() => {
+      const tools = document.getElementById('qTools');
+      const ids = tools ? [...tools.children].map(node => node.id) : [];
+      const buttons = ['flagBtn', 'calcBtn', 'tutorBtn'].map(id => {
+        const node = document.getElementById(id);
+        const box = node.getBoundingClientRect();
+        return { id, className: node.className, height: box.height, top: box.top };
+      });
+      return {
+        calcInTop: !!document.querySelector('.qtop #calcBtn'),
+        calcCount: document.querySelectorAll('#calcBtn').length,
+        ids: ids,
+        buttons: buttons,
+        settings: !!document.querySelector('#tutorPanel input[name=tone], #tutorPanel input[name=language], #tutorPanel select')
+      };
+    });
+    assert.strictEqual(layout.calcInTop, false);
+    assert.strictEqual(layout.calcCount, 1);
+    assert.deepStrictEqual(layout.ids, ['flagBtn', 'calcBtn', 'tutorBtn']);
+    layout.buttons.forEach(button => {
+      assert.ok(button.className.split(/\s+/).includes('btn') && button.className.split(/\s+/).includes('small'), button.className);
+    });
+    const heights = layout.buttons.map(button => button.height);
+    assert.ok(Math.max.apply(null, heights) - Math.min.apply(null, heights) <= 4, heights.join(','));
+    assert.strictEqual(layout.settings, false);
+
+    await p.evaluate(() => {
+      window.__tutorCalls = [];
+      window.__skillgroveTutorFetch = async (url, opts) => {
+        const body = opts && opts.body ? JSON.parse(opts.body) : null;
+        window.__tutorCalls.push({ url: String(url), body: body, headers: opts && opts.headers });
+        if (!String(url).includes('chat/completions')) return window.fetch(url, opts);
+        const hasTool = body && body.messages && body.messages.some(message => message.role === 'tool');
+        let payload;
+        if (!hasTool) {
+          const user = body.messages.filter(message => message.role === 'user').pop();
+          const packed = JSON.parse(user.content);
+          const args = JSON.stringify({
+            question_id: packed.context.question.id,
+            category: 'wording',
+            reason: 'The prompt never defines the symbol.'
+          });
+          payload = 'data: ' + JSON.stringify({
+            choices: [{ delta: { content: 'Look at the definition. ', tool_calls: [{ index: 0, id: 'call_1', function: { name: 'report_question', arguments: args } }] } }]
+          }) + '\n\ndata: [DONE]\n\n';
+        } else {
+          payload = 'data: ' + JSON.stringify({ choices: [{ delta: { content: 'I reported the wording.' } }] }) + '\n\ndata: [DONE]\n\n';
+        }
+        return new Response(payload, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+      };
+      window.SkillgroveTutor._rememberKey('sk-or-v1-test-key');
+    });
+    await p.click('#tutorBtn');
+    await p.waitForSelector('#tutorPanel:not([hidden])');
+    assert.strictEqual(await p.$eval('#tutorStatus', el => el.textContent), 'Tutor connected');
+    assert.strictEqual(await p.$eval('#tutorPanel', el => /tone|language/i.test(el.textContent) && /setting/i.test(el.textContent)), false);
+    await p.type('#tutorInput', 'why is this worded this way');
+    await p.click('#tutorSend');
+    await p.waitForFunction(() => {
+      const node = document.getElementById('tutorReportText');
+      return node && node.textContent === 'Reported: The prompt never defines the symbol.';
+    }, { timeout: 8000 });
+    const log = await p.$eval('#tutorLog', el => el.textContent);
+    assert.ok(log.includes('I reported the wording.'), log);
+    const call = await p.evaluate(() => window.__tutorCalls[0]);
+    assert.strictEqual(call.body.model, 'openrouter/auto');
+    assert.strictEqual(call.body.stream, true);
+    assert.strictEqual(call.headers.Authorization, 'Bearer sk-or-v1-test-key');
+    assert.ok(call.body.messages[0].content.includes('call report_question without waiting to be asked'), call.body.messages[0].content);
+    assert.ok(call.body.messages[0].content.includes('explained fully'));
+    const names = call.body.tools.map(tool => tool.function.name);
+    assert.deepStrictEqual(names, ['report_question', 'get_learner_context']);
+    const packed = JSON.parse(call.body.messages.filter(message => message.role === 'user').pop().content);
+    assert.strictEqual(packed.context.hintOnly, false);
+    assert.strictEqual(packed.context.skill.id, 'cs-intro');
+    assert.strictEqual(packed.context.question.id, 'cs-intro-r1-q1');
+    assert.ok(packed.context.weakPrerequisites.some(row => row.id === 'tf'));
+    assert.ok(Array.isArray(packed.context.recentMistakes));
+    assert.ok(Array.isArray(packed.context.recentTopics));
+    assert.strictEqual(JSON.stringify(packed).includes('install_id'), false);
+    assert.strictEqual(JSON.stringify(packed).includes('user_id'), false);
+    const stored = await p.evaluate(() => ({
+      local: JSON.stringify(localStorage),
+      session: JSON.stringify(sessionStorage)
+    }));
+    assert.strictEqual(stored.local.includes('sk-or-v1-test-key'), false);
+    assert.strictEqual(stored.local.includes('I reported the wording.'), false);
+    assert.strictEqual(stored.session.includes('I reported the wording.'), false);
+    const flag = p._flagPosts.find(row => row.url.includes('tutor_flag_revise') && row.body && row.body.includes('"op":"insert"'));
+    assert.ok(flag, 'tutor report posted a flag');
+    const posted = JSON.parse(flag.body);
+    assert.strictEqual(posted.reason, 'unclear');
+    assert.strictEqual(posted.flag_comment, 'Wording: The prompt never defines the symbol.');
+    assert.strictEqual(posted.question, 'cs-intro-r1-q1');
+    assert.strictEqual(posted.question_version, 1);
+    assert.strictEqual(posted.skill, 'cs-intro');
+    assert.ok(posted.token && posted.session_id);
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(posted, 'install'), false);
+    assert.strictEqual(JSON.stringify(posted).includes('why is this worded'), false);
+
+    await p.click('#tutorUndo');
+    await p.waitForFunction(() => document.getElementById('tutorReport').hidden);
+    const removed = p._flagPosts.find(row => row.url.includes('tutor_flag_revise') && row.body && row.body.includes('"op":"delete"'));
+    assert.ok(removed && removed.body.includes('cs-intro-r1-q1'), removed && removed.body);
+    assert.strictEqual(removed.body.includes('"install"'), false);
+    assert.ok(removed.body.includes('"token"'));
+    assert.ok(removed.body.includes('"session_id"'));
+
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcPanel:not([hidden])');
+    const side = await p.evaluate(() => {
+      const tutor = document.getElementById('tutorPanel').getBoundingClientRect();
+      const calc = document.getElementById('calcPanel').getBoundingClientRect();
+      return calc.left - tutor.right;
+    });
+    assert.ok(Math.abs(side) < 3, 'tutor sits beside the calculator, gap ' + side);
+    await p.keyboard.press('Escape');
+    assert.strictEqual(await p.$eval('#tutorPanel', el => el.hidden), true);
+    assert.strictEqual(await p.$eval('#calcPanel', el => el.hidden), false);
+    assert.strictEqual(await p.$eval('#quiz', el => el.classList.contains('open')), true);
+    await p.keyboard.press('Escape');
+    assert.strictEqual(await p.$eval('#calcPanel', el => el.hidden), true);
+    assert.strictEqual(await p.$eval('#quiz', el => el.classList.contains('open')), true);
+
+    await p.setViewport({ width: 390, height: 700 });
+    await p.click('#tutorBtn');
+    await p.waitForSelector('#tutorPanel:not([hidden])');
+    const mobile = await p.evaluate(() => {
+      const quiz = document.getElementById('quiz').getBoundingClientRect();
+      const buttons = ['flagBtn', 'calcBtn', 'tutorBtn'].map(id => {
+        const box = document.getElementById(id).getBoundingClientRect();
+        return { right: box.right, left: box.left, height: box.height };
+      });
+      const sheet = document.getElementById('tutorPanel').getBoundingClientRect();
+      return { quizLeft: quiz.left, quizRight: quiz.right, buttons: buttons, sheetTop: sheet.top, sheetLeft: sheet.left, inner: window.innerHeight };
+    });
+    mobile.buttons.forEach(button => {
+      assert.ok(button.left >= mobile.quizLeft - 1 && button.right <= mobile.quizRight + 1);
+    });
+    assert.ok(mobile.sheetTop > 80, 'mobile tutor is a bottom sheet, top ' + mobile.sheetTop);
+    assert.ok(mobile.sheetLeft < 8);
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcPanel:not([hidden])');
+    const stacked = await p.evaluate(() => {
+      const tutor = document.getElementById('tutorPanel').getBoundingClientRect();
+      const calc = document.getElementById('calcPanel').getBoundingClientRect();
+      return { tutorBottom: tutor.bottom, calcTop: calc.top, calcHeight: calc.height, tutorHeight: tutor.height };
+    });
+    assert.ok(stacked.calcHeight > 80 && stacked.tutorHeight > 80, JSON.stringify(stacked));
+    assert.ok(stacked.tutorBottom <= stacked.calcTop + 2, JSON.stringify(stacked));
+    await p._ctx.close();
+  });
+
+  await test('a scored mastery round asks the tutor for hints only', async () => {
+    const p = await newPage(T({ 'cs-intro': { tier: 1, lastPracticed: now, history: [{ t: now, round: 1, correct: 3, total: 3, passed: true }] } }));
+    await openSkill(p, 'cs-intro');
+    await p.click('#startBtn');
+    await p.waitForSelector('#qPrompt');
+    await p.evaluate(() => {
+      window.__tutorCalls = [];
+      window.__skillgroveTutorFetch = async (url, opts) => {
+        const body = opts && opts.body ? JSON.parse(opts.body) : null;
+        window.__tutorCalls.push({ body: body });
+        const payload = 'data: ' + JSON.stringify({ choices: [{ delta: { content: 'Check the sign of the term.' } }] }) + '\n\ndata: [DONE]\n\n';
+        return new Response(payload, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+      };
+      window.SkillgroveTutor._rememberKey('sk-or-v1-test-key');
+    });
+    await p.click('#tutorBtn');
+    await p.waitForSelector('#tutorHintMode');
+    assert.strictEqual(await p.$eval('#tutorHintMode', el => el.textContent), 'Hints only on this mastery round.');
+    await p.type('#tutorInput', 'what is the answer');
+    await p.click('#tutorSend');
+    await p.waitForFunction(() => window.__tutorCalls.length > 0);
+    const body = await p.evaluate(() => window.__tutorCalls[0].body);
+    assert.ok(body.messages[0].content.includes('Give hints only'));
+    const packed = JSON.parse(body.messages.filter(message => message.role === 'user').pop().content);
+    assert.strictEqual(packed.context.hintOnly, true);
+    assert.strictEqual(packed.context.mode, 'challenge');
+    await p._ctx.close();
+  });
+
+  await test('bring your own agent uses the session API and shows connection status', async () => {
+    const { pathToFileURL } = await import('node:url');
+    const hubUrl = pathToFileURL(path.join(REPO, 'skilltree', 'tutor', 'hub.js')).href;
+    const serverUrl = pathToFileURL(path.join(REPO, 'skilltree', 'tutor', 'server.mjs')).href;
+    const hubMod = await import(hubUrl);
+    const serverMod = await import(serverUrl);
+    const server = serverMod.createTutorServer(hubMod.createHub());
+    const port = await new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(server.address().port)));
+    const base = 'http://127.0.0.1:' + port;
+    let p = null;
+    try {
+      const offline = await newPage();
+      await openSkill(offline, 'cs-intro');
+      await offline.click('#startBtn');
+      await offline.waitForSelector('#tutorBtn');
+      await offline.click('#tutorBtn');
+      await offline.click('#tutorBringAgent');
+      await offline.waitForFunction(() => document.getElementById('tutorStatus').textContent === 'Tutor offline, paste the skill to reconnect');
+      await offline._ctx.close();
+
+      p = await newPage();
+      await openSkill(p, 'cs-intro');
+      await p.click('#startBtn');
+      await p.waitForSelector('#tutorBtn');
+      await p.evaluate(api => { window.SKILLTREE_CONFIG.agentApi = api; }, base);
+      await p.click('#tutorBtn');
+      await p.click('#tutorBringAgent');
+      await p.waitForFunction(() => {
+        const area = document.getElementById('tutorSkillText');
+        return area && area.value.includes('call report_question without waiting to be asked');
+      }, { timeout: 8000 });
+      assert.strictEqual(await p.$eval('#tutorStatus', el => el.textContent), 'Tutor offline, paste the skill to reconnect');
+      const skill = await p.$eval('#tutorSkillText', el => el.value);
+      assert.ok(skill.includes('notifications/tutor/message'));
+      assert.ok(/Bearer [0-9a-f]{32,}/.test(skill));
+      const session = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.tutor.session.v1')));
+      const headers = { Authorization: 'Bearer ' + session.token, Accept: 'application/json' };
+      const seen = await fetch(base + '/api/agent/session/' + session.id + '/messages?cursor=0&wait=0', { headers: headers });
+      assert.strictEqual(seen.status, 200);
+      await p.waitForFunction(() => document.getElementById('tutorStatus').textContent === 'Tutor connected', { timeout: 6000 });
+      await p.type('#tutorInput', 'walk me through this one');
+      await p.click('#tutorSend');
+      let delivered = null;
+      for (let i = 0; i < 20 && !delivered; i++) {
+        const polled = await fetch(base + '/api/agent/session/' + session.id + '/messages?cursor=0&wait=1', { headers: headers });
+        const data = await polled.json();
+        if (data.messages && data.messages.length) delivered = data.messages[0];
+      }
+      assert.ok(delivered, 'the agent received the student message');
+      assert.strictEqual(delivered.body.context.skill.id, 'cs-intro');
+      assert.strictEqual(delivered.body.context.question.id, 'cs-intro-r1-q1');
+      assert.strictEqual(delivered.body.context.hintOnly, false);
+      assert.ok(Array.isArray(delivered.body.context.weakPrerequisites));
+      assert.ok(Array.isArray(delivered.body.context.masteredPrerequisites));
+      assert.ok(Array.isArray(delivered.body.context.recentMistakes));
+      assert.ok(Array.isArray(delivered.body.context.recentTopics));
+      assert.strictEqual(JSON.stringify(delivered.body).includes('install_id'), false);
+      await fetch(base + '/api/agent/session/' + session.id + '/reply', {
+        method: 'POST',
+        headers: Object.assign({ 'Content-Type': 'application/json' }, headers),
+        body: JSON.stringify({ text: 'Start from the bias point.' })
+      });
+      await p.waitForFunction(() => document.getElementById('tutorLog').textContent.includes('Start from the bias point.'), { timeout: 8000 });
+      await fetch(base + '/api/agent/session/' + session.id + '/report', {
+        method: 'POST',
+        headers: Object.assign({ 'Content-Type': 'application/json' }, headers),
+        body: JSON.stringify({
+          question_id: 'cs-intro-r1-q1',
+          version: 1,
+          category: 'answer',
+          reason: 'The keyed number does not match the explainer.'
+        })
+      });
+      await p.waitForFunction(() => document.getElementById('tutorReportText').textContent === 'Reported: The keyed number does not match the explainer.', { timeout: 8000 });
+      const flag = p._flagPosts.find(row => row.url.includes('tutor_flag_revise') && row.body && row.body.includes('"op":"insert"'));
+      assert.ok(flag);
+      const posted = JSON.parse(flag.body);
+      assert.strictEqual(posted.reason, 'wrong');
+      assert.strictEqual(posted.flag_comment, 'Answer: The keyed number does not match the explainer.');
+      assert.ok(posted.token && posted.session_id);
+      assert.strictEqual(Object.prototype.hasOwnProperty.call(posted, 'install'), false);
+      assert.strictEqual(JSON.stringify(posted).includes('walk me through'), false);
+      await p.click('#tutorUndo');
+      await p.waitForFunction(() => document.getElementById('tutorReport').hidden);
+      assert.ok(p._flagPosts.some(row => {
+        if (!row.url.includes('tutor_flag_revise') || !row.body || !row.body.includes('"op":"delete"')) return false;
+        return row.body.includes('"token"') && row.body.includes('"session_id"') && !row.body.includes('"install"');
+      }));
+      const saved = await p.evaluate(() => JSON.stringify(localStorage));
+      assert.strictEqual(saved.includes('Start from the bias point.'), false);
+    } finally {
+      if (p) await p._ctx.close().catch(() => {});
+      await new Promise(resolve => server.close(resolve));
+    }
+  });
+
+  async function tutorReportsQuestion(p, questionId) {
+    await p.evaluate(named => {
+      window.__skillgroveTutorFetch = async (url, opts) => {
+        if (!String(url).includes('chat/completions')) return window.fetch(url, opts);
+        const body = opts && opts.body ? JSON.parse(opts.body) : null;
+        const hasTool = body && body.messages && body.messages.some(message => message.role === 'tool');
+        let payload;
+        if (!hasTool) {
+          const user = body.messages.filter(message => message.role === 'user').pop();
+          const packed = JSON.parse(user.content);
+          const args = JSON.stringify({
+            question_id: named || packed.context.question.id,
+            category: 'wording',
+            reason: 'The prompt never defines the symbol.'
+          });
+          payload = 'data: ' + JSON.stringify({
+            choices: [{ delta: { content: 'Look at the definition. ', tool_calls: [{ index: 0, id: 'call_1', function: { name: 'report_question', arguments: args } }] } }]
+          }) + '\n\ndata: [DONE]\n\n';
+        } else {
+          payload = 'data: ' + JSON.stringify({ choices: [{ delta: { content: 'Noted.' } }] }) + '\n\ndata: [DONE]\n\n';
+        }
+        return new Response(payload, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+      };
+      window.SkillgroveTutor._rememberKey('sk-or-v1-test-key');
+    }, questionId);
+    await p.click('#tutorBtn');
+    await p.waitForSelector('#tutorPanel:not([hidden])');
+    await p.type('#tutorInput', 'why is this worded this way');
+    await p.click('#tutorSend');
+  }
+
+  await test('a tutor report leaves an unstamped flag-button row unchanged', async () => {
+    const p = await newPage();
+    p._agentCalls = [];
+    await openSkill(p, 'cs-intro');
+    await p.click('#startBtn');
+    await p.waitForSelector('#numIn', { timeout: 10000 });
+    await p.click('#flagBtn');
+    await p.waitForSelector('.qflag-form:not([hidden])');
+    await p.click('.qflag-form input[value="typo"]');
+    await p.type('#flagComment', 'The axis label is cramped.');
+    await p.click('#flagSend');
+    await p.waitForFunction(() => document.getElementById('flagBtn').textContent === 'Flagged');
+    const student = p._flagPosts.filter(row => row.url.includes('/rest/v1/analytics_flags'));
+    assert.strictEqual(student.length, 1);
+    p._flagReviseMode = 'unstamped';
+    await tutorReportsQuestion(p);
+    await p.waitForFunction(() => {
+      const note = document.getElementById('tutorReportNote');
+      return note && note.textContent === 'This question already has a report.';
+    }, { timeout: 8000 });
+    assert.strictEqual(await p.$eval('#tutorReport', el => el.hidden), true);
+    assert.strictEqual(await p.$eval('#tutorReportText', el => el.textContent), '');
+    assert.strictEqual(await p.$eval('#flagBtn', el => el.textContent), 'Flagged');
+    const flags = p._flagPosts.filter(row => row.url.includes('/rest/v1/analytics_flags'));
+    assert.strictEqual(flags.length, 1);
+    assert.strictEqual(flags[0].body, student[0].body);
+    const posted = JSON.parse(flags[0].body);
+    assert.strictEqual(posted[0].reason, 'typo');
+    assert.strictEqual(posted[0].comment, 'The axis label is cramped.');
+    assert.strictEqual(JSON.stringify(posted).includes('tutor_session_id'), false);
+    const revises = p._flagPosts.filter(row => row.url.includes('tutor_flag_revise'));
+    assert.ok(revises.some(row => row.body && row.body.includes('"op":"insert"')));
+    revises.forEach(row => {
+      assert.strictEqual(row.body.includes('"op":"delete"'), false);
+      assert.strictEqual(row.body.includes('"op":"update"'), false);
+    });
+    assert.strictEqual(p._agentCalls.some(row => row.body && row.body.includes('"op":"bind"')), false);
+    const queued = await p.evaluate(() => localStorage.getItem('skilltree.flags.q.v1') || '');
+    assert.strictEqual(queued.includes('The prompt never defines the symbol'), false);
+    await p._ctx.close();
+  });
+
+  await test('a rejected tutor report is not queued for a later flush', async () => {
+    const p = await newPage();
+    await openSkill(p, 'cs-intro');
+    await p.click('#startBtn');
+    await p.waitForSelector('#numIn', { timeout: 10000 });
+    p._flagReviseMode = 'rate';
+    await tutorReportsQuestion(p);
+    await p.waitForFunction(() => {
+      const note = document.getElementById('tutorReportNote');
+      return note && note.textContent === 'Report limit reached. Try again later.';
+    }, { timeout: 8000 });
+    assert.strictEqual(await p.$eval('#tutorReport', el => el.hidden), true);
+    const queued = await p.evaluate(() => localStorage.getItem('skilltree.flags.q.v1') || '');
+    assert.strictEqual(queued.includes('cs-intro-r1-q1'), false);
+    assert.strictEqual(p._flagPosts.some(row => row.url.includes('/rest/v1/analytics_flags')), false);
+    await p._ctx.close();
+  });
+
+  await test('an off-screen tutor report is filed for the named question without binding context', async () => {
+    const p = await newPage();
+    p._agentCalls = [];
+    await openSkill(p, 'cs-intro');
+    await p.click('#startBtn');
+    await p.waitForSelector('#numIn', { timeout: 10000 });
+    const asked = await p.$eval('#qPrompt', el => el.dataset.qid);
+    await p.evaluate(() => {
+      window.__tutorRelease = null;
+      window.__tutorSaw = '';
+      window.__tutorHold = new Promise(resolve => { window.__tutorRelease = resolve; });
+      window.__skillgroveTutorFetch = async (url, opts) => {
+        if (!String(url).includes('chat/completions')) return window.fetch(url, opts);
+        const body = opts && opts.body ? JSON.parse(opts.body) : null;
+        const hasTool = body && body.messages && body.messages.some(message => message.role === 'tool');
+        let payload;
+        if (!hasTool) {
+          const user = body.messages.filter(message => message.role === 'user').pop();
+          const packed = JSON.parse(user.content);
+          window.__tutorSaw = packed.context.question.id;
+          await window.__tutorHold;
+          const args = JSON.stringify({
+            question_id: packed.context.question.id,
+            category: 'wording',
+            reason: 'The prompt never defines the symbol.'
+          });
+          payload = 'data: ' + JSON.stringify({
+            choices: [{ delta: { content: 'Look at the definition. ', tool_calls: [{ index: 0, id: 'call_1', function: { name: 'report_question', arguments: args } }] } }]
+          }) + '\n\ndata: [DONE]\n\n';
+        } else {
+          payload = 'data: ' + JSON.stringify({ choices: [{ delta: { content: 'Noted.' } }] }) + '\n\ndata: [DONE]\n\n';
+        }
+        return new Response(payload, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+      };
+      window.SkillgroveTutor._rememberKey('sk-or-v1-test-key');
+    });
+    await p.click('#tutorBtn');
+    await p.waitForSelector('#tutorPanel:not([hidden])');
+    await p.type('#tutorInput', 'why is this worded this way');
+    await p.click('#tutorSend');
+    await p.waitForFunction(() => window.__tutorSaw);
+    await p.type('#numIn', '0');
+    await p.click('#checkBtn');
+    await p.waitForSelector('#nextBtn');
+    await p.click('#nextBtn');
+    await p.waitForFunction(oldId => document.getElementById('qPrompt').dataset.qid !== oldId, {}, asked);
+    await p.evaluate(() => window.__tutorRelease());
+    await p.waitForFunction(id => (sessionStorage.getItem('skilltree.tutor.reports.v1') || '').includes(id), { timeout: 8000 }, asked);
+    assert.notStrictEqual(await p.$eval('#qPrompt', el => el.dataset.qid), asked);
+    const filed = p._flagPosts.find(row => row.url.includes('tutor_flag_revise') && row.body && row.body.includes('"op":"insert"'));
+    assert.ok(filed);
+    const body = JSON.parse(filed.body);
+    assert.strictEqual(body.question, asked);
+    assert.ok(body.token && body.session_id);
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(body, 'install'), false);
+    assert.strictEqual(p._agentCalls.some(row => row.body && row.body.includes('"op":"bind"')), false);
+    assert.strictEqual(p._flagPosts.some(row => row.url.includes('/rest/v1/analytics_flags')), false);
+    await p._ctx.close();
+  });
+
+  await test('a tutor report is not saved when the revise call is missing or the network fails', async () => {
+    async function rejected(mode, note) {
+      const p = await newPage();
+      await openSkill(p, 'cs-intro');
+      await p.click('#startBtn');
+      await p.waitForSelector('#numIn', { timeout: 10000 });
+      p._flagReviseMode = mode;
+      await tutorReportsQuestion(p);
+      await p.waitForFunction(expected => {
+        const node = document.getElementById('tutorReportNote');
+        return node && node.textContent === expected;
+      }, { timeout: 8000 }, note);
+      assert.strictEqual(await p.$eval('#tutorReport', el => el.hidden), true);
+      const queued = await p.evaluate(() => localStorage.getItem('skilltree.flags.q.v1') || '');
+      assert.strictEqual(queued.includes('cs-intro-r1-q1'), false);
+      assert.strictEqual(p._flagPosts.some(row => row.url.includes('/rest/v1/analytics_flags')), false);
+      const saved = await p.evaluate(() => sessionStorage.getItem('skilltree.tutor.reports.v1') || '');
+      assert.strictEqual(saved.includes('cs-intro-r1-q1'), false);
+      await p._ctx.close();
+    }
+    await rejected('missing', 'The report was not saved.');
+    await rejected('network', 'The report was not saved.');
+  });
+
+  async function openSupabaseTutor(p) {
+    p._tutorLedger = { reports: {}, flags: {}, events: [], seq: 0 };
+    p._agentCalls = [];
+    await openSkill(p, 'cs-intro');
+    await p.click('#startBtn');
+    await p.waitForSelector('#tutorBtn');
+    await p.click('#tutorBtn');
+    await p.waitForSelector('#tutorPanel:not([hidden])');
+    await p.click('#tutorBringAgent');
+    await p.waitForFunction(() => (localStorage.getItem('skilltree.tutor.session.v1') || '').includes('"transport":"rpc"'), { timeout: 8000 });
+  }
+
+  function queueTutorReport(p, questionId) {
+    p._tutorLedger.seq += 1;
+    p._tutorLedger.events.push({
+      n: p._tutorLedger.seq,
+      type: 'report',
+      body: {
+        skillId: 'cs-intro',
+        report: {
+          questionId: questionId,
+          version: 1,
+          category: 'wording',
+          reason: 'The prompt never defines the symbol.',
+          flagReason: 'unclear'
+        }
+      }
+    });
+  }
+
+  await test('one-click undo on a Supabase session removes the stamped flag', async () => {
+    const p = await newPage();
+    await openSupabaseTutor(p);
+    const questionId = await p.$eval('#qPrompt', el => el.dataset.qid);
+    queueTutorReport(p, questionId);
+    await p.waitForFunction(() => {
+      const text = document.getElementById('tutorReportText');
+      return text && text.textContent === 'Reported: The prompt never defines the symbol.';
+    }, { timeout: 8000 });
+    assert.strictEqual(p._tutorLedger.flags[questionId].stamped, true);
+    await p.click('#tutorUndo');
+    await p.waitForFunction(() => document.getElementById('tutorReport').hidden);
+    await sleep(2500);
+    assert.strictEqual(await p.$eval('#tutorReport', el => el.hidden), true);
+    assert.strictEqual(await p.$eval('#tutorReportNote', el => el.textContent), '');
+    assert.strictEqual(p._tutorLedger.flags[questionId], undefined);
+    assert.strictEqual(p._tutorLedger.reports[questionId], undefined);
+    const undos = (p._agentCalls || []).filter(row => row.body && row.body.includes('"op":"undo"'));
+    assert.strictEqual(undos.length, 1);
+    assert.strictEqual(p._flagPosts.some(row => row.body && row.body.includes('"op":"delete"')), false);
+    await p._ctx.close();
+  });
+
+  await test('an agent undo event clears the report after the stamped flag is already gone', async () => {
+    const p = await newPage();
+    await openSupabaseTutor(p);
+    const questionId = await p.$eval('#qPrompt', el => el.dataset.qid);
+    queueTutorReport(p, questionId);
+    await p.waitForFunction(() => {
+      const text = document.getElementById('tutorReportText');
+      return text && text.textContent === 'Reported: The prompt never defines the symbol.';
+    }, { timeout: 8000 });
+    delete p._tutorLedger.flags[questionId];
+    delete p._tutorLedger.reports[questionId];
+    p._tutorLedger.seq += 1;
+    p._tutorLedger.events.push({ n: p._tutorLedger.seq, type: 'undo', body: { questionId: questionId } });
+    await p.waitForFunction(() => document.getElementById('tutorReport').hidden, { timeout: 8000 });
+    await sleep(2500);
+    assert.strictEqual(await p.$eval('#tutorReport', el => el.hidden), true);
+    assert.strictEqual(await p.$eval('#tutorReportNote', el => el.textContent), '');
+    assert.strictEqual(p._tutorLedger.flags[questionId], undefined);
+    assert.strictEqual(p._flagPosts.some(row => row.body && row.body.includes('"op":"delete"')), false);
+    await p._ctx.close();
+  });
+
+  async function splitFlagAndAgent(p) {
+    const flagId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const agentId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    p._sessionQueue = [flagId, agentId];
+    p._tutorLedger = { reports: {}, flags: {}, events: [], seq: 0, bySession: {} };
+    p._agentCalls = [];
+    await openSkill(p, 'cs-intro');
+    await p.click('#startBtn');
+    await p.waitForSelector('#numIn', { timeout: 10000 });
+    const studentQuestion = await p.$eval('#qPrompt', el => el.dataset.qid);
+    await p.click('#flagBtn');
+    await p.waitForSelector('.qflag-form:not([hidden])');
+    await p.click('.qflag-form input[value="typo"]');
+    await p.type('#flagComment', 'The axis label is cramped.');
+    await p.click('#flagSend');
+    await p.waitForFunction(() => document.getElementById('flagBtn').textContent === 'Flagged');
+    await p.type('#numIn', '0');
+    await p.click('#checkBtn');
+    await p.waitForSelector('#nextBtn');
+    await p.click('#nextBtn');
+    await p.waitForFunction(oldId => document.getElementById('qPrompt').dataset.qid !== oldId, {}, studentQuestion);
+    const tutorQuestion = await p.$eval('#qPrompt', el => el.dataset.qid);
+    await p.evaluate(() => {
+      window.__skillgroveTutorFetch = async (url, opts) => {
+        if (!String(url).includes('chat/completions')) return window.fetch(url, opts);
+        const body = opts && opts.body ? JSON.parse(opts.body) : null;
+        const hasTool = body && body.messages && body.messages.some(message => message.role === 'tool');
+        let payload;
+        if (!hasTool) {
+          const user = body.messages.filter(message => message.role === 'user').pop();
+          const packed = JSON.parse(user.content);
+          const args = JSON.stringify({
+            question_id: packed.context.question.id,
+            category: 'wording',
+            reason: 'The prompt never defines the symbol.'
+          });
+          payload = 'data: ' + JSON.stringify({
+            choices: [{ delta: { content: 'Look at the definition. ', tool_calls: [{ index: 0, id: 'call_1', function: { name: 'report_question', arguments: args } }] } }]
+          }) + '\n\ndata: [DONE]\n\n';
+        } else {
+          payload = 'data: ' + JSON.stringify({ choices: [{ delta: { content: 'Noted.' } }] }) + '\n\ndata: [DONE]\n\n';
+        }
+        return new Response(payload, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+      };
+      window.SkillgroveTutor._rememberKey('sk-or-v1-test-key');
+    });
+    await p.click('#tutorBtn');
+    await p.waitForSelector('#tutorPanel:not([hidden])');
+    await p.type('#tutorInput', 'why is this worded this way');
+    await p.click('#tutorSend');
+    await p.waitForFunction(() => {
+      const text = document.getElementById('tutorReportText');
+      return text && text.textContent === 'Reported: The prompt never defines the symbol.';
+    }, { timeout: 8000 });
+    await p.click('#tutorLeaveRouter');
+    await p.waitForSelector('#tutorBringAgent');
+    await p.click('#tutorBringAgent');
+    await p.waitForFunction(id => (localStorage.getItem('skilltree.tutor.session.v1') || '').includes(id), { timeout: 8000 }, agentId);
+    assert.strictEqual(p._tutorLedger.flags[tutorQuestion].session, flagId);
+    assert.strictEqual(p._tutorLedger.flags[tutorQuestion].stamped, true);
+    assert.strictEqual(p._tutorLedger.flags[studentQuestion].stamped, false);
+    return { flagId: flagId, agentId: agentId, studentQuestion: studentQuestion, tutorQuestion: tutorQuestion };
+  }
+
+  function studentFlagUntouched(p, studentQuestion) {
+    assert.strictEqual(p._tutorLedger.flags[studentQuestion].stamped, false);
+    assert.strictEqual(p._tutorLedger.flags[studentQuestion].reason, 'typo');
+    const posts = p._flagPosts.filter(row => row.url.includes('/rest/v1/analytics_flags') && row.method === 'POST');
+    assert.strictEqual(posts.length, 1);
+    const posted = JSON.parse(posts[0].body);
+    assert.strictEqual(posted[0].question_id, studentQuestion);
+    assert.strictEqual(posted[0].reason, 'typo');
+    assert.strictEqual(posted[0].comment, 'The axis label is cramped.');
+    assert.strictEqual(JSON.stringify(posted).includes('tutor_session_id'), false);
+    assert.strictEqual(p._flagPosts.some(row => row.url.includes('/rest/v1/analytics_flags') && row.method !== 'POST'), false);
+  }
+
+  await test('undo removes a flag stamped by a different session and leaves the student flag', async () => {
+    const clicked = await newPage();
+    const clickIds = await splitFlagAndAgent(clicked);
+    clicked._tutorLedger.bySession[clickIds.agentId] = clicked._tutorLedger.bySession[clickIds.agentId] || {};
+    clicked._tutorLedger.bySession[clickIds.agentId][clickIds.tutorQuestion] = true;
+    await clicked.click('#tutorUndo');
+    await clicked.waitForFunction(() => document.getElementById('tutorReport').hidden);
+    await sleep(2500);
+    assert.strictEqual(await clicked.$eval('#tutorReport', el => el.hidden), true);
+    assert.strictEqual(await clicked.$eval('#tutorReportNote', el => el.textContent), '');
+    assert.strictEqual(clicked._tutorLedger.flags[clickIds.tutorQuestion], undefined);
+    assert.ok(clicked._tutorLedger.undoLog.some(row => row.session === clickIds.agentId && row.deleted === false && row.question === clickIds.tutorQuestion));
+    const clickDeletes = clicked._flagPosts.filter(row => row.body && row.body.includes('"op":"delete"'));
+    assert.ok(clickDeletes.length >= 1);
+    clickDeletes.forEach(row => assert.strictEqual(JSON.parse(row.body).session_id, clickIds.flagId));
+    studentFlagUntouched(clicked, clickIds.studentQuestion);
+    await clicked._ctx.close();
+
+    const heard = await newPage();
+    const eventIds = await splitFlagAndAgent(heard);
+    delete heard._tutorLedger.bySession[eventIds.agentId];
+    heard._tutorLedger.seq += 1;
+    heard._tutorLedger.events.push({ n: heard._tutorLedger.seq, type: 'undo', body: { questionId: eventIds.tutorQuestion } });
+    await heard.waitForFunction(() => document.getElementById('tutorReport').hidden, { timeout: 8000 });
+    await sleep(2500);
+    assert.strictEqual(await heard.$eval('#tutorReport', el => el.hidden), true);
+    assert.strictEqual(await heard.$eval('#tutorReportNote', el => el.textContent), '');
+    assert.strictEqual(heard._tutorLedger.flags[eventIds.tutorQuestion], undefined);
+    const eventDeletes = heard._flagPosts.filter(row => row.body && row.body.includes('"op":"delete"'));
+    assert.strictEqual(eventDeletes.length, 1);
+    assert.strictEqual(JSON.parse(eventDeletes[0].body).session_id, eventIds.flagId);
+    assert.notStrictEqual(JSON.parse(eventDeletes[0].body).session_id, eventIds.agentId);
+    studentFlagUntouched(heard, eventIds.studentQuestion);
+    await heard._ctx.close();
+
+    const reloaded = await newPage();
+    const reloadIds = await splitFlagAndAgent(reloaded);
+    reloaded._tutorLedger.bySession[reloadIds.agentId] = reloaded._tutorLedger.bySession[reloadIds.agentId] || {};
+    reloaded._tutorLedger.bySession[reloadIds.agentId][reloadIds.tutorQuestion] = true;
+    await reloaded.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await sleep(500);
+    await openSkill(reloaded, 'cs-intro');
+    await reloaded.click('#startBtn');
+    await reloaded.waitForSelector('#numIn', { timeout: 10000 });
+    if (await reloaded.$eval('#qPrompt', el => el.dataset.qid) !== reloadIds.tutorQuestion) {
+      await reloaded.type('#numIn', '0');
+      await reloaded.click('#checkBtn');
+      await reloaded.waitForSelector('#nextBtn');
+      await reloaded.click('#nextBtn');
+      await reloaded.waitForFunction(id => document.getElementById('qPrompt').dataset.qid === id, {}, reloadIds.tutorQuestion);
+    }
+    await reloaded.click('#tutorBtn');
+    await reloaded.waitForSelector('#tutorPanel:not([hidden])');
+    await reloaded.waitForFunction(() => {
+      const text = document.getElementById('tutorReportText');
+      return text && text.textContent === 'Reported: The prompt never defines the symbol.';
+    }, { timeout: 8000 });
+    await reloaded.click('#tutorUndo');
+    await reloaded.waitForFunction(() => document.getElementById('tutorReport').hidden);
+    await sleep(2500);
+    assert.strictEqual(await reloaded.$eval('#tutorReport', el => el.hidden), true);
+    assert.strictEqual(await reloaded.$eval('#tutorReportNote', el => el.textContent), '');
+    assert.strictEqual(reloaded._tutorLedger.flags[reloadIds.tutorQuestion], undefined);
+    assert.ok(reloaded._tutorLedger.undoLog.some(row => row.session === reloadIds.agentId && row.deleted === false && row.question === reloadIds.tutorQuestion));
+    const reloadDeletes = reloaded._flagPosts.filter(row => row.body && row.body.includes('"op":"delete"'));
+    assert.ok(reloadDeletes.length >= 1);
+    reloadDeletes.forEach(row => assert.strictEqual(JSON.parse(row.body).session_id, reloadIds.flagId));
+    studentFlagUntouched(reloaded, reloadIds.studentQuestion);
+    await reloaded._ctx.close();
+
+    const reloadedEvent = await newPage();
+    const reloadEventIds = await splitFlagAndAgent(reloadedEvent);
+    await reloadedEvent.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await sleep(500);
+    await openSkill(reloadedEvent, 'cs-intro');
+    await reloadedEvent.click('#startBtn');
+    await reloadedEvent.waitForSelector('#numIn', { timeout: 10000 });
+    if (await reloadedEvent.$eval('#qPrompt', el => el.dataset.qid) !== reloadEventIds.tutorQuestion) {
+      await reloadedEvent.type('#numIn', '0');
+      await reloadedEvent.click('#checkBtn');
+      await reloadedEvent.waitForSelector('#nextBtn');
+      await reloadedEvent.click('#nextBtn');
+      await reloadedEvent.waitForFunction(id => document.getElementById('qPrompt').dataset.qid === id, {}, reloadEventIds.tutorQuestion);
+    }
+    await reloadedEvent.click('#tutorBtn');
+    await reloadedEvent.waitForSelector('#tutorPanel:not([hidden])');
+    await reloadedEvent.waitForFunction(() => {
+      const text = document.getElementById('tutorReportText');
+      return text && text.textContent === 'Reported: The prompt never defines the symbol.';
+    }, { timeout: 8000 });
+    delete reloadedEvent._tutorLedger.bySession[reloadEventIds.agentId];
+    reloadedEvent._tutorLedger.seq += 1;
+    reloadedEvent._tutorLedger.events.push({
+      n: reloadedEvent._tutorLedger.seq,
+      type: 'undo',
+      body: { questionId: reloadEventIds.tutorQuestion }
+    });
+    await reloadedEvent.waitForFunction(() => document.getElementById('tutorReport').hidden, { timeout: 8000 });
+    await sleep(2500);
+    assert.strictEqual(await reloadedEvent.$eval('#tutorReport', el => el.hidden), true);
+    assert.strictEqual(await reloadedEvent.$eval('#tutorReportNote', el => el.textContent), '');
+    assert.strictEqual(reloadedEvent._tutorLedger.flags[reloadEventIds.tutorQuestion], undefined);
+    const reloadEventDeletes = reloadedEvent._flagPosts.filter(row => row.body && row.body.includes('"op":"delete"'));
+    assert.strictEqual(reloadEventDeletes.length, 1);
+    assert.strictEqual(JSON.parse(reloadEventDeletes[0].body).session_id, reloadEventIds.flagId);
+    assert.notStrictEqual(JSON.parse(reloadEventDeletes[0].body).session_id, reloadEventIds.agentId);
+    studentFlagUntouched(reloadedEvent, reloadEventIds.studentQuestion);
+    await reloadedEvent._ctx.close();
   });
 
   await browser.close();
