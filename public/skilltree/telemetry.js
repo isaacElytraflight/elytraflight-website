@@ -755,6 +755,12 @@ function flagControl(questionId, skillId, primary) {
       status.textContent = 'Try again later.';
       return;
     }
+    if (outcome === 'queued') {
+      send.disabled = false;
+      status.className = 'qflag-status bad';
+      status.textContent = 'Flag was not saved. Try again later.';
+      return;
+    }
     form.hidden = true;
     btn.disabled = true;
     btn.textContent = 'Flagged';

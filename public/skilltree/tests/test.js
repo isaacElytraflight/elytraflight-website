@@ -260,6 +260,15 @@ function handleMeasure(req, page) {
       });
       return true;
     }
+    if (page && page._flagsMode === 'rate') {
+      req.respond({
+        status: 429,
+        contentType: 'application/json',
+        headers: MEASURE_CORS,
+        body: JSON.stringify({ code: '54000', message: 'hourly flag rate limit exceeded' })
+      });
+      return true;
+    }
     req.respond({ status: 201, contentType: 'application/json', headers: MEASURE_CORS, body: '' });
     return true;
   }
@@ -809,6 +818,7 @@ async function test(name, fn) {
     !e.includes('status of 400') &&
     !e.includes('status of 409') &&
     !e.includes('status of 422') &&
+    !e.includes('status of 429') &&
     !e.includes('status of 500')
   );
   if (newErrs.length > 0) results.push(['FAIL', name + ' :: console errors ' + newErrs.join(' | '), Date.now() - started]);
@@ -4385,7 +4395,11 @@ async function test(name, fn) {
     await p.click('.qflag-form input[value="wrong"]');
     await p.click('#flagSend');
     await sleep(250);
-    assert.strictEqual(await p.$eval('#flagBtn', e => e.textContent), 'Flagged');
+    assert.strictEqual(await p.$eval('#flagBtn', e => e.textContent), 'Flag question', 'queued flag does not mark Flagged');
+    assert.strictEqual(await p.$eval('.qflag-form', e => e.hidden), false, 'queued flag keeps form open');
+    assert.strictEqual(await p.$eval('#flagSend', e => e.disabled), false, 'queued flag keeps send button enabled');
+    const statusText = await p.$eval('.qflag-status', e => e.textContent);
+    assert(/not saved|try again/i.test(statusText), 'queued flag shows not-saved message: ' + statusText);
     assert(!/schema cache|isn't set up|could not find the table/i.test(await p.evaluate(() => document.body.innerText)));
     const queuedFlag = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.flags.q.v1') || '[]'));
     assert(queuedFlag.some(row => row.reason === 'wrong' && row.question_id === 'bode-r1-q1'));
@@ -4397,6 +4411,26 @@ async function test(name, fn) {
     await p.evaluate(() => document.querySelector('#quiz .opt').click());
     await p.waitForSelector('#feedback');
     assert(await p.$('#nextBtn'));
+    await p._ctx.close();
+  });
+
+  await test('flag rate limit keeps form open and shows not-saved message', async () => {
+    const p = await newPage(null, { flagsMode: 'rate' });
+    await openSkill(p, 'bode');
+    await p.click('#startBtn');
+    await p.waitForSelector('#flagBtn', { timeout: 10000 });
+    await p.click('#flagBtn');
+    await p.click('.qflag-form input[value="typo"]');
+    await p.type('#flagComment', 'Rate-limited test.');
+    await p.click('#flagSend');
+    await sleep(250);
+    assert.strictEqual(await p.$eval('#flagBtn', e => e.textContent), 'Flag question', 'rate-limited flag does not mark Flagged');
+    assert.strictEqual(await p.$eval('.qflag-form', e => e.hidden), false, 'rate-limited flag keeps form open');
+    assert.strictEqual(await p.$eval('#flagSend', e => e.disabled), false, 'rate-limited flag keeps send button enabled');
+    const statusText = await p.$eval('.qflag-status', e => e.textContent);
+    assert(/not saved|try again/i.test(statusText), 'rate-limited flag shows not-saved message: ' + statusText);
+    const queuedFlag = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.flags.q.v1') || '[]'));
+    assert(queuedFlag.some(row => row.reason === 'typo' && row.question_id === 'bode-r1-q1'), 'rate-limited flag is queued locally');
     await p._ctx.close();
   });
 
