@@ -651,12 +651,14 @@ function dismissFlag(form) {
 }
 function rememberFlagDraft(questionId, form, btn, area) {
   const picked = form.querySelector('input[type="radio"]:checked');
+  const prevNotSaved = flagDraft && flagDraft.questionId === questionId && flagDraft.notSaved;
   flagDraft = {
     questionId: questionId,
     open: !form.hidden,
     reason: picked ? picked.value : '',
     comment: area.value,
-    flagged: !!btn.disabled
+    flagged: !!btn.disabled,
+    notSaved: !!prevNotSaved
   };
 }
 function flagControl(questionId, skillId, primary) {
@@ -766,7 +768,7 @@ function flagControl(questionId, skillId, primary) {
       const picked = form.querySelector('input[type="radio"]:checked');
       flagDraft = {
         questionId: questionId,
-        open: true,
+        open: !form.hidden,
         reason: picked ? picked.value : '',
         comment: area.value,
         flagged: false,

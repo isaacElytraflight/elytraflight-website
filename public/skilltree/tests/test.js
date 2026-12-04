@@ -234,6 +234,10 @@ function handleMeasure(req, page) {
   }
   if (url.includes('/rest/v1/analytics_flags')) {
     if (page && page._flagPosts) page._flagPosts.push(record);
+    if (page && page._flagsHold) {
+      (page._heldFlags = page._heldFlags || []).push(req);
+      return true;
+    }
     if (page && page._flagsMode === 'duplicate') {
       let rows = [];
       try {
@@ -4457,6 +4461,90 @@ async function test(name, fn) {
     const comment = await p.$eval('#flagComment', e => e.value);
     assert.strictEqual(comment, 'Redraw test note.', 'comment preserved after redraw');
     await p._ctx.close();
+  });
+
+  await test('editing or closing a queued flag keeps the not-saved message', async () => {
+    const p = await newPage(null, { flagsMode: 'rate' });
+    await openSkill(p, 'bode');
+    await p.click('#startBtn');
+    await p.waitForSelector('#flagBtn', { timeout: 10000 });
+    await p.click('#flagBtn');
+    await p.click('.qflag-form input[value="wrong"]');
+    await p.type('#flagComment', 'Before the edit.');
+    await p.click('#flagSend');
+    await sleep(250);
+    await p.click('.qflag-form input[value="typo"]');
+    await p.type('#flagComment', ' After.');
+    await p.evaluate(() => window.__skillgrove.qa.renderQuiz());
+    await sleep(100);
+    assert.strictEqual(await p.$eval('.qflag-form', e => e.hidden), false, 'editing keeps the form open');
+    assert.strictEqual(await p.$eval('#flagBtn', e => e.textContent), 'Flag question');
+    assert.strictEqual(await p.$eval('#flagSend', e => e.disabled), false, 'the send button stays usable');
+    let statusText = await p.$eval('.qflag-status', e => e.textContent);
+    assert(/not saved/i.test(statusText), 'an edit does not clear the not-saved message: ' + statusText);
+    assert.strictEqual(await p.$eval('.qflag-form input[type="radio"]:checked', e => e.value), 'typo');
+    assert.strictEqual(await p.$eval('#flagComment', e => e.value), 'Before the edit. After.');
+    await p.click('#flagBtn');
+    assert.strictEqual(await p.$eval('.qflag-form', e => e.hidden), true, 'the flag button still closes the form');
+    await p.evaluate(() => window.__skillgrove.qa.renderQuiz());
+    await sleep(100);
+    assert.strictEqual(await p.$eval('.qflag-form', e => e.hidden), true, 'closing the form stays closed after a redraw');
+    assert.strictEqual(await p.$eval('#flagBtn', e => e.textContent), 'Flag question');
+    await p.click('#flagBtn');
+    statusText = await p.$eval('.qflag-status', e => e.textContent);
+    assert(/not saved/i.test(statusText), 'reopening still shows the flag was not saved: ' + statusText);
+    assert.strictEqual(await p.$eval('#flagSend', e => e.disabled), false);
+    await p._ctx.close();
+  });
+
+  await test('closing the form while a flag send is in flight stays closed', async () => {
+    const p = await newPage(null, { flagsMode: 'rate' });
+    const release = () => {
+      const held = p._heldFlags || [];
+      p._heldFlags = [];
+      p._flagsHold = false;
+      held.forEach(req => {
+        try {
+          req.respond({
+            status: 429,
+            contentType: 'application/json',
+            headers: MEASURE_CORS,
+            body: JSON.stringify({ code: '54000', message: 'hourly flag rate limit exceeded' })
+          });
+        } catch (e) { }
+      });
+      return held.length;
+    };
+    try {
+      await openSkill(p, 'bode');
+      await p.click('#startBtn');
+      await p.waitForSelector('#flagBtn', { timeout: 10000 });
+      await p.click('#flagBtn');
+      await p.click('.qflag-form input[value="figure"]');
+      p._flagsHold = true;
+      await p.click('#flagSend');
+      for (let i = 0; i < 40 && !(p._heldFlags && p._heldFlags.length); i++) await sleep(50);
+      assert.strictEqual((p._heldFlags || []).length, 1, 'the flag request stays in flight');
+      await p.click('#flagBtn');
+      assert.strictEqual(await p.$eval('.qflag-form', e => e.hidden), true, 'the form closes while the send is in flight');
+      assert.strictEqual(release(), 1);
+      await sleep(250);
+      assert.strictEqual(await p.$eval('.qflag-form', e => e.hidden), true, 'the late queued result does not reopen the form');
+      assert.strictEqual(await p.$eval('#flagBtn', e => e.textContent), 'Flag question', 'a queued flag is not marked Flagged');
+      assert.strictEqual(await p.$eval('#flagBtn', e => e.disabled), false);
+      await p.evaluate(() => window.__skillgrove.qa.renderQuiz());
+      await sleep(100);
+      assert.strictEqual(await p.$eval('.qflag-form', e => e.hidden), true, 'a redraw keeps the dismissed form closed');
+      await p.click('#flagBtn');
+      const statusText = await p.$eval('.qflag-status', e => e.textContent);
+      assert(/not saved/i.test(statusText), 'reopening shows the flag was not saved: ' + statusText);
+      assert.strictEqual(await p.$eval('#flagSend', e => e.disabled), false, 'the send button stays usable');
+      const queuedFlag = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.flags.q.v1') || '[]'));
+      assert(queuedFlag.some(row => row.reason === 'figure' && row.question_id === 'bode-r1-q1'));
+    } finally {
+      release();
+      await p._ctx.close();
+    }
   });
 
   await test('a rate-limited usage batch stays queued and is sent again', async () => {
