@@ -642,7 +642,8 @@
         role: map[item.id].role,
         leaf: kids.length === 0,
         x: item.x + DISCUSSION_PAD,
-        y: DISCUSSION_PAD + 11 + (maxDepth - item.depth) * DISCUSSION_GAP_Y
+        // The first message is at the top. Later messages and branches sit below it.
+        y: DISCUSSION_PAD + 11 + item.depth * DISCUSSION_GAP_Y
       };
     });
     const at = Object.create(null);
