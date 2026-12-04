@@ -651,12 +651,14 @@ function dismissFlag(form) {
 }
 function rememberFlagDraft(questionId, form, btn, area) {
   const picked = form.querySelector('input[type="radio"]:checked');
+  const prevNotSaved = flagDraft && flagDraft.questionId === questionId && flagDraft.notSaved;
   flagDraft = {
     questionId: questionId,
     open: !form.hidden,
     reason: picked ? picked.value : '',
     comment: area.value,
-    flagged: !!btn.disabled
+    flagged: !!btn.disabled,
+    notSaved: !!prevNotSaved
   };
 }
 function flagControl(questionId, skillId, primary) {
@@ -710,6 +712,10 @@ function flagControl(questionId, skillId, primary) {
   row.className = 'qflag-row';
   const status = document.createElement('span');
   status.className = 'qflag-status';
+  if (saved && !saved.flagged && saved.notSaved) {
+    status.className = 'qflag-status bad';
+    status.textContent = 'Flag was not saved. Try again later.';
+  }
   const send = document.createElement('button');
   send.type = 'button';
   send.className = 'btn small primary';
@@ -753,6 +759,21 @@ function flagControl(questionId, skillId, primary) {
       send.disabled = false;
       status.className = 'qflag-status bad';
       status.textContent = 'Try again later.';
+      return;
+    }
+    if (outcome === 'queued') {
+      send.disabled = false;
+      status.className = 'qflag-status bad';
+      status.textContent = 'Flag was not saved. Try again later.';
+      const picked = form.querySelector('input[type="radio"]:checked');
+      flagDraft = {
+        questionId: questionId,
+        open: !form.hidden,
+        reason: picked ? picked.value : '',
+        comment: area.value,
+        flagged: false,
+        notSaved: true
+      };
       return;
     }
     form.hidden = true;
