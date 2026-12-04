@@ -576,10 +576,13 @@
     host.append(stage);
     const current = stage.querySelector('.disc-node.sel');
     if (current) {
-      const box = current.offsetTop;
-      const viewTop = host.scrollTop;
-      const viewBottom = viewTop + host.clientHeight;
-      if (box < viewTop || box > viewBottom - 24) host.scrollTop = Math.max(0, box - 24);
+      const pad = 8;
+      const hostRect = host.getBoundingClientRect();
+      const nodeRect = current.getBoundingClientRect();
+      if (nodeRect.top < hostRect.top + pad) host.scrollTop += nodeRect.top - hostRect.top - pad;
+      else if (nodeRect.bottom > hostRect.bottom - pad) host.scrollTop += nodeRect.bottom - hostRect.bottom + pad;
+      if (nodeRect.left < hostRect.left + pad) host.scrollLeft += nodeRect.left - hostRect.left - pad;
+      else if (nodeRect.right > hostRect.right - pad) host.scrollLeft += nodeRect.right - hostRect.right + pad;
     }
   }
 

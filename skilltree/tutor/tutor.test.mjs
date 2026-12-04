@@ -468,3 +468,16 @@ test('a reply is a child of the selected node, or the latest node on the branch'
   assert.equal(stored.selectedId, branchReply.node.id);
   assert.equal(stored.nodes.some(node => node.raw), false);
 });
+
+test('a tutor reply keeps its line breaks', () => {
+  const added = core.discussionAdd(core.emptyDiscussion(), {
+    role: 'tutor',
+    text: 'First line.\r\n\r\nSecond line.',
+    parentId: null
+  });
+  assert.equal(added.node.text, 'First line.\n\nSecond line.');
+  const updated = core.discussionUpdate(added.tree, added.node.id, 'One\nTwo');
+  assert.equal(updated.nodes[0].text, 'One\nTwo');
+  const stored = core.discussionNormalize(JSON.parse(JSON.stringify(updated)));
+  assert.equal(stored.nodes[0].text, 'One\nTwo');
+});

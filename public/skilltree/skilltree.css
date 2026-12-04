@@ -750,6 +750,9 @@ html.profile-standalone .profile-card{margin:0 auto;box-shadow:var(--shadow)}
    It stacks above the quiz. The right offset is a length, not a variable inherited from #quiz. */
 #quiz.tutor-open{--tutor-w:min(400px,42vw)}
 #tutorPanel{position:fixed;top:0;right:0;bottom:0;width:min(400px,42vw);z-index:65;background:#fff;border-left:2px solid var(--line);box-shadow:-8px 0 28px rgba(40,50,90,.14);display:flex;flex-direction:column;min-width:0}
+/* Menus drop out of the header and the strip. Those bars are their own stacking contexts, so lift them above the sidebar or the menu paints underneath it. The quiz already covers the bars, so leave them put while a quiz is open. */
+body:has(#tutorPanel:not([hidden])):not(:has(#quiz.open)) #strip{z-index:66}
+body:has(#tutorPanel:not([hidden])):not(:has(#quiz.open)) header{z-index:67}
 #tutorPanel[hidden]{display:none !important}
 #quiz.tutor-open #quizBody{margin-right:var(--tutor-w)}
 body:has(#quiz.calc-open.tutor-open) #tutorPanel{right:min(400px,42vw)}

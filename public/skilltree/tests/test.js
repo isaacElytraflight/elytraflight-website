@@ -8091,6 +8091,12 @@ async function test(name, fn) {
     assert.ok(Math.abs(place.btnTop - place.authTop) < 28, JSON.stringify(place));
     await p.click('#tutorDashBtn');
     await p.waitForSelector('#tutorPanel:not([hidden])');
+    const layers = await p.evaluate(() => {
+      const z = sel => Number(getComputedStyle(document.querySelector(sel)).zIndex);
+      return { header: z('header'), strip: z('#strip'), tutor: z('#tutorPanel') };
+    });
+    assert.ok(layers.header > layers.tutor, JSON.stringify(layers));
+    assert.ok(layers.strip > layers.tutor, JSON.stringify(layers));
     assert.strictEqual(await p.$eval('#tutorTitle', el => el.textContent), 'AI Tutor Sidebar');
     assert.strictEqual(await p.$eval('#tutorTreeLabel', el => el.textContent), 'Discussion Tree');
     assert.strictEqual(await p.$eval('#tutorOpenRouter', el => el.textContent), 'Sign in with OpenRouter');
@@ -8209,6 +8215,40 @@ async function test(name, fn) {
     assert.ok(await p.$('#tutorOpenRouter, #tutorLeaveRouter'));
     const same = await p.evaluate(() => document.querySelectorAll('#tutorPanel').length);
     assert.strictEqual(same, 1);
+    const quizLayers = await p.evaluate(() => {
+      const z = sel => Number(getComputedStyle(document.querySelector(sel)).zIndex);
+      return { header: z('header'), quiz: z('#quiz'), tutor: z('#tutorPanel') };
+    });
+    assert.ok(quizLayers.quiz > quizLayers.header, JSON.stringify(quizLayers));
+    assert.ok(quizLayers.tutor > quizLayers.quiz, JSON.stringify(quizLayers));
+    await p._ctx.close();
+  });
+
+  await test('a selected discussion node scrolls into view', async () => {
+    const p = await newPage();
+    await p.evaluate(() => {
+      const nodes = [{ id: 'n1', role: 'student', text: 'root', parentId: null, created: 1 }];
+      for (let i = 2; i <= 14; i++) {
+        nodes.push({ id: 'n' + i, role: i % 2 ? 'student' : 'tutor', text: 'branch ' + i, parentId: 'n1', created: i });
+      }
+      localStorage.setItem('skilltree.tutor.tree.v1', JSON.stringify({ seq: 14, nodes: nodes, selectedId: 'n14', branchTipId: 'n14' }));
+    });
+    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.click('#tutorDashBtn');
+    await p.waitForSelector('#tutorTree .disc-node.sel');
+    const vis = await p.evaluate(() => {
+      const host = document.getElementById('tutorTree');
+      const node = host.querySelector('.disc-node.sel');
+      const hostRect = host.getBoundingClientRect();
+      const nodeRect = node.getBoundingClientRect();
+      return {
+        insideX: nodeRect.left >= hostRect.left - 1 && nodeRect.right <= hostRect.right + 1,
+        insideY: nodeRect.top >= hostRect.top - 1 && nodeRect.bottom <= hostRect.bottom + 1,
+        scrollLeft: host.scrollLeft
+      };
+    });
+    assert.ok(vis.insideX && vis.insideY, JSON.stringify(vis));
+    assert.ok(vis.scrollLeft > 0, JSON.stringify(vis));
     await p._ctx.close();
   });
 

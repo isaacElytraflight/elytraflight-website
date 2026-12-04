@@ -40,6 +40,13 @@
     return s.slice(0, Math.max(0, max - 1)).trim() + '…';
   }
 
+  function clipMessage(text, max) {
+    let s = text == null ? '' : String(text).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    s = s.replace(/[^\S\n]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    if (s.length <= max) return s;
+    return s.slice(0, Math.max(0, max - 1)).trimEnd() + '…';
+  }
+
   function tierName(tier) {
     const n = Number(tier);
     if (!Number.isInteger(n) || n < 0 || n >= TIER_NAME.length) return TIER_NAME[0];
@@ -453,7 +460,7 @@
       nodes.push({
         id: id,
         role: role,
-        text: clip(item.text, 8000),
+        text: clipMessage(item.text, 8000),
         parentId: typeof item.parentId === 'string' ? item.parentId : null,
         created: created
       });
@@ -537,7 +544,7 @@
     const base = discussionNormalize(tree);
     const input = spec && typeof spec === 'object' ? spec : {};
     const role = input.role === 'tutor' ? 'tutor' : 'student';
-    const text = clip(input.text == null ? '' : String(input.text), 8000);
+    const text = clipMessage(input.text, 8000);
     const explicit = Object.prototype.hasOwnProperty.call(input, 'parentId');
     let parentId = explicit ? input.parentId : discussionAttachId(base);
     const map = discussionMap(base.nodes);
@@ -564,7 +571,7 @@
 
   function discussionUpdate(tree, id, text) {
     const base = discussionNormalize(tree);
-    const nextText = clip(text == null ? '' : String(text), 8000);
+    const nextText = clipMessage(text, 8000);
     let found = false;
     const nodes = base.nodes.map(node => {
       if (node.id !== id) return node;
