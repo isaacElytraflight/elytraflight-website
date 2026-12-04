@@ -4434,6 +4434,31 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
+  await test('flag not-saved message persists after quiz redraw', async () => {
+    const p = await newPage(null, { flagsMode: 'rate' });
+    await openSkill(p, 'bode');
+    await p.click('#startBtn');
+    await p.waitForSelector('#flagBtn', { timeout: 10000 });
+    await p.click('#flagBtn');
+    await p.click('.qflag-form input[value="wrong"]');
+    await p.type('#flagComment', 'Redraw test note.');
+    await p.click('#flagSend');
+    await sleep(250);
+    const statusBefore = await p.$eval('.qflag-status', e => e.textContent);
+    assert(/not saved|try again/i.test(statusBefore), 'initial not-saved message: ' + statusBefore);
+    await p.evaluate(() => window.__skillgrove.qa.renderQuiz());
+    await sleep(100);
+    assert.strictEqual(await p.$eval('.qflag-form', e => e.hidden), false, 'form stays open after redraw');
+    assert.strictEqual(await p.$eval('#flagBtn', e => e.textContent), 'Flag question', 'button text after redraw');
+    const statusAfter = await p.$eval('.qflag-status', e => e.textContent);
+    assert(/not saved|try again/i.test(statusAfter), 'not-saved message persists after redraw: ' + statusAfter);
+    const reason = await p.$eval('.qflag-form input[type="radio"]:checked', e => e.value);
+    assert.strictEqual(reason, 'wrong', 'reason preserved after redraw');
+    const comment = await p.$eval('#flagComment', e => e.value);
+    assert.strictEqual(comment, 'Redraw test note.', 'comment preserved after redraw');
+    await p._ctx.close();
+  });
+
   await test('a rate-limited usage batch stays queued and is sent again', async () => {
     const p = await newPage(null, { eventsFail: 1 });
     await flushMeasure(p);
