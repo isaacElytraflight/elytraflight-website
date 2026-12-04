@@ -3983,12 +3983,10 @@ function quizSurface() {
   let body = $('quizBody');
   if (!body || body.parentNode !== quizEl) {
     const keepCalc = $('calcPanel');
-    const keepTutor = $('tutorPanel');
     quizEl.innerHTML = '';
     body = el('div', { id: 'quizBody' });
     quizEl.append(body);
     if (keepCalc) quizEl.append(keepCalc);
-    if (keepTutor) quizEl.append(keepTutor);
   }
   if (calcState.open) {
     if (!$('calcPanel')) mountCalcPanel();

@@ -409,3 +409,62 @@ test('a late report keeps reports that arrived while it was saving', () => {
   assert.equal(again.byQuestion.b.reason, 'two revised');
   assert.equal(again.count, 3);
 });
+
+test('a reply is a child of the selected node, or the latest node on the branch', () => {
+  let tree = core.emptyDiscussion();
+  const first = core.discussionAdd(tree, { role: 'student', text: 'Why is the bias 2?', parentId: null });
+  tree = first.tree;
+  const reply = core.discussionAdd(tree, { role: 'tutor', text: 'Start from the bias point.', parentId: first.node.id });
+  tree = reply.tree;
+  assert.equal(reply.node.parentId, first.node.id);
+  assert.equal(tree.selectedId, reply.node.id);
+
+  const back = core.discussionSelect(tree, first.node.id);
+  const branch = core.discussionAdd(back, { role: 'student', text: 'What about the load line?' });
+  assert.equal(branch.node.parentId, first.node.id);
+  const branchReply = core.discussionAdd(branch.tree, { role: 'tutor', text: 'The load line is the resistor.', parentId: branch.node.id });
+  const path = core.discussionPath(branchReply.tree, branchReply.node.id).map(node => node.text);
+  assert.equal(path.join(' | '), 'Why is the bias 2? | What about the load line? | The load line is the resistor.');
+  assert.equal(path.includes('Start from the bias point.'), false);
+
+  const cleared = core.discussionSelect(branchReply.tree, branchReply.node.id);
+  assert.equal(cleared.selectedId, null);
+  assert.equal(cleared.branchTipId, branchReply.node.id);
+  const continued = core.discussionAdd(cleared, { role: 'student', text: 'And the intercept?' });
+  assert.equal(continued.node.parentId, branchReply.node.id);
+
+  const mid = core.discussionSelect(continued.tree, first.node.id);
+  const off = core.discussionSelect(mid, first.node.id);
+  assert.equal(off.selectedId, null);
+  assert.equal(off.branchTipId, continued.node.id);
+  assert.equal(core.discussionAdd(off, { role: 'tutor', text: 'Later.' }).node.parentId, continued.node.id);
+
+  const long = [];
+  let chain = core.emptyDiscussion();
+  let parent = null;
+  for (let i = 0; i < 12; i++) {
+    const added = core.discussionAdd(chain, { role: i % 2 ? 'tutor' : 'student', text: 'turn ' + i, parentId: parent });
+    chain = added.tree;
+    parent = added.node.id;
+    long.push(added.node.id);
+  }
+  const recent = core.discussionPath(chain, parent, core.DISCUSSION_PATH_LIMIT);
+  assert.equal(recent.length, 8);
+  assert.equal(recent[recent.length - 1].text, 'turn 11');
+  assert.equal(recent[0].text, 'turn 4');
+  assert.equal(core.discussionPath(chain, parent).some(node => node.text === 'turn 0'), true);
+
+  const layout = core.discussionLayout(branchReply.tree);
+  const byId = Object.fromEntries(layout.nodes.map(node => [node.id, node]));
+  assert.equal(byId[first.node.id].role, 'student');
+  assert.equal(byId[first.node.id].leaf, false);
+  assert.equal(byId[reply.node.id].role, 'tutor');
+  assert.equal(byId[reply.node.id].leaf, true);
+  assert.ok(byId[branch.node.id].y < byId[first.node.id].y);
+  assert.ok(byId[reply.node.id].x !== byId[branch.node.id].x);
+  assert.equal(layout.edges.length, 3);
+  const stored = core.discussionNormalize(JSON.parse(JSON.stringify(branchReply.tree)));
+  assert.equal(stored.nodes.length, 4);
+  assert.equal(stored.selectedId, branchReply.node.id);
+  assert.equal(stored.nodes.some(node => node.raw), false);
+});

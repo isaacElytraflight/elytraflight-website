@@ -7402,7 +7402,8 @@ async function test(name, fn) {
     await p.click('#tutorSend');
     await p.waitForFunction(() => {
       const node = document.getElementById('tutorReportText');
-      return node && node.textContent === 'Reported: The prompt never defines the symbol.';
+      const log = document.getElementById('tutorLog');
+      return node && node.textContent === 'Reported: The prompt never defines the symbol.' && log && log.textContent.includes('I reported the wording.');
     }, { timeout: 8000 });
     const log = await p.$eval('#tutorLog', el => el.textContent);
     assert.ok(log.includes('I reported the wording.'), log);
@@ -7423,12 +7424,19 @@ async function test(name, fn) {
     assert.ok(Array.isArray(packed.context.recentTopics));
     assert.strictEqual(JSON.stringify(packed).includes('install_id'), false);
     assert.strictEqual(JSON.stringify(packed).includes('user_id'), false);
-    const stored = await p.evaluate(() => ({
-      local: JSON.stringify(localStorage),
-      session: JSON.stringify(sessionStorage)
-    }));
+    const stored = await p.evaluate(() => {
+      function dump(storage) {
+        const parts = [];
+        for (let i = 0; i < storage.length; i++) {
+          const key = storage.key(i);
+          parts.push(key + '=' + storage.getItem(key));
+        }
+        return parts.join('\n');
+      }
+      return { local: dump(localStorage), session: dump(sessionStorage) };
+    });
     assert.strictEqual(stored.local.includes('sk-or-v1-test-key'), false);
-    assert.strictEqual(stored.local.includes('I reported the wording.'), false);
+    assert.ok(stored.local.includes('skilltree.tutor.tree.v1') && stored.local.includes('I reported the wording.'));
     assert.strictEqual(stored.session.includes('I reported the wording.'), false);
     const flag = p._flagPosts.find(row => row.url.includes('tutor_flag_revise') && row.body && row.body.includes('"op":"insert"'));
     assert.ok(flag, 'tutor report posted a flag');
@@ -7612,8 +7620,16 @@ async function test(name, fn) {
         if (!row.url.includes('tutor_flag_revise') || !row.body || !row.body.includes('"op":"delete"')) return false;
         return row.body.includes('"token"') && row.body.includes('"session_id"') && !row.body.includes('"install"');
       }));
-      const saved = await p.evaluate(() => JSON.stringify(localStorage));
-      assert.strictEqual(saved.includes('Start from the bias point.'), false);
+      const saved = await p.evaluate(() => {
+        const parts = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          parts.push(key + '=' + localStorage.getItem(key));
+        }
+        return parts.join('\n');
+      });
+      assert.ok(saved.includes('skilltree.tutor.tree.v1') && saved.includes('Start from the bias point.'));
+      assert.strictEqual(saved.includes('sk-or-'), false);
     } finally {
       if (p) await p._ctx.close().catch(() => {});
       await new Promise(resolve => server.close(resolve));
@@ -8055,6 +8071,145 @@ async function test(name, fn) {
     assert.notStrictEqual(JSON.parse(reloadEventDeletes[0].body).session_id, reloadEventIds.agentId);
     studentFlagUntouched(reloadedEvent, reloadEventIds.studentQuestion);
     await reloadedEvent._ctx.close();
+  });
+
+  await test('the dashboard Tutor button opens the discussion tree', async () => {
+    const p = await newPage();
+    const place = await p.evaluate(() => {
+      const auth = document.getElementById('authUI').getBoundingClientRect();
+      const btn = document.getElementById('tutorDashBtn').getBoundingClientRect();
+      return {
+        label: document.getElementById('tutorDashBtn').textContent.trim(),
+        authRight: auth.right,
+        btnLeft: btn.left,
+        authTop: auth.top,
+        btnTop: btn.top
+      };
+    });
+    assert.strictEqual(place.label, 'Tutor');
+    assert.ok(place.btnLeft >= place.authRight - 2, JSON.stringify(place));
+    assert.ok(Math.abs(place.btnTop - place.authTop) < 28, JSON.stringify(place));
+    await p.click('#tutorDashBtn');
+    await p.waitForSelector('#tutorPanel:not([hidden])');
+    assert.strictEqual(await p.$eval('#tutorTitle', el => el.textContent), 'AI Tutor Sidebar');
+    assert.strictEqual(await p.$eval('#tutorTreeLabel', el => el.textContent), 'Discussion Tree');
+    assert.strictEqual(await p.$eval('#tutorOpenRouter', el => el.textContent), 'Sign in with OpenRouter');
+    assert.strictEqual(await p.$eval('#tutorBringAgent', el => el.textContent), 'Bring your own agent');
+    const stack = await p.evaluate(() => {
+      const tree = document.getElementById('tutorTree').getBoundingClientRect();
+      const log = document.getElementById('tutorLog').getBoundingClientRect();
+      const input = document.getElementById('tutorInput').getBoundingClientRect();
+      return { treeBottom: tree.bottom, logTop: log.top, logHeight: log.height, inputTop: input.top, logBottom: log.bottom };
+    });
+    assert.ok(stack.treeBottom <= stack.logTop + 2, JSON.stringify(stack));
+    assert.ok(stack.logHeight >= 180, JSON.stringify(stack));
+    assert.ok(stack.inputTop >= stack.logBottom - 2, JSON.stringify(stack));
+    await p.evaluate(() => {
+      window.__tutorRelease = null;
+      window.__tutorHold = new Promise(resolve => { window.__tutorRelease = resolve; });
+      window.__held = 0;
+      window.__skillgroveTutorFetch = async (url, opts) => {
+        if (!String(url).includes('chat/completions')) return window.fetch(url, opts);
+        window.__held += 1;
+        if (window.__held === 1) await window.__tutorHold;
+        const payload = 'data: ' + JSON.stringify({ choices: [{ delta: { content: 'Follow the branch.' } }] }) + '\n\ndata: [DONE]\n\n';
+        return new Response(payload, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+      };
+      window.SkillgroveTutor._rememberKey('sk-or-v1-test-key');
+    });
+    await p.type('#tutorInput', 'first question');
+    await p.click('#tutorSend');
+    await p.waitForFunction(() => {
+      const node = document.querySelector('#tutorTree .disc-node.student.leaf');
+      if (!node) return false;
+      const style = getComputedStyle(node);
+      return style.backgroundColor === 'rgb(229, 72, 77)' || style.backgroundImage.includes('229, 72, 77');
+    });
+    assert.ok((await p.$eval('#tutorLog', el => el.textContent)).includes('first question'));
+    await p.evaluate(() => window.__tutorRelease());
+    await p.waitForFunction(() => document.getElementById('tutorLog').textContent.includes('Follow the branch.'));
+    const colors = await p.evaluate(() => {
+      const student = document.querySelector('#tutorTree .disc-node.student');
+      const tutor = document.querySelector('#tutorTree .disc-node.tutor.sel');
+      const tutorStyle = getComputedStyle(tutor);
+      return {
+        studentLeaf: student.classList.contains('leaf'),
+        studentBorder: getComputedStyle(student).borderTopColor,
+        studentBg: getComputedStyle(student).backgroundColor,
+        tutorBorder: tutorStyle.borderTopColor,
+        tutorImage: tutorStyle.backgroundImage
+      };
+    });
+    assert.strictEqual(colors.studentLeaf, false);
+    assert.strictEqual(colors.studentBorder, 'rgb(47, 123, 255)');
+    assert.strictEqual(colors.studentBg, 'rgb(255, 255, 255)');
+    assert.strictEqual(colors.tutorBorder, 'rgb(23, 138, 82)');
+    assert.ok(colors.tutorImage.includes('gradient'), colors.tutorImage);
+    await p.click('#tutorTree .disc-node.student');
+    await p.type('#tutorInput', 'second question');
+    await p.click('#tutorSend');
+    await p.waitForFunction(() => document.querySelectorAll('#tutorTree .disc-node.tutor').length === 2);
+    const branched = await p.evaluate(() => {
+      const tree = JSON.parse(localStorage.getItem('skilltree.tutor.tree.v1'));
+      const first = tree.nodes.filter(node => node.text === 'first question')[0];
+      const second = tree.nodes.filter(node => node.text === 'second question')[0];
+      return { parent: second.parentId, first: first.id, selected: tree.selectedId };
+    });
+    assert.strictEqual(branched.parent, branched.first);
+    await p.click('#tutorTree .disc-node.sel');
+    await p.type('#tutorInput', 'keep going');
+    await p.click('#tutorSend');
+    await p.waitForFunction(() => document.querySelectorAll('#tutorTree .disc-node.tutor').length === 3);
+    const continued = await p.evaluate(() => {
+      const tree = JSON.parse(localStorage.getItem('skilltree.tutor.tree.v1'));
+      const kept = tree.nodes.filter(node => node.text === 'keep going')[0];
+      const tutors = tree.nodes.filter(node => node.role === 'tutor' && node.text === 'Follow the branch.');
+      return { parent: kept.parentId, tip: tutors[1].id, kept: kept.id, replyParent: tutors[2].parentId };
+    });
+    assert.strictEqual(continued.parent, continued.tip);
+    assert.strictEqual(continued.replyParent, continued.kept);
+    const shot = await p.evaluate(() => {
+      const rect = document.getElementById('tutorPanel').getBoundingClientRect();
+      const x = Math.max(0, rect.x);
+      const y = Math.max(0, rect.y);
+      return {
+        x: x,
+        y: y,
+        width: Math.max(1, Math.min(window.innerWidth - x, Math.ceil(rect.width))),
+        height: Math.max(1, Math.min(window.innerHeight - y, Math.ceil(rect.height)))
+      };
+    });
+    fs.mkdirSync('/opt/cursor/artifacts', { recursive: true });
+    await p.screenshot({ path: '/opt/cursor/artifacts/tutor-discussion-tree.png', clip: shot });
+    const stored = await p.evaluate(() => {
+      function dump(storage) {
+        const parts = [];
+        for (let i = 0; i < storage.length; i++) {
+          const key = storage.key(i);
+          parts.push(key + '=' + storage.getItem(key));
+        }
+        return parts.join('\n');
+      }
+      return dump(localStorage) + '\n' + dump(sessionStorage);
+    });
+    assert.strictEqual(stored.includes('sk-or-v1-test-key'), false);
+    assert.ok(stored.includes('Follow the branch.'));
+    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.click('#tutorDashBtn');
+    await p.waitForSelector('#tutorPanel:not([hidden])');
+    await p.waitForFunction(() => document.querySelectorAll('#tutorTree .disc-node').length >= 4);
+    assert.ok((await p.$eval('#tutorLog', el => el.textContent)).includes('keep going') || (await p.$eval('#tutorLog', el => el.textContent)).includes('Follow the branch.'));
+    await p.click('#tutorClose');
+    await openSkill(p, 'cs-intro');
+    await p.click('#startBtn');
+    await p.waitForSelector('#tutorBtn');
+    await p.click('#tutorBtn');
+    await p.waitForSelector('#tutorPanel:not([hidden])');
+    assert.strictEqual(await p.$eval('#tutorTitle', el => el.textContent), 'AI Tutor Sidebar');
+    assert.ok(await p.$('#tutorOpenRouter, #tutorLeaveRouter'));
+    const same = await p.evaluate(() => document.querySelectorAll('#tutorPanel').length);
+    assert.strictEqual(same, 1);
+    await p._ctx.close();
   });
 
   await browser.close();
