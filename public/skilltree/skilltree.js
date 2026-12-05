@@ -3923,6 +3923,27 @@ function mountQuestionTools(flagNode) {
   return flagNode;
 }
 
+function tutorDashboard() {
+  const total = Array.isArray(skills) ? skills.length : 0;
+  const mastered = total ? skills.filter(s => tierOf(s.id) >= 4).length : 0;
+  const scope = scopeForPlan();
+  const goals = [];
+  if (Array.isArray(scope) && scope.length) goals.push(scopeName(scope));
+  todoList().slice(0, 6).forEach(item => {
+    const skill = byId[item.id];
+    if (skill && skill.name) goals.push(skill.name);
+  });
+  const weak = queue().slice(0, 4).map(s => s.name);
+  const next = readySkillsOrdered()[0];
+  return {
+    where: 'dashboard',
+    progress: total ? (mastered + '/' + total + ' mastered') : '',
+    goals: goals.join(', '),
+    weak: weak.join(', '),
+    next: next ? next.name : ''
+  };
+}
+
 function tutorSnapshot() {
   if (!quiz || !byId[quiz.id]) return null;
   const skill = byId[quiz.id];
@@ -6934,6 +6955,7 @@ async function init() {
     },
     queue,
     tutorSnapshot: tutorSnapshot,
+    tutorDashboard: tutorDashboard,
     todo: { list: todoList, add: addTodo, remove: removeTodo, move: moveTodo, queueSession: queueNextSession },
     savedPlan: () => savedPlanNow(),
     calculatePlan: () => calculateAndSavePlan(),

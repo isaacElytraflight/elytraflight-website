@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "name": "Elytraflight Skill Tree harness",
+  "public": {
+    "manifest": "/skilltree/manifest.json",
+    "skills": "The file named by manifest.skills.file, under /skilltree/. Each skill has id, name, and prereqs (an array of skill ids).",
+    "questions": "The file named by manifest.banks[skillId].file, under /skilltree/.",
+    "prerequisites": "skills[].prereqs"
+  },
+  "personal": {
+    "function": "skilltree-harness",
+    "url": "https://yjnwgfjbuwgkmxcreblw.supabase.co/functions/v1/skilltree-harness",
+    "auth": "Authorization: Bearer <the student's Supabase access token>",
+    "consent": "Progress and learning goals are returned only after that student allows it in the Skill Tree tutor sidebar. Until then the function answers consent and does not include them."
+  }
+}
