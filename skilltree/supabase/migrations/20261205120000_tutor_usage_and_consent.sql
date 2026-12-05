@@ -6,8 +6,10 @@
 -- tutor_usage_daily records input tokens, output tokens, and cost per user per UTC day
 -- so the free allowance (about $0.10 a day, set outside the database) can be enforced.
 -- Students may read only their own rows. They cannot insert, update, or delete the table.
--- tutor_usage_claim reserves the rest of today's allowance before a tutor call, under a row lock.
--- tutor_usage_settle then replaces that reservation with the real token counts and cost.
+-- tutor_usage_claim reserves one call's hold (not the whole allowance) before a tutor call.
+-- An open hold older than five minutes is returned, so a crashed call does not block the rest of the day.
+-- tutor_usage_settle then replaces that hold with the real token counts and cost.
+-- A reply that never reaches the student settles at zero and returns the hold.
 -- A hold id is generated in the database. Students cannot read the hold table.
 -- Both functions ignore any user id other than auth.uid().
 --
@@ -46,16 +48,17 @@ create table if not exists public.tutor_usage_hold (
   user_id uuid not null references auth.users (id) on delete cascade,
   usage_day date not null,
   amount numeric(14, 6) not null,
-  settled boolean not null default false,
+  status text not null default 'open',
   created_at timestamptz not null default now(),
-  constraint tutor_usage_hold_amount check (amount > 0)
+  constraint tutor_usage_hold_amount check (amount > 0),
+  constraint tutor_usage_hold_status check (status in ('open', 'settled', 'expired'))
 );
 
 alter table public.tutor_usage_hold enable row level security;
 
 revoke all on table public.tutor_usage_hold from public, anon, authenticated;
 
-create or replace function public.tutor_usage_claim(p_cap_usd numeric)
+create or replace function public.tutor_usage_claim(p_cap_usd numeric, p_hold_usd numeric)
 returns jsonb
 language plpgsql
 security definer
@@ -67,11 +70,14 @@ declare
   current numeric(14, 6);
   hold numeric(14, 6);
   hid uuid;
+  stale record;
 begin
   if uid is null then
     return jsonb_build_object('ok', false, 'error', 'unauthorized');
   end if;
-  if p_cap_usd is null or p_cap_usd <= 0 or p_cap_usd > 100 then
+  if p_cap_usd is null or p_hold_usd is null
+    or p_cap_usd <= 0 or p_cap_usd > 100
+    or p_hold_usd <= 0 or p_hold_usd > 5 then
     return jsonb_build_object('ok', false, 'error', 'invalid');
   end if;
   insert into public.tutor_usage_daily (user_id, usage_day)
@@ -81,10 +87,29 @@ begin
   from public.tutor_usage_daily
   where user_id = uid and usage_day = day
   for update;
+  for stale in
+    select id, usage_day, amount
+    from public.tutor_usage_hold
+    where user_id = uid
+      and status = 'open'
+      and created_at < now() - interval '5 minutes'
+    for update
+  loop
+    update public.tutor_usage_daily
+    set cost_usd = greatest(0, round(cost_usd - stale.amount, 6)),
+        updated_at = now()
+    where user_id = uid and usage_day = stale.usage_day;
+    update public.tutor_usage_hold
+    set status = 'expired'
+    where id = stale.id;
+  end loop;
+  select cost_usd into current
+  from public.tutor_usage_daily
+  where user_id = uid and usage_day = day;
   if current >= p_cap_usd then
     return jsonb_build_object('ok', false, 'error', 'cap', 'cost_usd', current);
   end if;
-  hold := round(p_cap_usd - current, 6);
+  hold := round(least(p_hold_usd, p_cap_usd - current), 6);
   if hold <= 0 then
     return jsonb_build_object('ok', false, 'error', 'cap', 'cost_usd', current);
   end if;
@@ -100,8 +125,8 @@ begin
 end;
 $claim$;
 
-revoke all on function public.tutor_usage_claim(numeric) from public, anon;
-grant execute on function public.tutor_usage_claim(numeric) to authenticated;
+revoke all on function public.tutor_usage_claim(numeric, numeric) from public, anon;
+grant execute on function public.tutor_usage_claim(numeric, numeric) to authenticated;
 
 create or replace function public.tutor_usage_settle(
   p_hold_id uuid,
@@ -128,6 +153,14 @@ begin
     or p_input_tokens > 2000000 or p_output_tokens > 2000000 or p_actual_usd > 50 then
     return jsonb_build_object('ok', false, 'error', 'invalid');
   end if;
+  perform 1
+  from public.tutor_usage_daily
+  where user_id = uid
+    and usage_day = (
+      select usage_day from public.tutor_usage_hold
+      where id = p_hold_id and user_id = uid
+    )
+  for update;
   select * into hold
   from public.tutor_usage_hold
   where id = p_hold_id and user_id = uid
@@ -135,7 +168,7 @@ begin
   if not found then
     return jsonb_build_object('ok', false, 'error', 'hold');
   end if;
-  if hold.settled then
+  if hold.status = 'settled' then
     select cost_usd into current
     from public.tutor_usage_daily
     where user_id = uid and usage_day = hold.usage_day;
@@ -144,12 +177,15 @@ begin
   update public.tutor_usage_daily
   set input_tokens = input_tokens + p_input_tokens,
       output_tokens = output_tokens + p_output_tokens,
-      cost_usd = greatest(0, round(cost_usd + (p_actual_usd - hold.amount), 6)),
+      cost_usd = greatest(0, round(
+        cost_usd + case when hold.status = 'expired' then p_actual_usd else p_actual_usd - hold.amount end,
+        6
+      )),
       updated_at = now()
   where user_id = uid and usage_day = hold.usage_day
   returning cost_usd into current;
   update public.tutor_usage_hold
-  set settled = true
+  set status = 'settled'
   where id = hold.id;
   return jsonb_build_object('ok', true, 'cost_usd', current);
 end;

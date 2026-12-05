@@ -3,6 +3,7 @@
    Supabase injects SUPABASE_URL and SUPABASE_ANON_KEY. This file does not contain a key. */
 
 export const DEFAULT_DAILY_CAP_USD = 0.1;
+export const DEFAULT_CALL_HOLD_USD = 0.02;
 export const DEFAULT_MODEL = 'openrouter/auto';
 export const HISTORY_LIMIT = 8;
 export const MESSAGE_LIMIT = 2000;
@@ -56,8 +57,17 @@ const CORS = {
 export function dailyCapUsd(raw) {
   if (raw == null || String(raw).trim() === '') return DEFAULT_DAILY_CAP_USD;
   const n = Number(raw);
-  if (!Number.isFinite(n) || n < 0) return DEFAULT_DAILY_CAP_USD;
+  if (!Number.isFinite(n) || n <= 0) return DEFAULT_DAILY_CAP_USD;
   return Math.round(n * 1e6) / 1e6;
+}
+
+export function callHoldUsd(raw, cap) {
+  const limit = Number.isFinite(cap) && cap > 0 ? cap : DEFAULT_DAILY_CAP_USD;
+  let n = raw == null || String(raw).trim() === '' ? DEFAULT_CALL_HOLD_USD : Number(raw);
+  if (!Number.isFinite(n) || n <= 0) n = DEFAULT_CALL_HOLD_USD;
+  n = Math.round(n * 1e6) / 1e6;
+  if (n > 5) n = 5;
+  return Math.min(n, limit);
 }
 
 export function modelName(raw) {
@@ -223,8 +233,8 @@ async function callRpc(env, token, name, args, fetchImpl) {
   return { ok: true, body: body };
 }
 
-async function claimAllowance(env, token, cap, fetchImpl) {
-  return callRpc(env, token, 'tutor_usage_claim', { p_cap_usd: cap }, fetchImpl);
+async function claimAllowance(env, token, cap, hold, fetchImpl) {
+  return callRpc(env, token, 'tutor_usage_claim', { p_cap_usd: cap, p_hold_usd: hold }, fetchImpl);
 }
 
 function boundedUsage(usage) {
@@ -269,10 +279,11 @@ export async function handleTutorProxy(req, deps) {
   if (!message || message.length > MESSAGE_LIMIT) return json(400, { ok: false, error: 'message' });
 
   const cap = dailyCapUsd(env.TUTOR_DAILY_CAP_USD);
+  const hold = callHoldUsd(env.TUTOR_CALL_HOLD_USD, cap);
   const key = env.OPENROUTER_API_KEY || '';
   if (!key) return json(500, { ok: false, error: 'config' });
 
-  const claim = await claimAllowance(env, token, cap, fetchImpl);
+  const claim = await claimAllowance(env, token, cap, hold, fetchImpl);
   if (!claim.ok && claim.error === 'cap') {
     const spent = claim.body && claim.body.cost_usd != null ? money(claim.body.cost_usd) : cap;
     return json(402, { ok: false, error: 'cap', spent_usd: spent, cap_usd: cap });
@@ -314,18 +325,14 @@ export async function handleTutorProxy(req, deps) {
   let payload = null;
   try { payload = await upstream.json(); } catch (e) { payload = null; }
   const choice = payload && payload.choices && payload.choices[0] && payload.choices[0].message;
-  const usage = usageFromOpenRouter(payload && payload.usage);
-  if (!choice) {
-    await settleHold(env, token, holdId, usage, fetchImpl);
-    return json(502, { ok: false, error: 'upstream' });
-  }
-  const report = reportFromMessage(choice, fallback);
-  let reply = choice.content == null ? '' : String(choice.content).trim();
+  const report = choice ? reportFromMessage(choice, fallback) : null;
+  let reply = choice && choice.content != null ? String(choice.content).trim() : '';
   if (!reply && report) reply = 'I reported it: ' + report.reason;
   if (!reply) {
-    await settleHold(env, token, holdId, usage, fetchImpl);
+    await settleHold(env, token, holdId, { input: 0, output: 0, cost: 0 }, fetchImpl);
     return json(502, { ok: false, error: 'upstream' });
   }
+  const usage = usageFromOpenRouter(payload && payload.usage);
 
   const settled = await settleHold(env, token, holdId, usage, fetchImpl);
   const spent = settled.ok && settled.body && settled.body.cost_usd != null

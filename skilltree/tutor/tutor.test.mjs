@@ -12,6 +12,7 @@ import { toolList } from './mcp-stdio.mjs';
 import {
   SYSTEM_INSTRUCTION,
   buildMessages,
+  callHoldUsd,
   dailyCapUsd,
   handleTutorProxy,
   sanitizeHistory,
@@ -578,9 +579,11 @@ test('the proxy migration records usage, keeps RLS on, and does not edit questio
   assert.equal(sql.includes('for update'), true);
   assert.equal(sql.includes('if uid is null'), true);
   assert.equal(sql.includes('security definer'), true);
-  assert.equal(sql.includes('grant execute on function public.tutor_usage_claim(numeric) to authenticated'), true);
+  assert.equal(sql.includes('grant execute on function public.tutor_usage_claim(numeric, numeric) to authenticated'), true);
+  assert.equal(sql.includes("interval '5 minutes'"), true);
+  assert.equal(sql.includes("status = 'expired'"), true);
   assert.equal(sql.includes('grant execute on function public.tutor_usage_settle(uuid, bigint, bigint, numeric) to authenticated'), true);
-  assert.equal(/grant execute on function public\.tutor_usage_claim\(numeric\) to anon/i.test(sql), false);
+  assert.equal(/grant execute on function public\.tutor_usage_claim\(numeric, numeric\) to anon/i.test(sql), false);
   assert.equal(/grant execute on function public\.tutor_usage_settle\(uuid, bigint, bigint, numeric\) to anon/i.test(sql), false);
   assert.equal(/grant\s+(insert|update|delete)[^;]*tutor_usage_daily/i.test(sql), false);
   assert.equal(sql.includes('tutor_agent_consent_update_own'), true);
@@ -632,9 +635,15 @@ function proxyDeps(opts) {
     if (String(url).includes('/rpc/tutor_usage_claim')) {
       if (opts && opts.usageDown) return { ok: false, status: 500, json: async () => ({}) };
       let cap = 0.1;
-      try { cap = Number(JSON.parse(init.body).p_cap_usd); } catch (e) { cap = 0.1; }
-      if (spent >= cap) return { ok: true, status: 200, json: async () => ({ ok: false, error: 'cap', cost_usd: spent }) };
-      return { ok: true, status: 200, json: async () => ({ ok: true, hold_id: 'hold-1', hold_usd: cap - spent, cost_usd: cap }) };
+      let requested = 0.02;
+      try {
+        const args = JSON.parse(init.body);
+        cap = Number(args.p_cap_usd);
+        requested = Number(args.p_hold_usd);
+      } catch (e) { cap = 0.1; }
+      if (!(spent < cap)) return { ok: true, status: 200, json: async () => ({ ok: false, error: 'cap', cost_usd: spent }) };
+      const reserved = Math.min(requested, cap - spent);
+      return { ok: true, status: 200, json: async () => ({ ok: true, hold_id: 'hold-1', hold_usd: reserved, cost_usd: spent + reserved }) };
     }
     if (String(url).includes('/rpc/tutor_usage_settle')) {
       if (opts && opts.settleDown) return { ok: false, status: 500, json: async () => ({}) };
@@ -667,6 +676,9 @@ function proxyRequest(body, token) {
 test('the proxy verifies the student, attaches the fixed instruction, and keeps the key off the reply', async () => {
   assert.equal(dailyCapUsd(''), 0.1);
   assert.equal(dailyCapUsd('0.25'), 0.25);
+  assert.equal(callHoldUsd('', 0.1), 0.02);
+  assert.equal(callHoldUsd('0.05', 0.1), 0.05);
+  assert.equal(callHoldUsd('1', 0.1), 0.1);
   assert.equal(SYSTEM_INSTRUCTION.includes('visual map of skills'), true);
   assert.equal(SYSTEM_INSTRUCTION.includes('give hints only'), true);
   assert.equal(SYSTEM_INSTRUCTION.includes('Never state the correct choice'), true);
@@ -716,6 +728,7 @@ test('the proxy verifies the student, attaches the fixed instruction, and keeps 
   assert.equal(claimAt >= 0 && claimAt < upstreamAt && upstreamAt < settleAt, true);
   const claimBody = JSON.parse(deps.calls[claimAt].body);
   assert.equal(claimBody.p_cap_usd, 0.1);
+  assert.equal(claimBody.p_hold_usd, 0.02);
   assert.equal(deps.calls[claimAt].headers.Authorization, 'Bearer good-token');
   const settled = JSON.parse(deps.calls[settleAt].body);
   assert.equal(settled.p_hold_id, 'hold-1');
@@ -802,6 +815,12 @@ test('the proxy verifies the student, attaches the fixed instruction, and keeps 
   const failUp = failed.calls.findIndex(call => call.url.includes('openrouter.ai'));
   assert.equal(failClaim >= 0 && failClaim < failUp, true);
   assert.equal(failed.calls.filter(call => call.url.includes('openrouter.ai')).length, 1);
+  const blank = proxyDeps({ upstream: { choices: [{ message: { content: '  ' } }] } });
+  const blankRes = await handleTutorProxy(proxyRequest({ message: 'hi' }, 'good-token'), blank);
+  assert.equal(blankRes.status, 502);
+  const blankSettle = JSON.parse(blank.calls.filter(call => call.url.includes('tutor_usage_settle')).pop().body);
+  assert.equal(blankSettle.p_actual_usd, 0);
+  assert.equal(blankSettle.p_input_tokens, 0);
 });
 
 test('the harness returns progress and goals only after the student allows it', async () => {
