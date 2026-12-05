@@ -734,6 +734,10 @@
       addTreeNode('tutor', "Today's free tutor allowance is used. It resets tomorrow.", replyParent);
       return;
     }
+    if (data && data.error === 'busy') {
+      addTreeNode('tutor', 'The tutor is still answering. Try again in a moment.', replyParent);
+      return;
+    }
     if (!res || !res.ok || !data || !data.ok || !data.reply) {
       addTreeNode('tutor', 'The tutor could not reply.', replyParent);
       return;

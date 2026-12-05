@@ -288,6 +288,7 @@ export async function handleTutorProxy(req, deps) {
     const spent = claim.body && claim.body.cost_usd != null ? money(claim.body.cost_usd) : cap;
     return json(402, { ok: false, error: 'cap', spent_usd: spent, cap_usd: cap });
   }
+  if (!claim.ok && claim.error === 'busy') return json(429, { ok: false, error: 'busy' });
   if (!claim.ok || !claim.body || !claim.body.hold_id) return json(503, { ok: false, error: 'usage' });
   const holdId = claim.body.hold_id;
 
@@ -335,9 +336,8 @@ export async function handleTutorProxy(req, deps) {
   const usage = usageFromOpenRouter(payload && payload.usage);
 
   const settled = await settleHold(env, token, holdId, usage, fetchImpl);
-  const spent = settled.ok && settled.body && settled.body.cost_usd != null
-    ? money(settled.body.cost_usd)
-    : money(cap);
+  if (!settled.ok) return json(503, { ok: false, error: 'usage' });
+  const spent = settled.body && settled.body.cost_usd != null ? money(settled.body.cost_usd) : money(usage.cost);
   return json(200, {
     ok: true,
     reply: reply,

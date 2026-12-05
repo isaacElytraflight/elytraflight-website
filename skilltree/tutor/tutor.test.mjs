@@ -581,7 +581,8 @@ test('the proxy migration records usage, keeps RLS on, and does not edit questio
   assert.equal(sql.includes('security definer'), true);
   assert.equal(sql.includes('grant execute on function public.tutor_usage_claim(numeric, numeric) to authenticated'), true);
   assert.equal(sql.includes("interval '5 minutes'"), true);
-  assert.equal(sql.includes("status = 'expired'"), true);
+  assert.equal(sql.includes("'busy'"), true);
+  assert.equal(sql.includes('cost_usd - '), false);
   assert.equal(sql.includes('grant execute on function public.tutor_usage_settle(uuid, bigint, bigint, numeric) to authenticated'), true);
   assert.equal(/grant execute on function public\.tutor_usage_claim\(numeric, numeric\) to anon/i.test(sql), false);
   assert.equal(/grant execute on function public\.tutor_usage_settle\(uuid, bigint, bigint, numeric\) to anon/i.test(sql), false);
@@ -634,6 +635,7 @@ function proxyDeps(opts) {
     }
     if (String(url).includes('/rpc/tutor_usage_claim')) {
       if (opts && opts.usageDown) return { ok: false, status: 500, json: async () => ({}) };
+      if (opts && opts.busy) return { ok: true, status: 200, json: async () => ({ ok: false, error: 'busy' }) };
       let cap = 0.1;
       let requested = 0.02;
       try {
@@ -821,6 +823,18 @@ test('the proxy verifies the student, attaches the fixed instruction, and keeps 
   const blankSettle = JSON.parse(blank.calls.filter(call => call.url.includes('tutor_usage_settle')).pop().body);
   assert.equal(blankSettle.p_actual_usd, 0);
   assert.equal(blankSettle.p_input_tokens, 0);
+  const unpaid = proxyDeps({ settleDown: true });
+  const unpaidRes = await handleTutorProxy(proxyRequest({ message: 'hi' }, 'good-token'), unpaid);
+  assert.equal(unpaidRes.status, 503);
+  const unpaidBody = await unpaidRes.json();
+  assert.equal(unpaidBody.error, 'usage');
+  assert.equal(unpaidBody.reply, undefined);
+  assert.equal(unpaid.calls.some(call => call.url.includes('openrouter.ai')), true);
+  const busy = proxyDeps({ busy: true });
+  const busyRes = await handleTutorProxy(proxyRequest({ message: 'hi' }, 'good-token'), busy);
+  assert.equal(busyRes.status, 429);
+  assert.equal((await busyRes.json()).error, 'busy');
+  assert.equal(busy.calls.some(call => call.url.includes('openrouter.ai')), false);
 });
 
 test('the harness returns progress and goals only after the student allows it', async () => {

@@ -6,10 +6,13 @@
 -- tutor_usage_daily records input tokens, output tokens, and cost per user per UTC day
 -- so the free allowance (about $0.10 a day, set outside the database) can be enforced.
 -- Students may read only their own rows. They cannot insert, update, or delete the table.
--- tutor_usage_claim reserves one call's hold (not the whole allowance) before a tutor call.
--- An open hold older than five minutes is returned, so a crashed call does not block the rest of the day.
--- tutor_usage_settle then replaces that hold with the real token counts and cost.
--- A reply that never reaches the student settles at zero and returns the hold.
+-- tutor_usage_claim reserves one call's hold before a tutor call. A second call is busy
+-- while that hold is still open, so overlapping calls cannot each spend past the cap.
+-- An open hold older than five minutes is kept as a charge and marked settled, so a
+-- crashed call does not block the rest of the day and is not refunded.
+-- tutor_usage_settle replaces an open hold with the real token counts and cost.
+-- A reply that never reaches the student settles at zero. A delivered reply is returned
+-- only after settle succeeds.
 -- A hold id is generated in the database. Students cannot read the hold table.
 -- Both functions ignore any user id other than auth.uid().
 --
@@ -70,7 +73,7 @@ declare
   current numeric(14, 6);
   hold numeric(14, 6);
   hid uuid;
-  stale record;
+  open_hold uuid;
 begin
   if uid is null then
     return jsonb_build_object('ok', false, 'error', 'unauthorized');
@@ -87,22 +90,18 @@ begin
   from public.tutor_usage_daily
   where user_id = uid and usage_day = day
   for update;
-  for stale in
-    select id, usage_day, amount
-    from public.tutor_usage_hold
-    where user_id = uid
-      and status = 'open'
-      and created_at < now() - interval '5 minutes'
-    for update
-  loop
-    update public.tutor_usage_daily
-    set cost_usd = greatest(0, round(cost_usd - stale.amount, 6)),
-        updated_at = now()
-    where user_id = uid and usage_day = stale.usage_day;
-    update public.tutor_usage_hold
-    set status = 'expired'
-    where id = stale.id;
-  end loop;
+  update public.tutor_usage_hold
+  set status = 'settled'
+  where user_id = uid
+    and status = 'open'
+    and created_at < now() - interval '5 minutes';
+  select id into open_hold
+  from public.tutor_usage_hold
+  where user_id = uid and status = 'open'
+  limit 1;
+  if open_hold is not null then
+    return jsonb_build_object('ok', false, 'error', 'busy');
+  end if;
   select cost_usd into current
   from public.tutor_usage_daily
   where user_id = uid and usage_day = day;
@@ -177,10 +176,7 @@ begin
   update public.tutor_usage_daily
   set input_tokens = input_tokens + p_input_tokens,
       output_tokens = output_tokens + p_output_tokens,
-      cost_usd = greatest(0, round(
-        cost_usd + case when hold.status = 'expired' then p_actual_usd else p_actual_usd - hold.amount end,
-        6
-      )),
+      cost_usd = greatest(0, round(cost_usd + (p_actual_usd - hold.amount), 6)),
       updated_at = now()
   where user_id = uid and usage_day = hold.usage_day
   returning cost_usd into current;
