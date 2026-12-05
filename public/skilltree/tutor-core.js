@@ -665,6 +665,81 @@
     };
   }
 
+  function compactNote(fields) {
+    const order = ['where', 'progress', 'goals', 'skill', 'mode', 'q', 'choices', 'answered', 'weak', 'next'];
+    const lines = [];
+    order.forEach(key => {
+      const value = fields && fields[key] != null ? String(fields[key]).replace(/\s+/g, ' ').trim() : '';
+      if (value) lines.push(key + ': ' + value);
+    });
+    return lines.join('\n');
+  }
+
+  function quizModeLabel(mode) {
+    if (hintOnly(mode)) return 'mastery, hints only';
+    if (mode === 'practice') return 'practice';
+    if (mode === 'review') return 'review';
+    if (mode === 'diagnostic') return 'placement';
+    return '';
+  }
+
+  function choiceLine(choices) {
+    const list = Array.isArray(choices) ? choices : [];
+    const parts = [];
+    list.slice(0, 8).forEach(choice => {
+      const text = clip(choice, 80);
+      if (!text) return;
+      const letter = String.fromCharCode(65 + parts.length);
+      parts.push(letter + ' ' + text);
+    });
+    return parts.join(' | ');
+  }
+
+  function noteFromQuiz(snapshot) {
+    const src = snapshot || {};
+    const skill = src.skill || {};
+    const question = src.question || {};
+    const weak = [];
+    (Array.isArray(skill.prereqs) ? skill.prereqs : []).forEach(item => {
+      if (weak.length >= 6) return;
+      if (!item || !item.name || Number(item.tier) >= 3) return;
+      weak.push(clip(item.name, 80));
+    });
+    let answered = '';
+    const attempt = src.attempt;
+    if (attempt && attempt.done) {
+      const choice = clip(attempt.choiceText, 80);
+      answered = (attempt.correct ? 'right' : 'wrong') + (choice ? ', chose ' + choice : '');
+    }
+    return compactNote({
+      where: 'quiz',
+      skill: skill.name || '',
+      mode: quizModeLabel(src.mode),
+      q: question.prompt || '',
+      choices: choiceLine(question.choices),
+      answered: answered,
+      weak: weak.join(', ')
+    });
+  }
+
+  function noteFromDashboard(dash) {
+    const src = dash || {};
+    return compactNote({
+      where: src.where || 'dashboard',
+      progress: src.progress,
+      goals: src.goals,
+      weak: src.weak,
+      next: src.next
+    });
+  }
+
+  function pathMessages(tree, id) {
+    return discussionPath(tree, id, DISCUSSION_PATH_LIMIT).map(node => {
+      if (!node || !node.text) return null;
+      return { role: node.role === 'tutor' ? 'assistant' : 'user', content: node.text };
+    }).filter(Boolean);
+  }
+
   function containsPersonalContext(value) {
     const banned = ['user_id', 'install_id', 'email', 'student_name', 'transcript'];
     const seen = [];
@@ -722,6 +797,10 @@
     discussionAdd: discussionAdd,
     discussionUpdate: discussionUpdate,
     discussionPath: discussionPath,
-    discussionLayout: discussionLayout
+    discussionLayout: discussionLayout,
+    compactNote: compactNote,
+    noteFromQuiz: noteFromQuiz,
+    noteFromDashboard: noteFromDashboard,
+    pathMessages: pathMessages
   };
 });

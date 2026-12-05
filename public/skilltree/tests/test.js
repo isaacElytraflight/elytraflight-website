@@ -7337,8 +7337,12 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
-  await test('tutor buttons sit with flag and calculator, and OpenRouter reports a question', async () => {
-    const p = await newPage();
+  await test('tutor buttons sit with flag and calculator, and the proxy reports a question', async () => {
+    const session = {
+      access_token: 'user-access-token',
+      user: { id: '11111111-1111-4111-8111-111111111111', email: 'ada@example.com' }
+    };
+    const p = await newPage(null, { session });
     await openSkill(p, 'cs-intro');
     await p.click('#startBtn');
     await p.waitForSelector('#numIn', { timeout: 10000 });
@@ -7368,35 +7372,27 @@ async function test(name, fn) {
     assert.ok(Math.max.apply(null, heights) - Math.min.apply(null, heights) <= 4, heights.join(','));
     assert.strictEqual(layout.settings, false);
 
+    await p.click('#tutorBtn');
+    await p.waitForSelector('#tutorPanel:not([hidden])');
+    await p.waitForSelector('#tutorAllowAgent');
     await p.evaluate(() => {
       window.__tutorCalls = [];
       window.__skillgroveTutorFetch = async (url, opts) => {
         const body = opts && opts.body ? JSON.parse(opts.body) : null;
         window.__tutorCalls.push({ url: String(url), body: body, headers: opts && opts.headers });
-        if (!String(url).includes('chat/completions')) return window.fetch(url, opts);
-        const hasTool = body && body.messages && body.messages.some(message => message.role === 'tool');
-        let payload;
-        if (!hasTool) {
-          const user = body.messages.filter(message => message.role === 'user').pop();
-          const packed = JSON.parse(user.content);
-          const args = JSON.stringify({
-            question_id: packed.context.question.id,
+        if (!String(url).includes('/functions/v1/tutor-proxy')) return window.fetch(url, opts);
+        return new Response(JSON.stringify({
+          ok: true,
+          reply: 'I reported the wording.',
+          report: {
+            question_id: 'cs-intro-r1-q1',
             category: 'wording',
             reason: 'The prompt never defines the symbol.'
-          });
-          payload = 'data: ' + JSON.stringify({
-            choices: [{ delta: { content: 'Look at the definition. ', tool_calls: [{ index: 0, id: 'call_1', function: { name: 'report_question', arguments: args } }] } }]
-          }) + '\n\ndata: [DONE]\n\n';
-        } else {
-          payload = 'data: ' + JSON.stringify({ choices: [{ delta: { content: 'I reported the wording.' } }] }) + '\n\ndata: [DONE]\n\n';
-        }
-        return new Response(payload, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+          }
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } });
       };
-      window.SkillgroveTutor._rememberKey('sk-or-v1-test-key');
     });
-    await p.click('#tutorBtn');
-    await p.waitForSelector('#tutorPanel:not([hidden])');
-    assert.strictEqual(await p.$eval('#tutorStatus', el => el.textContent), 'Tutor connected');
+    assert.strictEqual(await p.$eval('#tutorStatus', el => el.textContent), '');
     assert.strictEqual(await p.$eval('#tutorPanel', el => /tone|language/i.test(el.textContent) && /setting/i.test(el.textContent)), false);
     await p.type('#tutorInput', 'why is this worded this way');
     await p.click('#tutorSend');
@@ -7407,23 +7403,20 @@ async function test(name, fn) {
     }, { timeout: 8000 });
     const log = await p.$eval('#tutorLog', el => el.textContent);
     assert.ok(log.includes('I reported the wording.'), log);
-    const call = await p.evaluate(() => window.__tutorCalls[0]);
-    assert.strictEqual(call.body.model, 'openrouter/auto');
-    assert.strictEqual(call.body.stream, true);
-    assert.strictEqual(call.headers.Authorization, 'Bearer sk-or-v1-test-key');
-    assert.ok(call.body.messages[0].content.includes('call report_question without waiting to be asked'), call.body.messages[0].content);
-    assert.ok(call.body.messages[0].content.includes('explained fully'));
-    const names = call.body.tools.map(tool => tool.function.name);
-    assert.deepStrictEqual(names, ['report_question', 'get_learner_context']);
-    const packed = JSON.parse(call.body.messages.filter(message => message.role === 'user').pop().content);
-    assert.strictEqual(packed.context.hintOnly, false);
-    assert.strictEqual(packed.context.skill.id, 'cs-intro');
-    assert.strictEqual(packed.context.question.id, 'cs-intro-r1-q1');
-    assert.ok(packed.context.weakPrerequisites.some(row => row.id === 'tf'));
-    assert.ok(Array.isArray(packed.context.recentMistakes));
-    assert.ok(Array.isArray(packed.context.recentTopics));
-    assert.strictEqual(JSON.stringify(packed).includes('install_id'), false);
-    assert.strictEqual(JSON.stringify(packed).includes('user_id'), false);
+    const call = await p.evaluate(() => window.__tutorCalls.find(row => String(row.url).includes('/functions/v1/tutor-proxy')));
+    assert.ok(call, 'the sidebar called the tutor proxy');
+    assert.strictEqual(call.headers.Authorization, 'Bearer user-access-token');
+    assert.strictEqual(JSON.stringify(call.headers).includes('sk-or'), false);
+    assert.strictEqual(String(call.url).includes('openrouter.ai'), false);
+    assert.strictEqual(call.body.message, 'why is this worded this way');
+    assert.ok(Array.isArray(call.body.history));
+    assert.strictEqual(call.body.hintOnly, false);
+    assert.ok(call.body.note.includes('where: quiz'), call.body.note);
+    assert.ok(call.body.note.includes('skill: Common-source amplifier'), call.body.note);
+    assert.ok(call.body.note.includes('Transfer functions'), call.body.note);
+    assert.ok(!call.body.note.split('\n').some(line => line.startsWith('skill:') && line.includes('cs-intro')), call.body.note);
+    assert.strictEqual(JSON.stringify(call.body).includes('install_id'), false);
+    assert.strictEqual(JSON.stringify(call.body).includes('user_id'), false);
     const stored = await p.evaluate(() => {
       function dump(storage) {
         const parts = [];
@@ -7504,577 +7497,99 @@ async function test(name, fn) {
   });
 
   await test('a scored mastery round asks the tutor for hints only', async () => {
-    const p = await newPage(T({ 'cs-intro': { tier: 1, lastPracticed: now, history: [{ t: now, round: 1, correct: 3, total: 3, passed: true }] } }));
+    const session = {
+      access_token: 'user-access-token',
+      user: { id: '11111111-1111-4111-8111-111111111111', email: 'ada@example.com' }
+    };
+    const p = await newPage(T({ 'cs-intro': { tier: 1, lastPracticed: now, history: [{ t: now, round: 1, correct: 3, total: 3, passed: true }] } }), { session });
     await openSkill(p, 'cs-intro');
     await p.click('#startBtn');
     await p.waitForSelector('#qPrompt');
+    await p.click('#tutorBtn');
+    await p.waitForSelector('#tutorHintMode');
+    await p.waitForSelector('#tutorAllowAgent');
+    assert.strictEqual(await p.$eval('#tutorHintMode', el => el.textContent), 'Hints only on this mastery round.');
     await p.evaluate(() => {
       window.__tutorCalls = [];
       window.__skillgroveTutorFetch = async (url, opts) => {
         const body = opts && opts.body ? JSON.parse(opts.body) : null;
-        window.__tutorCalls.push({ body: body });
-        const payload = 'data: ' + JSON.stringify({ choices: [{ delta: { content: 'Check the sign of the term.' } }] }) + '\n\ndata: [DONE]\n\n';
-        return new Response(payload, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+        window.__tutorCalls.push({ url: String(url), body: body });
+        if (!String(url).includes('/functions/v1/tutor-proxy')) return window.fetch(url, opts);
+        return new Response(JSON.stringify({ ok: true, reply: 'Check the sign of the term.' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        });
       };
-      window.SkillgroveTutor._rememberKey('sk-or-v1-test-key');
     });
-    await p.click('#tutorBtn');
-    await p.waitForSelector('#tutorHintMode');
-    assert.strictEqual(await p.$eval('#tutorHintMode', el => el.textContent), 'Hints only on this mastery round.');
     await p.type('#tutorInput', 'what is the answer');
     await p.click('#tutorSend');
-    await p.waitForFunction(() => window.__tutorCalls.length > 0);
-    const body = await p.evaluate(() => window.__tutorCalls[0].body);
-    assert.ok(body.messages[0].content.includes('Give hints only'));
-    const packed = JSON.parse(body.messages.filter(message => message.role === 'user').pop().content);
-    assert.strictEqual(packed.context.hintOnly, true);
-    assert.strictEqual(packed.context.mode, 'challenge');
+    await p.waitForFunction(() => window.__tutorCalls.some(row => String(row.url).includes('/functions/v1/tutor-proxy')));
+    const body = await p.evaluate(() => window.__tutorCalls.find(row => String(row.url).includes('/functions/v1/tutor-proxy')).body);
+    assert.strictEqual(body.hintOnly, true);
+    assert.ok(body.note.includes('mode: mastery, hints only'), body.note);
+    assert.ok(body.note.includes('skill: Common-source amplifier'), body.note);
     await p._ctx.close();
   });
 
-  await test('bring your own agent uses the session API and shows connection status', async () => {
-    const { pathToFileURL } = await import('node:url');
-    const hubUrl = pathToFileURL(path.join(REPO, 'skilltree', 'tutor', 'hub.js')).href;
-    const serverUrl = pathToFileURL(path.join(REPO, 'skilltree', 'tutor', 'server.mjs')).href;
-    const hubMod = await import(hubUrl);
-    const serverMod = await import(serverUrl);
-    const server = serverMod.createTutorServer(hubMod.createHub());
-    const port = await new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(server.address().port)));
-    const base = 'http://127.0.0.1:' + port;
-    let p = null;
-    try {
-      const offline = await newPage();
-      await openSkill(offline, 'cs-intro');
-      await offline.click('#startBtn');
-      await offline.waitForSelector('#tutorBtn');
-      await offline.click('#tutorBtn');
-      await offline.click('#tutorBringAgent');
-      await offline.waitForFunction(() => document.getElementById('tutorStatus').textContent === 'Tutor offline, paste the skill to reconnect');
-      await offline._ctx.close();
-
-      p = await newPage();
-      await openSkill(p, 'cs-intro');
-      await p.click('#startBtn');
-      await p.waitForSelector('#tutorBtn');
-      await p.evaluate(api => { window.SKILLTREE_CONFIG.agentApi = api; }, base);
-      await p.click('#tutorBtn');
-      await p.click('#tutorBringAgent');
-      await p.waitForFunction(() => {
-        const area = document.getElementById('tutorSkillText');
-        return area && area.value.includes('call report_question without waiting to be asked');
-      }, { timeout: 8000 });
-      assert.strictEqual(await p.$eval('#tutorStatus', el => el.textContent), 'Tutor offline, paste the skill to reconnect');
-      const skill = await p.$eval('#tutorSkillText', el => el.value);
-      assert.ok(skill.includes('notifications/tutor/message'));
-      assert.ok(/Bearer [0-9a-f]{32,}/.test(skill));
-      const session = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.tutor.session.v1')));
-      const headers = { Authorization: 'Bearer ' + session.token, Accept: 'application/json' };
-      const seen = await fetch(base + '/api/agent/session/' + session.id + '/messages?cursor=0&wait=0', { headers: headers });
-      assert.strictEqual(seen.status, 200);
-      await p.waitForFunction(() => document.getElementById('tutorStatus').textContent === 'Tutor connected', { timeout: 6000 });
-      await p.type('#tutorInput', 'walk me through this one');
-      await p.click('#tutorSend');
-      let delivered = null;
-      for (let i = 0; i < 20 && !delivered; i++) {
-        const polled = await fetch(base + '/api/agent/session/' + session.id + '/messages?cursor=0&wait=1', { headers: headers });
-        const data = await polled.json();
-        if (data.messages && data.messages.length) delivered = data.messages[0];
-      }
-      assert.ok(delivered, 'the agent received the student message');
-      assert.strictEqual(delivered.body.context.skill.id, 'cs-intro');
-      assert.strictEqual(delivered.body.context.question.id, 'cs-intro-r1-q1');
-      assert.strictEqual(delivered.body.context.hintOnly, false);
-      assert.ok(Array.isArray(delivered.body.context.weakPrerequisites));
-      assert.ok(Array.isArray(delivered.body.context.masteredPrerequisites));
-      assert.ok(Array.isArray(delivered.body.context.recentMistakes));
-      assert.ok(Array.isArray(delivered.body.context.recentTopics));
-      assert.strictEqual(JSON.stringify(delivered.body).includes('install_id'), false);
-      await fetch(base + '/api/agent/session/' + session.id + '/reply', {
-        method: 'POST',
-        headers: Object.assign({ 'Content-Type': 'application/json' }, headers),
-        body: JSON.stringify({ text: 'Start from the bias point.' })
-      });
-      await p.waitForFunction(() => document.getElementById('tutorLog').textContent.includes('Start from the bias point.'), { timeout: 8000 });
-      await fetch(base + '/api/agent/session/' + session.id + '/report', {
-        method: 'POST',
-        headers: Object.assign({ 'Content-Type': 'application/json' }, headers),
-        body: JSON.stringify({
-          question_id: 'cs-intro-r1-q1',
-          version: 1,
-          category: 'answer',
-          reason: 'The keyed number does not match the explainer.'
-        })
-      });
-      await p.waitForFunction(() => document.getElementById('tutorReportText').textContent === 'Reported: The keyed number does not match the explainer.', { timeout: 8000 });
-      const flag = p._flagPosts.find(row => row.url.includes('tutor_flag_revise') && row.body && row.body.includes('"op":"insert"'));
-      assert.ok(flag);
-      const posted = JSON.parse(flag.body);
-      assert.strictEqual(posted.reason, 'wrong');
-      assert.strictEqual(posted.flag_comment, 'Answer: The keyed number does not match the explainer.');
-      assert.ok(posted.token && posted.session_id);
-      assert.strictEqual(Object.prototype.hasOwnProperty.call(posted, 'install'), false);
-      assert.strictEqual(JSON.stringify(posted).includes('walk me through'), false);
-      await p.click('#tutorUndo');
-      await p.waitForFunction(() => document.getElementById('tutorReport').hidden);
-      assert.ok(p._flagPosts.some(row => {
-        if (!row.url.includes('tutor_flag_revise') || !row.body || !row.body.includes('"op":"delete"')) return false;
-        return row.body.includes('"token"') && row.body.includes('"session_id"') && !row.body.includes('"install"');
-      }));
-      const saved = await p.evaluate(() => {
-        const parts = [];
-        for (let i = 0; i < localStorage.length; i++) {
-          const key = localStorage.key(i);
-          parts.push(key + '=' + localStorage.getItem(key));
-        }
-        return parts.join('\n');
-      });
-      assert.ok(saved.includes('skilltree.tutor.tree.v1') && saved.includes('Start from the bias point.'));
-      assert.strictEqual(saved.includes('sk-or-'), false);
-    } finally {
-      if (p) await p._ctx.close().catch(() => {});
-      await new Promise(resolve => server.close(resolve));
-    }
-  });
-
-  async function tutorReportsQuestion(p, questionId) {
-    await p.evaluate(named => {
-      window.__skillgroveTutorFetch = async (url, opts) => {
-        if (!String(url).includes('chat/completions')) return window.fetch(url, opts);
-        const body = opts && opts.body ? JSON.parse(opts.body) : null;
-        const hasTool = body && body.messages && body.messages.some(message => message.role === 'tool');
-        let payload;
-        if (!hasTool) {
-          const user = body.messages.filter(message => message.role === 'user').pop();
-          const packed = JSON.parse(user.content);
-          const args = JSON.stringify({
-            question_id: named || packed.context.question.id,
-            category: 'wording',
-            reason: 'The prompt never defines the symbol.'
-          });
-          payload = 'data: ' + JSON.stringify({
-            choices: [{ delta: { content: 'Look at the definition. ', tool_calls: [{ index: 0, id: 'call_1', function: { name: 'report_question', arguments: args } }] } }]
-          }) + '\n\ndata: [DONE]\n\n';
-        } else {
-          payload = 'data: ' + JSON.stringify({ choices: [{ delta: { content: 'Noted.' } }] }) + '\n\ndata: [DONE]\n\n';
-        }
-        return new Response(payload, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
-      };
-      window.SkillgroveTutor._rememberKey('sk-or-v1-test-key');
-    }, questionId);
-    await p.click('#tutorBtn');
-    await p.waitForSelector('#tutorPanel:not([hidden])');
-    await p.type('#tutorInput', 'why is this worded this way');
-    await p.click('#tutorSend');
-  }
-
-  await test('a tutor report leaves an unstamped flag-button row unchanged', async () => {
-    const p = await newPage();
-    p._agentCalls = [];
-    await openSkill(p, 'cs-intro');
-    await p.click('#startBtn');
-    await p.waitForSelector('#numIn', { timeout: 10000 });
-    await p.click('#flagBtn');
-    await p.waitForSelector('.qflag-form:not([hidden])');
-    await p.click('.qflag-form input[value="typo"]');
-    await p.type('#flagComment', 'The axis label is cramped.');
-    await p.click('#flagSend');
-    await p.waitForFunction(() => document.getElementById('flagBtn').textContent === 'Flagged');
-    const student = p._flagPosts.filter(row => row.url.includes('/rest/v1/analytics_flags'));
-    assert.strictEqual(student.length, 1);
-    p._flagReviseMode = 'unstamped';
-    await tutorReportsQuestion(p);
-    await p.waitForFunction(() => {
-      const note = document.getElementById('tutorReportNote');
-      return note && note.textContent === 'This question already has a report.';
-    }, { timeout: 8000 });
-    assert.strictEqual(await p.$eval('#tutorReport', el => el.hidden), true);
-    assert.strictEqual(await p.$eval('#tutorReportText', el => el.textContent), '');
-    assert.strictEqual(await p.$eval('#flagBtn', el => el.textContent), 'Flagged');
-    const flags = p._flagPosts.filter(row => row.url.includes('/rest/v1/analytics_flags'));
-    assert.strictEqual(flags.length, 1);
-    assert.strictEqual(flags[0].body, student[0].body);
-    const posted = JSON.parse(flags[0].body);
-    assert.strictEqual(posted[0].reason, 'typo');
-    assert.strictEqual(posted[0].comment, 'The axis label is cramped.');
-    assert.strictEqual(JSON.stringify(posted).includes('tutor_session_id'), false);
-    const revises = p._flagPosts.filter(row => row.url.includes('tutor_flag_revise'));
-    assert.ok(revises.some(row => row.body && row.body.includes('"op":"insert"')));
-    revises.forEach(row => {
-      assert.strictEqual(row.body.includes('"op":"delete"'), false);
-      assert.strictEqual(row.body.includes('"op":"update"'), false);
-    });
-    assert.strictEqual(p._agentCalls.some(row => row.body && row.body.includes('"op":"bind"')), false);
-    const queued = await p.evaluate(() => localStorage.getItem('skilltree.flags.q.v1') || '');
-    assert.strictEqual(queued.includes('The prompt never defines the symbol'), false);
-    await p._ctx.close();
-  });
-
-  await test('a rejected tutor report is not queued for a later flush', async () => {
-    const p = await newPage();
-    await openSkill(p, 'cs-intro');
-    await p.click('#startBtn');
-    await p.waitForSelector('#numIn', { timeout: 10000 });
-    p._flagReviseMode = 'rate';
-    await tutorReportsQuestion(p);
-    await p.waitForFunction(() => {
-      const note = document.getElementById('tutorReportNote');
-      return note && note.textContent === 'Report limit reached. Try again later.';
-    }, { timeout: 8000 });
-    assert.strictEqual(await p.$eval('#tutorReport', el => el.hidden), true);
-    const queued = await p.evaluate(() => localStorage.getItem('skilltree.flags.q.v1') || '');
-    assert.strictEqual(queued.includes('cs-intro-r1-q1'), false);
-    assert.strictEqual(p._flagPosts.some(row => row.url.includes('/rest/v1/analytics_flags')), false);
-    await p._ctx.close();
-  });
-
-  await test('an off-screen tutor report is filed for the named question without binding context', async () => {
-    const p = await newPage();
-    p._agentCalls = [];
-    await openSkill(p, 'cs-intro');
-    await p.click('#startBtn');
-    await p.waitForSelector('#numIn', { timeout: 10000 });
-    const asked = await p.$eval('#qPrompt', el => el.dataset.qid);
+  await test('a signed-in student allows an outside agent, and the sidebar has no connect flow', async () => {
+    const session = {
+      access_token: 'user-access-token',
+      user: { id: '11111111-1111-4111-8111-111111111111', email: 'ada@example.com' }
+    };
+    const p = await newPage(null, { session });
+    await p.click('#tutorDashBtn');
+    await p.waitForSelector('#tutorAllowAgent');
+    assert.strictEqual(await p.$('#tutorOpenRouter, #tutorBringAgent, #tutorSkillText, #tutorLeaveRouter'), null);
+    assert.strictEqual(await p.$eval('#tutorPanel', el => /OpenRouter|paste this skill|bring your own agent/i.test(el.textContent)), false);
     await p.evaluate(() => {
-      window.__tutorRelease = null;
-      window.__tutorSaw = '';
-      window.__tutorHold = new Promise(resolve => { window.__tutorRelease = resolve; });
-      window.__skillgroveTutorFetch = async (url, opts) => {
-        if (!String(url).includes('chat/completions')) return window.fetch(url, opts);
-        const body = opts && opts.body ? JSON.parse(opts.body) : null;
-        const hasTool = body && body.messages && body.messages.some(message => message.role === 'tool');
-        let payload;
-        if (!hasTool) {
-          const user = body.messages.filter(message => message.role === 'user').pop();
-          const packed = JSON.parse(user.content);
-          window.__tutorSaw = packed.context.question.id;
-          await window.__tutorHold;
-          const args = JSON.stringify({
-            question_id: packed.context.question.id,
-            category: 'wording',
-            reason: 'The prompt never defines the symbol.'
-          });
-          payload = 'data: ' + JSON.stringify({
-            choices: [{ delta: { content: 'Look at the definition. ', tool_calls: [{ index: 0, id: 'call_1', function: { name: 'report_question', arguments: args } }] } }]
-          }) + '\n\ndata: [DONE]\n\n';
-        } else {
-          payload = 'data: ' + JSON.stringify({ choices: [{ delta: { content: 'Noted.' } }] }) + '\n\ndata: [DONE]\n\n';
+      window.__consentWrites = [];
+      const client = window.SkillgroveAuth.client();
+      client.from = (table) => ({
+        select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: window.__consentRow || null, error: null }) }) }),
+        upsert: async (row) => {
+          window.__consentWrites.push({ table: table, row: row });
+          window.__consentRow = row;
+          return { error: null };
         }
-        return new Response(payload, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+      });
+    });
+    await p.click('#tutorAllowAgent');
+    await p.waitForSelector('#tutorStopAgent');
+    const wrote = await p.evaluate(() => window.__consentWrites[0]);
+    assert.strictEqual(wrote.table, 'tutor_agent_consent');
+    assert.strictEqual(wrote.row.allowed, true);
+    assert.strictEqual(wrote.row.user_id, '11111111-1111-4111-8111-111111111111');
+    await p.click('#tutorStopAgent');
+    await p.waitForSelector('#tutorAllowAgent');
+    const stopped = await p.evaluate(() => window.__consentWrites[1].row.allowed);
+    assert.strictEqual(stopped, false);
+    await p._ctx.close();
+
+    const guest = await newPage();
+    await guest.click('#tutorDashBtn');
+    await guest.waitForSelector('#tutorSignIn');
+    assert.strictEqual(await guest.$('#tutorOpenRouter, #tutorBringAgent, #tutorSkillText'), null);
+    assert.strictEqual(await guest.$eval('#tutorSend', el => el.disabled), true);
+    await guest.evaluate(() => {
+      window.__tutorCalls = [];
+      window.__skillgroveTutorFetch = async (url) => {
+        window.__tutorCalls.push(String(url));
+        return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });
       };
-      window.SkillgroveTutor._rememberKey('sk-or-v1-test-key');
     });
-    await p.click('#tutorBtn');
-    await p.waitForSelector('#tutorPanel:not([hidden])');
-    await p.type('#tutorInput', 'why is this worded this way');
-    await p.click('#tutorSend');
-    await p.waitForFunction(() => window.__tutorSaw);
-    await p.type('#numIn', '0');
-    await p.click('#checkBtn');
-    await p.waitForSelector('#nextBtn');
-    await p.click('#nextBtn');
-    await p.waitForFunction(oldId => document.getElementById('qPrompt').dataset.qid !== oldId, {}, asked);
-    await p.evaluate(() => window.__tutorRelease());
-    await p.waitForFunction(id => (sessionStorage.getItem('skilltree.tutor.reports.v1') || '').includes(id), { timeout: 8000 }, asked);
-    assert.notStrictEqual(await p.$eval('#qPrompt', el => el.dataset.qid), asked);
-    const filed = p._flagPosts.find(row => row.url.includes('tutor_flag_revise') && row.body && row.body.includes('"op":"insert"'));
-    assert.ok(filed);
-    const body = JSON.parse(filed.body);
-    assert.strictEqual(body.question, asked);
-    assert.ok(body.token && body.session_id);
-    assert.strictEqual(Object.prototype.hasOwnProperty.call(body, 'install'), false);
-    assert.strictEqual(p._agentCalls.some(row => row.body && row.body.includes('"op":"bind"')), false);
-    assert.strictEqual(p._flagPosts.some(row => row.url.includes('/rest/v1/analytics_flags')), false);
-    await p._ctx.close();
+    await guest.type('#tutorInput', 'hello');
+    await sleep(200);
+    assert.strictEqual(await guest.evaluate(() => window.__tutorCalls.length), 0);
+    await guest._ctx.close();
   });
 
-  await test('a tutor report is not saved when the revise call is missing or the network fails', async () => {
-    async function rejected(mode, note) {
-      const p = await newPage();
-      await openSkill(p, 'cs-intro');
-      await p.click('#startBtn');
-      await p.waitForSelector('#numIn', { timeout: 10000 });
-      p._flagReviseMode = mode;
-      await tutorReportsQuestion(p);
-      await p.waitForFunction(expected => {
-        const node = document.getElementById('tutorReportNote');
-        return node && node.textContent === expected;
-      }, { timeout: 8000 }, note);
-      assert.strictEqual(await p.$eval('#tutorReport', el => el.hidden), true);
-      const queued = await p.evaluate(() => localStorage.getItem('skilltree.flags.q.v1') || '');
-      assert.strictEqual(queued.includes('cs-intro-r1-q1'), false);
-      assert.strictEqual(p._flagPosts.some(row => row.url.includes('/rest/v1/analytics_flags')), false);
-      const saved = await p.evaluate(() => sessionStorage.getItem('skilltree.tutor.reports.v1') || '');
-      assert.strictEqual(saved.includes('cs-intro-r1-q1'), false);
-      await p._ctx.close();
-    }
-    await rejected('missing', 'The report was not saved.');
-    await rejected('network', 'The report was not saved.');
-  });
-
-  async function openSupabaseTutor(p) {
-    p._tutorLedger = { reports: {}, flags: {}, events: [], seq: 0 };
-    p._agentCalls = [];
-    await openSkill(p, 'cs-intro');
-    await p.click('#startBtn');
-    await p.waitForSelector('#tutorBtn');
-    await p.click('#tutorBtn');
-    await p.waitForSelector('#tutorPanel:not([hidden])');
-    await p.click('#tutorBringAgent');
-    await p.waitForFunction(() => (localStorage.getItem('skilltree.tutor.session.v1') || '').includes('"transport":"rpc"'), { timeout: 8000 });
-  }
-
-  function queueTutorReport(p, questionId) {
-    p._tutorLedger.seq += 1;
-    p._tutorLedger.events.push({
-      n: p._tutorLedger.seq,
-      type: 'report',
-      body: {
-        skillId: 'cs-intro',
-        report: {
-          questionId: questionId,
-          version: 1,
-          category: 'wording',
-          reason: 'The prompt never defines the symbol.',
-          flagReason: 'unclear'
-        }
-      }
-    });
-  }
-
-  await test('one-click undo on a Supabase session removes the stamped flag', async () => {
-    const p = await newPage();
-    await openSupabaseTutor(p);
-    const questionId = await p.$eval('#qPrompt', el => el.dataset.qid);
-    queueTutorReport(p, questionId);
-    await p.waitForFunction(() => {
-      const text = document.getElementById('tutorReportText');
-      return text && text.textContent === 'Reported: The prompt never defines the symbol.';
-    }, { timeout: 8000 });
-    assert.strictEqual(p._tutorLedger.flags[questionId].stamped, true);
-    await p.click('#tutorUndo');
-    await p.waitForFunction(() => document.getElementById('tutorReport').hidden);
-    await sleep(2500);
-    assert.strictEqual(await p.$eval('#tutorReport', el => el.hidden), true);
-    assert.strictEqual(await p.$eval('#tutorReportNote', el => el.textContent), '');
-    assert.strictEqual(p._tutorLedger.flags[questionId], undefined);
-    assert.strictEqual(p._tutorLedger.reports[questionId], undefined);
-    const undos = (p._agentCalls || []).filter(row => row.body && row.body.includes('"op":"undo"'));
-    assert.strictEqual(undos.length, 1);
-    assert.strictEqual(p._flagPosts.some(row => row.body && row.body.includes('"op":"delete"')), false);
-    await p._ctx.close();
-  });
-
-  await test('an agent undo event clears the report after the stamped flag is already gone', async () => {
-    const p = await newPage();
-    await openSupabaseTutor(p);
-    const questionId = await p.$eval('#qPrompt', el => el.dataset.qid);
-    queueTutorReport(p, questionId);
-    await p.waitForFunction(() => {
-      const text = document.getElementById('tutorReportText');
-      return text && text.textContent === 'Reported: The prompt never defines the symbol.';
-    }, { timeout: 8000 });
-    delete p._tutorLedger.flags[questionId];
-    delete p._tutorLedger.reports[questionId];
-    p._tutorLedger.seq += 1;
-    p._tutorLedger.events.push({ n: p._tutorLedger.seq, type: 'undo', body: { questionId: questionId } });
-    await p.waitForFunction(() => document.getElementById('tutorReport').hidden, { timeout: 8000 });
-    await sleep(2500);
-    assert.strictEqual(await p.$eval('#tutorReport', el => el.hidden), true);
-    assert.strictEqual(await p.$eval('#tutorReportNote', el => el.textContent), '');
-    assert.strictEqual(p._tutorLedger.flags[questionId], undefined);
-    assert.strictEqual(p._flagPosts.some(row => row.body && row.body.includes('"op":"delete"')), false);
-    await p._ctx.close();
-  });
-
-  async function splitFlagAndAgent(p) {
-    const flagId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-    const agentId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-    p._sessionQueue = [flagId, agentId];
-    p._tutorLedger = { reports: {}, flags: {}, events: [], seq: 0, bySession: {} };
-    p._agentCalls = [];
-    await openSkill(p, 'cs-intro');
-    await p.click('#startBtn');
-    await p.waitForSelector('#numIn', { timeout: 10000 });
-    const studentQuestion = await p.$eval('#qPrompt', el => el.dataset.qid);
-    await p.click('#flagBtn');
-    await p.waitForSelector('.qflag-form:not([hidden])');
-    await p.click('.qflag-form input[value="typo"]');
-    await p.type('#flagComment', 'The axis label is cramped.');
-    await p.click('#flagSend');
-    await p.waitForFunction(() => document.getElementById('flagBtn').textContent === 'Flagged');
-    await p.type('#numIn', '0');
-    await p.click('#checkBtn');
-    await p.waitForSelector('#nextBtn');
-    await p.click('#nextBtn');
-    await p.waitForFunction(oldId => document.getElementById('qPrompt').dataset.qid !== oldId, {}, studentQuestion);
-    const tutorQuestion = await p.$eval('#qPrompt', el => el.dataset.qid);
-    await p.evaluate(() => {
-      window.__skillgroveTutorFetch = async (url, opts) => {
-        if (!String(url).includes('chat/completions')) return window.fetch(url, opts);
-        const body = opts && opts.body ? JSON.parse(opts.body) : null;
-        const hasTool = body && body.messages && body.messages.some(message => message.role === 'tool');
-        let payload;
-        if (!hasTool) {
-          const user = body.messages.filter(message => message.role === 'user').pop();
-          const packed = JSON.parse(user.content);
-          const args = JSON.stringify({
-            question_id: packed.context.question.id,
-            category: 'wording',
-            reason: 'The prompt never defines the symbol.'
-          });
-          payload = 'data: ' + JSON.stringify({
-            choices: [{ delta: { content: 'Look at the definition. ', tool_calls: [{ index: 0, id: 'call_1', function: { name: 'report_question', arguments: args } }] } }]
-          }) + '\n\ndata: [DONE]\n\n';
-        } else {
-          payload = 'data: ' + JSON.stringify({ choices: [{ delta: { content: 'Noted.' } }] }) + '\n\ndata: [DONE]\n\n';
-        }
-        return new Response(payload, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
-      };
-      window.SkillgroveTutor._rememberKey('sk-or-v1-test-key');
-    });
-    await p.click('#tutorBtn');
-    await p.waitForSelector('#tutorPanel:not([hidden])');
-    await p.type('#tutorInput', 'why is this worded this way');
-    await p.click('#tutorSend');
-    await p.waitForFunction(() => {
-      const text = document.getElementById('tutorReportText');
-      return text && text.textContent === 'Reported: The prompt never defines the symbol.';
-    }, { timeout: 8000 });
-    await p.click('#tutorLeaveRouter');
-    await p.waitForSelector('#tutorBringAgent');
-    await p.click('#tutorBringAgent');
-    await p.waitForFunction(id => (localStorage.getItem('skilltree.tutor.session.v1') || '').includes(id), { timeout: 8000 }, agentId);
-    assert.strictEqual(p._tutorLedger.flags[tutorQuestion].session, flagId);
-    assert.strictEqual(p._tutorLedger.flags[tutorQuestion].stamped, true);
-    assert.strictEqual(p._tutorLedger.flags[studentQuestion].stamped, false);
-    return { flagId: flagId, agentId: agentId, studentQuestion: studentQuestion, tutorQuestion: tutorQuestion };
-  }
-
-  function studentFlagUntouched(p, studentQuestion) {
-    assert.strictEqual(p._tutorLedger.flags[studentQuestion].stamped, false);
-    assert.strictEqual(p._tutorLedger.flags[studentQuestion].reason, 'typo');
-    const posts = p._flagPosts.filter(row => row.url.includes('/rest/v1/analytics_flags') && row.method === 'POST');
-    assert.strictEqual(posts.length, 1);
-    const posted = JSON.parse(posts[0].body);
-    assert.strictEqual(posted[0].question_id, studentQuestion);
-    assert.strictEqual(posted[0].reason, 'typo');
-    assert.strictEqual(posted[0].comment, 'The axis label is cramped.');
-    assert.strictEqual(JSON.stringify(posted).includes('tutor_session_id'), false);
-    assert.strictEqual(p._flagPosts.some(row => row.url.includes('/rest/v1/analytics_flags') && row.method !== 'POST'), false);
-  }
-
-  await test('undo removes a flag stamped by a different session and leaves the student flag', async () => {
-    const clicked = await newPage();
-    const clickIds = await splitFlagAndAgent(clicked);
-    clicked._tutorLedger.bySession[clickIds.agentId] = clicked._tutorLedger.bySession[clickIds.agentId] || {};
-    clicked._tutorLedger.bySession[clickIds.agentId][clickIds.tutorQuestion] = true;
-    await clicked.click('#tutorUndo');
-    await clicked.waitForFunction(() => document.getElementById('tutorReport').hidden);
-    await sleep(2500);
-    assert.strictEqual(await clicked.$eval('#tutorReport', el => el.hidden), true);
-    assert.strictEqual(await clicked.$eval('#tutorReportNote', el => el.textContent), '');
-    assert.strictEqual(clicked._tutorLedger.flags[clickIds.tutorQuestion], undefined);
-    assert.ok(clicked._tutorLedger.undoLog.some(row => row.session === clickIds.agentId && row.deleted === false && row.question === clickIds.tutorQuestion));
-    const clickDeletes = clicked._flagPosts.filter(row => row.body && row.body.includes('"op":"delete"'));
-    assert.ok(clickDeletes.length >= 1);
-    clickDeletes.forEach(row => assert.strictEqual(JSON.parse(row.body).session_id, clickIds.flagId));
-    studentFlagUntouched(clicked, clickIds.studentQuestion);
-    await clicked._ctx.close();
-
-    const heard = await newPage();
-    const eventIds = await splitFlagAndAgent(heard);
-    delete heard._tutorLedger.bySession[eventIds.agentId];
-    heard._tutorLedger.seq += 1;
-    heard._tutorLedger.events.push({ n: heard._tutorLedger.seq, type: 'undo', body: { questionId: eventIds.tutorQuestion } });
-    await heard.waitForFunction(() => document.getElementById('tutorReport').hidden, { timeout: 8000 });
-    await sleep(2500);
-    assert.strictEqual(await heard.$eval('#tutorReport', el => el.hidden), true);
-    assert.strictEqual(await heard.$eval('#tutorReportNote', el => el.textContent), '');
-    assert.strictEqual(heard._tutorLedger.flags[eventIds.tutorQuestion], undefined);
-    const eventDeletes = heard._flagPosts.filter(row => row.body && row.body.includes('"op":"delete"'));
-    assert.strictEqual(eventDeletes.length, 1);
-    assert.strictEqual(JSON.parse(eventDeletes[0].body).session_id, eventIds.flagId);
-    assert.notStrictEqual(JSON.parse(eventDeletes[0].body).session_id, eventIds.agentId);
-    studentFlagUntouched(heard, eventIds.studentQuestion);
-    await heard._ctx.close();
-
-    const reloaded = await newPage();
-    const reloadIds = await splitFlagAndAgent(reloaded);
-    reloaded._tutorLedger.bySession[reloadIds.agentId] = reloaded._tutorLedger.bySession[reloadIds.agentId] || {};
-    reloaded._tutorLedger.bySession[reloadIds.agentId][reloadIds.tutorQuestion] = true;
-    await reloaded.reload({ waitUntil: 'networkidle0', timeout: 30000 });
-    await sleep(500);
-    await openSkill(reloaded, 'cs-intro');
-    await reloaded.click('#startBtn');
-    await reloaded.waitForSelector('#numIn', { timeout: 10000 });
-    if (await reloaded.$eval('#qPrompt', el => el.dataset.qid) !== reloadIds.tutorQuestion) {
-      await reloaded.type('#numIn', '0');
-      await reloaded.click('#checkBtn');
-      await reloaded.waitForSelector('#nextBtn');
-      await reloaded.click('#nextBtn');
-      await reloaded.waitForFunction(id => document.getElementById('qPrompt').dataset.qid === id, {}, reloadIds.tutorQuestion);
-    }
-    await reloaded.click('#tutorBtn');
-    await reloaded.waitForSelector('#tutorPanel:not([hidden])');
-    await reloaded.waitForFunction(() => {
-      const text = document.getElementById('tutorReportText');
-      return text && text.textContent === 'Reported: The prompt never defines the symbol.';
-    }, { timeout: 8000 });
-    await reloaded.click('#tutorUndo');
-    await reloaded.waitForFunction(() => document.getElementById('tutorReport').hidden);
-    await sleep(2500);
-    assert.strictEqual(await reloaded.$eval('#tutorReport', el => el.hidden), true);
-    assert.strictEqual(await reloaded.$eval('#tutorReportNote', el => el.textContent), '');
-    assert.strictEqual(reloaded._tutorLedger.flags[reloadIds.tutorQuestion], undefined);
-    assert.ok(reloaded._tutorLedger.undoLog.some(row => row.session === reloadIds.agentId && row.deleted === false && row.question === reloadIds.tutorQuestion));
-    const reloadDeletes = reloaded._flagPosts.filter(row => row.body && row.body.includes('"op":"delete"'));
-    assert.ok(reloadDeletes.length >= 1);
-    reloadDeletes.forEach(row => assert.strictEqual(JSON.parse(row.body).session_id, reloadIds.flagId));
-    studentFlagUntouched(reloaded, reloadIds.studentQuestion);
-    await reloaded._ctx.close();
-
-    const reloadedEvent = await newPage();
-    const reloadEventIds = await splitFlagAndAgent(reloadedEvent);
-    await reloadedEvent.reload({ waitUntil: 'networkidle0', timeout: 30000 });
-    await sleep(500);
-    await openSkill(reloadedEvent, 'cs-intro');
-    await reloadedEvent.click('#startBtn');
-    await reloadedEvent.waitForSelector('#numIn', { timeout: 10000 });
-    if (await reloadedEvent.$eval('#qPrompt', el => el.dataset.qid) !== reloadEventIds.tutorQuestion) {
-      await reloadedEvent.type('#numIn', '0');
-      await reloadedEvent.click('#checkBtn');
-      await reloadedEvent.waitForSelector('#nextBtn');
-      await reloadedEvent.click('#nextBtn');
-      await reloadedEvent.waitForFunction(id => document.getElementById('qPrompt').dataset.qid === id, {}, reloadEventIds.tutorQuestion);
-    }
-    await reloadedEvent.click('#tutorBtn');
-    await reloadedEvent.waitForSelector('#tutorPanel:not([hidden])');
-    await reloadedEvent.waitForFunction(() => {
-      const text = document.getElementById('tutorReportText');
-      return text && text.textContent === 'Reported: The prompt never defines the symbol.';
-    }, { timeout: 8000 });
-    delete reloadedEvent._tutorLedger.bySession[reloadEventIds.agentId];
-    reloadedEvent._tutorLedger.seq += 1;
-    reloadedEvent._tutorLedger.events.push({
-      n: reloadedEvent._tutorLedger.seq,
-      type: 'undo',
-      body: { questionId: reloadEventIds.tutorQuestion }
-    });
-    await reloadedEvent.waitForFunction(() => document.getElementById('tutorReport').hidden, { timeout: 8000 });
-    await sleep(2500);
-    assert.strictEqual(await reloadedEvent.$eval('#tutorReport', el => el.hidden), true);
-    assert.strictEqual(await reloadedEvent.$eval('#tutorReportNote', el => el.textContent), '');
-    assert.strictEqual(reloadedEvent._tutorLedger.flags[reloadEventIds.tutorQuestion], undefined);
-    const reloadEventDeletes = reloadedEvent._flagPosts.filter(row => row.body && row.body.includes('"op":"delete"'));
-    assert.strictEqual(reloadEventDeletes.length, 1);
-    assert.strictEqual(JSON.parse(reloadEventDeletes[0].body).session_id, reloadEventIds.flagId);
-    assert.notStrictEqual(JSON.parse(reloadEventDeletes[0].body).session_id, reloadEventIds.agentId);
-    studentFlagUntouched(reloadedEvent, reloadEventIds.studentQuestion);
-    await reloadedEvent._ctx.close();
-  });
 
   await test('the dashboard Tutor button opens the discussion tree', async () => {
-    const p = await newPage();
+    const session = {
+      access_token: 'user-access-token',
+      user: { id: '11111111-1111-4111-8111-111111111111', email: 'ada@example.com' }
+    };
+    const p = await newPage(null, { session });
     const place = await p.evaluate(() => {
       const auth = document.getElementById('authUI').getBoundingClientRect();
       const btn = document.getElementById('tutorDashBtn').getBoundingClientRect();
@@ -8099,8 +7614,8 @@ async function test(name, fn) {
     assert.ok(layers.strip > layers.tutor, JSON.stringify(layers));
     assert.strictEqual(await p.$eval('#tutorTitle', el => el.textContent), 'AI Tutor Sidebar');
     assert.strictEqual(await p.$eval('#tutorTreeLabel', el => el.textContent), 'Discussion Tree');
-    assert.strictEqual(await p.$eval('#tutorOpenRouter', el => el.textContent), 'Sign in with OpenRouter');
-    assert.strictEqual(await p.$eval('#tutorBringAgent', el => el.textContent), 'Bring your own agent');
+    assert.strictEqual(await p.$('#tutorOpenRouter, #tutorBringAgent, #tutorSkillText, #tutorLeaveRouter'), null);
+    await p.waitForSelector('#tutorAllowAgent');
     const stack = await p.evaluate(() => {
       const tree = document.getElementById('tutorTree').getBoundingClientRect();
       const log = document.getElementById('tutorLog').getBoundingClientRect();
@@ -8114,14 +7629,18 @@ async function test(name, fn) {
       window.__tutorRelease = null;
       window.__tutorHold = new Promise(resolve => { window.__tutorRelease = resolve; });
       window.__held = 0;
+      window.__tutorCalls = [];
       window.__skillgroveTutorFetch = async (url, opts) => {
-        if (!String(url).includes('chat/completions')) return window.fetch(url, opts);
+        if (!String(url).includes('/functions/v1/tutor-proxy')) return window.fetch(url, opts);
+        const body = opts && opts.body ? JSON.parse(opts.body) : null;
+        window.__tutorCalls.push({ url: String(url), body: body });
         window.__held += 1;
         if (window.__held === 1) await window.__tutorHold;
-        const payload = 'data: ' + JSON.stringify({ choices: [{ delta: { content: 'Follow the branch.' } }] }) + '\n\ndata: [DONE]\n\n';
-        return new Response(payload, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+        return new Response(JSON.stringify({ ok: true, reply: 'Follow the branch.' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        });
       };
-      window.SkillgroveTutor._rememberKey('sk-or-v1-test-key');
     });
     await p.type('#tutorInput', 'first question');
     await p.click('#tutorSend');
@@ -8162,6 +7681,8 @@ async function test(name, fn) {
       return { parent: second.parentId, first: first.id, selected: tree.selectedId };
     });
     assert.strictEqual(branched.parent, branched.first);
+    const secondCall = await p.evaluate(() => window.__tutorCalls.filter(row => String(row.url).includes('/functions/v1/tutor-proxy'))[1].body);
+    assert.deepStrictEqual(secondCall.history.map(row => row.content), ['first question']);
     await p.click('#tutorTree .disc-node.sel');
     await p.type('#tutorInput', 'keep going');
     await p.click('#tutorSend');
@@ -8212,7 +7733,7 @@ async function test(name, fn) {
     await p.click('#tutorBtn');
     await p.waitForSelector('#tutorPanel:not([hidden])');
     assert.strictEqual(await p.$eval('#tutorTitle', el => el.textContent), 'AI Tutor Sidebar');
-    assert.ok(await p.$('#tutorOpenRouter, #tutorLeaveRouter'));
+    assert.strictEqual(await p.$('#tutorOpenRouter, #tutorLeaveRouter, #tutorBringAgent, #tutorSkillText'), null);
     const same = await p.evaluate(() => document.querySelectorAll('#tutorPanel').length);
     assert.strictEqual(same, 1);
     const quizLayers = await p.evaluate(() => {
