@@ -1,10 +1,17 @@
 /* Built-in tutor proxy. The OpenRouter key stays in the function secret OPENROUTER_API_KEY.
-   Daily cap: TUTOR_DAILY_CAP_USD (default 0.10). Model: TUTOR_MODEL (default openrouter/auto).
+   Daily cap: TUTOR_DAILY_CAP_USD (default 0.10).
+   Model: TUTOR_MODEL (default openai/gpt-4o-mini, the fixed cheap model).
+   That model's listed OpenRouter rates are $0.15 / $0.60 per million tokens.
+   Override them with TUTOR_INPUT_USD_PER_TOKEN and TUTOR_OUTPUT_USD_PER_TOKEN
+   when TUTOR_MODEL is not gpt-4o-mini.
+   Reply length: TUTOR_MAX_TOKENS (default 800).
    Supabase injects SUPABASE_URL and SUPABASE_ANON_KEY. This file does not contain a key. */
 
 export const DEFAULT_DAILY_CAP_USD = 0.1;
-export const DEFAULT_CALL_HOLD_USD = 0.02;
-export const DEFAULT_MODEL = 'openrouter/auto';
+export const DEFAULT_MAX_TOKENS = 800;
+export const DEFAULT_MODEL = 'openai/gpt-4o-mini';
+export const DEFAULT_INPUT_USD_PER_TOKEN = 0.15 / 1e6;
+export const DEFAULT_OUTPUT_USD_PER_TOKEN = 0.6 / 1e6;
 export const HISTORY_LIMIT = 8;
 export const MESSAGE_LIMIT = 2000;
 export const NOTE_LIMIT = 2000;
@@ -61,13 +68,50 @@ export function dailyCapUsd(raw) {
   return Math.round(n * 1e6) / 1e6;
 }
 
-export function callHoldUsd(raw, cap) {
-  const limit = Number.isFinite(cap) && cap > 0 ? cap : DEFAULT_DAILY_CAP_USD;
-  let n = raw == null || String(raw).trim() === '' ? DEFAULT_CALL_HOLD_USD : Number(raw);
-  if (!Number.isFinite(n) || n <= 0) n = DEFAULT_CALL_HOLD_USD;
-  n = Math.round(n * 1e6) / 1e6;
-  if (n > 5) n = 5;
-  return Math.min(n, limit);
+export function maxTokensCap(raw) {
+  if (raw == null || String(raw).trim() === '') return DEFAULT_MAX_TOKENS;
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return DEFAULT_MAX_TOKENS;
+  const tokens = Math.floor(n);
+  if (tokens < 1 || tokens > 8192) return DEFAULT_MAX_TOKENS;
+  return tokens;
+}
+
+export function usdPerToken(raw, fallback) {
+  if (raw == null || String(raw).trim() === '') return fallback;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0 || n > 1) return fallback;
+  return n;
+}
+
+export function modelPrices(env) {
+  const src = env || {};
+  return {
+    input: usdPerToken(src.TUTOR_INPUT_USD_PER_TOKEN, DEFAULT_INPUT_USD_PER_TOKEN),
+    output: usdPerToken(src.TUTOR_OUTPUT_USD_PER_TOKEN, DEFAULT_OUTPUT_USD_PER_TOKEN)
+  };
+}
+
+export function estimateTokens(text) {
+  const n = text == null ? 0 : String(text).length;
+  if (n <= 0) return 0;
+  return Math.ceil(n / 4);
+}
+
+export function estimatePromptTokens(messages) {
+  const list = Array.isArray(messages) ? messages : [];
+  let chars = JSON.stringify(REPORT_TOOL).length;
+  list.forEach(message => {
+    if (message && message.content != null) chars += String(message.content).length;
+  });
+  return Math.max(1, Math.ceil(chars / 4));
+}
+
+export function worstCaseUsd(inputTokens, outputTokens, prices) {
+  const rate = prices || { input: DEFAULT_INPUT_USD_PER_TOKEN, output: DEFAULT_OUTPUT_USD_PER_TOKEN };
+  const input = Math.max(0, Number(inputTokens) || 0) * rate.input;
+  const output = Math.max(0, Number(outputTokens) || 0) * rate.output;
+  return money(input + output);
 }
 
 export function modelName(raw) {
@@ -127,14 +171,14 @@ export function buildMessages({ message, history, note, hintOnly }) {
   return [{ role: 'system', content: SYSTEM_INSTRUCTION }].concat(prior, [{ role: 'user', content: content }]);
 }
 
-export function usageFromOpenRouter(usage) {
+export function usageFromOpenRouter(usage, prices) {
   const src = usage && typeof usage === 'object' ? usage : {};
+  const rate = prices || { input: DEFAULT_INPUT_USD_PER_TOKEN, output: DEFAULT_OUTPUT_USD_PER_TOKEN };
   const input = Math.max(0, Math.round(Number(src.prompt_tokens ?? src.input_tokens ?? 0) || 0));
   const output = Math.max(0, Math.round(Number(src.completion_tokens ?? src.output_tokens ?? 0) || 0));
   const stated = src.cost != null ? Number(src.cost) : (src.total_cost != null ? Number(src.total_cost) : NaN);
   if (Number.isFinite(stated) && stated >= 0) return { input, output, cost: money(stated) };
-  const estimate = input * 0.000002 + output * 0.000008;
-  return { input, output, cost: money(estimate > 0 ? estimate : 0.001) };
+  return { input, output, cost: money(input * rate.input + output * rate.output) };
 }
 
 export function validateReport(input) {
@@ -279,18 +323,10 @@ export async function handleTutorProxy(req, deps) {
   if (!message || message.length > MESSAGE_LIMIT) return json(400, { ok: false, error: 'message' });
 
   const cap = dailyCapUsd(env.TUTOR_DAILY_CAP_USD);
-  const hold = callHoldUsd(env.TUTOR_CALL_HOLD_USD, cap);
+  const maxTokens = maxTokensCap(env.TUTOR_MAX_TOKENS);
+  const prices = modelPrices(env);
   const key = env.OPENROUTER_API_KEY || '';
   if (!key) return json(500, { ok: false, error: 'config' });
-
-  const claim = await claimAllowance(env, token, cap, hold, fetchImpl);
-  if (!claim.ok && claim.error === 'cap') {
-    const spent = claim.body && claim.body.cost_usd != null ? money(claim.body.cost_usd) : cap;
-    return json(402, { ok: false, error: 'cap', spent_usd: spent, cap_usd: cap });
-  }
-  if (!claim.ok && claim.error === 'busy') return json(429, { ok: false, error: 'busy' });
-  if (!claim.ok || !claim.body || !claim.body.hold_id) return json(503, { ok: false, error: 'usage' });
-  const holdId = claim.body.hold_id;
 
   const messages = buildMessages({
     message: message,
@@ -298,6 +334,17 @@ export async function handleTutorProxy(req, deps) {
     note: body.note,
     hintOnly: body.hintOnly === true
   });
+  const hold = worstCaseUsd(estimatePromptTokens(messages), maxTokens, prices);
+  if (!(hold > 0)) return json(500, { ok: false, error: 'config' });
+
+  const claim = await claimAllowance(env, token, cap, hold, fetchImpl);
+  if (!claim.ok && claim.error === 'cap') {
+    const spent = claim.body && claim.body.cost_usd != null ? money(claim.body.cost_usd) : cap;
+    return json(402, { ok: false, error: 'cap', spent_usd: spent, cap_usd: cap, hold_usd: hold });
+  }
+  if (!claim.ok || !claim.body || !claim.body.hold_id) return json(503, { ok: false, error: 'usage' });
+  const holdId = claim.body.hold_id;
+  const reserved = money(claim.body.hold_usd != null ? claim.body.hold_usd : hold);
   const fallback = questionFallback(body);
   let upstream;
   try {
@@ -312,6 +359,7 @@ export async function handleTutorProxy(req, deps) {
         model: modelName(env.TUTOR_MODEL),
         messages: messages,
         tools: [REPORT_TOOL],
+        max_tokens: maxTokens,
         stream: false
       })
     });
@@ -333,9 +381,16 @@ export async function handleTutorProxy(req, deps) {
     await settleHold(env, token, holdId, { input: 0, output: 0, cost: 0 }, fetchImpl);
     return json(502, { ok: false, error: 'upstream' });
   }
-  const usage = usageFromOpenRouter(payload && payload.usage);
+  const priced = usageFromOpenRouter(payload && payload.usage, prices);
+  const usage = {
+    input: priced.input,
+    output: priced.output,
+    cost: money(Math.min(priced.cost, reserved))
+  };
 
   const settled = await settleHold(env, token, holdId, usage, fetchImpl);
+  // The reservation already counts toward the cap. A failed reconcile does not
+  // release it and does not return the reply, so a delivered answer cannot be refunded.
   if (!settled.ok) return json(503, { ok: false, error: 'usage' });
   const spent = settled.body && settled.body.cost_usd != null ? money(settled.body.cost_usd) : money(usage.cost);
   return json(200, {
