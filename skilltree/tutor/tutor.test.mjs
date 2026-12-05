@@ -501,6 +501,7 @@ test('the compact note uses skill names and omits the explainer and the answer',
     },
     question: {
       id: 'kvl-q1',
+      version: 3,
       prompt: 'Find the current.',
       choices: ['1 A', '2 A', '3 A'],
       explanation: 'The explainer says 2 A.',
@@ -515,11 +516,13 @@ test('the compact note uses skill names and omits the explainer and the answer',
     'q: Find the current.',
     'choices: A 1 A | B 2 A | C 3 A',
     'answered: wrong, chose 2 A',
-    "weak: Ohm's law"
+    "weak: Ohm's law",
+    'id: kvl-q1',
+    'version: 3'
   ].join('\n'));
   assert.equal(quiz.includes('explainer'), false);
   assert.equal(quiz.includes('Answer: 2 A'), false);
-  assert.equal(quiz.includes('kvl'), false);
+  assert.equal(quiz.split('\n').some(line => line.startsWith('skill:') && line.includes('kvl')), false);
   assert.equal(quiz.includes('ohm'), false);
   const practice = snapshot('practice');
   const practiceNote = core.noteFromQuiz(practice);
@@ -528,7 +531,9 @@ test('the compact note uses skill names and omits the explainer and the answer',
   assert.equal(practiceNote.includes('mode: practice'), true);
   assert.equal(practiceNote.includes('fixture numeric prompt'), false);
   assert.equal(practiceNote.includes('Answer: 2 V'), false);
-  assert.equal(practiceNote.includes('cs-intro'), false);
+  assert.equal(practiceNote.includes('id: cs-intro-r1-q1'), true);
+  assert.equal(practiceNote.includes('version: 3'), true);
+  assert.equal(practiceNote.split('\n').some(line => line.startsWith('skill:') && line.includes('cs-intro')), false);
   const dash = core.noteFromDashboard({
     progress: '12/40 mastered',
     goals: 'EE105 circuits',
@@ -567,11 +572,16 @@ test('the proxy migration records usage, keeps RLS on, and does not edit questio
   assert.equal(sql.includes('tutor_agent_consent'), true);
   assert.equal(/enable row level security/i.test(sql), true);
   assert.equal(sql.includes('tutor_usage_daily_select_own'), true);
-  assert.equal(sql.includes('tutor_usage_add'), true);
+  assert.equal(sql.includes('tutor_usage_claim'), true);
+  assert.equal(sql.includes('tutor_usage_settle'), true);
+  assert.equal(sql.includes('tutor_usage_hold'), true);
+  assert.equal(sql.includes('for update'), true);
   assert.equal(sql.includes('if uid is null'), true);
   assert.equal(sql.includes('security definer'), true);
-  assert.equal(sql.includes('grant execute on function public.tutor_usage_add(bigint, bigint, numeric) to authenticated'), true);
-  assert.equal(/grant execute on function public\.tutor_usage_add\(bigint, bigint, numeric\) to anon/i.test(sql), false);
+  assert.equal(sql.includes('grant execute on function public.tutor_usage_claim(numeric) to authenticated'), true);
+  assert.equal(sql.includes('grant execute on function public.tutor_usage_settle(uuid, bigint, bigint, numeric) to authenticated'), true);
+  assert.equal(/grant execute on function public\.tutor_usage_claim\(numeric\) to anon/i.test(sql), false);
+  assert.equal(/grant execute on function public\.tutor_usage_settle\(uuid, bigint, bigint, numeric\) to anon/i.test(sql), false);
   assert.equal(/grant\s+(insert|update|delete)[^;]*tutor_usage_daily/i.test(sql), false);
   assert.equal(sql.includes('tutor_agent_consent_update_own'), true);
   assert.equal(sql.includes('with check ((select auth.uid()) = user_id)'), true);
@@ -619,12 +629,17 @@ function proxyDeps(opts) {
       if (headers.Authorization !== 'Bearer good-token') return { ok: false, status: 401, json: async () => ({}) };
       return { ok: true, status: 200, json: async () => ({ id: '11111111-1111-4111-8111-111111111111' }) };
     }
-    if (String(url).includes('/tutor_usage_daily')) {
+    if (String(url).includes('/rpc/tutor_usage_claim')) {
       if (opts && opts.usageDown) return { ok: false, status: 500, json: async () => ({}) };
-      return { ok: true, status: 200, json: async () => (spent ? [{ cost_usd: String(spent) }] : []) };
+      let cap = 0.1;
+      try { cap = Number(JSON.parse(init.body).p_cap_usd); } catch (e) { cap = 0.1; }
+      if (spent >= cap) return { ok: true, status: 200, json: async () => ({ ok: false, error: 'cap', cost_usd: spent }) };
+      return { ok: true, status: 200, json: async () => ({ ok: true, hold_id: 'hold-1', hold_usd: cap - spent, cost_usd: cap }) };
     }
-    if (String(url).includes('/rpc/tutor_usage_add')) {
-      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    if (String(url).includes('/rpc/tutor_usage_settle')) {
+      if (opts && opts.settleDown) return { ok: false, status: 500, json: async () => ({}) };
+      const args = JSON.parse(init.body);
+      return { ok: true, status: 200, json: async () => ({ ok: true, cost_usd: args.p_actual_usd }) };
     }
     if (String(url).includes('openrouter.ai')) {
       return {
@@ -695,12 +710,19 @@ test('the proxy verifies the student, attaches the fixed instruction, and keeps 
   assert.equal(sent.messages[3].content.includes('why is the bias 2?'), true);
   assert.equal(sent.messages[3].content.includes('skill: Common-source amplifier'), true);
   assert.deepEqual(sent.tools.map(tool => tool.function.name), ['report_question']);
-  const recorded = deps.calls.filter(call => call.url.includes('tutor_usage_add'))[0];
-  const recordedBody = JSON.parse(recorded.body);
-  assert.equal(recordedBody.p_input_tokens, 12);
-  assert.equal(recordedBody.p_output_tokens, 4);
-  assert.equal(recordedBody.p_cost_usd, 0.002);
-  assert.equal(recorded.headers.Authorization, 'Bearer good-token');
+  const claimAt = deps.calls.findIndex(call => call.url.includes('tutor_usage_claim'));
+  const upstreamAt = deps.calls.findIndex(call => call.url.includes('openrouter.ai'));
+  const settleAt = deps.calls.findIndex(call => call.url.includes('tutor_usage_settle'));
+  assert.equal(claimAt >= 0 && claimAt < upstreamAt && upstreamAt < settleAt, true);
+  const claimBody = JSON.parse(deps.calls[claimAt].body);
+  assert.equal(claimBody.p_cap_usd, 0.1);
+  assert.equal(deps.calls[claimAt].headers.Authorization, 'Bearer good-token');
+  const settled = JSON.parse(deps.calls[settleAt].body);
+  assert.equal(settled.p_hold_id, 'hold-1');
+  assert.equal(settled.p_input_tokens, 12);
+  assert.equal(settled.p_output_tokens, 4);
+  assert.equal(settled.p_actual_usd, 0.002);
+  assert.equal(JSON.stringify(body).includes('hold-1'), false);
   const longHistory = [];
   for (let i = 0; i < 12; i++) longHistory.push({ role: i % 2 ? 'assistant' : 'user', content: 'turn ' + i });
   const trimmed = buildMessages({ message: 'now', history: longHistory, note: '', hintOnly: true });
@@ -745,6 +767,41 @@ test('the proxy verifies the student, attaches the fixed instruction, and keeps 
   assert.equal(filedBody.report.flagReason, 'unclear');
   const estimate = usageFromOpenRouter({ prompt_tokens: 1000, completion_tokens: 0 });
   assert.equal(estimate.cost, 0.002);
+  const overridden = proxyDeps({
+    upstream: {
+      choices: [{
+        message: {
+          content: 'I flagged the wording.',
+          tool_calls: [{
+            function: {
+              name: 'report_question',
+              arguments: JSON.stringify({ question_id: 'not-the-question', category: 'wording', reason: 'Ambiguous symbol.' })
+            }
+          }]
+        }
+      }],
+      usage: { prompt_tokens: 1, completion_tokens: 1, cost: 0.0001 }
+    }
+  });
+  const fixed = await handleTutorProxy(proxyRequest({
+    message: 'this is worded oddly',
+    questionId: 'cs-intro-r1-q1',
+    version: 3
+  }, 'good-token'), overridden);
+  const fixedBody = await fixed.json();
+  assert.equal(fixed.status, 200);
+  assert.equal(fixedBody.report.question_id, 'cs-intro-r1-q1');
+  assert.equal(fixedBody.report.version, 3);
+  const failed = proxyDeps({ upstreamOk: false });
+  const upstreamFail = await handleTutorProxy(proxyRequest({ message: 'hi' }, 'good-token'), failed);
+  assert.equal(upstreamFail.status, 502);
+  const release = JSON.parse(failed.calls.filter(call => call.url.includes('tutor_usage_settle')).pop().body);
+  assert.equal(release.p_actual_usd, 0);
+  assert.equal(release.p_input_tokens, 0);
+  const failClaim = failed.calls.findIndex(call => call.url.includes('tutor_usage_claim'));
+  const failUp = failed.calls.findIndex(call => call.url.includes('openrouter.ai'));
+  assert.equal(failClaim >= 0 && failClaim < failUp, true);
+  assert.equal(failed.calls.filter(call => call.url.includes('openrouter.ai')).length, 1);
 });
 
 test('the harness returns progress and goals only after the student allows it', async () => {

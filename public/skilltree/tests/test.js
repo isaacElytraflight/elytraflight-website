@@ -7415,6 +7415,8 @@ async function test(name, fn) {
     assert.ok(call.body.note.includes('skill: Common-source amplifier'), call.body.note);
     assert.ok(call.body.note.includes('Transfer functions'), call.body.note);
     assert.ok(!call.body.note.split('\n').some(line => line.startsWith('skill:') && line.includes('cs-intro')), call.body.note);
+    assert.ok(call.body.note.includes('id: cs-intro-r1-q1'), call.body.note);
+    assert.strictEqual(call.body.questionId, 'cs-intro-r1-q1');
     assert.strictEqual(JSON.stringify(call.body).includes('install_id'), false);
     assert.strictEqual(JSON.stringify(call.body).includes('user_id'), false);
     const stored = await p.evaluate(() => {

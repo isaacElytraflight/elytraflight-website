@@ -627,7 +627,13 @@
   async function fileReport(input, snap) {
     const question = snap && snap.question;
     const validated = core.validateReport(input, question && question.id);
-    if (!validated.ok) return { ok: false, error: validated.error };
+    if (!validated.ok) {
+      state.reportNote = validated.error === 'question'
+        ? 'The report did not match this question.'
+        : 'The report was not saved.';
+      renderReport();
+      return { ok: false, error: validated.error };
+    }
     if (question && question.version != null) validated.report.version = question.version;
     const applied = core.applyReport(state.reports, validated.report);
     if (!applied.ok) {
@@ -715,7 +721,9 @@
             message: text,
             history: prior,
             note: note,
-            hintOnly: !!(snap && core.hintOnly(snap.mode))
+            hintOnly: !!(snap && core.hintOnly(snap.mode)),
+            questionId: snap && snap.question && snap.question.id ? snap.question.id : '',
+            version: snap && snap.question ? snap.question.version : null
           })
         });
       } catch (e) { res = null; }
@@ -731,13 +739,16 @@
       return;
     }
     addTreeNode('tutor', data.reply, replyParent);
-    if (data.report) {
+    if (data.report && snap.question && snap.question.id) {
       await fileReport({
-        question_id: data.report.question_id || data.report.questionId,
-        version: data.report.version,
+        question_id: snap.question.id,
+        version: snap.question.version,
         category: data.report.category,
         reason: data.report.reason
       }, snap);
+    } else if (data.report) {
+      state.reportNote = 'The report did not match this question.';
+      renderReport();
     }
     state.topics = core.rememberTopic(state.topics, text, snap.question && snap.question.id);
     saveTopics();

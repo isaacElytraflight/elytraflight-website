@@ -5,9 +5,11 @@
 --
 -- tutor_usage_daily records input tokens, output tokens, and cost per user per UTC day
 -- so the free allowance (about $0.10 a day, set outside the database) can be enforced.
--- Students may read only their own rows. They cannot insert, update, or delete.
--- The only write is tutor_usage_add, which adds to the signed-in user's current UTC day.
--- It cannot lower a total and it ignores any user id other than auth.uid().
+-- Students may read only their own rows. They cannot insert, update, or delete the table.
+-- tutor_usage_claim reserves the rest of today's allowance before a tutor call, under a row lock.
+-- tutor_usage_settle then replaces that reservation with the real token counts and cost.
+-- A hold id is generated in the database. Students cannot read the hold table.
+-- Both functions ignore any user id other than auth.uid().
 --
 -- tutor_agent_consent is the explicit allow step. Progress and learning goals stay
 -- hidden from the harness until this student sets allowed = true on their own row.
@@ -39,51 +41,122 @@ create policy tutor_usage_daily_select_own
   to authenticated
   using ((select auth.uid()) = user_id);
 
-create or replace function public.tutor_usage_add(
+create table if not exists public.tutor_usage_hold (
+  id uuid primary key default extensions.gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  usage_day date not null,
+  amount numeric(14, 6) not null,
+  settled boolean not null default false,
+  created_at timestamptz not null default now(),
+  constraint tutor_usage_hold_amount check (amount > 0)
+);
+
+alter table public.tutor_usage_hold enable row level security;
+
+revoke all on table public.tutor_usage_hold from public, anon, authenticated;
+
+create or replace function public.tutor_usage_claim(p_cap_usd numeric)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $claim$
+declare
+  uid uuid := auth.uid();
+  day date := (timezone('utc', now()))::date;
+  current numeric(14, 6);
+  hold numeric(14, 6);
+  hid uuid;
+begin
+  if uid is null then
+    return jsonb_build_object('ok', false, 'error', 'unauthorized');
+  end if;
+  if p_cap_usd is null or p_cap_usd <= 0 or p_cap_usd > 100 then
+    return jsonb_build_object('ok', false, 'error', 'invalid');
+  end if;
+  insert into public.tutor_usage_daily (user_id, usage_day)
+  values (uid, day)
+  on conflict (user_id, usage_day) do nothing;
+  select cost_usd into current
+  from public.tutor_usage_daily
+  where user_id = uid and usage_day = day
+  for update;
+  if current >= p_cap_usd then
+    return jsonb_build_object('ok', false, 'error', 'cap', 'cost_usd', current);
+  end if;
+  hold := round(p_cap_usd - current, 6);
+  if hold <= 0 then
+    return jsonb_build_object('ok', false, 'error', 'cap', 'cost_usd', current);
+  end if;
+  insert into public.tutor_usage_hold (user_id, usage_day, amount)
+  values (uid, day, hold)
+  returning id into hid;
+  update public.tutor_usage_daily
+  set cost_usd = cost_usd + hold,
+      updated_at = now()
+  where user_id = uid and usage_day = day
+  returning cost_usd into current;
+  return jsonb_build_object('ok', true, 'hold_id', hid, 'hold_usd', hold, 'cost_usd', current);
+end;
+$claim$;
+
+revoke all on function public.tutor_usage_claim(numeric) from public, anon;
+grant execute on function public.tutor_usage_claim(numeric) to authenticated;
+
+create or replace function public.tutor_usage_settle(
+  p_hold_id uuid,
   p_input_tokens bigint,
   p_output_tokens bigint,
-  p_cost_usd numeric
+  p_actual_usd numeric
 )
 returns jsonb
 language plpgsql
 security definer
 set search_path = public
-as $usage$
+as $settle$
 declare
   uid uuid := auth.uid();
-  day date := (timezone('utc', now()))::date;
-  row public.tutor_usage_daily%rowtype;
+  hold public.tutor_usage_hold%rowtype;
+  current numeric(14, 6);
 begin
   if uid is null then
     return jsonb_build_object('ok', false, 'error', 'unauthorized');
   end if;
-  if p_input_tokens is null or p_output_tokens is null or p_cost_usd is null
-    or p_input_tokens < 0 or p_output_tokens < 0 or p_cost_usd < 0
-    or p_input_tokens > 2000000 or p_output_tokens > 2000000 or p_cost_usd > 5 then
+  if p_hold_id is null
+    or p_input_tokens is null or p_output_tokens is null or p_actual_usd is null
+    or p_input_tokens < 0 or p_output_tokens < 0 or p_actual_usd < 0
+    or p_input_tokens > 2000000 or p_output_tokens > 2000000 or p_actual_usd > 50 then
     return jsonb_build_object('ok', false, 'error', 'invalid');
   end if;
-  insert into public.tutor_usage_daily as usage (
-    user_id, usage_day, input_tokens, output_tokens, cost_usd
-  )
-  values (uid, day, p_input_tokens, p_output_tokens, p_cost_usd)
-  on conflict (user_id, usage_day) do update
-  set input_tokens = usage.input_tokens + excluded.input_tokens,
-      output_tokens = usage.output_tokens + excluded.output_tokens,
-      cost_usd = usage.cost_usd + excluded.cost_usd,
+  select * into hold
+  from public.tutor_usage_hold
+  where id = p_hold_id and user_id = uid
+  for update;
+  if not found then
+    return jsonb_build_object('ok', false, 'error', 'hold');
+  end if;
+  if hold.settled then
+    select cost_usd into current
+    from public.tutor_usage_daily
+    where user_id = uid and usage_day = hold.usage_day;
+    return jsonb_build_object('ok', true, 'cost_usd', current, 'already', true);
+  end if;
+  update public.tutor_usage_daily
+  set input_tokens = input_tokens + p_input_tokens,
+      output_tokens = output_tokens + p_output_tokens,
+      cost_usd = greatest(0, round(cost_usd + (p_actual_usd - hold.amount), 6)),
       updated_at = now()
-  returning * into row;
-  return jsonb_build_object(
-    'ok', true,
-    'usage_day', row.usage_day,
-    'input_tokens', row.input_tokens,
-    'output_tokens', row.output_tokens,
-    'cost_usd', row.cost_usd
-  );
+  where user_id = uid and usage_day = hold.usage_day
+  returning cost_usd into current;
+  update public.tutor_usage_hold
+  set settled = true
+  where id = hold.id;
+  return jsonb_build_object('ok', true, 'cost_usd', current);
 end;
-$usage$;
+$settle$;
 
-revoke all on function public.tutor_usage_add(bigint, bigint, numeric) from public;
-grant execute on function public.tutor_usage_add(bigint, bigint, numeric) to authenticated;
+revoke all on function public.tutor_usage_settle(uuid, bigint, bigint, numeric) from public, anon;
+grant execute on function public.tutor_usage_settle(uuid, bigint, bigint, numeric) to authenticated;
 
 create table if not exists public.tutor_agent_consent (
   user_id uuid primary key references auth.users (id) on delete cascade,

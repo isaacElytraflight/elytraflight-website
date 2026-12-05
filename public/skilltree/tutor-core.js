@@ -666,7 +666,7 @@
   }
 
   function compactNote(fields) {
-    const order = ['where', 'progress', 'goals', 'skill', 'mode', 'q', 'choices', 'answered', 'weak', 'next'];
+    const order = ['where', 'progress', 'goals', 'skill', 'mode', 'q', 'choices', 'answered', 'weak', 'next', 'id', 'version'];
     const lines = [];
     order.forEach(key => {
       const value = fields && fields[key] != null ? String(fields[key]).replace(/\s+/g, ' ').trim() : '';
@@ -718,7 +718,9 @@
       q: question.prompt || '',
       choices: choiceLine(question.choices),
       answered: answered,
-      weak: weak.join(', ')
+      weak: weak.join(', '),
+      id: question.id || '',
+      version: question.version == null || question.version === '' ? '' : String(question.version)
     });
   }
 

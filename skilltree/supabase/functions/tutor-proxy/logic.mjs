@@ -16,7 +16,7 @@ export const SYSTEM_INSTRUCTION = [
   'On practice, review, and placement, you may explain fully, including the answer.',
   'The site attaches a short note to each student message. It names where the student is. Use the skill names in that note. Do not ask the student to paste progress. Do not include an explainer unless the student asks.',
   'Be proactive about reporting. Whenever you notice a wrong answer key, an off diagram, poor or ambiguous wording, or the student complains about a question, call report_question without waiting to be asked, then briefly tell the student you reported it.',
-  'A report is the question id, its version, a category (answer, diagram, wording, ambiguity, or other), and a short reason in English. Send no transcript and no personal information. Nothing you do edits the question.',
+  'A report is the question id, its version, a category (answer, diagram, wording, ambiguity, or other), and a short reason in English. When the note has id and version lines, those are the question id and version: use them exactly. Send no transcript and no personal information. Nothing you do edits the question.',
   'There are no tutor personalization settings. Match the student\'s wording yourself. Keep the reply short enough to read beside the question, then stop.'
 ].join('\n\n');
 
@@ -76,10 +76,6 @@ function money(n) {
   const value = Number(n);
   if (!Number.isFinite(value) || value < 0) return 0;
   return Math.round(value * 1e6) / 1e6;
-}
-
-function micro(usd) {
-  return Math.round(money(usd) * 1e6);
 }
 
 export function utcDay(now) {
@@ -152,7 +148,16 @@ export function validateReport(input) {
   };
 }
 
-function reportFromMessage(message) {
+export function questionFallback(body) {
+  if (!body || typeof body !== 'object') return null;
+  const id = body.questionId != null ? String(body.questionId) : (body.question_id != null ? String(body.question_id) : '');
+  if (!id || id.length > 120 || !/^[A-Za-z0-9_.:/-]+$/.test(id)) return null;
+  let version = body.version == null || body.version === '' ? null : Number(body.version);
+  if (version != null && (!Number.isInteger(version) || version < 1 || version > 100000)) version = null;
+  return { questionId: id, version: version };
+}
+
+function reportFromMessage(message, fallback) {
   const calls = message && Array.isArray(message.tool_calls) ? message.tool_calls : [];
   for (let i = 0; i < calls.length; i++) {
     const call = calls[i];
@@ -160,6 +165,11 @@ function reportFromMessage(message) {
     if (name !== 'report_question') continue;
     let args = null;
     try { args = JSON.parse(call.function.arguments || '{}'); } catch (e) { args = null; }
+    if (!args || typeof args !== 'object' || Array.isArray(args)) args = {};
+    if (fallback && fallback.questionId) {
+      args.question_id = fallback.questionId;
+      if (fallback.version != null) args.version = fallback.version;
+    }
     return validateReport(args);
   }
   return null;
@@ -189,30 +199,13 @@ async function readUser(env, token, fetchImpl) {
   return user;
 }
 
-async function readSpent(env, token, userId, day, fetchImpl) {
+async function callRpc(env, token, name, args, fetchImpl) {
   const url = String(env.SUPABASE_URL || '').replace(/\/$/, '');
   const anon = env.SUPABASE_ANON_KEY || '';
-  const endpoint = url + '/rest/v1/tutor_usage_daily?user_id=eq.' + userId
-    + '&usage_day=eq.' + day + '&select=cost_usd';
+  if (!url || !anon) return { ok: false };
   let res;
   try {
-    res = await fetchImpl(endpoint, {
-      headers: { apikey: anon, Authorization: 'Bearer ' + token, Accept: 'application/json' }
-    });
-  } catch (e) { return { ok: false }; }
-  if (!res || !res.ok) return { ok: false };
-  let rows = null;
-  try { rows = await res.json(); } catch (e) { return { ok: false }; }
-  const row = Array.isArray(rows) ? rows[0] : rows;
-  const spent = row && row.cost_usd != null ? Number(row.cost_usd) : 0;
-  return { ok: true, spent: Number.isFinite(spent) ? spent : 0 };
-}
-
-async function recordUsage(env, token, usage, fetchImpl) {
-  const url = String(env.SUPABASE_URL || '').replace(/\/$/, '');
-  const anon = env.SUPABASE_ANON_KEY || '';
-  try {
-    await fetchImpl(url + '/rest/v1/rpc/tutor_usage_add', {
+    res = await fetchImpl(url + '/rest/v1/rpc/' + name, {
       method: 'POST',
       headers: {
         apikey: anon,
@@ -220,13 +213,41 @@ async function recordUsage(env, token, usage, fetchImpl) {
         'Content-Type': 'application/json',
         Accept: 'application/json'
       },
-      body: JSON.stringify({
-        p_input_tokens: usage.input,
-        p_output_tokens: usage.output,
-        p_cost_usd: usage.cost
-      })
+      body: JSON.stringify(args)
     });
-  } catch (e) { /* the reply still returns; the next read stays fail-closed if this row is missing */ }
+  } catch (e) { return { ok: false }; }
+  if (!res || !res.ok) return { ok: false };
+  let body = null;
+  try { body = await res.json(); } catch (e) { return { ok: false }; }
+  if (!body || body.ok !== true) return { ok: false, error: body && body.error, body: body };
+  return { ok: true, body: body };
+}
+
+async function claimAllowance(env, token, cap, fetchImpl) {
+  return callRpc(env, token, 'tutor_usage_claim', { p_cap_usd: cap }, fetchImpl);
+}
+
+function boundedUsage(usage) {
+  return {
+    input: Math.min(2000000, Math.max(0, usage.input)),
+    output: Math.min(2000000, Math.max(0, usage.output)),
+    cost: Math.min(50, Math.max(0, usage.cost))
+  };
+}
+
+async function settleHold(env, token, holdId, usage, fetchImpl) {
+  const spent = boundedUsage(usage);
+  let last = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    last = await callRpc(env, token, 'tutor_usage_settle', {
+      p_hold_id: holdId,
+      p_input_tokens: spent.input,
+      p_output_tokens: spent.output,
+      p_actual_usd: spent.cost
+    }, fetchImpl);
+    if (last.ok) return last;
+  }
+  return last || { ok: false };
 }
 
 export async function handleTutorProxy(req, deps) {
@@ -248,16 +269,16 @@ export async function handleTutorProxy(req, deps) {
   if (!message || message.length > MESSAGE_LIMIT) return json(400, { ok: false, error: 'message' });
 
   const cap = dailyCapUsd(env.TUTOR_DAILY_CAP_USD);
-  const now = deps.now ? deps.now() : new Date();
-  const day = utcDay(now);
-  const spentRead = await readSpent(env, token, user.id, day, fetchImpl);
-  if (!spentRead.ok) return json(503, { ok: false, error: 'usage' });
-  if (micro(spentRead.spent) >= micro(cap)) {
-    return json(402, { ok: false, error: 'cap', spent_usd: money(spentRead.spent), cap_usd: cap });
-  }
-
   const key = env.OPENROUTER_API_KEY || '';
   if (!key) return json(500, { ok: false, error: 'config' });
+
+  const claim = await claimAllowance(env, token, cap, fetchImpl);
+  if (!claim.ok && claim.error === 'cap') {
+    const spent = claim.body && claim.body.cost_usd != null ? money(claim.body.cost_usd) : cap;
+    return json(402, { ok: false, error: 'cap', spent_usd: spent, cap_usd: cap });
+  }
+  if (!claim.ok || !claim.body || !claim.body.hold_id) return json(503, { ok: false, error: 'usage' });
+  const holdId = claim.body.hold_id;
 
   const messages = buildMessages({
     message: message,
@@ -265,6 +286,7 @@ export async function handleTutorProxy(req, deps) {
     note: body.note,
     hintOnly: body.hintOnly === true
   });
+  const fallback = questionFallback(body);
   let upstream;
   try {
     upstream = await fetchImpl('https://openrouter.ai/api/v1/chat/completions', {
@@ -282,20 +304,33 @@ export async function handleTutorProxy(req, deps) {
       })
     });
   } catch (e) {
+    await settleHold(env, token, holdId, { input: 0, output: 0, cost: 0 }, fetchImpl);
     return json(502, { ok: false, error: 'upstream' });
   }
-  if (!upstream || !upstream.ok) return json(502, { ok: false, error: 'upstream' });
+  if (!upstream || !upstream.ok) {
+    await settleHold(env, token, holdId, { input: 0, output: 0, cost: 0 }, fetchImpl);
+    return json(502, { ok: false, error: 'upstream' });
+  }
   let payload = null;
   try { payload = await upstream.json(); } catch (e) { payload = null; }
   const choice = payload && payload.choices && payload.choices[0] && payload.choices[0].message;
-  if (!choice) return json(502, { ok: false, error: 'upstream' });
-  const report = reportFromMessage(choice);
+  const usage = usageFromOpenRouter(payload && payload.usage);
+  if (!choice) {
+    await settleHold(env, token, holdId, usage, fetchImpl);
+    return json(502, { ok: false, error: 'upstream' });
+  }
+  const report = reportFromMessage(choice, fallback);
   let reply = choice.content == null ? '' : String(choice.content).trim();
   if (!reply && report) reply = 'I reported it: ' + report.reason;
-  if (!reply) return json(502, { ok: false, error: 'upstream' });
+  if (!reply) {
+    await settleHold(env, token, holdId, usage, fetchImpl);
+    return json(502, { ok: false, error: 'upstream' });
+  }
 
-  const usage = usageFromOpenRouter(payload.usage);
-  await recordUsage(env, token, usage, fetchImpl);
+  const settled = await settleHold(env, token, holdId, usage, fetchImpl);
+  const spent = settled.ok && settled.body && settled.body.cost_usd != null
+    ? money(settled.body.cost_usd)
+    : money(cap);
   return json(200, {
     ok: true,
     reply: reply,
@@ -304,7 +339,7 @@ export async function handleTutorProxy(req, deps) {
       input_tokens: usage.input,
       output_tokens: usage.output,
       cost_usd: usage.cost,
-      spent_usd: money(spentRead.spent + usage.cost),
+      spent_usd: spent,
       cap_usd: cap
     }
   });
