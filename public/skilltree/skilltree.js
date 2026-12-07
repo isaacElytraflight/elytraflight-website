@@ -258,20 +258,26 @@ function el(tag, props, ...kids) {
 }
 
 window.__katexErrors = window.__katexErrors || [];
+// Same source as MATH_RE in explainer-md.js. Explainers split with that copy
+// so bold never runs inside these spans.
 const MATH_RE = /\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]/g;
+
+function appendMathSpan(node, tex, disp) {
+  const sp = document.createElement(disp ? 'div' : 'span'); sp.className = disp ? 'mathd' : 'mathi';
+  try {
+    if (typeof katex === 'undefined') throw new Error('KaTeX not loaded');
+    katex.render(tex, sp, { displayMode: disp, throwOnError: true, strict: 'ignore', output: 'htmlAndMathml' });
+  } catch (err) { window.__katexErrors.push(String(err && err.message || err) + ' :: ' + tex); sp.textContent = tex; sp.classList.add('matherr') }
+  node.append(sp);
+}
 
 function setMath(node, text) {
   node.textContent = ''; text = text == null ? '' : String(text);
   let last = 0, m; MATH_RE.lastIndex = 0;
   while ((m = MATH_RE.exec(text))) {
     if (m.index > last) node.append(document.createTextNode(text.slice(last, m.index)));
-    const disp = m[2] != null, tex = disp ? m[2] : m[1];
-    const sp = document.createElement(disp ? 'div' : 'span'); sp.className = disp ? 'mathd' : 'mathi';
-    try {
-      if (typeof katex === 'undefined') throw new Error('KaTeX not loaded');
-      katex.render(tex, sp, { displayMode: disp, throwOnError: true, strict: 'ignore', output: 'htmlAndMathml' });
-    } catch (err) { window.__katexErrors.push(String(err && err.message || err) + ' :: ' + tex); sp.textContent = tex; sp.classList.add('matherr') }
-    node.append(sp); last = m.index + m[0].length;
+    appendMathSpan(node, m[2] != null ? m[2] : m[1], m[2] != null);
+    last = m.index + m[0].length;
   }
   if (last < text.length) node.append(document.createTextNode(text.slice(last)));
   return node;
@@ -4587,19 +4593,27 @@ function closeModal() { if (!mb.classList.contains('open')) return; mb.classList
 /* ====================== explainer modal ====================== */
 let explainerLoading = false;
 
-function renderMarkdown(text) {
-  if (!text) return '';
-  return text
-    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-    .replace(/`([^`]+)`/g, '<code>$1</code>')
-    .replace(/\n\n/g, '</p><p>')
-    .replace(/\n- /g, '</p><ul><li>')
-    .replace(/\n(\d+)\. /g, '</p><ol><li>')
-    .replace(/<\/li>\n- /g, '</li><li>')
-    .replace(/<\/li>\n(\d+)\. /g, '</li><li>')
-    .replace(/<li>([^<]*?)(?=<\/p>|$)/g, (m, c) => `<li>${c}</li></ul>`)
-    .replace(/<li>([^<]*?)(?=<\/p>|$)/g, (m, c) => `<li>${c}</li></ol>`);
+function appendExplainerHtml(node, html) {
+  const decode = window.SkilltreeExplainer.decodeHtml;
+  const re = /<strong>([\s\S]*?)<\/strong>/g;
+  let last = 0, m;
+  while ((m = re.exec(html))) {
+    if (m.index > last) node.append(document.createTextNode(decode(html.slice(last, m.index))));
+    const strong = document.createElement('strong');
+    strong.textContent = decode(m[1]);
+    node.append(strong);
+    last = m.index + m[0].length;
+  }
+  if (last < html.length) node.append(document.createTextNode(decode(html.slice(last))));
+}
+
+function fillExplainerBody(node, text) {
+  node.textContent = '';
+  for (const part of window.SkilltreeExplainer.pieces(text)) {
+    if (part.type === 'math') appendMathSpan(node, part.tex, part.display);
+    else if (part.html) appendExplainerHtml(node, part.html);
+  }
+  return node;
 }
 
 function renderExplainerSection(sec) {
@@ -4607,7 +4621,7 @@ function renderExplainerSection(sec) {
   div.append(el('h3', { text: sec.heading }));
   
   const body = el('div', { class: 'exp-body' });
-  setMath(body, sec.body_md);
+  fillExplainerBody(body, sec.body_md);
   div.append(body);
   
   if (sec.figure) {
@@ -6938,7 +6952,7 @@ async function init() {
     ready: () => skills.filter(s => isReady(s.id)).map(s => s.id), playableIds: () => playable.map(s => s.id),
     retired: () => (DATA && DATA.retired) || {},
     qa: { bankMeta: () => bankMeta, bankCache: () => bankCache, fetchBank, prepareQ, renderQuiz, setQuiz: q => { quiz = q }, closeQuizUI, openQuiz: () => quizEl.classList.add('open'), figureNode, katexErrors: () => window.__katexErrors },
-    explainers: { meta: () => explainerMeta, cache: () => explainerCache, fetch: fetchExplainer, has: hasExplainer, open: openExplainer },
+    explainers: { meta: () => explainerMeta, cache: () => explainerCache, fetch: fetchExplainer, has: hasExplainer, open: openExplainer, fill: fillExplainerBody },
     lights: { mode: () => lightsMode, threshold: LIGHTS_THRESHOLD, minZoom: MINS, dotFactor: lightDotFactor, setScale: s => { view.s = s; applyView(); } },
     canvas: {
       stats: () => treeCanvasStats,
