@@ -1,8 +1,11 @@
 /* Built-in tutor proxy. The OpenRouter key stays in the function secret OPENROUTER_API_KEY.
    Daily cap per account: TUTOR_DAILY_CAP_USD (default 0.10).
    Daily cap per network: TUTOR_IP_DAILY_CAP_USD (default 0.50).
-   The network key is an HMAC of the forwarded-for client IP. The salt is the
-   function secret TUTOR_IP_HASH_SALT. This file does not store a raw IP.
+   The network key is an HMAC of the client IP. Proxies append to
+   x-forwarded-for, so the cap uses the rightmost valid address. A caller can
+   set the leftmost address, and that address is not the cap key. When
+   x-forwarded-for has no valid address, the cap uses x-real-ip. The salt is
+   the function secret TUTOR_IP_HASH_SALT. This file does not store a raw IP.
    Model: TUTOR_MODEL (default openai/gpt-4o-mini, the fixed cheap model).
    That model's listed OpenRouter rates are $0.15 / $0.60 per million tokens.
    Override them with TUTOR_INPUT_USD_PER_TOKEN and TUTOR_OUTPUT_USD_PER_TOKEN
@@ -112,9 +115,8 @@ function isIpv6(value) {
   return groups.length === 8;
 }
 
-export function clientIpFromForwardedFor(header) {
-  const raw = header == null ? '' : String(header);
-  let value = raw.split(',')[0].trim().replace(/^"|"$/g, '');
+function normalizeIpToken(token) {
+  let value = String(token || '').trim().replace(/^"|"$/g, '');
   if (!value) return '';
   const bracket = value.match(/^\[([^\]]+)\](?::\d+)?$/);
   if (bracket) value = bracket[1];
@@ -127,6 +129,22 @@ export function clientIpFromForwardedFor(header) {
   if (isIpv4(value)) return value;
   if (isIpv6(value)) return value.toLowerCase();
   return '';
+}
+
+export function clientIpFromForwardedFor(header) {
+  const raw = header == null ? '' : String(header);
+  const parts = raw.split(',');
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const ip = normalizeIpToken(parts[i]);
+    if (ip) return ip;
+  }
+  return '';
+}
+
+export function clientIpForCap(forwardedFor, realIp) {
+  const forwarded = clientIpFromForwardedFor(forwardedFor);
+  if (forwarded) return forwarded;
+  return normalizeIpToken(realIp);
 }
 
 export async function hashClientIp(ip, salt) {
@@ -428,7 +446,10 @@ export async function handleTutorProxy(req, deps) {
   const hold = worstCaseUsd(estimatePromptTokens(messages), maxTokens, prices);
   if (!(hold > 0)) return json(500, { ok: false, error: 'config' });
 
-  const clientIp = clientIpFromForwardedFor(req.headers.get('x-forwarded-for'));
+  const clientIp = clientIpForCap(
+    req.headers.get('x-forwarded-for'),
+    req.headers.get('x-real-ip')
+  );
   if (!clientIp) return json(400, { ok: false, error: 'ip' });
   const ipHash = await hashClientIp(clientIp, salt);
   if (!/^[0-9a-f]{64}$/.test(ipHash)) return json(500, { ok: false, error: 'config' });
