@@ -669,6 +669,15 @@ header #btnProfile.ready{--c:var(--accent);--cs:rgba(108,92,231,.5)}
   #todoBook{right:auto;width:276px;max-height:calc(100% - 72px)}
   .lb-pop{top:8px;right:8px}
 }
+/* Phone toolbar. The bar is the only top chrome while collapsed, and it stays
+   out of the desktop layout. Keep the query in sync with PHONE_CHROME_MQ. */
+#chromeBar{display:none}
+@media (max-width:768px), ((pointer: coarse) and (max-height:520px)){
+  #chromeBar{display:flex;align-items:center;flex:none;height:44px;padding:0 10px;background:rgba(255,255,255,.92);border-bottom:1px solid var(--line);z-index:21;touch-action:manipulation}
+  #chromeToggle{display:flex;align-items:center;justify-content:center;width:100%;height:32px;border:2px solid var(--line);border-radius:10px;background:#fff;font-size:13px;font-weight:750}
+  html.chrome-collapsed header,
+  html.chrome-collapsed #strip{display:none !important}
+}
 
 #profilePage{position:fixed;inset:0;z-index:70;background:rgba(29,36,51,.45);display:flex;justify-content:center;align-items:flex-start;padding:28px 16px;overflow:auto}
 #profilePage[hidden]{display:none !important}
@@ -676,6 +685,7 @@ html.profile-standalone,
 html.profile-standalone body{height:auto;min-height:100%;overflow:auto}
 html.profile-standalone body{display:block}
 html.profile-standalone header,
+html.profile-standalone #chromeBar,
 html.profile-standalone #strip,
 html.profile-standalone #lbDock,
 html.profile-standalone main,

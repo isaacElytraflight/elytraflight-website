@@ -13,6 +13,11 @@
   if (/\/profile\/?$/.test(p) || /\/profile\/[^/]+\/?$/.test(p)) {
     document.documentElement.classList.add('profile-standalone');
   }
+  try {
+    var ui = JSON.parse(localStorage.getItem('skilltree.ui.v1') || 'null') || {};
+    var phone = matchMedia('(max-width: 768px), ((pointer: coarse) and (max-height: 520px))').matches;
+    if (ui.chromeCollapsed == null ? phone : !!ui.chromeCollapsed) document.documentElement.classList.add('chrome-collapsed');
+  } catch (e) {}
   if (p.indexOf('/skilltree') === 0 && !p.match(/\/skilltree\/($|\?|#)/)) {
     var base = p.replace(/\/skilltree\/?.*/, '/skilltree/');
     document.write('<base href="' + base + '">');
@@ -24,7 +29,7 @@
 })();
 </script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="skilltree.css?v=tutor221">
+<link rel="stylesheet" href="skilltree.css?v=0a366310">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
 </head>
@@ -37,7 +42,10 @@
 </div>
 
 <div id="warnbar" role="alert"></div>
-<header>
+<div id="chromeBar">
+  <button type="button" id="chromeToggle" class="chrome-toggle" aria-expanded="false" aria-controls="appHeader strip"><span id="chromeToggleLabel">Show toolbar</span></button>
+</div>
+<header id="appHeader">
   <div class="hrow">
     <div class="brand">
       <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#fff4d6"/><path d="M20 33V19" stroke="#2f9e6a" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="13" r="6" fill="#ff7a59"/><circle cx="12" cy="21" r="5" fill="#ffc93c"/><circle cx="28" cy="21" r="5" fill="#22b8e6"/><circle cx="20" cy="26" r="4.5" fill="#7c6cff"/></svg>
@@ -137,7 +145,7 @@
 <script src="expr.js"></script>
 <script src="explainer-md.js?v=ffaa352a"></script>
 <script src="tutor-core.js?v=tutor221"></script>
-<script src="skilltree.js?v=37499c9f"></script>
+<script src="skilltree.js?v=e995c026"></script>
 <script src="telemetry.js?v=tutor126"></script>
 <script src="tutor.js?v=tutor221"></script>
 </body>
