@@ -785,9 +785,11 @@ test('the proxy verifies the student, attaches the fixed instruction, and keeps 
   assert.equal(clientIpFromForwardedFor('[2001:db8::1]:443'), '2001:db8::1');
   assert.equal(clientIpFromForwardedFor('::ffff:203.0.113.9'), '203.0.113.9');
   assert.equal(clientIpFromForwardedFor('not-an-ip'), '');
-  assert.equal(clientIpForCap('198.51.100.20, 203.0.113.8', '192.0.2.8'), '203.0.113.8');
-  assert.equal(clientIpForCap('', '203.0.113.9'), '203.0.113.9');
-  assert.equal(clientIpForCap('not-an-ip', '[2001:db8::2]:443'), '2001:db8::2');
+  assert.equal(clientIpForCap('198.51.100.20, 203.0.113.8', '192.0.2.8', '203.0.113.77'), '203.0.113.77');
+  assert.equal(clientIpForCap('198.51.100.20, 203.0.113.8', '192.0.2.8', ''), '192.0.2.8');
+  assert.equal(clientIpForCap('198.51.100.20, 203.0.113.8', '', ''), '203.0.113.8');
+  assert.equal(clientIpForCap('', '', '203.0.113.9'), '203.0.113.9');
+  assert.equal(clientIpForCap('not-an-ip', 'not-real', '[2001:db8::2]:443'), '2001:db8::2');
   const ipHash = await hashClientIp('203.0.113.8', TEST_IP_SALT);
   assert.equal(/^[0-9a-f]{64}$/.test(ipHash), true);
   assert.equal(await hashClientIp('203.0.113.8', TEST_IP_SALT), ipHash);
@@ -977,7 +979,8 @@ test('the proxy verifies the student, attaches the fixed instruction, and keeps 
   const ipBlocked = proxyDeps({ env: { TUTOR_IP_DAILY_CAP_USD: '0.000001' } });
   const ipRes = await handleTutorProxy(proxyRequest({ message: 'more' }, 'good-token', {
     'x-forwarded-for': '198.51.100.20, 203.0.113.50',
-    'x-real-ip': '192.0.2.8'
+    'x-real-ip': '192.0.2.8',
+    'cf-connecting-ip': '203.0.113.77'
   }), ipBlocked);
   assert.equal(ipRes.status, 402);
   const ipBody = await ipRes.json();
@@ -987,12 +990,14 @@ test('the proxy verifies the student, attaches the fixed instruction, and keeps 
   assert.equal(JSON.stringify(ipBody).includes('198.51.100.20'), false);
   assert.equal(JSON.stringify(ipBody).includes('203.0.113.50'), false);
   assert.equal(JSON.stringify(ipBody).includes('192.0.2.8'), false);
+  assert.equal(JSON.stringify(ipBody).includes('203.0.113.77'), false);
   assert.equal(JSON.stringify(ipBlocked.calls).includes('198.51.100.20'), false);
   assert.equal(JSON.stringify(ipBlocked.calls).includes('203.0.113.50'), false);
   assert.equal(JSON.stringify(ipBlocked.calls).includes('192.0.2.8'), false);
+  assert.equal(JSON.stringify(ipBlocked.calls).includes('203.0.113.77'), false);
   assert.equal(ipBlocked.calls.some(call => call.url.includes('openrouter.ai')), false);
   const ipClaim = JSON.parse(ipBlocked.calls.find(call => call.url.includes('tutor_usage_claim_pair')).body);
-  assert.equal(ipClaim.p_ip_hash, await hashClientIp('203.0.113.50', TEST_IP_SALT));
+  assert.equal(ipClaim.p_ip_hash, await hashClientIp('203.0.113.77', TEST_IP_SALT));
   assert.equal(ipClaim.p_ip_cap_usd, 0.000001);
   const noIp = await handleTutorProxy(proxyRequest({ message: 'hi' }, 'good-token', { 'x-forwarded-for': '' }), proxyDeps());
   assert.equal(noIp.status, 400);

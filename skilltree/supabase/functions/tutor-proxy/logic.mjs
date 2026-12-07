@@ -1,11 +1,14 @@
 /* Built-in tutor proxy. The OpenRouter key stays in the function secret OPENROUTER_API_KEY.
    Daily cap per account: TUTOR_DAILY_CAP_USD (default 0.10).
    Daily cap per network: TUTOR_IP_DAILY_CAP_USD (default 0.50).
-   The network key is an HMAC of the client IP. Proxies append to
-   x-forwarded-for, so the cap uses the rightmost valid address. A caller can
-   set the leftmost address, and that address is not the cap key. When
-   x-forwarded-for has no valid address, the cap uses x-real-ip. The salt is
-   the function secret TUTOR_IP_HASH_SALT. This file does not store a raw IP.
+   The network key is an HMAC of the client IP. Hosted Supabase is behind
+   Cloudflare, which sets cf-connecting-ip and rejects a caller-supplied
+   value, so that header is the cap key when it is a valid address. Otherwise
+   the key is x-real-ip, which the gateway sets to the socket peer and does
+   not accept from the caller. x-forwarded-for is only a fallback, and then
+   only its rightmost valid address, because a caller can set the leftmost
+   one and a later proxy hop can be shared. The salt is the function secret
+   TUTOR_IP_HASH_SALT. This file does not store a raw IP.
    Model: TUTOR_MODEL (default openai/gpt-4o-mini, the fixed cheap model).
    That model's listed OpenRouter rates are $0.15 / $0.60 per million tokens.
    Override them with TUTOR_INPUT_USD_PER_TOKEN and TUTOR_OUTPUT_USD_PER_TOKEN
@@ -141,10 +144,12 @@ export function clientIpFromForwardedFor(header) {
   return '';
 }
 
-export function clientIpForCap(forwardedFor, realIp) {
-  const forwarded = clientIpFromForwardedFor(forwardedFor);
-  if (forwarded) return forwarded;
-  return normalizeIpToken(realIp);
+export function clientIpForCap(forwardedFor, realIp, connectingIp) {
+  const connecting = normalizeIpToken(connectingIp);
+  if (connecting) return connecting;
+  const real = normalizeIpToken(realIp);
+  if (real) return real;
+  return clientIpFromForwardedFor(forwardedFor);
 }
 
 export async function hashClientIp(ip, salt) {
@@ -448,7 +453,8 @@ export async function handleTutorProxy(req, deps) {
 
   const clientIp = clientIpForCap(
     req.headers.get('x-forwarded-for'),
-    req.headers.get('x-real-ip')
+    req.headers.get('x-real-ip'),
+    req.headers.get('cf-connecting-ip')
   );
   if (!clientIp) return json(400, { ok: false, error: 'ip' });
   const ipHash = await hashClientIp(clientIp, salt);
