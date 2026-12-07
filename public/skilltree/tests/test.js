@@ -432,6 +432,64 @@ function profileCors() {
     'Access-Control-Max-Age': '600'
   };
 }
+function respondAgentCode(req, p) {
+  const cors = profileCors();
+  if (req.method() === 'OPTIONS') {
+    req.respond({ status: 204, headers: cors, body: '' });
+    return;
+  }
+  p._agentCodeCalls = p._agentCodeCalls || [];
+  p._agentCodes = p._agentCodes || [];
+  const call = { method: req.method(), url: req.url(), body: req.postData() || '', headers: req.headers() };
+  p._agentCodeCalls.push(call);
+  const send = (status, body) => req.respond({
+    status,
+    contentType: 'application/json',
+    headers: cors,
+    body: body == null ? '' : JSON.stringify(body)
+  });
+  let params;
+  try { params = new URL(call.url).searchParams; } catch (e) { params = new URLSearchParams(); }
+  const userId = String(params.get('user_id') || '').replace(/^eq\./, '');
+  if (req.method() === 'GET') {
+    const onlyActive = params.get('revoked_at') === 'is.null';
+    const rows = p._agentCodes.filter(row => row.user_id === userId && (!onlyActive || !row.revoked_at));
+    send(200, rows.map(row => ({ id: row.id, created_at: row.created_at, revoked_at: row.revoked_at })));
+    return;
+  }
+  if (req.method() === 'POST') {
+    let body = {};
+    try { body = JSON.parse(call.body || '{}'); } catch (e) { body = {}; }
+    if (!/^[0-9a-f]{64}$/.test(body.code_hash || '')) {
+      send(400, { message: 'code_hash' });
+      return;
+    }
+    p._agentCodes.forEach(row => {
+      if (row.user_id === body.user_id && !row.revoked_at) row.revoked_at = '2026-12-07T00:00:00.000Z';
+    });
+    const row = {
+      id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      user_id: body.user_id,
+      code_hash: body.code_hash,
+      created_at: '2026-12-07T00:00:00.000Z',
+      revoked_at: null
+    };
+    p._agentCodes.push(row);
+    send(201, '');
+    return;
+  }
+  if (req.method() === 'PATCH') {
+    let body = {};
+    try { body = JSON.parse(call.body || '{}'); } catch (e) { body = {}; }
+    const onlyActive = params.get('revoked_at') === 'is.null';
+    p._agentCodes.forEach(row => {
+      if (row.user_id === userId && (!onlyActive || !row.revoked_at)) row.revoked_at = body.revoked_at || new Date().toISOString();
+    });
+    send(204, '');
+    return;
+  }
+  send(405, { message: 'method not allowed' });
+}
 function isProfileRequest(url) {
   return url.includes('/rest/v1/rpc/public_leaderboard')
     || url.includes('/rest/v1/rpc/profile_lookup')
@@ -630,6 +688,10 @@ function routeRequest(req, p, opts) {
       return;
     }
     if (handleMeasure(req, p)) return;
+    if (url.includes('/rest/v1/tutor_agent_code')) {
+      respondAgentCode(req, p);
+      return;
+    }
     if (isProfileRequest(url)) {
       respondProfile(req, p);
       return;
@@ -718,6 +780,8 @@ async function newPage(seed, opts = {}) {
   p._profileMode = opts.profileMode || 'missing';
   p._profiles = (opts.profiles || []).map(row => Object.assign({}, row));
   p._profileCalls = [];
+  p._agentCodeCalls = [];
+  p._agentCodes = [];
   p._videoPatch = opts.videoPatch || null;
   await p.setRequestInterception(true);
   p.on('request', req => routeRequest(req, p, opts));
@@ -7374,7 +7438,7 @@ async function test(name, fn) {
 
     await p.click('#tutorBtn');
     await p.waitForSelector('#tutorPanel:not([hidden])');
-    await p.waitForSelector('#tutorAllowAgent');
+    await p.waitForSelector('#tutorReady');
     await p.evaluate(() => {
       window.__tutorCalls = [];
       window.__skillgroveTutorFetch = async (url, opts) => {
@@ -7509,7 +7573,7 @@ async function test(name, fn) {
     await p.waitForSelector('#qPrompt');
     await p.click('#tutorBtn');
     await p.waitForSelector('#tutorHintMode');
-    await p.waitForSelector('#tutorAllowAgent');
+    await p.waitForSelector('#tutorReady');
     assert.strictEqual(await p.$eval('#tutorHintMode', el => el.textContent), 'Hints only on this mastery round.');
     await p.evaluate(() => {
       window.__tutorCalls = [];
@@ -7533,38 +7597,45 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
-  await test('a signed-in student allows an outside agent, and the sidebar has no connect flow', async () => {
+  await test('a signed-in student creates and revokes an outside-agent login code, and the sidebar has no allow switch', async () => {
     const session = {
       access_token: 'user-access-token',
-      user: { id: '11111111-1111-4111-8111-111111111111', email: 'ada@example.com' }
+      user: { id: '11111111-1111-4111-8111-111111111111', email: 'ada@example.com', created_at: '2024-05-02T00:00:00.000Z' }
     };
-    const p = await newPage(null, { session });
+    const p = await newPage(null, { session, profileMode: 'ready' });
     await p.click('#tutorDashBtn');
-    await p.waitForSelector('#tutorAllowAgent');
+    await p.waitForSelector('#tutorReady');
     assert.strictEqual(await p.$('#tutorOpenRouter, #tutorBringAgent, #tutorSkillText, #tutorLeaveRouter'), null);
-    assert.strictEqual(await p.$eval('#tutorPanel', el => /OpenRouter|paste this skill|bring your own agent/i.test(el.textContent)), false);
-    await p.evaluate(() => {
-      window.__consentWrites = [];
-      const client = window.SkillgroveAuth.client();
-      client.from = (table) => ({
-        select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: window.__consentRow || null, error: null }) }) }),
-        upsert: async (row) => {
-          window.__consentWrites.push({ table: table, row: row });
-          window.__consentRow = row;
-          return { error: null };
-        }
-      });
+    assert.strictEqual(await p.$('#tutorAllowRow, #tutorAllowAgent, #tutorStopAgent, #tutorMemory, #tutorMemoryClear'), null);
+    assert.strictEqual(await p.$eval('#tutorPanel', el => /OpenRouter|paste this skill|bring your own agent|What the tutor remembers/i.test(el.textContent)), false);
+    assert.strictEqual(await p.$eval('#tutorTitle', el => el.textContent), 'Professor Ginkgo the AI tutor');
+    await openOwnProfile(p);
+    await p.waitForSelector('#agentCodeCreate');
+    assert.match(await p.$eval('#agentCodeNote', el => el.textContent), /progress and learning goals/i);
+    await p.click('#agentCodeCreate');
+    await p.waitForFunction(() => {
+      const el = document.getElementById('agentCodeValue');
+      return el && /^ginkgo_[A-Za-z0-9_-]{43}$/.test(el.textContent || '');
     });
-    await p.click('#tutorAllowAgent');
-    await p.waitForSelector('#tutorStopAgent');
-    const wrote = await p.evaluate(() => window.__consentWrites[0]);
-    assert.strictEqual(wrote.table, 'tutor_agent_consent');
-    assert.strictEqual(wrote.row.allowed, true);
-    assert.strictEqual(wrote.row.user_id, '11111111-1111-4111-8111-111111111111');
-    await p.click('#tutorStopAgent');
-    await p.waitForSelector('#tutorAllowAgent');
-    const stopped = await p.evaluate(() => window.__consentWrites[1].row.allowed);
-    assert.strictEqual(stopped, false);
+    const raw = await p.$eval('#agentCodeValue', el => el.textContent);
+    assert.match(raw, /^ginkgo_[A-Za-z0-9_-]{43}$/);
+    const posts = p._agentCodeCalls.filter(call => call.method === 'POST');
+    assert.strictEqual(posts.length, 1);
+    const stored = JSON.parse(posts[0].body);
+    assert.strictEqual(stored.user_id, session.user.id);
+    assert.match(stored.code_hash, /^[0-9a-f]{64}$/);
+    assert.strictEqual(JSON.stringify(stored).includes(raw), false);
+    assert.strictEqual(await p.$eval('#agentCodeRevoke', el => el.hidden), false);
+    await p.click('#agentCodeRevoke');
+    await p.waitForFunction(() => {
+      const value = document.getElementById('agentCodeValue');
+      return value && value.textContent === '';
+    });
+    const patches = p._agentCodeCalls.filter(call => call.method === 'PATCH');
+    assert.strictEqual(patches.length, 1);
+    assert.ok(JSON.parse(patches[0].body).revoked_at);
+    assert.strictEqual(patches[0].body.includes(raw), false);
+    assert.strictEqual(await p.$eval('#agentCodeRevoke', el => el.hidden), true);
     await p._ctx.close();
 
     const guest = await newPage();
@@ -7614,10 +7685,10 @@ async function test(name, fn) {
     });
     assert.ok(layers.header > layers.tutor, JSON.stringify(layers));
     assert.ok(layers.strip > layers.tutor, JSON.stringify(layers));
-    assert.strictEqual(await p.$eval('#tutorTitle', el => el.textContent), 'AI Tutor Sidebar');
+    assert.strictEqual(await p.$eval('#tutorTitle', el => el.textContent), 'Professor Ginkgo the AI tutor');
     assert.strictEqual(await p.$eval('#tutorTreeLabel', el => el.textContent), 'Discussion Tree');
-    assert.strictEqual(await p.$('#tutorOpenRouter, #tutorBringAgent, #tutorSkillText, #tutorLeaveRouter'), null);
-    await p.waitForSelector('#tutorAllowAgent');
+    assert.strictEqual(await p.$('#tutorOpenRouter, #tutorBringAgent, #tutorSkillText, #tutorLeaveRouter, #tutorAllowRow, #tutorMemory'), null);
+    await p.waitForSelector('#tutorReady');
     const stack = await p.evaluate(() => {
       const tree = document.getElementById('tutorTree').getBoundingClientRect();
       const log = document.getElementById('tutorLog').getBoundingClientRect();
@@ -7734,7 +7805,7 @@ async function test(name, fn) {
     await p.waitForSelector('#tutorBtn');
     await p.click('#tutorBtn');
     await p.waitForSelector('#tutorPanel:not([hidden])');
-    assert.strictEqual(await p.$eval('#tutorTitle', el => el.textContent), 'AI Tutor Sidebar');
+    assert.strictEqual(await p.$eval('#tutorTitle', el => el.textContent), 'Professor Ginkgo the AI tutor');
     assert.strictEqual(await p.$('#tutorOpenRouter, #tutorLeaveRouter, #tutorBringAgent, #tutorSkillText'), null);
     const same = await p.evaluate(() => document.querySelectorAll('#tutorPanel').length);
     assert.strictEqual(same, 1);
@@ -7772,6 +7843,47 @@ async function test(name, fn) {
     });
     assert.ok(vis.insideX && vis.insideY, JSON.stringify(vis));
     assert.ok(vis.scrollLeft > 0, JSON.stringify(vis));
+    await p._ctx.close();
+  });
+
+  await test('clear tree asks first and then removes the discussion on this device', async () => {
+    const p = await newPage();
+    await p.evaluate(() => {
+      localStorage.setItem('skilltree.tutor.tree.v1', JSON.stringify({
+        seq: 2,
+        nodes: [
+          { id: 'n1', role: 'student', text: 'root question', parentId: null, created: 1 },
+          { id: 'n2', role: 'tutor', text: 'upward reply', parentId: 'n1', created: 2 }
+        ],
+        selectedId: 'n2',
+        branchTipId: 'n2'
+      }));
+    });
+    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.click('#tutorDashBtn');
+    await p.waitForSelector('#tutorTree .disc-node.tutor');
+    const orient = await p.evaluate(() => {
+      const student = document.querySelector('#tutorTree .disc-node.student').getBoundingClientRect();
+      const tutor = document.querySelector('#tutorTree .disc-node.tutor').getBoundingClientRect();
+      return tutor.top < student.top;
+    });
+    assert.strictEqual(orient, true);
+    await p.click('#tutorClearTree');
+    await p.waitForSelector('#tutorClearConfirm:not([hidden])');
+    assert.ok(await p.$('#tutorTree .disc-node.tutor'));
+    const kept = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.tutor.tree.v1')).nodes.length);
+    assert.strictEqual(kept, 2);
+    await p.click('#tutorClearTreeCancel');
+    await p.waitForSelector('#tutorClearTree:not([hidden])');
+    assert.ok(await p.$('#tutorTree .disc-node.tutor'));
+    await p.click('#tutorClearTree');
+    await p.waitForSelector('#tutorClearTreeYes');
+    await p.click('#tutorClearTreeYes');
+    await p.waitForFunction(() => {
+      const raw = localStorage.getItem('skilltree.tutor.tree.v1');
+      return raw && JSON.parse(raw).nodes.length === 0 && !document.querySelector('#tutorTree .disc-node');
+    });
+    assert.strictEqual(await p.$('#tutorMemory, #tutorAllowRow'), null);
     await p._ctx.close();
   });
 

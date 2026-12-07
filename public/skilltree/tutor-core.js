@@ -249,14 +249,6 @@
     return clip(label + ': ' + report.reason, 500);
   }
 
-  function rememberTopic(list, text, questionId) {
-    const topic = clip(text, 80) || (questionId ? 'Question ' + questionId : '');
-    if (!topic) return Array.isArray(list) ? list.slice(-30) : [];
-    const next = Array.isArray(list) ? list.slice() : [];
-    if (next[next.length - 1] !== topic) next.push(topic);
-    return next.slice(-30);
-  }
-
   function systemPrompt(isHintOnly) {
     return [
       "You are the tutor inside Elytraflight's Skill Tree quiz. Help the student understand the current question.",
@@ -776,7 +768,6 @@
     mergeReport: mergeReport,
     undoReport: undoReport,
     flagComment: flagComment,
-    rememberTopic: rememberTopic,
     systemPrompt: systemPrompt,
     openRouterBody: openRouterBody,
     createStreamAccum: createStreamAccum,

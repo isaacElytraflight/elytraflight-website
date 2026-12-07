@@ -24,7 +24,7 @@
 })();
 </script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="skilltree.css?v=tutor207">
+<link rel="stylesheet" href="skilltree.css?v=tutor221">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
 </head>
@@ -97,6 +97,16 @@
       <p class="profile-hint">Public is the default. A private profile shows only "This profile is private."</p>
       <button type="button" class="btn primary" id="profileSave">Save profile</button>
       <p id="profileNote" class="profile-hint" hidden></p>
+      <h3>Outside agent</h3>
+      <div id="agentCode">
+        <p id="agentCodeNote" class="profile-hint">This code lets an outside agent read your progress and learning goals. Creating the code shares them. Revoking the code stops sharing.</p>
+        <p id="agentCodeStatus" class="profile-hint"></p>
+        <p id="agentCodeOnce" class="profile-hint" hidden>Copy this code into your agent. It is shown only this once: <code id="agentCodeValue"></code></p>
+        <div class="profile-tools">
+          <button type="button" class="btn" id="agentCodeCreate" hidden>Create login code</button>
+          <button type="button" class="btn danger" id="agentCodeRevoke" hidden>Revoke login code</button>
+        </div>
+      </div>
       <h3>Progress on this device</h3>
       <div class="profile-tools">
         <button class="btn" id="btnExport" type="button" title="Download your progress as a JSON backup">Export</button>
@@ -125,9 +135,9 @@
 <script src="migrate.js?v=e854403f"></script>
 <script src="auth.js"></script>
 <script src="expr.js"></script>
-<script src="tutor-core.js?v=tutor207proxy"></script>
-<script src="skilltree.js?v=tutor207proxy"></script>
+<script src="tutor-core.js?v=tutor221"></script>
+<script src="skilltree.js?v=tutor221"></script>
 <script src="telemetry.js?v=tutor126"></script>
-<script src="tutor.js?v=tutor207proxy"></script>
+<script src="tutor.js?v=tutor221"></script>
 </body>
 </html>

@@ -13,9 +13,13 @@ import {
   SYSTEM_INSTRUCTION,
   buildMessages,
   DEFAULT_MODEL,
+  clientIpForCap,
+  clientIpFromForwardedFor,
   dailyCapUsd,
   estimatePromptTokens,
   handleTutorProxy,
+  hashClientIp,
+  ipDailyCapUsd,
   maxTokensCap,
   modelName,
   modelPrices,
@@ -23,7 +27,7 @@ import {
   usageFromOpenRouter,
   worstCaseUsd
 } from '../supabase/functions/tutor-proxy/logic.mjs';
-import { handleHarness, personalView } from '../supabase/functions/skilltree-harness/logic.mjs';
+import { handleHarness, loginCodeOk, personalView } from '../supabase/functions/skilltree-harness/logic.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..', '..');
@@ -604,6 +608,8 @@ test('the proxy migration records usage, keeps RLS on, and does not edit questio
 
 test('the sidebar no longer offers OpenRouter sign-in or a pasteable skill', () => {
   const page = fs.readFileSync(path.join(root, 'public', 'skilltree', 'tutor.js'), 'utf8');
+  const coreSrc = fs.readFileSync(path.join(root, 'public', 'skilltree', 'tutor-core.js'), 'utf8');
+  const profile = fs.readFileSync(path.join(root, 'public', 'skilltree', 'skilltree.js'), 'utf8');
   assert.equal(page.includes('openrouter.ai'), false);
   assert.equal(page.includes('Sign in with OpenRouter'), false);
   assert.equal(page.includes('Bring your own agent'), false);
@@ -611,21 +617,81 @@ test('the sidebar no longer offers OpenRouter sign-in or a pasteable skill', () 
   assert.equal(page.includes('sk-or-'), false);
   assert.equal(page.includes("functionUrl('tutor-proxy')"), true);
   assert.equal(page.includes("'/functions/v1/'"), true);
-  assert.equal(page.includes('tutor_agent_consent'), true);
+  assert.equal(page.includes('tutor_agent_consent'), false);
+  assert.equal(page.includes('tutorAllowRow'), false);
+  assert.equal(page.includes('tutorMemory'), false);
+  assert.equal(page.includes('rememberTopic'), false);
+  assert.equal(page.includes('skilltree.tutor.memory.v1'), false);
+  assert.equal(page.includes('skilltree.tutor.tree.v1'), true);
+  assert.equal(page.includes('Professor Ginkgo the AI tutor'), true);
+  assert.equal(page.includes('tutorClearTree'), true);
+  assert.equal(coreSrc.includes('rememberTopic'), false);
+  assert.equal(profile.includes('tutor_agent_code'), true);
+  assert.equal(profile.includes('code_hash'), true);
+  assert.equal(profile.includes('sha256'), true);
   const harness = JSON.parse(fs.readFileSync(path.join(root, 'public', 'skilltree', 'harness.json'), 'utf8'));
   assert.equal(harness.public.manifest, '/skilltree/manifest.json');
   assert.equal(harness.public.prerequisites, 'skills[].prereqs');
   assert.equal(harness.personal.function, 'skilltree-harness');
+  assert.equal(harness.personal.auth.includes('login code'), true);
+  assert.equal(harness.personal.consent.includes('Revoking the code stops sharing'), true);
   assert.equal(JSON.stringify(harness).includes('sk-or-'), false);
   assert.equal(JSON.stringify(harness).includes('service_role'), false);
 });
+
+test('the login-code migration stores a hash and an IP hash, and leaves consent in place', () => {
+  const sql = fs.readFileSync(path.join(root, 'skilltree', 'supabase', 'migrations', '20261207180000_tutor_login_code_and_ip_cap.sql'), 'utf8');
+  const older = fs.readFileSync(path.join(root, 'skilltree', 'supabase', 'migrations', '20261205120000_tutor_usage_and_consent.sql'), 'utf8');
+  assert.equal(sql.includes('tutor_agent_code'), true);
+  assert.equal(sql.includes('code_hash'), true);
+  assert.equal(sql.includes('revoked_at'), true);
+  assert.equal(sql.includes('tutor_agent_code_select_own'), true);
+  assert.equal(sql.includes('tutor_agent_code_insert_own'), true);
+  assert.equal(sql.includes('tutor_agent_code_update_own'), true);
+  assert.equal(sql.includes('(select auth.uid()) = user_id'), true);
+  assert.equal(sql.includes('grant select (id, user_id, created_at, revoked_at)'), true);
+  assert.equal(sql.includes('grant insert (user_id, code_hash)'), true);
+  assert.equal(sql.includes('grant update (revoked_at)'), true);
+  assert.equal(/grant\s+select[^;]*code_hash/i.test(sql), false);
+  assert.equal(/grant\s+delete/i.test(sql), false);
+  assert.equal(sql.includes('tutor_agent_code_progress'), true);
+  assert.equal(sql.includes("encode(digest(p_code, 'sha256'), 'hex')"), true);
+  assert.equal(sql.includes('revoked_at is null'), true);
+  assert.equal(sql.includes('grant execute on function public.tutor_agent_code_progress(text) to anon, authenticated'), true);
+  assert.equal(sql.includes('tutor_ip_usage_daily'), true);
+  assert.equal(sql.includes('tutor_ip_usage_hold'), true);
+  assert.equal(sql.includes('ip_hash'), true);
+  assert.equal(sql.includes('tutor_usage_claim_pair'), true);
+  assert.equal(sql.includes('tutor_usage_settle_pair'), true);
+  assert.equal(sql.includes("'ip_cap'"), true);
+  assert.equal(sql.includes('current + hold > p_cap_usd'), true);
+  assert.equal(sql.includes('ip_current + hold > p_ip_cap_usd'), true);
+  assert.equal(sql.includes('for update'), true);
+  assert.equal(sql.includes("interval '5 minutes'"), true);
+  assert.equal(sql.includes('grant execute on function public.tutor_usage_claim_pair(uuid, numeric, numeric, text, numeric) to service_role'), true);
+  assert.equal(sql.includes('grant execute on function public.tutor_usage_settle_pair(uuid, uuid, uuid, bigint, bigint, numeric) to service_role'), true);
+  assert.equal(/grant execute on function public\.tutor_usage_claim_pair\(uuid, numeric, numeric, text, numeric\) to (anon|authenticated)/i.test(sql), false);
+  assert.equal(/drop table[^;]*tutor_agent_consent/i.test(sql), false);
+  assert.equal(older.includes('create table if not exists public.tutor_agent_consent'), true);
+  assert.equal(/update\s+[\w.]*explainers/i.test(sql), false);
+  assert.equal(/update\s+[\w.]*questions/i.test(sql), false);
+  assert.equal(sql.includes('endorsed'), false);
+  assert.equal(/\binet\b/i.test(sql), false);
+  assert.equal(sql.includes('raw_ip'), false);
+});
+
+const TEST_IP_SALT = 'test-salt-value-0123456789';
+const TEST_SERVICE_KEY = 'service-role-test';
 
 function proxyEnv(extra) {
   return Object.assign({
     SUPABASE_URL: 'https://example.supabase.co',
     SUPABASE_ANON_KEY: 'anon-key',
+    SUPABASE_SERVICE_ROLE_KEY: TEST_SERVICE_KEY,
     OPENROUTER_API_KEY: 'sk-or-test-secret',
     TUTOR_DAILY_CAP_USD: '',
+    TUTOR_IP_DAILY_CAP_USD: '',
+    TUTOR_IP_HASH_SALT: TEST_IP_SALT,
     TUTOR_MODEL: ''
   }, extra || {});
 }
@@ -643,16 +709,22 @@ function proxyDeps(opts) {
     if (String(url).includes('/rpc/tutor_usage_claim')) {
       if (opts && opts.usageDown) return { ok: false, status: 500, json: async () => ({}) };
       let cap = 0.1;
+      let ipCap = 0.5;
       let requested = 0;
       try {
         const args = JSON.parse(init.body);
         cap = Number(args.p_cap_usd);
+        ipCap = Number(args.p_ip_cap_usd);
         requested = Number(args.p_hold_usd);
       } catch (e) { cap = 0.1; }
+      const ipSpent = opts && opts.ipSpent != null ? opts.ipSpent : 0;
       if (Math.round((spent + requested) * 1e6) > Math.round(cap * 1e6)) {
         return { ok: true, status: 200, json: async () => ({ ok: false, error: 'cap', cost_usd: spent, hold_usd: requested }) };
       }
-      return { ok: true, status: 200, json: async () => ({ ok: true, hold_id: 'hold-1', hold_usd: requested, cost_usd: spent + requested }) };
+      if (Math.round((ipSpent + requested) * 1e6) > Math.round(ipCap * 1e6)) {
+        return { ok: true, status: 200, json: async () => ({ ok: false, error: 'ip_cap', cost_usd: ipSpent, hold_usd: requested }) };
+      }
+      return { ok: true, status: 200, json: async () => ({ ok: true, hold_id: 'hold-1', ip_hold_id: 'ip-hold-1', hold_usd: requested, cost_usd: spent + requested }) };
     }
     if (String(url).includes('/rpc/tutor_usage_settle')) {
       if (opts && opts.settleDown) return { ok: false, status: 500, json: async () => ({}) };
@@ -674,10 +746,19 @@ function proxyDeps(opts) {
   return { env: proxyEnv(opts && opts.env), fetch: fetchImpl, calls: calls, now: () => new Date('2026-12-05T12:00:00.000Z') };
 }
 
-function proxyRequest(body, token) {
+function proxyRequest(body, token, extraHeaders) {
+  const extra = extraHeaders || {};
   return {
     method: 'POST',
-    headers: { get: name => String(name).toLowerCase() === 'authorization' && token ? 'Bearer ' + token : '' },
+    headers: {
+      get: name => {
+        const key = String(name).toLowerCase();
+        if (key === 'authorization') return token ? 'Bearer ' + token : '';
+        if (Object.prototype.hasOwnProperty.call(extra, key)) return extra[key];
+        if (key === 'x-forwarded-for') return '203.0.113.8';
+        return '';
+      }
+    },
     json: async () => body
   };
 }
@@ -693,7 +774,28 @@ test('the proxy verifies the student, attaches the fixed instruction, and keeps 
   assert.equal(modelPrices({}).input, 0.15 / 1e6);
   assert.equal(modelPrices({}).output, 0.6 / 1e6);
   assert.equal(modelPrices({ TUTOR_INPUT_USD_PER_TOKEN: '0.000002' }).input, 0.000002);
+  assert.equal(SYSTEM_INSTRUCTION.includes('Your name is Professor Ginkgo'), true);
   assert.equal(SYSTEM_INSTRUCTION.includes('visual map of skills'), true);
+  assert.equal(ipDailyCapUsd(''), 0.5);
+  assert.equal(ipDailyCapUsd('1.25'), 1.25);
+  assert.equal(ipDailyCapUsd('0'), 0.5);
+  assert.equal(clientIpFromForwardedFor('198.51.100.20, 203.0.113.8'), '203.0.113.8');
+  assert.equal(clientIpFromForwardedFor('203.0.113.8, not-an-ip'), '203.0.113.8');
+  assert.equal(clientIpFromForwardedFor('203.0.113.8:443'), '203.0.113.8');
+  assert.equal(clientIpFromForwardedFor('[2001:db8::1]:443'), '2001:db8::1');
+  assert.equal(clientIpFromForwardedFor('::ffff:203.0.113.9'), '203.0.113.9');
+  assert.equal(clientIpFromForwardedFor('not-an-ip'), '');
+  assert.equal(clientIpForCap('198.51.100.20, 203.0.113.8', '192.0.2.8', '203.0.113.77'), '203.0.113.77');
+  assert.equal(clientIpForCap('198.51.100.20, 203.0.113.8', '192.0.2.8', ''), '192.0.2.8');
+  assert.equal(clientIpForCap('198.51.100.20, 203.0.113.8', '', ''), '203.0.113.8');
+  assert.equal(clientIpForCap('', '', '203.0.113.9'), '203.0.113.9');
+  assert.equal(clientIpForCap('not-an-ip', 'not-real', '[2001:db8::2]:443'), '2001:db8::2');
+  const ipHash = await hashClientIp('203.0.113.8', TEST_IP_SALT);
+  assert.equal(/^[0-9a-f]{64}$/.test(ipHash), true);
+  assert.equal(await hashClientIp('203.0.113.8', TEST_IP_SALT), ipHash);
+  assert.equal(await hashClientIp('203.0.113.9', TEST_IP_SALT) === ipHash, false);
+  assert.equal(await hashClientIp('203.0.113.8', 'other-salt-value-0123456789') === ipHash, false);
+  assert.equal(await hashClientIp('203.0.113.8', 'short'), '');
   assert.equal(SYSTEM_INSTRUCTION.includes('give hints only'), true);
   assert.equal(SYSTEM_INSTRUCTION.includes('Never state the correct choice'), true);
   assert.equal(SYSTEM_INSTRUCTION.includes('call report_question without waiting to be asked'), true);
@@ -745,11 +847,23 @@ test('the proxy verifies the student, attaches the fixed instruction, and keeps 
   const claimBody = JSON.parse(deps.calls[claimAt].body);
   const expectedHold = worstCaseUsd(estimatePromptTokens(sent.messages), 800, modelPrices({}));
   assert.equal(claimBody.p_cap_usd, 0.1);
+  assert.equal(claimBody.p_ip_cap_usd, 0.5);
+  assert.equal(claimBody.p_user_id, '11111111-1111-4111-8111-111111111111');
   assert.equal(claimBody.p_hold_usd, expectedHold);
+  assert.equal(claimBody.p_ip_hash, await hashClientIp('203.0.113.8', TEST_IP_SALT));
+  assert.equal(JSON.stringify(deps.calls).includes('203.0.113.8'), false);
+  assert.equal(JSON.stringify(deps.calls).includes(TEST_IP_SALT), false);
   assert.equal(expectedHold < 0.1, true);
-  assert.equal(deps.calls[claimAt].headers.Authorization, 'Bearer good-token');
+  assert.equal(deps.calls[claimAt].url.includes('tutor_usage_claim_pair'), true);
+  assert.equal(deps.calls[claimAt].headers.Authorization, 'Bearer ' + TEST_SERVICE_KEY);
+  assert.equal(deps.calls[claimAt].headers.apikey, TEST_SERVICE_KEY);
+  const userCall = deps.calls.find(call => call.url.endsWith('/auth/v1/user'));
+  assert.equal(userCall.headers.Authorization, 'Bearer good-token');
   const settled = JSON.parse(deps.calls[settleAt].body);
+  assert.equal(deps.calls[settleAt].url.includes('tutor_usage_settle_pair'), true);
   assert.equal(settled.p_hold_id, 'hold-1');
+  assert.equal(settled.p_ip_hold_id, 'ip-hold-1');
+  assert.equal(settled.p_user_id, '11111111-1111-4111-8111-111111111111');
   assert.equal(settled.p_input_tokens, 12);
   assert.equal(settled.p_output_tokens, 4);
   assert.equal(settled.p_actual_usd, 0.0001);
@@ -862,6 +976,46 @@ test('the proxy verifies the student, attaches the fixed instruction, and keeps 
   const unpaidBody = await unpaidRes.json();
   assert.equal(unpaidBody.error, 'usage');
   assert.equal(unpaidBody.reply, undefined);
+  const ipBlocked = proxyDeps({ env: { TUTOR_IP_DAILY_CAP_USD: '0.000001' } });
+  const ipRes = await handleTutorProxy(proxyRequest({ message: 'more' }, 'good-token', {
+    'x-forwarded-for': '198.51.100.20, 203.0.113.50',
+    'x-real-ip': '192.0.2.8',
+    'cf-connecting-ip': '203.0.113.77'
+  }), ipBlocked);
+  assert.equal(ipRes.status, 402);
+  const ipBody = await ipRes.json();
+  assert.equal(ipBody.error, 'ip_cap');
+  assert.equal(typeof ipBody.message, 'string');
+  assert.equal(ipBody.message.includes('network'), true);
+  assert.equal(JSON.stringify(ipBody).includes('198.51.100.20'), false);
+  assert.equal(JSON.stringify(ipBody).includes('203.0.113.50'), false);
+  assert.equal(JSON.stringify(ipBody).includes('192.0.2.8'), false);
+  assert.equal(JSON.stringify(ipBody).includes('203.0.113.77'), false);
+  assert.equal(JSON.stringify(ipBlocked.calls).includes('198.51.100.20'), false);
+  assert.equal(JSON.stringify(ipBlocked.calls).includes('203.0.113.50'), false);
+  assert.equal(JSON.stringify(ipBlocked.calls).includes('192.0.2.8'), false);
+  assert.equal(JSON.stringify(ipBlocked.calls).includes('203.0.113.77'), false);
+  assert.equal(ipBlocked.calls.some(call => call.url.includes('openrouter.ai')), false);
+  const ipClaim = JSON.parse(ipBlocked.calls.find(call => call.url.includes('tutor_usage_claim_pair')).body);
+  assert.equal(ipClaim.p_ip_hash, await hashClientIp('203.0.113.77', TEST_IP_SALT));
+  assert.equal(ipClaim.p_ip_cap_usd, 0.000001);
+  const noIp = await handleTutorProxy(proxyRequest({ message: 'hi' }, 'good-token', { 'x-forwarded-for': '' }), proxyDeps());
+  assert.equal(noIp.status, 400);
+  assert.equal((await noIp.json()).error, 'ip');
+  const realOnly = proxyDeps();
+  const realRes = await handleTutorProxy(proxyRequest({ message: 'hi' }, 'good-token', {
+    'x-forwarded-for': 'not-an-ip',
+    'x-real-ip': '203.0.113.77'
+  }), realOnly);
+  assert.equal(realRes.status, 200);
+  const realClaim = JSON.parse(realOnly.calls.find(call => call.url.includes('tutor_usage_claim_pair')).body);
+  assert.equal(realClaim.p_ip_hash, await hashClientIp('203.0.113.77', TEST_IP_SALT));
+  assert.equal(JSON.stringify(realOnly.calls).includes('203.0.113.77'), false);
+  const noSalt = proxyDeps({ env: { TUTOR_IP_HASH_SALT: '' } });
+  const saltRes = await handleTutorProxy(proxyRequest({ message: 'hi' }, 'good-token'), noSalt);
+  assert.equal(saltRes.status, 500);
+  assert.equal((await saltRes.json()).error, 'config');
+  assert.equal(noSalt.calls.some(call => call.url.includes('openrouter.ai') || call.url.includes('tutor_usage_claim')), false);
   assert.equal(unpaid.calls.some(call => call.url.includes('openrouter.ai')), true);
   const unpaidSettles = unpaid.calls.filter(call => call.url.includes('tutor_usage_settle'));
   assert.equal(unpaidSettles.length >= 1, true);
@@ -870,7 +1024,7 @@ test('the proxy verifies the student, attaches the fixed instruction, and keeps 
   });
 });
 
-test('the harness returns progress and goals only after the student allows it', async () => {
+test('the harness returns progress and goals for an active login code', async () => {
   const skills = [
     { id: 'ohm', name: "Ohm's law", prereqs: [] },
     { id: 'series', name: 'series circuits', prereqs: ['ohm'] },
@@ -894,20 +1048,25 @@ test('the harness returns progress and goals only after the student allows it', 
   assert.equal(view.note.includes('ee105-ucb'), false);
   assert.equal(view.note.includes('kvl'), false);
   assert.equal(view.note.includes('ohm'), false);
+  const goodCode = 'ginkgo_' + 'a'.repeat(43);
+  const badCode = 'ginkgo_' + 'b'.repeat(43);
+  assert.equal(loginCodeOk(goodCode), true);
+  assert.equal(loginCodeOk('good-token'), false);
   const calls = [];
-  function harnessFetch(allowed) {
+  function harnessFetch(mode) {
     return async (url, init) => {
-      calls.push(String(url));
       const headers = (init && init.headers) || {};
-      if (String(url).endsWith('/auth/v1/user')) {
-        if (headers.Authorization !== 'Bearer good-token') return { ok: false, status: 401, json: async () => ({}) };
-        return { ok: true, status: 200, json: async () => ({ id: '11111111-1111-4111-8111-111111111111' }) };
+      calls.push({ url: String(url), headers: headers, body: init && init.body });
+      if (String(url).includes('tutor_agent_consent') || String(url).includes('/auth/v1/user') || String(url).includes('/rest/v1/progress')) {
+        throw new Error('harness used the old consent path');
       }
-      if (String(url).includes('tutor_agent_consent')) {
-        return { ok: true, status: 200, json: async () => (allowed ? [{ allowed: true }] : []) };
-      }
-      if (String(url).includes('/rest/v1/progress')) {
-        return { ok: true, status: 200, json: async () => [{ data: progress }] };
+      if (String(url).includes('/rpc/tutor_agent_code_progress')) {
+        if (mode === 'down') return { ok: false, status: 500, json: async () => ({}) };
+        const args = JSON.parse(init.body || '{}');
+        if (args.p_code !== goodCode) return { ok: true, status: 200, json: async () => ({ ok: false, error: 'unauthorized' }) };
+        assert.equal(headers.Authorization, 'Bearer anon-key');
+        assert.equal(headers.apikey, 'anon-key');
+        return { ok: true, status: 200, json: async () => ({ ok: true, progress: progress }) };
       }
       if (String(url).endsWith('/skilltree/manifest.json')) {
         return {
@@ -926,26 +1085,31 @@ test('the harness returns progress and goals only after the student allows it', 
     SUPABASE_ANON_KEY: 'anon-key',
     TUTOR_SITE_ORIGIN: 'https://elytraflight.com'
   };
-  const denied = await handleHarness(proxyRequest(null, 'good-token'), { env: env, fetch: harnessFetch(false) });
-  assert.equal(denied.status, 403);
+  const denied = await handleHarness(proxyRequest(null, badCode), { env: env, fetch: harnessFetch('deny') });
+  assert.equal(denied.status, 401);
   const deniedBody = await denied.json();
-  assert.equal(deniedBody.error, 'consent');
+  assert.equal(deniedBody.error, 'unauthorized');
   assert.equal(Object.prototype.hasOwnProperty.call(deniedBody, 'progress'), false);
   assert.equal(Object.prototype.hasOwnProperty.call(deniedBody, 'goals'), false);
   assert.equal(Object.prototype.hasOwnProperty.call(deniedBody, 'note'), false);
-  assert.equal(calls.some(url => url.includes('/rest/v1/progress')), false);
-  assert.equal(calls.some(url => url.includes('skills.abc.json')), false);
+  assert.equal(JSON.stringify(deniedBody).includes(badCode), false);
+  assert.equal(calls.some(call => call.url.includes('skills.abc.json')), false);
   calls.length = 0;
   const allowed = await handleHarness({
     method: 'GET',
-    headers: { get: name => String(name).toLowerCase() === 'authorization' ? 'Bearer good-token' : '' }
-  }, { env: env, fetch: harnessFetch(true) });
+    headers: { get: name => String(name).toLowerCase() === 'authorization' ? 'Bearer ' + goodCode : '' }
+  }, { env: env, fetch: harnessFetch('allow') });
   assert.equal(allowed.status, 200);
   const allowedBody = await allowed.json();
   assert.equal(allowedBody.ok, true);
   assert.equal(allowedBody.note, view.note);
   assert.deepEqual(allowedBody.goals, ['EE105 circuits', "Kirchhoff's laws"]);
-  assert.equal(calls.some(url => url.includes('openrouter.ai')), false);
-  const anon = await handleHarness(proxyRequest(null, ''), { env: env, fetch: harnessFetch(true) });
+  assert.equal(JSON.stringify(allowedBody).includes(goodCode), false);
+  assert.equal(JSON.stringify(allowedBody).includes('11111111'), false);
+  assert.equal(calls.some(call => call.url.includes('openrouter.ai')), false);
+  assert.equal(calls.some(call => call.url.includes('tutor_agent_consent')), false);
+  const anon = await handleHarness(proxyRequest(null, ''), { env: env, fetch: harnessFetch('allow') });
   assert.equal(anon.status, 401);
+  const down = await handleHarness(proxyRequest(null, goodCode), { env: env, fetch: harnessFetch('down') });
+  assert.equal(down.status, 503);
 });

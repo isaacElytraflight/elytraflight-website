@@ -1,7 +1,8 @@
 /* Outside-agent harness for personal progress and learning goals.
    Skills, questions, and prerequisites stay on the static files named by
    /skilltree/harness.json and /skilltree/manifest.json. This function returns
-   progress and goals only after the signed-in student has allowed it.
+   progress and goals when the request presents an active login code.
+   The code is hashed in the database. This file does not store it.
    Optional env: TUTOR_SITE_ORIGIN (default https://elytraflight.com). */
 
 export const DEFAULT_SITE_ORIGIN = 'https://elytraflight.com';
@@ -24,8 +25,8 @@ export function bearerToken(header) {
   return match ? match[1] : '';
 }
 
-function uuidOk(id) {
-  return typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+export function loginCodeOk(code) {
+  return typeof code === 'string' && /^ginkgo_[A-Za-z0-9_-]{43}$/.test(code);
 }
 
 function safeFile(name) {
@@ -110,31 +111,33 @@ export function personalView(progress, catalog) {
   };
 }
 
-async function readUser(env, token, fetchImpl) {
+async function lookupCode(env, code, fetchImpl) {
   const url = String(env.SUPABASE_URL || '').replace(/\/$/, '');
   const anon = env.SUPABASE_ANON_KEY || '';
-  if (!url || !anon || !token) return null;
+  if (!url || !anon) return { ok: false, error: 'unavailable' };
   let res;
   try {
-    res = await fetchImpl(url + '/auth/v1/user', {
-      headers: { apikey: anon, Authorization: 'Bearer ' + token }
+    res = await fetchImpl(url + '/rest/v1/rpc/tutor_agent_code_progress', {
+      method: 'POST',
+      headers: {
+        apikey: anon,
+        Authorization: 'Bearer ' + anon,
+        'Content-Type': 'application/json',
+        Accept: 'application/json'
+      },
+      body: JSON.stringify({ p_code: code })
     });
-  } catch (e) { return null; }
-  if (!res || !res.ok) return null;
-  let user = null;
-  try { user = await res.json(); } catch (e) { return null; }
-  if (!user || !uuidOk(user.id)) return null;
-  return user;
-}
-
-async function restGet(env, token, path, fetchImpl) {
-  const url = String(env.SUPABASE_URL || '').replace(/\/$/, '');
-  const anon = env.SUPABASE_ANON_KEY || '';
-  try {
-    return await fetchImpl(url + path, {
-      headers: { apikey: anon, Authorization: 'Bearer ' + token, Accept: 'application/json' }
-    });
-  } catch (e) { return null; }
+  } catch (e) { return { ok: false, error: 'unavailable' }; }
+  if (!res || !res.ok) return { ok: false, error: 'unavailable' };
+  let body = null;
+  try { body = await res.json(); } catch (e) { return { ok: false, error: 'unavailable' }; }
+  if (!body || body.ok !== true) {
+    return { ok: false, error: body && body.error === 'unauthorized' ? 'unauthorized' : 'unavailable' };
+  }
+  const progress = body.progress && typeof body.progress === 'object' && !Array.isArray(body.progress)
+    ? body.progress
+    : { version: 1, skills: {} };
+  return { ok: true, progress: progress };
 }
 
 async function loadCatalog(origin, fetchImpl) {
@@ -172,40 +175,16 @@ export async function handleHarness(req, deps) {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   if (req.method !== 'GET' && req.method !== 'POST') return json(405, { ok: false, error: 'method' });
 
-  const token = bearerToken(req.headers.get('Authorization') || req.headers.get('authorization'));
-  if (!token) return json(401, { ok: false, error: 'unauthorized' });
-  const user = await readUser(env, token, fetchImpl);
-  if (!user) return json(401, { ok: false, error: 'unauthorized' });
+  const code = bearerToken(req.headers.get('Authorization') || req.headers.get('authorization'));
+  if (!loginCodeOk(code)) return json(401, { ok: false, error: 'unauthorized' });
 
-  const consentRes = await restGet(
-    env,
-    token,
-    '/rest/v1/tutor_agent_consent?user_id=eq.' + user.id + '&select=allowed',
-    fetchImpl
-  );
-  if (!consentRes) return json(503, { ok: false, error: 'unavailable' });
-  if (consentRes.status === 404 || consentRes.status >= 500) return json(503, { ok: false, error: 'unavailable' });
-  if (!consentRes.ok) return json(403, { ok: false, error: 'consent' });
-  let consentRows = null;
-  try { consentRows = await consentRes.json(); } catch (e) { consentRows = null; }
-  const consent = Array.isArray(consentRows) ? consentRows[0] : consentRows;
-  if (!consent || consent.allowed !== true) return json(403, { ok: false, error: 'consent' });
-
-  const progressRes = await restGet(
-    env,
-    token,
-    '/rest/v1/progress?user_id=eq.' + user.id + '&select=data',
-    fetchImpl
-  );
-  if (!progressRes || !progressRes.ok) return json(503, { ok: false, error: 'progress' });
-  let progressRows = null;
-  try { progressRows = await progressRes.json(); } catch (e) { return json(503, { ok: false, error: 'progress' }); }
-  const progressRow = Array.isArray(progressRows) ? progressRows[0] : progressRows;
-  const progress = progressRow && progressRow.data && typeof progressRow.data === 'object' ? progressRow.data : { version: 1, skills: {} };
+  const looked = await lookupCode(env, code, fetchImpl);
+  if (!looked.ok && looked.error === 'unauthorized') return json(401, { ok: false, error: 'unauthorized' });
+  if (!looked.ok) return json(503, { ok: false, error: 'unavailable' });
 
   const catalog = await loadCatalog(siteOrigin(env.TUTOR_SITE_ORIGIN), fetchImpl);
   if (!catalog) return json(502, { ok: false, error: 'catalog' });
-  const view = personalView(progress, catalog);
+  const view = personalView(looked.progress, catalog);
   return json(200, {
     ok: true,
     note: view.note,
