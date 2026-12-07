@@ -4008,7 +4008,7 @@ function renderResult(wrap) {
 
 function closeQuizUI() {
   setCalcOpen(false, { restoreFocus: false });
-  if (window.SkillgroveTutor && window.SkillgroveTutor.close) window.SkillgroveTutor.close(false);
+  if (window.ElytraTutor && window.ElytraTutor.close) window.ElytraTutor.close(false);
   quiz = null; quizOpen = false;
   quizEl.classList.remove('open', 'calc-open', 'tutor-open');
   quizEl.innerHTML = '';
@@ -4040,7 +4040,7 @@ function mountQuestionTools(flagNode) {
     if (btn) row.append(btn);
   }
   row.append(calcToggleButton());
-  if (window.SkillgroveTutor && window.SkillgroveTutor.button) row.append(window.SkillgroveTutor.button());
+  if (window.ElytraTutor && window.ElytraTutor.button) row.append(window.ElytraTutor.button());
   if (!flagNode) return row;
   flagNode.insertBefore(row, flagNode.firstChild);
   return flagNode;
@@ -4136,7 +4136,7 @@ function quizSurface() {
     if (!$('calcPanel')) mountCalcPanel();
     quizEl.classList.add('calc-open');
   }
-  if (window.SkillgroveTutor && window.SkillgroveTutor.isOpen && window.SkillgroveTutor.isOpen()) {
+  if (window.ElytraTutor && window.ElytraTutor.isOpen && window.ElytraTutor.isOpen()) {
     quizEl.classList.add('tutor-open');
   }
   return body;
@@ -7102,7 +7102,7 @@ function setupKeyboard() {
       if (mb.classList.contains('open')) closeModal();
       else if (openFlag && window.SkillgroveTelemetry && window.SkillgroveTelemetry.dismissFlag) window.SkillgroveTelemetry.dismissFlag(openFlag);
       else if (openFlag) openFlag.hidden = true;
-      else if (window.SkillgroveTutor && window.SkillgroveTutor.isOpen && window.SkillgroveTutor.isOpen()) window.SkillgroveTutor.close(true);
+      else if (window.ElytraTutor && window.ElytraTutor.isOpen && window.ElytraTutor.isOpen()) window.ElytraTutor.close(true);
       else if (calcState.open) setCalcOpen(false, { restoreFocus: true });
       else if (quizOpen) leaveQuiz();
       else if (leaderboardOpen) closeLeaderboard(true);
