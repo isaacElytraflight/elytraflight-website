@@ -16,7 +16,7 @@ function loadCore() {
   context.globalThis = context;
   vm.createContext(context);
   vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
-  return context.SkillgroveTutorCore;
+  return context.ElytraTutorCore;
 }
 
 function hexToken() {

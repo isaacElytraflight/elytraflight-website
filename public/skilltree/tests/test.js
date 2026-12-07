@@ -4184,6 +4184,7 @@ async function test(name, fn) {
       { name: 'mobile', viewport: { width: 390, height: 844, isMobile: true, hasTouch: true } }
     ]) {
       const p = await newPage(null, { viewport: vp.viewport });
+      if (await p.evaluate(() => document.documentElement.classList.contains('chrome-collapsed'))) await p.click('#chromeToggle');
       const top = await p.evaluate(() => {
         const strip = document.getElementById('strip').getBoundingClientRect();
         return { x: 0, y: 0, width: Math.ceil(strip.width), height: Math.ceil(strip.bottom) };

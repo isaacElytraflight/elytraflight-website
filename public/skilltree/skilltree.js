@@ -1032,7 +1032,10 @@ let labelLayer = null;
 let cloneLayer = null;
 let stubLayer = null;
 const edgeEls = [];
-const drag = { on: false, moved: false, sx: 0, sy: 0, vx: 0, vy: 0 };
+const drag = { on: false, moved: false, kind: '', sx: 0, sy: 0, vx: 0, vy: 0 };
+const touchPts = new Map();
+let pinch = null;
+let treeOriginX = 0, treeOriginY = 0;
 const curL = () => layout[layoutMode];
 const reducedMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
 
@@ -2839,17 +2842,131 @@ function focusScope() {
 
 function clearSelection() { try { const s = window.getSelection && window.getSelection(); s && s.removeAllRanges && s.removeAllRanges() } catch (e) { } }
 
+const PHONE_CHROME_MQ = '(max-width: 768px), ((pointer: coarse) and (max-height: 520px))';
+const TAP_PX = 8;
+
+function phoneChrome() {
+  try { return !!window.matchMedia && matchMedia(PHONE_CHROME_MQ).matches } catch (e) { return false }
+}
+function isMousePointer(e) { return !e.pointerType || e.pointerType === 'mouse' }
+function rememberTreeOrigin() {
+  const r = tv.getBoundingClientRect();
+  treeOriginX = r.left; treeOriginY = r.top;
+}
+function pinchMetrics() {
+  const pts = [];
+  for (const p of touchPts.values()) { pts.push(p); if (pts.length === 2) break }
+  const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+  return {
+    mx: (pts[0].x + pts[1].x) / 2 - treeOriginX,
+    my: (pts[0].y + pts[1].y) / 2 - treeOriginY,
+    dist: dist < 1 ? 1 : dist
+  };
+}
+function beginPinch() {
+  const g = pinchMetrics();
+  pinch = { s: view.s, x: view.x, y: view.y, dist: g.dist, mx: g.mx, my: g.my };
+  // Stay in the active drag so a pause keeps the interacting hold, same as a one-finger pan.
+  drag.on = true; drag.kind = 'touch'; drag.moved = true;
+  tv.classList.add('drag'); world.classList.remove('anim'); clearSelection();
+}
+function applyPinch() {
+  if (!pinch || touchPts.size < 2) return;
+  const g = pinchMetrics();
+  const base = pinch.s > 0 && isFinite(pinch.s) ? pinch.s : MINS;
+  const ns = Math.max(MINS, Math.min(1.8, base * (g.dist / pinch.dist)));
+  const wx = (pinch.mx - pinch.x) / base, wy = (pinch.my - pinch.y) / base;
+  view.s = ns; view.x = g.mx - wx * ns; view.y = g.my - wy * ns; applyView();
+}
+function onTouchDown(e) {
+  const t = e.target;
+  if (!t || !t.closest || t.closest('.toggle,.clone-tag,.clone-menu,.zoomctl,#chLegend')) return;
+  if (!touchPts.size) rememberTreeOrigin();
+  touchPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (touchPts.size >= 2) beginPinch();
+  else {
+    pinch = null; drag.on = true; drag.kind = 'touch'; drag.moved = false;
+    drag.sx = e.clientX; drag.sy = e.clientY; drag.vx = view.x; drag.vy = view.y;
+  }
+}
+function onTouchMove(e) {
+  const p = touchPts.get(e.pointerId); if (!p) return;
+  p.x = e.clientX; p.y = e.clientY;
+  if (touchPts.size >= 2) {
+    if (!pinch) beginPinch();
+    drag.moved = true; applyPinch(); clearSelection(); return;
+  }
+  if (!drag.on || drag.kind !== 'touch') return;
+  const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+  if (!drag.moved && Math.hypot(dx, dy) > TAP_PX) { drag.moved = true; tv.classList.add('drag'); world.classList.remove('anim'); clearSelection() }
+  if (drag.moved) { view.x = drag.vx + dx; view.y = drag.vy + dy; applyView(); clearSelection() }
+}
+function onTouchUp(e) {
+  if (!touchPts.has(e.pointerId)) return;
+  touchPts.delete(e.pointerId);
+  if (touchPts.size >= 2) { beginPinch(); return }
+  if (touchPts.size === 1) {
+    const p = touchPts.values().next().value;
+    pinch = null; drag.on = true; drag.kind = 'touch'; drag.moved = true;
+    drag.sx = p.x; drag.sy = p.y; drag.vx = view.x; drag.vy = view.y; return;
+  }
+  pinch = null; drag.on = false; drag.kind = '';
+  tv.classList.remove('drag');
+  setTimeout(() => { drag.moved = false }, 0);
+}
+function endMouseDrag() {
+  if (!drag.on || drag.kind !== 'mouse') return;
+  drag.on = false; drag.kind = '';
+  tv.classList.remove('drag');
+  setTimeout(() => { drag.moved = false }, 0);
+}
+function applyChrome(collapsed) {
+  document.documentElement.classList.toggle('chrome-collapsed', !!collapsed);
+  const btn = $('chromeToggle'), label = $('chromeToggleLabel');
+  if (!btn || !label) return;
+  btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+  label.textContent = collapsed ? 'Show toolbar' : 'Hide toolbar';
+}
+function setupChrome() {
+  const btn = $('chromeToggle');
+  if (!btn || setupChrome.bound) return;
+  setupChrome.bound = true;
+  const saved = readUi();
+  applyChrome(saved.chromeCollapsed == null ? phoneChrome() : !!saved.chromeCollapsed);
+  btn.addEventListener('click', () => {
+    const next = !document.documentElement.classList.contains('chrome-collapsed');
+    applyChrome(next);
+    writeUi({ chromeCollapsed: next });
+    if (panelOpen()) placePanel();
+    refreshEdgeHi();
+    scheduleTreeCanvas();
+    scheduleTreeCull();
+  });
+}
+
 function setupPanZoom() {
   tv.addEventListener('mousedown', e => { if (e.button === 0 && !e.target.closest('.zoomctl,#chLegend,.toggle')) e.preventDefault() });
   tv.addEventListener('selectstart', e => e.preventDefault());
   tv.addEventListener('dragstart', e => e.preventDefault());
-  tv.addEventListener('pointerdown', e => { if (e.button !== 0 || e.target.closest('.toggle,.clone-tag,.clone-menu')) return; drag.on = true; drag.moved = false; drag.sx = e.clientX; drag.sy = e.clientY; drag.vx = view.x; drag.vy = view.y });
+  tv.addEventListener('pointerdown', e => {
+    if (!isMousePointer(e)) { onTouchDown(e); return }
+    if (touchPts.size || e.button !== 0 || e.target.closest('.toggle,.clone-tag,.clone-menu')) return;
+    drag.on = true; drag.kind = 'mouse'; drag.moved = false; drag.sx = e.clientX; drag.sy = e.clientY; drag.vx = view.x; drag.vy = view.y;
+  });
   window.addEventListener('pointermove', e => {
-    if (!drag.on) return; const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+    if (!isMousePointer(e)) { onTouchMove(e); return }
+    if (!drag.on || drag.kind !== 'mouse') return;
+    const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
     if (!drag.moved && Math.hypot(dx, dy) > 5) { drag.moved = true; tv.classList.add('drag'); world.classList.remove('anim'); clearSelection() }
     if (drag.moved) { view.x = drag.vx + dx; view.y = drag.vy + dy; applyView(); clearSelection() }
   });
-  window.addEventListener('pointerup', () => { if (drag.on) { drag.on = false; tv.classList.remove('drag'); setTimeout(() => drag.moved = false, 0) } });
+  window.addEventListener('pointerup', e => { if (!isMousePointer(e)) { onTouchUp(e); return } endMouseDrag() });
+  window.addEventListener('pointercancel', e => { if (!isMousePointer(e)) { onTouchUp(e); return } endMouseDrag() });
+  tv.addEventListener('touchmove', e => {
+    const t = e.target;
+    if (!t || !t.closest || t.closest('.zoomctl,#chLegend,.toggle,.clone-tag,.clone-menu')) return;
+    if (touchPts.size >= 2 || drag.moved) e.preventDefault();
+  }, { passive: false });
   tv.addEventListener('wheel', e => {
     e.preventDefault(); world.classList.remove('anim');
     if (e.ctrlKey || e.metaKey) { const r = tv.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.01)), e.clientX - r.left, e.clientY - r.top) }
@@ -3891,7 +4008,7 @@ function renderResult(wrap) {
 
 function closeQuizUI() {
   setCalcOpen(false, { restoreFocus: false });
-  if (window.SkillgroveTutor && window.SkillgroveTutor.close) window.SkillgroveTutor.close(false);
+  if (window.ElytraTutor && window.ElytraTutor.close) window.ElytraTutor.close(false);
   quiz = null; quizOpen = false;
   quizEl.classList.remove('open', 'calc-open', 'tutor-open');
   quizEl.innerHTML = '';
@@ -3923,7 +4040,7 @@ function mountQuestionTools(flagNode) {
     if (btn) row.append(btn);
   }
   row.append(calcToggleButton());
-  if (window.SkillgroveTutor && window.SkillgroveTutor.button) row.append(window.SkillgroveTutor.button());
+  if (window.ElytraTutor && window.ElytraTutor.button) row.append(window.ElytraTutor.button());
   if (!flagNode) return row;
   flagNode.insertBefore(row, flagNode.firstChild);
   return flagNode;
@@ -4019,7 +4136,7 @@ function quizSurface() {
     if (!$('calcPanel')) mountCalcPanel();
     quizEl.classList.add('calc-open');
   }
-  if (window.SkillgroveTutor && window.SkillgroveTutor.isOpen && window.SkillgroveTutor.isOpen()) {
+  if (window.ElytraTutor && window.ElytraTutor.isOpen && window.ElytraTutor.isOpen()) {
     quizEl.classList.add('tutor-open');
   }
   return body;
@@ -6985,7 +7102,7 @@ function setupKeyboard() {
       if (mb.classList.contains('open')) closeModal();
       else if (openFlag && window.SkillgroveTelemetry && window.SkillgroveTelemetry.dismissFlag) window.SkillgroveTelemetry.dismissFlag(openFlag);
       else if (openFlag) openFlag.hidden = true;
-      else if (window.SkillgroveTutor && window.SkillgroveTutor.isOpen && window.SkillgroveTutor.isOpen()) window.SkillgroveTutor.close(true);
+      else if (window.ElytraTutor && window.ElytraTutor.isOpen && window.ElytraTutor.isOpen()) window.ElytraTutor.close(true);
       else if (calcState.open) setCalcOpen(false, { restoreFocus: true });
       else if (quizOpen) leaveQuiz();
       else if (leaderboardOpen) closeLeaderboard(true);
@@ -7003,6 +7120,7 @@ function setupKeyboard() {
 
 /* ====================== init ====================== */
 async function init() {
+  setupChrome();
   const loading = $('loadingOverlay');
   
   const ok = await loadManifest();
@@ -7098,6 +7216,7 @@ async function init() {
     qa: { bankMeta: () => bankMeta, bankCache: () => bankCache, fetchBank, prepareQ, renderQuiz, setQuiz: q => { quiz = q }, closeQuizUI, openQuiz: () => quizEl.classList.add('open'), figureNode, katexErrors: () => window.__katexErrors },
     explainers: { meta: () => explainerMeta, cache: () => explainerCache, fetch: fetchExplainer, has: hasExplainer, open: openExplainer, fill: fillExplainerBody },
     lights: { mode: () => lightsMode, threshold: LIGHTS_THRESHOLD, minZoom: MINS, dotFactor: lightDotFactor, setScale: s => { view.s = s; applyView(); } },
+    camera: () => ({ x: view.x, y: view.y, s: view.s }),
     canvas: {
       stats: () => treeCanvasStats,
       twinkle: () => ({ on: !!(lightsMode && canvasMotionOn()), lower: false }),

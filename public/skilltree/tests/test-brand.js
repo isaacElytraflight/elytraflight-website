@@ -18,6 +18,7 @@ const ALLOW = [
   'SkillgroveTelemetry',
   'is_' + NEEDLE + '_admin',
   NEEDLE + '_admins',
+  NEEDLE + '.tutor_session',
   "app:'" + NEEDLE + "'",
   "app: '" + NEEDLE + "'",
   'SKILLGROVE_TODO_SHOT',

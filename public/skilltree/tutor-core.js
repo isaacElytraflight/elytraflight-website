@@ -3,7 +3,7 @@
 (function (factory) {
   const api = factory();
   const root = typeof globalThis !== 'undefined' ? globalThis : {};
-  root.SkillgroveTutorCore = api;
+  root.ElytraTutorCore = api;
 })(function () {
   'use strict';
 

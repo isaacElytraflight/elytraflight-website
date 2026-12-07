@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  const core = window.SkillgroveTutorCore;
+  const core = window.ElytraTutorCore;
   if (!core) return;
 
   const FLAG_SESSION_KEY = 'skilltree.tutor.flag-session.v1';
@@ -755,7 +755,7 @@
   const rememberedFlag = readFlagSession();
   if (flagSessionFresh(rememberedFlag)) state.flagSession = rememberedFlag;
 
-  window.SkillgroveTutor = {
+  window.ElytraTutor = {
     button: button,
     isOpen: () => state.open,
     close: restore => setOpen(false, { restoreFocus: !!restore })
