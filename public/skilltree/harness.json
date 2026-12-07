@@ -10,7 +10,7 @@
   "personal": {
     "function": "skilltree-harness",
     "url": "https://yjnwgfjbuwgkmxcreblw.supabase.co/functions/v1/skilltree-harness",
-    "auth": "Authorization: Bearer <the student's Supabase access token>",
-    "consent": "Progress and learning goals are returned only after that student allows it in the Skill Tree tutor sidebar. Until then the function answers consent and does not include them."
+    "auth": "Authorization: Bearer <the student's outside-agent login code from their profile>",
+    "consent": "Creating that login code on the profile page shares progress and learning goals with the agent that uses it. Revoking the code stops sharing."
   }
 }

@@ -6332,6 +6332,145 @@ function setUsernameError(text) {
   el.textContent = text || '';
   el.hidden = !text;
 }
+let agentCodeRaw = '';
+let agentCodeUser = '';
+let agentCodeBusy = false;
+function bytesToBase64Url(bytes) {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+function randomLoginCode() {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return 'ginkgo_' + bytesToBase64Url(bytes);
+}
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  const bytes = new Uint8Array(buf);
+  let hex = '';
+  for (let i = 0; i < bytes.length; i++) hex += bytes[i].toString(16).padStart(2, '0');
+  return hex;
+}
+function showAgentCode(raw) {
+  const once = $('agentCodeOnce');
+  const value = $('agentCodeValue');
+  if (value) value.textContent = raw || '';
+  if (once) once.hidden = !raw;
+}
+function setAgentCodeStatus(text) {
+  const el = $('agentCodeStatus');
+  if (el) el.textContent = text || '';
+}
+async function loadAgentCode() {
+  const create = $('agentCodeCreate');
+  const revoke = $('agentCodeRevoke');
+  const user = currentUser();
+  const userId = user && isUuid(user.id) ? user.id : '';
+  if (agentCodeUser !== userId) {
+    agentCodeRaw = '';
+    agentCodeUser = userId;
+    showAgentCode('');
+  }
+  if (!userId) {
+    if (create) create.hidden = true;
+    if (revoke) revoke.hidden = true;
+    setAgentCodeStatus('Sign in to create a login code.');
+    return;
+  }
+  if (create) create.hidden = false;
+  const result = await profileRequest(
+    '/rest/v1/tutor_agent_code?user_id=eq.' + encodeURIComponent(userId) + '&revoked_at=is.null&select=id,created_at',
+    { method: 'GET' }
+  );
+  if (result.missing) {
+    if (revoke) revoke.hidden = true;
+    setAgentCodeStatus("Login codes aren't on the server yet.");
+    return;
+  }
+  if (!result.ok) {
+    if (revoke) revoke.hidden = !agentCodeRaw;
+    setAgentCodeStatus("Couldn't check the login code. Try again.");
+    return;
+  }
+  const rows = Array.isArray(result.body) ? result.body : [];
+  const active = rows.length > 0 || !!agentCodeRaw;
+  if (revoke) revoke.hidden = !active;
+  if (agentCodeRaw) setAgentCodeStatus('This login code is active.');
+  else if (rows.length) setAgentCodeStatus('A login code is active. It was shown once, when you created it.');
+  else setAgentCodeStatus('No login code yet.');
+}
+async function createAgentCode() {
+  if (agentCodeBusy) return;
+  const user = currentUser();
+  if (!user || !isUuid(user.id)) {
+    setAgentCodeStatus('Sign in to create a login code.');
+    return;
+  }
+  const raw = randomLoginCode();
+  let codeHash = '';
+  try { codeHash = await sha256Hex(raw); } catch (e) { codeHash = ''; }
+  if (!/^[0-9a-f]{64}$/.test(codeHash)) {
+    setAgentCodeStatus('The login code was not saved. Nothing was shared.');
+    return;
+  }
+  agentCodeBusy = true;
+  const btn = $('agentCodeCreate');
+  if (btn) btn.disabled = true;
+  try {
+    const result = await profileRequest('/rest/v1/tutor_agent_code', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({ user_id: user.id, code_hash: codeHash })
+    });
+    if (!result.ok) {
+      showAgentCode('');
+      agentCodeRaw = '';
+      setAgentCodeStatus(result.missing
+        ? "Login codes aren't on the server yet."
+        : 'The login code was not saved. Nothing was shared.');
+      return;
+    }
+    agentCodeUser = user.id;
+    agentCodeRaw = raw;
+    showAgentCode(raw);
+    const revoke = $('agentCodeRevoke');
+    if (revoke) revoke.hidden = false;
+    setAgentCodeStatus('This login code is active.');
+  } finally {
+    agentCodeBusy = false;
+    if (btn) btn.disabled = false;
+  }
+}
+async function revokeAgentCode() {
+  if (agentCodeBusy) return;
+  const user = currentUser();
+  if (!user || !isUuid(user.id)) return;
+  agentCodeBusy = true;
+  const btn = $('agentCodeRevoke');
+  if (btn) btn.disabled = true;
+  try {
+    const result = await profileRequest(
+      '/rest/v1/tutor_agent_code?user_id=eq.' + encodeURIComponent(user.id) + '&revoked_at=is.null',
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify({ revoked_at: new Date().toISOString() })
+      }
+    );
+    if (!result.ok) {
+      setAgentCodeStatus('The login code was not revoked. It can still be used.');
+      return;
+    }
+    agentCodeRaw = '';
+    showAgentCode('');
+    if (btn) btn.hidden = true;
+    setAgentCodeStatus('Revoked. That agent can no longer read your progress and learning goals.');
+  } finally {
+    agentCodeBusy = false;
+    if (btn) btn.disabled = false;
+  }
+}
 function syncProfileAuthChrome() {
   const user = currentUser();
   const signedOut = $('profileSignedOut');
@@ -6394,6 +6533,7 @@ async function loadOwnProfile() {
     setProfileNote('');
   } finally {
     if (gen === profileLoadGen && btn) btn.disabled = false;
+    if (gen === profileLoadGen) await loadAgentCode();
   }
 }
 async function saveProfile() {
@@ -6926,6 +7066,10 @@ async function init() {
   $('profileClose').onclick = () => closeProfilePage();
   $('profileSignIn').onclick = () => { if (window.SkillgroveAuth) window.SkillgroveAuth.openSignIn(); };
   $('profileSave').onclick = () => { saveProfile(); };
+  const agentCreate = $('agentCodeCreate');
+  const agentRevoke = $('agentCodeRevoke');
+  if (agentCreate) agentCreate.onclick = () => { createAgentCode(); };
+  if (agentRevoke) agentRevoke.onclick = () => { revokeAgentCode(); };
   $('btnExport').onclick = () => exportProgress();
   $('btnImport').onclick = () => $('fileIn').click();
   $('fileIn').onchange = e => { const f = e.target.files[0]; if (f) importFile(f); e.target.value = '' };

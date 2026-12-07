@@ -1,13 +1,25 @@
 /* Built-in tutor proxy. The OpenRouter key stays in the function secret OPENROUTER_API_KEY.
-   Daily cap: TUTOR_DAILY_CAP_USD (default 0.10).
+   Daily cap per account: TUTOR_DAILY_CAP_USD (default 0.10).
+   Daily cap per network: TUTOR_IP_DAILY_CAP_USD (default 0.50).
+   The network key is an HMAC of the client IP. Hosted Supabase is behind
+   Cloudflare, which sets cf-connecting-ip and rejects a caller-supplied
+   value, so that header is the cap key when it is a valid address. Otherwise
+   the key is x-real-ip, which the gateway sets to the socket peer and does
+   not accept from the caller. x-forwarded-for is only a fallback, and then
+   only its rightmost valid address, because a caller can set the leftmost
+   one and a later proxy hop can be shared. The salt is the function secret
+   TUTOR_IP_HASH_SALT. This file does not store a raw IP.
    Model: TUTOR_MODEL (default openai/gpt-4o-mini, the fixed cheap model).
    That model's listed OpenRouter rates are $0.15 / $0.60 per million tokens.
    Override them with TUTOR_INPUT_USD_PER_TOKEN and TUTOR_OUTPUT_USD_PER_TOKEN
    when TUTOR_MODEL is not gpt-4o-mini.
    Reply length: TUTOR_MAX_TOKENS (default 800).
-   Supabase injects SUPABASE_URL and SUPABASE_ANON_KEY. This file does not contain a key. */
+   Supabase injects SUPABASE_URL, SUPABASE_ANON_KEY, and SUPABASE_SERVICE_ROLE_KEY.
+   This file does not contain a key. */
 
 export const DEFAULT_DAILY_CAP_USD = 0.1;
+export const DEFAULT_IP_DAILY_CAP_USD = 0.5;
+export const IP_HASH_SALT_MIN = 16;
 export const DEFAULT_MAX_TOKENS = 800;
 export const DEFAULT_MODEL = 'openai/gpt-4o-mini';
 export const DEFAULT_INPUT_USD_PER_TOKEN = 0.15 / 1e6;
@@ -18,7 +30,7 @@ export const NOTE_LIMIT = 2000;
 export const HISTORY_TEXT_LIMIT = 4000;
 
 export const SYSTEM_INSTRUCTION = [
-  "You are the tutor inside Elytraflight's Skill Tree.",
+  "Your name is Professor Ginkgo. You are the tutor inside Elytraflight's Skill Tree.",
   'Skill Tree is a visual map of skills. Each skill node has practice questions. Prerequisites unlock later skills.',
   'On a scored mastery question, give hints only. Never state the correct choice, the numeric or symbolic answer, or the explainer\'s final result. The note on the student message says when the question is a scored mastery round.',
   'On practice, review, and placement, you may explain fully, including the answer.',
@@ -66,6 +78,97 @@ export function dailyCapUsd(raw) {
   const n = Number(raw);
   if (!Number.isFinite(n) || n <= 0) return DEFAULT_DAILY_CAP_USD;
   return Math.round(n * 1e6) / 1e6;
+}
+
+export function ipDailyCapUsd(raw) {
+  if (raw == null || String(raw).trim() === '') return DEFAULT_IP_DAILY_CAP_USD;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return DEFAULT_IP_DAILY_CAP_USD;
+  return Math.round(n * 1e6) / 1e6;
+}
+
+function isIpv4(value) {
+  const parts = String(value || '').split('.');
+  if (parts.length !== 4) return false;
+  return parts.every(part => {
+    if (!/^\d{1,3}$/.test(part)) return false;
+    if (part.length > 1 && part.startsWith('0')) return false;
+    const n = Number(part);
+    return n >= 0 && n <= 255;
+  });
+}
+
+function isIpv6(value) {
+  const lower = String(value || '').toLowerCase();
+  if (!lower || lower.includes('%') || lower.includes('.')) return false;
+  if (!/^[0-9a-f:]+$/.test(lower)) return false;
+  const halves = lower.split('::');
+  if (halves.length > 2) return false;
+  const groups = [];
+  for (let i = 0; i < halves.length; i++) {
+    const half = halves[i];
+    if (!half) continue;
+    const parts = half.split(':');
+    for (let j = 0; j < parts.length; j++) {
+      if (!parts[j] || parts[j].length > 4) return false;
+      groups.push(parts[j]);
+    }
+  }
+  if (halves.length === 2) return groups.length < 8;
+  return groups.length === 8;
+}
+
+function normalizeIpToken(token) {
+  let value = String(token || '').trim().replace(/^"|"$/g, '');
+  if (!value) return '';
+  const bracket = value.match(/^\[([^\]]+)\](?::\d+)?$/);
+  if (bracket) value = bracket[1];
+  else {
+    const v4port = value.match(/^(\d{1,3}(?:\.\d{1,3}){3}):\d+$/);
+    if (v4port) value = v4port[1];
+  }
+  const mapped = value.match(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i);
+  if (mapped) value = mapped[1];
+  if (isIpv4(value)) return value;
+  if (isIpv6(value)) return value.toLowerCase();
+  return '';
+}
+
+export function clientIpFromForwardedFor(header) {
+  const raw = header == null ? '' : String(header);
+  const parts = raw.split(',');
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const ip = normalizeIpToken(parts[i]);
+    if (ip) return ip;
+  }
+  return '';
+}
+
+export function clientIpForCap(forwardedFor, realIp, connectingIp) {
+  const connecting = normalizeIpToken(connectingIp);
+  if (connecting) return connecting;
+  const real = normalizeIpToken(realIp);
+  if (real) return real;
+  return clientIpFromForwardedFor(forwardedFor);
+}
+
+export async function hashClientIp(ip, salt) {
+  const pepper = salt == null ? '' : String(salt).trim();
+  const address = ip == null ? '' : String(ip);
+  if (pepper.length < IP_HASH_SALT_MIN || !address) return '';
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(pepper),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const mac = await crypto.subtle.sign('HMAC', key, enc.encode(address));
+  const bytes = new Uint8Array(mac);
+  let hex = '';
+  for (let i = 0; i < bytes.length; i++) hex += bytes[i].toString(16).padStart(2, '0');
+  return hex;
 }
 
 export function maxTokensCap(raw) {
@@ -253,16 +356,16 @@ async function readUser(env, token, fetchImpl) {
   return user;
 }
 
-async function callRpc(env, token, name, args, fetchImpl) {
+async function callRpc(env, token, name, args, fetchImpl, apikey) {
   const url = String(env.SUPABASE_URL || '').replace(/\/$/, '');
-  const anon = env.SUPABASE_ANON_KEY || '';
-  if (!url || !anon) return { ok: false };
+  const key = apikey || env.SUPABASE_ANON_KEY || '';
+  if (!url || !key || !token) return { ok: false };
   let res;
   try {
     res = await fetchImpl(url + '/rest/v1/rpc/' + name, {
       method: 'POST',
       headers: {
-        apikey: anon,
+        apikey: key,
         Authorization: 'Bearer ' + token,
         'Content-Type': 'application/json',
         Accept: 'application/json'
@@ -277,8 +380,14 @@ async function callRpc(env, token, name, args, fetchImpl) {
   return { ok: true, body: body };
 }
 
-async function claimAllowance(env, token, cap, hold, fetchImpl) {
-  return callRpc(env, token, 'tutor_usage_claim', { p_cap_usd: cap, p_hold_usd: hold }, fetchImpl);
+async function claimAllowance(env, serviceKey, userId, cap, hold, ipHash, ipCap, fetchImpl) {
+  return callRpc(env, serviceKey, 'tutor_usage_claim_pair', {
+    p_user_id: userId,
+    p_cap_usd: cap,
+    p_hold_usd: hold,
+    p_ip_hash: ipHash,
+    p_ip_cap_usd: ipCap
+  }, fetchImpl, serviceKey);
 }
 
 function boundedUsage(usage) {
@@ -289,16 +398,18 @@ function boundedUsage(usage) {
   };
 }
 
-async function settleHold(env, token, holdId, usage, fetchImpl) {
+async function settleHold(env, serviceKey, userId, holdId, ipHoldId, usage, fetchImpl) {
   const spent = boundedUsage(usage);
   let last = null;
   for (let attempt = 0; attempt < 3; attempt++) {
-    last = await callRpc(env, token, 'tutor_usage_settle', {
+    last = await callRpc(env, serviceKey, 'tutor_usage_settle_pair', {
+      p_user_id: userId,
       p_hold_id: holdId,
+      p_ip_hold_id: ipHoldId,
       p_input_tokens: spent.input,
       p_output_tokens: spent.output,
       p_actual_usd: spent.cost
-    }, fetchImpl);
+    }, fetchImpl, serviceKey);
     if (last.ok) return last;
   }
   return last || { ok: false };
@@ -323,10 +434,13 @@ export async function handleTutorProxy(req, deps) {
   if (!message || message.length > MESSAGE_LIMIT) return json(400, { ok: false, error: 'message' });
 
   const cap = dailyCapUsd(env.TUTOR_DAILY_CAP_USD);
+  const ipCap = ipDailyCapUsd(env.TUTOR_IP_DAILY_CAP_USD);
   const maxTokens = maxTokensCap(env.TUTOR_MAX_TOKENS);
   const prices = modelPrices(env);
   const key = env.OPENROUTER_API_KEY || '';
-  if (!key) return json(500, { ok: false, error: 'config' });
+  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || '';
+  const salt = env.TUTOR_IP_HASH_SALT == null ? '' : String(env.TUTOR_IP_HASH_SALT).trim();
+  if (!key || !serviceKey || salt.length < IP_HASH_SALT_MIN) return json(500, { ok: false, error: 'config' });
 
   const messages = buildMessages({
     message: message,
@@ -337,13 +451,34 @@ export async function handleTutorProxy(req, deps) {
   const hold = worstCaseUsd(estimatePromptTokens(messages), maxTokens, prices);
   if (!(hold > 0)) return json(500, { ok: false, error: 'config' });
 
-  const claim = await claimAllowance(env, token, cap, hold, fetchImpl);
+  const clientIp = clientIpForCap(
+    req.headers.get('x-forwarded-for'),
+    req.headers.get('x-real-ip'),
+    req.headers.get('cf-connecting-ip')
+  );
+  if (!clientIp) return json(400, { ok: false, error: 'ip' });
+  const ipHash = await hashClientIp(clientIp, salt);
+  if (!/^[0-9a-f]{64}$/.test(ipHash)) return json(500, { ok: false, error: 'config' });
+
+  const claim = await claimAllowance(env, serviceKey, user.id, cap, hold, ipHash, ipCap, fetchImpl);
   if (!claim.ok && claim.error === 'cap') {
     const spent = claim.body && claim.body.cost_usd != null ? money(claim.body.cost_usd) : cap;
     return json(402, { ok: false, error: 'cap', spent_usd: spent, cap_usd: cap, hold_usd: hold });
   }
-  if (!claim.ok || !claim.body || !claim.body.hold_id) return json(503, { ok: false, error: 'usage' });
+  if (!claim.ok && claim.error === 'ip_cap') {
+    const spent = claim.body && claim.body.cost_usd != null ? money(claim.body.cost_usd) : ipCap;
+    return json(402, {
+      ok: false,
+      error: 'ip_cap',
+      message: "This network's free tutor allowance for today is used. It resets tomorrow.",
+      spent_usd: spent,
+      cap_usd: ipCap,
+      hold_usd: hold
+    });
+  }
+  if (!claim.ok || !claim.body || !claim.body.hold_id || !claim.body.ip_hold_id) return json(503, { ok: false, error: 'usage' });
   const holdId = claim.body.hold_id;
+  const ipHoldId = claim.body.ip_hold_id;
   const reserved = money(claim.body.hold_usd != null ? claim.body.hold_usd : hold);
   const fallback = questionFallback(body);
   let upstream;
@@ -364,11 +499,11 @@ export async function handleTutorProxy(req, deps) {
       })
     });
   } catch (e) {
-    await settleHold(env, token, holdId, { input: 0, output: 0, cost: 0 }, fetchImpl);
+    await settleHold(env, serviceKey, user.id, holdId, ipHoldId, { input: 0, output: 0, cost: 0 }, fetchImpl);
     return json(502, { ok: false, error: 'upstream' });
   }
   if (!upstream || !upstream.ok) {
-    await settleHold(env, token, holdId, { input: 0, output: 0, cost: 0 }, fetchImpl);
+    await settleHold(env, serviceKey, user.id, holdId, ipHoldId, { input: 0, output: 0, cost: 0 }, fetchImpl);
     return json(502, { ok: false, error: 'upstream' });
   }
   let payload = null;
@@ -378,7 +513,7 @@ export async function handleTutorProxy(req, deps) {
   let reply = choice && choice.content != null ? String(choice.content).trim() : '';
   if (!reply && report) reply = 'I reported it: ' + report.reason;
   if (!reply) {
-    await settleHold(env, token, holdId, { input: 0, output: 0, cost: 0 }, fetchImpl);
+    await settleHold(env, serviceKey, user.id, holdId, ipHoldId, { input: 0, output: 0, cost: 0 }, fetchImpl);
     return json(502, { ok: false, error: 'upstream' });
   }
   const priced = usageFromOpenRouter(payload && payload.usage, prices);
@@ -388,7 +523,7 @@ export async function handleTutorProxy(req, deps) {
     cost: money(Math.min(priced.cost, reserved))
   };
 
-  const settled = await settleHold(env, token, holdId, usage, fetchImpl);
+  const settled = await settleHold(env, serviceKey, user.id, holdId, ipHoldId, usage, fetchImpl);
   // The reservation already counts toward the cap. A failed reconcile does not
   // release it and does not return the reply, so a delivered answer cannot be refunded.
   if (!settled.ok) return json(503, { ok: false, error: 'usage' });
