@@ -3039,6 +3039,25 @@ async function test(name, fn) {
       assert(level2.chart.indexOf(level2Text) !== -1, level2.chart);
       assert.strictEqual(level2.bar, true, 'the final Level 2 bar carries the outside-prerequisite note');
       assert(/included to Level 2/.test(level2.extras), level2.extras);
+      await p.evaluate(() => {
+        const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
+        delete cur.savedPlan.outsideLevel2;
+        localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
+      });
+      await p.reload({ waitUntil: 'networkidle0' });
+      await sleep(500);
+      await p.click('#todoPlan');
+      await sleep(300);
+      const legacy = await p.evaluate(() => ({
+        note: !!document.getElementById('planTierNote'),
+        row: !!document.getElementById('planLastTierNote'),
+        chart: document.getElementById('tierChart').getAttribute('aria-label'),
+        extras: (document.getElementById('planExtras') || {}).textContent || ''
+      }));
+      assert.strictEqual(legacy.note, false, 'a plan saved before the leftover count does not invent one');
+      assert.strictEqual(legacy.row, false);
+      assert(!/outside prerequisite/.test(legacy.chart), legacy.chart);
+      assert(/included to Level 2/.test(legacy.extras), legacy.extras);
       const frozen = await p.evaluate(() => JSON.stringify(window.__skillgrove.savedPlan().sessions));
       await p.select('#planOutside', 'master');
       await sleep(100);

@@ -5349,8 +5349,9 @@ function planResults(box) {
   };
   const extraSet = new Set(r.extras || []);
   const outsideMode = savedOutsideMode(plan);
-  const level2Outside = outsideMode === 'level2'
-    ? (typeof plan.outsideLevel2 === 'number' && plan.outsideLevel2 >= 0 ? plan.outsideLevel2 : r.extras.length)
+  // extras.length is not a leftover count: some of those skills are already past Level 2.
+  const level2Outside = outsideMode === 'level2' && typeof plan.outsideLevel2 === 'number' && plan.outsideLevel2 >= 0
+    ? plan.outsideLevel2
     : 0;
   const level2Note = outsideLevel2Note(level2Outside);
   const included = outsideMode === 'master' ? 'included to Mastered' : 'included to Level 2';
