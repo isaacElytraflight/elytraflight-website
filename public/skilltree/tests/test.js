@@ -2701,7 +2701,7 @@ async function test(name, fn) {
     assert.strictEqual(await p.$('#planSessions'), null, 'highlighted courses do not build a learning plan');
     assert.strictEqual(await p.$eval('#planEmpty', e => e.textContent), 'Add an exam, then Calculate and save new plan.');
     assert.strictEqual(await p.$('#planScopePicker'), null, 'the plan should not grow a second scope selector');
-    assert.strictEqual(await p.$$eval('#modal select', els => els.length), 0);
+    assert.deepStrictEqual(await p.$$eval('#modal select', els => els.map(e => e.id)), ['planOutside']);
     await p.keyboard.press('Escape');
     await sleep(200);
 
@@ -2970,30 +2970,146 @@ async function test(name, fn) {
       const ch2Playable = ch2Skills.filter(id => allPlayable.includes(id));
       
       const r = sg.plan(true, 'ee105-ch2');
+      sg.setOutsidePrereqs('ignore');
+      const ignored = sg.plan(true, 'ee105-ch2');
+      sg.setOutsidePrereqs('master');
+      const mastered = sg.plan(true, 'ee105-ch2');
+      sg.setOutsidePrereqs('level2');
       return {
         ch2PlayableCount: ch2Playable.length,
         planScope: r.scope,
         extras: r.extras || [],
         ok: r.ok,
-        hasExtras: (r.extras || []).length > 0
+        hasExtras: (r.extras || []).length > 0,
+        ignoreExtras: ignored.extras || [],
+        ignoreScope: ignored.scope,
+        masterExtras: (mastered.extras || []).slice().sort(),
+        masterLevel2: mastered.endCounts ? mastered.endCounts[3] : null,
+        masterTop: mastered.endCounts ? mastered.endCounts[4] : null
       };
     });
     
     assert(prereqTest.ok, 'plan should succeed');
     assert(prereqTest.planScope > prereqTest.ch2PlayableCount || prereqTest.hasExtras, 
       'plan scope should include extras or be larger than ch2 playable count');
+    assert.deepStrictEqual(prereqTest.ignoreExtras, [], 'ignore schedules no outside prerequisites');
+    assert.strictEqual(prereqTest.ignoreScope, prereqTest.ch2PlayableCount);
+    assert.deepStrictEqual(prereqTest.masterExtras, prereqTest.extras.slice().sort());
+    assert.strictEqual(prereqTest.masterLevel2, 0, 'master does not leave outside prerequisites at Level 2');
+    assert.strictEqual(prereqTest.masterTop, prereqTest.planScope);
     
     if (prereqTest.hasExtras) {
-      await pickBoxes(p, ['ee105-ch2']);
+      await p.evaluate(() => {
+        const Sim = window.SkillSim;
+        const today = Sim.localISODate(new Date());
+        const ex = window.__skillgrove.exams;
+        ex.add({ id: 'ex-me', date: Sim.addISODays(today, 7), label: 'ME132', box: 'me132' });
+        ex.add({ id: 'ex-ee', date: Sim.addISODays(today, 11), label: 'EE105', box: 'ee105-ucb' });
+        window.__skillgrove.setOutsidePrereqs('level2');
+        window.__skillgrove.calculatePlan();
+      });
       await p.click('#todoPlan');
       await sleep(400);
-      
-      const extrasNote = await p.$('#planExtras');
-      if (extrasNote) {
-        const text = await p.$eval('#planExtras', e => e.textContent);
-        assert(/prerequisite.*outside/i.test(text), 'should show prerequisites outside scope note');
-      }
-      
+      const level2 = await p.evaluate(() => {
+        const plan = window.__skillgrove.savedPlan();
+        const last = plan.sessions[plan.sessions.length - 1];
+        const note = document.getElementById('planTierNote');
+        const rowNote = document.getElementById('planLastTierNote');
+        const bar = document.querySelector('#tierChart title');
+        const titles = [...document.querySelectorAll('#tierChart title')].map(t => t.textContent);
+        return {
+          mode: plan.outsidePrereqs,
+          count: plan.outsideLevel2,
+          tiers: last.tiers,
+          note: note && note.textContent,
+          row: rowNote && rowNote.textContent,
+          chart: document.getElementById('tierChart').getAttribute('aria-label'),
+          bar: titles.some(t => /outside prerequisites/.test(t)),
+          extras: (document.getElementById('planExtras') || {}).textContent || '',
+          choice: document.getElementById('planOutside').value
+        };
+      });
+      const level2Text = level2.count + ' at Level 2 ' + (level2.count === 1 ? 'is an outside prerequisite' : 'are outside prerequisites') + ' ★';
+      assert.strictEqual(level2.mode, 'level2');
+      assert.strictEqual(level2.choice, 'level2', 'calculating does not change the dropdown');
+      assert(level2.count > 0);
+      assert.strictEqual(level2.tiers[3], level2.count);
+      assert.strictEqual(level2.note, level2Text);
+      assert.strictEqual(level2.row, level2Text);
+      assert(level2.chart.indexOf(level2Text) !== -1, level2.chart);
+      assert.strictEqual(level2.bar, true, 'the final Level 2 bar carries the outside-prerequisite note');
+      assert(/included to Level 2/.test(level2.extras), level2.extras);
+      const frozen = await p.evaluate(() => JSON.stringify(window.__skillgrove.savedPlan().sessions));
+      await p.select('#planOutside', 'master');
+      await sleep(100);
+      assert.strictEqual(await p.evaluate(() => JSON.stringify(window.__skillgrove.savedPlan().sessions)), frozen, 'the dropdown does not recalculate');
+      assert.strictEqual(await p.evaluate(() => window.__skillgrove.savedPlan().outsidePrereqs), 'level2');
+      await p.click('#planSavePlan');
+      await sleep(400);
+      const mastered = await p.evaluate(() => {
+        const plan = window.__skillgrove.savedPlan();
+        const last = plan.sessions[plan.sessions.length - 1].tiers;
+        return {
+          mode: plan.outsidePrereqs,
+          level2: last[3],
+          mastered: last[4],
+          note: !!document.getElementById('planTierNote'),
+          extras: (document.getElementById('planExtras') || {}).textContent || ''
+        };
+      });
+      assert.strictEqual(mastered.mode, 'master');
+      assert.strictEqual(mastered.level2, 0);
+      assert(mastered.mastered > 0);
+      assert.strictEqual(mastered.note, false);
+      assert(/included to Mastered/.test(mastered.extras), mastered.extras);
+      assert(!/included to Level 2/.test(mastered.extras));
+      await p.select('#planOutside', 'ignore');
+      await p.click('#planSavePlan');
+      await sleep(400);
+      const ignored = await p.evaluate(() => {
+        const sg = window.__skillgrove;
+        const plan = sg.savedPlan();
+        const boxes = new Set([
+          ...sg.collections.getBoxDescendantSkills('ee105-ucb'),
+          ...sg.collections.getBoxDescendantSkills('me132')
+        ]);
+        const outside = [];
+        plan.sessions.forEach(s => s.items.forEach(it => { if (!boxes.has(it.id)) outside.push(it.id); }));
+        return {
+          mode: plan.outsidePrereqs,
+          outside,
+          note: (document.getElementById('planIgnoredOutside') || {}).textContent || '',
+          extras: !!document.getElementById('planExtras')
+        };
+      });
+      assert.strictEqual(ignored.mode, 'ignore');
+      assert.deepStrictEqual(ignored.outside, []);
+      assert.strictEqual(ignored.extras, false);
+      assert(/already known/.test(ignored.note), ignored.note);
+      await p.reload({ waitUntil: 'networkidle0' });
+      await sleep(500);
+      await p.click('#todoPlan');
+      await sleep(300);
+      assert.strictEqual(await p.$eval('#planOutside', e => e.value), 'ignore', 'the choice survives reload');
+      assert.strictEqual(await p.evaluate(() => localStorage.getItem('skilltree.outsideprereqs.v1')), 'ignore');
+      await p.evaluate(() => {
+        const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
+        delete cur.outsidePrereqs;
+        localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
+        localStorage.setItem('skilltree.outsideprereqs.v1', 'master');
+      });
+      await p.reload({ waitUntil: 'networkidle0' });
+      await sleep(500);
+      await p.click('#todoPlan');
+      await sleep(300);
+      assert.strictEqual(await p.$eval('#planOutside', e => e.value), 'master', 'a signed-out browser falls back to the local choice');
+      const synced = await p.evaluate(() => {
+        const skill = { bode: { tier: 1, lastPracticed: Date.now(), history: [] } };
+        const local = { version: 1, savedAt: 1, skills: skill, outsidePrereqs: 'ignore' };
+        const remote = { version: 1, savedAt: 2, skills: skill, outsidePrereqs: 'level2' };
+        return window.SkillgroveMigrate.mergeProgress(local, remote).outsidePrereqs;
+      });
+      assert.strictEqual(synced, 'level2', 'a later save from the other device wins');
       await p.screenshot({ path: path.join(SHOTS_DIR, '19_plan_prereq_extras.png') });
     }
 
@@ -3559,19 +3675,37 @@ async function test(name, fn) {
       const inUnion = [...ids].filter(id => playable.has(id));
       const plan = sg.plan(true, ['ee105-ucb', 'me132']);
       const single = sg.plan(true, 'ee105-ucb');
+      sg.setOutsidePrereqs('ignore');
+      const ignored = sg.plan(true, ['ee105-ucb', 'me132']);
+      sg.setOutsidePrereqs('master');
+      const mastered = sg.plan(true, ['ee105-ucb', 'me132']);
+      sg.setOutsidePrereqs('level2');
       return {
         inUnion: inUnion.length,
         scope: plan.scope,
         extras: plan.extras || [],
         ok: plan.ok,
         sessions: plan.sessions,
-        singleSessions: single.sessions
+        singleSessions: single.sessions,
+        level2: plan.endCounts,
+        ignoreScope: ignored.scope,
+        ignoreExtras: ignored.extras || [],
+        masterScope: mastered.scope,
+        masterLevel2: mastered.endCounts[3],
+        masterTop: mastered.endCounts[4]
       };
     });
     assert.strictEqual(union.ok, true);
     assert(union.sessions > 0);
     assert(union.sessions >= union.singleSessions, 'the union plan is at least as large as one course');
     assert.strictEqual(union.scope, union.inUnion + union.extras.length, 'plan scope is the union plus out-of-scope prerequisites');
+    assert.strictEqual(union.level2[3], union.extras.length, 'Level 2 leaves outside prerequisites at Level 2');
+    assert.strictEqual(union.level2[4], union.inUnion);
+    assert.deepStrictEqual(union.ignoreExtras, []);
+    assert.strictEqual(union.ignoreScope, union.inUnion, 'ignore covers only the courses');
+    assert.strictEqual(union.masterScope, union.scope);
+    assert.strictEqual(union.masterLevel2, 0);
+    assert.strictEqual(union.masterTop, union.scope, 'master takes every planned skill to Mastered');
     union.extras.forEach(id => {
       assert(!drawn.regions.includes(id));
     });
@@ -6037,6 +6171,19 @@ async function test(name, fn) {
         order: !!(exams && btn && results
           && (exams.compareDocumentPosition(btn) & Node.DOCUMENT_POSITION_FOLLOWING)
           && (btn.compareDocumentPosition(results) & Node.DOCUMENT_POSITION_FOLLOWING)),
+        outside: (() => {
+          const add = document.getElementById('planAddExam');
+          const sel = document.getElementById('planOutside');
+          const label = document.querySelector('label[for="planOutside"]');
+          return {
+            between: !!(add && sel && btn
+              && (add.compareDocumentPosition(sel) & Node.DOCUMENT_POSITION_FOLLOWING)
+              && (sel.compareDocumentPosition(btn) & Node.DOCUMENT_POSITION_FOLLOWING)),
+            question: label ? label.textContent : '',
+            options: sel ? [...sel.options].map(o => o.textContent) : [],
+            value: sel ? sel.value : ''
+          };
+        })(),
         queue: document.getElementById('todoQueueSession').textContent,
         queueLabel: document.getElementById('todoQueueSession').getAttribute('aria-label'),
         add: (document.getElementById('planAddExam') || {}).textContent,
@@ -6050,6 +6197,14 @@ async function test(name, fn) {
     assert.strictEqual(view.empty, 'Add an exam, then Calculate and save new plan.');
     assert.strictEqual(view.save, 'Calculate and save new plan');
     assert.strictEqual(view.order, true, 'exams, then the calculate button, then the graphs');
+    assert.strictEqual(view.outside.between, true, 'the outside-prerequisite choice sits between Add exam date and Calculate');
+    assert.strictEqual(view.outside.question, 'What do you want to do with prerequisite skills outside of the courses?');
+    assert.deepStrictEqual(view.outside.options, [
+      'Ignore them and start from this course.',
+      'Get them all to level 2 before moving on',
+      'Master everything leading up to the course skills.'
+    ]);
+    assert.strictEqual(view.outside.value, 'level2');
     assert.strictEqual(view.queue, 'Queue up learning session from exam plan');
     assert.strictEqual(view.queueLabel, 'Queue up learning session from exam plan');
     assert.strictEqual(view.add, 'Add exam date');

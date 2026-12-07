@@ -5,7 +5,9 @@
    when a catalog of live skill ids is provided, entries that no longer exist are
    dropped. A starting tier (`from`, an integer 0–4) is kept when present.
    Running it again changes nothing. A to-do line may carry source: 'plan'.
-   A saved exam plan (progress.savedPlan) is kept; the newer createdAt wins. */
+   A saved exam plan (progress.savedPlan) is kept; the newer createdAt wins.
+   outsidePrereqs is ignore, level2, or master. A later save wins, and a
+   missing or unknown value does not wipe a known one. */
 (function (root, factory) {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -107,6 +109,21 @@
   }
 
   function todoKey(item) { return item.type + '\0' + item.id; }
+
+  function knownOutsidePrereqs(raw) {
+    return raw === 'ignore' || raw === 'level2' || raw === 'master' ? raw : null;
+  }
+
+  /** Later save wins. A missing or unknown side keeps the side that has one. */
+  function mergeOutsidePrereqs(local, remote) {
+    const l = knownOutsidePrereqs(local && local.outsidePrereqs);
+    const r = knownOutsidePrereqs(remote && remote.outsidePrereqs);
+    if (!l) return r;
+    if (!r) return l;
+    const lt = Number(local && local.savedAt) || 0;
+    const rt = Number(remote && remote.savedAt) || 0;
+    return rt > lt ? r : l;
+  }
 
   /** Latest multi-select scope. Null when the value is absent or unreadable. */
   function normalizeScope(scope) {
@@ -470,6 +487,11 @@
       if (totalMinutes != null && totalMinutes >= 0) totals.totalMinutes = Math.round(totalMinutes * 100) / 100;
       if (Object.keys(totals).length) out.totals = totals;
     }
+    const outsidePrereqs = knownOutsidePrereqs(raw.outsidePrereqs);
+    if (outsidePrereqs) out.outsidePrereqs = outsidePrereqs;
+    if (typeof raw.outsideLevel2 === 'number' && Number.isInteger(raw.outsideLevel2) && raw.outsideLevel2 >= 0 && raw.outsideLevel2 <= 400) {
+      out.outsideLevel2 = raw.outsideLevel2;
+    }
     return out;
   }
 
@@ -561,6 +583,8 @@
     if (norm.scope != null) cleaned.scope = norm.scope;
     if (extras && extras.length) cleaned.extras = extras;
     if (norm.totals) cleaned.totals = Object.assign({}, norm.totals);
+    if (norm.outsidePrereqs) cleaned.outsidePrereqs = norm.outsidePrereqs;
+    if (norm.outsideLevel2 != null) cleaned.outsideLevel2 = norm.outsideLevel2;
     if (JSON.stringify(cleaned) !== JSON.stringify(norm)) changed = true;
     if (JSON.stringify(norm) !== JSON.stringify(savedPlan)) changed = true;
     if (!changed) return { changed: false };
@@ -630,6 +654,8 @@
     if (exams) merged.exams = exams;
     const savedPlan = mergeSavedPlan(local, remote);
     if (savedPlan) merged.savedPlan = savedPlan;
+    const outsidePrereqs = mergeOutsidePrereqs(local, remote);
+    if (outsidePrereqs) merged.outsidePrereqs = outsidePrereqs;
     const nav = typeof globalThis !== 'undefined' ? globalThis.PlacementNav : null;
     if (nav && nav.mergeBest) {
       const best = nav.mergeBest(local.bestAttempts, remote.bestAttempts);

@@ -4,7 +4,9 @@
  * Run: node test-merge.js
  */
 const assert = require('assert');
-const { mergeSkillRecords: mergeSkill, mergeProgress, appendTodo, sessionTodoItems, normalizeScope, mergeScope, normalizeExam, mergeExams } = require('../migrate.js');
+const fs = require('fs');
+const path = require('path');
+const { mergeSkillRecords: mergeSkill, mergeProgress, appendTodo, sessionTodoItems, normalizeScope, mergeScope, normalizeExam, mergeExams, normalizeSavedPlan, migrateRetiredProgress } = require('../migrate.js');
 const Sim = require('../simcore.js');
 
 const mergeTiming = (local, remote) => {
@@ -403,6 +405,187 @@ test('structured row layers practice the shallowest ready skills first', () => {
     maxTier: { a: 1, b: 1 }
   }, {}, { practiceMin: 1, challengeMin: 1 });
   assert.deepStrictEqual(openChain.critical.chain, ['a', 'b']);
+});
+
+test('outside prerequisite choice merges by later save, and unknown does not wipe one', () => {
+  const skill = { bode: { tier: 1, lastPracticed: now, history: [] } };
+  const older = { version: 1, savedAt: 1, skills: skill, outsidePrereqs: 'ignore' };
+  const newer = { version: 1, savedAt: 2, skills: skill, outsidePrereqs: 'master' };
+  assert.strictEqual(mergeProgress(older, newer).outsidePrereqs, 'master');
+  assert.strictEqual(mergeProgress(newer, older).outsidePrereqs, 'master');
+  const missing = { version: 1, savedAt: 3, skills: skill };
+  assert.strictEqual(mergeProgress(newer, missing).outsidePrereqs, 'master');
+  assert.strictEqual(mergeProgress(missing, older).outsidePrereqs, 'ignore');
+  const junk = { version: 1, savedAt: 9, skills: skill, outsidePrereqs: 'sideways' };
+  assert.strictEqual(mergeProgress(older, junk).outsidePrereqs, 'ignore');
+  assert.strictEqual(mergeProgress(
+    { version: 1, skills: skill },
+    { version: 1, skills: skill }
+  ).outsidePrereqs, undefined);
+});
+
+test('a saved plan keeps the outside-prerequisite option used to calculate it', () => {
+  const plan = normalizeSavedPlan({
+    createdAt: 5,
+    exams: [{ id: 'a', date: '2026-12-14', box: 'me132' }],
+    sessions: [],
+    outsidePrereqs: 'master',
+    outsideLevel2: 4
+  });
+  assert.strictEqual(plan.outsidePrereqs, 'master');
+  assert.strictEqual(plan.outsideLevel2, 4);
+  const dropped = normalizeSavedPlan({
+    createdAt: 5,
+    exams: [],
+    sessions: [],
+    outsidePrereqs: 'nope',
+    outsideLevel2: -1
+  });
+  assert.strictEqual(dropped.outsidePrereqs, undefined);
+  assert.strictEqual(dropped.outsideLevel2, undefined);
+  const merged = mergeProgress(
+    { version: 1, savedAt: 1, skills: { bode: { tier: 1, lastPracticed: now, history: [] } },
+      savedPlan: { createdAt: 1, exams: [], sessions: [], outsidePrereqs: 'ignore' } },
+    { version: 1, savedAt: 2, skills: { bode: { tier: 1, lastPracticed: now, history: [] } },
+      savedPlan: { createdAt: 2, exams: [], sessions: [], outsidePrereqs: 'level2', outsideLevel2: 4 } }
+  );
+  assert.strictEqual(merged.savedPlan.outsidePrereqs, 'level2');
+  assert.strictEqual(merged.savedPlan.outsideLevel2, 4);
+  const retired = migrateRetiredProgress({
+    version: 1,
+    skills: { old: { tier: 1, lastPracticed: now, history: [] } },
+    outsidePrereqs: 'ignore',
+    savedPlan: {
+      createdAt: 3,
+      outsidePrereqs: 'ignore',
+      exams: [{ id: 'a', date: '2026-12-01', skills: ['old'] }],
+      sessions: [{ n: 1, date: '2026-11-01', items: [{ type: 'skill', id: 'old', from: 0 }] }]
+    }
+  }, { old: 'bode' }, ['bode']);
+  assert.strictEqual(retired.progress.outsidePrereqs, 'ignore');
+  assert.strictEqual(retired.progress.savedPlan.outsidePrereqs, 'ignore');
+  assert.strictEqual(retired.progress.savedPlan.sessions[0].items[0].id, 'bode');
+});
+
+test('outside prerequisites: ignore, Level 2, and master on EE105 + ME132', () => {
+  const pub = path.join(__dirname, '..');
+  const manifest = JSON.parse(fs.readFileSync(path.join(pub, 'manifest.json'), 'utf8'));
+  const data = JSON.parse(fs.readFileSync(path.join(pub, manifest.skills.file), 'utf8'));
+  const collections = JSON.parse(fs.readFileSync(path.join(pub, manifest.collections.file), 'utf8'));
+  const byId = {};
+  data.skills.forEach(s => { byId[s.id] = s; });
+  const banks = data.banks || {};
+  const playable = id => !!(banks[id] && banks[id].rounds && banks[id].rounds[1] > 0);
+  const lookup = {
+    prereqs: id => (byId[id] && byId[id].prereqs) || [],
+    playable,
+    top: id => {
+      const rounds = (banks[id] && banks[id].rounds) || {};
+      let t = 0;
+      while (rounds[t + 1] > 0) t++;
+      return t;
+    }
+  };
+  const boxById = {};
+  (collections.boxes || []).forEach(box => { boxById[box.id] = box; });
+  const desc = boxId => {
+    const box = boxById[boxId];
+    if (!box) return [];
+    return [...new Set([...(box.skills || []).filter(id => byId[id]), ...(box.children || []).flatMap(desc)])];
+  };
+  const union = new Set([...desc('ee105-ucb'), ...desc('me132')]);
+  const finish = mode => {
+    const exams = [
+      { id: 'me', box: 'me132', date: '2026-12-14' },
+      { id: 'ee', box: 'ee105-ucb', date: '2026-12-18' }
+    ];
+    const graphs = [];
+    const plans = [];
+    const scope = [];
+    const seen = new Set();
+    exams.forEach((exam, index) => {
+      const g = Sim.planSkillGraph(desc(exam.box).filter(playable), lookup, mode);
+      graphs.push(g);
+      g.ids.forEach(id => { if (!seen.has(id)) { seen.add(id); scope.push(id); } });
+      const start = {};
+      g.ids.forEach(id => { start[id] = 0; });
+      const result = Sim.simulate(g, start, { practiceMin: 10, challengeMin: 10 });
+      plans.push({ examId: exam.id, examDate: exam.date, savedIndex: index, today: '2026-12-07', rows: result.rows });
+    });
+    const merged = Sim.mergeExamSessionPlans(plans);
+    const tier = {};
+    scope.forEach(id => { tier[id] = 0; });
+    merged.forEach(s => s.items.forEach(it => {
+      if (it.type === 'skill') tier[it.id] = Math.max(tier[it.id] || 0, 1);
+      else tier[it.id] = Math.max(tier[it.id] || 0, (it.from || 0) + 1);
+    }));
+    const counts = [0, 0, 0, 0, 0];
+    scope.forEach(id => counts[tier[id]]++);
+    return { counts, extras: Sim.untargetedExtras(graphs), merged };
+  };
+  const ignore = finish('ignore');
+  ignore.merged.forEach(s => s.items.forEach(it => {
+    assert(union.has(it.id), 'ignore scheduled an outside prerequisite: ' + it.id);
+  }));
+  assert.deepStrictEqual(ignore.extras, []);
+  assert.deepStrictEqual(ignore.counts, [0, 0, 0, 0, 161]);
+  const level2 = finish('level2');
+  assert.deepStrictEqual(level2.counts, [0, 0, 0, 4, 161]);
+  assert.deepStrictEqual(level2.extras.slice().sort(), [
+    'discrete-time', 'gaussian-random-vectors', 'optimization-problem-formulation', 'rn-important-subsets'
+  ]);
+  const master = finish('master');
+  assert.strictEqual(master.counts[3], 0, 'Level 2');
+  assert.strictEqual(master.counts[4], 165);
+  assert.deepStrictEqual(master.counts, [0, 0, 0, 0, 165]);
+  const targets = desc('me132').filter(playable);
+  assert.deepStrictEqual(Sim.planSkillGraph(targets, lookup, 'nope').extras, Sim.planSkillGraph(targets, lookup, 'level2').extras);
+});
+
+test('an earlier exam extra that a later exam targets is not left at Level 2', () => {
+  const prereqs = { core: ['bridge'], bridge: ['root'], root: [], later: ['bridge'] };
+  const lookup = {
+    prereqs: id => prereqs[id] || [],
+    playable: () => true,
+    top: () => 4
+  };
+  const finish = mode => {
+    const exams = [
+      { id: 'early', targets: ['core'], date: '2026-12-14' },
+      { id: 'later', targets: ['bridge', 'later'], date: '2026-12-18' }
+    ];
+    const graphs = exams.map(exam => Sim.planSkillGraph(exam.targets, lookup, mode));
+    const plans = exams.map((exam, index) => {
+      const g = graphs[index];
+      const start = {};
+      g.ids.forEach(id => { start[id] = 0; });
+      const result = Sim.simulate(g, start, { practiceMin: 1, challengeMin: 1 });
+      return { examId: exam.id, examDate: exam.date, savedIndex: index, today: '2026-12-07', rows: result.rows };
+    });
+    const merged = Sim.mergeExamSessionPlans(plans);
+    const tier = {};
+    graphs.forEach(g => g.ids.forEach(id => { tier[id] = 0; }));
+    merged.forEach(s => s.items.forEach(it => {
+      tier[it.id] = Math.max(tier[it.id] || 0, it.type === 'skill' ? 1 : (it.from || 0) + 1);
+    }));
+    return { extras: Sim.untargetedExtras(graphs), tier, merged };
+  };
+  const level2 = finish('level2');
+  assert.deepStrictEqual(level2.extras, ['root']);
+  assert.strictEqual(level2.tier.bridge, 4, 'the later exam masters the skill the earlier exam capped');
+  assert.strictEqual(level2.tier.root, 3);
+  assert.strictEqual(level2.tier.core, 4);
+  const master = finish('master');
+  assert.deepStrictEqual(master.extras, ['root']);
+  assert.strictEqual(master.tier.root, 4);
+  assert.strictEqual(master.tier.bridge, 4);
+  const ignore = finish('ignore');
+  assert.deepStrictEqual(ignore.extras, []);
+  const seen = new Set();
+  ignore.merged.forEach(s => s.items.forEach(it => seen.add(it.id)));
+  assert.strictEqual(seen.has('root'), false, 'ignore does not schedule the outside prerequisite');
+  assert.strictEqual(seen.has('bridge'), true, 'the later exam still schedules its own skill');
+  assert.strictEqual(ignore.tier.bridge, 4);
 });
 
 test('mergeTiming: limits to 50 entries per category', () => {
