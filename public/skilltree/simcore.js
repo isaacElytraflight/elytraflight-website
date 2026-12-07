@@ -328,6 +328,68 @@ function planPaceStatus(sessions,today){
   return {kind:'ahead',n:ahead,text:'⭐ '+ahead+' '+noun(ahead)+' ahead'};
 }
 
+/* ignore: don't schedule outside prerequisites. level2: cap them at READY_TIER.
+   master: plan them to the top tier. Anything else is level2. */
+function knownOutsidePrereqs(raw){
+  return raw==='ignore'||raw==='level2'||raw==='master'?raw:null;
+}
+
+/* targetIds are the exam skills. lookup.prereqs(id), lookup.playable(id),
+   lookup.top(id) describe the catalog. Outside prerequisites are playable
+   prerequisites not in the target set, walked depth-first. In ignore mode
+   they are left out of the graph, so simulate treats them as already met. */
+function planSkillGraph(targetIds,lookup,mode){
+  lookup=lookup||{};
+  mode=knownOutsidePrereqs(mode)||'level2';
+  var prereqOf=typeof lookup.prereqs==='function'?lookup.prereqs:function(){return []};
+  var playable=typeof lookup.playable==='function'?lookup.playable:function(){return true};
+  var topOf=typeof lookup.top==='function'?lookup.top:function(){return 4};
+  var targets=[],inSet={},i,id;
+  (Array.isArray(targetIds)?targetIds:[]).forEach(function(raw){
+    if(typeof raw!=='string'||!raw||inSet[raw]||!playable(raw))return;
+    inSet[raw]=1;
+    targets.push(raw);
+  });
+  var extraList=[],extras={};
+  function need(from){
+    (prereqOf(from)||[]).forEach(function(p){
+      if(typeof p!=='string'||!p||!playable(p)||inSet[p]||extras[p])return;
+      extras[p]=1;
+      extraList.push(p);
+      need(p);
+    });
+  }
+  if(mode!=='ignore')targets.forEach(need);
+  var ids=targets.concat(extraList),prereqs={},maxTier={};
+  for(i=0;i<ids.length;i++){
+    id=ids[i];
+    prereqs[id]=(prereqOf(id)||[]).filter(function(p){return ids.indexOf(p)!==-1});
+    var t=Number(topOf(id));
+    if(!isFinite(t))t=0;
+    t=Math.max(0,Math.min(4,t|0));
+    maxTier[id]=extras[id]&&mode!=='master'?Math.min(READY_TIER,t):t;
+  }
+  return {ids:ids,prereqs:prereqs,maxTier:maxTier,extras:extraList.slice()};
+}
+
+/* An outside skill that any exam targets is a target, not an extra.
+   graphs are {ids, extras} from planSkillGraph, one per exam. */
+function untargetedExtras(graphs){
+  var order=[],extra={},target={};
+  (Array.isArray(graphs)?graphs:[]).forEach(function(g){
+    var ex={};
+    (g&&g.extras||[]).forEach(function(id){
+      if(typeof id!=='string'||!id)return;
+      ex[id]=1;
+      if(!extra[id]){extra[id]=1;order.push(id)}
+    });
+    (g&&g.ids||[]).forEach(function(id){if(!ex[id])target[id]=1});
+  });
+  return order.filter(function(id){return !target[id]});
+}
+
+/* New skills keep the plan's order. Mastery challenges follow the spaced-review
+   queue: least recently practiced first. Missing times count as never. */
 function orderSessionItems(items,lastPracticed){
   items=Array.isArray(items)?items:[];
   var skills=[],challenges=[],last=lastPracticed||{};
@@ -351,6 +413,7 @@ var api={simulate:simulate,addSample:addSample,estimate:estimate,normalizeTiming
   spreadSessionIndexes:spreadSessionIndexes,orderSessionItems:orderSessionItems,
   datesForExamSessions:datesForExamSessions,mergeExamSessionPlans:mergeExamSessionPlans,
   savedExamPlanStale:savedExamPlanStale,planPaceStatus:planPaceStatus,
+  knownOutsidePrereqs:knownOutsidePrereqs,planSkillGraph:planSkillGraph,untargetedExtras:untargetedExtras,
   READY_TIER:READY_TIER,DEFAULT_MIN:DEFAULT_MIN,MIN_SAMPLES:MIN_SAMPLES,MIN_SEC:MIN_SEC,CAP_SEC:CAP_SEC,MAX_SAMPLES:MAX_SAMPLES,MAX_STUDY_DAYS:MAX_STUDY_DAYS};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.SkillSim=api;
 })(typeof window!=='undefined'?window:this);

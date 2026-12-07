@@ -128,6 +128,7 @@ async function fetchExplainer(skillId) {
 /* ====================== constants & helpers ====================== */
 const KEY='skilltree.progress.v1', UIKEY='skilltree.ui.v1';
 const PLAN_SCOPE_KEY='skilltree.planscope.v1';
+const OUTSIDE_KEY='skilltree.outsideprereqs.v1';
 /* Short aliases for course boxes whose ids are longer than the link token.
    me132 and am08 are already short, so they round-trip as their box ids.
    Chapters keep their box ids (including ids that contain a slash). */
@@ -187,6 +188,7 @@ function normalizeProgress(raw) {
   if (Array.isArray(raw.todo)) out.todo = raw.todo;
   if (raw.scope != null) out.scope = raw.scope;
   if (raw.exams != null) out.exams = raw.exams;
+  if (raw.outsidePrereqs === 'ignore' || raw.outsidePrereqs === 'level2' || raw.outsidePrereqs === 'master') out.outsidePrereqs = raw.outsidePrereqs;
   if (raw.savedPlan != null && window.SkillgroveMigrate && window.SkillgroveMigrate.normalizeSavedPlan) {
     const plan = window.SkillgroveMigrate.normalizeSavedPlan(raw.savedPlan);
     if (plan) out.savedPlan = plan;
@@ -4996,34 +4998,53 @@ function reloadProgress() {
   if (selected) { if (byId[selected]) renderPanel(); else closePanel(); }
 }
 
+function knownOutsidePrereqs(raw) {
+  return raw === 'ignore' || raw === 'level2' || raw === 'master' ? raw : null;
+}
+function readOutsideMirror() {
+  try { return knownOutsidePrereqs(localStorage.getItem(OUTSIDE_KEY)); } catch (e) { return null; }
+}
+function writeOutsideMirror(mode) {
+  if (!storageOK) return;
+  try {
+    if (localStorage.getItem(OUTSIDE_KEY) !== mode) localStorage.setItem(OUTSIDE_KEY, mode);
+  } catch (e) { }
+}
+function outsidePrereqsNow() {
+  return knownOutsidePrereqs(progress && progress.outsidePrereqs) || readOutsideMirror() || 'level2';
+}
+function setOutsidePrereqs(mode) {
+  const next = knownOutsidePrereqs(mode) || 'level2';
+  if (progress.outsidePrereqs !== next) {
+    progress.outsidePrereqs = next;
+    saveProgress();
+  }
+  writeOutsideMirror(next);
+  const sel = $('planOutside');
+  if (sel && sel.value !== next) sel.value = next;
+  return next;
+}
+function planLookup() {
+  return {
+    prereqs: id => (byId[id] && byId[id].prereqs) || [],
+    playable: id => isPlayable(id),
+    top: id => { let t = 0; while (hasRound(id, t + 1)) t++; return t; }
+  };
+}
 function planGraph(scope) {
-  let targetIds;
-  const extras = new Set();
   const legacyAll = scope == null || scope === '' || (typeof scope === 'string' && !boxById[scope]);
   if (!legacyAll) {
     const inBox = unionSkillIds(scope) || new Set();
-    targetIds = playable.filter(s => inBox.has(s.id)).map(s => s.id);
-    const needPrereqs = id => {
-      const ps = byId[id].prereqs.filter(p => isPlayable(p) && !inBox.has(p));
-      ps.forEach(p => { if (!extras.has(p)) { extras.add(p); needPrereqs(p); } });
-    };
-    targetIds.forEach(needPrereqs);
-    targetIds = targetIds.concat([...extras]);
-  } else {
-    targetIds = playable.map(s => s.id);
+    const targetIds = playable.filter(s => inBox.has(s.id)).map(s => s.id);
+    return Sim.planSkillGraph(targetIds, planLookup(), outsidePrereqsNow());
   }
-  
-  const ids = targetIds, prereqs = {}, maxTier = {};
+  const ids = playable.map(s => s.id), prereqs = {}, maxTier = {};
   ids.forEach(id => {
     prereqs[id] = byId[id].prereqs.filter(p => ids.includes(p));
     let t = 0; while (hasRound(id, t + 1)) t++;
-    if (extras.has(id)) {
-      maxTier[id] = Math.min(READY_TIER, t);
-    } else {
-      maxTier[id] = t;
-    }
+    maxTier[id] = t;
   });
-  return { ids, prereqs, maxTier, extras: [...extras] };
+  return { ids, prereqs, maxTier, extras: [] };
 }
 
 function planEstimates() {
@@ -5107,17 +5128,18 @@ function minuteChart(r) {
   return svg;
 }
 
-function tierChart(r) {
+function tierChart(r, outsideNote) {
   const W = 660, H = 200, L = 44, R = 14, T = 12, B = 34, cols = [{ n: 0, tiers: r.startCounts }].concat(r.rows.map(x => ({ n: x.n, tiers: x.tiers }))), k = cols.length;
   const step = (W - L - R) / k, bw = Math.min(30, step * .74), tot = r.scope || 1;
-  const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%', role: 'img', id: 'tierChart', 'aria-label': 'Number of skills at each tier after each session', style: 'max-width:' + W + 'px;display:block' });
+  const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%', role: 'img', id: 'tierChart', 'aria-label': 'Number of skills at each tier after each session' + (outsideNote ? '. Final bar: ' + outsideNote : ''), style: 'max-width:' + W + 'px;display:block' });
   const y = v => T + (H - T - B) * (1 - v / tot);
   for (let g = 0; g <= 4; g++) { const v = Math.round(tot * g / 4); svg.append(sv('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: '#e6eaf2' }), sv('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end', 'font-size': 10, fill: '#8a93a7' }, String(v))) }
   cols.forEach((c, i) => {
     const cx = L + step * (i + .5); let acc = 0;
     for (let t = 4; t >= 0; t--) {
       const v = c.tiers[t]; if (!v) continue;
-      svg.append(sv('rect', { x: cx - bw / 2, y: y(acc + v), width: bw, height: y(acc) - y(acc + v), fill: TIER_COL[t], stroke: '#fff', 'stroke-width': .6 }, sv('title', {}, `${i === 0 ? 'Start' : 'After session ' + c.n}: ${v} skill${v === 1 ? '' : 's'} at ${TIERS[t]}`))); acc += v
+      const barNote = i === k - 1 && t === READY_TIER && outsideNote ? ' ' + outsideNote : '';
+      svg.append(sv('rect', { x: cx - bw / 2, y: y(acc + v), width: bw, height: y(acc) - y(acc + v), fill: TIER_COL[t], stroke: '#fff', 'stroke-width': .6 }, sv('title', {}, `${i === 0 ? 'Start' : 'After session ' + c.n}: ${v} skill${v === 1 ? '' : 's'} at ${TIERS[t]}${barNote}`))); acc += v
     }
     if (k <= 27 || i % 2 === 0) svg.append(sv('text', { x: cx, y: H - B + 14, 'text-anchor': 'middle', 'font-size': 10, fill: '#4b566b' }, i === 0 ? 'start' : String(c.n)));
   });
@@ -5198,21 +5220,21 @@ function calculateAndSavePlan() {
     toast('Add an exam, then calculate and save a plan.');
     return null;
   }
+  const outsideMode = outsidePrereqsNow();
+  progress.outsidePrereqs = outsideMode;
+  writeOutsideMirror(outsideMode);
   const est = planEstimates();
   const plans = [];
+  const graphs = [];
   const scopeIds = [];
   const seenScope = new Set();
-  const extraSet = new Set();
-  const targetSet = new Set();
   upcoming.forEach(({ exam, index }) => {
     const result = examPlan(exam);
     const graph = examSkillGraph(exam);
-    const extras = graph.extras || [];
+    graphs.push(graph);
     (graph.ids || []).forEach(id => {
       if (!seenScope.has(id)) { seenScope.add(id); scopeIds.push(id); }
-      if (extras.indexOf(id) === -1) targetSet.add(id);
     });
-    extras.forEach(id => extraSet.add(id));
     plans.push({
       examId: exam.id,
       examDate: exam.date,
@@ -5221,7 +5243,7 @@ function calculateAndSavePlan() {
       rows: (result && result.rows) || []
     });
   });
-  extraSet.forEach(id => { if (targetSet.has(id)) extraSet.delete(id); });
+  const extraList = Sim.untargetedExtras(graphs);
   const merged = Sim.mergeExamSessionPlans(plans);
   const tier = {};
   scopeIds.forEach(id => { tier[id] = tierOf(id); });
@@ -5251,6 +5273,8 @@ function calculateAndSavePlan() {
     session.cumulative = Math.round(cum * 100) / 100;
     session.tiers = counts();
   });
+  let outsideLevel2 = 0;
+  extraList.forEach(id => { if ((tier[id] || 0) === READY_TIER) outsideLevel2++; });
   const saved = {
     createdAt: Date.now(),
     exams: upcoming.map(({ exam }) => examPlanSnapshot(exam)),
@@ -5266,7 +5290,9 @@ function calculateAndSavePlan() {
       challengeCount
     }
   };
-  if (extraSet.size) saved.extras = [...extraSet];
+  if (extraList.length) saved.extras = extraList;
+  saved.outsidePrereqs = outsideMode;
+  if (outsideMode === 'level2') saved.outsideLevel2 = outsideLevel2;
   progress.savedPlan = window.SkillgroveMigrate.normalizeSavedPlan(saved) || saved;
   saveProgress();
   renderTodo();
@@ -5274,6 +5300,13 @@ function calculateAndSavePlan() {
   renderPlanBadge();
   toast(merged.length ? 'Saved the exam plan.' : 'Saved the exam plan. Nothing is left to schedule.');
   return progress.savedPlan;
+}
+function savedOutsideMode(plan) {
+  return knownOutsidePrereqs(plan && plan.outsidePrereqs) || 'level2';
+}
+function outsideLevel2Note(n) {
+  if (!n) return '';
+  return n + ' at Level 2 ' + (n === 1 ? 'is an outside prerequisite' : 'are outside prerequisites') + ' ★';
 }
 function planResults(box) {
   box.innerHTML = '';
@@ -5315,10 +5348,19 @@ function planResults(box) {
     critical: { chain: [] }
   };
   const extraSet = new Set(r.extras || []);
-  if (r.extras.length) {
+  const outsideMode = savedOutsideMode(plan);
+  // extras.length is not a leftover count: some of those skills are already past Level 2.
+  const level2Outside = outsideMode === 'level2' && typeof plan.outsideLevel2 === 'number' && plan.outsideLevel2 >= 0
+    ? plan.outsideLevel2
+    : 0;
+  const level2Note = outsideLevel2Note(level2Outside);
+  const included = outsideMode === 'master' ? 'included to Mastered' : 'included to Level 2';
+  if (outsideMode === 'ignore') {
+    box.append(el('div', { class: 'note info', id: 'planIgnoredOutside', text: 'Outside prerequisites are not in this plan. Exam skills are scheduled as if those prerequisites are already known.' }));
+  } else if (r.extras.length) {
     box.append(el('div', { class: 'note info', id: 'planExtras' },
       el('b', { text: 'Prerequisites outside the exams: ' }),
-      `${r.extras.length} skill${r.extras.length === 1 ? '' : 's'} ${r.extras.length === 1 ? 'is' : 'are'} included to Level 2 so an exam skill can become ready: ${r.extras.map(id => byId[id] ? byId[id].name : id).join(', ')}.`));
+      `${r.extras.length} skill${r.extras.length === 1 ? '' : 's'} ${r.extras.length === 1 ? 'is' : 'are'} ${included} so an exam skill can become ready: ${r.extras.map(id => byId[id] ? byId[id].name : id).join(', ')}.`));
   }
   box.append(el('p', { class: 'pintro', id: 'planLockedNote', text: 'These graphs are the saved plan. They stay put until you calculate again.' }));
   box.append(el('div', { class: 'pcards', id: 'planCards' },
@@ -5327,7 +5369,8 @@ function planResults(box) {
     el('div', { class: 'pc' }, el('div', { class: 'pn sm', id: 'planWork', text: `${r.practiceCount} + ${r.challengeCount}` }), el('div', { class: 'pl', text: 'practice quizzes + mastery challenges' }))));
   box.append(el('h3', { class: 'ph', text: 'Minutes per session' }), minuteChart(r),
     el('div', { class: 'lgd' }, el('span', {}, el('i', { style: 'background:#7c6cff' }), 'new-skill practice'), el('span', {}, el('i', { style: 'background:#ff9f43' }), 'mastery challenges'), el('span', {}, el('i', { style: 'background:#c2542f;height:3px;border-radius:2px' }), 'cumulative total (right axis)')));
-  box.append(el('h3', { class: 'ph', text: 'Skills at each tier after each session' }), tierChart(r),
+  box.append(el('h3', { class: 'ph', text: 'Skills at each tier after each session' }), tierChart(r, level2Note),
+    level2Note ? el('p', { class: 'kv', id: 'planTierNote', text: level2Note }) : null,
     el('div', { class: 'lgd' }, TIERS.map((n, t) => el('span', {}, el('i', { style: `background:${TIER_COL[t]}` }), n))));
   box.append(el('h3', { class: 'ph', text: 'Session by session' }));
   const tb = el('table', { class: 'ptab', id: 'planTable' }, el('thead', {}, el('tr', {}, ['#', 'Date', 'New skills practiced', 'Challenges', 'Session', 'Total so far', 'Tiers after (Unp · Pra · L1 · L2 · Mas)'].map(h => el('th', { text: h })))));
@@ -5335,15 +5378,17 @@ function planResults(box) {
   const fmtSkillName = id => (byId[id] ? byId[id].name : id) + (extraSet.has(id) ? ' ★' : '');
   r.rows.forEach(row => {
     const open = planState.open === row.n;
+    const last = row === r.rows[r.rows.length - 1];
     const sums = row.tiers.map((v, t) => v ? el('span', { style: `flex:${v};background:${TIER_COL[t]}`, title: `${v} at ${TIERS[t]}` }) : null);
     body.append(el('tr', { class: 'prow' + (open ? ' open' : ''), 'data-n': row.n, tabindex: '0', role: 'button', 'aria-expanded': String(open), title: 'Click to list the skills', onclick: () => { planState.open = planState.open === row.n ? null : row.n; planResults(box) }, onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click() } } },
       el('td', { text: row.n }), el('td', { text: formatExamDate(row.date) }), el('td', { text: row.practiced.length ? String(row.practiced.length) : '–' }), el('td', { text: row.challenges.length ? String(row.challenges.length) : '–' }), el('td', { text: fmtMin(row.minutes) }), el('td', { text: fmtMin(row.cumulative) }),
-      el('td', {}, el('div', { class: 'mini' }, sums), el('span', { class: 'mt', text: row.tiers.join(' · ') }))));
+      el('td', {}, el('div', { class: 'mini' }, sums), el('span', { class: 'mt', text: row.tiers.join(' · ') }),
+        last && level2Note ? el('div', { class: 'kv', id: 'planLastTierNote', text: level2Note }) : null)));
     if (open) {
       body.append(el('tr', { class: 'pdet' }, el('td', { colspan: 7 },
         row.practiced.length ? el('div', {}, el('b', { text: 'Practice (Round 1): ' }), row.practiced.map(fmtSkillName).join('; ')) : null,
         row.challenges.length ? el('div', {}, el('b', { text: 'Mastery challenges: ' }), row.challenges.map(c => `${fmtSkillName(c.id)} (${TIERS[c.from]} → ${TIERS[c.to]})`).join('; ')) : null,
-        r.extras.length && (row.practiced.some(id => extraSet.has(id)) || row.challenges.some(c => extraSet.has(c.id))) ? el('div', { class: 'kv', style: 'margin-top:4px;font-size:11px' }, '★ = prerequisite outside the exams, included to Level 2') : null)));
+        r.extras.length && (row.practiced.some(id => extraSet.has(id)) || row.challenges.some(c => extraSet.has(c.id))) ? el('div', { class: 'kv', style: 'margin-top:4px;font-size:11px' }, '★ = prerequisite outside the exams, ' + included) : null)));
     }
   });
   tb.append(body); box.append(el('div', { class: 'ptabwrap' }, tb));
@@ -5370,6 +5415,25 @@ function openPlan(opts) {
     el('div', { id: 'planExamList' }),
     el('button', { type: 'button', class: 'btn', id: 'planAddExam', 'aria-controls': 'planExamEditor', 'aria-expanded': 'false', onclick: () => showExamEditor(null) }, 'Add exam date'),
     el('div', { id: 'planExamEditor', hidden: true })));
+  const outsideNow = outsidePrereqsNow();
+  const outsideSel = el('select', {
+    id: 'planOutside',
+    style: 'max-width:100%;width:100%',
+    'aria-label': 'What do you want to do with prerequisite skills outside of the courses?'
+  });
+  [
+    ['ignore', 'Ignore them and start from this course.'],
+    ['level2', 'Get them all to level 2 before moving on'],
+    ['master', 'Master everything leading up to the course skills.']
+  ].forEach(([value, text]) => {
+    const opt = el('option', { value, text });
+    if (value === outsideNow) opt.selected = true;
+    outsideSel.append(opt);
+  });
+  outsideSel.onchange = () => setOutsidePrereqs(outsideSel.value);
+  body.append(el('div', { class: 'est', id: 'planOutsideWrap', style: 'margin:2px 0 10px' },
+    el('label', { for: 'planOutside', text: 'What do you want to do with prerequisite skills outside of the courses?' }),
+    outsideSel));
   body.append(el('button', {
     type: 'button', class: 'btn primary', id: 'planSavePlan',
     onclick: () => calculateAndSavePlan()
@@ -5400,6 +5464,7 @@ function exportProgress() {
     exams: examsNow(),
     timing: { practice: timing.practice, challenge: timing.challenge }
   };
+  if (knownOutsidePrereqs(progress.outsidePrereqs)) out.outsidePrereqs = progress.outsidePrereqs;
   if (progress.savedPlan) out.savedPlan = progress.savedPlan;
   const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
   const a = el('a', { href: URL.createObjectURL(blob), download: `skill-tree-progress-${new Date().toISOString().slice(0, 10)}.json` });
@@ -5446,6 +5511,8 @@ function importFile(file) {
           else delete progress.exams;
           if (merged.savedPlan) progress.savedPlan = merged.savedPlan;
           else delete progress.savedPlan;
+          if (merged.outsidePrereqs) progress.outsidePrereqs = merged.outsidePrereqs;
+          else delete progress.outsidePrereqs;
           if (merged.scope) {
             progress.scope = merged.scope;
             applyScopeValue(merged.scope);
@@ -5461,6 +5528,11 @@ function importFile(file) {
 
 function afterImport(msg) {
   saveProgress();
+  const outside = knownOutsidePrereqs(progress.outsidePrereqs);
+  if (outside) writeOutsideMirror(outside);
+  else if (storageOK) {
+    try { localStorage.removeItem(OUTSIDE_KEY); } catch (e) { }
+  }
   if (progress.scope) {
     try { localStorage.setItem(PLAN_SCOPE_KEY, JSON.stringify(scopePayloadFromSelection())); } catch (e) { }
     writeFocusUrl();
@@ -5486,8 +5558,10 @@ function resetProgress() {
     title: 'Reset all progress?', body: el('p', { text: 'This erases every tier and any exam dates on this device. Tip: Export first if you might want them back.' }),
     actions: [{ label: 'Cancel' }, { label: 'Export first', onClick: exportProgress }, { label: 'Reset everything', kind: 'danger', id: 'confirmReset', onClick: () => {
       const scope = progress.scope;
+      const outsidePrereqs = knownOutsidePrereqs(progress.outsidePrereqs);
       progress = { version: 1, skills: {}, todo: [] };
       if (scope) progress.scope = scope;
+      if (outsidePrereqs) progress.outsidePrereqs = outsidePrereqs;
       saveProgress(); refreshAll(); if (selected) renderPanel(); toast('Progress reset.');
     } }]
   });
@@ -5778,24 +5852,8 @@ function soonIdSet() {
   return out;
 }
 function graphForSkillIds(targetIds) {
-  const inSet = new Set(targetIds);
-  const extras = new Set();
-  const need = id => {
-    if (!byId[id]) return;
-    byId[id].prereqs.filter(p => isPlayable(p) && !inSet.has(p)).forEach(p => {
-      if (!extras.has(p)) { extras.add(p); need(p); }
-    });
-  };
-  targetIds.forEach(need);
-  const ids = targetIds.filter(id => byId[id]).concat([...extras]);
-  const prereqs = {}, maxTier = {};
-  ids.forEach(id => {
-    prereqs[id] = byId[id].prereqs.filter(p => ids.includes(p));
-    let t = 0;
-    while (hasRound(id, t + 1)) t++;
-    maxTier[id] = extras.has(id) ? Math.min(READY_TIER, t) : t;
-  });
-  return { ids, prereqs, maxTier, extras: [...extras] };
+  const ids = (targetIds || []).filter(id => byId[id] && isPlayable(id));
+  return Sim.planSkillGraph(ids, planLookup(), outsidePrereqsNow());
 }
 function examPlan(exam) {
   if (exam.box) {
@@ -7235,6 +7293,8 @@ async function init() {
     tutorDashboard: tutorDashboard,
     todo: { list: todoList, add: addTodo, remove: removeTodo, move: moveTodo, queueSession: queueNextSession },
     savedPlan: () => savedPlanNow(),
+    outsidePrereqs: () => outsidePrereqsNow(),
+    setOutsidePrereqs: mode => setOutsidePrereqs(mode),
     calculatePlan: () => calculateAndSavePlan(),
     telemetry: {
       on: fn => {
