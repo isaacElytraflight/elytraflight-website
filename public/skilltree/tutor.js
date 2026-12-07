@@ -1,14 +1,13 @@
 /* Tutor sidebar. A signed-in student types; the site sends that message to the
    tutor-proxy Edge Function. The OpenRouter key stays on the function.
-   The discussion tree is stored on this device. Topic notes are local summaries.
-   An outside agent sees progress and goals only after the student allows it. */
+   The discussion tree is stored on this device. Clear tree removes it.
+   An outside agent uses a login code from the profile page. */
 (function () {
   'use strict';
 
   const core = window.SkillgroveTutorCore;
   if (!core) return;
 
-  const MEMORY_KEY = 'skilltree.tutor.memory.v1';
   const FLAG_SESSION_KEY = 'skilltree.tutor.flag-session.v1';
   const REPORT_KEY = 'skilltree.tutor.reports.v1';
   const TREE_KEY = 'skilltree.tutor.tree.v1';
@@ -18,13 +17,11 @@
     signedIn: false,
     accessToken: '',
     userId: '',
-    agentAllowed: false,
     tree: core.emptyDiscussion(),
+    treeClearArmed: false,
     opener: 'quiz',
-    topics: [],
     reports: core.emptyReportState(),
     sending: false,
-    authError: '',
     flagSession: null,
     reportNote: ''
   };
@@ -67,14 +64,6 @@
     });
     return node;
   }
-
-  function loadTopics() {
-    try {
-      const raw = JSON.parse(storageGet(MEMORY_KEY) || '[]');
-      state.topics = Array.isArray(raw) ? raw.filter(item => typeof item === 'string').slice(-30) : [];
-    } catch (e) { state.topics = []; }
-  }
-  function saveTopics() { storageSet(MEMORY_KEY, JSON.stringify(state.topics)); }
 
   function loadTree() {
     try { state.tree = core.discussionNormalize(JSON.parse(storageGet(TREE_KEY) || 'null')); }
@@ -306,11 +295,11 @@
       id: 'tutorPanel',
       class: 'tutor-panel',
       hidden: !state.open,
-      'aria-label': 'AI Tutor Sidebar'
+      'aria-label': 'Professor Ginkgo the AI tutor'
     }, [
       el('div', { class: 'calc-grab', 'aria-hidden': 'true' }),
       el('div', { class: 'calc-bar' }, [
-        el('h2', { id: 'tutorTitle', text: 'AI Tutor Sidebar' }),
+        el('h2', { id: 'tutorTitle', text: 'Professor Ginkgo the AI tutor' }),
         el('button', {
           type: 'button',
           class: 'calc-close',
@@ -328,22 +317,23 @@
           el('button', { type: 'button', class: 'btn small', id: 'tutorUndo', onclick: undoCurrent }, 'Undo')
         ]),
         el('p', { id: 'tutorReportNote', class: 'tutor-note' }),
-        el('h3', { id: 'tutorTreeLabel', class: 'tutor-tree-label', text: 'Discussion Tree' }),
+        el('div', { class: 'tutor-tree-head' }, [
+          el('h3', { id: 'tutorTreeLabel', class: 'tutor-tree-label', text: 'Discussion Tree' }),
+          el('button', { type: 'button', class: 'btn small', id: 'tutorClearTree', onclick: armClearTree }, 'Clear tree')
+        ]),
+        el('div', { id: 'tutorClearConfirm', hidden: true }, [
+          el('p', { class: 'tutor-note', text: 'Clear the discussion tree on this device?' }),
+          el('button', { type: 'button', class: 'btn small', id: 'tutorClearTreeYes', onclick: confirmClearTree }, 'Clear tree'),
+          el('button', { type: 'button', class: 'btn small', id: 'tutorClearTreeCancel', onclick: cancelClearTree }, 'Cancel')
+        ]),
         el('div', { id: 'tutorTree', class: 'tutor-tree', role: 'group', 'aria-label': 'Discussion tree' }),
         el('div', { id: 'tutorLog', class: 'tutor-selected', role: 'log', 'aria-live': 'polite', 'aria-label': 'Selected message' })
       ]),
       el('form', { id: 'tutorForm', class: 'tutor-compose' }, [
-        el('div', { id: 'tutorAllowRow' }),
         el('div', { class: 'tutor-compose-row' }, [
-          el('input', { id: 'tutorInput', type: 'text', maxlength: '2000', placeholder: 'Write a message', autocomplete: 'off', 'aria-label': 'Message the tutor' }),
+          el('input', { id: 'tutorInput', type: 'text', maxlength: '2000', placeholder: 'Write a message', autocomplete: 'off', 'aria-label': 'Message Professor Ginkgo' }),
           el('button', { type: 'submit', class: 'btn primary small', id: 'tutorSend' }, 'Send')
         ])
-      ]),
-      el('details', { id: 'tutorMemory' }, [
-        el('summary', { text: 'What the tutor remembers' }),
-        el('ul', { id: 'tutorMemoryList' }),
-        el('button', { type: 'button', class: 'btn small', id: 'tutorMemoryClear', onclick: clearMemory }, 'Clear'),
-        el('p', { class: 'tutor-note', text: 'Short topic notes on this device. Not a full chat log. You can clear them.' })
       ])
     ]);
     const form = panel.querySelector('#tutorForm');
@@ -375,8 +365,6 @@
     const host = $('tutorConnect');
     if (!host) return;
     host.replaceChildren();
-    const allow = $('tutorAllowRow');
-    if (allow) allow.replaceChildren();
     if (!state.signedIn) {
       host.append(
         el('p', { class: 'tutor-note', text: 'Sign in to Skill Tree to use the tutor.' }),
@@ -390,19 +378,9 @@
           }
         }, 'Sign in')
       );
-      if (state.authError) host.append(el('p', { class: 'tutor-note', id: 'tutorAuthError', text: state.authError }));
       return;
     }
-    host.append(el('p', { class: 'tutor-note', id: 'tutorReady', text: 'Type a message. The tutor sees the skill or question on screen.' }));
-    if (allow) {
-      allow.replaceChildren(
-        el('p', { class: 'tutor-note', text: 'An outside agent can read your progress and learning goals only after you allow it.' }),
-        state.agentAllowed
-          ? el('button', { type: 'button', class: 'btn small', id: 'tutorStopAgent', onclick: () => setAgentAccess(false) }, 'Stop allowing')
-          : el('button', { type: 'button', class: 'btn small', id: 'tutorAllowAgent', onclick: () => setAgentAccess(true) }, 'Allow outside agent')
-      );
-    }
-    if (state.authError) host.append(el('p', { class: 'tutor-note', id: 'tutorAuthError', text: state.authError }));
+    host.append(el('p', { class: 'tutor-note', id: 'tutorReady', text: 'Type a message. Professor Ginkgo sees the skill or question on screen.' }));
   }
 
   function renderReport() {
@@ -490,7 +468,7 @@
     }
     log.classList.remove('empty');
     log.replaceChildren(
-      el('span', { class: 'tutor-who', text: node.role === 'student' ? 'You' : 'Tutor' }),
+      el('span', { class: 'tutor-who', text: node.role === 'student' ? 'You' : 'Professor Ginkgo' }),
       document.createTextNode(node.text)
     );
   }
@@ -502,26 +480,39 @@
     renderSelected();
   }
 
-  function renderMemory() {
-    const list = $('tutorMemoryList');
-    if (!list) return;
-    list.replaceChildren();
-    if (!state.topics.length) {
-      list.append(el('li', { text: 'Nothing yet.' }));
-      return;
-    }
-    state.topics.slice().reverse().forEach(topic => list.append(el('li', { text: topic })));
+  function renderClearTree() {
+    const arm = $('tutorClearTree');
+    const box = $('tutorClearConfirm');
+    if (arm) arm.hidden = !!state.treeClearArmed;
+    if (box) box.hidden = !state.treeClearArmed;
   }
 
   function renderPanel() {
     renderStatus();
     renderConnect();
     renderReport();
+    renderClearTree();
     renderTree();
     renderSelected();
-    renderMemory();
     const sendBtn = $('tutorSend');
     if (sendBtn) sendBtn.disabled = !canSend();
+  }
+
+  function armClearTree() {
+    state.treeClearArmed = true;
+    renderClearTree();
+  }
+
+  function cancelClearTree() {
+    state.treeClearArmed = false;
+    renderClearTree();
+  }
+
+  function confirmClearTree() {
+    state.tree = core.emptyDiscussion();
+    state.treeClearArmed = false;
+    saveTree();
+    renderPanel();
   }
 
   function canSend() {
@@ -542,12 +533,6 @@
     return added.node;
   }
 
-  function clearMemory() {
-    state.topics = [];
-    saveTopics();
-    renderMemory();
-  }
-
   async function refreshAuth() {
     state.signedIn = false;
     state.accessToken = '';
@@ -565,42 +550,8 @@
     } catch (e) { }
   }
 
-  async function loadAgentAccess() {
-    state.agentAllowed = false;
-    const client = supabaseClient();
-    if (!state.signedIn || !client || !client.from || !state.userId) return;
-    try {
-      const result = await client.from('tutor_agent_consent').select('allowed').eq('user_id', state.userId).maybeSingle();
-      if (result && result.data && result.data.allowed === true) state.agentAllowed = true;
-    } catch (e) { }
-  }
-
   async function refreshAccess() {
     await refreshAuth();
-    if (state.signedIn) await loadAgentAccess();
-    else state.agentAllowed = false;
-  }
-
-  async function setAgentAccess(allowed) {
-    const client = supabaseClient();
-    if (!client || !client.from || !state.userId) return;
-    const now = new Date().toISOString();
-    let result = null;
-    try {
-      result = await client.from('tutor_agent_consent').upsert({
-        user_id: state.userId,
-        allowed: !!allowed,
-        allowed_at: allowed ? now : null,
-        updated_at: now
-      }, { onConflict: 'user_id' });
-    } catch (e) { result = { error: e }; }
-    if (!result || result.error) {
-      state.authError = 'The allow step did not save.';
-    } else {
-      state.agentAllowed = !!allowed;
-      state.authError = '';
-    }
-    renderConnect();
   }
 
   function flagFailureNote(error) {
@@ -734,6 +685,11 @@
       addTreeNode('tutor', "Today's free tutor allowance is used. It resets tomorrow.", replyParent);
       return;
     }
+    if (data && data.error === 'ip_cap') {
+      const note = data.message || "This network's free tutor allowance for today is used. It resets tomorrow.";
+      addTreeNode('tutor', note, replyParent);
+      return;
+    }
     if (!res || !res.ok || !data || !data.ok || !data.reply) {
       addTreeNode('tutor', 'The tutor could not reply.', replyParent);
       return;
@@ -750,9 +706,6 @@
       state.reportNote = 'The report did not match this question.';
       renderReport();
     }
-    state.topics = core.rememberTopic(state.topics, text, snap.question && snap.question.id);
-    saveTopics();
-    renderMemory();
   }
 
   async function send() {
@@ -795,7 +748,6 @@
     window.addEventListener('resize', () => { if (state.open) placeTutor(); });
   }
 
-  loadTopics();
   loadTree();
   loadReports();
   wireDash();

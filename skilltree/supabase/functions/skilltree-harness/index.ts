@@ -1,5 +1,5 @@
 // Personal progress and learning goals for an outside agent.
-// Returns them only after the signed-in student allows it.
+// The caller sends the student's login code. A matching active code is the consent.
 // Optional env: TUTOR_SITE_ORIGIN (default https://elytraflight.com).
 // Public skills, questions, and prerequisites are the static files, not this function.
 import { handleHarness } from './logic.mjs';
