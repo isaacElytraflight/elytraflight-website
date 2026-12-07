@@ -75,6 +75,9 @@ Open course work is one GitHub issue per roadmap id, titled `[SG-xxx] <title>`. 
 - **Deep-type quota (hard rule).** Every bank needs at least 25% deep-type questions, rounded up: `ceil(3n/12)`, which is `deep_quota(n)` in `banklib.py`. A 12-question bank needs 3. The deep types are the ones newer batches already use: symbolic, ordering, find-the-error, and multi-select. They are how a proof or a concept becomes a decision: justify a step, find the flaw, pick a counterexample, trace a procedure, or finish a multi-step application. `tools/skilltree-content/deep_quota_gate.py` fails a bank under that line. It is a hard gate in `run_gates.py`. The same check also runs inside the domain validator.
 - SG-063 ([#55](https://github.com/isaacElytraflight/elytraflight-website/issues/55)) is complete and closed. `skilltree/deep_quota_grandfather.json` stays, with an empty `skills` list. Keep the file and `deep_quota_gate.py`. Do not add ids. The quota applies to every bank.
 - Author deep questions with `Bank.sym`, `Bank.order`, `Bank.find_error`, and `Bank.multi` in `tools/skilltree-content/banklib.py`. Do not hand-build those JSON fields.
+- Each question stands alone: never refer to another question, round, or mastery level ("the same device as before"), and never state the answer in the stem.
+- The key must be true in every case the stem allows. Write "possibly different", not "different", when equality is possible.
+- If a numeric or symbolic answer needs a function the answer box lacks (for example log10, since `log` is the natural log), say so in the stem or hint, or rephrase so it is not needed. Do not ask for an artificial form just to fit the input. When the answer is a pair or list, say exactly how to enter it.
 
 ## 6. Figures and math
 - Figures on at least 50% of questions (aim for 75%) and in every explainer.
@@ -82,11 +85,17 @@ Open course work is one GitHub issue per roadmap id, titled `[SG-xxx] <title>`. 
 - Sanitize SVG: well-formed, viewBox, size cap, no scripts, embeds, links, styles, handlers or URLs.
 - Alt text on every figure. Neither the figure nor the alt text reveals the answer.
 - Use one math delimiter convention with no `$`, and render in strict mode. Use raw strings in code.
+- Figure text is plain SVG text: no raw `_`, `^`, `{}` or TeX in labels. Draw subscripts and superscripts with the template label helper or `<tspan>` baseline shift (ω/ωₚ, not `ω/ω_p`; e^{jωt} drawn as a superscript).
+- Figures are physically consistent with the item: circuits are closed (every wire meets a node and the source loop is complete, with a ground where one is implied), and plots match the stated numbers (a system that starts at rest starts at 0, a pulse returns to its baseline, and key values such as final level, τ, amplitude, and duration are labeled on the axes).
 
 ## 7. Explainers
 - Sections: idea, key equations, worked example, pitfalls, where this leads.
 - 250–500 words, at least one figure, the registry's notation.
 - Nothing from any quiz question appears in the worked example.
+- Learner text is plain text plus math in the one delimiter convention. Do not use markdown (`**bold**`, `_italic_`, `#`, backticks) in explainer or bank strings unless the renderer is confirmed to format it. Check the rendered page for literal markup before shipping.
+- Every explainer figure is referenced and explained in the text. Remove a figure the text never mentions.
+- Key equations are derived, or the explainer names the prerequisite skill that derives them and restates the bridge in one or two lines. Do not assert a result (a transfer function, step response, averaged power formula) that a learner cannot reproduce from what was taught.
+- The explainer and bank cover what the skill title promises. A skill is not a recap of earlier skills.
 
 ## 8. Versioning
 - Ids are stable forever. Any content edit bumps the item's version, and history stores (id, version).
@@ -183,6 +192,9 @@ Be extra careful to follow good standard pedagogical practice. This section is t
 
 - Clear, unambiguous wording in explainers and question banks (define terms before use, one idea per sentence where possible, no trick phrasing, consistent notation across a course).
 - Design skills so a student feels **direct continuity** between prerequisites and later skills: each explainer explicitly builds on what its prerequisites taught (same notation, a short bridge from the prerequisite idea), and early questions in a bank connect back to the prerequisite before extending it.
+- **Prerequisite-term audit (hard check).** For every explainer and every question (stem, options, figure labels, and explanation), list each technical term, symbol, unit convention, identity, and tool used (for example dB, pole, s-plane, Laplace transform, atan2, radians vs degrees, KCL, Thevenin resistance, log10 change of base, cos²+sin²=1). Each must be taught in this skill's explainer or in a skill on its prerequisite chain. Otherwise define it briefly in the explainer, add the missing prerequisite, or remove it. A term defined in a later skill cannot appear in an earlier one. Distractors count too: an option a learner can only rule out with untaught knowledge (for example "diode") is not allowed. Content agents record the audit in the batch self-review.
+- **No reliance on coming-soon skills.** A shipped bank or explainer must not depend on a prerequisite that is still coming soon. Teach the needed fact in this skill's explainer, or keep this skill coming soon until the prerequisite ships.
+- Use one name per quantity within a skill and across its prerequisites (do not call the field E in the explainer and F in a question, or the gain H in the explainer and G_v in a question). When a sign convention matters, say which (the pole is at s = −ωp; the pole frequency is ωp).
 
 ### Ordering questions
 
