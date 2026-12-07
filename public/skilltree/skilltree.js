@@ -2866,7 +2866,8 @@ function pinchMetrics() {
 function beginPinch() {
   const g = pinchMetrics();
   pinch = { s: view.s, x: view.x, y: view.y, dist: g.dist, mx: g.mx, my: g.my };
-  drag.on = false; drag.kind = 'touch'; drag.moved = true;
+  // Stay in the active drag so a pause keeps the interacting hold, same as a one-finger pan.
+  drag.on = true; drag.kind = 'touch'; drag.moved = true;
   tv.classList.add('drag'); world.classList.remove('anim'); clearSelection();
 }
 function applyPinch() {
