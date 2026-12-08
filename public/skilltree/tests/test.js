@@ -949,6 +949,14 @@ async function installAudioMock(p) {
       this.destination = {};
       this.resume = () => Promise.resolve();
       this.createGain = () => new GainNode();
+      this.createDynamicsCompressor = () => ({
+        threshold: { value: -24 },
+        knee: { value: 30 },
+        ratio: { value: 12 },
+        attack: { value: 0.003 },
+        release: { value: 0.25 },
+        connect: () => {}
+      });
       this.createOscillator = () => new Osc();
       this.createBuffer = () => ({});
       this.createBufferSource = () => ({
@@ -1311,7 +1319,7 @@ async function test(name, fn) {
     assert(heard[0].freq < heard[1].freq, label + ' chime should rise');
     heard.forEach(n => {
       assert.strictEqual(n.type, 'sine', label);
-      assert(n.peak > 0 && n.peak <= 0.2, label + ' peak ' + n.peak);
+      assert.strictEqual(n.peak, 0.36, label + ' peak ' + n.peak);
     });
   }
   function assertTada(notes, label) {
@@ -1320,7 +1328,7 @@ async function test(name, fn) {
     for (let i = 1; i < heard.length; i++) assert(heard[i].freq > heard[i - 1].freq, label + ' ta-da should rise');
     heard.forEach(n => {
       assert.strictEqual(n.type, 'triangle', label);
-      assert(n.peak > 0 && n.peak <= 0.2, label + ' peak ' + n.peak);
+      assert.strictEqual(n.peak, 0.42, label + ' peak ' + n.peak);
     });
   }
   function assertSilent(notes, label) {
