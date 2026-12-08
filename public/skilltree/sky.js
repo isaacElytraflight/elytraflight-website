@@ -366,10 +366,12 @@
         ctx.arc(cx, cy, r, 0, Math.PI * 2);
         ctx.fill();
       } else {
+        const waxing = p < 0.5;
+        const gibbous = p > 0.25 && p < 0.75;
         ctx.beginPath();
-        ctx.arc(cx, cy, r, -Math.PI / 2, Math.PI / 2, p > 0.5);
+        ctx.arc(cx, cy, r, -Math.PI / 2, Math.PI / 2, !waxing);
         const rx = Math.max(Math.abs(Math.cos(p * 2 * Math.PI)) * r, 0.5);
-        ctx.ellipse(cx, cy, rx, r, 0, Math.PI / 2, -Math.PI / 2, p < 0.5);
+        ctx.ellipse(cx, cy, rx, r, 0, Math.PI / 2, -Math.PI / 2, waxing !== gibbous);
         ctx.fill();
       }
     }

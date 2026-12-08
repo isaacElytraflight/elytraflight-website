@@ -1432,7 +1432,7 @@ function syncEdges() {
     const path = document.createElementNS(NS, 'path');
     const dot = document.createElementNS(NS, 'circle');
     dot.setAttribute('r', '3.2');
-    path.style.setProperty('--edge', chColor(getSkillColorIndex(e.to)));
+    path.style.setProperty('--edge', edgeColorVar(e.to));
     edgesSvg.append(path, dot);
     edgeEls.push({ from: e.from, to: e.to, fromKey: e.fromKey, toKey: e.toKey, path, dot });
   });
@@ -2046,6 +2046,16 @@ function knownNightMode(raw) {
 }
 function skyNightUI() {
   return document.documentElement.classList.contains('night-ui');
+}
+function lightenHex(hex) {
+  return '#' + hex2rgb(hex).map(v => Math.round(v + (255 - v) * 0.62).toString(16).padStart(2, '0')).join('');
+}
+function edgeColorVar(id) {
+  const hex = chColor(getSkillColorIndex(id));
+  return skyNightUI() ? lightenHex(hex) : hex;
+}
+function applyEdgeColors() {
+  edgeEls.forEach(e => e.path.style.setProperty('--edge', edgeColorVar(e.to)));
 }
 function nightEdgeColor(id) {
   const c = hex2rgb(chColor(getSkillColorIndex(id)));
@@ -7358,7 +7368,10 @@ function setupKeyboard() {
 /* ====================== init ====================== */
 async function init() {
   document.addEventListener('skillgrove-sky', ev => {
-    if (ev.detail && ev.detail.nightChanged) scheduleTreeCanvas();
+    if (ev.detail && ev.detail.nightChanged) {
+      applyEdgeColors();
+      scheduleTreeCanvas();
+    }
   });
   setupChrome();
   const loading = $('loadingOverlay');
