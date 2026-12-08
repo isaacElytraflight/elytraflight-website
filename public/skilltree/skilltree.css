@@ -474,6 +474,11 @@ header #btnProfile.ready{--c:var(--accent);--cs:rgba(108,92,231,.5)}
    region shapes stay for hit targets and accessibility, but they do not paint
    and their infinite pulses do not promote a layer per skill. */
 #treeCanvas{position:absolute;left:0;top:0;pointer-events:none}
+/* The grass is an opaque strip inside #world. This canvas is inserted before
+   #world, so it would paint under the grass and lose the course regions that
+   hang below the lowest skill. It stays above the strip; its clear pixels
+   still show the grass, and the sun stays behind both. */
+#treeView.canvas-on #treeCanvas{z-index:1}
 #treeView.canvas-on #world .tile,
 #treeView.canvas-on #world #edges,
 #treeView.canvas-on #world #regions,
