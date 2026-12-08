@@ -1226,6 +1226,7 @@ test('a Gemini tool call with null content gets one explanation and bills reason
             tool_calls: [{
               id: 'call_gemini_1',
               type: 'function',
+              extra_content: { google: { thought_signature: 'sig-abc' } },
               function: {
                 name: 'report_question',
                 arguments: JSON.stringify({
@@ -1234,6 +1235,12 @@ test('a Gemini tool call with null content gets one explanation and bills reason
                   reason: 'The symbol C is never defined.'
                 })
               }
+            }],
+            reasoning_details: [{
+              format: 'google-gemini-v1',
+              index: 0,
+              type: 'reasoning.encrypted',
+              data: 'sig-abc'
             }]
           }
         }],
@@ -1282,6 +1289,14 @@ test('a Gemini tool call with null content gets one explanation and bills reason
   const toolMessage = second.messages.find(message => message.role === 'tool');
   assert.equal(toolMessage.tool_call_id, 'call_gemini_1');
   assert.equal(JSON.parse(toolMessage.content).filed, true);
+  const echoed = second.messages.find(message => message.role === 'assistant' && message.tool_calls);
+  assert.deepEqual(echoed.reasoning_details, [{
+    format: 'google-gemini-v1',
+    index: 0,
+    type: 'reasoning.encrypted',
+    data: 'sig-abc'
+  }]);
+  assert.deepEqual(echoed.tool_calls[0].extra_content, { google: { thought_signature: 'sig-abc' } });
   const settle = JSON.parse(deps.calls.filter(call => call.url.includes('tutor_usage_settle')).pop().body);
   assert.equal(settle.p_input_tokens, 500);
   assert.equal(settle.p_output_tokens, 120);

@@ -485,21 +485,27 @@ function assistantToolTurn(choice) {
     const call = raw[i];
     if (!call || !call.function || !call.function.name) continue;
     const id = call.id != null && String(call.id).trim() ? String(call.id).trim() : ('call_' + i);
-    toolCalls.push({
+    const next = {
       id: id,
-      type: 'function',
+      type: call.type || 'function',
       function: {
         name: String(call.function.name),
         arguments: call.function.arguments == null ? '{}' : String(call.function.arguments)
       }
-    });
+    };
+    // Gemini rejects a tool continuation that drops the thought signature.
+    if (call.extra_content && typeof call.extra_content === 'object') next.extra_content = call.extra_content;
+    if (call.thought_signature != null) next.thought_signature = call.thought_signature;
+    toolCalls.push(next);
   }
   if (!toolCalls.length) return null;
-  return {
+  const turn = {
     role: 'assistant',
     content: messageText(choice) ? String(choice.content) : null,
     tool_calls: toolCalls
   };
+  if (Array.isArray(choice.reasoning_details)) turn.reasoning_details = choice.reasoning_details;
+  return turn;
 }
 
 function toolResultTurn(call, report, hintOnly) {
