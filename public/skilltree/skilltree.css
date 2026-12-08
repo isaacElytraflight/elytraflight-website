@@ -841,7 +841,10 @@ html.sky-bodies .sky-body.on{opacity:1}
 .cloud::before,.cloud::after{content:"";position:absolute;border-radius:50%;background:radial-gradient(ellipse at 50% 50%,rgba(255,255,255,.88),rgba(255,255,255,0) 70%)}
 .cloud::before{width:74%;height:88%;left:58%;top:-34%}
 .cloud::after{width:52%;height:70%;left:-22%;top:18%}
-@keyframes sky-cloud{from{transform:translate3d(0,0,0)}to{transform:translate3d(120vw,0,0)}}
+/* 150vw clears a cloud that starts at left:-36%. The extra pixels cover the
+   widest puff, including the lobes that stick out past its box, so the cloud
+   is fully off the right edge before the loop jumps back to the left. */
+@keyframes sky-cloud{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(150vw + 420px),0,0)}}
 .cloud.c1{top:20%;left:-16%;width:92px;height:48px;animation-duration:150s;animation-delay:-36s}
 .cloud.c2{top:34%;left:-28%;width:150px;height:64px;animation-duration:230s;animation-delay:-90s}
 .cloud.c3{top:16%;left:-10%;width:58px;height:32px;animation-duration:110s;animation-delay:-18s}
