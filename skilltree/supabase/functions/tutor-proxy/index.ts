@@ -1,5 +1,5 @@
 // Tutor proxy. Secrets, not in the repo: OPENROUTER_API_KEY, TUTOR_IP_HASH_SALT.
-// Optional env: TUTOR_DAILY_CAP_USD (default 0.10), TUTOR_IP_DAILY_CAP_USD (default 0.50),
+// Optional env: TUTOR_DAILY_CAP_USD (default 0.25), TUTOR_IP_DAILY_CAP_USD (default 0.50),
 // TUTOR_MAX_TOKENS (default 800), TUTOR_MODEL (default google/gemini-3.7-flash),
 // TUTOR_INPUT_USD_PER_TOKEN (default 0.75 per million),
 // TUTOR_OUTPUT_USD_PER_TOKEN (default 3.75 per million).

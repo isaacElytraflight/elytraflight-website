@@ -1,5 +1,5 @@
 /* Built-in tutor proxy. The OpenRouter key stays in the function secret OPENROUTER_API_KEY.
-   Daily cap per account: TUTOR_DAILY_CAP_USD (default 0.10).
+   Daily cap per account: TUTOR_DAILY_CAP_USD (default 0.25).
    Daily cap per network: TUTOR_IP_DAILY_CAP_USD (default 0.50).
    The network key is an HMAC of the client IP. Hosted Supabase is behind
    Cloudflare, which sets cf-connecting-ip and rejects a caller-supplied
@@ -19,7 +19,7 @@
    Supabase injects SUPABASE_URL, SUPABASE_ANON_KEY, and SUPABASE_SERVICE_ROLE_KEY.
    This file does not contain a key. */
 
-export const DEFAULT_DAILY_CAP_USD = 0.1;
+export const DEFAULT_DAILY_CAP_USD = 0.25;
 export const DEFAULT_IP_DAILY_CAP_USD = 0.5;
 export const IP_HASH_SALT_MIN = 16;
 export const DEFAULT_MAX_TOKENS = 800;

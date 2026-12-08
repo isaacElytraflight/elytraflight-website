@@ -719,7 +719,7 @@ function proxyDeps(opts) {
     }
     if (String(url).includes('/rpc/tutor_usage_claim')) {
       if (opts && opts.usageDown) return { ok: false, status: 500, json: async () => ({}) };
-      let cap = 0.1;
+      let cap = 0.25;
       let ipCap = 0.5;
       let requested = 0;
       try {
@@ -727,7 +727,7 @@ function proxyDeps(opts) {
         cap = Number(args.p_cap_usd);
         ipCap = Number(args.p_ip_cap_usd);
         requested = Number(args.p_hold_usd);
-      } catch (e) { cap = 0.1; }
+      } catch (e) { cap = 0.25; }
       const ipSpent = opts && opts.ipSpent != null ? opts.ipSpent : 0;
       if (Math.round((spent + requested) * 1e6) > Math.round(cap * 1e6)) {
         return { ok: true, status: 200, json: async () => ({ ok: false, error: 'cap', cost_usd: spent, hold_usd: requested }) };
@@ -783,7 +783,7 @@ function proxyRequest(body, token, extraHeaders) {
 }
 
 test('the proxy verifies the student, attaches the fixed instruction, and keeps the key off the reply', async () => {
-  assert.equal(dailyCapUsd(''), 0.1);
+  assert.equal(dailyCapUsd(''), 0.25);
   assert.equal(dailyCapUsd('0.25'), 0.25);
   assert.equal(maxTokensCap(''), 800);
   assert.equal(maxTokensCap('400'), 400);
@@ -874,14 +874,14 @@ test('the proxy verifies the student, attaches the fixed instruction, and keeps 
   assert.equal(claimAt >= 0 && claimAt < upstreamAt && upstreamAt < settleAt, true);
   const claimBody = JSON.parse(deps.calls[claimAt].body);
   const expectedHold = worstCaseUsd(estimatePromptTokens(sent.messages), 800, modelPrices({}));
-  assert.equal(claimBody.p_cap_usd, 0.1);
+  assert.equal(claimBody.p_cap_usd, 0.25);
   assert.equal(claimBody.p_ip_cap_usd, 0.5);
   assert.equal(claimBody.p_user_id, '11111111-1111-4111-8111-111111111111');
   assert.equal(claimBody.p_hold_usd, expectedHold);
   assert.equal(claimBody.p_ip_hash, await hashClientIp('203.0.113.8', TEST_IP_SALT));
   assert.equal(JSON.stringify(deps.calls).includes('203.0.113.8'), false);
   assert.equal(JSON.stringify(deps.calls).includes(TEST_IP_SALT), false);
-  assert.equal(expectedHold < 0.1, true);
+  assert.equal(expectedHold < 0.25, true);
   assert.equal(deps.calls[claimAt].url.includes('tutor_usage_claim_pair'), true);
   assert.equal(deps.calls[claimAt].headers.Authorization, 'Bearer ' + TEST_SERVICE_KEY);
   assert.equal(deps.calls[claimAt].headers.apikey, TEST_SERVICE_KEY);
@@ -904,7 +904,7 @@ test('the proxy verifies the student, attaches the fixed instruction, and keeps 
   assert.equal(trimmed[0].role, 'system');
   assert.equal(trimmed[1].content, 'turn 4');
   assert.equal(trimmed[9].content.includes('mode: mastery, hints only'), true);
-  const capped = proxyDeps({ spent: 0.1 });
+  const capped = proxyDeps({ spent: 0.25 });
   const blocked = await handleTutorProxy(proxyRequest({ message: 'more' }, 'good-token'), capped);
   assert.equal(blocked.status, 402);
   assert.equal((await blocked.json()).error, 'cap');
