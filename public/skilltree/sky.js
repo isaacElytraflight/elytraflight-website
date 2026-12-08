@@ -15,6 +15,14 @@
   const HORIZON = 50;
   const RISE_ALT = -0.833;
   const TWILIGHT = 6;
+  /* A crescent is lost in the sun's glare until it stands about 12° away.
+     That is between the Danjon limit near 7° and a clearly visible crescent
+     nearer 15°. Below this angular distance, including new moon, the moon
+     is not drawn. */
+  const MOON_MIN_ELONGATION = 12;
+  const STAR_W = 640;
+  const STAR_H = 360;
+  const STAR_SEED = 232139;
 
   function wrap(deg) {
     return ((deg % 360) + 360) % 360;
@@ -228,6 +236,16 @@
     return { alt: pos.alt, az: pos.az, phase: phase.phase, illuminated: phase.illuminated, elongation: phase.elongation };
   }
 
+  /* Smallest angle between the moon and the sun, 0° at new moon and 180° at full. */
+  function moonSeparation(elongationDeg) {
+    const e = wrap(elongationDeg);
+    return e > 180 ? 360 - e : e;
+  }
+
+  function moonShown(elongationDeg) {
+    return moonSeparation(elongationDeg) >= MOON_MIN_ELONGATION;
+  }
+
   function phaseOf(altDeg, hourAngleDeg) {
     if (altDeg > TWILIGHT) return 'day';
     if (altDeg < -TWILIGHT) return 'night';
@@ -261,6 +279,10 @@
   let sunEl = null;
   let moonEl = null;
   let moonCanvas = null;
+  let cloudsEl = null;
+  let starsEl = null;
+  let starsCanvas = null;
+  let starsDrawn = false;
 
   function nowDate() {
     return new Date(clockMs == null ? Date.now() : clockMs);
@@ -291,11 +313,21 @@
     };
   }
 
+  /* x and y are disc coordinates, -1..1, +x east (right). Outside the disc is false. */
+  function moonLit(phase, x, y) {
+    if (x * x + y * y > 1) return false;
+    const d = moonDisc(phase);
+    if (d.dark) return false;
+    if (d.full) return true;
+    const sign = d.terminatorAnticlockwise ? 1 : -1;
+    const edge = sign * d.rx * Math.sqrt(Math.max(0, 1 - y * y));
+    return d.waxing ? x >= edge : x <= edge;
+  }
+
   function moonCoverage(phase) {
     const d = moonDisc(phase);
     if (d.dark) return { lit: 0, right: 0 };
     if (d.full) return { lit: 1, right: 0.5 };
-    const sign = d.terminatorAnticlockwise ? 1 : -1;
     let n = 0;
     let lit = 0;
     let right = 0;
@@ -306,9 +338,7 @@
         const y = (iy + 0.5) / steps * 2 - 1;
         if (x * x + y * y > 1) continue;
         n++;
-        const edge = sign * d.rx * Math.sqrt(Math.max(0, 1 - y * y));
-        const on = d.waxing ? x >= edge : x <= edge;
-        if (!on) continue;
+        if (!moonLit(phase, x, y)) continue;
         lit++;
         if (x >= 0) right++;
       }
@@ -316,27 +346,41 @@
     return { lit: n ? lit / n : 0, right: lit ? right / lit : 0 };
   }
 
-  function drawMoon(phase) {
-    if (!moonCanvas) return;
+  /* 'lit' is the sunlit limb. By day, and through twilight, the unlit side is
+     'clear' so the sky shows through. At night that side is faint earthshine.
+     Under MOON_MIN_ELONGATION the whole disc stays clear: no dark circle. */
+  function moonPixel(phase, x, y, daytime) {
+    if (x * x + y * y > 1) return 'clear';
+    if (!moonShown(phase * 360)) return 'clear';
+    if (moonLit(phase, x, y)) return 'lit';
+    return daytime ? 'clear' : 'earthshine';
+  }
+
+  function renderMoon(canvas, phase, daytime) {
+    if (!canvas || !canvas.getContext) return;
     const s = 64;
-    if (moonCanvas.width !== s) {
-      moonCanvas.width = s;
-      moonCanvas.height = s;
+    if (canvas.width !== s) {
+      canvas.width = s;
+      canvas.height = s;
     }
-    const ctx = moonCanvas.getContext('2d');
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
     const cx = s / 2;
     const cy = s / 2;
     const r = s / 2 - 1;
     ctx.clearRect(0, 0, s, s);
+    if (!moonShown(phase * 360)) return;
     ctx.save();
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.clip();
-    ctx.fillStyle = '#2a3144';
-    ctx.fillRect(0, 0, s, s);
+    if (!daytime) {
+      ctx.fillStyle = 'rgba(186, 196, 214, 0.22)';
+      ctx.fillRect(0, 0, s, s);
+    }
     const d = moonDisc(phase);
     if (!d.dark) {
-      ctx.fillStyle = '#f3efd0';
+      ctx.fillStyle = '#f4f1e4';
       ctx.beginPath();
       if (d.full) {
         ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -347,6 +391,79 @@
       ctx.fill();
     }
     ctx.restore();
+  }
+
+  function clamp01(v) {
+    return v < 0 ? 0 : v > 1 ? 1 : v;
+  }
+
+  /* Daytime clouds fade as the sun nears the horizon, then through sunset.
+     Stars do the opposite and reach full strength only at night. */
+  function skyDecor(phase, alt) {
+    let cloudOpacity = 0;
+    let starOpacity = 0;
+    if (phase === 'day') cloudOpacity = 0.34 + 0.66 * clamp01((alt - TWILIGHT) / 24);
+    else if (phase === 'sunrise' || phase === 'sunset') cloudOpacity = clamp01((alt + TWILIGHT) / (TWILIGHT * 2)) * 0.34;
+    if (phase === 'night') starOpacity = 0.8;
+    else if (phase === 'sunrise' || phase === 'sunset') starOpacity = clamp01((TWILIGHT - alt) / (TWILIGHT * 2)) * 0.8;
+    return {
+      clouds: cloudOpacity > 0.02,
+      stars: starOpacity > 0.02,
+      cloudOpacity: cloudOpacity,
+      starOpacity: starOpacity
+    };
+  }
+
+  function makeRng(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0;
+      a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  /* One static draw. The seed is fixed so the field does not reshuffle.
+     The band is dimmer than the stars, and the stars stay dimmer than the tree. */
+  function paintStars(canvas) {
+    if (!canvas || !canvas.getContext) return;
+    canvas.width = STAR_W;
+    canvas.height = STAR_H;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, STAR_W, STAR_H);
+    ctx.save();
+    ctx.translate(STAR_W * 0.5, STAR_H * 0.46);
+    ctx.rotate(-0.62);
+    const haze = ctx.createLinearGradient(0, -130, 0, 130);
+    haze.addColorStop(0, 'rgba(150,166,220,0)');
+    haze.addColorStop(0.5, 'rgba(186,198,240,0.10)');
+    haze.addColorStop(1, 'rgba(150,166,220,0)');
+    ctx.fillStyle = haze;
+    ctx.fillRect(-STAR_W, -130, STAR_W * 2, 260);
+    const band = ctx.createLinearGradient(0, -70, 0, 70);
+    band.addColorStop(0, 'rgba(176,188,235,0)');
+    band.addColorStop(0.42, 'rgba(198,208,245,0.12)');
+    band.addColorStop(0.5, 'rgba(226,230,255,0.30)');
+    band.addColorStop(0.58, 'rgba(198,208,245,0.12)');
+    band.addColorStop(1, 'rgba(176,188,235,0)');
+    ctx.fillStyle = band;
+    ctx.fillRect(-STAR_W, -70, STAR_W * 2, 140);
+    ctx.restore();
+    const rnd = makeRng(STAR_SEED);
+    for (let i = 0; i < 280; i++) {
+      const x = rnd() * STAR_W;
+      const y = rnd() * STAR_H;
+      const bright = rnd() < 0.08;
+      const radius = bright ? 1.15 : 0.55;
+      const alpha = bright ? 0.42 + rnd() * 0.22 : 0.16 + rnd() * 0.28;
+      ctx.fillStyle = 'rgba(255,255,255,' + alpha.toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   function placeOne(el, pos, size) {
@@ -392,8 +509,26 @@
     const view = document.getElementById('treeView');
     const top = view && view.getBoundingClientRect ? view.getBoundingClientRect().top : 0;
     placeOne(sunEl, project(sky.alt, sky.az, w, h, top), 54);
-    placeOne(moonEl, project(moon.alt, moon.az, w, h, top), 46);
-    drawMoon(moon.phase);
+    const moonPos = project(moon.alt, moon.az, w, h, top);
+    const showMoon = moonShown(moon.elongation) && moonPos.visible;
+    if (showMoon) {
+      placeOne(moonEl, moonPos, 46);
+      /* Twilight still has a bright sky, so the unlit limb stays clear until night. */
+      renderMoon(moonCanvas, moon.phase, sky.phase !== 'night');
+    } else {
+      placeOne(moonEl, { visible: false }, 46);
+      if (moonCanvas && moonCanvas.getContext) {
+        const ctx = moonCanvas.getContext('2d');
+        if (ctx) ctx.clearRect(0, 0, moonCanvas.width || 0, moonCanvas.height || 0);
+      }
+    }
+    const decor = skyDecor(sky.phase, sky.alt);
+    if (cloudsEl) cloudsEl.style.opacity = decor.cloudOpacity.toFixed(3);
+    if (starsEl) starsEl.style.opacity = decor.starOpacity.toFixed(3);
+    if (!starsDrawn && starsCanvas) {
+      paintStars(starsCanvas);
+      starsDrawn = true;
+    }
     if (was !== nightUI) {
       document.dispatchEvent(new CustomEvent('skillgrove-sky', { detail: { nightChanged: true, night: nightUI } }));
     }
@@ -410,7 +545,17 @@
     const sky = document.createElement('div');
     sky.id = 'sky';
     sky.setAttribute('aria-hidden', 'true');
-    // Clouds, stars, and the Milky Way are #232.
+    cloudsEl = document.createElement('div');
+    cloudsEl.id = 'skyClouds';
+    for (let i = 1; i <= 5; i++) {
+      const cloud = document.createElement('span');
+      cloud.className = 'cloud c' + i;
+      cloudsEl.appendChild(cloud);
+    }
+    starsEl = document.createElement('div');
+    starsEl.id = 'skyStars';
+    starsCanvas = document.createElement('canvas');
+    starsEl.appendChild(starsCanvas);
     sunEl = document.createElement('div');
     sunEl.id = 'skySun';
     sunEl.className = 'sky-body';
@@ -419,18 +564,25 @@
     moonEl.className = 'sky-body';
     moonCanvas = document.createElement('canvas');
     moonEl.appendChild(moonCanvas);
+    sky.appendChild(starsEl);
+    sky.appendChild(cloudsEl);
     sky.appendChild(sunEl);
     sky.appendChild(moonEl);
     document.body.insertBefore(sky, document.body.firstChild);
+    paintStars(starsCanvas);
+    starsDrawn = true;
     pref = readStoredPref();
     tick();
-    requestAnimationFrame(() => {
+    if (typeof requestAnimationFrame === 'function') {
       requestAnimationFrame(() => {
-        document.documentElement.classList.add('sky-ready');
+        requestAnimationFrame(() => {
+          document.documentElement.classList.add('sky-ready');
+        });
       });
-    });
+    }
     arm();
     document.addEventListener('visibilitychange', () => {
+      document.documentElement.classList.toggle('sky-paused', !!document.hidden);
       if (document.hidden) {
         if (timer) clearInterval(timer);
         timer = 0;
@@ -462,13 +614,20 @@
     LAT: LAT,
     HORIZON: HORIZON,
     RISE_ALT: RISE_ALT,
+    MOON_MIN_ELONGATION: MOON_MIN_ELONGATION,
     julianDay: julianDay,
     longitudeFromOffset: longitudeFromOffset,
     sunTimes: sunTimes,
     sunAltAz: sunAltAz,
     moonAltAz: moonAltAz,
     moonPhase: moonPhase,
+    moonSeparation: moonSeparation,
+    moonShown: moonShown,
+    moonPixel: moonPixel,
     moonCoverage: moonCoverage,
+    renderMoon: renderMoon,
+    skyDecor: skyDecor,
+    paintStars: paintStars,
     phaseOf: phaseOf,
     skyAt: skyAt,
     project: project,

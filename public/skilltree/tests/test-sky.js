@@ -136,6 +136,240 @@ test('sun and moon sit on a south-facing sky', () => {
   assert.ok(high.y < low.y, 'a higher altitude is higher on the screen');
 });
 
+test('no moon near new moon', () => {
+  assert.strictEqual(Sky.moonShown(0), false);
+  assert.strictEqual(Sky.moonShown(1), false);
+  assert.strictEqual(Sky.moonShown(359), false);
+  const neu = Sky.moonAltAz(new Date('2024-01-11T11:57:00Z'), 23.44, 0);
+  assert.ok(Sky.moonSeparation(neu.elongation) < Sky.MOON_MIN_ELONGATION, 'almanac new moon is inside the glare');
+  assert.strictEqual(Sky.moonShown(neu.elongation), false);
+  assert.strictEqual(Sky.moonPixel(0, 0, 0, false), 'clear');
+  assert.strictEqual(Sky.moonPixel(0.01, 0, 0, true), 'clear');
+  const ops = [];
+  Sky.renderMoon(moonCanvas(ops), 0, false);
+  assert.ok(ops.some(op => op.op === 'clear'), 'canvas is cleared');
+  assert.ok(!ops.some(op => op.op === 'fill' || op.op === 'fillRect'), 'new moon draws no disc');
+});
+
+test('no moon when its distance from the sun is below the threshold', () => {
+  const lim = Sky.MOON_MIN_ELONGATION;
+  assert.ok(lim >= 10 && lim <= 15, 'threshold stays in the documented 10–15° band');
+  const below = lim - 1;
+  assert.ok(below > 7.2, 'past the old 0.02-phase new-moon cutoff');
+  assert.strictEqual(Sky.moonShown(below), false);
+  assert.strictEqual(Sky.moonShown(360 - below), false);
+  near(Sky.moonSeparation(360 - below), below, 0.001, 'separation');
+  assert.strictEqual(Sky.moonShown(lim), true);
+  assert.strictEqual(Sky.moonShown(180), true);
+  assert.strictEqual(Sky.moonPixel(below / 360, 0, 0, false), 'clear');
+});
+
+test('daytime moon dark side is transparent', () => {
+  const phase = 0.15;
+  assert.ok(Sky.moonShown(phase * 360), 'this crescent is far enough from the sun to draw');
+  let inside = 0;
+  let lit = 0;
+  let clear = 0;
+  for (let iy = 0; iy < 48; iy++) {
+    for (let ix = 0; ix < 48; ix++) {
+      const x = (ix + 0.5) / 48 * 2 - 1;
+      const y = (iy + 0.5) / 48 * 2 - 1;
+      if (x * x + y * y > 1) continue;
+      inside++;
+      const ink = Sky.moonPixel(phase, x, y, true);
+      if (ink === 'lit') lit++;
+      else if (ink === 'clear') clear++;
+      else assert.fail('daytime unlit side is ' + ink);
+    }
+  }
+  assert.ok(lit > inside * 0.05, 'lit limb is drawn ' + lit);
+  assert.ok(clear > inside * 0.4, 'dark side is undrawn ' + clear);
+  assert.strictEqual(Sky.moonPixel(phase, -0.75, 0, true), 'clear');
+  assert.strictEqual(Sky.moonPixel(phase, 0.9, 0, true), 'lit');
+  assert.strictEqual(Sky.moonPixel(phase, -0.75, 0, false), 'earthshine');
+  const day = [];
+  Sky.renderMoon(moonCanvas(day), phase, true);
+  assert.ok(day.some(op => op.op === 'clear'));
+  assert.ok(!day.some(op => op.op === 'fillRect'), 'daytime does not paint the unlit disc');
+  assert.ok(day.some(op => op.op === 'fill' && String(op.fillStyle).toLowerCase() === '#f4f1e4'), 'only the lit part is filled');
+  const night = [];
+  Sky.renderMoon(moonCanvas(night), phase, false);
+  assert.ok(night.some(op => op.op === 'fillRect'), 'night keeps faint earthshine on the unlit side');
+});
+
+test('stars at night and clouds by day', () => {
+  const noon = Sky.skyDecor('day', 48);
+  const late = Sky.skyDecor('day', 8);
+  const dusk = Sky.skyDecor('sunset', 0);
+  const night = Sky.skyDecor('night', -24);
+  assert.strictEqual(noon.clouds, true);
+  assert.strictEqual(noon.stars, false);
+  assert.strictEqual(night.stars, true);
+  assert.strictEqual(night.clouds, false);
+  assert.ok(noon.cloudOpacity > late.cloudOpacity, 'clouds fade as the sun drops');
+  assert.ok(late.cloudOpacity > dusk.cloudOpacity, 'clouds keep fading toward sunset');
+  assert.ok(dusk.stars && dusk.starOpacity < night.starOpacity, 'stars fade in through twilight');
+  const ops = [];
+  Sky.paintStars(starCanvas(ops));
+  assert.ok(ops.some(op => op.op === 'fillRect' && op.gradient), 'milky way band is painted');
+  const stars = ops.filter(op => op.op === 'arc').length;
+  assert.ok(stars > 100, 'starfield is drawn once onto the canvas ' + stars);
+  installSkyDom();
+  Sky.mount();
+  const root = document.body.children[0];
+  assert.strictEqual(root.id, 'sky');
+  const clouds = findId(root, 'skyClouds');
+  const starLayer = findId(root, 'skyStars');
+  assert.ok(clouds && clouds.children.length >= 3, 'cloud layer has a few clouds');
+  assert.ok(starLayer && starLayer.children.some(child => child.tagName === 'canvas'), 'star layer has its canvas');
+  const day = new Date(2024, 5, 21, 12, 0, 0);
+  const midnight = new Date(2024, 5, 21, 0, 0, 0);
+  Sky.setClock(day);
+  const dayDecor = decorAt(day);
+  assert.strictEqual(dayDecor.sky.phase, 'day');
+  assert.ok(parseFloat(clouds.style.opacity) > 0.5, 'clouds are present by day');
+  assert.strictEqual(parseFloat(starLayer.style.opacity), 0);
+  Sky.setClock(midnight);
+  const nightDecor = decorAt(midnight);
+  assert.strictEqual(nightDecor.sky.phase, 'night');
+  assert.ok(parseFloat(starLayer.style.opacity) > 0.5, 'stars are present at night');
+  assert.strictEqual(parseFloat(clouds.style.opacity), 0);
+});
+
+function moonCanvas(ops) {
+  return {
+    width: 0,
+    height: 0,
+    getContext() {
+      return {
+        fillStyle: '',
+        clearRect() { ops.push({ op: 'clear' }); },
+        fillRect() { ops.push({ op: 'fillRect', fillStyle: this.fillStyle }); },
+        beginPath() {},
+        arc() {},
+        ellipse() {},
+        rect() {},
+        fill() { ops.push({ op: 'fill', fillStyle: this.fillStyle }); },
+        clip() {},
+        save() {},
+        restore() {}
+      };
+    }
+  };
+}
+
+function starCanvas(ops) {
+  return {
+    width: 0,
+    height: 0,
+    getContext() {
+      return {
+        fillStyle: '',
+        clearRect() { ops.push({ op: 'clear' }); },
+        save() {},
+        restore() {},
+        translate() {},
+        rotate() {},
+        createLinearGradient() {
+          return { addColorStop() {} };
+        },
+        fillRect() { ops.push({ op: 'fillRect', gradient: typeof this.fillStyle === 'object' }); },
+        beginPath() {},
+        arc() { ops.push({ op: 'arc' }); },
+        fill() { ops.push({ op: 'fill' }); }
+      };
+    }
+  };
+}
+
+function findId(node, id) {
+  if (!node) return null;
+  if (node.id === id) return node;
+  const kids = node.children || [];
+  for (let i = 0; i < kids.length; i++) {
+    const hit = findId(kids[i], id);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+function decorAt(date) {
+  const lon = Sky.longitudeFromOffset(date.getTimezoneOffset());
+  const sky = Sky.skyAt(date, Sky.LAT, lon);
+  return { sky: sky, decor: Sky.skyDecor(sky.phase, sky.alt) };
+}
+
+function skyNode(tag) {
+  const node = {
+    tagName: tag,
+    id: '',
+    className: '',
+    children: [],
+    style: {},
+    dataset: {},
+    width: 0,
+    height: 0,
+    ops: [],
+    setAttribute() {},
+    appendChild(child) { child.parentNode = node; node.children.push(child); return child; },
+    insertBefore(child) { child.parentNode = node; node.children.unshift(child); return child; },
+    getBoundingClientRect() { return { top: 72, left: 0, width: 1200, height: 800 }; },
+    addEventListener() {},
+    dispatchEvent() {},
+    get offsetWidth() { return 54; }
+  };
+  const classes = new Set();
+  node.classList = {
+    contains(name) { return classes.has(name); },
+    add(name) { classes.add(name); },
+    remove(name) { classes.delete(name); },
+    toggle(name, on) {
+      const next = on === undefined ? !classes.has(name) : !!on;
+      if (next) classes.add(name); else classes.delete(name);
+      return next;
+    }
+  };
+  if (tag === 'canvas') {
+    node.getContext = function () {
+      return {
+        fillStyle: '',
+        clearRect() { node.ops.push('clear'); },
+        save() {},
+        restore() {},
+        translate() {},
+        rotate() {},
+        createLinearGradient() { return { addColorStop() {} }; },
+        fillRect() { node.ops.push('fillRect'); },
+        beginPath() {},
+        arc() { node.ops.push('arc'); },
+        ellipse() {},
+        fill() { node.ops.push('fill'); },
+        clip() {}
+      };
+    };
+  }
+  return node;
+}
+
+function installSkyDom() {
+  const body = skyNode('body');
+  const root = skyNode('html');
+  global.document = {
+    body: body,
+    documentElement: root,
+    hidden: false,
+    createElement(tag) { return skyNode(tag); },
+    getElementById() { return null; },
+    addEventListener() {},
+    dispatchEvent() {}
+  };
+  global.window = {
+    innerWidth: 1200,
+    innerHeight: 800,
+    addEventListener() {}
+  };
+}
+
 test('night mode merge keeps the later save', () => {
   const local = { version: 1, savedAt: 100, nightMode: 'light', skills: { a: { tier: 1 } } };
   const remote = { version: 1, savedAt: 200, nightMode: 'dark', skills: { a: { tier: 1 } } };

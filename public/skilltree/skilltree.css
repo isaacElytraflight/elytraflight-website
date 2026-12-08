@@ -819,14 +819,43 @@ body:has(#quiz.calc-open.tutor-open) #tutorPanel{right:min(400px,42vw)}
   #tutorLog{min-height:120px}
 }
 
-/* Live sky. Colors are the variables above. The layer sits behind the tree. */
+/* Live sky. Colors are the variables above. The layer sits behind the tree.
+   Clouds drift on the compositor. Stars are one static canvas, no twinkle. */
 #sky{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:paint}
-.sky-body{position:absolute;left:0;top:0;opacity:0}
+#skyStars,#skyClouds{position:absolute;inset:0;opacity:0;pointer-events:none}
+#skyStars{z-index:0}
+#skyClouds{z-index:1;overflow:hidden}
+#skyStars canvas{width:100%;height:100%;display:block}
+html.sky-ready #skyStars,html.sky-ready #skyClouds{transition:opacity 8s linear}
+html.sky-paused #skyClouds .cloud{animation-play-state:paused}
+.sky-body{position:absolute;left:0;top:0;z-index:2;opacity:0;pointer-events:none}
 html.sky-ready .sky-body{transition:transform 55s linear,opacity 1.2s linear}
 html.sky-bodies .sky-body.on{opacity:1}
-#skySun{width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 38% 38%,#fff7d0,#ffd24d 46%,#f5a623);box-shadow:0 0 28px 10px rgba(255,186,64,.45)}
+#skySun{width:54px;height:54px;border-radius:50%;background:radial-gradient(circle,#fff 0 18%,rgba(255,255,255,.95) 34%,rgba(255,252,236,0) 70%);box-shadow:0 0 10px 3px rgba(255,255,255,.95),0 0 26px 10px rgba(255,255,255,.72),0 0 56px 18px rgba(255,244,214,.42)}
+#skySun::before,#skySun::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
+#skySun::before{width:176px;height:176px;background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.92) 0deg 1.15deg,transparent 1.15deg 15deg);-webkit-mask:radial-gradient(circle,transparent 0 14px,#000 20px,#000 68px,transparent 88px);mask:radial-gradient(circle,transparent 0 14px,#000 20px,#000 68px,transparent 88px)}
+#skySun::after{width:228px;height:228px;background:repeating-conic-gradient(from 7.5deg,rgba(255,255,255,.55) 0deg .7deg,transparent .7deg 45deg);-webkit-mask:radial-gradient(circle,transparent 0 18px,#000 26px,#000 100px,transparent 114px);mask:radial-gradient(circle,transparent 0 18px,#000 26px,#000 100px,transparent 114px)}
 #skyMoon{width:46px;height:46px}
-#skyMoon canvas{width:46px;height:46px;display:block;border-radius:50%}
+#skyMoon canvas{width:46px;height:46px;display:block;border-radius:50%;background:transparent}
+.cloud{position:absolute;border-radius:50%;background:radial-gradient(ellipse at 50% 42%,rgba(255,255,255,.94),rgba(255,255,255,.62) 48%,rgba(255,255,255,0) 74%);box-shadow:0 14px 18px rgba(80,130,175,.15);filter:blur(.4px);animation:sky-cloud linear infinite;pointer-events:none}
+.cloud::before,.cloud::after{content:"";position:absolute;border-radius:50%;background:radial-gradient(ellipse at 50% 50%,rgba(255,255,255,.88),rgba(255,255,255,0) 70%)}
+.cloud::before{width:74%;height:88%;left:58%;top:-34%}
+.cloud::after{width:52%;height:70%;left:-22%;top:18%}
+@keyframes sky-cloud{from{transform:translate3d(0,0,0)}to{transform:translate3d(120vw,0,0)}}
+.cloud.c1{top:20%;left:-16%;width:92px;height:48px;animation-duration:150s;animation-delay:-36s}
+.cloud.c2{top:34%;left:-28%;width:150px;height:64px;animation-duration:230s;animation-delay:-90s}
+.cloud.c3{top:16%;left:-10%;width:58px;height:32px;animation-duration:110s;animation-delay:-18s}
+.cloud.c4{top:46%;left:-36%;width:210px;height:78px;animation-duration:280s;animation-delay:-150s}
+.cloud.c5{top:28%;left:-22%;width:120px;height:52px;animation-duration:180s;animation-delay:-60s}
+@media (prefers-reduced-motion:reduce){
+  #skyClouds .cloud{animation:none}
+  #skyStars{animation:none}
+  .cloud.c1{left:8%}
+  .cloud.c2{left:30%}
+  .cloud.c3{left:58%}
+  .cloud.c4{left:72%}
+  .cloud.c5{left:46%}
+}
 .sky-pref{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:750;color:var(--ink2)}
 .sky-pref select{max-width:88px;padding:4px 6px}
 html.night-ui .tile.light-mode .light-dot{box-shadow:0 0 0 calc(1.5px * var(--light-inv,1)) #fff,0 0 0 calc(3px * var(--light-inv,1)) rgba(8,12,24,.55)}
