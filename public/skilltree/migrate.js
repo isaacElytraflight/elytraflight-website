@@ -7,7 +7,8 @@
    Running it again changes nothing. A to-do line may carry source: 'plan'.
    A saved exam plan (progress.savedPlan) is kept; the newer createdAt wins.
    outsidePrereqs is ignore, level2, or master. A later save wins, and a
-   missing or unknown value does not wipe a known one. */
+   missing or unknown value does not wipe a known one.
+   nightMode is auto, light, or dark. A later save wins the same way. */
 (function (root, factory) {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -112,6 +113,21 @@
 
   function knownOutsidePrereqs(raw) {
     return raw === 'ignore' || raw === 'level2' || raw === 'master' ? raw : null;
+  }
+
+  function knownNightMode(raw) {
+    return raw === 'auto' || raw === 'light' || raw === 'dark' ? raw : null;
+  }
+
+  /** Later save wins. A missing or unknown side keeps the side that has one. */
+  function mergeNightMode(local, remote) {
+    const l = knownNightMode(local && local.nightMode);
+    const r = knownNightMode(remote && remote.nightMode);
+    if (!l) return r;
+    if (!r) return l;
+    const lt = Number(local && local.savedAt) || 0;
+    const rt = Number(remote && remote.savedAt) || 0;
+    return rt > lt ? r : l;
   }
 
   /** Later save wins. A missing or unknown side keeps the side that has one. */
@@ -656,6 +672,8 @@
     if (savedPlan) merged.savedPlan = savedPlan;
     const outsidePrereqs = mergeOutsidePrereqs(local, remote);
     if (outsidePrereqs) merged.outsidePrereqs = outsidePrereqs;
+    const nightMode = mergeNightMode(local, remote);
+    if (nightMode) merged.nightMode = nightMode;
     const nav = typeof globalThis !== 'undefined' ? globalThis.PlacementNav : null;
     if (nav && nav.mergeBest) {
       const best = nav.mergeBest(local.bestAttempts, remote.bestAttempts);
@@ -689,6 +707,7 @@
   return {
     mergeSkillRecords, migrateRetiredProgress, combineMigratedProgress,
     normalizeTodoItem, normalizeScope, mergeScope, mergeProgress, appendTodo, sessionTodoItems,
+    knownNightMode, mergeNightMode,
     normalizeExam, normalizeExams, mergeExams, normalizeSavedPlan, mergeSavedPlan
   };
 });

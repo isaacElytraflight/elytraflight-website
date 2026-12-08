@@ -189,6 +189,7 @@ function normalizeProgress(raw) {
   if (raw.scope != null) out.scope = raw.scope;
   if (raw.exams != null) out.exams = raw.exams;
   if (raw.outsidePrereqs === 'ignore' || raw.outsidePrereqs === 'level2' || raw.outsidePrereqs === 'master') out.outsidePrereqs = raw.outsidePrereqs;
+  if (raw.nightMode === 'auto' || raw.nightMode === 'light' || raw.nightMode === 'dark') out.nightMode = raw.nightMode;
   if (raw.savedPlan != null && window.SkillgroveMigrate && window.SkillgroveMigrate.normalizeSavedPlan) {
     const plan = window.SkillgroveMigrate.normalizeSavedPlan(raw.savedPlan);
     if (plan) out.savedPlan = plan;
@@ -2040,6 +2041,32 @@ function queryTreeCells(index, x0, y0, x1, y1) {
   return out;
 }
 
+function knownNightMode(raw) {
+  return raw === 'auto' || raw === 'light' || raw === 'dark' ? raw : null;
+}
+function skyNightUI() {
+  return document.documentElement.classList.contains('night-ui');
+}
+function nightEdgeColor(id) {
+  const c = hex2rgb(chColor(getSkillColorIndex(id)));
+  return 'rgba(' + c.map(v => Math.round(v + (255 - v) * 0.62)).join(',') + ',.82)';
+}
+function syncSkyBodies() {
+  const on = !!(lightsMode && filter.view === 'tree' && tv && !tv.hidden);
+  document.documentElement.classList.toggle('sky-bodies', on);
+}
+function syncNightControl() {
+  const mode = knownNightMode(progress.nightMode) || 'auto';
+  const sel = $('nightMode');
+  if (sel && sel.value !== mode) sel.value = mode;
+  if (window.SkillgroveSky) window.SkillgroveSky.setPref(mode);
+}
+function setNightPref(mode) {
+  const next = knownNightMode(mode) || 'auto';
+  progress.nightMode = next;
+  saveProgress();
+  syncNightControl();
+}
 function canvasDotColor(id, tier) {
   if (tier <= 0) return '#9ca3af';
   const base = chColor(getSkillColorIndex(id));
@@ -2119,12 +2146,13 @@ function paintCanvas(scene) {
   const dots = scene.index ? queryTreeCells(scene.index, x0, y0, x1, y1) : [];
   const grouped = Object.create(null);
   const pulse = scene.twinkle ? (Math.sin(performance.now() / 480) + 1) / 2 : 0;
+  const night = skyNightUI();
   for (let i = 0; i < dots.length; i++) {
     const d = dots[i];
     const sx = d.x * s + tx, sy = d.y * s + ty;
     if (sx < -radius || sy < -radius || sx > w + radius || sy > h + radius) continue;
     let color = d.color || canvasDotColor(d.id, d.tier);
-    if (d.dim) color = '#c5cad3';
+    if (d.dim) color = night ? '#d5dce8' : '#c5cad3';
     const key = (d.tier >= 4 && scene.twinkle ? 't' : '') + color;
     (grouped[key] || (grouped[key] = [])).push(sx, sy, d.tier >= 4 && scene.twinkle ? 0.78 + pulse * 0.22 : 1);
   }
@@ -2144,7 +2172,7 @@ function paintCanvas(scene) {
     ctx.fill();
     ctx.globalAlpha = 1;
     ctx.lineWidth = Math.max(1, radius * 0.22);
-    ctx.strokeStyle = 'rgba(20,24,36,.75)';
+    ctx.strokeStyle = night ? 'rgba(255,255,255,.92)' : 'rgba(20,24,36,.75)';
     ctx.stroke();
   }
   treeCanvasStats = { dots: drawn, edges, regions, twinkle: !!scene.twinkle && drawn > 0 };
@@ -2175,7 +2203,7 @@ function canvasScene(twinkle) {
     edges.push({
       x0: A.x + (A.w || TW) / 2, y0: A.y + (A.h || TH) / 2,
       x1: B.x + (B.w || TW) / 2, y1: B.y + (B.h || TH) / 2,
-      color: rgba(chColor(getSkillColorIndex(e.to)), 0.35)
+      color: skyNightUI() ? nightEdgeColor(e.to) : rgba(chColor(getSkillColorIndex(e.to)), 0.35)
     });
   }
   return {
@@ -2660,6 +2688,7 @@ function commitLightsMode(on) {
   // none). A cull class would skip their paint and is not used there.
   if (on) revealCulled();
   else scheduleTreeCull();
+  syncSkyBodies();
 }
 
 function releaseLightsHold() {
@@ -3054,6 +3083,17 @@ function syncFocusPrompt() {
   if (note) note.hidden = selectedBoxes.size > 0;
 }
 
+function nightModeControl() {
+  const sel = el('select', { id: 'nightMode', 'aria-label': 'Night mode' });
+  const current = knownNightMode(progress.nightMode) || 'auto';
+  [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].forEach(([value, text]) => {
+    const opt = el('option', { value, text });
+    if (value === current) opt.selected = true;
+    sel.append(opt);
+  });
+  sel.onchange = () => setNightPref(sel.value);
+  return el('label', { class: 'sky-pref' }, 'Night', sel);
+}
 function buildControls() {
   const hc = $('hctl'); hc.innerHTML = '';
   const list = el('div', { class: 'scope-list', role: 'group', 'aria-label': 'Courses, select all that apply' });
@@ -3130,6 +3170,10 @@ function buildControls() {
     });
     buildControls.bound = true;
   }
+  const row = document.querySelector('#appHeader .hrow');
+  const prev = document.querySelector('#appHeader .sky-pref');
+  if (prev) prev.remove();
+  if (row) row.append(nightModeControl());
   syncScopePicker();
   syncFocusPrompt();
 }
@@ -3250,6 +3294,7 @@ function setView(v) {
   applyGridFilter();
   scheduleTreeCanvas();
   scheduleTreeCull();
+  syncSkyBodies();
 }
 
 function short(s, n) { return s.length > n ? s.slice(0, n - 1) + '…' : s }
@@ -5108,6 +5153,7 @@ function savePlanScope() {
 }
 function reloadProgress() {
   loadProgress();
+  syncNightControl();
   const saved = readSavedScope();
   if (saved) {
     applyFocusSelection(saved);
@@ -5592,6 +5638,7 @@ function exportProgress() {
     timing: { practice: timing.practice, challenge: timing.challenge }
   };
   if (knownOutsidePrereqs(progress.outsidePrereqs)) out.outsidePrereqs = progress.outsidePrereqs;
+  if (knownNightMode(progress.nightMode)) out.nightMode = progress.nightMode;
   if (progress.savedPlan) out.savedPlan = progress.savedPlan;
   const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
   const a = el('a', { href: URL.createObjectURL(blob), download: `skill-tree-progress-${new Date().toISOString().slice(0, 10)}.json` });
@@ -5640,6 +5687,8 @@ function importFile(file) {
           else delete progress.savedPlan;
           if (merged.outsidePrereqs) progress.outsidePrereqs = merged.outsidePrereqs;
           else delete progress.outsidePrereqs;
+          if (merged.nightMode) progress.nightMode = merged.nightMode;
+          else delete progress.nightMode;
           if (merged.scope) {
             progress.scope = merged.scope;
             applyScopeValue(merged.scope);
@@ -5655,6 +5704,7 @@ function importFile(file) {
 
 function afterImport(msg) {
   saveProgress();
+  syncNightControl();
   const outside = knownOutsidePrereqs(progress.outsidePrereqs);
   if (outside) writeOutsideMirror(outside);
   else if (storageOK) {
@@ -5686,9 +5736,11 @@ function resetProgress() {
     actions: [{ label: 'Cancel' }, { label: 'Export first', onClick: exportProgress }, { label: 'Reset everything', kind: 'danger', id: 'confirmReset', onClick: () => {
       const scope = progress.scope;
       const outsidePrereqs = knownOutsidePrereqs(progress.outsidePrereqs);
+      const nightMode = knownNightMode(progress.nightMode);
       progress = { version: 1, skills: {}, todo: [] };
       if (scope) progress.scope = scope;
       if (outsidePrereqs) progress.outsidePrereqs = outsidePrereqs;
+      if (nightMode) progress.nightMode = nightMode;
       saveProgress(); refreshAll(); if (selected) renderPanel(); toast('Progress reset.');
     } }]
   });
@@ -7305,6 +7357,9 @@ function setupKeyboard() {
 
 /* ====================== init ====================== */
 async function init() {
+  document.addEventListener('skillgrove-sky', ev => {
+    if (ev.detail && ev.detail.nightChanged) scheduleTreeCanvas();
+  });
   setupChrome();
   const loading = $('loadingOverlay');
   
@@ -7331,6 +7386,7 @@ async function init() {
   mEl = $('modal');
   
   loadProgress();
+  syncNightControl();
   loadTiming();
   const placeBtn = $('btnPlace');
   if (placeBtn) placeBtn.addEventListener('click', () => startDiagnostic());
