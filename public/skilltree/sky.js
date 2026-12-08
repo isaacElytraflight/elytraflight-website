@@ -275,6 +275,47 @@
     return 'auto';
   }
 
+  // Same limb the canvas moon uses. Gibbous bows the terminator past center.
+  function moonDisc(phase) {
+    const p = ((phase % 1) + 1) % 1;
+    const waxing = p < 0.5;
+    const gibbous = p > 0.25 && p < 0.75;
+    return {
+      p: p,
+      waxing: waxing,
+      gibbous: gibbous,
+      dark: p < 0.02,
+      full: p > 0.48 && p < 0.52,
+      rx: Math.abs(Math.cos(p * 2 * Math.PI)),
+      terminatorAnticlockwise: waxing !== gibbous
+    };
+  }
+
+  function moonCoverage(phase) {
+    const d = moonDisc(phase);
+    if (d.dark) return { lit: 0, right: 0 };
+    if (d.full) return { lit: 1, right: 0.5 };
+    const sign = d.terminatorAnticlockwise ? 1 : -1;
+    let n = 0;
+    let lit = 0;
+    let right = 0;
+    const steps = 64;
+    for (let iy = 0; iy < steps; iy++) {
+      for (let ix = 0; ix < steps; ix++) {
+        const x = (ix + 0.5) / steps * 2 - 1;
+        const y = (iy + 0.5) / steps * 2 - 1;
+        if (x * x + y * y > 1) continue;
+        n++;
+        const edge = sign * d.rx * Math.sqrt(Math.max(0, 1 - y * y));
+        const on = d.waxing ? x >= edge : x <= edge;
+        if (!on) continue;
+        lit++;
+        if (x >= 0) right++;
+      }
+    }
+    return { lit: n ? lit / n : 0, right: lit ? right / lit : 0 };
+  }
+
   function drawMoon(phase) {
     if (!moonCanvas) return;
     const s = 64;
@@ -293,22 +334,17 @@
     ctx.clip();
     ctx.fillStyle = '#2a3144';
     ctx.fillRect(0, 0, s, s);
-    const p = ((phase % 1) + 1) % 1;
-    if (p >= 0.02) {
+    const d = moonDisc(phase);
+    if (!d.dark) {
       ctx.fillStyle = '#f3efd0';
-      if (p > 0.48 && p < 0.52) {
-        ctx.beginPath();
+      ctx.beginPath();
+      if (d.full) {
         ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.fill();
       } else {
-        const waxing = p < 0.5;
-        const gibbous = p > 0.25 && p < 0.75;
-        ctx.beginPath();
-        ctx.arc(cx, cy, r, -Math.PI / 2, Math.PI / 2, !waxing);
-        const rx = Math.max(Math.abs(Math.cos(p * 2 * Math.PI)) * r, 0.5);
-        ctx.ellipse(cx, cy, rx, r, 0, Math.PI / 2, -Math.PI / 2, waxing !== gibbous);
-        ctx.fill();
+        ctx.arc(cx, cy, r, -Math.PI / 2, Math.PI / 2, !d.waxing);
+        ctx.ellipse(cx, cy, Math.max(d.rx * r, 0.5), r, 0, Math.PI / 2, -Math.PI / 2, d.terminatorAnticlockwise);
       }
+      ctx.fill();
     }
     ctx.restore();
   }
@@ -374,6 +410,7 @@
     const sky = document.createElement('div');
     sky.id = 'sky';
     sky.setAttribute('aria-hidden', 'true');
+    // Clouds, stars, and the Milky Way are #232.
     sunEl = document.createElement('div');
     sunEl.id = 'skySun';
     sunEl.className = 'sky-body';
@@ -431,6 +468,7 @@
     sunAltAz: sunAltAz,
     moonAltAz: moonAltAz,
     moonPhase: moonPhase,
+    moonCoverage: moonCoverage,
     phaseOf: phaseOf,
     skyAt: skyAt,
     project: project,

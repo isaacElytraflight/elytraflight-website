@@ -111,6 +111,15 @@ test('moon altitude, azimuth, and phase', () => {
   assert.ok(phaseDistance(epoch.phase, 0) < 0.03, 'epoch new moon ' + epoch.phase);
 });
 
+test('gibbous moons are more than half lit on the correct side', () => {
+  const wax = Sky.moonCoverage(0.375);
+  const wane = Sky.moonCoverage(0.625);
+  assert.ok(wax.lit > 0.7 && wax.lit < 0.98, 'waxing gibbous lit fraction ' + wax.lit);
+  assert.ok(wax.right > 0.55, 'waxing gibbous light is on the right ' + wax.right);
+  assert.ok(wane.lit > 0.7 && wane.lit < 0.98, 'waning gibbous lit fraction ' + wane.lit);
+  assert.ok(wane.right < 0.45, 'waning gibbous light is on the left ' + wane.right);
+});
+
 test('sun and moon sit on a south-facing sky', () => {
   const east = Sky.project(0, 90, 1000, 800);
   const west = Sky.project(0, 270, 1000, 800);
