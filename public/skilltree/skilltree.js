@@ -3855,11 +3855,19 @@ function quizSoundMode() {
 function ensureAudio() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
-  if (!ensureAudio.ctx || ensureAudio.ctx.state === 'closed') {
-    try { ensureAudio.ctx = new AC(); } catch (e) { return null; }
+  let ctx = ensureAudio.ctx;
+  // Safari leaves a context interrupted after backgrounding. resume() does not
+  // bring that state back, so the next answer click builds a fresh one.
+  if (ctx && ctx.state === 'interrupted') {
+    try { ctx.close(); } catch (e) { }
+    ctx = null;
+    ensureAudio.ctx = null;
+    ensureAudio.nodes = [];
   }
-  const ctx = ensureAudio.ctx;
-  if (ctx.state === 'suspended') {
+  if (!ctx || ctx.state === 'closed') {
+    try { ctx = ensureAudio.ctx = new AC(); } catch (e) { return null; }
+  }
+  if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
     try {
       const pending = ctx.resume();
       if (pending && typeof pending.catch === 'function') pending.catch(() => {});
@@ -3916,6 +3924,13 @@ function primeQuizSound() {
     src.start(ctx.currentTime || 0);
   } catch (e) { }
 }
+function soundToggleLabel(on) { return on ? 'Sound on' : 'Sound off'; }
+function paintSoundToggle(b, on) {
+  b.textContent = soundToggleLabel(on);
+  b.setAttribute('aria-pressed', String(on));
+  b.removeAttribute('aria-label');
+  b.title = soundToggleLabel(on);
+}
 function soundToggleButton() {
   const on = soundPrefOn();
   return el('button', {
@@ -3923,20 +3938,15 @@ function soundToggleButton() {
     class: 'btn small',
     id: 'soundToggle',
     'aria-pressed': String(on),
-    'aria-label': on ? 'Mute sounds' : 'Unmute sounds',
-    title: on ? 'Sound on' : 'Sound off',
+    title: soundToggleLabel(on),
     onclick: () => {
       const next = !soundPrefOn();
       setSoundPref(next);
       if (next) primeQuizSound();
       const b = $('soundToggle');
-      if (!b) return;
-      b.textContent = next ? 'Sound on' : 'Sound off';
-      b.setAttribute('aria-pressed', String(next));
-      b.setAttribute('aria-label', next ? 'Mute sounds' : 'Unmute sounds');
-      b.title = next ? 'Sound on' : 'Sound off';
+      if (b) paintSoundToggle(b, next);
     }
-  }, on ? 'Sound on' : 'Sound off');
+  }, soundToggleLabel(on));
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopQuizSounds(); });
 

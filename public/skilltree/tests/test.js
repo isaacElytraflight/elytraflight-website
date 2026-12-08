@@ -956,6 +956,8 @@ async function installAudioMock(p) {
         start: () => { plays.push({ kind: 'silent' }); },
         stop: () => {}
       });
+      this.close = () => { this.state = 'closed'; return Promise.resolve(); };
+      window.__audioMock = this;
       plays.push({ kind: 'context' });
     }
     window.AudioContext = Ctx;
@@ -1335,6 +1337,9 @@ async function test(name, fn) {
     assert(primed.some(n => n.kind === 'context'), 'the start click preloads the audio context');
     assertSilent(primed, 'preload');
     assert.strictEqual(await p.$eval('#soundToggle', e => e.getAttribute('aria-pressed')), 'true');
+    assert.strictEqual(await p.$eval('#soundToggle', e => e.getAttribute('aria-label')), null);
+    assert.strictEqual(await p.$eval('#soundToggle', e => e.textContent), 'Sound on');
+    await p.evaluate(() => { window.__audioMock.state = 'interrupted'; });
 
     const grades = [];
     const nexts = [];
@@ -1342,6 +1347,7 @@ async function test(name, fn) {
       afterGrade: async i => { grades[i] = await takeSoundNotes(p); },
       afterNext: async i => { nexts[i] = await takeSoundNotes(p); }
     });
+    assert(grades[0].some(n => n.kind === 'context'), 'an interrupted audio context is replaced on the next answer');
     assertChime(grades[0], 'practice correct');
     assertSilent(grades[1], 'practice incorrect');
     assertChime(grades[2], 'practice last correct');
@@ -1394,10 +1400,12 @@ async function test(name, fn) {
     const muted = await p.evaluate(() => ({
       pressed: document.getElementById('soundToggle').getAttribute('aria-pressed'),
       label: document.getElementById('soundToggle').textContent,
+      name: document.getElementById('soundToggle').getAttribute('aria-label'),
       ui: JSON.parse(localStorage.getItem('skilltree.ui.v1'))
     }));
     assert.strictEqual(muted.pressed, 'false');
     assert.strictEqual(muted.label, 'Sound off');
+    assert.strictEqual(muted.name, null, 'the accessible name is the visible Sound off text');
     assert.strictEqual(muted.ui.sound, false);
     assert.strictEqual(muted.ui.view, 'tree', 'the mute flag keeps the other UI preferences');
     await takeSoundNotes(p);
