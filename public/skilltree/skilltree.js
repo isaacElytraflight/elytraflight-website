@@ -3895,8 +3895,8 @@ function renderQuiz() {
    The mute flag lives in the local UI record (default on). The progress
    blob drops unknown fields on load and rebuilds known fields on sync,
    so a synced preference is not a small add. */
-const SOUND_CHIME = { wave: 'sine', peak: 0.12, notes: [[523.25, 0, 0.13], [659.25, 0.07, 0.16]] };
-const SOUND_TADA = { wave: 'triangle', peak: 0.14, notes: [[523.25, 0, 0.34], [659.25, 0.12, 0.34], [783.99, 0.24, 0.34], [1046.5, 0.36, 0.42]] };
+const SOUND_CHIME = { wave: 'sine', peak: 0.36, notes: [[523.25, 0, 0.13], [659.25, 0.07, 0.16]] };
+const SOUND_TADA = { wave: 'triangle', peak: 0.42, notes: [[523.25, 0, 0.34], [659.25, 0.12, 0.34], [783.99, 0.24, 0.34], [1046.5, 0.36, 0.42]] };
 
 function soundPrefOn() { return readUi().sound !== false; }
 function setSoundPref(on) { writeUi({ sound: !!on }); }
@@ -3918,9 +3918,27 @@ function ensureAudio() {
     ctx = null;
     ensureAudio.ctx = null;
     ensureAudio.nodes = [];
+    ensureAudio.master = null;
   }
   if (!ctx || ctx.state === 'closed') {
     try { ctx = ensureAudio.ctx = new AC(); } catch (e) { return null; }
+    ensureAudio.master = null;
+  }
+  // One bus for every tone: master gain, then a limiter, then the speakers.
+  // Overlapping ta-da notes can sum past 1. The compressor's default
+  // threshold is -24 dB, which would squash this level, so the threshold
+  // sits just under full scale and only catches that overlap.
+  if (!ensureAudio.master) {
+    const master = ctx.createGain();
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -2;
+    comp.knee.value = 0;
+    comp.ratio.value = 20;
+    comp.attack.value = 0;
+    comp.release.value = 0.2;
+    master.connect(comp);
+    comp.connect(ctx.destination);
+    ensureAudio.master = master;
   }
   if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
     try {
@@ -3939,7 +3957,7 @@ function scheduleTone(ctx, wave, freq, when, dur, peak) {
   gain.gain.exponentialRampToValueAtTime(peak, when + 0.02);
   gain.gain.exponentialRampToValueAtTime(0.0001, when + dur);
   osc.connect(gain);
-  gain.connect(ctx.destination);
+  gain.connect(ensureAudio.master);
   osc.start(when);
   osc.stop(when + dur + 0.03);
   const nodes = ensureAudio.nodes || (ensureAudio.nodes = []);
