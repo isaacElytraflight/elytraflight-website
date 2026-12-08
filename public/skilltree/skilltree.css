@@ -820,6 +820,7 @@ body:has(#quiz.calc-open.tutor-open) #tutorPanel{right:min(400px,42vw)}
 }
 
 /* Live sky. Colors are the variables above. The layer sits behind the tree. */
+/* Clouds, stars, and the Milky Way are #232. */
 #sky{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:paint}
 .sky-body{position:absolute;left:0;top:0;opacity:0}
 html.sky-ready .sky-body{transition:transform 55s linear,opacity 1.2s linear}
