@@ -4,7 +4,7 @@
 -- It does not edit question banks, explainers, or answer keys.
 --
 -- tutor_usage_daily records input tokens, output tokens, and cost per user per UTC day
--- so the free allowance (about $0.10 a day, set outside the database) can be enforced.
+-- so the free allowance (about $0.25 a day, set outside the database) can be enforced.
 -- Students may read only their own rows. They cannot insert, update, or delete the table.
 -- tutor_usage_claim reserves this call's worst-case cost. The function passes that
 -- amount as p_hold_usd. If today's cost plus that hold would pass p_cap_usd, the
