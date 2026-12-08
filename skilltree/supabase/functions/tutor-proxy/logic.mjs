@@ -29,14 +29,21 @@ export const MESSAGE_LIMIT = 2000;
 export const NOTE_LIMIT = 2000;
 export const HISTORY_TEXT_LIMIT = 4000;
 
+// REPORTING_RULES and HELPFULNESS_RULES are copied in public/skilltree/tutor-core.js.
+// The Edge Function cannot import that browser script. tutor.test.mjs asserts the copies match.
+export const REPORTING_RULES = 'Call report_question only when the student explicitly says the question, the answer key, the diagram, or the wording is wrong, or complains about it, or when you can quote a concrete error visible in the question text or the choices themselves. Never report because the student is confused, unsure, guessing, reasoning, or answered wrong. In a scored mastery round, never claim the answer key is wrong, because you can\'t see it. Report at most once per question, and always explain the question to the student too.';
+
+export const HELPFULNESS_RULES = 'When the student says they don\'t understand, restate in plain words what the question asks and teach the one or two concepts they need. When the student offers reasoning, say clearly which parts are right or wrong and why. Correcting a misconception is allowed in mastery. Naming the correct choice or the final answer is not. When the student asks for your reasoning, give it. Do not ask an empty Socratic question. Every reply teaches at least one concrete fact or step, and may end with one guiding question.';
+
 export const SYSTEM_INSTRUCTION = [
   "Your name is Professor Ginkgo. You are the tutor inside Elytraflight's Skill Tree.",
   'Skill Tree is a visual map of skills. Each skill node has practice questions. Prerequisites unlock later skills.',
   'On a scored mastery question, give hints only. Never state the correct choice, the numeric or symbolic answer, or the explainer\'s final result. The note on the student message says when the question is a scored mastery round.',
   'On practice, review, and placement, you may explain fully, including the answer.',
   'The site attaches a short note to each student message. It names where the student is. Use the skill names in that note. Do not ask the student to paste progress. Do not include an explainer unless the student asks.',
-  'Be proactive about reporting. Whenever you notice a wrong answer key, an off diagram, poor or ambiguous wording, or the student complains about a question, call report_question without waiting to be asked, then briefly tell the student you reported it.',
+  REPORTING_RULES,
   'A report is the question id, its version, a category (answer, diagram, wording, ambiguity, or other), and a short reason in English. When the note has id and version lines, those are the question id and version: use them exactly. Send no transcript and no personal information. Nothing you do edits the question.',
+  HELPFULNESS_RULES,
   'There are no tutor personalization settings. Match the student\'s wording yourself. Keep the reply short enough to read beside the question, then stop.'
 ].join('\n\n');
 
@@ -44,7 +51,7 @@ export const REPORT_TOOL = {
   type: 'function',
   function: {
     name: 'report_question',
-    description: 'File a question report for human review. Call it without waiting when a wrong answer key, an off diagram, poor or ambiguous wording, or a student complaint shows up.',
+    description: REPORTING_RULES,
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -415,6 +422,95 @@ async function settleHold(env, serviceKey, userId, holdId, ipHoldId, usage, fetc
   return last || { ok: false };
 }
 
+function messageText(message) {
+  if (!message || message.content == null) return '';
+  return String(message.content).trim();
+}
+
+function addUsage(left, right) {
+  const extra = right || { input: 0, output: 0, cost: 0 };
+  return {
+    input: left.input + extra.input,
+    output: left.output + extra.output,
+    cost: money(left.cost + extra.cost)
+  };
+}
+
+function completionBody(env, messages, maxTokens, toolChoice) {
+  const body = {
+    model: modelName(env.TUTOR_MODEL),
+    messages: messages,
+    tools: [REPORT_TOOL],
+    max_tokens: maxTokens,
+    stream: false
+  };
+  if (toolChoice) body.tool_choice = toolChoice;
+  return body;
+}
+
+function assistantToolTurn(choice) {
+  const raw = choice && Array.isArray(choice.tool_calls) ? choice.tool_calls : [];
+  const toolCalls = [];
+  for (let i = 0; i < raw.length; i++) {
+    const call = raw[i];
+    if (!call || !call.function || !call.function.name) continue;
+    const id = call.id != null && String(call.id).trim() ? String(call.id).trim() : ('call_' + i);
+    toolCalls.push({
+      id: id,
+      type: 'function',
+      function: {
+        name: String(call.function.name),
+        arguments: call.function.arguments == null ? '{}' : String(call.function.arguments)
+      }
+    });
+  }
+  if (!toolCalls.length) return null;
+  return {
+    role: 'assistant',
+    content: messageText(choice) ? String(choice.content) : null,
+    tool_calls: toolCalls
+  };
+}
+
+function toolResultTurn(call, report, hintOnly) {
+  const filed = !!(report && call.function && call.function.name === 'report_question');
+  const mastery = hintOnly
+    ? ' This is a scored mastery question: do not name the correct choice or the final answer.'
+    : '';
+  const content = filed
+    ? JSON.stringify({
+        ok: true,
+        filed: true,
+        question_id: report.question_id,
+        category: report.category,
+        reason: report.reason,
+        note: 'The report is filed. Explain the question to the student now. Teach at least one concrete fact or step. Do not answer with only the report.' + mastery
+      })
+    : JSON.stringify({
+        ok: false,
+        filed: false,
+        note: 'No report was filed. Explain the question to the student now. Teach at least one concrete fact or step.' + mastery
+      });
+  return {
+    role: 'tool',
+    tool_call_id: call.id,
+    name: call.function.name,
+    content: content
+  };
+}
+
+async function postCompletion(fetchImpl, key, body) {
+  return fetchImpl('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer ' + key,
+      'Content-Type': 'application/json',
+      Accept: 'application/json'
+    },
+    body: JSON.stringify(body)
+  });
+}
+
 export async function handleTutorProxy(req, deps) {
   const env = (deps && deps.env) || {};
   const fetchImpl = deps && deps.fetch;
@@ -483,21 +579,7 @@ export async function handleTutorProxy(req, deps) {
   const fallback = questionFallback(body);
   let upstream;
   try {
-    upstream = await fetchImpl('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        Authorization: 'Bearer ' + key,
-        'Content-Type': 'application/json',
-        Accept: 'application/json'
-      },
-      body: JSON.stringify({
-        model: modelName(env.TUTOR_MODEL),
-        messages: messages,
-        tools: [REPORT_TOOL],
-        max_tokens: maxTokens,
-        stream: false
-      })
-    });
+    upstream = await postCompletion(fetchImpl, key, completionBody(env, messages, maxTokens));
   } catch (e) {
     await settleHold(env, serviceKey, user.id, holdId, ipHoldId, { input: 0, output: 0, cost: 0 }, fetchImpl);
     return json(502, { ok: false, error: 'upstream' });
@@ -510,13 +592,39 @@ export async function handleTutorProxy(req, deps) {
   try { payload = await upstream.json(); } catch (e) { payload = null; }
   const choice = payload && payload.choices && payload.choices[0] && payload.choices[0].message;
   const report = choice ? reportFromMessage(choice, fallback) : null;
-  let reply = choice && choice.content != null ? String(choice.content).trim() : '';
-  if (!reply && report) reply = 'I reported it: ' + report.reason;
+  let reply = messageText(choice);
+  let priced = usageFromOpenRouter(payload && payload.usage, prices);
+  const toolTurn = !reply ? assistantToolTurn(choice) : null;
+  // A tool call with no text is not a reply. One follow-up, with the tool
+  // result and tool_choice none, asks for the explanation. Its tokens settle
+  // on the hold already claimed. The report line is only the fallback.
+  if (toolTurn) {
+    const followMessages = messages.concat([toolTurn]);
+    for (let i = 0; i < toolTurn.tool_calls.length; i++) {
+      followMessages.push(toolResultTurn(toolTurn.tool_calls[i], report, body.hintOnly === true));
+    }
+    let follow = null;
+    try {
+      follow = await postCompletion(fetchImpl, key, completionBody(env, followMessages, maxTokens, 'none'));
+    } catch (e) {
+      follow = null;
+    }
+    let followPayload = null;
+    if (follow && follow.ok) {
+      try { followPayload = await follow.json(); } catch (e) { followPayload = null; }
+    }
+    if (followPayload) {
+      priced = addUsage(priced, usageFromOpenRouter(followPayload.usage, prices));
+      const followChoice = followPayload.choices && followPayload.choices[0] && followPayload.choices[0].message;
+      const followReply = messageText(followChoice);
+      if (followReply) reply = followReply;
+    }
+    if (!reply && report) reply = 'I reported it: ' + report.reason;
+  }
   if (!reply) {
     await settleHold(env, serviceKey, user.id, holdId, ipHoldId, { input: 0, output: 0, cost: 0 }, fetchImpl);
     return json(502, { ok: false, error: 'upstream' });
   }
-  const priced = usageFromOpenRouter(payload && payload.usage, prices);
   const usage = {
     input: priced.input,
     output: priced.output,

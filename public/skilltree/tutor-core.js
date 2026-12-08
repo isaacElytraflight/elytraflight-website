@@ -32,7 +32,10 @@
     transcript: 1, transcripts: 1, messages: 1, message: 1, chat: 1, email: 1,
     student: 1, student_name: 1, name: 1, user_id: 1, install_id: 1, user: 1
   };
-  const PROACTIVE_RULES = 'Be proactive about reporting. Whenever you notice a wrong answer key, an off diagram, poor or ambiguous wording, or the student complains about a question, call report_question without waiting to be asked, then briefly tell the student you reported it.';
+  // Copied from skilltree/supabase/functions/tutor-proxy/logic.mjs. Keep the text identical.
+  const REPORTING_RULES = 'Call report_question only when the student explicitly says the question, the answer key, the diagram, or the wording is wrong, or complains about it, or when you can quote a concrete error visible in the question text or the choices themselves. Never report because the student is confused, unsure, guessing, reasoning, or answered wrong. In a scored mastery round, never claim the answer key is wrong, because you can\'t see it. Report at most once per question, and always explain the question to the student too.';
+  const HELPFULNESS_RULES = 'When the student says they don\'t understand, restate in plain words what the question asks and teach the one or two concepts they need. When the student offers reasoning, say clearly which parts are right or wrong and why. Correcting a misconception is allowed in mastery. Naming the correct choice or the final answer is not. When the student asks for your reasoning, give it. Do not ask an empty Socratic question. Every reply teaches at least one concrete fact or step, and may end with one guiding question.';
+  const PROACTIVE_RULES = REPORTING_RULES;
 
   function clip(text, max) {
     const s = text == null ? '' : String(text).replace(/\s+/g, ' ').trim();
@@ -253,6 +256,7 @@
     return [
       "You are the tutor inside Elytraflight's Skill Tree quiz. Help the student understand the current question.",
       PROACTIVE_RULES,
+      HELPFULNESS_RULES,
       'report_question payload: the current question id, its version, a category (answer, diagram, wording, ambiguity, or other), and a short reason in English. Send no transcript and no personal information. Nothing you do edits the question. A repeat report updates the earlier one.',
       isHintOnly
         ? 'This is a scored mastery round. Give hints only. Never state the correct choice, the numeric or symbolic answer, or the explainer\'s final result. Do not quote tutorOnly.answer.'
@@ -268,7 +272,7 @@
       type: 'function',
       function: {
         name: 'report_question',
-        description: 'File a question report for human review. Call it without waiting to be asked when a wrong answer key, an off diagram, poor or ambiguous wording, or a student complaint shows up. Then briefly tell the student.',
+        description: REPORTING_RULES,
         parameters: {
           type: 'object',
           additionalProperties: false,
@@ -386,6 +390,7 @@
   function skillDocument(template, session) {
     return String(template)
       .replaceAll('{{PROACTIVE_RULES}}', PROACTIVE_RULES)
+      .replaceAll('{{HELPFULNESS_RULES}}', HELPFULNESS_RULES)
       .replaceAll('{{TRANSPORT_NOTES}}', transportNotes(session))
       .replaceAll('{{EXPIRES}}', session.expires || '');
   }
@@ -754,6 +759,8 @@
     AGENT_FRESH_MS: AGENT_FRESH_MS,
     CATEGORIES: CATEGORIES,
     CATEGORY_TO_REASON: CATEGORY_TO_REASON,
+    REPORTING_RULES: REPORTING_RULES,
+    HELPFULNESS_RULES: HELPFULNESS_RULES,
     PROACTIVE_RULES: PROACTIVE_RULES,
     STATUS_CONNECTED: STATUS_CONNECTED,
     STATUS_OFFLINE: STATUS_OFFLINE,
