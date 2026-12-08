@@ -13,6 +13,11 @@
   const DEG = 180 / Math.PI;
   const LAT = 23.44;
   const HORIZON = 50;
+  /* Grass sits this far, in world pixels, under the bottom of the lowest skill.
+     It is not the screen horizon above: that line stays HORIZON px from the
+     bottom so the sun and moon path does not jump when the tree pans. */
+  const GROUND_GAP = 36;
+  const GROUND_DEPTH = 12000;
   const RISE_ALT = -0.833;
   const TWILIGHT = 6;
   /* A crescent is lost in the sun's glare until it stands about 12° away.
@@ -397,6 +402,64 @@
     return v < 0 ? 0 : v > 1 ? 1 : v;
   }
 
+  /* Darker at night, warmer at sunset and sunrise. The tick writes these onto
+     the root once a minute; the grass element only reads the variables. */
+  function groundTint(phase) {
+    if (phase === 'night') return { line: '#1e5c3e', fill: '#10281c' };
+    if (phase === 'sunset') return { line: '#e0a05a', fill: '#a67c32' };
+    if (phase === 'sunrise') return { line: '#e6c36a', fill: '#7ea044' };
+    return { line: '#2f8a42', fill: '#3eae58' };
+  }
+
+  /* Bottom edge of the lowest skill. Tile height is the fallback when a node
+     has no h. Returns null when there is nothing to sit under. */
+  function lowestSkillBottom(nodes, tileH) {
+    let low = null;
+    const fallback = tileH > 0 ? tileH : 0;
+    if (!nodes) return null;
+    for (const key in nodes) {
+      const n = nodes[key];
+      if (!n || typeof n.y !== 'number' || !isFinite(n.y)) continue;
+      const h = typeof n.h === 'number' && isFinite(n.h) ? n.h : fallback;
+      const bottom = n.y + h;
+      if (low == null || bottom > low) low = bottom;
+    }
+    return low;
+  }
+
+  function groundWorldY(lowestBottom) {
+    return lowestBottom + GROUND_GAP;
+  }
+
+  /* #world is transform-origin 0 0 and translate(pan) scale(s), which applies
+     scale first. A world y lands on screen at panY + worldY * scale. */
+  function groundScreenY(worldY, panY, scale) {
+    return panY + worldY * scale;
+  }
+
+  function groundBox(nodes, tileW, tileH) {
+    const bottom = lowestSkillBottom(nodes, tileH);
+    if (bottom == null) return null;
+    let minX = Infinity;
+    let maxX = -Infinity;
+    const wide = tileW > 0 ? tileW : 0;
+    for (const key in nodes) {
+      const n = nodes[key];
+      if (!n || typeof n.x !== 'number' || !isFinite(n.x)) continue;
+      const w = typeof n.w === 'number' && isFinite(n.w) ? n.w : wide;
+      if (n.x < minX) minX = n.x;
+      if (n.x + w > maxX) maxX = n.x + w;
+    }
+    if (!isFinite(minX)) { minX = 0; maxX = wide; }
+    const pad = 2400;
+    return {
+      top: groundWorldY(bottom),
+      left: minX - pad,
+      width: (maxX - minX) + pad * 2,
+      height: GROUND_DEPTH
+    };
+  }
+
   /* Daytime clouds fade as the sun nears the horizon, then through sunset.
      Stars do the opposite and reach full strength only at night. */
   function skyDecor(phase, alt) {
@@ -523,6 +586,11 @@
       }
     }
     const decor = skyDecor(sky.phase, sky.alt);
+    const tint = groundTint(sky.phase);
+    if (html.style && typeof html.style.setProperty === 'function') {
+      html.style.setProperty('--ground-line', tint.line);
+      html.style.setProperty('--ground', tint.fill);
+    }
     if (cloudsEl) cloudsEl.style.opacity = decor.cloudOpacity.toFixed(3);
     if (starsEl) starsEl.style.opacity = decor.starOpacity.toFixed(3);
     if (!starsDrawn && starsCanvas) {
@@ -613,6 +681,7 @@
   return {
     LAT: LAT,
     HORIZON: HORIZON,
+    GROUND_GAP: GROUND_GAP,
     RISE_ALT: RISE_ALT,
     MOON_MIN_ELONGATION: MOON_MIN_ELONGATION,
     julianDay: julianDay,
@@ -627,6 +696,11 @@
     moonCoverage: moonCoverage,
     renderMoon: renderMoon,
     skyDecor: skyDecor,
+    groundTint: groundTint,
+    lowestSkillBottom: lowestSkillBottom,
+    groundWorldY: groundWorldY,
+    groundScreenY: groundScreenY,
+    groundBox: groundBox,
     paintStars: paintStars,
     phaseOf: phaseOf,
     skyAt: skyAt,

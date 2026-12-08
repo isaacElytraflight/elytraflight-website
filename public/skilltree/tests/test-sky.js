@@ -370,6 +370,24 @@ function installSkyDom() {
   };
 }
 
+test('ground y tracks the lowest skill and follows pan and zoom', () => {
+  const tileH = 72;
+  const nodes = { high: { x: 40, y: 100 }, mid: { x: 200, y: 250 }, low: { x: 80, y: 400 } };
+  const bottom = Sky.lowestSkillBottom(nodes, tileH);
+  assert.strictEqual(bottom, 400 + tileH);
+  const box = Sky.groundBox(nodes, 168, tileH);
+  assert.strictEqual(box.top, bottom + Sky.GROUND_GAP);
+  assert.ok(box.top > bottom, 'grass starts a little below the lowest skill');
+  const raised = Sky.groundWorldY(Sky.lowestSkillBottom({ only: { y: 80, h: 20 } }, tileH));
+  assert.ok(raised < box.top, 'a higher lowest skill lifts the ground');
+  assert.strictEqual(Sky.lowestSkillBottom({}, tileH), null);
+  const panY = 120;
+  near(Sky.groundScreenY(box.top, panY, 1), panY + box.top, 0.001, 'screen y');
+  near(Sky.groundScreenY(box.top, panY + 40, 1), panY + 40 + box.top, 0.001, 'pan');
+  near(Sky.groundScreenY(box.top, panY, 0.5), panY + box.top * 0.5, 0.001, 'zoom');
+  near(Sky.groundScreenY(box.top, panY, 0.25) - Sky.groundScreenY(box.top, panY + 10, 0.25), -10, 0.001, 'pan is in screen pixels');
+});
+
 test('night mode merge keeps the later save', () => {
   const local = { version: 1, savedAt: 100, nightMode: 'light', skills: { a: { tier: 1 } } };
   const remote = { version: 1, savedAt: 200, nightMode: 'dark', skills: { a: { tier: 1 } } };

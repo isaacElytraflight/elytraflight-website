@@ -1615,10 +1615,30 @@ function legendBuild() {
 }
 
 const MORPH_MS = 600;
+function placeGround() {
+  if (!world || !window.SkillgroveSky) return;
+  let el = document.getElementById('skyGround');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'skyGround';
+    el.setAttribute('aria-hidden', 'true');
+  }
+  if (el.parentNode !== world || world.firstChild !== el) world.insertBefore(el, world.firstChild);
+  const L = curL();
+  const box = window.SkillgroveSky.groundBox((L && L.nodes) || {}, TW, TH);
+  if (!box) { el.hidden = true; return; }
+  el.hidden = false;
+  el.style.top = box.top + 'px';
+  el.style.left = box.left + 'px';
+  el.style.width = box.width + 'px';
+  el.style.height = box.height + 'px';
+}
+
 function showLayout(mode, animated) {
   cancelAnimationFrame(morphRaf);
   layoutMode = mode;
   const starts = syncTiles() || {};
+  placeGround();
   syncEdges();
   const L = layout[mode];
   const tiles = [...world.querySelectorAll('.tile:not(.st)')];
