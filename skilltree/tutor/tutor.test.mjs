@@ -789,9 +789,9 @@ test('the proxy verifies the student, attaches the fixed instruction, and keeps 
   assert.equal(maxTokensCap('400'), 400);
   assert.equal(maxTokensCap('0'), 800);
   assert.equal(modelName(''), DEFAULT_MODEL);
-  assert.equal(DEFAULT_MODEL, 'openai/gpt-4o-mini');
-  assert.equal(modelPrices({}).input, 0.15 / 1e6);
-  assert.equal(modelPrices({}).output, 0.6 / 1e6);
+  assert.equal(DEFAULT_MODEL, 'google/gemini-3.7-flash');
+  assert.equal(modelPrices({}).input, 0.75 / 1e6);
+  assert.equal(modelPrices({}).output, 3.75 / 1e6);
   assert.equal(modelPrices({ TUTOR_INPUT_USD_PER_TOKEN: '0.000002' }).input, 0.000002);
   assert.equal(SYSTEM_INSTRUCTION.includes('Your name is Professor Ginkgo'), true);
   assert.equal(SYSTEM_INSTRUCTION.includes('visual map of skills'), true);
@@ -857,7 +857,8 @@ test('the proxy verifies the student, attaches the fixed instruction, and keeps 
   assert.equal(upstream.headers.Authorization, 'Bearer sk-or-test-secret');
   const sent = JSON.parse(upstream.body);
   assert.equal(sent.stream, false);
-  assert.equal(sent.model, 'openai/gpt-4o-mini');
+  assert.equal(sent.model, 'google/gemini-3.7-flash');
+  assert.deepEqual(sent.reasoning, { effort: 'low' });
   assert.equal(sent.max_tokens, 800);
   assert.equal(sent.messages[0].role, 'system');
   assert.equal(sent.messages[0].content, SYSTEM_INSTRUCTION);
@@ -948,7 +949,7 @@ test('the proxy verifies the student, attaches the fixed instruction, and keeps 
   assert.equal(filedSettle.p_actual_usd, 0.0002);
   assert.equal(reported.calls.filter(call => call.url.includes('tutor_usage_claim')).length, 1);
   const estimate = usageFromOpenRouter({ prompt_tokens: 1000, completion_tokens: 0 });
-  assert.equal(estimate.cost, 0.00015);
+  assert.equal(estimate.cost, 0.00075);
   const over = proxyDeps({
     upstream: {
       choices: [{ message: { content: 'Check the sign.' } }],
@@ -1190,6 +1191,102 @@ test('a failed follow-up falls back to the report line and settles the first cal
   assert.equal(settle.p_input_tokens, 10);
   assert.equal(settle.p_output_tokens, 5);
   assert.equal(settle.p_actual_usd, 0.0002);
+  assert.equal(deps.calls.filter(call => call.url.includes('tutor_usage_claim')).length, 1);
+});
+
+test('a Gemini tool call with null content gets one explanation and bills reasoning tokens', async () => {
+  const prices = modelPrices({});
+  const separate = usageFromOpenRouter({
+    prompt_tokens: 200,
+    completion_tokens: 30,
+    total_tokens: 280,
+    completion_tokens_details: { reasoning_tokens: 50 }
+  });
+  assert.equal(separate.input, 200);
+  assert.equal(separate.output, 80);
+  assert.equal(separate.cost, Math.round((200 * prices.input + 80 * prices.output) * 1e6) / 1e6);
+  const included = usageFromOpenRouter({
+    prompt_tokens: 200,
+    completion_tokens: 80,
+    total_tokens: 280,
+    completion_tokens_details: { reasoning_tokens: 50 }
+  });
+  assert.equal(included.output, 80);
+  assert.equal(included.cost, separate.cost);
+  const teaching = 'More reverse voltage widens the depletion region, so junction capacitance falls.';
+  const deps = proxyDeps({
+    upstreams: [
+      {
+        model: 'google/gemini-3.7-flash',
+        choices: [{
+          finish_reason: 'tool_calls',
+          message: {
+            role: 'assistant',
+            content: null,
+            tool_calls: [{
+              id: 'call_gemini_1',
+              type: 'function',
+              function: {
+                name: 'report_question',
+                arguments: JSON.stringify({
+                  question_id: 'junction-cap',
+                  category: 'wording',
+                  reason: 'The symbol C is never defined.'
+                })
+              }
+            }]
+          }
+        }],
+        usage: {
+          prompt_tokens: 200,
+          completion_tokens: 80,
+          total_tokens: 280,
+          completion_tokens_details: { reasoning_tokens: 50 }
+        }
+      },
+      {
+        choices: [{
+          finish_reason: 'stop',
+          message: { role: 'assistant', content: teaching }
+        }],
+        usage: {
+          prompt_tokens: 300,
+          completion_tokens: 40,
+          total_tokens: 340,
+          completion_tokens_details: { reasoning_tokens: 16 }
+        }
+      }
+    ]
+  });
+  const res = await handleTutorProxy(proxyRequest({
+    message: "I don't understand this question, explain it.",
+    note: 'where: quiz\nmode: mastery, hints only\nid: junction-cap\nversion: 4',
+    hintOnly: true,
+    questionId: 'junction-cap',
+    version: 4
+  }, 'good-token'), deps);
+  const body = await res.json();
+  assert.equal(res.status, 200);
+  assert.equal(body.reply, teaching);
+  assert.equal(body.reply.includes('I reported it:'), false);
+  assert.equal(body.report.category, 'wording');
+  const upstreams = deps.calls.filter(call => call.url.includes('openrouter.ai'));
+  assert.equal(upstreams.length, 2);
+  const first = JSON.parse(upstreams[0].body);
+  const second = JSON.parse(upstreams[1].body);
+  assert.equal(first.model, 'google/gemini-3.7-flash');
+  assert.deepEqual(first.reasoning, { effort: 'low' });
+  assert.equal(first.tool_choice, undefined);
+  assert.equal(second.tool_choice, 'none');
+  assert.deepEqual(second.reasoning, { effort: 'low' });
+  const toolMessage = second.messages.find(message => message.role === 'tool');
+  assert.equal(toolMessage.tool_call_id, 'call_gemini_1');
+  assert.equal(JSON.parse(toolMessage.content).filed, true);
+  const settle = JSON.parse(deps.calls.filter(call => call.url.includes('tutor_usage_settle')).pop().body);
+  assert.equal(settle.p_input_tokens, 500);
+  assert.equal(settle.p_output_tokens, 120);
+  assert.equal(settle.p_actual_usd, 0.000825);
+  assert.equal(settle.p_actual_usd, Math.round((500 * prices.input + 120 * prices.output) * 1e6) / 1e6);
   assert.equal(deps.calls.filter(call => call.url.includes('tutor_usage_claim')).length, 1);
 });
 

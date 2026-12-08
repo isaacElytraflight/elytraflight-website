@@ -9,11 +9,13 @@
    only its rightmost valid address, because a caller can set the leftmost
    one and a later proxy hop can be shared. The salt is the function secret
    TUTOR_IP_HASH_SALT. This file does not store a raw IP.
-   Model: TUTOR_MODEL (default openai/gpt-4o-mini, the fixed cheap model).
-   That model's listed OpenRouter rates are $0.15 / $0.60 per million tokens.
+   Model: TUTOR_MODEL (default google/gemini-3.7-flash).
+   That model's listed OpenRouter rates are $0.75 / $3.75 per million tokens.
    Override them with TUTOR_INPUT_USD_PER_TOKEN and TUTOR_OUTPUT_USD_PER_TOKEN
-   when TUTOR_MODEL is not gpt-4o-mini.
-   Reply length: TUTOR_MAX_TOKENS (default 800).
+   when TUTOR_MODEL is not gemini-3.7-flash.
+   Reply length: TUTOR_MAX_TOKENS (default 800). Requests set reasoning
+   effort to low so that budget still leaves room for a visible reply.
+   Reasoning tokens are output tokens and count toward the usage hold.
    Supabase injects SUPABASE_URL, SUPABASE_ANON_KEY, and SUPABASE_SERVICE_ROLE_KEY.
    This file does not contain a key. */
 
@@ -21,9 +23,9 @@ export const DEFAULT_DAILY_CAP_USD = 0.1;
 export const DEFAULT_IP_DAILY_CAP_USD = 0.5;
 export const IP_HASH_SALT_MIN = 16;
 export const DEFAULT_MAX_TOKENS = 800;
-export const DEFAULT_MODEL = 'openai/gpt-4o-mini';
-export const DEFAULT_INPUT_USD_PER_TOKEN = 0.15 / 1e6;
-export const DEFAULT_OUTPUT_USD_PER_TOKEN = 0.6 / 1e6;
+export const DEFAULT_MODEL = 'google/gemini-3.7-flash';
+export const DEFAULT_INPUT_USD_PER_TOKEN = 0.75 / 1e6;
+export const DEFAULT_OUTPUT_USD_PER_TOKEN = 3.75 / 1e6;
 export const HISTORY_LIMIT = 8;
 export const MESSAGE_LIMIT = 2000;
 export const NOTE_LIMIT = 2000;
@@ -281,11 +283,38 @@ export function buildMessages({ message, history, note, hintOnly }) {
   return [{ role: 'system', content: SYSTEM_INSTRUCTION }].concat(prior, [{ role: 'user', content: content }]);
 }
 
+function wholeTokens(value) {
+  const n = Math.round(Number(value) || 0);
+  if (!Number.isFinite(n) || n < 0) return 0;
+  return n;
+}
+
+function reasoningTokens(src) {
+  const details = src.completion_tokens_details && typeof src.completion_tokens_details === 'object'
+    ? src.completion_tokens_details
+    : null;
+  const raw = src.reasoning_tokens != null ? src.reasoning_tokens : (details ? details.reasoning_tokens : 0);
+  return wholeTokens(raw);
+}
+
+function outputTokens(src) {
+  const completion = wholeTokens(src.completion_tokens ?? src.output_tokens);
+  const reasoning = reasoningTokens(src);
+  const prompt = wholeTokens(src.prompt_tokens ?? src.input_tokens);
+  const total = wholeTokens(src.total_tokens);
+  // OpenRouter usually folds reasoning into completion_tokens. When the
+  // total is larger, the gap is reasoning billed on top. A reasoning count
+  // above completion, with no total to reconcile, is the same case.
+  if (total > prompt + completion) return total - prompt;
+  if (!total && reasoning > completion) return completion + reasoning;
+  return completion;
+}
+
 export function usageFromOpenRouter(usage, prices) {
   const src = usage && typeof usage === 'object' ? usage : {};
   const rate = prices || { input: DEFAULT_INPUT_USD_PER_TOKEN, output: DEFAULT_OUTPUT_USD_PER_TOKEN };
-  const input = Math.max(0, Math.round(Number(src.prompt_tokens ?? src.input_tokens ?? 0) || 0));
-  const output = Math.max(0, Math.round(Number(src.completion_tokens ?? src.output_tokens ?? 0) || 0));
+  const input = wholeTokens(src.prompt_tokens ?? src.input_tokens);
+  const output = outputTokens(src);
   const stated = src.cost != null ? Number(src.cost) : (src.total_cost != null ? Number(src.total_cost) : NaN);
   if (Number.isFinite(stated) && stated >= 0) return { input, output, cost: money(stated) };
   return { input, output, cost: money(input * rate.input + output * rate.output) };
@@ -442,7 +471,8 @@ function completionBody(env, messages, maxTokens, toolChoice) {
     messages: messages,
     tools: [REPORT_TOOL],
     max_tokens: maxTokens,
-    stream: false
+    stream: false,
+    reasoning: { effort: 'low' }
   };
   if (toolChoice) body.tool_choice = toolChoice;
   return body;
