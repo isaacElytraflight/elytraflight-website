@@ -1,5 +1,5 @@
 /* Built-in tutor proxy. The OpenRouter key stays in the function secret OPENROUTER_API_KEY.
-   Daily cap per account: TUTOR_DAILY_CAP_USD (default 0.10).
+   Daily cap per account: TUTOR_DAILY_CAP_USD (default 0.25).
    Daily cap per network: TUTOR_IP_DAILY_CAP_USD (default 0.50).
    The network key is an HMAC of the client IP. Hosted Supabase is behind
    Cloudflare, which sets cf-connecting-ip and rejects a caller-supplied
@@ -9,25 +9,33 @@
    only its rightmost valid address, because a caller can set the leftmost
    one and a later proxy hop can be shared. The salt is the function secret
    TUTOR_IP_HASH_SALT. This file does not store a raw IP.
-   Model: TUTOR_MODEL (default openai/gpt-4o-mini, the fixed cheap model).
-   That model's listed OpenRouter rates are $0.15 / $0.60 per million tokens.
+   Model: TUTOR_MODEL (default google/gemini-3.7-flash).
+   That model's listed OpenRouter rates are $0.75 / $3.75 per million tokens.
    Override them with TUTOR_INPUT_USD_PER_TOKEN and TUTOR_OUTPUT_USD_PER_TOKEN
-   when TUTOR_MODEL is not gpt-4o-mini.
-   Reply length: TUTOR_MAX_TOKENS (default 800).
+   when TUTOR_MODEL is not gemini-3.7-flash.
+   Reply length: TUTOR_MAX_TOKENS (default 800). Requests set reasoning
+   effort to low so that budget still leaves room for a visible reply.
+   Reasoning tokens are output tokens and count toward the usage hold.
    Supabase injects SUPABASE_URL, SUPABASE_ANON_KEY, and SUPABASE_SERVICE_ROLE_KEY.
    This file does not contain a key. */
 
-export const DEFAULT_DAILY_CAP_USD = 0.1;
+export const DEFAULT_DAILY_CAP_USD = 0.25;
 export const DEFAULT_IP_DAILY_CAP_USD = 0.5;
 export const IP_HASH_SALT_MIN = 16;
 export const DEFAULT_MAX_TOKENS = 800;
-export const DEFAULT_MODEL = 'openai/gpt-4o-mini';
-export const DEFAULT_INPUT_USD_PER_TOKEN = 0.15 / 1e6;
-export const DEFAULT_OUTPUT_USD_PER_TOKEN = 0.6 / 1e6;
+export const DEFAULT_MODEL = 'google/gemini-3.7-flash';
+export const DEFAULT_INPUT_USD_PER_TOKEN = 0.75 / 1e6;
+export const DEFAULT_OUTPUT_USD_PER_TOKEN = 3.75 / 1e6;
 export const HISTORY_LIMIT = 8;
 export const MESSAGE_LIMIT = 2000;
 export const NOTE_LIMIT = 2000;
 export const HISTORY_TEXT_LIMIT = 4000;
+
+// REPORTING_RULES and HELPFULNESS_RULES are copied in public/skilltree/tutor-core.js.
+// The Edge Function cannot import that browser script. tutor.test.mjs asserts the copies match.
+export const REPORTING_RULES = 'Call report_question only when the student explicitly says the question, the answer key, the diagram, or the wording is wrong, or complains about it, or when you can quote a concrete error visible in the question text or the choices themselves. Never report because the student is confused, unsure, guessing, reasoning, or answered wrong. In a scored mastery round, never claim the answer key is wrong, because you can\'t see it. Report at most once per question, and always explain the question to the student too.';
+
+export const HELPFULNESS_RULES = 'When the student says they don\'t understand, restate in plain words what the question asks and teach the one or two concepts they need. When the student offers reasoning, say clearly which parts are right or wrong and why. Correcting a misconception is allowed in mastery. Naming the correct choice or the final answer is not. When the student asks for your reasoning, give it. Do not ask an empty Socratic question. Every reply teaches at least one concrete fact or step, and may end with one guiding question.';
 
 export const SYSTEM_INSTRUCTION = [
   "Your name is Professor Ginkgo. You are the tutor inside Elytraflight's Skill Tree.",
@@ -35,8 +43,9 @@ export const SYSTEM_INSTRUCTION = [
   'On a scored mastery question, give hints only. Never state the correct choice, the numeric or symbolic answer, or the explainer\'s final result. The note on the student message says when the question is a scored mastery round.',
   'On practice, review, and placement, you may explain fully, including the answer.',
   'The site attaches a short note to each student message. It names where the student is. Use the skill names in that note. Do not ask the student to paste progress. Do not include an explainer unless the student asks.',
-  'Be proactive about reporting. Whenever you notice a wrong answer key, an off diagram, poor or ambiguous wording, or the student complains about a question, call report_question without waiting to be asked, then briefly tell the student you reported it.',
+  REPORTING_RULES,
   'A report is the question id, its version, a category (answer, diagram, wording, ambiguity, or other), and a short reason in English. When the note has id and version lines, those are the question id and version: use them exactly. Send no transcript and no personal information. Nothing you do edits the question.',
+  HELPFULNESS_RULES,
   'There are no tutor personalization settings. Match the student\'s wording yourself. Keep the reply short enough to read beside the question, then stop.'
 ].join('\n\n');
 
@@ -44,7 +53,7 @@ export const REPORT_TOOL = {
   type: 'function',
   function: {
     name: 'report_question',
-    description: 'File a question report for human review. Call it without waiting when a wrong answer key, an off diagram, poor or ambiguous wording, or a student complaint shows up.',
+    description: REPORTING_RULES,
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -274,11 +283,38 @@ export function buildMessages({ message, history, note, hintOnly }) {
   return [{ role: 'system', content: SYSTEM_INSTRUCTION }].concat(prior, [{ role: 'user', content: content }]);
 }
 
+function wholeTokens(value) {
+  const n = Math.round(Number(value) || 0);
+  if (!Number.isFinite(n) || n < 0) return 0;
+  return n;
+}
+
+function reasoningTokens(src) {
+  const details = src.completion_tokens_details && typeof src.completion_tokens_details === 'object'
+    ? src.completion_tokens_details
+    : null;
+  const raw = src.reasoning_tokens != null ? src.reasoning_tokens : (details ? details.reasoning_tokens : 0);
+  return wholeTokens(raw);
+}
+
+function outputTokens(src) {
+  const completion = wholeTokens(src.completion_tokens ?? src.output_tokens);
+  const reasoning = reasoningTokens(src);
+  const prompt = wholeTokens(src.prompt_tokens ?? src.input_tokens);
+  const total = wholeTokens(src.total_tokens);
+  // OpenRouter usually folds reasoning into completion_tokens. When the
+  // total is larger, the gap is reasoning billed on top. A reasoning count
+  // above completion, with no total to reconcile, is the same case.
+  if (total > prompt + completion) return total - prompt;
+  if (!total && reasoning > completion) return completion + reasoning;
+  return completion;
+}
+
 export function usageFromOpenRouter(usage, prices) {
   const src = usage && typeof usage === 'object' ? usage : {};
   const rate = prices || { input: DEFAULT_INPUT_USD_PER_TOKEN, output: DEFAULT_OUTPUT_USD_PER_TOKEN };
-  const input = Math.max(0, Math.round(Number(src.prompt_tokens ?? src.input_tokens ?? 0) || 0));
-  const output = Math.max(0, Math.round(Number(src.completion_tokens ?? src.output_tokens ?? 0) || 0));
+  const input = wholeTokens(src.prompt_tokens ?? src.input_tokens);
+  const output = outputTokens(src);
   const stated = src.cost != null ? Number(src.cost) : (src.total_cost != null ? Number(src.total_cost) : NaN);
   if (Number.isFinite(stated) && stated >= 0) return { input, output, cost: money(stated) };
   return { input, output, cost: money(input * rate.input + output * rate.output) };
@@ -415,6 +451,102 @@ async function settleHold(env, serviceKey, userId, holdId, ipHoldId, usage, fetc
   return last || { ok: false };
 }
 
+function messageText(message) {
+  if (!message || message.content == null) return '';
+  return String(message.content).trim();
+}
+
+function addUsage(left, right) {
+  const extra = right || { input: 0, output: 0, cost: 0 };
+  return {
+    input: left.input + extra.input,
+    output: left.output + extra.output,
+    cost: money(left.cost + extra.cost)
+  };
+}
+
+function completionBody(env, messages, maxTokens, toolChoice) {
+  const body = {
+    model: modelName(env.TUTOR_MODEL),
+    messages: messages,
+    tools: [REPORT_TOOL],
+    max_tokens: maxTokens,
+    stream: false,
+    reasoning: { effort: 'low' }
+  };
+  if (toolChoice) body.tool_choice = toolChoice;
+  return body;
+}
+
+function assistantToolTurn(choice) {
+  const raw = choice && Array.isArray(choice.tool_calls) ? choice.tool_calls : [];
+  const toolCalls = [];
+  for (let i = 0; i < raw.length; i++) {
+    const call = raw[i];
+    if (!call || !call.function || !call.function.name) continue;
+    const id = call.id != null && String(call.id).trim() ? String(call.id).trim() : ('call_' + i);
+    const next = {
+      id: id,
+      type: call.type || 'function',
+      function: {
+        name: String(call.function.name),
+        arguments: call.function.arguments == null ? '{}' : String(call.function.arguments)
+      }
+    };
+    // Gemini rejects a tool continuation that drops the thought signature.
+    if (call.extra_content && typeof call.extra_content === 'object') next.extra_content = call.extra_content;
+    if (call.thought_signature != null) next.thought_signature = call.thought_signature;
+    toolCalls.push(next);
+  }
+  if (!toolCalls.length) return null;
+  const turn = {
+    role: 'assistant',
+    content: messageText(choice) ? String(choice.content) : null,
+    tool_calls: toolCalls
+  };
+  if (Array.isArray(choice.reasoning_details)) turn.reasoning_details = choice.reasoning_details;
+  return turn;
+}
+
+function toolResultTurn(call, report, hintOnly) {
+  const filed = !!(report && call.function && call.function.name === 'report_question');
+  const mastery = hintOnly
+    ? ' This is a scored mastery question: do not name the correct choice or the final answer.'
+    : '';
+  const content = filed
+    ? JSON.stringify({
+        ok: true,
+        filed: true,
+        question_id: report.question_id,
+        category: report.category,
+        reason: report.reason,
+        note: 'The report is filed. Explain the question to the student now. Teach at least one concrete fact or step. Do not answer with only the report.' + mastery
+      })
+    : JSON.stringify({
+        ok: false,
+        filed: false,
+        note: 'No report was filed. Explain the question to the student now. Teach at least one concrete fact or step.' + mastery
+      });
+  return {
+    role: 'tool',
+    tool_call_id: call.id,
+    name: call.function.name,
+    content: content
+  };
+}
+
+async function postCompletion(fetchImpl, key, body) {
+  return fetchImpl('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer ' + key,
+      'Content-Type': 'application/json',
+      Accept: 'application/json'
+    },
+    body: JSON.stringify(body)
+  });
+}
+
 export async function handleTutorProxy(req, deps) {
   const env = (deps && deps.env) || {};
   const fetchImpl = deps && deps.fetch;
@@ -483,21 +615,7 @@ export async function handleTutorProxy(req, deps) {
   const fallback = questionFallback(body);
   let upstream;
   try {
-    upstream = await fetchImpl('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        Authorization: 'Bearer ' + key,
-        'Content-Type': 'application/json',
-        Accept: 'application/json'
-      },
-      body: JSON.stringify({
-        model: modelName(env.TUTOR_MODEL),
-        messages: messages,
-        tools: [REPORT_TOOL],
-        max_tokens: maxTokens,
-        stream: false
-      })
-    });
+    upstream = await postCompletion(fetchImpl, key, completionBody(env, messages, maxTokens));
   } catch (e) {
     await settleHold(env, serviceKey, user.id, holdId, ipHoldId, { input: 0, output: 0, cost: 0 }, fetchImpl);
     return json(502, { ok: false, error: 'upstream' });
@@ -510,13 +628,39 @@ export async function handleTutorProxy(req, deps) {
   try { payload = await upstream.json(); } catch (e) { payload = null; }
   const choice = payload && payload.choices && payload.choices[0] && payload.choices[0].message;
   const report = choice ? reportFromMessage(choice, fallback) : null;
-  let reply = choice && choice.content != null ? String(choice.content).trim() : '';
-  if (!reply && report) reply = 'I reported it: ' + report.reason;
+  let reply = messageText(choice);
+  let priced = usageFromOpenRouter(payload && payload.usage, prices);
+  const toolTurn = !reply ? assistantToolTurn(choice) : null;
+  // A tool call with no text is not a reply. One follow-up, with the tool
+  // result and tool_choice none, asks for the explanation. Its tokens settle
+  // on the hold already claimed. The report line is only the fallback.
+  if (toolTurn) {
+    const followMessages = messages.concat([toolTurn]);
+    for (let i = 0; i < toolTurn.tool_calls.length; i++) {
+      followMessages.push(toolResultTurn(toolTurn.tool_calls[i], report, body.hintOnly === true));
+    }
+    let follow = null;
+    try {
+      follow = await postCompletion(fetchImpl, key, completionBody(env, followMessages, maxTokens, 'none'));
+    } catch (e) {
+      follow = null;
+    }
+    let followPayload = null;
+    if (follow && follow.ok) {
+      try { followPayload = await follow.json(); } catch (e) { followPayload = null; }
+    }
+    if (followPayload) {
+      priced = addUsage(priced, usageFromOpenRouter(followPayload.usage, prices));
+      const followChoice = followPayload.choices && followPayload.choices[0] && followPayload.choices[0].message;
+      const followReply = messageText(followChoice);
+      if (followReply) reply = followReply;
+    }
+    if (!reply && report) reply = 'I reported it: ' + report.reason;
+  }
   if (!reply) {
     await settleHold(env, serviceKey, user.id, holdId, ipHoldId, { input: 0, output: 0, cost: 0 }, fetchImpl);
     return json(502, { ok: false, error: 'upstream' });
   }
-  const priced = usageFromOpenRouter(payload && payload.usage, prices);
   const usage = {
     input: priced.input,
     output: priced.output,
