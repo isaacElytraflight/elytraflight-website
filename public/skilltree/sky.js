@@ -254,34 +254,16 @@
     return { visible: true, x: x, y: y };
   }
 
-  function cloudFade(alt) {
-    if (alt >= 10) return 1;
-    if (alt <= -3) return 0;
-    return (alt + 3) / 13;
-  }
-
-  function starFade(alt) {
-    if (alt >= 4) return 0;
-    if (alt <= -8) return 1;
-    return (4 - alt) / 12;
-  }
-
   let mounted = false;
   let clockMs = null;
   let pref = 'auto';
   let timer = 0;
-  let stars = null;
   let sunEl = null;
   let moonEl = null;
   let moonCanvas = null;
-  let starKey = '';
 
   function nowDate() {
     return new Date(clockMs == null ? Date.now() : clockMs);
-  }
-
-  function reducedMotion() {
-    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
   function readStoredPref() {
@@ -291,53 +273,6 @@
       if (mode === 'auto' || mode === 'light' || mode === 'dark') return mode;
     } catch (e) { /* signed-out storage can throw */ }
     return 'auto';
-  }
-
-  function drawStars() {
-    if (!stars) return;
-    const w = stars.clientWidth;
-    const h = stars.clientHeight;
-    if (w < 2 || h < 2) return;
-    const long = Math.max(w, h);
-    const scale = Math.min(1, 1200 / long);
-    const bw = Math.max(1, Math.round(w * scale));
-    const bh = Math.max(1, Math.round(h * scale));
-    const key = bw + 'x' + bh;
-    if (key === starKey) return;
-    starKey = key;
-    stars.width = bw;
-    stars.height = bh;
-    const ctx = stars.getContext('2d');
-    ctx.clearRect(0, 0, bw, bh);
-    ctx.save();
-    ctx.translate(bw * 0.5, bh * 0.46);
-    ctx.rotate(-0.45);
-    const band = ctx.createLinearGradient(-bw, 0, bw, 0);
-    band.addColorStop(0, 'rgba(190,200,255,0)');
-    band.addColorStop(0.22, 'rgba(186,198,255,0.22)');
-    band.addColorStop(0.5, 'rgba(232,236,255,0.5)');
-    band.addColorStop(0.78, 'rgba(186,198,255,0.22)');
-    band.addColorStop(1, 'rgba(190,200,255,0)');
-    ctx.fillStyle = band;
-    ctx.fillRect(-bw, -bh * 0.09, bw * 2, bh * 0.18);
-    ctx.restore();
-    let seed = 0x51a7c0de;
-    const rnd = () => {
-      seed = (seed + 0x6d2b79f5) | 0;
-      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-    for (let i = 0; i < 520; i++) {
-      const x = rnd() * bw;
-      const y = rnd() * bh;
-      const roll = rnd();
-      const r = roll < 0.06 ? 2.6 : roll < 0.22 ? 1.7 : 1.15;
-      ctx.fillStyle = 'rgba(255,255,255,' + (0.72 + rnd() * 0.28).toFixed(3) + ')';
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, 6.283185307179586);
-      ctx.fill();
-    }
   }
 
   function drawMoon(phase) {
@@ -416,9 +351,6 @@
     const nightUI = pref === 'dark' || (pref !== 'light' && sky.phase === 'night');
     const was = html.classList.contains('night-ui');
     html.classList.toggle('night-ui', nightUI);
-    html.style.setProperty('--cloud-fade', cloudFade(sky.alt).toFixed(3));
-    html.style.setProperty('--star-fade', starFade(sky.alt).toFixed(3));
-    drawStars();
     const w = window.innerWidth;
     const h = window.innerHeight;
     const view = document.getElementById('treeView');
@@ -436,33 +368,12 @@
     timer = setInterval(tick, 60000);
   }
 
-  const CLOUDS = [
-    { w: 168, h: 52, top: '27%', left: '8%', dur: '190s', delay: '-40s' },
-    { w: 112, h: 38, top: '40%', left: '30%', dur: '240s', delay: '-90s' },
-    { w: 196, h: 60, top: '30%', left: '54%', dur: '210s', delay: '-20s' },
-    { w: 96, h: 32, top: '46%', left: '72%', dur: '170s', delay: '-60s' }
-  ];
-
   function mount() {
     if (mounted || !document.body) return;
     mounted = true;
     const sky = document.createElement('div');
     sky.id = 'sky';
     sky.setAttribute('aria-hidden', 'true');
-    stars = document.createElement('canvas');
-    stars.id = 'skyStars';
-    sky.appendChild(stars);
-    CLOUDS.forEach(c => {
-      const node = document.createElement('div');
-      node.className = 'cloud';
-      node.style.width = c.w + 'px';
-      node.style.height = c.h + 'px';
-      node.style.setProperty('--top', c.top);
-      node.style.setProperty('--left', c.left);
-      node.style.setProperty('--dur', c.dur);
-      node.style.setProperty('--delay', c.delay);
-      sky.appendChild(node);
-    });
     sunEl = document.createElement('div');
     sunEl.id = 'skySun';
     sunEl.className = 'sky-body';
@@ -479,13 +390,10 @@
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         document.documentElement.classList.add('sky-ready');
-        starKey = '';
-        drawStars();
       });
     });
     arm();
     document.addEventListener('visibilitychange', () => {
-      document.documentElement.classList.toggle('sky-paused', document.hidden);
       if (document.hidden) {
         if (timer) clearInterval(timer);
         timer = 0;
@@ -497,13 +405,8 @@
     let resizeT = 0;
     window.addEventListener('resize', () => {
       clearTimeout(resizeT);
-      resizeT = setTimeout(() => { starKey = ''; tick(); }, 250);
+      resizeT = setTimeout(tick, 250);
     });
-    if (window.matchMedia) {
-      const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-      const onChange = () => tick();
-      if (mq.addEventListener) mq.addEventListener('change', onChange);
-    }
   }
 
   function setPref(mode) {
