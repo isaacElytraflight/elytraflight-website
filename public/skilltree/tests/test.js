@@ -916,7 +916,67 @@ async function openSkill(p, id) {
   await sleep(350);
 }
 
-async function answerQuiz(p, skill, pattern) {
+async function installAudioMock(p) {
+  await p.evaluate(() => {
+    const plays = [];
+    window.__soundPlays = plays;
+    window.__soundCursor = 0;
+    function GainNode() {
+      this._values = [];
+      this.gain = {
+        setValueAtTime: v => { this._values.push(v); },
+        exponentialRampToValueAtTime: v => { this._values.push(v); }
+      };
+      this.connect = () => {};
+    }
+    function Osc() {
+      this.type = 'sine';
+      this._freq = 0;
+      this._gain = null;
+      this.frequency = { setValueAtTime: v => { this._freq = v; } };
+      this.connect = gain => { this._gain = gain; };
+      this.start = when => {
+        const values = this._gain && this._gain._values || [];
+        const peak = values.reduce((m, v) => v > 0.001 ? Math.max(m, v) : m, 0);
+        plays.push({ kind: 'note', freq: this._freq, when: when, type: this.type, peak: peak });
+      };
+      this.stop = () => { this._stopped = true; };
+    }
+    function Ctx() {
+      this.currentTime = 0;
+      this.sampleRate = 44100;
+      this.state = 'running';
+      this.destination = {};
+      this.resume = () => Promise.resolve();
+      this.createGain = () => new GainNode();
+      this.createOscillator = () => new Osc();
+      this.createBuffer = () => ({});
+      this.createBufferSource = () => ({
+        connect: () => {},
+        start: () => { plays.push({ kind: 'silent' }); },
+        stop: () => {}
+      });
+      plays.push({ kind: 'context' });
+    }
+    window.AudioContext = Ctx;
+    window.webkitAudioContext = Ctx;
+  });
+}
+
+function takeSoundNotes(p) {
+  return p.evaluate(() => {
+    const all = window.__soundPlays || [];
+    const i = window.__soundCursor || 0;
+    window.__soundCursor = all.length;
+    return all.slice(i);
+  });
+}
+
+function noteBursts(notes) {
+  return notes.filter(n => n.kind === 'note');
+}
+
+async function answerQuiz(p, skill, pattern, hooks) {
   const n = await p.evaluate(() => document.querySelectorAll('.prog i').length);
   for (let i = 0; i < n; i++) {
     const prompt = await p.$eval('#qPrompt', e => e.dataset.qid);
@@ -982,8 +1042,10 @@ async function answerQuiz(p, skill, pattern) {
     await p.waitForSelector('#feedback', { timeout: 10000 });
     const fbOk = await p.$eval('#feedback', e => e.classList.contains('ok'));
     assert.strictEqual(fbOk, ok, 'feedback mismatch ' + q.id);
+    if (hooks && hooks.afterGrade) await hooks.afterGrade(i);
     await p.click('#nextBtn');
     await sleep(60);
+    if (hooks && hooks.afterNext) await hooks.afterNext(i);
   }
 }
 
@@ -1239,6 +1301,170 @@ async function test(name, fn) {
     assert.strictEqual(s.skills.bode.tier, 4);
     assert.strictEqual(s.skills.bode.history.length, hl);
     await p._ctx.close();
+  });
+
+  function assertChime(notes, label) {
+    const heard = noteBursts(notes);
+    assert.strictEqual(heard.length, 2, label + ' chime note count ' + JSON.stringify(heard));
+    assert(heard[0].freq < heard[1].freq, label + ' chime should rise');
+    heard.forEach(n => {
+      assert.strictEqual(n.type, 'sine', label);
+      assert(n.peak > 0 && n.peak <= 0.2, label + ' peak ' + n.peak);
+    });
+  }
+  function assertTada(notes, label) {
+    const heard = noteBursts(notes);
+    assert.strictEqual(heard.length, 4, label + ' ta-da note count ' + JSON.stringify(heard));
+    for (let i = 1; i < heard.length; i++) assert(heard[i].freq > heard[i - 1].freq, label + ' ta-da should rise');
+    heard.forEach(n => {
+      assert.strictEqual(n.type, 'triangle', label);
+      assert(n.peak > 0 && n.peak <= 0.2, label + ' peak ' + n.peak);
+    });
+  }
+  function assertSilent(notes, label) {
+    assert.deepStrictEqual(noteBursts(notes), [], label);
+  }
+
+  await test('quiz sounds: chime on a correct answer, silence on a miss, ta-da once when the round is passed', async () => {
+    const p = await newPage();
+    await installAudioMock(p);
+    await openSkill(p, 'bode');
+    await p.click('#startBtn');
+    await p.waitForSelector('#soundToggle', { timeout: 10000 });
+    const primed = await takeSoundNotes(p);
+    assert(primed.some(n => n.kind === 'context'), 'the start click preloads the audio context');
+    assertSilent(primed, 'preload');
+    assert.strictEqual(await p.$eval('#soundToggle', e => e.getAttribute('aria-pressed')), 'true');
+
+    const grades = [];
+    const nexts = [];
+    await answerQuiz(p, 'bode', [true, false, true], {
+      afterGrade: async i => { grades[i] = await takeSoundNotes(p); },
+      afterNext: async i => { nexts[i] = await takeSoundNotes(p); }
+    });
+    assertChime(grades[0], 'practice correct');
+    assertSilent(grades[1], 'practice incorrect');
+    assertChime(grades[2], 'practice last correct');
+    assertSilent(nexts[0], 'next question');
+    assertSilent(nexts[1], 'next question');
+    assertTada(nexts[2], 'practice complete');
+    assert.strictEqual(await p.$eval('#score', e => e.textContent), '2 / 3');
+
+    await p.click('#resBack');
+    await sleep(300);
+    await p.click('#startBtn');
+    await p.waitForSelector('.prog', { timeout: 10000 });
+    await takeSoundNotes(p);
+    const miss = [];
+    const missNext = [];
+    await answerQuiz(p, 'bode', [false, true, false], {
+      afterGrade: async i => { miss[i] = await takeSoundNotes(p); },
+      afterNext: async i => { missNext[i] = await takeSoundNotes(p); }
+    });
+    assertSilent(miss[0], 'mastery incorrect');
+    assertChime(miss[1], 'mastery correct');
+    assertSilent(miss[2], 'mastery incorrect');
+    missNext.forEach(notes => assertSilent(notes, 'failed mastery has no ta-da'));
+    assert.strictEqual(await p.$eval('#score', e => e.textContent), '1 / 3');
+
+    await p.click('#resRetry');
+    await p.waitForSelector('.prog', { timeout: 10000 });
+    await takeSoundNotes(p);
+    const passNext = [];
+    await answerQuiz(p, 'bode', [true, true, false], {
+      afterGrade: async () => { await takeSoundNotes(p); },
+      afterNext: async i => { passNext[i] = await takeSoundNotes(p); }
+    });
+    assertSilent(passNext[0], 'mid mastery');
+    assertSilent(passNext[1], 'mid mastery');
+    assertTada(passNext[2], 'passed mastery');
+    const tadaCount = passNext.filter(notes => noteBursts(notes).length === 4).length;
+    assert.strictEqual(tadaCount, 1, 'ta-da plays once');
+    await p._ctx.close();
+  });
+
+  await test('quiz sounds: mute persists, review and a hidden tab stay quiet', async () => {
+    const p = await newPage();
+    await installAudioMock(p);
+    await p.evaluate(() => localStorage.setItem('skilltree.ui.v1', JSON.stringify({ view: 'tree', sound: true })));
+    await openSkill(p, 'bode');
+    await p.click('#startBtn');
+    await p.waitForSelector('#soundToggle', { timeout: 10000 });
+    await p.click('#soundToggle');
+    const muted = await p.evaluate(() => ({
+      pressed: document.getElementById('soundToggle').getAttribute('aria-pressed'),
+      label: document.getElementById('soundToggle').textContent,
+      ui: JSON.parse(localStorage.getItem('skilltree.ui.v1'))
+    }));
+    assert.strictEqual(muted.pressed, 'false');
+    assert.strictEqual(muted.label, 'Sound off');
+    assert.strictEqual(muted.ui.sound, false);
+    assert.strictEqual(muted.ui.view, 'tree', 'the mute flag keeps the other UI preferences');
+    await takeSoundNotes(p);
+    const mutedGrades = [];
+    const mutedNext = [];
+    await answerQuiz(p, 'bode', [true, true, true], {
+      afterGrade: async i => { mutedGrades[i] = await takeSoundNotes(p); },
+      afterNext: async i => { mutedNext[i] = await takeSoundNotes(p); }
+    });
+    mutedGrades.forEach(notes => assertSilent(notes, 'muted correct answer'));
+    mutedNext.forEach(notes => assertSilent(notes, 'muted round'));
+    assert.strictEqual(await p.$eval('#score', e => e.textContent), '3 / 3');
+
+    await p.reload({ waitUntil: 'networkidle0' });
+    await sleep(400);
+    await installAudioMock(p);
+    await openSkill(p, 'bode');
+    await p.click('#startBtn');
+    await p.waitForSelector('#soundToggle', { timeout: 10000 });
+    assert.strictEqual(await p.$eval('#soundToggle', e => e.textContent), 'Sound off');
+    await p.click('#soundToggle');
+    assert.strictEqual(await p.$eval('#soundToggle', e => e.getAttribute('aria-pressed')), 'true');
+    await takeSoundNotes(p);
+    const restored = [];
+    const restoredNext = [];
+    await answerQuiz(p, 'bode', [true, true, false], {
+      afterGrade: async i => { restored[i] = await takeSoundNotes(p); },
+      afterNext: async i => { restoredNext[i] = await takeSoundNotes(p); }
+    });
+    assertChime(restored[0], 'unmuted');
+    assertChime(restored[1], 'unmuted second');
+    assertSilent(restored[2], 'unmuted miss');
+    assertSilent(restoredNext[0], 'unmuted mid-round');
+    assertTada(restoredNext[2], 'unmuted mastery pass');
+    await p._ctx.close();
+
+    const hidden = await newPage();
+    await installAudioMock(hidden);
+    await openSkill(hidden, 'bode');
+    await hidden.click('#startBtn');
+    await hidden.waitForSelector('#soundToggle', { timeout: 10000 });
+    await hidden.evaluate(() => {
+      Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get: () => true });
+    });
+    await takeSoundNotes(hidden);
+    const hiddenNotes = [];
+    await answerQuiz(hidden, 'bode', [true, true, true], {
+      afterGrade: async i => { hiddenNotes[i] = await takeSoundNotes(hidden); },
+      afterNext: async i => { hiddenNotes.push(await takeSoundNotes(hidden)); }
+    });
+    hiddenNotes.forEach(notes => assertSilent(notes, 'hidden tab'));
+    await hidden._ctx.close();
+
+    const review = await newPage(T({ bode: { tier: 4, lastPracticed: now - DAY, history: [] } }));
+    await installAudioMock(review);
+    await openSkill(review, 'bode');
+    await review.click('#startBtn');
+    await review.waitForSelector('.prog', { timeout: 10000 });
+    assert.strictEqual(await review.$('#soundToggle'), null);
+    await takeSoundNotes(review);
+    const reviewNotes = [];
+    await answerQuiz(review, 'bode', [true, true, true], {
+      afterGrade: async i => { reviewNotes[i] = await takeSoundNotes(review); },
+      afterNext: async i => { reviewNotes.push(await takeSoundNotes(review)); }
+    });
+    reviewNotes.forEach(notes => assertSilent(notes, 'review'));
+    await review._ctx.close();
   });
 
   await test('queue ordering: least-recently practiced first; mastered/unpracticed excluded', async () => {
