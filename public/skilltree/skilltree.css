@@ -2,12 +2,17 @@
   --ink:#1d2433; --ink2:#4b566b; --mute:#8a93a7; --line:#e3e7ef; --card:#ffffff;
   --accent:#6c5ce7; --accent2:#ff7a59; --good:#1fb26b; --bad:#e5484d; --warn:#f5a524;
   --bg1:#fffaf1; --bg2:#eef5ff;
+  --sky-top:#6eb6ef; --sky-mid:#b9e2fa; --sky-horizon:#e7f5ff;
   --r:16px; --shadow:0 6px 24px rgba(40,50,90,.10);
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
+html{background:linear-gradient(180deg,var(--sky-top) 0%,var(--sky-mid) 46%,var(--sky-horizon) 100%)}
+html.sky-sunrise{--sky-top:#ff8d66;--sky-mid:#ffc48a;--sky-horizon:#ffe3c4}
+html.sky-sunset{--sky-top:#e15a48;--sky-mid:#f79a55;--sky-horizon:#ffd0a4}
+html.sky-night{--sky-top:#070b16;--sky-mid:#101a33;--sky-horizon:#243456}
 body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--ink);
-  background:linear-gradient(160deg,var(--bg1),var(--bg2));display:flex;flex-direction:column;overflow:hidden;font-size:14px}
+  background:transparent;display:flex;flex-direction:column;overflow:hidden;font-size:14px}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #2f7bff;outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -813,3 +818,15 @@ body:has(#quiz.calc-open.tutor-open) #tutorPanel{right:min(400px,42vw)}
   #quiz.calc-open.tutor-open #quizBody{margin-right:0;padding-bottom:min(68dvh,620px)}
   #tutorLog{min-height:120px}
 }
+
+/* Live sky. Colors are the variables above. The layer sits behind the tree. */
+#sky{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:paint}
+.sky-body{position:absolute;left:0;top:0;opacity:0}
+html.sky-ready .sky-body{transition:transform 55s linear,opacity 1.2s linear}
+html.sky-bodies .sky-body.on{opacity:1}
+#skySun{width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 38% 38%,#fff7d0,#ffd24d 46%,#f5a623);box-shadow:0 0 28px 10px rgba(255,186,64,.45)}
+#skyMoon{width:46px;height:46px}
+#skyMoon canvas{width:46px;height:46px;display:block;border-radius:50%}
+.sky-pref{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:750;color:var(--ink2)}
+.sky-pref select{max-width:88px;padding:4px 6px}
+html.night-ui .tile.light-mode .light-dot{box-shadow:0 0 0 calc(1.5px * var(--light-inv,1)) #fff,0 0 0 calc(3px * var(--light-inv,1)) rgba(8,12,24,.55)}
