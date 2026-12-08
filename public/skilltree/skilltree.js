@@ -3443,7 +3443,11 @@ function prepareQ(q) {
 
 async function doStartQuiz(id, round, mode) {
   if (bankLoading) return;
-  
+  if (mode === 'practice' || mode === 'challenge') {
+    stopQuizSounds();
+    primeQuizSound();
+  }
+
   const meta = bankMeta[id];
   if (!meta) { toast('No question bank for this skill.'); return; }
   
@@ -3717,6 +3721,7 @@ function renderQuiz() {
     el('h2', { text: s.name }),
     el('span', { class: 'rbadge', id: 'rbadge', text: Q.mode === 'review' ? 'Review · no tier change' : (Q.mode === 'diagnostic' ? 'Placement' : label) }));
   if (Q.mode === 'challenge') qtop.append(todoAddButton('challenge', Q.id, { id: 'addTodoQuiz', compact: true }));
+  if (Q.mode === 'practice' || Q.mode === 'challenge') qtop.append(soundToggleButton());
   wrap.append(qtop);
   if (Q.result) { wrap.append(mountQuestionTools(null)); renderResult(wrap); quizEl.scrollTop = 0; return }
   const n = Q.items.length;
@@ -3829,6 +3834,122 @@ function renderQuiz() {
   if (it.done) { const nb = $('nextBtn'); nb && nb.focus({ preventScroll: true }); setTimeout(() => { const f = card.querySelector('.fb'); f && f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, 50) }
 }
 
+/* Quiz sounds are synthesized here. No audio files and no remote host.
+   A correct answer is a short rising chime. A passed round is a longer
+   arpeggio. A wrong answer, a review, and a hidden tab stay silent.
+   The mute flag lives in the local UI record (default on). The progress
+   blob drops unknown fields on load and rebuilds known fields on sync,
+   so a synced preference is not a small add. */
+const SOUND_CHIME = { wave: 'sine', peak: 0.12, notes: [[523.25, 0, 0.13], [659.25, 0.07, 0.16]] };
+const SOUND_TADA = { wave: 'triangle', peak: 0.14, notes: [[523.25, 0, 0.34], [659.25, 0.12, 0.34], [783.99, 0.24, 0.34], [1046.5, 0.36, 0.42]] };
+
+function soundPrefOn() { return readUi().sound !== false; }
+function setSoundPref(on) { writeUi({ sound: !!on }); }
+function soundAudible() {
+  if (typeof document !== 'undefined' && document.hidden) return false;
+  return soundPrefOn();
+}
+function quizSoundMode() {
+  return !!(quiz && (quiz.mode === 'practice' || quiz.mode === 'challenge'));
+}
+function ensureAudio() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  let ctx = ensureAudio.ctx;
+  // Safari leaves a context interrupted after backgrounding. resume() does not
+  // bring that state back, so the next answer click builds a fresh one.
+  if (ctx && ctx.state === 'interrupted') {
+    try { ctx.close(); } catch (e) { }
+    ctx = null;
+    ensureAudio.ctx = null;
+    ensureAudio.nodes = [];
+  }
+  if (!ctx || ctx.state === 'closed') {
+    try { ctx = ensureAudio.ctx = new AC(); } catch (e) { return null; }
+  }
+  if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+    try {
+      const pending = ctx.resume();
+      if (pending && typeof pending.catch === 'function') pending.catch(() => {});
+    } catch (e) { }
+  }
+  return ctx;
+}
+function scheduleTone(ctx, wave, freq, when, dur, peak) {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = wave;
+  osc.frequency.setValueAtTime(freq, when);
+  gain.gain.setValueAtTime(0.0001, when);
+  gain.gain.exponentialRampToValueAtTime(peak, when + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(when);
+  osc.stop(when + dur + 0.03);
+  const nodes = ensureAudio.nodes || (ensureAudio.nodes = []);
+  nodes.push(osc);
+  osc.onended = () => {
+    const list = ensureAudio.nodes;
+    if (!list) return;
+    const i = list.indexOf(osc);
+    if (i >= 0) list.splice(i, 1);
+  };
+}
+function playSound(kind) {
+  if (!soundAudible() || !quizSoundMode()) return;
+  const spec = kind === 'tada' ? SOUND_TADA : SOUND_CHIME;
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  try {
+    const t = ctx.currentTime || 0;
+    spec.notes.forEach(note => scheduleTone(ctx, spec.wave, note[0], t + note[1], note[2], spec.peak));
+  } catch (e) { }
+}
+function playAnswerSound() { playSound('chime'); }
+function playRoundSound() { playSound('tada'); }
+function stopQuizSounds() {
+  const list = ensureAudio.nodes || [];
+  ensureAudio.nodes = [];
+  list.forEach(node => { try { node.stop(); } catch (e) { } });
+}
+function primeQuizSound() {
+  if (!soundPrefOn()) return;
+  const ctx = ensureAudio();
+  if (!ctx || typeof ctx.createBuffer !== 'function' || typeof ctx.createBufferSource !== 'function') return;
+  try {
+    const src = ctx.createBufferSource();
+    src.buffer = ctx.createBuffer(1, 1, ctx.sampleRate || 44100);
+    src.connect(ctx.destination);
+    src.start(ctx.currentTime || 0);
+  } catch (e) { }
+}
+function soundToggleLabel(on) { return on ? 'Sound on' : 'Sound off'; }
+function paintSoundToggle(b, on) {
+  b.textContent = soundToggleLabel(on);
+  b.setAttribute('aria-pressed', String(on));
+  b.removeAttribute('aria-label');
+  b.title = soundToggleLabel(on);
+}
+function soundToggleButton() {
+  const on = soundPrefOn();
+  return el('button', {
+    type: 'button',
+    class: 'btn small',
+    id: 'soundToggle',
+    'aria-pressed': String(on),
+    title: soundToggleLabel(on),
+    onclick: () => {
+      const next = !soundPrefOn();
+      setSoundPref(next);
+      if (next) primeQuizSound();
+      const b = $('soundToggle');
+      if (b) paintSoundToggle(b, next);
+    }
+  }, soundToggleLabel(on));
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopQuizSounds(); });
+
 function gradedPayload(it) {
   const q = it.q;
   const detail = {
@@ -3846,7 +3967,11 @@ function gradedPayload(it) {
   else if (q.type === 'multi' && it.picks && it.picks.length && it.perm) detail.choices = it.picks.map(i => it.perm[i]);
   return detail;
 }
-function noteGraded(it) { if (quiz && quiz.mode === 'diagnostic') return; sgEmit('quiz_answer', gradedPayload(it)); }
+function noteGraded(it) {
+  if (quiz && quiz.mode === 'diagnostic') return;
+  sgEmit('quiz_answer', gradedPayload(it));
+  if (it.correct) playAnswerSound();
+}
 
 function answerMC(i) {
   const it = quiz.items[quiz.i]; if (it.done) return;
@@ -3962,6 +4087,7 @@ function finishQuiz() {
     document.querySelectorAll(`.tile[data-id="${Q.id}"]`).forEach(t => { t.classList.add('pop'); setTimeout(() => t.classList.remove('pop'), 900) });
     confetti();
   }
+  if (passed) playRoundSound();
   renderQuiz();
 }
 
@@ -4009,6 +4135,7 @@ function renderResult(wrap) {
 }
 
 function closeQuizUI() {
+  stopQuizSounds();
   setCalcOpen(false, { restoreFocus: false });
   if (window.ElytraTutor && window.ElytraTutor.close) window.ElytraTutor.close(false);
   quiz = null; quizOpen = false;
