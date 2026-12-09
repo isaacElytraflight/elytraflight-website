@@ -375,29 +375,31 @@ test('merge keeps the newer saved plan and does not drop a plan source', () => {
   assert.strictEqual(kept.added, 0);
 });
 
-test('structured row layers practice the shallowest ready skills first', () => {
+test('row layers let the next row into a session and hold the row after that', () => {
   const graph = {
-    ids: ['low', 'high', 'child'],
-    prereqs: { low: [], high: [], child: ['low'] },
-    maxTier: { low: 1, high: 1, child: 1 }
+    ids: ['low', 'next', 'high', 'child'],
+    prereqs: { low: [], next: [], high: [], child: ['low'] },
+    maxTier: { low: 1, next: 1, high: 1, child: 1 }
   };
   const open = Sim.simulate(graph, {}, { practiceMin: 1, challengeMin: 1 });
-  assert.deepStrictEqual(open.rows[0].practiced.slice().sort(), ['high', 'low']);
-  const structured = Sim.simulate(graph, {}, {
+  assert.deepStrictEqual(open.rows[0].practiced.slice().sort(), ['high', 'low', 'next']);
+  const planned = Sim.simulate(graph, {}, {
     practiceMin: 1, challengeMin: 1,
-    rowLayers: { low: 0, high: 4, child: 1 }
+    rowLayers: { low: 0, next: 1, high: 4, child: 1 }
   });
-  assert.deepStrictEqual(structured.rows[0].practiced, ['low']);
-  const rowOf = id => structured.rows.find(r => r.practiced.indexOf(id) >= 0);
+  assert.deepStrictEqual(planned.rows[0].practiced.slice().sort(), ['low', 'next']);
+  assert.strictEqual(planned.rows[0].practiced.indexOf('high'), -1);
+  const rowOf = id => planned.rows.find(r => r.practiced.indexOf(id) >= 0);
   const lowRow = rowOf('low'), childRow = rowOf('child'), highRow = rowOf('high');
   assert(lowRow && childRow && highRow);
   assert(lowRow.n < childRow.n, 'the child waits until its prerequisite has been practiced');
-  assert(childRow.n < highRow.n, 'a deeper ready skill waits for ready skills on shallower rows');
+  assert(childRow.n < highRow.n, 'a skill two rows up waits for the lower unfinished rows');
   const waited = Sim.simulate({
     ids: ['root', 'filler', 'child'],
     prereqs: { root: [], filler: [], child: ['root'] },
     maxTier: { root: 1, filler: 1, child: 1 }
   }, {}, { practiceMin: 1, challengeMin: 1, rowLayers: { root: 0, filler: 1, child: 5 } });
+  assert.deepStrictEqual(waited.rows[0].practiced.slice().sort(), ['filler', 'root']);
   assert.deepStrictEqual(waited.critical.chain, ['root', 'child']);
   const openChain = Sim.simulate({
     ids: ['a', 'b'],
@@ -405,6 +407,87 @@ test('structured row layers practice the shallowest ready skills first', () => {
     maxTier: { a: 1, b: 1 }
   }, {}, { practiceMin: 1, challengeMin: 1 });
   assert.deepStrictEqual(openChain.critical.chain, ['a', 'b']);
+  const held = Sim.simulate({
+    ids: ['hold', 'high'],
+    prereqs: { hold: [], high: [] },
+    maxTier: { hold: 4, high: 1 }
+  }, { hold: 1 }, { practiceMin: 1, challengeMin: 1, rowLayers: { hold: 0, high: 2 } });
+  assert.deepStrictEqual(held.rows[0].practiced, []);
+  assert.strictEqual(held.rows[0].challenges[0].id, 'hold');
+  assert.strictEqual(held.rows.find(r => r.practiced.indexOf('high') >= 0).n, 4);
+});
+
+test('balanced, adventurous, and methodical rows on a small fixture', () => {
+  const ids = ['base', 'mid', 'tip', 'side', 'gap', 'marker', 'solo'];
+  const prereqs = {
+    base: [],
+    mid: ['base'],
+    tip: ['mid'],
+    side: ['base'],
+    gap: [],
+    marker: ['mid', 'gap'],
+    solo: []
+  };
+  const edges = [];
+  ids.forEach(id => prereqs[id].forEach(p => edges.push([p, id])));
+  assert.deepStrictEqual(Sim.assignRowLayers(ids, edges, 'adventurous'), {
+    base: 0, gap: 0, solo: 0, mid: 1, side: 1, tip: 2, marker: 2
+  });
+  assert.deepStrictEqual(Sim.assignRowLayers(ids, edges, 'balanced'), {
+    base: 0, solo: 0, mid: 1, side: 1, gap: 1, tip: 2, marker: 2
+  });
+  assert.deepStrictEqual(Sim.assignRowLayers(ids, edges, 'structured'), Sim.assignRowLayers(ids, edges, 'balanced'));
+  const methodical = Sim.assignRowLayers(ids, edges, 'methodical');
+  assert.deepStrictEqual(methodical, {
+    base: 0, mid: 1, gap: 1, tip: 2, marker: 2, side: 2, solo: 2
+  });
+  const top = Math.max(...ids.map(id => methodical[id]));
+  ids.forEach(id => {
+    const follows = ids.filter(other => prereqs[other].indexOf(id) >= 0);
+    if (!follows.length) assert.strictEqual(methodical[id], top, id);
+  });
+  assert.strictEqual(methodical.mid, top - 1);
+  assert.strictEqual(methodical.gap, top - 1);
+  assert.strictEqual(methodical.base, top - 2);
+});
+
+test('planner lookahead allows row+1 and holds row+2 in every mode', () => {
+  const ids = ['base', 'mid', 'tip', 'side', 'gap', 'marker', 'solo'];
+  const prereqs = {
+    base: [],
+    mid: ['base'],
+    tip: ['mid'],
+    side: ['base'],
+    gap: [],
+    marker: ['mid', 'gap'],
+    solo: []
+  };
+  const graph = {
+    ids,
+    prereqs,
+    maxTier: { base: 4, mid: 4, tip: 1, side: 1, gap: 1, marker: 1, solo: 1 }
+  };
+  const edges = [];
+  ids.forEach(id => prereqs[id].forEach(p => edges.push([p, id])));
+  const opts = mode => ({
+    practiceMin: 1,
+    challengeMin: 1,
+    rowLayers: Sim.assignRowLayers(ids, edges, mode)
+  });
+  const first = plan => plan.rows[0].practiced.slice().sort();
+  const raised = { base: 3, mid: 3 };
+  const adventurous = Sim.simulate(graph, raised, opts('adventurous'));
+  assert.deepStrictEqual(first(adventurous), ['gap', 'side', 'solo']);
+  assert.strictEqual(adventurous.rows[0].practiced.indexOf('tip'), -1);
+  const balanced = Sim.simulate(graph, raised, opts('balanced'));
+  assert.deepStrictEqual(first(balanced), ['gap', 'side', 'solo']);
+  assert.strictEqual(balanced.rows[0].practiced.indexOf('tip'), -1);
+  const methodical = Sim.simulate(graph, {}, opts('methodical'));
+  assert.deepStrictEqual(first(methodical), ['base', 'gap']);
+  assert.strictEqual(methodical.rows[0].practiced.indexOf('solo'), -1);
+  assert.ok(methodical.rows.some(row => row.n > 1 && row.practiced.indexOf('solo') >= 0));
+  assert.ok(adventurous.rows.some(row => row.n > 1 && row.practiced.indexOf('tip') >= 0));
+  assert.ok(balanced.rows.some(row => row.n > 1 && row.practiced.indexOf('tip') >= 0));
 });
 
 test('outside prerequisite choice merges by later save, and unknown does not wipe one', () => {

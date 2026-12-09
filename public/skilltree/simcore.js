@@ -30,19 +30,23 @@ function simulate(graph,start,opts){
     if(rows.length>=guard){out.ok=false;out.stuck=true;break}
     var snap={};ids.forEach(function(id){snap[id]=tier[id]});
     var ready=ids.filter(function(id){return snap[id]===0&&top[id]>=1&&pre[id].every(function(p){return snap[p]>=need(p)})});
-    // Structured passes rowLayers and takes only the shallowest ready row.
-    // Adventurous leaves the map off, so every ready skill stays in this session.
+    // Every mode passes rowLayers. A ready skill joins this session only when
+    // its row is at most one above the lowest row that still has an unfinished
+    // skill. Without the map, every ready skill stays in this session.
     if(layers&&ready.length){
       var minL=Infinity;
-      ready.forEach(function(id){
+      ids.forEach(function(id){
+        if(snap[id]>=top[id])return;
         var L=layers[id];
         if(typeof L!=='number'||!isFinite(L))L=0;
         if(L<minL)minL=L;
       });
+      if(!(minL<Infinity))minL=0;
+      var cap=minL+1;
       ready=ready.filter(function(id){
         var L=layers[id];
         if(typeof L!=='number'||!isFinite(L))L=0;
-        return L===minL;
+        return L<=cap;
       });
     }
     var chal=ids.filter(function(id){return snap[id]>=1&&snap[id]<top[id]});
@@ -67,9 +71,9 @@ function simulate(graph,start,opts){
       if(ps&&ps>1){
         pre[id].forEach(function(p){
           var prior=reachedAt[p][need(p)];
-          // Adventurous advances every ready skill on the next session, so the
-          // predecessor is exactly one session earlier. Structured can leave a
-          // ready skill waiting, so any earlier session still counts.
+          // With row layers, a ready skill can wait more than one session, so
+          // any earlier session still counts. Without them, the predecessor
+          // is the previous session.
           var onPath=layers?prior>0&&prior<ps:prior===ps-1;
           if(onPath){var c=trace(p).concat([id]);if(c.length>best.length)best=c}
         });
@@ -406,7 +410,84 @@ function orderSessionItems(items,lastPracticed){
   return skills.concat(challenges.map(function(c){return c.it}));
 }
 
+// Adventurous is the longest prerequisite chain: layer 0 is the bottom.
+// Balanced, the default, then pulls a skill with follow-ups up to the row
+// just under its nearest follow-up. Leaves stay put, so the row count does
+// not change. Methodical is that longest chain measured through follow-ups:
+// a skill with none sits on the top row, and chain length 1 sits one row
+// below that. A saved "structured" value is Balanced.
+function assignRowLayers(ids, edges, mode) {
+  if (mode === 'structured') mode = 'balanced';
+  var par = {}, kids = {}, i, id, p, c;
+  ids = Array.isArray(ids) ? ids : [];
+  edges = Array.isArray(edges) ? edges : [];
+  for (i = 0; i < ids.length; i++) { par[ids[i]] = []; kids[ids[i]] = []; }
+  for (i = 0; i < edges.length; i++) {
+    p = edges[i][0];
+    c = edges[i][1];
+    if (!par[c] || !kids[p]) continue;
+    par[c].push(p);
+    kids[p].push(c);
+  }
+  var layerOf = {};
+  function longest(node) {
+    if (layerOf[node] != null) return layerOf[node];
+    var ps = par[node], best = 0, k, up;
+    for (k = 0; k < ps.length; k++) {
+      up = 1 + longest(ps[k]);
+      if (up > best) best = up;
+    }
+    layerOf[node] = best;
+    return best;
+  }
+  for (i = 0; i < ids.length; i++) longest(ids[i]);
+  if (mode === 'methodical') {
+    var down = {};
+    function depth(node) {
+      if (down[node] != null) return down[node];
+      var ch = kids[node], best = 0, k, d;
+      for (k = 0; k < ch.length; k++) {
+        d = 1 + depth(ch[k]);
+        if (d > best) best = d;
+      }
+      down[node] = best;
+      return best;
+    }
+    var maxD = 0;
+    for (i = 0; i < ids.length; i++) {
+      var dpt = depth(ids[i]);
+      if (dpt > maxD) maxD = dpt;
+    }
+    var flipped = {};
+    for (i = 0; i < ids.length; i++) flipped[ids[i]] = maxD - down[ids[i]];
+    return flipped;
+  }
+  if (mode === 'adventurous') return layerOf;
+  var floor = {}, maxL = 0;
+  for (i = 0; i < ids.length; i++) {
+    floor[ids[i]] = layerOf[ids[i]];
+    if (floor[ids[i]] > maxL) maxL = floor[ids[i]];
+  }
+  var buckets = [];
+  for (i = 0; i <= maxL; i++) buckets.push([]);
+  for (i = 0; i < ids.length; i++) buckets[floor[ids[i]]].push(ids[i]);
+  for (var l = maxL; l >= 0; l--) {
+    var bucket = buckets[l];
+    for (i = 0; i < bucket.length; i++) {
+      id = bucket[i];
+      var ch = kids[id];
+      if (!ch.length) continue;
+      var next = layerOf[ch[0]];
+      for (var k = 1; k < ch.length; k++) if (layerOf[ch[k]] < next) next = layerOf[ch[k]];
+      next -= 1;
+      if (next > layerOf[id]) layerOf[id] = next;
+    }
+  }
+  return layerOf;
+}
+
 var api={simulate:simulate,addSample:addSample,estimate:estimate,normalizeTiming:normalizeTiming,mergeSamples:mergeSamples,sampleList:sampleList,fmtDuration:fmtDuration,
+  assignRowLayers:assignRowLayers,
   localISODate:localISODate,parseISODate:parseISODate,addISODays:addISODays,daysBetween:daysBetween,
   studyDayCount:studyDayCount,studyDates:studyDates,examCountdown:examCountdown,
   sessionDayIndex:sessionDayIndex,sessionsOnDay:sessionsOnDay,nextSessionDay:nextSessionDay,
