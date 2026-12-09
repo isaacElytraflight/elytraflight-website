@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Block until the Cursor Bugbot check on <sha> completes.
-# Prints one line: CLEAN, FINDINGS ..., SKIPPED, TIMEOUT, or TOO_LARGE <comment>.
-# Exit 0 clean or skipped, 1 findings, 2 timeout or bad usage,
+# Prints one line: CLEAN, FINDINGS ..., SKIPPED, SKIPPED-CLEAN, TIMEOUT, or TOO_LARGE <comment>.
+# Exit 0 clean, skipped, or skipped-clean, 1 findings, 2 timeout or bad usage,
 # 3 too large (issue comment BUGBOT_TOO_LARGE_TO_REVIEW at or after the head commit).
+# SKIPPED-CLEAN: this head was skipped because no file changed since the last
+# review, and that review's Bugbot result was success.
 set -eu
 
 if [[ $# -lt 1 || $# -gt 2 || -z ${1:-} ]]; then
@@ -58,7 +60,9 @@ if conclusion in {"cancelled", "timed_out", "stale"}:
 output = run.get("output") or {}
 title = output.get("title") or ""
 summary = output.get("summary") or ""
+text_out = output.get("text") or ""
 blob = (title + "\n" + summary).lower()
+skip_blob = blob + "\n" + text_out.lower()
 
 def flat(text, limit=None):
     text = text or ""
@@ -80,7 +84,10 @@ explicit_finding = (
     or "potential issue" in blob
 )
 if conclusion == "skipped":
-    print("SKIPPED")
+    if "no file changed since the last review" in skip_blob:
+        print("SKIPPED_NO_CHANGE")
+    else:
+        print("SKIPPED")
 elif conclusion == "success" and not explicit_finding:
     print("CLEAN")
 else:
@@ -249,6 +256,58 @@ emit_too_large() {
   exit 3
 }
 
+same_sha() {
+  local a b
+  a=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')
+  b=$(printf '%s' "$2" | tr '[:upper:]' '[:lower:]')
+  if [[ $a == "$b" ]]; then
+    return 0
+  fi
+  if (( ${#a} >= 7 && ${#b} >= 7 )); then
+    if [[ $a == "$b"* || $b == "$a"* ]]; then
+      return 0
+    fi
+  fi
+  return 1
+}
+
+# 0 when the latest Bugbot review before this head finished as success.
+# A skip is not a review, so keep walking. Anything else is not success.
+last_review_clean() {
+  [[ -n $pr ]] || return 1
+  local list payload line kind c found i
+  local -a shas=()
+  list=$(gh api --paginate "repos/${repo}/pulls/${pr}/commits?per_page=100" --jq '.[].sha' 2>/dev/null || true)
+  [[ -n $list ]] || return 1
+  while IFS= read -r c; do
+    [[ -n $c ]] && shas+=("$c")
+  done <<<"$list"
+  found=0
+  i=${#shas[@]}
+  while (( i > 0 )); do
+    i=$(( i - 1 ))
+    c=${shas[$i]}
+    if [[ $found -eq 0 ]]; then
+      if same_sha "$c" "$sha"; then
+        found=1
+      fi
+      continue
+    fi
+    payload=$(gh api "repos/${repo}/commits/${c}/check-runs?check_name=Cursor%20Bugbot&per_page=100" 2>/dev/null || true)
+    line=$(classify "$payload" || true)
+    kind=${line%%$'\t'*}
+    case $kind in
+      CLEAN)
+        return 0
+        ;;
+      FINDINGS)
+        return 1
+        ;;
+    esac
+  done
+  return 1
+}
+
 while true; do
   now=$(date +%s)
   if (( now >= deadline )); then
@@ -262,6 +321,14 @@ while true; do
   case $kind in
     CLEAN|SKIPPED)
       echo "$kind"
+      exit 0
+      ;;
+    SKIPPED_NO_CHANGE)
+      if last_review_clean; then
+        echo SKIPPED-CLEAN
+      else
+        echo SKIPPED
+      fi
       exit 0
       ;;
     FINDINGS)
