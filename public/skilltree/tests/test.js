@@ -1688,10 +1688,14 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
-  await test('structured rows are the default and both modes keep prerequisite order', async () => {
+  await test('balanced rows are the default and every row mode keeps prerequisite order', async () => {
     const p = await newPage();
-    assert.strictEqual(await p.$eval('#rowStructured', e => e.getAttribute('aria-pressed')), 'true');
+    assert.strictEqual(await p.$('#rowStructured'), null);
+    assert.strictEqual(await p.$eval('#rowBalanced', e => e.textContent), 'Balanced');
+    assert.strictEqual(await p.$eval('#rowMethodical', e => e.textContent), 'Methodical');
+    assert.strictEqual(await p.$eval('#rowBalanced', e => e.getAttribute('aria-pressed')), 'true');
     assert.strictEqual(await p.$eval('#rowAdventurous', e => e.getAttribute('aria-pressed')), 'false');
+    assert.strictEqual(await p.$eval('#rowMethodical', e => e.getAttribute('aria-pressed')), 'false');
     assert.strictEqual(await p.evaluate(() => {
       const ui = JSON.parse(localStorage.getItem('skilltree.ui.v1') || '{}');
       return ui.rows || '';
@@ -1736,14 +1740,14 @@ async function test(name, fn) {
       };
     });
 
-    const structured = await measure();
-    assert.strictEqual(structured.mode, 'structured');
-    assert.strictEqual(structured.badLayer.length, 0, 'structured prerequisite row is not above its follow-up: ' + structured.badLayer.slice(0, 4).join(','));
-    assert.strictEqual(structured.badY.length, 0, 'structured prerequisite is not below its follow-up: ' + structured.badY.slice(0, 4).join(','));
-    assert.strictEqual(structured.groupedBad.length, 0, 'grouped structured edge runs downward: ' + structured.groupedBad.slice(0, 4).join(','));
-    assert.strictEqual(structured.rowMismatch, 0, 'grouped structured rows left the ungrouped rows');
-    assert(structured.places > 0, 'grouped view has skills to compare');
-    assert.strictEqual(structured.fhs + 1, structured.traj, 'finite-horizon-sequence sits on the row just under trajectory-optimization');
+    const balanced = await measure();
+    assert.strictEqual(balanced.mode, 'balanced');
+    assert.strictEqual(balanced.badLayer.length, 0, 'balanced prerequisite row is not above its follow-up: ' + balanced.badLayer.slice(0, 4).join(','));
+    assert.strictEqual(balanced.badY.length, 0, 'balanced prerequisite is not below its follow-up: ' + balanced.badY.slice(0, 4).join(','));
+    assert.strictEqual(balanced.groupedBad.length, 0, 'grouped balanced edge runs downward: ' + balanced.groupedBad.slice(0, 4).join(','));
+    assert.strictEqual(balanced.rowMismatch, 0, 'grouped balanced rows left the ungrouped rows');
+    assert(balanced.places > 0, 'grouped view has skills to compare');
+    assert.strictEqual(balanced.fhs + 1, balanced.traj, 'finite-horizon-sequence sits on the row just under trajectory-optimization');
 
     await p.evaluate(() => window.__skillgrove.setRows('adventurous'));
     const adventurous = await measure();
@@ -1752,40 +1756,60 @@ async function test(name, fn) {
     assert.strictEqual(adventurous.badY.length, 0, 'adventurous prerequisite is not below its follow-up: ' + adventurous.badY.slice(0, 4).join(','));
     assert.strictEqual(adventurous.groupedBad.length, 0, 'grouped adventurous edge runs downward: ' + adventurous.groupedBad.slice(0, 4).join(','));
     assert.strictEqual(adventurous.rowMismatch, 0, 'grouped adventurous rows left the ungrouped rows');
-    assert.strictEqual(adventurous.layers, structured.layers, 'both modes keep the same number of rows');
+    assert.strictEqual(adventurous.layers, balanced.layers, 'balanced keeps the same number of rows as adventurous');
 
     const kids = {};
-    structured.edges.forEach(([parent, child]) => { (kids[parent] || (kids[parent] = [])).push(child); });
+    balanced.edges.forEach(([parent, child]) => { (kids[parent] || (kids[parent] = [])).push(child); });
     const dropped = [];
     const leavesMoved = [];
     const notTight = [];
-    Object.keys(structured.layer).forEach(id => {
+    Object.keys(balanced.layer).forEach(id => {
       const before = adventurous.layer[id];
-      const now = structured.layer[id];
+      const now = balanced.layer[id];
       if (typeof before !== 'number' || now < before) dropped.push(id);
       const ch = kids[id] || [];
       if (!ch.length) {
         if (now !== before) leavesMoved.push(id);
         return;
       }
-      const expect = Math.max(before, Math.min(...ch.map(c => structured.layer[c])) - 1);
+      const expect = Math.max(before, Math.min(...ch.map(c => balanced.layer[c])) - 1);
       if (now !== expect) notTight.push(id + ' ' + now + '!=' + expect);
     });
-    assert.strictEqual(dropped.length, 0, 'structured moved a skill below its longest path: ' + dropped.slice(0, 4).join(','));
+    assert.strictEqual(dropped.length, 0, 'balanced moved a skill below its longest path: ' + dropped.slice(0, 4).join(','));
     assert.strictEqual(leavesMoved.length, 0, 'a skill with no follow-ups left its longest-path row: ' + leavesMoved.slice(0, 4).join(','));
     assert.strictEqual(notTight.length, 0, 'a skill with follow-ups is not just under the nearest one: ' + notTight.slice(0, 4).join(','));
-    assert(structured.layer.electrostatics > adventurous.layer.electrostatics, 'electrostatics closes the gap under its follow-ups');
+    assert(balanced.layer.electrostatics > adventurous.layer.electrostatics, 'electrostatics closes the gap under its follow-ups');
+
+    await p.evaluate(() => window.__skillgrove.setRows('methodical'));
+    const methodical = await measure();
+    assert.strictEqual(methodical.mode, 'methodical');
+    assert.strictEqual(methodical.badLayer.length, 0, 'methodical prerequisite row is not above its follow-up: ' + methodical.badLayer.slice(0, 4).join(','));
+    assert.strictEqual(methodical.badY.length, 0, 'methodical prerequisite is not below its follow-up: ' + methodical.badY.slice(0, 4).join(','));
+    assert.strictEqual(methodical.groupedBad.length, 0, 'grouped methodical edge runs downward: ' + methodical.groupedBad.slice(0, 4).join(','));
+    assert.strictEqual(methodical.rowMismatch, 0, 'grouped methodical rows left the ungrouped rows');
+    assert.strictEqual(methodical.layers, balanced.layers, 'methodical keeps the same number of rows');
+    const top = Math.max.apply(null, Object.keys(methodical.layer).map(id => methodical.layer[id]));
+    const leavesOff = [];
+    const parentsTop = [];
+    Object.keys(methodical.layer).forEach(id => {
+      const ch = kids[id] || [];
+      if (!ch.length) {
+        if (methodical.layer[id] !== top) leavesOff.push(id);
+      } else if (methodical.layer[id] === top) parentsTop.push(id);
+    });
+    assert.strictEqual(leavesOff.length, 0, 'a skill with no follow-ups left the top row: ' + leavesOff.slice(0, 4).join(','));
+    assert.strictEqual(parentsTop.length, 0, 'a skill with follow-ups sat on the top row: ' + parentsTop.slice(0, 4).join(','));
 
     const plans = await p.evaluate(() => {
       const sg = window.__skillgrove;
-      sg.setRows('structured');
+      sg.setRows('balanced');
       const layers = sg.planLayers(null);
-      const structuredPlan = sg.plan(true, null);
-      const first = structuredPlan.rows[0].practiced;
+      const balancedPlan = sg.plan(true, null);
+      const first = balancedPlan.rows[0].practiced;
       const min = Math.min.apply(null, first.map(id => layers[id]));
-      const off = first.filter(id => layers[id] !== min);
+      const off = first.filter(id => layers[id] > min + 1);
       const earlier = [];
-      structuredPlan.rows.forEach(row => row.practiced.forEach(id => { if (layers[id] < min) earlier.push(id); }));
+      balancedPlan.rows.forEach(row => row.practiced.forEach(id => { if (layers[id] < min) earlier.push(id); }));
       const order = sg.readyOrder();
       const tree = sg.layout().tree.layerOf;
       let inversions = 0;
@@ -1793,7 +1817,7 @@ async function test(name, fn) {
       for (let i = 1; i < known.length; i++) if (tree[known[i - 1]] > tree[known[i]]) inversions++;
       sg.setRows('adventurous');
       const advPlan = sg.plan(true, null);
-      sg.setRows('structured');
+      sg.setRows('balanced');
       return {
         off, earlier, inversions,
         electroStr: first.includes('electrostatics'),
@@ -1804,9 +1828,9 @@ async function test(name, fn) {
         electroLayer: tree.electrostatics
       };
     });
-    assert.strictEqual(plans.off.length, 0, 'structured session 1 mixed ready rows: ' + plans.off.join(','));
+    assert.strictEqual(plans.off.length, 0, 'balanced session 1 included a skill more than one row up: ' + plans.off.join(','));
     assert.strictEqual(plans.earlier.length, 0, 'a deeper ready skill was planned before a shallower one');
-    assert.strictEqual(plans.inversions, 0, 'ready suggestions are not in structured row order');
+    assert.strictEqual(plans.inversions, 0, 'ready suggestions are not in balanced row order');
     assert.strictEqual(plans.electroStr, false, 'electrostatics is ready immediately but waits behind shallower rows');
     assert.strictEqual(plans.electroAdv, true, 'adventurous practices every ready skill in the first session');
     assert(plans.electroReady, 'electrostatics is ready on a fresh profile');
@@ -1823,6 +1847,25 @@ async function test(name, fn) {
     assert.strictEqual(await p.$eval('#vGrid', e => e.getAttribute('aria-pressed')), 'true', 'the view choice survives beside the row choice');
     await p.click('#vTree');
     assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.ui.v1')).rows), 'adventurous', 'changing the view keeps the row choice');
+    await p.click('#rowMethodical');
+    assert.strictEqual(await p.$eval('#rowMethodical', e => e.getAttribute('aria-pressed')), 'true');
+    assert.strictEqual(await p.$eval('#rowBalanced', e => e.getAttribute('aria-pressed')), 'false');
+    assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.ui.v1')).rows), 'methodical');
+    await p._ctx.close();
+  });
+
+  await test('saved structured rows migrate to balanced', async () => {
+    const p = await newPage();
+    await p.evaluate(() => localStorage.setItem('skilltree.ui.v1', JSON.stringify({ rows: 'structured', view: 'tree' })));
+    await p.reload({ waitUntil: 'networkidle0' });
+    await sleep(400);
+    assert.strictEqual(await p.$eval('#rowBalanced', e => e.getAttribute('aria-pressed')), 'true');
+    assert.strictEqual(await p.$eval('#rowAdventurous', e => e.getAttribute('aria-pressed')), 'false');
+    assert.strictEqual(await p.$eval('#rowMethodical', e => e.getAttribute('aria-pressed')), 'false');
+    assert.strictEqual(await p.evaluate(() => window.__skillgrove.rows()), 'balanced');
+    const saved = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.ui.v1')));
+    assert.strictEqual(saved.rows, 'balanced');
+    assert.strictEqual(saved.view, 'tree');
     await p._ctx.close();
   });
 

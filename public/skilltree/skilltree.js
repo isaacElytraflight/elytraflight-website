@@ -366,14 +366,11 @@ function examDueSkillIds() {
 }
 function readySkillsOrdered() {
   const ready = skills.filter(s => isReady(s.id));
-  let ordered = ready;
-  if (rowMode === 'structured') {
-    const ids = skills.map(s => s.id);
-    const edges = [];
-    skills.forEach(s => (s.prereqs || []).forEach(p => { if (byId[p]) edges.push([p, s.id]); }));
-    const layers = assignRowLayers(ids, edges, 'structured');
-    ordered = ready.slice().sort((a, b) => (layers[a.id] || 0) - (layers[b.id] || 0) || skills.indexOf(a) - skills.indexOf(b));
-  }
+  const ids = skills.map(s => s.id);
+  const edges = [];
+  skills.forEach(s => (s.prereqs || []).forEach(p => { if (byId[p]) edges.push([p, s.id]); }));
+  const layers = assignRowLayers(ids, edges, rowMode);
+  const ordered = ready.slice().sort((a, b) => (layers[a.id] || 0) - (layers[b.id] || 0) || skills.indexOf(a) - skills.indexOf(b));
   const due = examDueSkillIds();
   if (!due.length) return ordered;
   const dueSet = new Set(due);
@@ -404,36 +401,8 @@ function pav(targets, seps, weights) {
   return out;
 }
 
-// Adventurous is the longest path: a skill sits just above its deepest prerequisite.
-// Structured, the default, then pulls a skill with follow-ups up to the row just
-// under its nearest follow-up. Leaves stay on the longest path, so the row count
-// does not change and a skill never lands level with something it leads to.
 function assignRowLayers(ids, edges, mode) {
-  const par = {}, kids = {};
-  ids.forEach(i => { par[i] = []; kids[i] = []; });
-  edges.forEach(([p, c]) => {
-    if (!par[c] || !kids[p]) return;
-    par[c].push(p);
-    kids[p].push(c);
-  });
-  const layerOf = {};
-  const L = id => layerOf[id] != null ? layerOf[id] : (layerOf[id] = par[id].length ? 1 + Math.max(...par[id].map(L)) : 0);
-  ids.forEach(L);
-  if (mode !== 'structured') return layerOf;
-  const floor = {};
-  ids.forEach(id => { floor[id] = layerOf[id]; });
-  const maxL = ids.length ? Math.max(...ids.map(id => floor[id])) : 0;
-  const buckets = Array.from({ length: maxL + 1 }, () => []);
-  ids.forEach(id => buckets[floor[id]].push(id));
-  for (let l = maxL; l >= 0; l--) {
-    buckets[l].forEach(id => {
-      const ch = kids[id];
-      if (!ch.length) return;
-      const next = Math.min(...ch.map(c => layerOf[c])) - 1;
-      if (next > layerOf[id]) layerOf[id] = next;
-    });
-  }
-  return layerOf;
+  return Sim.assignRowLayers(ids, edges, mode);
 }
 
 function layeredLayout(ids, edges) {
@@ -1028,7 +997,7 @@ let world, tv, edgesSvg, edgeHiSvg, edgeHiG, edgeHiMask, panel;
 const panelOpen = () => panel && panel.classList.contains('open');
 let view = { x: 20, y: 20, s: 1 }, selected = null, hoverId = null, quizOpen = false;
 let layoutMode = 'tree', curPos = {}, morphRaf = 0;
-let rowMode = 'structured';
+let rowMode = 'balanced';
 const filter = { playable: false, view: 'tree' };
 let selectedBoxes = new Set();
 let scopePanelOpen = false;
@@ -1709,12 +1678,14 @@ function toggleGroup() {
 }
 
 function syncRowButtons() {
-  const s = $('rowStructured'), a = $('rowAdventurous');
-  if (s) s.setAttribute('aria-pressed', String(rowMode === 'structured'));
+  const b = $('rowBalanced'), a = $('rowAdventurous'), m = $('rowMethodical');
+  if (b) b.setAttribute('aria-pressed', String(rowMode === 'balanced'));
   if (a) a.setAttribute('aria-pressed', String(rowMode === 'adventurous'));
+  if (m) m.setAttribute('aria-pressed', String(rowMode === 'methodical'));
 }
 function setRowMode(mode, animated) {
-  mode = mode === 'adventurous' ? 'adventurous' : 'structured';
+  if (mode === 'structured') mode = 'balanced';
+  mode = mode === 'adventurous' || mode === 'methodical' ? mode : 'balanced';
   const changed = mode !== rowMode;
   rowMode = mode;
   writeUi({ rows: mode });
@@ -3286,8 +3257,9 @@ function buildControls() {
       el('button', { id: 'vTree', 'aria-pressed': String(filter.view === 'tree'), onclick: () => setView('tree') }, 'Tree'),
       el('button', { id: 'vGrid', 'aria-pressed': String(filter.view === 'grid'), onclick: () => setView('grid') }, 'Grid')),
     el('div', { class: 'seg', role: 'group', 'aria-label': 'Row placement' },
-      el('button', { id: 'rowStructured', 'aria-pressed': String(rowMode === 'structured'), title: 'Keep each skill on the row just under its nearest follow-up', onclick: () => setRowMode('structured', true) }, 'Structured'),
-      el('button', { id: 'rowAdventurous', 'aria-pressed': String(rowMode === 'adventurous'), title: 'Place each skill just above its deepest prerequisite', onclick: () => setRowMode('adventurous', true) }, 'Adventurous')),
+      el('button', { id: 'rowBalanced', 'aria-pressed': String(rowMode === 'balanced'), title: 'Keep each skill on the row just under its nearest follow-up', onclick: () => setRowMode('balanced', true) }, 'Balanced'),
+      el('button', { id: 'rowAdventurous', 'aria-pressed': String(rowMode === 'adventurous'), title: 'Place each skill just above its deepest prerequisite', onclick: () => setRowMode('adventurous', true) }, 'Adventurous'),
+      el('button', { id: 'rowMethodical', 'aria-pressed': String(rowMode === 'methodical'), title: 'Place each skill by its longest follow-up chain, with skills that have none on the top row', onclick: () => setRowMode('methodical', true) }, 'Methodical')),
     el('span', { class: 'scope-label', id: 'scopeLabel', text: 'Courses' }),
     el('div', { class: 'scope-multi', id: 'scopePicker' }, toggle, panel),
     el('label', { class: 'chk' }, chk, 'Playable only'));
@@ -5153,7 +5125,7 @@ function openHelp() {
     el('li', {}, el('b', { text: 'To-do list ' }), 'is the only list of what to do next. Add a skill yourself, or queue the next saved exam-plan session. A line from that plan is marked Plan. Each line shows the step that skill is on — 0 → P, P → 1, 1 → 2, or 2 → 👑 — and drops off once you finish that step. Lines stay until you remove them, including when you change which courses are highlighted. It is saved with your progress.'),
     el('li', {}, 'Prerequisites are guidance, not locks. A new skill glows "ready" once all its prerequisites are at Level 2 or Mastered (prerequisites that are still coming soon are ignored). Lines show what leads to what; click a tile to highlight them.'),
     el('li', {}, el('b', { text: 'The tree grows upward: ' }), 'a skill sits above the prerequisites it builds on.'),
-    el('li', {}, el('b', { text: 'Structured ' }), 'is the default. A skill with follow-ups sits on the row just under the nearest one. Adventurous places each skill just above its deepest prerequisite. The choice is remembered on this device with the other view settings. Calculate and save new plan uses it: Structured offers the shallowest ready skills first, and skills due today for the nearest exam still come first.'),
+    el('li', {}, el('b', { text: 'Balanced ' }), 'is the default. A skill with follow-ups sits on the row just under the nearest one. Adventurous places each skill just above its deepest prerequisite. Methodical places each skill by its longest follow-up chain, with skills that have none on the top row. The choice is remembered on this device with the other view settings. Calculate and save new plan follows the current rows: a ready skill joins a session only when its row is at most one above the lowest row that still has unfinished skills, and skills due today for the nearest exam still come first.'),
     el('li', {}, el('b', { text: 'Plan ' }), 'opens from the notebook. Exam dates sit at the top. Calculate and save new plan runs a learning plan for every upcoming exam, spreads each exam\'s sessions over the days before that exam, then interleaves them by date and locks the result. A skill that two exams need is kept once, on the earliest day. The graphs stay on that saved plan until you calculate again. Highlighted courses are visual only: there is no plan until an exam is added and calculated. TODAY shows sessions behind, sessions left today, all caught up, or sessions ahead. Queue up learning session from exam plan adds the earliest saved session you have not finished.'),
     el('li', {}, el('b', { text: 'Courses ' }), 'is select-all-that-apply. The address bar focus parameter is that list (for example ?focus=me132,nlo). A link with focus uses that list, and a visit with no focus parameter restores your last choice. A new profile starts with nothing focused. The learning plan covers the union of the skills in the selected boxes. Skills outside that selection are hidden. Select all to see the whole tree. A hidden prerequisite shows as a small "needs" label on the skill that requires it. The grid lists only the chapters in that selection. With every course selected, or with nothing selected yet, the grid keeps every chapter. A skill can sit in several boxes, and progress is one record per skill. Prerequisites from outside the selection stay in the plan and are marked with a star.'),
     el('li', {}, el('b', { text: 'Group by course ' }), 'is on when you have not chosen a layout. Each selected course and chapter is its own box and lays out its own skills, with prerequisites below the skills that follow them. A skill in several selected boxes is drawn once in each box. Those copies share mastery, and a small ×N tag lists the other copies. Ungroup returns to one prerequisite tree of the selected skills. A layout you choose is remembered on this device.'),
@@ -5399,9 +5371,11 @@ function planEdges(graph) {
 }
 function simulateOpts(graph) {
   const est = planEstimates();
-  const opts = { practiceMin: est.practice.used, challengeMin: est.challenge.used };
-  if (rowMode === 'structured') opts.rowLayers = assignRowLayers(graph.ids, planEdges(graph), 'structured');
-  return opts;
+  return {
+    practiceMin: est.practice.used,
+    challengeMin: est.challenge.used,
+    rowLayers: assignRowLayers(graph.ids, planEdges(graph), rowMode)
+  };
 }
 function runPlan(scratch, scope) {
   const use = scope === undefined ? scopeForPlan() : scope;
@@ -7653,7 +7627,10 @@ async function init() {
   $('playableNote').textContent = `${playable.length} of ${skills.length} skills ready`;
   const savedUi = readUi();
   if (savedUi.view === 'grid') filter.view = 'grid';
-  if (savedUi.rows === 'adventurous') rowMode = 'adventurous';
+  if (savedUi.rows === 'structured') {
+    rowMode = 'balanced';
+    writeUi({ rows: 'balanced' });
+  } else if (savedUi.rows === 'adventurous' || savedUi.rows === 'methodical') rowMode = savedUi.rows;
   buildTree(); buildGrid(); legendBuild(); buildControls();
   if (selectedBoxes.size === 0) scopePanelOpen = true;
   syncScopePicker();
