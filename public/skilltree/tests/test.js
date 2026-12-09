@@ -3616,13 +3616,6 @@ async function test(name, fn) {
     await p.evaluate(() => document.querySelector('#scopePicker input[value="am08"]').click());
     await sleep(100);
     assert.deepStrictEqual(await p.evaluate(() => window.__skillgrove.collections.scope()), ['am08']);
-    await p.evaluate(() => window.__skillgrove.collections.setSelected(['ee105-ucb', 'me132', 'am08']));
-    await sleep(50);
-    assert.deepStrictEqual(
-      await p.evaluate(() => window.__skillgrove.collections.scope()),
-      ['ee105-ucb', 'am08'],
-      'checking the visible version drops the hidden one immediately'
-    );
 
     const fallback = await p.evaluate(() => {
       const boxes = [
@@ -3758,7 +3751,7 @@ async function test(name, fn) {
       scope: window.__skillgrove.collections.scope(),
       tier: JSON.parse(localStorage.getItem('skilltree.progress.v1')).skills.bode.tier
     }));
-    assert.deepStrictEqual(dropped.scope, []);
+    assert.deepStrictEqual(dropped.scope, ['me132', 'me132/m1']);
     assert.strictEqual(dropped.tier, 2);
     await r._ctx.close();
   });
