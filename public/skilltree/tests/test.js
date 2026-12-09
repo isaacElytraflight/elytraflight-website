@@ -8376,6 +8376,230 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
+  await test('saved plan highlights the current session and marks You are here', async () => {
+    const p = await newPage();
+    await p.click('#todoPlan');
+    await sleep(300);
+    const empty = await p.evaluate(() => ({
+      here: document.querySelectorAll('.plan-here').length,
+      current: document.querySelectorAll('[aria-current="step"]').length,
+      label: document.querySelectorAll('.plan-next-label').length,
+      charts: !!document.getElementById('minChart')
+    }));
+    assert.strictEqual(empty.here, 0, 'no saved plan draws no marker');
+    assert.strictEqual(empty.current, 0, 'no saved plan highlights no row');
+    assert.strictEqual(empty.label, 0);
+    assert.strictEqual(empty.charts, false);
+    await p.keyboard.press('Escape');
+    await sleep(150);
+
+    const seeded = await p.evaluate(() => {
+      const ids = window.__skillgrove.playableIds().slice(0, 14);
+      const Sim = window.SkillSim;
+      const today = Sim.localISODate(new Date());
+      const sessions = ids.map((id, i) => ({
+        n: i + 1,
+        date: Sim.addISODays(today, i),
+        examId: 'ex-here',
+        items: [{ type: 'skill', id: id, from: 0 }],
+        minutes: 12,
+        cumulative: 12 * (i + 1),
+        tiers: [Math.max(0, 14 - (i + 1)), i + 1, 0, 0, 0]
+      }));
+      const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1') || 'null') || { version: 1, skills: {} };
+      if (!cur.skills) cur.skills = {};
+      ids.slice(0, 11).forEach(id => { cur.skills[id] = { tier: 1, lastPracticed: Date.now(), history: [] }; });
+      cur.exams = [{ id: 'ex-here', date: Sim.addISODays(today, 40), label: 'Checkpoint', skills: ids }];
+      cur.savedPlan = {
+        createdAt: Date.now(),
+        exams: [{ id: 'ex-here', date: Sim.addISODays(today, 40), skills: ids }],
+        sessions: sessions,
+        practiceMin: 12,
+        challengeMin: 8,
+        startCounts: [14, 0, 0, 0, 0],
+        scope: 14,
+        totals: { sessions: sessions.length, totalMinutes: 12 * sessions.length, practiceCount: sessions.length, challengeCount: 0 }
+      };
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
+      window.__skillgrove.reloadProgress();
+      const plan = window.__skillgrove.savedPlan();
+      const session = window.__skillgrove.currentSession();
+      return { n: session && session.n, count: plan.sessions.length, id: session && session.items[0].id };
+    });
+    assert.strictEqual(seeded.count, 14);
+    assert.strictEqual(seeded.n, 12, 'the current session is the first one not yet completed');
+
+    await p.click('#todoPlan');
+    await sleep(400);
+    await p.evaluate(() => window.__skillgrove.lights.setScale(0.25));
+    await sleep(120);
+    const view = await p.evaluate(() => {
+      function marker(id, n) {
+        const chart = document.getElementById(id);
+        const marks = [...chart.querySelectorAll('.plan-here')];
+        const line = marks[0] && marks[0].querySelector('line');
+        const title = [...chart.querySelectorAll('title')].find(t => {
+          const text = t.textContent || '';
+          return text.indexOf('Session ' + n + ':') === 0 || text.indexOf('After session ' + n + ':') === 0;
+        });
+        const rect = title && title.parentNode;
+        const x = line ? Number(line.getAttribute('x1')) : null;
+        const cx = rect ? Number(rect.getAttribute('x')) + Number(rect.getAttribute('width')) / 2 : null;
+        return {
+          count: marks.length,
+          n: marks[0] ? marks[0].getAttribute('data-n') : '',
+          label: marks[0] ? marks[0].querySelector('.plan-here-label').textContent : '',
+          value: marks[0] ? (marks[0].getAttribute('data-value') || '') : '',
+          vertical: !!(line && line.getAttribute('x1') === line.getAttribute('x2') && line.getAttribute('y1') !== line.getAttribute('y2')),
+          aligned: x != null && cx != null && Math.abs(x - cx) < 0.05
+        };
+      }
+      const current = [...document.querySelectorAll('#planTable tr.prow')].filter(row => row.getAttribute('aria-current') === 'step');
+      const row = current[0];
+      const td = row && row.querySelector('td');
+      const label = row && row.querySelector('.plan-next-label');
+      const cs = td ? getComputedStyle(td) : null;
+      const ls = label ? getComputedStyle(label) : null;
+      const wrap = row && row.closest('.ptabwrap');
+      const modal = document.getElementById('modal');
+      const rr = row.getBoundingClientRect();
+      const wr = wrap.getBoundingClientRect();
+      const mr = modal.getBoundingClientRect();
+      const top = Math.max(wr.top, mr.top, 0);
+      const bottom = Math.min(wr.bottom, mr.bottom, window.innerHeight);
+      const n = window.__skillgrove.currentSession().n;
+      return {
+        lights: window.__skillgrove.lights.mode(),
+        n: n,
+        highlighted: current.length,
+        rowN: row ? row.getAttribute('data-n') : '',
+        upNext: label ? label.textContent : '',
+        labels: document.querySelectorAll('.plan-next-label').length,
+        bg: cs ? cs.backgroundColor : '',
+        shadow: cs ? cs.boxShadow : '',
+        labelBg: ls ? ls.backgroundColor : '',
+        labelColor: ls ? ls.color : '',
+        total: row ? row.children[5].textContent : '',
+        tiers: row ? row.querySelector('.mt').textContent : '',
+        inView: !!(row && rr.height > 0 && rr.top >= top - 2 && rr.bottom <= bottom + 2),
+        scrolled: !!((wrap && wrap.scrollTop > 0) || (modal && modal.scrollTop > 0)),
+        min: marker('minChart', n),
+        tier: marker('tierChart', n),
+        today: !!document.getElementById('todoTodayStatus')
+      };
+    });
+    assert.strictEqual(view.lights, true, 'the highlight is checked in lights mode');
+    assert.strictEqual(view.highlighted, 1);
+    assert.strictEqual(view.labels, 1);
+    assert.strictEqual(view.rowN, String(view.n));
+    assert.strictEqual(view.n, 12);
+    assert.strictEqual(view.upNext, 'Up next');
+    assert.strictEqual(view.bg, 'rgb(239, 234, 255)', view.bg);
+    assert(view.shadow && view.shadow !== 'none', view.shadow);
+    assert.strictEqual(view.labelBg, 'rgb(108, 92, 231)', view.labelBg);
+    assert.strictEqual(view.labelColor, 'rgb(255, 255, 255)', view.labelColor);
+    assert.strictEqual(view.inView, true, 'the current row scrolls into view');
+    assert.strictEqual(view.scrolled, true, 'a later session starts below the fold');
+    assert.strictEqual(view.today, true);
+    ['min', 'tier'].forEach(key => {
+      const mark = view[key];
+      assert.strictEqual(mark.count, 1, key);
+      assert.strictEqual(mark.n, String(view.n), key);
+      assert.strictEqual(mark.vertical, true, key);
+      assert.strictEqual(mark.aligned, true, key + ' ' + JSON.stringify(mark));
+      assert.strictEqual(mark.label.indexOf('You are here'), 0, mark.label);
+    });
+    assert(view.min.label.indexOf(view.total) !== -1, view.min.label + ' vs ' + view.total);
+    assert(view.tier.label.indexOf(view.tiers) !== -1, view.tier.label + ' vs ' + view.tiers);
+    assert.strictEqual(view.min.value, view.total);
+    assert.strictEqual(view.tier.value, view.tiers);
+
+    fs.mkdirSync('/opt/cursor/artifacts', { recursive: true });
+    const rowClip = await p.evaluate(() => {
+      const rect = document.querySelector('#planTable tr[aria-current="step"]').getBoundingClientRect();
+      const x = Math.max(0, rect.x - 8);
+      const y = Math.max(0, rect.y - 8);
+      return {
+        x: x,
+        y: y,
+        width: Math.max(1, Math.min(window.innerWidth - x, rect.width + 16)),
+        height: Math.max(1, Math.min(window.innerHeight - y, rect.height + 16))
+      };
+    });
+    await p.screenshot({ path: '/opt/cursor/artifacts/plan-current-session.png', clip: rowClip });
+    await p.evaluate(() => document.getElementById('minChart').scrollIntoView({ block: 'center', inline: 'nearest' }));
+    await sleep(80);
+    const chartClip = await p.evaluate(() => {
+      const rect = document.getElementById('minChart').getBoundingClientRect();
+      const x = Math.max(0, rect.x);
+      const y = Math.max(0, rect.y);
+      return {
+        x: x,
+        y: y,
+        width: Math.max(1, Math.min(window.innerWidth - x, rect.width)),
+        height: Math.max(1, Math.min(window.innerHeight - y, rect.height))
+      };
+    });
+    await p.screenshot({ path: '/opt/cursor/artifacts/plan-you-are-here.png', clip: chartClip });
+
+    const frozen = await p.evaluate(() => JSON.stringify(window.__skillgrove.savedPlan().sessions));
+    await p.evaluate(id => {
+      const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
+      cur.skills[id] = { tier: 1, lastPracticed: Date.now(), history: [] };
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
+      window.__skillgrove.reloadProgress();
+    }, seeded.id);
+    await sleep(250);
+    const moved = await p.evaluate(() => {
+      const session = window.__skillgrove.currentSession();
+      const row = document.querySelector('#planTable tr[aria-current="step"]');
+      const wrap = row && row.closest('.ptabwrap');
+      const modal = document.getElementById('modal');
+      const rr = row ? row.getBoundingClientRect() : null;
+      const wr = wrap ? wrap.getBoundingClientRect() : null;
+      const mr = modal ? modal.getBoundingClientRect() : null;
+      const top = rr ? Math.max(wr.top, mr.top, 0) : 0;
+      const bottom = rr ? Math.min(wr.bottom, mr.bottom, window.innerHeight) : 0;
+      return {
+        n: session && session.n,
+        rows: [...document.querySelectorAll('#planTable tr[aria-current="step"]')].map(el => el.getAttribute('data-n')),
+        marks: [...document.querySelectorAll('.plan-here')].map(el => el.getAttribute('data-n')),
+        inView: !!(rr && rr.height > 0 && rr.top >= top - 2 && rr.bottom <= bottom + 2),
+        frozen: JSON.stringify(window.__skillgrove.savedPlan().sessions)
+      };
+    });
+    assert.strictEqual(moved.frozen, frozen, 'completing a session does not recalculate the saved plan');
+    assert.strictEqual(moved.n, 13);
+    assert.deepStrictEqual(moved.rows, ['13']);
+    assert.deepStrictEqual(moved.marks, ['13', '13']);
+    assert.strictEqual(moved.inView, true, 'completing a session keeps the next row in view');
+
+    await p.evaluate(() => {
+      const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
+      window.__skillgrove.savedPlan().sessions.forEach(s => {
+        (s.items || []).forEach(it => {
+          if (it && it.type === 'skill') cur.skills[it.id] = { tier: 1, lastPracticed: Date.now(), history: [] };
+        });
+      });
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
+      window.__skillgrove.reloadProgress();
+    });
+    await sleep(250);
+    const done = await p.evaluate(() => ({
+      session: window.__skillgrove.currentSession(),
+      here: document.querySelectorAll('.plan-here').length,
+      current: document.querySelectorAll('[aria-current="step"]').length,
+      label: document.querySelectorAll('.plan-next-label').length,
+      frozen: JSON.stringify(window.__skillgrove.savedPlan().sessions)
+    }));
+    assert.strictEqual(done.session, null);
+    assert.strictEqual(done.here, 0, 'a finished plan hides the marker');
+    assert.strictEqual(done.current, 0);
+    assert.strictEqual(done.label, 0);
+    assert.strictEqual(done.frozen, frozen, 'finishing the plan does not recalculate it');
+    await p._ctx.close();
+  });
+
   await browser.close();
 
   console.log('\n=== Test Results ===\n');

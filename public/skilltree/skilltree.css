@@ -353,6 +353,10 @@ main{flex:1;position:relative;min-height:0}
 .ptab tr.prow:hover,.ptab tr.prow.open{background:#f6f3ff}
 .ptab tr.pdet td{background:#fbfaff;font-size:12px;line-height:1.5;color:var(--ink2)}
 .ptab tr.pdet td div{margin:2px 0}
+.ptab tr.prow.plan-next td{background:#efeaff;box-shadow:inset 0 2px 0 #6c5ce7, inset 0 -2px 0 #6c5ce7}
+.ptab tr.prow.plan-next td:first-child{box-shadow:inset 3px 0 0 #6c5ce7, inset 0 2px 0 #6c5ce7, inset 0 -2px 0 #6c5ce7}
+.ptab tr.prow.plan-next td:last-child{box-shadow:inset -2px 0 0 #6c5ce7, inset 0 2px 0 #6c5ce7, inset 0 -2px 0 #6c5ce7}
+.plan-next-label{display:inline-block;margin-left:6px;padding:0 6px;border-radius:99px;background:#6c5ce7;color:#fff;font-size:10px;font-weight:800;letter-spacing:.02em;line-height:16px;vertical-align:1px}
 .mini{display:flex;width:110px;height:10px;border-radius:99px;overflow:hidden;background:#eef0f6;margin-bottom:2px}
 .mini span{display:block;height:100%}
 .ptab .mt{font-size:10.5px;color:var(--mute)}
