@@ -9,11 +9,14 @@
   python3 tools/skilltree-content/run_gates.py --batch me132-b1 --dry-run
   python3 tools/skilltree-content/run_gates.py --batch me132-b1 --browser
   python3 tools/skilltree-content/run_gates.py --batch me132-b1 --no-browser
+  python3 tools/skilltree-content/run_gates.py --summary
 
-Writes docs/gates/<batch>.json. With --docs, regenerates the changelog, brief,
-report, and content-versions file from that summary. With --summary, stdout is
-only a pass/fail table plus the last 30 lines of the first failing gate. The
-shingle gate is not part of this pipeline.
+Writes docs/gates/<batch>.json when --batch is set. With no --batch, only the
+gates that do not read a batch spec run, and that json file is not written.
+With --docs, regenerates the changelog, brief, report, and content-versions
+file from that summary. With --summary, stdout is only a pass/fail table plus
+the last 30 lines of the first failing gate. The shingle gate is not part of
+this pipeline.
 
 The browser suite is decided from `git diff` against origin/main. It is
 skipped when every changed path is content, and run otherwise. --browser
@@ -32,7 +35,7 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 USAGE = (
-    "usage: run_gates.py --batch <id> [--docs] [--summary] "
+    "usage: run_gates.py [--batch <id>] [--docs] [--summary] "
     "[--browser | --no-browser] [--dry-run]"
 )
 
@@ -125,7 +128,11 @@ def one_line(text):
 
 
 def run(cmd, timeout):
-    proc = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True, timeout=timeout)
+    try:
+        proc = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        # A timed-out gate is a failed result. Report this line instead of crashing.
+        return 1, "puppeteer TIMEOUT"
     text = (proc.stdout or "") + (proc.stderr or "")
     return proc.returncode, text
 
@@ -328,11 +335,6 @@ def ensure_deps(run_browser):
 
 
 def parse_args(argv):
-    if "--batch" not in argv:
-        raise SystemExit(USAGE)
-    batch_at = argv.index("--batch")
-    if batch_at + 1 >= len(argv):
-        raise SystemExit(USAGE)
     if "--browser" in argv and "--no-browser" in argv:
         raise SystemExit("pass only one of --browser or --no-browser")
     if "--browser" in argv:
@@ -341,7 +343,15 @@ def parse_args(argv):
         override = "no-browser"
     else:
         override = None
-    return argv[batch_at + 1], "--docs" in argv, "--dry-run" in argv, override, "--summary" in argv
+    name = None
+    if "--batch" in argv:
+        batch_at = argv.index("--batch")
+        if batch_at + 1 >= len(argv) or argv[batch_at + 1].startswith("-"):
+            raise SystemExit(USAGE)
+        name = argv[batch_at + 1]
+    if "--docs" in argv and not name:
+        raise SystemExit(USAGE)
+    return name, "--docs" in argv, "--dry-run" in argv, override, "--summary" in argv
 
 
 def print_gate_summary(results, first_fail):
@@ -377,17 +387,18 @@ def main(argv=None):
     if dry_run:
         print("dry run: not executing gates")
         return 0
-    spec = load_batch(name)
-    skills = spec["skills"]
-    katex_files = []
-    for sid in skills:
-        for rel in (
-            os.path.join("skilltree", "bank", sid + ".json"),
-            os.path.join("skilltree", "explainers", sid + ".json"),
-        ):
-            # Coming-soon onboarding skills have neither file.
-            if os.path.exists(os.path.join(ROOT, rel)):
-                katex_files.append(rel)
+    if name:
+        spec = load_batch(name)
+        skills = spec["skills"]
+        katex_files = []
+        for sid in skills:
+            for rel in (
+                os.path.join("skilltree", "bank", sid + ".json"),
+                os.path.join("skilltree", "explainers", sid + ".json"),
+            ):
+                # Coming-soon onboarding skills have neither file.
+                if os.path.exists(os.path.join(ROOT, rel)):
+                    katex_files.append(rel)
     steps = [
         ("snapshot", ["node", "public/skilltree/tests/write-catalog-snapshot.js"], 30),
         ("build", [sys.executable, "tools/skilltree-content/build.py"], 120),
@@ -397,14 +408,20 @@ def main(argv=None):
         ("graph", [sys.executable, "skilltree/validate_graph.py"], 60),
         ("domain", [sys.executable, "skilltree/validator_domain.py"], 60),
         ("deep-quota", [sys.executable, "tools/skilltree-content/deep_quota_gate.py"], 60),
-        ("dedupe", [sys.executable, "tools/skilltree-content/dedupe_gate.py", "--batch", name], 60),
-        ("numeric", [sys.executable, spec["verifier"]], 180),
-        ("figure-bounds", [sys.executable, "skilltree/figure_bounds.py", "--fail-skills", ",".join(skills)], 120),
-        ("katex", ["node", "tools/skilltree-content/katex_check.cjs", *katex_files], 180),
+    ]
+    # These four read docs/batches/<id>.json. A UI-only run passes no --batch.
+    if name:
+        steps.extend([
+            ("dedupe", [sys.executable, "tools/skilltree-content/dedupe_gate.py", "--batch", name], 60),
+            ("numeric", [sys.executable, spec["verifier"]], 180),
+            ("figure-bounds", [sys.executable, "skilltree/figure_bounds.py", "--fail-skills", ",".join(skills)], 120),
+            ("katex", ["node", "tools/skilltree-content/katex_check.cjs", *katex_files], 180),
+        ])
+    steps.extend([
         ("test-content", ["node", "public/skilltree/tests/test-content.js"], 60),
         ("test-merge", ["node", "public/skilltree/tests/test-merge.js"], 60),
         ("test-migrate", ["node", "public/skilltree/tests/test-migrate.js"], 60),
-    ]
+    ])
     # The browser suite is about 70 cases and has finished in just over 5 minutes
     # on a cold headless Chrome. 300s was killing a run that then passed on its own.
     if run_browser:
@@ -434,14 +451,15 @@ def main(argv=None):
             print(f"SKIP {'puppeteer':<16} {why}")
     if summary_mode:
         print_gate_summary(results, first_fail)
-    out = {"batch": name, "ok": failed == 0, "steps": results}
-    gate_path = os.path.join(ROOT, "docs", "gates", name + ".json")
-    os.makedirs(os.path.dirname(gate_path), exist_ok=True)
-    with open(gate_path, "w", encoding="utf-8") as f:
-        json.dump(out, f, indent=2)
-        f.write("\n")
-    if write_docs:
-        subprocess.run([sys.executable, "tools/skilltree-content/write_batch_docs.py", "--batch", name], cwd=ROOT, check=True)
+    if name:
+        out = {"batch": name, "ok": failed == 0, "steps": results}
+        gate_path = os.path.join(ROOT, "docs", "gates", name + ".json")
+        os.makedirs(os.path.dirname(gate_path), exist_ok=True)
+        with open(gate_path, "w", encoding="utf-8") as f:
+            json.dump(out, f, indent=2)
+            f.write("\n")
+        if write_docs:
+            subprocess.run([sys.executable, "tools/skilltree-content/write_batch_docs.py", "--batch", name], cwd=ROOT, check=True)
     return 0 if failed == 0 else 1
 
 

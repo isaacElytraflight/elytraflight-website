@@ -8,6 +8,8 @@ A content batch reads `docs/validator-cheatsheet.md` next. That page is the bank
 
 The live sidebar is the to-do list (`#todoBook`), the course scope picker, and the skill panel (`#panel`). Edit the three served files. No generator writes them.
 
+App/UI-only change: targeted SKILLTREE_GREP test; no content batch.
+
 | Path | What it is |
 | --- | --- |
 | `public/skilltree/index.html` | Served page. Sidebar markup: `#todoBook`, `#panel`. Edit in place. |
@@ -22,7 +24,7 @@ The live sidebar is the to-do list (`#todoBook`), the course scope picker, and t
 | `skilltree/app/parts/p1k_katex.html` | Demo KaTeX, inlined for offline math. |
 | `skilltree/app/build_app.py` | Rebuilds the demo only. |
 
-**Cache bust.** `index.html` loads `skilltree.js?v=<hash>` and `simcore.js?v=<hash>`. Any PR that changes one of those scripts must set its `?v=` to the first 8 hex characters of the file's sha256 (`sha256sum public/skilltree/skilltree.js | cut -c1-8`). Any PR that touches `index.html` must also run `node public/skilltree/tests/test-profile-fallbacks.mjs` (under a second).
+**Cache bust.** `index.html` loads `skilltree.js?v=<hash>` and `simcore.js?v=<hash>`. Any PR that changes one of those scripts must set its `?v=` to the first 8 hex characters of the file's sha256 (`sha256sum public/skilltree/skilltree.js | cut -c1-8`). Run `bash tools/skilltree-content/bump_tokens.sh` once, on the final commit only, to rewrite every `?v=` token. Any PR that touches `index.html` must also run `node public/skilltree/tests/test-profile-fallbacks.mjs` (under a second).
 
 `python3 skilltree/app/build_app.py` reads `skilltree/app/template.html` plus `skilltree/bank/*.json` and writes `skilltree/app/skilltree.html`. It does not write `public/skilltree/skilltree.js`.
 

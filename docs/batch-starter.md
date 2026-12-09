@@ -36,7 +36,7 @@ Search with `bash tools/skilltree-content/find.sh <pattern> [path...]`. With no 
 
 Iterate with the slice generator and verifier. On the candidate, run `python3 tools/skilltree-content/run_gates.py --batch <batch-id> --docs --summary` once. See Gates for the `--docs` rewrite and the summary table. A content-only pull request skips Puppeteer; one short smoke check is enough.
 
-After pushing, run `bash tools/skilltree-content/wait_bugbot.sh <head sha> <pr>` in that same run and do not end the run until it returns. Always pass the PR number. On `TOO_LARGE` (exit 3) do not merge; stop and report to the owner. `mergeStateStatus` stays `BLOCKED` / `REVIEW_REQUIRED` because the `main` ruleset requires an approving review. Merge only on `CLEAN` or `SKIPPED`, with the gates passing and the pull request mergeable: `gh pr merge <n> --squash --admin --match-head-commit <sha>`. Without `--admin` the merge fails. On `FINDINGS`, fix and wait again, at most two fix rounds. Recurring catches: invalid symbolic sample ranges, non-unique order chains, ambiguous wording, a prompt name that differs from the graded name (`K_p` vs `Kp`), and over-strong claims.
+After pushing, run `bash tools/skilltree-content/wait_bugbot.sh <head sha> <pr>` in that same run and do not end the run until it returns. Always pass the PR number. On `TOO_LARGE` (exit 3) do not merge; stop and report to the owner. `mergeStateStatus` stays `BLOCKED` / `REVIEW_REQUIRED` because the `main` ruleset requires an approving review. Merge only on `CLEAN`, `SKIPPED`, or `SKIPPED-CLEAN`, with the gates passing and the pull request mergeable: `gh pr merge <n> --squash --admin --match-head-commit <sha>`. Without `--admin` the merge fails. On `FINDINGS`, fix and wait again, at most two fix rounds. Recurring catches: invalid symbolic sample ranges, non-unique order chains, ambiguous wording, a prompt name that differs from the graded name (`K_p` vs `Kp`), and over-strong claims.
 
 Mechanical bank edits (small, predictable, scripted changes across existing banks, e.g. normalizing a field value, with no new questions or wording changes) skip Bugbot: merge with `--squash --admin --match-head-commit <sha>` once `run_gates.py --summary` passes and the PR is mergeable, and say "Bugbot skipped: mechanical bank edit" in the PR body. Bugbot still runs for code, tooling and new or reworded content.
 
@@ -122,15 +122,15 @@ After the pull request is open, wait in the same run. Do not end the run until t
 bash tools/skilltree-content/wait_bugbot.sh <head sha> <pr>
 ```
 
-It polls `gh api repos/isaacElytraflight/elytraflight-website/commits/<sha>/check-runs` every 30 seconds for up to 30 minutes, and each poll also checks issue comments for `BUGBOT_TOO_LARGE_TO_REVIEW`. It prints one line: `CLEAN`, `FINDINGS`, `SKIPPED`, `TIMEOUT`, or `TOO_LARGE`. With a pull request number it adds that check's title, the first 500 characters of its summary, and the inline review comments on that sha.
+It polls `gh api repos/isaacElytraflight/elytraflight-website/commits/<sha>/check-runs` every 30 seconds for up to 30 minutes, and each poll also checks issue comments for `BUGBOT_TOO_LARGE_TO_REVIEW`. It prints one line: `CLEAN`, `FINDINGS`, `SKIPPED`, `SKIPPED-CLEAN`, `TIMEOUT`, or `TOO_LARGE`. With a pull request number it adds that check's title, the first 500 characters of its summary, and the inline review comments on that sha.
 
-Merge only on `CLEAN` or `SKIPPED`, and only when the gates passed and the pull request is mergeable. Pass that head sha:
+Merge only on `CLEAN`, `SKIPPED`, or `SKIPPED-CLEAN`, and only when the gates passed and the pull request is mergeable. Pass that head sha:
 
 ```
 gh pr merge <n> --squash --admin --match-head-commit <sha>
 ```
 
-The repository deletes the head branch. `CLEAN` means the check finished with no findings. `SKIPPED` means the check completed as skipped. A check-run result that says the pull request is too large to review is `FINDINGS`, not `CLEAN` or `SKIPPED`. `TOO_LARGE` (exit 3) means Bugbot posted that the pull request is too large and created no check-run. Do not merge. Stop and report to the owner.
+The repository deletes the head branch. `CLEAN` means the check finished with no findings. `SKIPPED` means the check completed as skipped. `SKIPPED-CLEAN` means this head was skipped because no file changed since the last review, and that review succeeded. It is mergeable on the same terms as `CLEAN`. A check-run result that says the pull request is too large to review is `FINDINGS`, not `CLEAN`, `SKIPPED`, or `SKIPPED-CLEAN`. `TOO_LARGE` (exit 3) means Bugbot posted that the pull request is too large and created no check-run. Do not merge. Stop and report to the owner.
 
 On `FINDINGS`, fix them, push, and run `wait_bugbot.sh` again. At most two fix rounds. A text-only fix does not need another full gate run. If findings are still open after the second fix round, or the line is `TIMEOUT` or `TOO_LARGE`, do not merge. Stop and report the result to the owner.
 
