@@ -3027,7 +3027,7 @@ async function test(name, fn) {
       all: !!document.getElementById('scopeAll'),
       none: !!document.getElementById('scopeNone')
     }));
-    assert.deepStrictEqual(controls.selects, [], 'the single scope dropdown should be gone');
+    assert.deepStrictEqual(controls.selects, ['universitySelect'], 'the university selector is the only course-bar select');
     assert.strictEqual(controls.picker, 'DIV');
     assert.strictEqual(controls.oldChapter, false, 'the old chapter filter should be gone');
     assert.strictEqual(controls.oldBox, false, 'the old box filter should be gone');
@@ -3538,6 +3538,190 @@ async function test(name, fn) {
     assert.strictEqual(nesting.meHoldsBook, false);
     assert.strictEqual(nesting.bookHoldsMe, false);
     await p._ctx.close();
+  });
+
+  async function openUniversityPanel(p) {
+    await p.waitForSelector('#universitySelect', { timeout: 10000 });
+    await p.evaluate(() => {
+      const panel = document.getElementById('scopePanel');
+      if (panel.hidden) document.getElementById('scopeToggle').click();
+    });
+  }
+  async function universityPicker(p) {
+    return p.evaluate(() => {
+      const panel = document.getElementById('scopePanel');
+      const sel = document.getElementById('universitySelect');
+      const label = panel.firstElementChild;
+      const tops = [...document.querySelectorAll('#scopePicker .scope-row')]
+        .filter(row => !row.classList.contains('depth'))
+        .map(row => ({ id: row.querySelector('input').value, hidden: row.hidden }));
+      const chapter = document.querySelector('#scopePicker input[value="me132/m1"]');
+      return {
+        first: label && label.className,
+        label: label ? label.textContent : '',
+        options: [...sel.options].map(o => ({ value: o.value, text: o.text })),
+        value: sel.value,
+        tops,
+        meChapterHidden: chapter ? chapter.closest('.scope-row').hidden : null,
+        selects: [...document.querySelectorAll('#hctl select')].map(e => e.id)
+      };
+    });
+  }
+
+  await test('university filter hides duplicate courses and falls back to generic', async () => {
+    const p = await newPage();
+    await openUniversityPanel(p);
+    const generic = await universityPicker(p);
+    assert.strictEqual(generic.first, 'scope-university');
+    assert.ok(generic.label.startsWith('Select university'), generic.label);
+    assert.deepStrictEqual(generic.selects, ['universitySelect']);
+    assert.deepStrictEqual(generic.options, [
+      { value: 'generic', text: 'Generic (textbook)' },
+      { value: 'Berkeley', text: 'Berkeley' }
+    ]);
+    assert.strictEqual(generic.value, 'generic');
+    const shown = id => generic.tops.find(row => row.id === id);
+    assert.strictEqual(shown('ee105-ucb').hidden, false);
+    assert.strictEqual(shown('nlo-tugraz').hidden, false);
+    assert.strictEqual(shown('am08').hidden, false);
+    assert.strictEqual(shown('me132').hidden, true);
+    assert.strictEqual(generic.meChapterHidden, true);
+    await p.screenshot({ path: '/opt/cursor/artifacts/university-desktop-generic.png' });
+
+    await p.select('#universitySelect', 'Berkeley');
+    await sleep(150);
+    const berkeley = await universityPicker(p);
+    assert.strictEqual(berkeley.value, 'Berkeley');
+    const shownB = id => berkeley.tops.find(row => row.id === id);
+    assert.strictEqual(shownB('ee105-ucb').hidden, false);
+    assert.strictEqual(shownB('nlo-tugraz').hidden, false);
+    assert.strictEqual(shownB('me132').hidden, false);
+    assert.strictEqual(shownB('am08').hidden, true);
+    assert.strictEqual(berkeley.meChapterHidden, false);
+    await p.screenshot({ path: '/opt/cursor/artifacts/university-desktop-berkeley.png' });
+
+    const fallback = await p.evaluate(() => {
+      const boxes = [
+        { id: 'gen', kind: 'textbook', course_key: 'signals', university: null, children: ['gen-ch'] },
+        { id: 'gen-ch', kind: 'chapter', children: [] },
+        { id: 'tug', kind: 'course', course_key: 'signals', university: 'TU Graz', children: [] },
+        { id: 'solo', kind: 'course', children: [] }
+      ];
+      const api = window.__skillgrove.university;
+      return {
+        berkeley: api.visibleIds(boxes, 'Berkeley'),
+        tugraz: api.visibleIds(boxes, 'TU Graz'),
+        generic: api.visibleIds(boxes, 'generic')
+      };
+    });
+    assert.deepStrictEqual(fallback.berkeley, ['gen', 'gen-ch', 'solo']);
+    assert.deepStrictEqual(fallback.tugraz, ['tug', 'solo']);
+    assert.deepStrictEqual(fallback.generic, ['gen', 'gen-ch', 'solo']);
+    await p._ctx.close();
+
+    const phone = await newPage(null, { viewport: { width: 390, height: 844 } });
+    await phone.waitForSelector('#chromeToggle', { timeout: 10000 });
+    await phone.click('#chromeToggle');
+    await sleep(200);
+    await openUniversityPanel(phone);
+    await phone.select('#universitySelect', 'Berkeley');
+    await sleep(150);
+    const fit = await phone.evaluate(() => {
+      const panel = document.getElementById('scopePanel');
+      const sel = document.getElementById('universitySelect');
+      const pr = panel.getBoundingClientRect();
+      const sr = sel.getBoundingClientRect();
+      return {
+        hidden: panel.hidden,
+        pl: pr.left, pright: pr.right, pt: pr.top, pb: pr.bottom,
+        sl: sr.left, sright: sr.right, st: sr.top, sb: sr.bottom, sh: sr.height, sw: sr.width,
+        vw: innerWidth, vh: innerHeight,
+        value: sel.value
+      };
+    });
+    assert.strictEqual(fit.hidden, false);
+    assert.strictEqual(fit.value, 'Berkeley');
+    assert.ok(fit.sh > 10 && fit.sw > 40, JSON.stringify(fit));
+    assert.ok(fit.pl >= -1 && fit.pright <= fit.vw + 1, JSON.stringify(fit));
+    assert.ok(fit.sl >= -1 && fit.sright <= fit.vw + 1, JSON.stringify(fit));
+    assert.ok(fit.st >= -1 && fit.sb <= fit.vh + 1, JSON.stringify(fit));
+    await phone.screenshot({ path: '/opt/cursor/artifacts/university-phone.png' });
+    await phone._ctx.close();
+  });
+
+  await test('university choice persists in progress like night mode', async () => {
+    const { mergeProgress, knownUniversity } = require('../migrate.js');
+    const later = mergeProgress(
+      { version: 1, savedAt: 100, university: 'generic', skills: { a: { tier: 1 } } },
+      { version: 1, savedAt: 200, university: 'Berkeley', skills: { a: { tier: 1 } } }
+    );
+    assert.strictEqual(later.university, 'Berkeley');
+    const kept = mergeProgress(
+      { version: 1, savedAt: 300, university: 'generic', skills: { a: { tier: 1 } } },
+      { version: 1, savedAt: 50, skills: { a: { tier: 1 } } }
+    );
+    assert.strictEqual(kept.university, 'generic');
+    assert.strictEqual(knownUniversity('  Berkeley  '), 'Berkeley');
+    assert.strictEqual(knownUniversity(''), null);
+    assert.strictEqual(knownUniversity(null), null);
+
+    const p = await newPage();
+    await openUniversityPanel(p);
+    await p.select('#universitySelect', 'Berkeley');
+    await sleep(150);
+    const saved = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.progress.v1')));
+    assert.strictEqual(saved.university, 'Berkeley');
+    await p.reload({ waitUntil: 'networkidle0' });
+    await sleep(400);
+    await openUniversityPanel(p);
+    const again = await universityPicker(p);
+    assert.strictEqual(again.value, 'Berkeley');
+    assert.strictEqual(again.tops.find(row => row.id === 'me132').hidden, false);
+    assert.strictEqual(again.tops.find(row => row.id === 'am08').hidden, true);
+    const stored = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.progress.v1')).university);
+    assert.strictEqual(stored, 'Berkeley');
+    await p._ctx.close();
+  });
+
+  await test('university migration keeps one course version and the skill tier', async () => {
+    const both = {
+      version: 1,
+      skills: { bode: { tier: 2, lastPracticed: 10, history: [] } },
+      scope: { v: 2, boxes: ['ee105-ucb', 'me132', 'am08'] }
+    };
+    const p = await newPage(both);
+    await openUniversityPanel(p);
+    const state = await p.evaluate(() => ({
+      value: document.getElementById('universitySelect').value,
+      scope: window.__skillgrove.collections.scope(),
+      tier: JSON.parse(localStorage.getItem('skilltree.progress.v1')).skills.bode.tier,
+      meHidden: document.querySelector('#scopePicker input[value="me132"]').closest('.scope-row').hidden,
+      bookHidden: document.querySelector('#scopePicker input[value="am08"]').closest('.scope-row').hidden
+    }));
+    assert.strictEqual(state.value, 'Berkeley');
+    assert.deepStrictEqual(state.scope, ['ee105-ucb', 'me132']);
+    assert.strictEqual(state.tier, 2);
+    assert.strictEqual(state.meHidden, false);
+    assert.strictEqual(state.bookHidden, true);
+    await p._ctx.close();
+
+    const generic = {
+      version: 1,
+      university: 'generic',
+      skills: { bode: { tier: 3, lastPracticed: 12, history: [] } },
+      scope: { v: 2, boxes: ['me132', 'am08', 'me132/m1', 'am08/ch5'] }
+    };
+    const q = await newPage(generic);
+    await openUniversityPanel(q);
+    const kept = await q.evaluate(() => ({
+      value: document.getElementById('universitySelect').value,
+      scope: window.__skillgrove.collections.scope(),
+      tier: JSON.parse(localStorage.getItem('skilltree.progress.v1')).skills.bode.tier
+    }));
+    assert.strictEqual(kept.value, 'generic');
+    assert.deepStrictEqual(kept.scope, ['am08', 'am08/ch5']);
+    assert.strictEqual(kept.tier, 3);
+    await q._ctx.close();
   });
 
   await test('coming-soon skills stay out of readiness and the learning plan', async () => {

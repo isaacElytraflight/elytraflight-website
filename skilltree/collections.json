@@ -322,7 +322,9 @@
       ],
       "skills": [],
       "top_level": true,
-      "tab_title": "Dynamic Systems and Feedback (Berkeley ME 132)"
+      "tab_title": "Dynamic Systems and Feedback (Berkeley ME 132)",
+      "course_key": "feedback-systems",
+      "university": "Berkeley"
     },
     {
       "id": "me132/m1",
@@ -488,7 +490,9 @@
       ],
       "skills": [],
       "top_level": true,
-      "tab_title": "Feedback Systems (Generic)"
+      "tab_title": "Feedback Systems (Generic)",
+      "course_key": "feedback-systems",
+      "university": null
     },
     {
       "id": "am08/ch1",

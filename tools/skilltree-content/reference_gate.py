@@ -36,6 +36,8 @@ SKIP_KEYS = {
     "correct_indices",
     "depends_on",
     "id",
+    # Course-version metadata shown in the university selector, not a sentence.
+    "university",
     "kind",
     "owns",
     "prereqs",
@@ -195,8 +197,9 @@ def ui_strings(path):
         text = f.read()
     found = []
     for i, raw in enumerate(js_literals(text)):
-        # The collections kind "textbook" is an internal id, not a sentence about a book.
-        if raw == "textbook":
+        # "textbook" is the collections box kind. "Generic (textbook)" is the
+        # university selector's generic option, not a citation of a book.
+        if raw == "textbook" or raw == "Generic (textbook)":
             continue
         if raw.strip():
             found.append((f"/literal/{i}", None, raw))

@@ -190,6 +190,10 @@ function normalizeProgress(raw) {
   if (raw.exams != null) out.exams = raw.exams;
   if (raw.outsidePrereqs === 'ignore' || raw.outsidePrereqs === 'level2' || raw.outsidePrereqs === 'master') out.outsidePrereqs = raw.outsidePrereqs;
   if (raw.nightMode === 'auto' || raw.nightMode === 'light' || raw.nightMode === 'dark') out.nightMode = raw.nightMode;
+  if (window.SkillgroveMigrate && window.SkillgroveMigrate.knownUniversity) {
+    const university = window.SkillgroveMigrate.knownUniversity(raw.university);
+    if (university) out.university = university;
+  }
   if (raw.musicOn === true || raw.musicOn === false) out.musicOn = raw.musicOn;
   if (knownMusicVolume(raw.musicVolume) != null) out.musicVolume = knownMusicVolume(raw.musicVolume);
   if (raw.savedPlan != null && window.SkillgroveMigrate && window.SkillgroveMigrate.normalizeSavedPlan) {
@@ -3103,7 +3107,7 @@ function setupPanZoom() {
     else if (e.shiftKey && !e.deltaX) { view.x -= e.deltaY; applyView() }
     else { view.x -= e.deltaX; view.y -= e.deltaY; applyView() }
   }, { passive: false });
-  window.addEventListener('resize', () => { scheduleTreeCanvas(); scheduleTreeCull(); });
+  window.addEventListener('resize', () => { scheduleTreeCanvas(); scheduleTreeCull(); placeScopePanel(); });
   $('zIn').onclick = () => zoomAt(1.2, tv.clientWidth / 2, tv.clientHeight / 2);
   $('zOut').onclick = () => zoomAt(1 / 1.2, tv.clientWidth / 2, tv.clientHeight / 2);
   $('zFit').onclick = goFit; $('zHome').onclick = () => goHome(true);
@@ -3149,6 +3153,188 @@ function applyGridFilter() {
 }
 
 /* ====================== stats / banner / refresh ====================== */
+const UNIVERSITY_GENERIC = 'generic';
+
+function courseKeyOf(box) {
+  const key = box && typeof box.course_key === 'string' ? box.course_key.trim() : '';
+  return key;
+}
+function universityOf(box) {
+  const name = box && typeof box.university === 'string' ? box.university.trim() : '';
+  return name;
+}
+function multiVersionGroups(boxes) {
+  const groups = new Map();
+  (boxes || []).forEach(box => {
+    const key = courseKeyOf(box);
+    if (!key) return;
+    let list = groups.get(key);
+    if (!list) groups.set(key, list = []);
+    list.push(box);
+  });
+  const multi = [];
+  groups.forEach(list => { if (list.length > 1) multi.push(list); });
+  return multi;
+}
+function universitiesInBoxes(boxes) {
+  const out = [];
+  multiVersionGroups(boxes).forEach(group => {
+    group.forEach(box => {
+      const name = universityOf(box);
+      if (name && out.indexOf(name) === -1) out.push(name);
+    });
+  });
+  return out;
+}
+function preferredVersion(group, university) {
+  if (university && university !== UNIVERSITY_GENERIC) {
+    const match = group.find(box => universityOf(box) === university);
+    if (match) return match;
+  }
+  return group.find(box => !universityOf(box)) || null;
+}
+function hiddenVersionIdSet(boxes, university) {
+  const hidden = new Set();
+  const parent = {};
+  (boxes || []).forEach(box => (box.children || []).forEach(id => { parent[id] = box.id; }));
+  const hiddenTops = new Set();
+  multiVersionGroups(boxes).forEach(group => {
+    const keep = preferredVersion(group, university);
+    if (!keep) return;
+    group.forEach(box => { if (box.id !== keep.id) hiddenTops.add(box.id); });
+  });
+  (boxes || []).forEach(box => {
+    let id = box.id;
+    const seen = new Set();
+    while (id && !seen.has(id)) {
+      if (hiddenTops.has(id)) { hidden.add(box.id); return; }
+      seen.add(id);
+      id = parent[id];
+    }
+  });
+  return hidden;
+}
+function descendantIds(box, byId) {
+  const out = [];
+  const walk = id => {
+    out.push(id);
+    const child = byId[id];
+    (child && child.children || []).forEach(walk);
+  };
+  (box.children || []).forEach(walk);
+  return out;
+}
+function migrateVersionSelection(ids, boxes, university) {
+  const selected = new Set(ids || []);
+  const byId = {};
+  (boxes || []).forEach(box => { byId[box.id] = box; });
+  let changed = false;
+  multiVersionGroups(boxes).forEach(group => {
+    const picked = group.filter(box => selected.has(box.id) || descendantIds(box, byId).some(id => selected.has(id)));
+    if (picked.length < 2) return;
+    const keep = preferredVersion(group, university);
+    if (!keep) return;
+    group.forEach(box => {
+      if (box.id === keep.id) return;
+      if (selected.delete(box.id)) changed = true;
+      descendantIds(box, byId).forEach(id => { if (selected.delete(id)) changed = true; });
+    });
+  });
+  return { ids: (boxes || []).map(box => box.id).filter(id => selected.has(id)), changed };
+}
+function defaultUniversityFromSelection(ids, boxes) {
+  const selected = new Set(ids || []);
+  const byId = {};
+  (boxes || []).forEach(box => { byId[box.id] = box; });
+  const groups = multiVersionGroups(boxes);
+  for (let g = 0; g < groups.length; g++) {
+    const group = groups[g];
+    for (let i = 0; i < group.length; i++) {
+      const box = group[i];
+      const on = selected.has(box.id) || descendantIds(box, byId).some(id => selected.has(id));
+      if (!on) continue;
+      const name = universityOf(box);
+      if (name) return name;
+    }
+  }
+  return UNIVERSITY_GENERIC;
+}
+function knownSavedUniversity() {
+  const Mig = window.SkillgroveMigrate;
+  return Mig && Mig.knownUniversity ? Mig.knownUniversity(progress && progress.university) : null;
+}
+function activeUniversity() {
+  const saved = knownSavedUniversity();
+  const unis = universitiesInBoxes(COLLECTIONS && COLLECTIONS.boxes);
+  if (saved === UNIVERSITY_GENERIC || (saved && unis.indexOf(saved) !== -1)) return saved;
+  return defaultUniversityFromSelection(selectedInOrder(), (COLLECTIONS && COLLECTIONS.boxes) || []);
+}
+function canonicalUniversity(value) {
+  const Mig = window.SkillgroveMigrate;
+  const raw = Mig && Mig.knownUniversity ? Mig.knownUniversity(value) : null;
+  const unis = universitiesInBoxes(COLLECTIONS && COLLECTIONS.boxes);
+  if (raw === UNIVERSITY_GENERIC || (raw && unis.indexOf(raw) !== -1)) return raw;
+  return UNIVERSITY_GENERIC;
+}
+/* An explicit list with two versions of one course keeps the chosen school's
+   version, or the generic textbook when that school has none. focus=all stays. */
+function maybeMigrateVersions() {
+  if (!COLLECTIONS || selectionIsAll()) return false;
+  const mig = migrateVersionSelection(selectedInOrder(), COLLECTIONS.boxes, activeUniversity());
+  if (!mig.changed) return false;
+  selectedBoxes = new Set(mig.ids);
+  return true;
+}
+function placeScopePanel() {
+  const panel = $('scopePanel');
+  if (!panel) return;
+  if (!phoneChrome() || panel.hidden) {
+    panel.style.maxHeight = '';
+    return;
+  }
+  const top = panel.getBoundingClientRect().top;
+  panel.style.maxHeight = Math.max(140, window.innerHeight - top - 8) + 'px';
+}
+function applyUniversityRowVisibility() {
+  const hidden = hiddenVersionIdSet((COLLECTIONS && COLLECTIONS.boxes) || [], activeUniversity());
+  document.querySelectorAll('#scopePicker .scope-row').forEach(row => {
+    const input = row.querySelector('input');
+    row.hidden = !!(input && hidden.has(input.value));
+  });
+}
+function syncUniversityControl() {
+  const sel = $('universitySelect');
+  if (!sel) return;
+  const mode = activeUniversity();
+  if (sel.value !== mode) sel.value = mode;
+}
+function setUniversityPref(value) {
+  const next = canonicalUniversity(value);
+  if (progress.university !== next) {
+    progress.university = next;
+    saveProgress();
+  }
+  if (maybeMigrateVersions()) {
+    setScope(selectedInOrder());
+    return;
+  }
+  syncScopePicker();
+}
+function universityControl() {
+  const sel = el('select', { id: 'universitySelect', 'aria-label': 'Select university' });
+  const current = activeUniversity();
+  const options = [[UNIVERSITY_GENERIC, 'Generic (textbook)']].concat(
+    universitiesInBoxes(COLLECTIONS && COLLECTIONS.boxes).map(name => [name, name])
+  );
+  options.forEach(([value, text]) => {
+    const opt = el('option', { value, text });
+    if (value === current) opt.selected = true;
+    sel.append(opt);
+  });
+  sel.onchange = () => setUniversityPref(sel.value);
+  return el('label', { class: 'scope-university' }, 'Select university', sel);
+}
+
 function scopeOptionLabel(box, depth) {
   const title = (depth === 0 && box.tab_title) ? box.tab_title : (box.title || box.id);
   return (depth > 0 ? '└ ' : '') + title;
@@ -3175,6 +3361,10 @@ function syncScopePicker() {
   const panel = $('scopePanel');
   if (panel) panel.hidden = !scopePanelOpen;
   btn.setAttribute('aria-expanded', String(scopePanelOpen));
+  syncUniversityControl();
+  applyUniversityRowVisibility();
+  document.documentElement.classList.toggle('scope-open', !!scopePanelOpen);
+  placeScopePanel();
 }
 
 function syncFocusPrompt() {
@@ -3242,6 +3432,7 @@ function buildControls() {
   const panel = el('div', { class: 'scope-panel', id: 'scopePanel' });
   panel.hidden = true;
   panel.append(
+    universityControl(),
     el('p', { id: 'focusPrompt', class: 'focus-prompt', hidden: selectedBoxes.size > 0, text: 'Pick the courses you want to study. Nothing is focused until you do.' }),
     el('div', { class: 'scope-quick' },
       el('button', { type: 'button', id: 'scopeAll', onclick: e => { e.preventDefault(); setScope(null); } }, 'All'),
@@ -5245,12 +5436,14 @@ function bootFocus() {
   const params = new URLSearchParams(location.search);
   if (params.has('focus')) {
     applyFocusSelection(resolveFocusParam(params.get('focus') || ''));
+    maybeMigrateVersions();
     savePlanScope();
     writeFocusUrl();
   } else {
     const saved = readSavedScope();
     if (saved) {
       applyFocusSelection(saved);
+      maybeMigrateVersions();
       savePlanScope();
       writeFocusUrl();
     } else selectedBoxes = new Set();
@@ -5292,6 +5485,7 @@ function reloadProgress() {
   const saved = readSavedScope();
   if (saved) {
     applyFocusSelection(saved);
+    maybeMigrateVersions();
     savePlanScope();
     writeFocusUrl();
   }
@@ -5853,6 +6047,7 @@ function exportProgress() {
   };
   if (knownOutsidePrereqs(progress.outsidePrereqs)) out.outsidePrereqs = progress.outsidePrereqs;
   if (knownNightMode(progress.nightMode)) out.nightMode = progress.nightMode;
+  if (knownSavedUniversity()) out.university = knownSavedUniversity();
   if (knownMusicOn(progress.musicOn) != null) out.musicOn = progress.musicOn;
   if (knownMusicVolume(progress.musicVolume) != null) out.musicVolume = knownMusicVolume(progress.musicVolume);
   if (progress.savedPlan) out.savedPlan = progress.savedPlan;
@@ -5905,6 +6100,8 @@ function importFile(file) {
           else delete progress.outsidePrereqs;
           if (merged.nightMode) progress.nightMode = merged.nightMode;
           else delete progress.nightMode;
+          if (merged.university) progress.university = merged.university;
+          else delete progress.university;
           if (merged.musicOn === true || merged.musicOn === false) progress.musicOn = merged.musicOn;
           else delete progress.musicOn;
           if (typeof merged.musicVolume === 'number') progress.musicVolume = merged.musicVolume;
@@ -5932,6 +6129,7 @@ function afterImport(msg) {
   else if (storageOK) {
     try { localStorage.removeItem(OUTSIDE_KEY); } catch (e) { }
   }
+  if (maybeMigrateVersions()) savePlanScope();
   if (progress.scope) {
     try { localStorage.setItem(PLAN_SCOPE_KEY, JSON.stringify(scopePayloadFromSelection())); } catch (e) { }
     writeFocusUrl();
@@ -5959,12 +6157,14 @@ function resetProgress() {
       const scope = progress.scope;
       const outsidePrereqs = knownOutsidePrereqs(progress.outsidePrereqs);
       const nightMode = knownNightMode(progress.nightMode);
+      const university = knownSavedUniversity();
       const musicOn = knownMusicOn(progress.musicOn);
       const musicVol = knownMusicVolume(progress.musicVolume);
       progress = { version: 1, skills: {}, todo: [] };
       if (scope) progress.scope = scope;
       if (outsidePrereqs) progress.outsidePrereqs = outsidePrereqs;
       if (nightMode) progress.nightMode = nightMode;
+      if (university) progress.university = university;
       if (musicOn != null) progress.musicOn = musicOn;
       if (musicVol != null) progress.musicVolume = musicVol;
       saveProgress(); refreshAll(); if (selected) renderPanel(); toast('Progress reset.');
@@ -7704,6 +7904,14 @@ async function init() {
       filter: () => scopeForPlan(), setFilter: ids => setScope(ids), scope: () => scopeForPlan(),
       focus: () => focusQueryValue(), aliases: () => Object.assign({}, FOCUS_SHORT_TO_ID),
       getBoxSkills, getBoxDescendantSkills, skillInBox
+    },
+    university: {
+      choice: () => activeUniversity(),
+      visibleIds: (boxes, university) => {
+        const hidden = hiddenVersionIdSet(boxes, university);
+        return (boxes || []).filter(box => box && !hidden.has(box.id)).map(box => box.id);
+      },
+      migrate: (ids, boxes, university) => migrateVersionSelection(ids, boxes, university)
     },
     queue,
     tutorSnapshot: tutorSnapshot,
