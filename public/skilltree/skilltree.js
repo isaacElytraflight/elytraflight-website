@@ -190,6 +190,8 @@ function normalizeProgress(raw) {
   if (raw.exams != null) out.exams = raw.exams;
   if (raw.outsidePrereqs === 'ignore' || raw.outsidePrereqs === 'level2' || raw.outsidePrereqs === 'master') out.outsidePrereqs = raw.outsidePrereqs;
   if (raw.nightMode === 'auto' || raw.nightMode === 'light' || raw.nightMode === 'dark') out.nightMode = raw.nightMode;
+  if (raw.musicOn === true || raw.musicOn === false) out.musicOn = raw.musicOn;
+  if (knownMusicVolume(raw.musicVolume) != null) out.musicVolume = knownMusicVolume(raw.musicVolume);
   if (raw.savedPlan != null && window.SkillgroveMigrate && window.SkillgroveMigrate.normalizeSavedPlan) {
     const plan = window.SkillgroveMigrate.normalizeSavedPlan(raw.savedPlan);
     if (plan) out.savedPlan = plan;
@@ -2097,6 +2099,102 @@ function setNightPref(mode) {
   saveProgress();
   syncNightControl();
 }
+const MUSIC_VOLUME_DEFAULT = 0.7;
+function knownMusicOn(raw) {
+  return raw === true || raw === false ? raw : null;
+}
+function knownMusicVolume(raw) {
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 0 || n > 1) return null;
+  return Math.round(n * 1000) / 1000;
+}
+function musicPrefOn() { return progress.musicOn === true; }
+function musicVolume() {
+  const v = knownMusicVolume(progress.musicVolume);
+  return v == null ? MUSIC_VOLUME_DEFAULT : v;
+}
+function musicLabel(on) { return on ? 'Music on' : 'Music off'; }
+function syncMusicControls() {
+  const on = musicPrefOn();
+  const label = musicLabel(on);
+  document.querySelectorAll('.music-toggle').forEach(b => {
+    b.textContent = label;
+    b.setAttribute('aria-pressed', String(on));
+    b.title = label;
+  });
+  const shown = String(Math.round(musicVolume() * 100));
+  document.querySelectorAll('input.music-volume').forEach(input => {
+    if (input !== document.activeElement) input.value = shown;
+  });
+}
+function musicSkyAmount() {
+  const Sky = window.SkillgroveSky;
+  if (!Sky || typeof Sky.skyAt !== 'function' || typeof Sky.skyDecor !== 'function') return 0;
+  const date = new Date();
+  const lon = typeof Sky.longitudeFromOffset === 'function' ? Sky.longitudeFromOffset(date.getTimezoneOffset()) : 0;
+  const sky = Sky.skyAt(date, Sky.LAT, lon);
+  const decor = Sky.skyDecor(sky.phase, sky.alt);
+  const full = Sky.skyDecor('night', -90);
+  const top = full && full.starOpacity > 0 ? full.starOpacity : 1;
+  const n = ((decor && decor.starOpacity) || 0) / top;
+  return n < 0 ? 0 : n > 1 ? 1 : n;
+}
+function applyMusicTransport(fromGesture) {
+  const Music = window.SkillgroveMusic;
+  if (!Music) return;
+  Music.setVolume(musicVolume());
+  Music.setMuted(!soundPrefOn());
+  if (musicPrefOn()) Music.start(!!fromGesture);
+  else Music.stop();
+}
+function installMusic() {
+  const Music = window.SkillgroveMusic;
+  if (!Music || installMusic.done) return;
+  installMusic.done = true;
+  Music.bind({
+    context: () => ensureAudio(),
+    master: () => ensureAudio.master,
+    sky: musicSkyAmount
+  });
+  applyMusicTransport(false);
+}
+function setMusicPref(on) {
+  progress.musicOn = !!on;
+  saveProgress();
+  syncMusicControls();
+  applyMusicTransport(true);
+}
+function setMusicVolume(v) {
+  const next = knownMusicVolume(v);
+  if (next == null) return;
+  progress.musicVolume = next;
+  saveProgress();
+  if (window.SkillgroveMusic) window.SkillgroveMusic.setVolume(next);
+  syncMusicControls();
+}
+function musicControls(quiz) {
+  const on = musicPrefOn();
+  const btn = el('button', {
+    type: 'button',
+    class: 'btn small music-toggle',
+    id: quiz ? 'quizMusicToggle' : 'musicToggle',
+    'aria-pressed': String(on),
+    title: musicLabel(on),
+    onclick: () => setMusicPref(!musicPrefOn())
+  }, musicLabel(on));
+  const vol = el('input', {
+    type: 'range',
+    class: 'music-volume',
+    id: quiz ? 'quizMusicVolume' : 'musicVolume',
+    min: '0',
+    max: '100',
+    step: '1',
+    value: String(Math.round(musicVolume() * 100)),
+    'aria-label': 'Music volume'
+  });
+  vol.addEventListener('input', () => setMusicVolume(Number(vol.value) / 100));
+  return el('span', { class: 'music-pref' }, btn, el('label', { class: 'sky-pref' }, 'Volume', vol));
+}
 function canvasDotColor(id, tier) {
   if (tier <= 0) return '#9ca3af';
   const base = chColor(getSkillColorIndex(id));
@@ -3122,7 +3220,7 @@ function nightModeControl() {
     sel.append(opt);
   });
   sel.onchange = () => setNightPref(sel.value);
-  return el('label', { class: 'sky-pref' }, 'Night', sel);
+  return el('label', { class: 'sky-pref night-pref' }, 'Night', sel);
 }
 function buildControls() {
   const hc = $('hctl'); hc.innerHTML = '';
@@ -3201,9 +3299,8 @@ function buildControls() {
     buildControls.bound = true;
   }
   const row = document.querySelector('#appHeader .hrow');
-  const prev = document.querySelector('#appHeader .sky-pref');
-  if (prev) prev.remove();
-  if (row) row.append(nightModeControl());
+  document.querySelectorAll('#appHeader .pref-cluster').forEach(n => n.remove());
+  if (row) row.append(el('span', { class: 'pref-cluster' }, nightModeControl(), musicControls(false)));
   syncScopePicker();
   syncFocusPrompt();
 }
@@ -3797,6 +3894,7 @@ function renderQuiz() {
     el('span', { class: 'rbadge', id: 'rbadge', text: Q.mode === 'review' ? 'Review · no tier change' : (Q.mode === 'diagnostic' ? 'Placement' : label) }));
   if (Q.mode === 'challenge') qtop.append(todoAddButton('challenge', Q.id, { id: 'addTodoQuiz', compact: true }));
   if (Q.mode === 'practice' || Q.mode === 'challenge') qtop.append(soundToggleButton());
+  qtop.append(musicControls(true));
   wrap.append(qtop);
   if (Q.result) { wrap.append(mountQuestionTools(null)); renderResult(wrap); quizEl.scrollTop = 0; return }
   const n = Q.items.length;
@@ -3912,9 +4010,10 @@ function renderQuiz() {
 /* Quiz sounds are synthesized here. No audio files and no remote host.
    A correct answer is a short rising chime. A passed round is a longer
    arpeggio. A wrong answer, a review, and a hidden tab stay silent.
-   The mute flag lives in the local UI record (default on). The progress
-   blob drops unknown fields on load and rebuilds known fields on sync,
-   so a synced preference is not a small add. */
+   The mute flag lives in the local UI record (default on). Music reads it
+   too, so a muted page stays silent. Music's own switch and volume live on
+   the progress record, the same way night mode does. The progress blob
+   drops unknown fields on load and rebuilds known fields on sync. */
 const SOUND_CHIME = { wave: 'sine', peak: 0.36, notes: [[523.25, 0, 0.13], [659.25, 0.07, 0.16]] };
 const SOUND_TADA = { wave: 'triangle', peak: 0.42, notes: [[523.25, 0, 0.34], [659.25, 0.12, 0.34], [783.99, 0.24, 0.34], [1046.5, 0.36, 0.42]] };
 
@@ -3996,7 +4095,12 @@ function playSound(kind) {
   if (!ctx) return;
   try {
     const t = ctx.currentTime || 0;
-    spec.notes.forEach(note => scheduleTone(ctx, spec.wave, note[0], t + note[1], note[2], spec.peak));
+    let end = 0;
+    spec.notes.forEach(note => {
+      scheduleTone(ctx, spec.wave, note[0], t + note[1], note[2], spec.peak);
+      if (note[1] + note[2] > end) end = note[1] + note[2];
+    });
+    if (window.SkillgroveMusic) window.SkillgroveMusic.duck(end);
   } catch (e) { }
 }
 function playAnswerSound() { playSound('chime'); }
@@ -4038,6 +4142,10 @@ function soundToggleButton() {
       if (next) primeQuizSound();
       const b = $('soundToggle');
       if (b) paintSoundToggle(b, next);
+      if (window.SkillgroveMusic) {
+        window.SkillgroveMusic.noteGesture();
+        window.SkillgroveMusic.setMuted(!next);
+      }
     }
   }, soundToggleLabel(on));
 }
@@ -5202,6 +5310,8 @@ function savePlanScope() {
 function reloadProgress() {
   loadProgress();
   syncNightControl();
+  syncMusicControls();
+  applyMusicTransport(false);
   const saved = readSavedScope();
   if (saved) {
     applyFocusSelection(saved);
@@ -5687,6 +5797,8 @@ function exportProgress() {
   };
   if (knownOutsidePrereqs(progress.outsidePrereqs)) out.outsidePrereqs = progress.outsidePrereqs;
   if (knownNightMode(progress.nightMode)) out.nightMode = progress.nightMode;
+  if (knownMusicOn(progress.musicOn) != null) out.musicOn = progress.musicOn;
+  if (knownMusicVolume(progress.musicVolume) != null) out.musicVolume = knownMusicVolume(progress.musicVolume);
   if (progress.savedPlan) out.savedPlan = progress.savedPlan;
   const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
   const a = el('a', { href: URL.createObjectURL(blob), download: `skill-tree-progress-${new Date().toISOString().slice(0, 10)}.json` });
@@ -5737,6 +5849,10 @@ function importFile(file) {
           else delete progress.outsidePrereqs;
           if (merged.nightMode) progress.nightMode = merged.nightMode;
           else delete progress.nightMode;
+          if (merged.musicOn === true || merged.musicOn === false) progress.musicOn = merged.musicOn;
+          else delete progress.musicOn;
+          if (typeof merged.musicVolume === 'number') progress.musicVolume = merged.musicVolume;
+          else delete progress.musicVolume;
           if (merged.scope) {
             progress.scope = merged.scope;
             applyScopeValue(merged.scope);
@@ -5753,6 +5869,8 @@ function importFile(file) {
 function afterImport(msg) {
   saveProgress();
   syncNightControl();
+  syncMusicControls();
+  applyMusicTransport(false);
   const outside = knownOutsidePrereqs(progress.outsidePrereqs);
   if (outside) writeOutsideMirror(outside);
   else if (storageOK) {
@@ -5785,10 +5903,14 @@ function resetProgress() {
       const scope = progress.scope;
       const outsidePrereqs = knownOutsidePrereqs(progress.outsidePrereqs);
       const nightMode = knownNightMode(progress.nightMode);
+      const musicOn = knownMusicOn(progress.musicOn);
+      const musicVol = knownMusicVolume(progress.musicVolume);
       progress = { version: 1, skills: {}, todo: [] };
       if (scope) progress.scope = scope;
       if (outsidePrereqs) progress.outsidePrereqs = outsidePrereqs;
       if (nightMode) progress.nightMode = nightMode;
+      if (musicOn != null) progress.musicOn = musicOn;
+      if (musicVol != null) progress.musicVolume = musicVol;
       saveProgress(); refreshAll(); if (selected) renderPanel(); toast('Progress reset.');
     } }]
   });
@@ -7438,6 +7560,7 @@ async function init() {
   
   loadProgress();
   syncNightControl();
+  installMusic();
   loadTiming();
   const placeBtn = $('btnPlace');
   if (placeBtn) placeBtn.addEventListener('click', () => startDiagnostic());
