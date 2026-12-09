@@ -9,6 +9,8 @@
    outsidePrereqs is ignore, level2, or master. A later save wins, and a
    missing or unknown value does not wipe a known one.
    nightMode is auto, light, or dark. A later save wins the same way.
+   university is the course-picker school, or "generic". A later save wins,
+   and a missing value does not wipe a known one.
    musicOn is true or false. musicVolume is from 0 to 1. A later save wins,
    and a missing value does not wipe a known one. */
 (function (root, factory) {
@@ -119,6 +121,24 @@
 
   function knownNightMode(raw) {
     return raw === 'auto' || raw === 'light' || raw === 'dark' ? raw : null;
+  }
+
+  function knownUniversity(raw) {
+    if (typeof raw !== 'string') return null;
+    const s = raw.trim();
+    if (!s || s.length > 80) return null;
+    return s;
+  }
+
+  /** Later save wins. A missing or unknown side keeps the side that has one. */
+  function mergeUniversity(local, remote) {
+    const l = knownUniversity(local && local.university);
+    const r = knownUniversity(remote && remote.university);
+    if (!l) return r;
+    if (!r) return l;
+    const lt = Number(local && local.savedAt) || 0;
+    const rt = Number(remote && remote.savedAt) || 0;
+    return rt > lt ? r : l;
   }
 
   /** Later save wins. A missing or unknown side keeps the side that has one. */
@@ -697,6 +717,8 @@
     if (outsidePrereqs) merged.outsidePrereqs = outsidePrereqs;
     const nightMode = mergeNightMode(local, remote);
     if (nightMode) merged.nightMode = nightMode;
+    const university = mergeUniversity(local, remote);
+    if (university) merged.university = university;
     const musicOn = mergeMusicField(local, remote, side => knownMusicOn(side && side.musicOn));
     if (musicOn != null) merged.musicOn = musicOn;
     const musicVolume = mergeMusicField(local, remote, side => knownMusicVolume(side && side.musicVolume));
@@ -734,7 +756,7 @@
   return {
     mergeSkillRecords, migrateRetiredProgress, combineMigratedProgress,
     normalizeTodoItem, normalizeScope, mergeScope, mergeProgress, appendTodo, sessionTodoItems,
-    knownNightMode, mergeNightMode, knownMusicOn, knownMusicVolume,
+    knownNightMode, mergeNightMode, knownUniversity, mergeUniversity, knownMusicOn, knownMusicVolume,
     normalizeExam, normalizeExams, mergeExams, normalizeSavedPlan, mergeSavedPlan
   };
 });

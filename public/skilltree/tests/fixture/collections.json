@@ -95,6 +95,8 @@
       "id": "me132",
       "title": "Dynamic systems and feedback",
       "tab_title": "Dynamic Systems and Feedback (Berkeley ME 132)",
+      "course_key": "feedback-systems",
+      "university": "Berkeley",
       "kind": "course",
       "children": [
         "me132/m1",
@@ -160,6 +162,8 @@
       "id": "am08",
       "title": "Feedback Systems",
       "tab_title": "Feedback Systems (Generic)",
+      "course_key": "feedback-systems",
+      "university": null,
       "kind": "textbook",
       "children": [
         "am08/ch5",
