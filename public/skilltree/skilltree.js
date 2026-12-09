@@ -3382,7 +3382,10 @@ function refreshAll() {
   scheduleTreeCull();
   syncPlaceButton();
   const planBox = $('planResults');
-  if (planBox) planResults(planBox);
+  if (planBox) {
+    planResults(planBox);
+    scrollPlanCurrent();
+  }
 }
 
 function renderStats() {

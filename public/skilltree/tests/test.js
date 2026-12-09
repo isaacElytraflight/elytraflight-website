@@ -8552,10 +8552,19 @@ async function test(name, fn) {
     await sleep(250);
     const moved = await p.evaluate(() => {
       const session = window.__skillgrove.currentSession();
+      const row = document.querySelector('#planTable tr[aria-current="step"]');
+      const wrap = row && row.closest('.ptabwrap');
+      const modal = document.getElementById('modal');
+      const rr = row ? row.getBoundingClientRect() : null;
+      const wr = wrap ? wrap.getBoundingClientRect() : null;
+      const mr = modal ? modal.getBoundingClientRect() : null;
+      const top = rr ? Math.max(wr.top, mr.top, 0) : 0;
+      const bottom = rr ? Math.min(wr.bottom, mr.bottom, window.innerHeight) : 0;
       return {
         n: session && session.n,
-        rows: [...document.querySelectorAll('#planTable tr[aria-current="step"]')].map(row => row.getAttribute('data-n')),
+        rows: [...document.querySelectorAll('#planTable tr[aria-current="step"]')].map(el => el.getAttribute('data-n')),
         marks: [...document.querySelectorAll('.plan-here')].map(el => el.getAttribute('data-n')),
+        inView: !!(rr && rr.height > 0 && rr.top >= top - 2 && rr.bottom <= bottom + 2),
         frozen: JSON.stringify(window.__skillgrove.savedPlan().sessions)
       };
     });
@@ -8563,6 +8572,7 @@ async function test(name, fn) {
     assert.strictEqual(moved.n, 13);
     assert.deepStrictEqual(moved.rows, ['13']);
     assert.deepStrictEqual(moved.marks, ['13', '13']);
+    assert.strictEqual(moved.inView, true, 'completing a session keeps the next row in view');
 
     await p.evaluate(() => {
       const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
