@@ -3381,6 +3381,8 @@ function refreshAll() {
   scheduleTreeCanvas();
   scheduleTreeCull();
   syncPlaceButton();
+  const planBox = $('planResults');
+  if (planBox) planResults(planBox);
 }
 
 function renderStats() {
@@ -5433,7 +5435,36 @@ const SVGNS = 'http://www.w3.org/2000/svg';
 function sv(tag, attrs, ...kids) { const e = document.createElementNS(SVGNS, tag); for (const k in attrs || {}) e.setAttribute(k, attrs[k]); kids.flat().forEach(c => { if (c != null) e.append(typeof c === 'string' ? document.createTextNode(c) : c) }); return e }
 function fmtMin(m) { return Sim.fmtDuration(m) }
 
-function minuteChart(r) {
+function planHereText(value) {
+  return value == null || value === '' ? 'You are here' : 'You are here · ' + value;
+}
+function addPlanHere(svg, x, top, bottom, value, sessionN, plotRight) {
+  const label = planHereText(value);
+  const nearRight = x > plotRight - 8 - label.length * 5.4;
+  const g = sv('g', { class: 'plan-here', 'data-n': String(sessionN) });
+  if (value != null && value !== '') g.setAttribute('data-value', String(value));
+  g.append(sv('line', {
+    class: 'plan-here-line',
+    x1: x, x2: x, y1: top, y2: bottom,
+    stroke: '#6c5ce7', 'stroke-width': 2
+  }));
+  g.append(sv('text', {
+    class: 'plan-here-label',
+    x: nearRight ? x - 5 : x + 5,
+    y: top + 12,
+    'text-anchor': nearRight ? 'end' : 'start',
+    'font-size': 10,
+    'font-weight': 700,
+    fill: '#3d2f9e',
+    stroke: '#fff',
+    'stroke-width': 3,
+    'paint-order': 'stroke'
+  }, label));
+  svg.append(g);
+  const aria = svg.getAttribute('aria-label') || '';
+  svg.setAttribute('aria-label', aria + '. You are here at session ' + sessionN + (value != null && value !== '' ? ', ' + value : ''));
+}
+function minuteChart(r, hereN) {
   const W = 660, H = 210, L = 44, R = 48, T = 14, B = 34, n = r.rows.length;
   const nice = m => 4 * ([5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 100, 125, 150, 200, 250, 300, 400, 500, 750, 1000].find(v => v * 4 >= m) || 2000);
   const maxM = Math.max(10, ...r.rows.map(x => x.minutes)), maxC = nice(Math.max(1, r.totalMinutes));
@@ -5456,10 +5487,14 @@ function minuteChart(r) {
   svg.append(sv('polyline', { points: pts.map(p => p.join(',')).join(' '), fill: 'none', stroke: '#c2542f', 'stroke-width': 2, 'stroke-dasharray': '5 3' }));
   pts.forEach(p => svg.append(sv('circle', { cx: p[0], cy: p[1], r: 2.6, fill: '#c2542f' })));
   svg.append(sv('text', { x: (L + W - R) / 2, y: H - 4, 'text-anchor': 'middle', 'font-size': 10.5, fill: '#4b566b' }, 'Session number'));
+  if (hereN != null) {
+    const i = r.rows.findIndex(row => row.n === hereN);
+    if (i >= 0) addPlanHere(svg, L + step * (i + .5), T, H - B, fmtMin(r.rows[i].cumulative), hereN, W - R);
+  }
   return svg;
 }
 
-function tierChart(r, outsideNote) {
+function tierChart(r, outsideNote, hereN) {
   const W = 660, H = 200, L = 44, R = 14, T = 12, B = 34, cols = [{ n: 0, tiers: r.startCounts }].concat(r.rows.map(x => ({ n: x.n, tiers: x.tiers }))), k = cols.length;
   const step = (W - L - R) / k, bw = Math.min(30, step * .74), tot = r.scope || 1;
   const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%', role: 'img', id: 'tierChart', 'aria-label': 'Number of skills at each tier after each session' + (outsideNote ? '. Final bar: ' + outsideNote : ''), style: 'max-width:' + W + 'px;display:block' });
@@ -5475,6 +5510,10 @@ function tierChart(r, outsideNote) {
     if (k <= 27 || i % 2 === 0) svg.append(sv('text', { x: cx, y: H - B + 14, 'text-anchor': 'middle', 'font-size': 10, fill: '#4b566b' }, i === 0 ? 'start' : String(c.n)));
   });
   svg.append(sv('text', { x: (L + W - R) / 2, y: H - 4, 'text-anchor': 'middle', 'font-size': 10.5, fill: '#4b566b' }, 'After session'));
+  if (hereN != null) {
+    const i = cols.findIndex(c => c.n === hereN);
+    if (i >= 0) addPlanHere(svg, L + step * (i + .5), T, H - B, (cols[i].tiers || []).join(' · '), hereN, W - R);
+  }
   return svg;
 }
 
@@ -5497,11 +5536,26 @@ function sessionComplete(session) {
   const items = session && Array.isArray(session.items) ? session.items : [];
   return items.every(it => !planItemPending(it));
 }
+function savedPlanSessions(plan) {
+  plan = plan || savedPlanNow();
+  if (!plan || !Array.isArray(plan.sessions)) return null;
+  return plan.sessions.map(s => ({
+    session: s,
+    date: s && s.date,
+    complete: sessionComplete(s)
+  }));
+}
 function planPaceView(today) {
-  const plan = savedPlanNow();
-  if (!plan) return null;
+  const rows = savedPlanSessions();
+  if (!rows) return null;
   today = today || Sim.localISODate(new Date());
-  return Sim.planPaceStatus(plan.sessions.map(s => ({ date: s.date, complete: sessionComplete(s) })), today);
+  return Sim.planPaceStatus(rows.map(s => ({ date: s.date, complete: s.complete })), today);
+}
+function currentPlanSession(plan) {
+  const rows = savedPlanSessions(plan);
+  if (!rows) return null;
+  const hit = rows.find(row => !row.complete);
+  return hit ? hit.session : null;
 }
 function planStatusNode(id) {
   const view = planPaceView();
@@ -5698,9 +5752,11 @@ function planResults(box) {
     el('div', { class: 'pc' }, el('div', { class: 'pn', id: 'planSessions', text: r.sessions }), el('div', { class: 'pl', text: r.sessions === 1 ? 'learning session' : 'learning sessions' })),
     el('div', { class: 'pc' }, el('div', { class: 'pn', id: 'planTotal', text: fmtMin(r.totalMinutes) }), el('div', { class: 'pl', text: 'total study time' })),
     el('div', { class: 'pc' }, el('div', { class: 'pn sm', id: 'planWork', text: `${r.practiceCount} + ${r.challengeCount}` }), el('div', { class: 'pl', text: 'practice quizzes + mastery challenges' }))));
-  box.append(el('h3', { class: 'ph', text: 'Minutes per session' }), minuteChart(r),
+  const current = currentPlanSession(plan);
+  const currentN = current && current.n != null ? current.n : null;
+  box.append(el('h3', { class: 'ph', text: 'Minutes per session' }), minuteChart(r, currentN),
     el('div', { class: 'lgd' }, el('span', {}, el('i', { style: 'background:#7c6cff' }), 'new-skill practice'), el('span', {}, el('i', { style: 'background:#ff9f43' }), 'mastery challenges'), el('span', {}, el('i', { style: 'background:#c2542f;height:3px;border-radius:2px' }), 'cumulative total (right axis)')));
-  box.append(el('h3', { class: 'ph', text: 'Skills at each tier after each session' }), tierChart(r, level2Note),
+  box.append(el('h3', { class: 'ph', text: 'Skills at each tier after each session' }), tierChart(r, level2Note, currentN),
     level2Note ? el('p', { class: 'kv', id: 'planTierNote', text: level2Note }) : null,
     el('div', { class: 'lgd' }, TIERS.map((n, t) => el('span', {}, el('i', { style: `background:${TIER_COL[t]}` }), n))));
   box.append(el('h3', { class: 'ph', text: 'Session by session' }));
@@ -5709,10 +5765,13 @@ function planResults(box) {
   const fmtSkillName = id => (byId[id] ? byId[id].name : id) + (extraSet.has(id) ? ' ★' : '');
   r.rows.forEach(row => {
     const open = planState.open === row.n;
+    const here = currentN != null && row.n === currentN;
     const last = row === r.rows[r.rows.length - 1];
     const sums = row.tiers.map((v, t) => v ? el('span', { style: `flex:${v};background:${TIER_COL[t]}`, title: `${v} at ${TIERS[t]}` }) : null);
-    body.append(el('tr', { class: 'prow' + (open ? ' open' : ''), 'data-n': row.n, tabindex: '0', role: 'button', 'aria-expanded': String(open), title: 'Click to list the skills', onclick: () => { planState.open = planState.open === row.n ? null : row.n; planResults(box) }, onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click() } } },
-      el('td', { text: row.n }), el('td', { text: formatExamDate(row.date) }), el('td', { text: row.practiced.length ? String(row.practiced.length) : '–' }), el('td', { text: row.challenges.length ? String(row.challenges.length) : '–' }), el('td', { text: fmtMin(row.minutes) }), el('td', { text: fmtMin(row.cumulative) }),
+    const rowProps = { class: 'prow' + (open ? ' open' : '') + (here ? ' plan-next' : ''), 'data-n': row.n, tabindex: '0', role: 'button', 'aria-expanded': String(open), title: 'Click to list the skills', onclick: () => { planState.open = planState.open === row.n ? null : row.n; planResults(box) }, onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click() } } };
+    if (here) rowProps['aria-current'] = 'step';
+    body.append(el('tr', rowProps,
+      el('td', {}, String(row.n), here ? el('span', { class: 'plan-next-label', text: 'Up next' }) : null), el('td', { text: formatExamDate(row.date) }), el('td', { text: row.practiced.length ? String(row.practiced.length) : '–' }), el('td', { text: row.challenges.length ? String(row.challenges.length) : '–' }), el('td', { text: fmtMin(row.minutes) }), el('td', { text: fmtMin(row.cumulative) }),
       el('td', {}, el('div', { class: 'mini' }, sums), el('span', { class: 'mt', text: row.tiers.join(' · ') }),
         last && level2Note ? el('div', { class: 'kv', id: 'planLastTierNote', text: level2Note }) : null)));
     if (open) {
@@ -5723,6 +5782,25 @@ function planResults(box) {
     }
   });
   tb.append(body); box.append(el('div', { class: 'ptabwrap' }, tb));
+}
+function scrollPlanCurrent() {
+  const row = document.querySelector('#planTable tr[aria-current="step"]');
+  if (!row) return;
+  const wrap = row.closest('.ptabwrap');
+  if (wrap) {
+    const header = wrap.querySelector('thead');
+    const headerH = header ? header.getBoundingClientRect().height : 0;
+    const rowRect = row.getBoundingClientRect();
+    const wrapRect = wrap.getBoundingClientRect();
+    if (rowRect.top < wrapRect.top + headerH) wrap.scrollTop -= wrapRect.top + headerH - rowRect.top;
+    else if (rowRect.bottom > wrapRect.bottom) wrap.scrollTop += rowRect.bottom - wrapRect.bottom;
+  }
+  const modal = $('modal');
+  if (!modal) return;
+  const rowRect = row.getBoundingClientRect();
+  const modalRect = modal.getBoundingClientRect();
+  if (rowRect.top < modalRect.top) modal.scrollTop -= modalRect.top - rowRect.top;
+  else if (rowRect.bottom > modalRect.bottom) modal.scrollTop += rowRect.bottom - modalRect.bottom;
 }
 
 function estimateCaption(k, label) {
@@ -5782,6 +5860,7 @@ function openPlan(opts) {
   refreshNotes();
   planResults(results);
   refreshPlanExams();
+  scrollPlanCurrent();
   if (opts && Object.prototype.hasOwnProperty.call(opts, 'exam')) showExamEditor(opts.exam);
 }
 
@@ -6039,16 +6118,17 @@ function queueNextSession() {
     toast('Add an exam, then calculate and save a plan.');
     return 0;
   }
+  const rows = savedPlanSessions(plan) || [];
   let pending = null;
-  for (const session of plan.sessions) {
-    const left = (session.items || []).filter(planItemPending);
-    if (!left.length) continue;
-    if (left.every(it => todoHas(it.type, it.id))) continue;
+  for (const row of rows) {
+    if (row.complete) continue;
+    const left = (row.session.items || []).filter(planItemPending);
+    if (!left.length || left.every(it => todoHas(it.type, it.id))) continue;
     pending = left;
     break;
   }
   if (!pending) {
-    const anyLeft = plan.sessions.some(s => (s.items || []).some(planItemPending));
+    const anyLeft = rows.some(row => !row.complete);
     toast(anyLeft ? 'Those items are already on your to-do list.' : 'Nothing left to queue in this learning plan.');
     return 0;
   }
@@ -7650,6 +7730,7 @@ async function init() {
     tutorDashboard: tutorDashboard,
     todo: { list: todoList, add: addTodo, remove: removeTodo, move: moveTodo, queueSession: queueNextSession },
     savedPlan: () => savedPlanNow(),
+    currentSession: () => currentPlanSession(),
     outsidePrereqs: () => outsidePrereqsNow(),
     setOutsidePrereqs: mode => setOutsidePrereqs(mode),
     calculatePlan: () => calculateAndSavePlan(),
