@@ -46,16 +46,18 @@ if not isinstance(data, dict) or "check_runs" not in data:
     raise SystemExit
 runs = [run for run in data.get("check_runs") or [] if run.get("name") == "Cursor Bugbot"]
 if not runs:
-    print("WAIT")
+    # A readable payload with no Bugbot run. The head poll sleeps on this.
+    # A history walk treats it as "this commit was not reviewed".
+    print("NONE")
     raise SystemExit
 runs.sort(key=lambda run: run.get("started_at") or "", reverse=True)
 run = runs[0]
 if (run.get("status") or "").lower() != "completed":
-    print("WAIT")
+    print("INCOMPLETE")
     raise SystemExit
 conclusion = (run.get("conclusion") or "").lower()
 if conclusion in {"cancelled", "timed_out", "stale"}:
-    print("WAIT")
+    print("INCOMPLETE")
     raise SystemExit
 output = run.get("output") or {}
 title = output.get("title") or ""
@@ -272,7 +274,10 @@ same_sha() {
 }
 
 # 0 when the latest Bugbot review before this head finished as success.
-# A skip is not a review, so keep walking. Anything else is not success.
+# A commit with no Bugbot run, and a skip, are not reviews: keep walking.
+# An in-progress, cancelled, timed-out, or stale run is the latest attempt
+# and did not succeed, so stop. An unreadable check-run payload stops too.
+# Do not walk past either to an older success.
 last_review_clean() {
   [[ -n $pr ]] || return 1
   local list payload line kind c found i
@@ -300,7 +305,9 @@ last_review_clean() {
       CLEAN)
         return 0
         ;;
-      FINDINGS)
+      NONE|SKIPPED|SKIPPED_NO_CHANGE)
+        ;;
+      *)
         return 1
         ;;
     esac
@@ -330,6 +337,8 @@ while true; do
         echo SKIPPED
       fi
       exit 0
+      ;;
+    NONE|INCOMPLETE|WAIT)
       ;;
     FINDINGS)
       title=${line#*$'\t'}
