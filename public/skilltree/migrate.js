@@ -8,7 +8,9 @@
    A saved exam plan (progress.savedPlan) is kept; the newer createdAt wins.
    outsidePrereqs is ignore, level2, or master. A later save wins, and a
    missing or unknown value does not wipe a known one.
-   nightMode is auto, light, or dark. A later save wins the same way. */
+   nightMode is auto, light, or dark. A later save wins the same way.
+   musicOn is true or false. musicVolume is from 0 to 1. A later save wins,
+   and a missing value does not wipe a known one. */
 (function (root, factory) {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -125,6 +127,27 @@
     const r = knownNightMode(remote && remote.nightMode);
     if (!l) return r;
     if (!r) return l;
+    const lt = Number(local && local.savedAt) || 0;
+    const rt = Number(remote && remote.savedAt) || 0;
+    return rt > lt ? r : l;
+  }
+
+  function knownMusicOn(raw) {
+    return raw === true || raw === false ? raw : null;
+  }
+
+  function knownMusicVolume(raw) {
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n < 0 || n > 1) return null;
+    return Math.round(n * 1000) / 1000;
+  }
+
+  /** Later save wins. A missing side keeps the side that has one. False is a real value. */
+  function mergeMusicField(local, remote, read) {
+    const l = read(local);
+    const r = read(remote);
+    if (l == null) return r;
+    if (r == null) return l;
     const lt = Number(local && local.savedAt) || 0;
     const rt = Number(remote && remote.savedAt) || 0;
     return rt > lt ? r : l;
@@ -674,6 +697,10 @@
     if (outsidePrereqs) merged.outsidePrereqs = outsidePrereqs;
     const nightMode = mergeNightMode(local, remote);
     if (nightMode) merged.nightMode = nightMode;
+    const musicOn = mergeMusicField(local, remote, side => knownMusicOn(side && side.musicOn));
+    if (musicOn != null) merged.musicOn = musicOn;
+    const musicVolume = mergeMusicField(local, remote, side => knownMusicVolume(side && side.musicVolume));
+    if (musicVolume != null) merged.musicVolume = musicVolume;
     const nav = typeof globalThis !== 'undefined' ? globalThis.PlacementNav : null;
     if (nav && nav.mergeBest) {
       const best = nav.mergeBest(local.bestAttempts, remote.bestAttempts);
@@ -707,7 +734,7 @@
   return {
     mergeSkillRecords, migrateRetiredProgress, combineMigratedProgress,
     normalizeTodoItem, normalizeScope, mergeScope, mergeProgress, appendTodo, sessionTodoItems,
-    knownNightMode, mergeNightMode,
+    knownNightMode, mergeNightMode, knownMusicOn, knownMusicVolume,
     normalizeExam, normalizeExams, mergeExams, normalizeSavedPlan, mergeSavedPlan
   };
 });

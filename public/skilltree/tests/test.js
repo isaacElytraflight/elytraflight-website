@@ -1176,6 +1176,78 @@ async function test(name, fn) {
     args: ['--no-sandbox', '--disable-setuid-sandbox']
   });
 
+  await test('ambient music: toggle is off by default and persists', async () => {
+    const p = await newPage();
+    await p.waitForSelector('#musicToggle', { timeout: 10000 });
+    const initial = await p.evaluate(() => {
+      const raw = JSON.parse(localStorage.getItem('skilltree.progress.v1') || 'null');
+      const night = document.getElementById('nightMode');
+      const music = document.getElementById('musicToggle');
+      return {
+        pressed: music.getAttribute('aria-pressed'),
+        label: music.textContent,
+        volume: document.getElementById('musicVolume').value,
+        besideNight: !!(night && night.closest('.hrow') && music.closest('.hrow') === night.closest('.hrow')),
+        musicOn: raw && raw.musicOn
+      };
+    });
+    assert.strictEqual(initial.pressed, 'false');
+    assert.strictEqual(initial.label, 'Music off');
+    assert.strictEqual(initial.volume, '70');
+    assert.strictEqual(initial.besideNight, true);
+    assert.ok(initial.musicOn == null);
+
+    await p.click('#musicToggle');
+    await p.$eval('#musicVolume', el => {
+      el.value = '35';
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const saved = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.progress.v1')));
+    assert.strictEqual(saved.musicOn, true);
+    assert.strictEqual(saved.musicVolume, 0.35);
+    assert.strictEqual(await p.$eval('#musicToggle', el => el.getAttribute('aria-pressed')), 'true');
+
+    await p.reload({ waitUntil: 'networkidle0' });
+    await p.waitForSelector('#musicToggle', { timeout: 10000 });
+    const again = await p.evaluate(() => ({
+      pressed: document.getElementById('musicToggle').getAttribute('aria-pressed'),
+      label: document.getElementById('musicToggle').textContent,
+      volume: document.getElementById('musicVolume').value,
+      stored: JSON.parse(localStorage.getItem('skilltree.progress.v1'))
+    }));
+    assert.strictEqual(again.pressed, 'true');
+    assert.strictEqual(again.label, 'Music on');
+    assert.strictEqual(again.volume, '35');
+    assert.strictEqual(again.stored.musicOn, true);
+    assert.strictEqual(again.stored.musicVolume, 0.35);
+
+    await p.click('#musicToggle');
+    assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.progress.v1')).musicOn), false);
+    await p.reload({ waitUntil: 'networkidle0' });
+    await p.waitForSelector('#musicToggle', { timeout: 10000 });
+    assert.strictEqual(await p.$eval('#musicToggle', el => el.getAttribute('aria-pressed')), 'false');
+    assert.strictEqual(await p.$eval('#musicToggle', el => el.textContent), 'Music off');
+    assert.strictEqual(await p.$eval('#musicVolume', el => el.value), '35');
+
+    await openSkill(p, 'bode');
+    await p.click('#startBtn');
+    await p.waitForSelector('#soundToggle', { timeout: 10000 });
+    await p.waitForSelector('#quizMusicToggle', { timeout: 10000 });
+    const quiz = await p.evaluate(() => {
+      const sound = document.getElementById('soundToggle');
+      const music = document.getElementById('quizMusicToggle');
+      return {
+        row: sound.parentElement === music.closest('.qtop'),
+        pressed: music.getAttribute('aria-pressed'),
+        volume: document.getElementById('quizMusicVolume').value
+      };
+    });
+    assert.strictEqual(quiz.row, true, 'music sits next to the quiz sound control');
+    assert.strictEqual(quiz.pressed, 'false');
+    assert.strictEqual(quiz.volume, '35');
+    await p._ctx.close();
+  });
+
   await test(`initial render: hidden tree until a course is picked, grid lists ${GRID} slots`, async () => {
     const p = await newPage();
     const r = await p.evaluate(() => ({

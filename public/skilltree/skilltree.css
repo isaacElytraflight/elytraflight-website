@@ -866,6 +866,9 @@ html.sky-bodies .sky-body.on{opacity:1}
 }
 .sky-pref{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:750;color:var(--ink2)}
 .sky-pref select{max-width:88px;padding:4px 6px}
+.pref-cluster{display:inline-flex;align-items:center;gap:8px;flex:none}
+.music-pref{display:inline-flex;align-items:center;gap:6px}
+.music-pref input[type=range]{width:76px;accent-color:var(--accent)}
 html.night-ui .tile.light-mode .light-dot{box-shadow:0 0 0 calc(1.5px * var(--light-inv,1)) #fff,0 0 0 calc(3px * var(--light-inv,1)) rgba(8,12,24,.55)}
 /* World-space grass. It lives inside #world, so the tree transform pans and
    zooms it. The sky layer stays behind it, and the sun and moon set behind
