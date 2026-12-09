@@ -286,12 +286,14 @@ function renderMode(mode, duration, sampleRate, file) {
       for (let c = 0; c < bus.combsL.length; c++) {
         const combL = bus.combsL[c];
         const combR = bus.combsR[c];
-        const yL = sendL + combL.fb * combL.pole.run(combL.delay.step(0), combL.damp);
-        const yR = sendR + combR.fb * combR.pole.run(combR.delay.step(0), combR.damp);
-        combL.delay.buf[(combL.delay.i + combL.delay.n - 1) % combL.delay.n] = yL;
-        combR.delay.buf[(combR.delay.i + combR.delay.n - 1) % combR.delay.n] = yR;
-        accL += yL;
-        accR += yR;
+        const rawL = combL.delay.step(0);
+        const rawR = combR.delay.step(0);
+        const fbL = combL.fb * combL.pole.run(rawL, combL.damp);
+        const fbR = combR.fb * combR.pole.run(rawR, combR.damp);
+        combL.delay.buf[(combL.delay.i + combL.delay.n - 1) % combL.delay.n] = sendL + fbL;
+        combR.delay.buf[(combR.delay.i + combR.delay.n - 1) % combR.delay.n] = sendR + fbR;
+        accL += rawL;
+        accR += rawR;
       }
       accL /= bus.combsL.length;
       accR /= bus.combsR.length;

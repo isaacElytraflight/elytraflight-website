@@ -371,30 +371,53 @@
     }
     const remain = dur - skip;
     if (remain < 0.04) return;
-    const osc = audio.createOscillator();
+    const buf = cycleBuffer(audio, type === 'saw' ? 'saw' : 'sine');
+    const src = audio.createBufferSource();
     const gain = audio.createGain();
-    osc.type = type === 'saw' ? 'sawtooth' : 'sine';
-    osc.frequency.setValueAtTime(freq, startAt);
+    src.buffer = buf;
+    src.loop = true;
+    src.playbackRate.setValueAtTime(freq * buf.length / audio.sampleRate, startAt);
     try {
       gain.gain.setValueCurveAtTime(envCurve(skip, remain, dur, attack, release, amp, bell), startAt, remain);
     } catch (e) {
       gain.gain.setValueAtTime(amp, startAt);
     }
-    osc.connect(gain);
+    src.connect(gain);
     gain.connect(dest);
-    const cycles = ((phase % 1) + 1) % 1;
+    const cycle = buf.length / audio.sampleRate;
+    const phaseNow = phase + skip * freq;
+    const offset = (((phaseNow % 1) + 1) % 1) * cycle;
     try {
-      osc.start(startAt, cycles / freq + skip);
-      osc.stop(startAt + remain + 0.03);
+      src.start(startAt, offset);
+      src.stop(startAt + remain + 0.03);
     } catch (e) {
       return;
     }
-    tracker.push(osc);
-    osc.onended = () => {
-      const i = tracker.indexOf(osc);
+    tracker.push(src);
+    src.onended = () => {
+      const i = tracker.indexOf(src);
       if (i >= 0) tracker.splice(i, 1);
-      try { osc.disconnect(); gain.disconnect(); } catch (err) { /* node already gone */ }
+      try { src.disconnect(); gain.disconnect(); } catch (err) { /* node already gone */ }
     };
+  }
+  function cycleBuffer(audio, shape) {
+    if (!cycleBuffer.cache) cycleBuffer.cache = new WeakMap();
+    let entry = cycleBuffer.cache.get(audio);
+    if (!entry) {
+      entry = {};
+      cycleBuffer.cache.set(audio, entry);
+    }
+    if (entry[shape]) return entry[shape];
+    const n = 2048;
+    const buf = audio.createBuffer(1, n, audio.sampleRate);
+    const data = buf.getChannelData(0);
+    if (shape === 'saw') {
+      for (let i = 0; i < n; i++) data[i] = 2 * (i / n) - 1;
+    } else {
+      for (let i = 0; i < n; i++) data[i] = Math.sin((2 * Math.PI * i) / n);
+    }
+    entry[shape] = buf;
+    return buf;
   }
   function detuned(freq, cents) { return freq * Math.pow(2, cents / 1200); }
   function trigger(side, event, when) {
@@ -445,6 +468,7 @@
     if (!running || !ctx) return;
     if (ctx.state === 'closed' || ctx.state === 'interrupted') {
       dropGraph();
+      gesture = false;
       armGesture();
       return;
     }
@@ -454,7 +478,6 @@
     for (let n = 0; n < names.length; n++) {
       const side = sides[names[n]];
       if (!side || !side.active) continue;
-      if (side.scheduledUntil < el - LOOKAHEAD) side.scheduledUntil = Math.max(0, el - 20);
       scheduleRange(side, side.scheduledUntil, limit);
       side.scheduledUntil = limit;
     }
