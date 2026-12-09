@@ -3225,21 +3225,10 @@ function descendantIds(box, byId) {
   return out;
 }
 function migrateVersionSelection(ids, boxes, university) {
+  const hidden = hiddenVersionIdSet(boxes, university);
   const selected = new Set(ids || []);
-  const byId = {};
-  (boxes || []).forEach(box => { byId[box.id] = box; });
   let changed = false;
-  multiVersionGroups(boxes).forEach(group => {
-    const picked = group.filter(box => selected.has(box.id) || descendantIds(box, byId).some(id => selected.has(id)));
-    if (picked.length < 2) return;
-    const keep = preferredVersion(group, university);
-    if (!keep) return;
-    group.forEach(box => {
-      if (box.id === keep.id) return;
-      if (selected.delete(box.id)) changed = true;
-      descendantIds(box, byId).forEach(id => { if (selected.delete(id)) changed = true; });
-    });
-  });
+  hidden.forEach(id => { if (selected.delete(id)) changed = true; });
   return { ids: (boxes || []).map(box => box.id).filter(id => selected.has(id)), changed };
 }
 function defaultUniversityFromSelection(ids, boxes) {
@@ -3276,8 +3265,8 @@ function canonicalUniversity(value) {
   if (raw === UNIVERSITY_GENERIC || (raw && unis.indexOf(raw) !== -1)) return raw;
   return UNIVERSITY_GENERIC;
 }
-/* An explicit list with two versions of one course keeps the chosen school's
-   version, or the generic textbook when that school has none. focus=all stays. */
+/* Drop a selected version the picker is hiding, including when only that
+   version was checked. focus=all stays so every box can remain selected. */
 function maybeMigrateVersions() {
   if (!COLLECTIONS || selectionIsAll()) return false;
   const mig = migrateVersionSelection(selectedInOrder(), COLLECTIONS.boxes, activeUniversity());
@@ -3512,6 +3501,7 @@ function setScope(ids, opts) {
     (list || []).forEach(id => { if (boxById[id]) next.add(id); });
     selectedBoxes = next;
   }
+  if (knownSavedUniversity()) maybeMigrateVersions();
   savePlanScope();
   writeFocusUrl();
   computeLayouts();

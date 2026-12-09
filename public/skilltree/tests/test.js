@@ -3600,6 +3600,30 @@ async function test(name, fn) {
     assert.strictEqual(berkeley.meChapterHidden, false);
     await p.screenshot({ path: '/opt/cursor/artifacts/university-desktop-berkeley.png' });
 
+    await p.evaluate(() => document.querySelector('#scopePicker input[value="me132"]').click());
+    await sleep(100);
+    assert.deepStrictEqual(await p.evaluate(() => window.__skillgrove.collections.scope()), ['me132']);
+    await p.select('#universitySelect', 'generic');
+    await sleep(150);
+    const cleared = await p.evaluate(() => ({
+      scope: window.__skillgrove.collections.scope(),
+      book: document.querySelector('#scopePicker input[value="am08"]').checked,
+      me: document.querySelector('#scopePicker input[value="me132"]').checked
+    }));
+    assert.deepStrictEqual(cleared.scope, [], 'switching schools drops the hidden version');
+    assert.strictEqual(cleared.book, false);
+    assert.strictEqual(cleared.me, false);
+    await p.evaluate(() => document.querySelector('#scopePicker input[value="am08"]').click());
+    await sleep(100);
+    assert.deepStrictEqual(await p.evaluate(() => window.__skillgrove.collections.scope()), ['am08']);
+    await p.evaluate(() => window.__skillgrove.collections.setSelected(['ee105-ucb', 'me132', 'am08']));
+    await sleep(50);
+    assert.deepStrictEqual(
+      await p.evaluate(() => window.__skillgrove.collections.scope()),
+      ['ee105-ucb', 'am08'],
+      'checking the visible version drops the hidden one immediately'
+    );
+
     const fallback = await p.evaluate(() => {
       const boxes = [
         { id: 'gen', kind: 'textbook', course_key: 'signals', university: null, children: ['gen-ch'] },
@@ -3722,6 +3746,21 @@ async function test(name, fn) {
     assert.deepStrictEqual(kept.scope, ['am08', 'am08/ch5']);
     assert.strictEqual(kept.tier, 3);
     await q._ctx.close();
+
+    const hiddenOnly = {
+      version: 1,
+      university: 'generic',
+      skills: { bode: { tier: 2, lastPracticed: 10, history: [] } },
+      scope: { v: 2, boxes: ['me132', 'me132/m1'] }
+    };
+    const r = await newPage(hiddenOnly);
+    const dropped = await r.evaluate(() => ({
+      scope: window.__skillgrove.collections.scope(),
+      tier: JSON.parse(localStorage.getItem('skilltree.progress.v1')).skills.bode.tier
+    }));
+    assert.deepStrictEqual(dropped.scope, []);
+    assert.strictEqual(dropped.tier, 2);
+    await r._ctx.close();
   });
 
   await test('coming-soon skills stay out of readiness and the learning plan', async () => {
