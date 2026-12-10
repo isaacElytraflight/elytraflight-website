@@ -19,6 +19,10 @@
   const DURATION_S = CYCLE_S * CYCLES;
   const SR_REF = 44100;
   const OUTPUT_DB = -8;
+  // Biquad lowpass Q is decibels. A positive Q peaks above unity, and the
+  // comb loops were tuned for a damper that never adds gain, so 0.5 dB of Q
+  // pushes loop gain over 1 and the tail grows. Butterworth stays at or under 0 dB.
+  const LOOP_LP_Q = -10 * Math.log10(2);
   const LOOKAHEAD = 2.5;
   const CHORDS = [
     { name: 'Dmaj9#11', start: 0, end: 18, sub: 26, notes: [38, 45, 54, 61, 64, 68] },
@@ -248,7 +252,11 @@
   let skyTimer = 0;
   let duckGain = null;
   let volumeGain = null;
+  let limiter = null;
   let sumBus = null;
+  let releaseTimer = 0;
+  let releaseSrc = null;
+  let releaseSink = null;
   const sides = { day: null, night: null };
 
   function elapsed() {
@@ -267,28 +275,112 @@
       try { list[i].stop(); } catch (e) { /* already stopped */ }
     }
   }
+  function quietSide(side) {
+    if (!side) return;
+    side.active = false;
+    if (side.offTimer) {
+      clearTimeout(side.offTimer);
+      side.offTimer = 0;
+    }
+    stopSources(side);
+  }
   function silence() {
     clearTimers();
-    if (sides.day) {
-      sides.day.active = false;
-      stopSources(sides.day);
-    }
-    if (sides.night) {
-      sides.night.active = false;
-      stopSources(sides.night);
-    }
+    quietSide(sides.day);
+    quietSide(sides.night);
     running = false;
   }
+  function disconnectNode(node) {
+    if (!node) return;
+    try { node.disconnect(); } catch (e) { /* already disconnected */ }
+  }
+  function cancelRelease() {
+    if (releaseTimer) {
+      clearTimeout(releaseTimer);
+      releaseTimer = 0;
+    }
+    const src = releaseSrc;
+    const sink = releaseSink;
+    releaseSrc = null;
+    releaseSink = null;
+    if (src) src.onended = null;
+    if (sink) disconnectNode(sink);
+    if (src) {
+      try { src.stop(); } catch (e) { /* already stopped */ }
+      disconnectNode(src);
+    }
+  }
   function dropGraph() {
-    silence();
-    sides.day = null;
-    sides.night = null;
-    duckGain = null;
-    volumeGain = null;
-    sumBus = null;
-    built = false;
-    origin = null;
-    ctx = null;
+    if (dropGraph.busy) return;
+    dropGraph.busy = true;
+    try {
+      cancelRelease();
+      silence();
+      if (sides.day) disconnectNode(sides.day.gain);
+      if (sides.night) disconnectNode(sides.night.gain);
+      disconnectNode(sumBus);
+      disconnectNode(duckGain);
+      disconnectNode(volumeGain);
+      disconnectNode(limiter);
+      sides.day = null;
+      sides.night = null;
+      duckGain = null;
+      volumeGain = null;
+      limiter = null;
+      sumBus = null;
+      built = false;
+      origin = null;
+      ctx = null;
+    } finally {
+      dropGraph.busy = false;
+    }
+  }
+  function finishRelease(audio) {
+    if (ctx !== audio || running) return;
+    dropGraph();
+  }
+  function releaseGraph() {
+    cancelRelease();
+    clearTimers();
+    running = false;
+    if (!ctx || !volumeGain) {
+      dropGraph();
+      return;
+    }
+    const audio = ctx;
+    const g = volumeGain.gain;
+    const t = audio.currentTime;
+    try {
+      g.cancelScheduledValues(t);
+      const now = g.value;
+      g.setValueAtTime(Number.isFinite(now) ? Math.max(0, now) : 0, t);
+      g.linearRampToValueAtTime(0, t + 0.1);
+    } catch (e) {
+      try { g.value = 0; } catch (err) { /* closed context */ }
+    }
+    const deadline = t + 0.11;
+    const offline = typeof audio.startRendering === 'function';
+    let armed = false;
+    try {
+      const src = audio.createBufferSource();
+      const sink = audio.createGain();
+      src.buffer = audio.createBuffer(1, 1, audio.sampleRate || SR_REF);
+      sink.gain.value = 0;
+      src.connect(sink);
+      sink.connect(audio.destination);
+      releaseSrc = src;
+      releaseSink = sink;
+      src.onended = () => {
+        if (releaseSrc === src) releaseSrc = null;
+        if (releaseSink === sink) releaseSink = null;
+        disconnectNode(sink);
+        finishRelease(audio);
+      };
+      src.start(deadline);
+      armed = true;
+    } catch (e) { /* closed context has no buffer source */ }
+    if (!offline) releaseTimer = setTimeout(() => finishRelease(audio), armed ? 180 : 120);
+    else if (!armed) releaseTimer = setTimeout(() => finishRelease(audio), 120);
   }
   function ramp(param, value, seconds) {
     if (!param || !ctx) return;
@@ -498,6 +590,7 @@
     const nightLevel = Math.sin(night * Math.PI / 2);
     setSide('day', dayLevel, seconds);
     setSide('night', nightLevel, seconds);
+    if (running) tickSchedule();
   }
   function setSide(name, level, seconds) {
     if (level <= 0.03 && !sides[name]) return;
@@ -523,7 +616,7 @@
   function comb(audio, seconds, fb, damp) {
     const delay = audio.createDelay(2);
     delay.delayTime.value = seconds;
-    const lp = biquad(audio, 'lowpass', dampHz(damp), 0.5);
+    const lp = biquad(audio, 'lowpass', dampHz(damp), LOOP_LP_Q);
     const g = audio.createGain();
     g.gain.value = fb;
     delay.connect(lp);
@@ -609,8 +702,8 @@
     const delayR = audio.createDelay(3);
     delayL.delayTime.value = tune.delayL;
     delayR.delayTime.value = tune.delayR;
-    const dampL = biquad(audio, 'lowpass', dampHz(tune.delayDamp), 0.5);
-    const dampR = biquad(audio, 'lowpass', dampHz(tune.delayDamp), 0.5);
+    const dampL = biquad(audio, 'lowpass', dampHz(tune.delayDamp), LOOP_LP_Q);
+    const dampR = biquad(audio, 'lowpass', dampHz(tune.delayDamp), LOOP_LP_Q);
     const fbL = audio.createGain();
     const fbR = audio.createGain();
     fbL.gain.value = tune.delayFb;
@@ -719,11 +812,18 @@
     sumBus = ctx.createGain();
     duckGain = ctx.createGain();
     volumeGain = ctx.createGain();
+    limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -2;
+    limiter.knee.value = 0;
+    limiter.ratio.value = 20;
+    limiter.attack.value = 0.002;
+    limiter.release.value = 0.1;
     duckGain.gain.value = 1;
     volumeGain.gain.value = mutedFlag ? 0 : volume;
     sumBus.connect(duckGain);
     duckGain.connect(volumeGain);
-    volumeGain.connect(master);
+    volumeGain.connect(limiter);
+    limiter.connect(master);
     built = true;
   }
   function reallyStart() {
@@ -738,11 +838,17 @@
     }
     if (!live || !master) return;
     if (ctx && ctx !== live) dropGraph();
+    else cancelRelease();
     ctx = live;
     try {
       ensureGraph(master);
       if (origin == null) origin = ctx.currentTime;
-      if (volumeGain) volumeGain.gain.setValueAtTime(volume, ctx.currentTime);
+      if (volumeGain) {
+        const g = volumeGain.gain;
+        const t = ctx.currentTime;
+        g.cancelScheduledValues(t);
+        g.setValueAtTime(volume, t);
+      }
       running = true;
       updateSky(4);
       tickSchedule();
@@ -801,17 +907,14 @@
   }
   function stop() {
     wanted = false;
-    silence();
+    releaseGraph();
   }
   function setMuted(m) {
     mutedFlag = !!m;
     if (!bound) return;
     if (mutedFlag) {
-      silence();
+      releaseGraph();
       return;
-    }
-    if (volumeGain && ctx) {
-      try { volumeGain.gain.setValueAtTime(volume, ctx.currentTime); } catch (e) { /* graph not built yet */ }
     }
     if (wanted && gesture) reallyStart();
   }
@@ -819,8 +922,13 @@
     const n = Number(v);
     if (!Number.isFinite(n)) return;
     volume = clamp01(n);
-    if (volumeGain && ctx && !mutedFlag) {
-      try { volumeGain.gain.setValueAtTime(volume, ctx.currentTime); } catch (e) { /* graph not built yet */ }
+    if (volumeGain && ctx && !mutedFlag && running) {
+      try {
+        const g = volumeGain.gain;
+        const t = ctx.currentTime;
+        g.cancelScheduledValues(t);
+        g.setValueAtTime(volume, t);
+      } catch (e) { /* graph not built yet */ }
     }
   }
   function noteGesture() { gesture = true; }
@@ -853,6 +961,7 @@
     spec: spec,
     score: score,
     hashScore: hashScore,
+    updateSky: updateSky,
     bind: bind,
     start: start,
     stop: stop,
