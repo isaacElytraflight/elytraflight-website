@@ -141,7 +141,7 @@
     delayMix: 0.36,
     wetMix: 0.64,
     width: 0.9,
-    outputDb: -14,
+    outputDb: -11,
     combsL: combTimes(COMBS_L, 1.28, 0.05),
     combsR: combTimes(COMBS_R, 1.28, 0.05),
     allL: ALL_L.map(row => [row[0] / SR_REF * 1.28, row[1]]),

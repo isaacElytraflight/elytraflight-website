@@ -19,6 +19,7 @@ assert.strictEqual(seeds.durationSeconds, Music.DURATION_S);
 const dayA = Music.score('day');
 const dayB = Music.score('day');
 assert.strictEqual(Music.hashScore(dayA), Music.hashScore(dayB));
+assert.strictEqual(Music.hashScore(dayA), 'e91d26b6');
 assert.deepStrictEqual(dayA.events, dayB.events);
 assert.strictEqual(dayA.seed, 42);
 assert.strictEqual(dayA.duration, Music.DURATION_S);
@@ -26,6 +27,7 @@ assert.ok(!Object.prototype.hasOwnProperty.call(dayA, 'sampleRate'));
 
 const night = Music.score('night');
 assert.notStrictEqual(Music.hashScore(dayA), Music.hashScore(night));
+assert.strictEqual(Music.hashScore(night), '2867a9cf');
 assert.strictEqual(Music.hashScore(night), Music.hashScore(Music.score('night')));
 assert.strictEqual(night.seed, 140);
 
