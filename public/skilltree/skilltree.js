@@ -3289,12 +3289,9 @@ function maybeMigrateVersions() {
 function placeScopePanel() {
   const panel = $('scopePanel');
   if (!panel) return;
-  if (!phoneChrome() || panel.hidden) {
-    panel.style.maxHeight = '';
-    return;
-  }
-  const top = panel.getBoundingClientRect().top;
-  panel.style.maxHeight = Math.max(140, window.innerHeight - top - 8) + 'px';
+  // The course list scrolls inside the Tree scope dialog. Measuring it against
+  // the window collapsed or stretched that list on a phone.
+  panel.style.maxHeight = '';
 }
 function applyUniversityRowVisibility() {
   const hidden = hiddenVersionIdSet((COLLECTIONS && COLLECTIONS.boxes) || [], activeUniversity());
