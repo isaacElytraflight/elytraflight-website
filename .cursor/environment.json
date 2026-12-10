@@ -1,4 +1,5 @@
 {
   "$schema": "https://www.cursor.com/schemas/environment.schema.json",
-  "install": "bash tools/skilltree-content/agent_bootstrap.sh"
+  "install": "bash tools/skilltree-content/agent_bootstrap.sh",
+  "start": "bash tools/skilltree-content/ui_test.sh --serve"
 }

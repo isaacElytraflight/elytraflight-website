@@ -105,6 +105,7 @@ Cursor Bugbot is the review on this repository. Do not start a paid reviewer.
 Agents follow this in the same run that opened the pull request. Do not end the run while it is waiting.
 
 - Read [docs/agent-map.md](docs/agent-map.md) before searching the repo. Search with `bash tools/skilltree-content/find.sh <pattern> [path...]`. Do not run a repo-wide grep. Do not re-read a file you just edited. Do not search the web unless the brief asks.
+- Run a targeted UI test with `bash tools/skilltree-content/ui_test.sh` and print one function with `bash tools/skilltree-content/show.sh`.
 - Read gate output from `python3 tools/skilltree-content/run_gates.py --batch <id> --summary`. Add `--docs` when that batch should regenerate the changelog, the brief, the report, and `docs/content-versions.json`.
 - After pushing, run `bash tools/skilltree-content/wait_bugbot.sh <head sha> <pr>` and wait until it prints a line. Always pass the PR number. It polls the `Cursor Bugbot` check every 30 seconds for up to 30 minutes, and each poll also checks issue comments for `BUGBOT_TOO_LARGE_TO_REVIEW`.
 - Merge only when that line is `CLEAN`, `SKIPPED`, or `SKIPPED-CLEAN`, the gates passed, and the pull request is mergeable:
