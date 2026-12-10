@@ -246,6 +246,7 @@
   let volume = 0.7;
   let ctx = null;
   let origin = null;
+  let originCtx = null;
   let running = false;
   let built = false;
   let schedTimer = 0;
@@ -260,7 +261,7 @@
   const sides = { day: null, night: null };
 
   function elapsed() {
-    if (!ctx || origin == null) return 0;
+    if (!ctx || origin == null || ctx !== originCtx) return 0;
     return Math.max(0, ctx.currentTime - origin);
   }
   function clearTimers() {
@@ -283,6 +284,13 @@
       side.offTimer = 0;
     }
     stopSources(side);
+    const mods = side.modulators;
+    side.modulators = [];
+    if (!mods) return;
+    for (let i = 0; i < mods.length; i++) {
+      try { mods[i].stop(); } catch (e) { /* already stopped */ }
+      disconnectNode(mods[i]);
+    }
   }
   function silence() {
     clearTimers();
@@ -329,8 +337,12 @@
       limiter = null;
       sumBus = null;
       built = false;
-      origin = null;
+      const audio = ctx;
       ctx = null;
+      if (!audio || audio !== originCtx || audio.state === 'closed' || audio.state === 'interrupted') {
+        origin = null;
+        originCtx = null;
+      }
     } finally {
       dropGraph.busy = false;
     }
@@ -420,6 +432,7 @@
     drift.connect(driftGain);
     driftGain.connect(param);
     drift.start(audio.currentTime);
+    return [lfo, drift];
   }
   function wireTrem(audio, param, tune, phase) {
     param.setValueAtTime(1, audio.currentTime);
@@ -431,6 +444,7 @@
     osc.connect(g);
     g.connect(param);
     osc.start(audio.currentTime, phase / (2 * Math.PI * tune.tremHz));
+    return osc;
   }
   function envCurve(skip, remain, dur, attack, release, amp, bell) {
     const n = 96;
@@ -735,12 +749,13 @@
     const hpR = biquad(audio, 'highpass', tune.padHp, 0.707);
     const lpL = biquad(audio, 'lowpass', tune.padLpBase, tune.padLpQ);
     const lpR = biquad(audio, 'lowpass', tune.padLpBase, tune.padLpQ);
-    wireLfo(audio, lpL.frequency, tune, tune.lfoPhaseL);
-    wireLfo(audio, lpR.frequency, tune, tune.lfoPhaseR);
+    const modulators = [];
+    modulators.push.apply(modulators, wireLfo(audio, lpL.frequency, tune, tune.lfoPhaseL));
+    modulators.push.apply(modulators, wireLfo(audio, lpR.frequency, tune, tune.lfoPhaseR));
     const tremL = audio.createGain();
     const tremR = audio.createGain();
-    wireTrem(audio, tremL.gain, tune, tune.tremPhaseL);
-    wireTrem(audio, tremR.gain, tune, tune.tremPhaseR);
+    modulators.push(wireTrem(audio, tremL.gain, tune, tune.tremPhaseL));
+    modulators.push(wireTrem(audio, tremR.gain, tune, tune.tremPhaseR));
     const padAmp = dbToAmp(tune.padDb);
     const padOutL = audio.createGain();
     const padOutR = audio.createGain();
@@ -803,7 +818,8 @@
       active: false,
       scheduledUntil: 0,
       offTimer: 0,
-      sources: []
+      sources: [],
+      modulators: modulators
     };
     return sides[name];
   }
@@ -839,10 +855,17 @@
     if (!live || !master) return;
     if (ctx && ctx !== live) dropGraph();
     else cancelRelease();
+    if (originCtx !== live) {
+      origin = null;
+      originCtx = null;
+    }
     ctx = live;
     try {
       ensureGraph(master);
-      if (origin == null) origin = ctx.currentTime;
+      if (origin == null) {
+        origin = ctx.currentTime;
+        originCtx = ctx;
+      }
       if (volumeGain) {
         const g = volumeGain.gain;
         const t = ctx.currentTime;
