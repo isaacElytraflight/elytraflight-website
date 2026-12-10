@@ -7712,7 +7712,7 @@ async function test(name, fn) {
     assert.strictEqual(report.crossA, false);
     assert.strictEqual(report.crossB, false);
     assert.strictEqual(report.followSame, true, 'bode-circuits links to bode in its own box');
-    assert.strictEqual(report.followNear, true, 'the ME bode clone links to the nearest bode-circuits');
+    assert.strictEqual(report.followNear, false, 'ee105 already has a bode clone, so the me132 copy does not link across');
     assert.strictEqual(report.orderCount, 0, 'prerequisite below its follow-up: ' + report.order.join(', '));
     assert.strictEqual(report.hitCount, 0, 'tiles overlap: ' + report.hits.join(', '));
     await p._ctx.close();
@@ -9027,6 +9027,54 @@ async function test(name, fn) {
     assert.strictEqual(again.view, 'grid');
     assert.strictEqual(again.gridPressed, 'true');
     assert.strictEqual(again.play, false, 'playable only still resets on reload');
+    await p._ctx.close();
+  });
+
+  await test('grouped prerequisite edges prefer the in-course copy', async () => {
+    const p = await newPage();
+    await pickBoxes(p, ['ee105-ucb', 'me132', 'nlo-tugraz']);
+    const report = await p.evaluate(() => {
+      const L = window.__skillgrove.layout().grouped;
+      const edge = (a, b) => L.edges.some(e => e.fromKey === a && e.toKey === b);
+      const boxes = id => L.places.filter(pl => pl.skillId === id).map(pl => pl.boxId).sort();
+      return {
+        mode: document.getElementById('world').dataset.layout,
+        sameCourse: edge('pole-zero@ee105-ucb', 'bode@ee105-ucb'),
+        crossNoClone: edge('optimization-problem-formulation@nlo-tugraz', 'finite-horizon-sequence@me132'),
+        optBoxes: boxes('optimization-problem-formulation'),
+        fhsBoxes: boxes('finite-horizon-sequence'),
+        localClone: edge('bode@ee105-ucb', 'bode-circuits@ee105-ucb'),
+        otherCourse: edge('bode@me132', 'bode-circuits@ee105-ucb')
+      };
+    });
+    assert.strictEqual(report.mode, 'grouped');
+    assert.strictEqual(report.sameCourse, true, 'a prerequisite in the same course is drawn');
+    assert.deepStrictEqual(report.optBoxes, ['nlo-tugraz']);
+    assert.deepStrictEqual(report.fhsBoxes, ['me132']);
+    assert.strictEqual(report.crossNoClone, true, 'a cross-course prerequisite with no local clone is drawn');
+    assert.strictEqual(report.localClone, true, 'a cloned prerequisite is drawn from the copy inside the course');
+    assert.strictEqual(report.otherCourse, false, 'the other course copy is not also linked');
+    await p._ctx.close();
+  });
+
+  await test('grouping again keeps the same grouped prerequisite edges', async () => {
+    const p = await newPage();
+    await pickBoxes(p, ['ee105-ucb', 'me132', 'nlo-tugraz']);
+    const edgesOf = () => p.evaluate(() => (window.__skillgrove.layout().grouped.edges || [])
+      .map(e => e.fromKey + '>' + e.toKey).sort());
+    await showGrouped(p);
+    const first = await edgesOf();
+    assert(first.length > 0, 'grouped view has edges');
+    await openTreeScope(p);
+    await p.click('#btnGroup');
+    await sleep(800);
+    assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'tree');
+    await p.click('#btnGroup');
+    await sleep(800);
+    await closeTreeScope(p);
+    const second = await edgesOf();
+    assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'grouped');
+    assert.deepStrictEqual(second, first);
     await p._ctx.close();
   });
 

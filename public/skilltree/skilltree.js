@@ -920,16 +920,28 @@ function computeGroupedLayout() {
       (follows[pre] || (follows[pre] = [])).push(sid);
     });
   });
+  // Display only, and only in this grouped layout. For a skill drawn in course
+  // box C, a prerequisite is taken from a copy inside C when one exists. A copy
+  // in another course is used only when C has no copy of that skill. Unlock,
+  // planning, and the stored prerequisite list are left alone.
+  const courseBoxOf = boxId => {
+    if (!boxId || boxId === OTHER) return boxId || '';
+    if (isCourseLike(boxById[boxId])) return boxId;
+    return selectedCourseAncestor(boxId) || boxId;
+  };
   const nearest = (skillId, boxId, fromKey) => {
     const list = placesBySkill[skillId] || [];
     if (!list.length) return null;
-    const same = list.find(p => p.boxId === boxId);
+    const course = courseBoxOf(boxId);
+    const local = list.filter(p => courseBoxOf(p.boxId) === course);
+    const pool = local.length ? local : list;
+    const same = pool.find(p => p.boxId === boxId);
     if (same) return same;
     const a = nodes[fromKey];
-    if (!a) return list[0];
+    if (!a) return pool[0];
     const ax = a.x + TW / 2, ay = a.y + TH / 2;
     let best = null, bestD = Infinity;
-    list.forEach(p => {
+    pool.forEach(p => {
       const b = nodes[p.key];
       const d = (b.x + TW / 2 - ax) ** 2 + (b.y + TH / 2 - ay) ** 2;
       if (d < bestD - 1e-6 || (Math.abs(d - bestD) <= 1e-6 && (!best || p.key < best.key))) { bestD = d; best = p; }
@@ -952,7 +964,11 @@ function computeGroupedLayout() {
     });
     (follows[p.skillId] || []).forEach(fid => {
       const dst = nearest(fid, p.boxId, p.key);
-      if (dst) addEdge(p.skillId, fid, p.key, dst.key);
+      if (!dst) return;
+      const home = courseBoxOf(dst.boxId);
+      const localCopy = (placesBySkill[p.skillId] || []).some(q => courseBoxOf(q.boxId) === home);
+      if (localCopy && courseBoxOf(p.boxId) !== home) return;
+      addEdge(p.skillId, fid, p.key, dst.key);
     });
   });
 
