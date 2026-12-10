@@ -329,6 +329,21 @@ main{flex:1;position:relative;min-height:0}
 .qrow .sm{font-size:12px;color:var(--ink2);font-weight:500}
 .badge.pl{background:var(--accent);color:#fff}
 .modal.wide{max-width:860px}
+/* Tree scope uses the same dialog as Study Plan, and stays mounted while hidden.
+   The body scrolls; Close stays on screen. The course list is in that scroll,
+   not a flyout, so a phone can reach the bottom and still dismiss the dialog. */
+#treeScopeBack{position:fixed;inset:0;background:rgba(29,36,51,.45);z-index:80;display:grid;place-items:center;padding:20px}
+#treeScope.modal{display:flex;flex-direction:column;max-height:min(88vh,100%);overflow:hidden}
+#treeScopeBody{overflow:auto;min-height:0;display:flex;flex-direction:column;gap:12px}
+#treeScope .hctl{margin-left:0;flex:1 1 auto;align-items:flex-start}
+#treeScope .scope-university,#treeScope .scope-label,#treeScope .scope-multi,#treeScope label.chk{flex:1 1 100%}
+#treeScope .scope-toggle{width:100%;max-width:none}
+#treeScope .scope-panel{position:static;top:auto;right:auto;width:100%;max-height:min(42vh,320px);margin-top:8px;box-shadow:none}
+#treeScope .acts{flex:none}
+@media (max-width:768px){
+  #treeScopeBack{padding:10px;align-items:start}
+  #treeScope.modal{max-height:calc(100dvh - 20px)}
+}
 .modal .pintro{margin:0 0 8px;color:var(--ink2);font-size:13.5px}
 .modal .prow2{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0}
 .modal .ests{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 10px}
