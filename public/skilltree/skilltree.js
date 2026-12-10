@@ -1724,6 +1724,7 @@ function showLayout(mode, animated) {
     drawEdges(true);
     edgesSvg.classList.remove('morph'); world.classList.remove('morphing'); world.dataset.morphing = '0';
     applyBoxFilter();
+    placeGround();
     refreshEdgeHi();
     syncCanvasPicture();
     // Positions just changed. A card that was culled can now sit in the
@@ -2722,7 +2723,10 @@ function scheduleTreeCull() {
   scheduleTreeCull.queued = true;
   requestAnimationFrame(() => {
     scheduleTreeCull.queued = false;
-    if (scheduleTreeCull.suspend || !world || world.classList.contains('morphing')) return;
+    if (scheduleTreeCull.suspend || !world) return;
+    // Grouping animates the camera while the morph flag is set. Keep the
+    // screen-space ground on that camera, and do not cull until the morph ends.
+    if (world.classList.contains('morphing')) { placeGround(); scheduleTreeCull(); return; }
     // Fit and home move the camera with a CSS transition. Toggling the cull
     // class on that same frame, or on every frame of the ease, restyles the
     // tree and stalls the transition. Cards stay painted for the ease (they
@@ -2933,13 +2937,21 @@ function applyView(opts) {
       tv.style.setProperty('--light-inv', '1.000');
     }
   }
+  const gesturing = !!(opts && opts.gesture);
+  const canCull = !world.classList.contains('morphing') && !worldCameraMoving() && !viewAnimating();
   if (deferLights) refreshEdgeHi();
   else if (shouldLights !== lightsMode) commitLightsMode(shouldLights);
-  else if (opts && opts.gesture) scheduleGestureView.edgeDirty = true;
-  else { scheduleGestureView.edgeDirty = false; refreshEdgeHi(); }
+  else if (gesturing) scheduleGestureView.edgeDirty = true;
+  else {
+    // Cull before the mask. A card that just entered the viewport is still
+    // marked offscreen until this runs, and drawEdgeHi skips those.
+    scheduleGestureView.edgeDirty = false;
+    if (canCull) cullZoomed(cameraNow());
+    refreshEdgeHi();
+  }
   presentCanvas();
   placeGround();
-  if (opts && opts.gesture && !world.classList.contains('morphing') && !worldCameraMoving() && !viewAnimating()) cullZoomed(cameraNow());
+  if (gesturing && canCull) cullZoomed(cameraNow());
   else scheduleTreeCull();
 }
 function animateView(fn) {

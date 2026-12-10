@@ -9198,6 +9198,68 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
+  await test('ground follows the camera after grouping', async () => {
+    const p = await newPage();
+    await showTree(p);
+    await showAll(p);
+    await p.evaluate(() => document.getElementById('btnGroup').click());
+    await sleep(900);
+    const report = await p.evaluate(() => {
+      const world = document.getElementById('world');
+      const el = document.getElementById('skyGround');
+      const Sky = window.SkillgroveSky;
+      const cam = window.__skillgrove.camera();
+      const nodes = window.__skillgrove.layout().grouped.nodes;
+      const box = Sky.groundBox(nodes, 168, 72);
+      const screenY = Sky.groundScreenY(box.top, cam.y, cam.s);
+      const vh = document.getElementById('treeView').clientHeight;
+      const top = Math.max(0, Math.min(vh, screenY));
+      const actual = el.hidden ? null : parseFloat(el.style.top);
+      return {
+        moving: world.classList.contains('anim') || world.classList.contains('morphing'),
+        layout: world.dataset.layout,
+        hidden: el.hidden,
+        delta: actual == null ? null : Math.abs(actual - top)
+      };
+    });
+    assert.strictEqual(report.moving, false, JSON.stringify(report));
+    assert.strictEqual(report.layout, 'grouped');
+    assert.strictEqual(report.hidden, false, JSON.stringify(report));
+    assert.ok(report.delta < 1.5, JSON.stringify(report));
+    await p._ctx.close();
+  });
+
+  await test('edge highlight mask covers cards that enter with the pan', async () => {
+    const p = await newPage();
+    await showTree(p);
+    await showAll(p);
+    await p.evaluate(() => document.querySelector('#world .tile').click());
+    const box = await (await p.$('#treeView')).boundingBox();
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    await gesturePointer(p, 'pointerdown', x, y);
+    await gesturePointer(p, 'pointermove', x + 420, y + 260);
+    await gesturePointer(p, 'pointerup', x + 420, y + 260);
+    const missed = await p.evaluate(() => {
+      const tv = document.getElementById('treeView').getBoundingClientRect();
+      const holes = [...document.querySelectorAll('#edgeHiMask rect')].map(r => ({
+        x: parseFloat(r.getAttribute('x')), y: parseFloat(r.getAttribute('y')),
+        w: parseFloat(r.getAttribute('width')), h: parseFloat(r.getAttribute('height'))
+      }));
+      let seen = 0, missed = 0;
+      document.querySelectorAll('#world .tile:not(.offscreen)').forEach(t => {
+        const r = t.getBoundingClientRect();
+        if (r.width < 8 || r.bottom < tv.top + 4 || r.top > tv.bottom - 4 || r.right < tv.left + 4 || r.left > tv.right - 4) return;
+        seen++;
+        const cx = r.left - tv.left + r.width / 2, cy = r.top - tv.top + r.height / 2;
+        if (!holes.some(h => cx >= h.x && cx <= h.x + h.w && cy >= h.y && cy <= h.y + h.h)) missed++;
+      });
+      return { seen, missed, holes: holes.length };
+    });
+    assert.ok(missed.seen > 0, JSON.stringify(missed));
+    assert.strictEqual(missed.missed, 0, JSON.stringify(missed));
+    await p._ctx.close();
+  });
+
   await browser.close();
 
   console.log('\n=== Test Results ===\n');
