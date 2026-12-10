@@ -3289,12 +3289,9 @@ function maybeMigrateVersions() {
 function placeScopePanel() {
   const panel = $('scopePanel');
   if (!panel) return;
-  if (!phoneChrome() || panel.hidden) {
-    panel.style.maxHeight = '';
-    return;
-  }
-  const top = panel.getBoundingClientRect().top;
-  panel.style.maxHeight = Math.max(140, window.innerHeight - top - 8) + 'px';
+  // The course list scrolls inside the Tree scope dialog. Measuring it against
+  // the window collapsed or stretched that list on a phone.
+  panel.style.maxHeight = '';
 }
 function applyUniversityRowVisibility() {
   const hidden = hiddenVersionIdSet((COLLECTIONS && COLLECTIONS.boxes) || [], activeUniversity());
@@ -3389,7 +3386,10 @@ function nightModeControl() {
   return el('label', { class: 'sky-pref night-pref' }, 'Night', sel);
 }
 function buildControls() {
-  const hc = $('hctl'); hc.innerHTML = '';
+  const hc = $('hctl');
+  const groupBtn = $('btnGroup');
+  if (groupBtn && groupBtn.parentNode) groupBtn.remove();
+  hc.innerHTML = '';
   const list = el('div', { class: 'scope-list', role: 'group', 'aria-label': 'Courses, select all that apply' });
   const childIds = new Set();
   (COLLECTIONS && COLLECTIONS.boxes || []).forEach(b => (b.children || []).forEach(id => childIds.add(id)));
@@ -3437,7 +3437,6 @@ function buildControls() {
   const panel = el('div', { class: 'scope-panel', id: 'scopePanel' });
   panel.hidden = true;
   panel.append(
-    universityControl(),
     el('p', { id: 'focusPrompt', class: 'focus-prompt', hidden: selectedBoxes.size > 0, text: 'Pick the courses you want to study. Nothing is focused until you do.' }),
     el('div', { class: 'scope-quick' },
       el('button', { type: 'button', id: 'scopeAll', onclick: e => { e.preventDefault(); setScope(null); } }, 'All'),
@@ -3448,7 +3447,10 @@ function buildControls() {
   const chk = el('input', { type: 'checkbox', id: 'onlyPlay' });
   chk.checked = filter.playable;
   chk.onchange = () => { filter.playable = chk.checked; refreshAll(); };
+  const head = [universityControl()];
+  if (groupBtn) head.push(groupBtn);
   hc.append(
+    ...head,
     el('div', { class: 'seg', role: 'group', 'aria-label': 'View' },
       el('button', { id: 'vTree', 'aria-pressed': String(filter.view === 'tree'), onclick: () => setView('tree') }, 'Tree'),
       el('button', { id: 'vGrid', 'aria-pressed': String(filter.view === 'grid'), onclick: () => setView('grid') }, 'Grid')),
@@ -3456,12 +3458,12 @@ function buildControls() {
       el('button', { id: 'rowBalanced', 'aria-pressed': String(rowMode === 'balanced'), title: 'Keep each skill on the row just under its nearest follow-up', onclick: () => setRowMode('balanced', true) }, 'Balanced'),
       el('button', { id: 'rowAdventurous', 'aria-pressed': String(rowMode === 'adventurous'), title: 'Place each skill just above its deepest prerequisite', onclick: () => setRowMode('adventurous', true) }, 'Adventurous'),
       el('button', { id: 'rowMethodical', 'aria-pressed': String(rowMode === 'methodical'), title: 'Place each skill by its longest follow-up chain, with skills that have none on the top row', onclick: () => setRowMode('methodical', true) }, 'Methodical')),
+    el('label', { class: 'chk' }, chk, 'Playable only'),
     el('span', { class: 'scope-label', id: 'scopeLabel', text: 'Courses' }),
-    el('div', { class: 'scope-multi', id: 'scopePicker' }, toggle, panel),
-    el('label', { class: 'chk' }, chk, 'Playable only'));
+    el('div', { class: 'scope-multi', id: 'scopePicker' }, toggle, panel));
   if (!buildControls.bound) {
     document.addEventListener('click', e => {
-      if (scopePanelOpen && !(e.target.closest && e.target.closest('#scopePicker'))) { scopePanelOpen = false; syncScopePicker(); }
+      if (scopePanelOpen && treeScopeOpen() && !(e.target.closest && e.target.closest('#scopePicker'))) { scopePanelOpen = false; syncScopePicker(); }
       if (!(e.target.closest && e.target.closest('.clone-tag,.clone-menu'))) closeCloneMenu();
     });
     buildControls.bound = true;
@@ -5198,6 +5200,34 @@ function confetti() {
 /* ====================== modal / queue ====================== */
 let mb, mEl;
 let modalFocusBack = null;
+let treeScopeFocusBack = null;
+/* The dialog stays in the page. Open and close only show or hide it, so the
+   tree's camera, selection, morph timer, and the control nodes survive. */
+function treeScopeOpen() {
+  const back = $('treeScopeBack');
+  return !!(back && !back.hidden);
+}
+function openTreeScope() {
+  const back = $('treeScopeBack');
+  if (!back || !back.hidden) return;
+  treeScopeFocusBack = document.activeElement;
+  back.hidden = false;
+  const btn = $('treeScopeBtn');
+  if (btn) btn.setAttribute('aria-expanded', 'true');
+  const closeBtn = $('treeScopeClose');
+  if (closeBtn) closeBtn.focus();
+  placeScopePanel();
+}
+function closeTreeScope() {
+  const back = $('treeScopeBack');
+  if (!back || back.hidden) return;
+  back.hidden = true;
+  const btn = $('treeScopeBtn');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+  const backTo = treeScopeFocusBack;
+  treeScopeFocusBack = null;
+  try { if (backTo && backTo.focus && document.contains(backTo)) backTo.focus(); } catch (e) { }
+}
 
 function openModal({ title, body, actions, wide }) {
   modalFocusBack = document.activeElement;
@@ -7769,6 +7799,7 @@ function setupKeyboard() {
       if (cloneLayer && cloneLayer.querySelector('.clone-menu')) { closeCloneMenu(); return; }
       const openFlag = document.querySelector('.qflag-form:not([hidden])');
       if (mb.classList.contains('open')) closeModal();
+      else if (treeScopeOpen()) closeTreeScope();
       else if (openFlag && window.SkillgroveTelemetry && window.SkillgroveTelemetry.dismissFlag) window.SkillgroveTelemetry.dismissFlag(openFlag);
       else if (openFlag) openFlag.hidden = true;
       else if (window.ElytraTutor && window.ElytraTutor.isOpen && window.ElytraTutor.isOpen()) window.ElytraTutor.close(true);
@@ -7876,6 +7907,12 @@ async function init() {
   $('btnHelp').onclick = openHelp;
   $('btnFeedback').onclick = openFeedback;
   mb.addEventListener('mousedown', e => { if (e.target === mb) closeModal() });
+  const scopeBack = $('treeScopeBack');
+  if (scopeBack) scopeBack.addEventListener('click', e => { if (e.target === scopeBack) closeTreeScope(); });
+  const scopeBtn = $('treeScopeBtn');
+  if (scopeBtn) scopeBtn.addEventListener('click', e => { e.stopPropagation(); if (treeScopeOpen()) closeTreeScope(); else openTreeScope(); });
+  const scopeClose = $('treeScopeClose');
+  if (scopeClose) scopeClose.addEventListener('click', () => closeTreeScope());
   window.addEventListener('resize', () => { if (panelOpen()) placePanel(); refreshEdgeHi(); scheduleTreeCull(); if (calcState.open) drawCalc(); });
   watchWorldCamera();
   

@@ -29,7 +29,7 @@
 })();
 </script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="skilltree.css?v=4880f682">
+<link rel="stylesheet" href="skilltree.css?v=af21f90f">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
 </head>
@@ -64,7 +64,7 @@
   </div>
   <div class="stats" id="stats"></div>
 </header>
-<div id="strip"><div id="banner"><button class="btn small" id="btnFeedback" type="button">Report a bug / give feedback for Elytraflight's Skill Tree</button></div><button class="btn primary grp" id="btnGroup" type="button" aria-pressed="true"><span class="gi" aria-hidden="true">▦</span><span class="t">Ungroup</span></button><div class="hctl" id="hctl"></div></div>
+<div id="strip"><div id="banner"><button class="btn small" id="btnFeedback" type="button">Report a bug / give feedback for Elytraflight's Skill Tree</button></div><button type="button" class="btn primary" id="treeScopeBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="treeScope">Tree scope</button></div>
 <main>
   <aside id="todoBook" aria-label="To-do list"></aside>
   <div id="treeView" aria-label="Skill tree"><div id="world"><svg id="edges" aria-hidden="true"></svg></div>
@@ -77,6 +77,16 @@
 </main>
 <aside id="panel" aria-label="Skill details" aria-hidden="true"></aside>
 <div id="quiz" role="dialog" aria-modal="true" aria-label="Quiz"></div>
+<div id="treeScopeBack" hidden>
+  <div class="modal wide" id="treeScope" role="dialog" aria-modal="true" aria-labelledby="treeScopeTitle">
+    <h2 id="treeScopeTitle">Tree scope</h2>
+    <div id="treeScopeBody">
+      <button class="btn primary grp" id="btnGroup" type="button" aria-pressed="true"><span class="gi" aria-hidden="true">▦</span><span class="t">Ungroup</span></button>
+      <div class="hctl" id="hctl"></div>
+    </div>
+    <div class="acts"><button type="button" class="btn primary" id="treeScopeClose">Close</button></div>
+  </div>
+</div>
 <div id="modalBack"><div class="modal" role="dialog" aria-modal="true" id="modal"></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="profilePage" hidden>
@@ -147,7 +157,7 @@
 <script src="tutor-core.js?v=d8274418"></script>
 <script src="sky.js?v=e98a69d4"></script>
 <script src="music.js?v=c619a10a"></script>
-<script src="skilltree.js?v=c4196f41"></script>
+<script src="skilltree.js?v=4a8a448f"></script>
 <script src="telemetry.js"></script>
 <script src="tutor.js?v=40cbe0f7"></script>
 </body>

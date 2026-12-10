@@ -50,12 +50,27 @@ const NBLOB = NBOX;
 let browser, results = [], errs = [];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+async function openTreeScope(p) {
+  if (!await p.$eval('#treeScopeBack', el => el.hidden)) return;
+  await p.click('#treeScopeBtn');
+}
+async function closeTreeScope(p) {
+  if (await p.$eval('#treeScopeBack', el => el.hidden)) return;
+  await p.evaluate(() => {
+    const back = document.getElementById('treeScopeBack');
+    if (back) back.hidden = true;
+    const btn = document.getElementById('treeScopeBtn');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  });
+}
 async function showGrouped(p) {
+  await openTreeScope(p);
   const on = await p.$eval('#btnGroup', b => b.getAttribute('aria-pressed') === 'true');
   if (!on) {
     await p.click('#btnGroup');
     await sleep(800);
   }
+  await closeTreeScope(p);
 }
 
 async function showTree(p) {
@@ -1665,6 +1680,7 @@ async function test(name, fn) {
     assert.strictEqual(await p.evaluate(() => localStorage.getItem('skilltree.layout.v1')), null, 'a new profile has no saved layout');
     await p.screenshot({ path: path.join(SHOTS_DIR, '07_grouped.png') });
 
+    await openTreeScope(p);
     await p.click('#btnGroup');
     await sleep(700);
     assert.strictEqual(await p.$eval('#btnGroup', e => e.getAttribute('aria-pressed')), 'false');
@@ -1836,6 +1852,7 @@ async function test(name, fn) {
     assert(plans.electroReady, 'electrostatics is ready on a fresh profile');
     assert(plans.electroLayer > plans.firstLayer, 'the first suggestion is a shallower ready skill');
 
+    await openTreeScope(p);
     await p.click('#rowAdventurous');
     await p.click('#vGrid');
     const saved = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.ui.v1')));
@@ -1845,6 +1862,7 @@ async function test(name, fn) {
     await sleep(400);
     assert.strictEqual(await p.$eval('#rowAdventurous', e => e.getAttribute('aria-pressed')), 'true', 'the row choice survives a reload');
     assert.strictEqual(await p.$eval('#vGrid', e => e.getAttribute('aria-pressed')), 'true', 'the view choice survives beside the row choice');
+    await openTreeScope(p);
     await p.click('#vTree');
     assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.ui.v1')).rows), 'adventurous', 'changing the view keeps the row choice');
     await p.click('#rowMethodical');
@@ -3123,8 +3141,10 @@ async function test(name, fn) {
     assert.strictEqual(course.dimmed, 0, 'skills outside EE 105 are hidden');
     assert.deepStrictEqual(course.drawn, ['ee105-ucb']);
 
+    await openTreeScope(p);
     await p.click('#scopeAll');
     await sleep(150);
+    await closeTreeScope(p);
     const cleared = await p.evaluate(() => ({
       dimmed: document.querySelectorAll('#world .tile.boxdim').length,
       stored: JSON.parse(localStorage.getItem('skilltree.planscope.v1')),
@@ -3541,6 +3561,8 @@ async function test(name, fn) {
   });
 
   async function openUniversityPanel(p) {
+    await p.waitForSelector('#treeScopeBtn', { timeout: 10000 });
+    if (await p.$eval('#treeScopeBack', el => el.hidden)) await p.click('#treeScopeBtn');
     await p.waitForSelector('#universitySelect', { timeout: 10000 });
     await p.evaluate(() => {
       const panel = document.getElementById('scopePanel');
@@ -3549,9 +3571,9 @@ async function test(name, fn) {
   }
   async function universityPicker(p) {
     return p.evaluate(() => {
-      const panel = document.getElementById('scopePanel');
       const sel = document.getElementById('universitySelect');
-      const label = panel.firstElementChild;
+      const host = document.getElementById('hctl');
+      const label = host && host.querySelector(':scope > .scope-university');
       const tops = [...document.querySelectorAll('#scopePicker .scope-row')]
         .filter(row => !row.classList.contains('depth'))
         .map(row => ({ id: row.querySelector('input').value, hidden: row.hidden }));
@@ -3920,8 +3942,10 @@ async function test(name, fn) {
       await pickBoxes(p, [scope]);
       const grouped = await p.$eval('#btnGroup', b => b.getAttribute('aria-pressed') === 'true');
       if (!grouped) {
+        await openTreeScope(p);
         await p.click('#btnGroup');
         await sleep(800);
+        await closeTreeScope(p);
       }
       await p.evaluate(() => {
         const L = window.__skillgrove.layout().grouped;
@@ -4012,8 +4036,10 @@ async function test(name, fn) {
     }));
     assert.strictEqual(grouped.mode, 'grouped');
     assert.strictEqual(grouped.bode, 2, 'a skill in two selected courses is cloned');
+    await openTreeScope(p);
     await p.click('#btnGroup');
     await sleep(500);
+    await closeTreeScope(p);
     const back = await p.evaluate(() => ({
       mode: document.querySelector('#world').dataset.layout,
       bode: document.querySelectorAll('#world .tile[data-id="bode"]').length
@@ -6143,7 +6169,11 @@ async function test(name, fn) {
     assert.strictEqual(board.some(r => r.name === 'gio' || r.name === 'ed'), false);
     assert.deepStrictEqual(board.map(r => r.href), ['/profile/ada', '/profile/bea', '/profile/ham', '/profile/cyan', '/profile/dee']);
     const scopeOpen = await p.$eval('#scopeToggle', b => b.getAttribute('aria-expanded') === 'true');
-    if (scopeOpen) await p.click('#scopeToggle');
+    if (scopeOpen) {
+      await openTreeScope(p);
+      await p.click('#scopeToggle');
+      await closeTreeScope(p);
+    }
     await p.click('#lbToggle');
     assert.strictEqual(await p.$eval('#todoBoard', el => el.hidden), false);
     assert.strictEqual(await p.$eval('#lbToggle', el => el.getAttribute('aria-expanded')), 'true');
@@ -6174,9 +6204,11 @@ async function test(name, fn) {
     assert.strictEqual(await p.$eval('#todoBoard', el => el.hidden), true, 'click outside closes the leaderboard');
     await p.click('#lbToggle');
     assert.strictEqual(await p.$eval('#todoBoard', el => el.hidden), false);
+    await openTreeScope(p);
     await p.click('#scopeToggle');
     assert.strictEqual(await p.$eval('#scopePanel', el => el.hidden), false);
     assert.strictEqual(await p.$eval('#todoBoard', el => el.hidden), true, 'opening the course picker closes the leaderboard');
+    await closeTreeScope(p);
     await p.click('#lbToggle');
     assert.strictEqual(await p.$eval('#scopePanel', el => el.hidden), true, 'opening the leaderboard closes the course picker');
     assert.strictEqual(await p.$eval('#todoBoard', el => el.hidden), false);
@@ -6223,7 +6255,7 @@ async function test(name, fn) {
         const y = Math.min(boardEl.bottom, r.bottom) - Math.max(boardEl.top, r.top);
         return x > 0 && y > 0;
       };
-      return { hctl: hit('#hctl'), zoom: hit('.zoomctl') };
+      return { hctl: hit('#treeScopeBtn'), zoom: hit('.zoomctl') };
     });
     assert.strictEqual(overlap.hctl, false, 'open leaderboard covers the view controls');
     assert.strictEqual(overlap.zoom, false, 'open leaderboard covers the zoom controls');
@@ -7716,8 +7748,10 @@ async function test(name, fn) {
     assert.strictEqual(grouped.groupedNodes, grouped.want.length);
     assert.strictEqual(grouped.treeNodes, grouped.want.length);
 
+    await openTreeScope(p);
     await p.click('#btnGroup');
     await sleep(500);
+    await closeTreeScope(p);
     const treeMode = await p.evaluate(() => ({
       mode: document.getElementById('world').dataset.layout,
       tiles: [...document.querySelectorAll('#world .tile')].map(t => t.dataset.id).sort(),
@@ -7796,8 +7830,10 @@ async function test(name, fn) {
     assert.deepStrictEqual(ch17.grouped, ['bode', 'pole-zero']);
     assert.deepStrictEqual(ch17.tree, ['bode', 'pole-zero']);
 
+    await openTreeScope(p);
     await p.click('#btnGroup');
     await sleep(400);
+    await closeTreeScope(p);
     const treeDom = await p.evaluate(() => {
       const stub = document.querySelector('.need-stub[data-id="stability"]');
       return { mode: document.getElementById('world').dataset.layout, text: stub && stub.textContent, tile: !!(stub && stub.classList.contains('tile')) };
@@ -7864,7 +7900,9 @@ async function test(name, fn) {
     await showAll(p);
     await showTree(p);
     await openSkill(p, 'bode');
+    await openTreeScope(p);
     await p.click('#btnGroup');
+    await closeTreeScope(p);
     await sleep(1200);
     const after = await p.evaluate(() => {
       const tv = document.getElementById('treeView').getBoundingClientRect();
@@ -8856,6 +8894,139 @@ async function test(name, fn) {
     assert.strictEqual(done.current, 0);
     assert.strictEqual(done.label, 0);
     assert.strictEqual(done.frozen, frozen, 'finishing the plan does not recalculate it');
+    await p._ctx.close();
+  });
+
+  await test('tree scope popup restores a saved layout after a second group toggle', async () => {
+    const p = await newPage();
+    await p.evaluate(() => localStorage.setItem('skilltree.layout.v1', 'grouped'));
+    await p.reload({ waitUntil: 'networkidle0' });
+    await sleep(400);
+    await p.evaluate(() => window.__skillgrove.lights.setScale(0.72));
+    const before = await p.evaluate(() => ({
+      layout: document.getElementById('world').dataset.layout,
+      saved: localStorage.getItem('skilltree.layout.v1'),
+      camera: window.__skillgrove.camera(),
+      panel: document.getElementById('panel').getAttribute('aria-hidden'),
+      popup: document.getElementById('treeScopeBack').hidden,
+      tree: document.getElementById('treeView').hidden,
+      inStrip: document.getElementById('strip').contains(document.getElementById('btnGroup')),
+      label: document.getElementById('treeScopeBtn').textContent
+    }));
+    assert.strictEqual(before.layout, 'grouped');
+    assert.strictEqual(before.saved, 'grouped');
+    assert.strictEqual(before.popup, true, 'the popup starts closed');
+    assert.strictEqual(before.tree, false);
+    assert.strictEqual(before.inStrip, false, 'group stays in the popup');
+    assert.strictEqual(before.label, 'Tree scope');
+
+    await openTreeScope(p);
+    await p.evaluate(() => { document.getElementById('btnGroup').dataset.mark = 'once'; });
+    await openTreeScope(p);
+    const opened = await p.evaluate(() => ({
+      popup: document.getElementById('treeScopeBack').hidden,
+      groups: document.querySelectorAll('#btnGroup').length,
+      mark: document.getElementById('btnGroup').dataset.mark,
+      camera: window.__skillgrove.camera(),
+      panel: document.getElementById('panel').getAttribute('aria-hidden'),
+      uni: document.getElementById('hctl').firstElementChild.className
+    }));
+    assert.strictEqual(opened.popup, false);
+    assert.strictEqual(opened.groups, 1, 'opening twice does not build a second group button');
+    assert.strictEqual(opened.mark, 'once', 'opening twice keeps the same control node');
+    assert.strictEqual(opened.camera.s, before.camera.s, 'opening does not move the tree camera');
+    assert.strictEqual(opened.panel, before.panel, 'opening does not change the skill panel');
+    assert.strictEqual(opened.uni, 'scope-university', 'university stays at the top of the popup');
+
+    await p.click('#btnGroup');
+    await sleep(700);
+    assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'tree');
+    assert.strictEqual(await p.evaluate(() => localStorage.getItem('skilltree.layout.v1')), 'tree');
+    await p.click('#btnGroup');
+    await sleep(700);
+    const toggled = await p.evaluate(() => ({
+      layout: document.getElementById('world').dataset.layout,
+      saved: localStorage.getItem('skilltree.layout.v1'),
+      mark: document.getElementById('btnGroup').dataset.mark
+    }));
+    assert.strictEqual(toggled.layout, 'grouped', 'a second group toggle returns the original layout');
+    assert.strictEqual(toggled.saved, 'grouped', 'a second group toggle returns the original saved value');
+    assert.strictEqual(toggled.mark, 'once');
+    const parked = await p.evaluate(() => window.__skillgrove.camera());
+
+    await p.click('#treeScopeClose');
+    const closed = await p.evaluate(() => ({
+      popup: document.getElementById('treeScopeBack').hidden,
+      expanded: document.getElementById('treeScopeBtn').getAttribute('aria-expanded'),
+      mark: document.getElementById('btnGroup').dataset.mark,
+      camera: window.__skillgrove.camera(),
+      layout: document.getElementById('world').dataset.layout
+    }));
+    assert.strictEqual(closed.popup, true);
+    assert.strictEqual(closed.expanded, 'false');
+    assert.strictEqual(closed.mark, 'once', 'closing does not tear down the controls');
+    assert.strictEqual(closed.camera.s, parked.s, 'closing does not move the tree camera');
+    assert.strictEqual(closed.layout, 'grouped');
+
+    await openTreeScope(p);
+    await p.click('#vGrid');
+    const grid = await p.evaluate(() => ({
+      tree: document.getElementById('treeView').hidden,
+      grid: document.getElementById('gridView').hidden,
+      group: document.getElementById('btnGroup').hidden,
+      view: JSON.parse(localStorage.getItem('skilltree.ui.v1')).view
+    }));
+    assert.strictEqual(grid.tree, true, 'the popup still opens with the tree hidden');
+    assert.strictEqual(grid.grid, false);
+    assert.strictEqual(grid.group, true, 'group stays hidden in grid view');
+    assert.strictEqual(grid.view, 'grid');
+    await p.click('#onlyPlay');
+    await p.click('#onlyPlay');
+    assert.strictEqual(await p.$eval('#onlyPlay', el => el.checked), false, 'playable toggles back off');
+    await p.keyboard.press('Escape');
+    assert.strictEqual(await p.$eval('#treeScopeBack', el => el.hidden), true, 'Escape closes the popup');
+
+    await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+    await sleep(300);
+    if (await p.evaluate(() => document.documentElement.classList.contains('chrome-collapsed'))) {
+      await p.click('#chromeToggle');
+      await sleep(100);
+    }
+    await openTreeScope(p);
+    const phone = await p.evaluate(() => {
+      const dialog = document.getElementById('treeScope').getBoundingClientRect();
+      const close = document.getElementById('treeScopeClose').getBoundingClientRect();
+      const body = document.getElementById('treeScopeBody');
+      return {
+        top: dialog.top, bottom: dialog.bottom, left: dialog.left, right: dialog.right,
+        ct: close.top, cb: close.bottom, cl: close.left, cr: close.right, cw: close.width, ch: close.height,
+        scrolls: body.scrollHeight > body.clientHeight + 1,
+        vw: innerWidth, vh: innerHeight
+      };
+    });
+    assert.ok(phone.ch > 10 && phone.cw > 40, 'the close button is on screen ' + JSON.stringify(phone));
+    assert.ok(phone.top >= -1 && phone.bottom <= phone.vh + 1, 'the popup fits the phone ' + JSON.stringify(phone));
+    assert.ok(phone.left >= -1 && phone.right <= phone.vw + 1, JSON.stringify(phone));
+    assert.ok(phone.ct >= -1 && phone.cb <= phone.vh + 1, 'close stays inside the phone viewport ' + JSON.stringify(phone));
+    await p.click('#treeScopeClose');
+    assert.strictEqual(await p.$eval('#treeScopeBack', el => el.hidden), true);
+
+    await p.reload({ waitUntil: 'networkidle0' });
+    await sleep(400);
+    const again = await p.evaluate(() => ({
+      popup: document.getElementById('treeScopeBack').hidden,
+      layout: document.getElementById('world').dataset.layout,
+      saved: localStorage.getItem('skilltree.layout.v1'),
+      view: JSON.parse(localStorage.getItem('skilltree.ui.v1')).view,
+      play: document.getElementById('onlyPlay').checked,
+      gridPressed: document.getElementById('vGrid').getAttribute('aria-pressed')
+    }));
+    assert.strictEqual(again.popup, true, 'reload starts with the popup closed');
+    assert.strictEqual(again.layout, 'grouped');
+    assert.strictEqual(again.saved, 'grouped');
+    assert.strictEqual(again.view, 'grid');
+    assert.strictEqual(again.gridPressed, 'true');
+    assert.strictEqual(again.play, false, 'playable only still resets on reload');
     await p._ctx.close();
   });
 
