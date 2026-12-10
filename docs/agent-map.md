@@ -26,6 +26,41 @@ App/UI-only change: targeted SKILLTREE_GREP test; no content batch.
 
 **Cache bust.** `index.html` loads `skilltree.js?v=<hash>` and `simcore.js?v=<hash>`. Any PR that changes one of those scripts must set its `?v=` to the first 8 hex characters of the file's sha256 (`sha256sum public/skilltree/skilltree.js | cut -c1-8`). Run `bash tools/skilltree-content/bump_tokens.sh` once, on the final commit only, to rewrite every `?v=` token. Any PR that touches `index.html` must also run `node public/skilltree/tests/test-profile-fallbacks.mjs` (under a second).
 
+## UI work: test harness, symbol map, recipes
+
+Run a targeted UI test with one command. It installs `puppeteer-core` if missing, starts `python3 -m http.server 5000 --directory public` if nothing answers on :5000, runs once, and prints only the result lines (and the first assertion on failure):
+
+```bash
+bash tools/skilltree-content/ui_test.sh '<test name regex>' ['<another regex>' ...]
+bash tools/skilltree-content/ui_test.sh --list [word]      # test names, capped at 40 lines
+```
+
+Do not set up npm, Chrome, or the server by hand. `test.js` needs `/usr/bin/google-chrome`, the server on :5000, and `public/skilltree/tests/node_modules/puppeteer-core`. The regex is case-insensitive and matches the test name. A run takes about 4 to 14 s. An unmatched name exits 1. A timeout is final: do not rerun it. Read one function by name instead of guessing a line range:
+
+```bash
+bash tools/skilltree-content/show.sh public/skilltree/skilltree.js <function name> [max_lines]
+```
+
+**Writing a UI test** (`public/skilltree/tests/test.js`, about 8.9k lines, one async IIFE):
+- Append the test just above the final `await browser.close();`. Shape: `await test('name', async () => { const p = await newPage(seed, opts); ... await p._ctx.close(); });`
+- `newPage(seed, opts)`: `seed` is the progress object stored under `skilltree.progress.v1` (UI prefs live under `skilltree.ui.v1`). `opts`: `viewport`, `noStorage`, `dnt`, `session`, `realTree` (use the live catalog instead of the fixture), `videoPatch`, `feedbackMode`, `eventsMode`, `eventsFail`, `flagsMode`, `dashboardBody`, `profileMode`, `profiles`.
+- Helpers (read one with `show.sh`): `showAll(p)`, `openSkill(p, id)`, `pickBoxes(p, ids)`, `openGrid(p, query)`, `showGrouped(p)`, `showTree(p)`, `installAudioMock(p)`, `answerQuiz(p, skill, pattern, hooks)`, `openOwnProfile(p)`, `flushMeasure(p)`, `eventRows(p)`, `sleep(ms)`.
+- Requests are answered from `public/skilltree/tests/fixture/` by `serveFixture` (called from `routeRequest`). The fixture has 58 skills and 20 boxes: courses `ee105-ucb` (chapters `ee105-ch1`, `ee105-ch2`, `ee105-ch8`, `ee105-ch11`, `ee105-ch17`), `me132` (`me132/m1`, `m3`, `m4`, `m9`), `nlo-tugraz` (`nlo-tugraz/l1`, `l2`, `l12`), and textbook `am08` (`am08/ch5`, `ch8`, `ch9`, `ch99`). A test that needs a different shape patches the JSON it serves, or edits `fixture/collections.json` by hand. Do not run `fixture/build_fixture.py` for that.
+- In-page debug API: `window.__skillgrove` (defined near the end of `init()` in `skilltree.js`). Members used by tests: `collections` (`selected`, `setSelected`, `scope`, `boxById`, `data`), `university` (`choice`, `visibleIds`, `migrate`), `rows` and `setRows`, `readyOrder`, `plan`, `savedPlan`, `currentSession`, `calculatePlan`, `todo` (`list`, `add`, `remove`, `move`, `queueSession`), `exams`, `qa`, `camera`, `lights`, `telemetry`, `profile`.
+- Screenshots: take at most 3, with a small script run from `public/skilltree/tests` against `http://localhost:5000/skilltree/`. Launch with `puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox'] })`. Never run Chrome from the command line (`--dump-dom`, `--virtual-time-budget`); it can hang for 10 minutes.
+
+**`public/skilltree/skilltree.js` (about 8k lines) section map.** Open a function with `show.sh`, not by reading a range. Sections, in file order: base URL detection, data loading, constants and helpers, storage (`normalizeProgress`), helpers (`readySkillsOrdered`), layout engines (`assignRowLayers` wraps `Sim.assignRowLayers` in `simcore.js`), tree rendering (`rowMode`, `buildTree`, `showLayout`, `setRowMode`, `syncRowButtons`), grid view, stats / banner / refresh (`universityOf`, `preferredVersion`, `hiddenVersionIdSet`, `migrateVersionSelection`, `activeUniversity`, `setUniversityPref`, `universityControl`, `nightModeControl`, `buildControls`, `setScope`, `refreshAll`, `readUi`, `writeUi`), skill panel, quiz (`ensureAudio`, `primeQuizSound`), modal / queue, explainer modal, learning plan (`planEdges`, `runPlan`, `savedPlanNow`, `currentPlanSession`, `calculateAndSavePlan`, `scrollPlanCurrent`, `openPlan`), export / import / reset (`exportProgress`, `importFile`, `resetProgress`), to-do list (`todoList`, `addTodo`, `queueNextSession`), profile, feedback, keyboard, init. Music controls: `musicControls`, `setMusicPref`, `musicPrefOn`, `knownMusicOn`. Row order (balanced, adventurous, methodical) is computed by `assignRowLayers` in `public/skilltree/simcore.js`; the buttons are `#rowBalanced`, `#rowAdventurous`, `#rowMethodical`.
+
+**Recipe: add a synced UI preference.** `nightMode`, `university`, and `musicOn` all use the same touch points. Copy the one for `university`:
+1. `public/skilltree/migrate.js`: add `known<Name>(raw)` and `merge<Name>(local, remote)` (later save wins; a missing value never wipes a known one), call both inside `mergeProgress`, and add a line to the header comment.
+2. `skilltree.js` `normalizeProgress`: keep the field only when `window.SkillgroveMigrate.known<Name>` accepts it.
+3. `skilltree.js` `exportProgress`: write the field.
+4. `skilltree.js` `importFile` (merged remote result) and `resetProgress`: copy the field into `progress`, or delete it when the merged value is empty.
+5. The control: a `<name>Control()` builder, a `sync<Name>Control()`, and a `set<Name>Pref(value)` that sets `progress.<name>`, saves, and refreshes. Add the control in `buildControls`.
+6. Tests: `tests/test-merge.js` for the merge, `test.js` for persistence (`ui_test.sh '<name>'`), and `node public/skilltree/tests/test-profile-fallbacks.mjs` once if `index.html` changed.
+
+**`public/skilltree/music.js` (about 1000 lines).** One IIFE exporting `SkillgroveMusic`. Pure score: `spec(mode)`, `score(mode, duration)`, `hashScore`. Graph and teardown: `ensureSide`, `ensureGraph`, `silence`, `dropGraph`, `releaseGraph`, `cancelRelease`, `finishRelease`. Reverb and echo: `comb`, `allpass`, `schroeder`, `pingPong`, `widthNodes`, `mixStereo`; the comb damper uses `LOOP_LP_Q` (a biquad Q above 0 dB adds loop gain and the tail grows). Scheduling: `scheduleRange`, `tickSchedule`, `startTimers`, `trigger`. Start and stop: `reallyStart`, `armGesture`, `start`, `stop`, `setMuted`, `setVolume`, `duck`, `bind`. Sky blend: `skyAmount`, `updateSky`, `setSide`. Music tests: `node public/skilltree/tests/test-music.js` (determinism hashes, no browser) and `node public/skilltree/tests/test-music-render.js` (starts its own headless Chrome over DevTools and renders the day/night crossfade, stop, and mute with an OfflineAudioContext; reports peaks, NaNs, tail growth; 120 s timeout, kills Chrome when done). `node tools/space-music/render.mjs --seconds 20 --mode both --out /tmp/m` writes the day and night WAVs. To reproduce an audio bug, add a case to `test-music-render.js`. Never run `google-chrome --dump-dom` or `--virtual-time-budget` by hand; it hung for 10 minutes in the #250 run.
+
 `python3 skilltree/app/build_app.py` reads `skilltree/app/template.html` plus `skilltree/bank/*.json` and writes `skilltree/app/skilltree.html`. It does not write `public/skilltree/skilltree.js`.
 
 `python3 skilltree/app/make_katex_part.py` rewrites `skilltree/app/parts/p1k_katex.html`.
