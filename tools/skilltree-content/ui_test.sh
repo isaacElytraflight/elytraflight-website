@@ -4,7 +4,7 @@
 #   bash tools/skilltree-content/ui_test.sh --list [pattern]   # test names, capped at 40 lines
 #   bash tools/skilltree-content/ui_test.sh --serve            # only make sure the server on :5000 is up
 # Several regexes run in ONE browser launch (joined with |). The regex is case-insensitive.
-# A timeout (exit 124) is final: do not rerun it by hand.
+# A run that matches no test name exits 1. A timeout (exit 124) is final: do not rerun it by hand.
 set -u
 root=$(cd "$(dirname "$0")/../.." && pwd)
 tests="$root/public/skilltree/tests"
@@ -41,5 +41,10 @@ awk '/=== Test Results ===/{p=1;next} /=== Per-test timing/{p=0} p&&NF' "$log"
 if [[ $code -ne 0 ]]; then
   echo "--- exit $code; first error lines (full log: $log) ---"
   rg -m 3 -A 7 --max-columns 200 'AssertionError|TypeError|ReferenceError|TimeoutError|PAGEERR' "$log" || tail -n 15 "$log"
+fi
+# test.js exits 0 when SKILLTREE_GREP matches nothing (0 passed, 0 failed).
+if [[ $code -eq 0 ]] && ! awk '/=== Test Results ===/{p=1;next} /=== Per-test timing/{p=0} p && /^[0-9]+ passed, [0-9]+ failed$/ { if (($1 + 0) > 0) ok = 1 } END { exit ok ? 0 : 1 }' "$log"; then
+  echo "ui_test: no test name matched /$pattern/ (0 passed, 0 failed)" >&2
+  exit 1
 fi
 exit $code

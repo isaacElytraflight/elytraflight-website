@@ -35,7 +35,7 @@ bash tools/skilltree-content/ui_test.sh '<test name regex>' ['<another regex>' .
 bash tools/skilltree-content/ui_test.sh --list [word]      # test names, capped at 40 lines
 ```
 
-Do not set up npm, Chrome, or the server by hand. `test.js` needs `/usr/bin/google-chrome`, the server on :5000, and `public/skilltree/tests/node_modules/puppeteer-core`. The regex is case-insensitive and matches the test name. A run takes about 4 to 14 s. A timeout is final: do not rerun it. Read one function by name instead of guessing a line range:
+Do not set up npm, Chrome, or the server by hand. `test.js` needs `/usr/bin/google-chrome`, the server on :5000, and `public/skilltree/tests/node_modules/puppeteer-core`. The regex is case-insensitive and matches the test name. A run takes about 4 to 14 s. An unmatched name exits 1. A timeout is final: do not rerun it. Read one function by name instead of guessing a line range:
 
 ```bash
 bash tools/skilltree-content/show.sh public/skilltree/skilltree.js <function name> [max_lines]
