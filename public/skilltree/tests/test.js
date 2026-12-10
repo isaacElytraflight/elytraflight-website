@@ -9078,6 +9078,126 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
+  async function gesturePointer(p, type, x, y) {
+    await p.evaluate((type, x, y) => {
+      const tv = document.getElementById('treeView');
+      const target = type === 'pointerdown' ? tv : window;
+      target.dispatchEvent(new PointerEvent(type, {
+        bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse',
+        clientX: x, clientY: y, button: 0, buttons: type === 'pointerup' ? 0 : 1, isPrimary: true
+      }));
+    }, type, x, y);
+    await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  }
+
+  function treeIntersectsViewport() {
+    const cam = window.__skillgrove.camera();
+    const tv = document.getElementById('treeView').getBoundingClientRect();
+    const TW = 168, TH = 72;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    document.querySelectorAll('#world .tile:not(.st)').forEach(t => {
+      const x = parseFloat(t.style.left), y = parseFloat(t.style.top);
+      if (!isFinite(x) || !isFinite(y)) return;
+      const sx = tv.left + cam.x + x * cam.s;
+      const sy = tv.top + cam.y + y * cam.s;
+      minX = Math.min(minX, sx);
+      minY = Math.min(minY, sy);
+      maxX = Math.max(maxX, sx + TW * cam.s);
+      maxY = Math.max(maxY, sy + TH * cam.s);
+    });
+    minX -= TW * cam.s; minY -= TH * cam.s; maxX += TW * cam.s; maxY += TH * cam.s;
+    return minX < tv.right + 0.5 && maxX > tv.left - 0.5 && minY < tv.bottom + 0.5 && maxY > tv.top - 0.5;
+  }
+
+  await test('pan clamp keeps the tree box in view', async () => {
+    const p = await newPage();
+    await showTree(p);
+    await showAll(p);
+    const box = await (await p.$('#treeView')).boundingBox();
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    await gesturePointer(p, 'pointerdown', x, y);
+    for (const [dx, dy] of [[4000, 0], [-8000, 0], [0, 6000], [0, -9000], [7000, -7000]]) {
+      await gesturePointer(p, 'pointermove', x + dx, y + dy);
+      assert.strictEqual(await p.evaluate(treeIntersectsViewport), true, 'pan ' + dx + ',' + dy);
+    }
+    await p.evaluate(() => {
+      document.getElementById('treeView').dispatchEvent(new WheelEvent('wheel', {
+        deltaX: 4000, deltaY: -4000, bubbles: true, cancelable: true
+      }));
+    });
+    await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.strictEqual(await p.evaluate(treeIntersectsViewport), true, 'wheel pan stays in view');
+    await gesturePointer(p, 'pointerup', x, y);
+    await p._ctx.close();
+  });
+
+  await test('ground strip stays inside the viewport', async () => {
+    const p = await newPage();
+    await showTree(p);
+    await showAll(p);
+    const sample = () => p.evaluate(() => {
+      const tv = document.getElementById('treeView');
+      const el = document.getElementById('skyGround');
+      const vr = tv.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      const hidden = !!el.hidden;
+      const inside = hidden || (
+        r.top >= vr.top - 1 && r.bottom <= vr.bottom + 1 &&
+        r.left >= vr.left - 1 && r.right <= vr.right + 1 &&
+        r.width <= vr.width + 1 && r.height <= vr.height + 1 &&
+        r.height < 4000 && r.width < 4000
+      );
+      return { inside, hidden, parent: el.parentNode && el.parentNode.id, w: Math.round(r.width), h: Math.round(r.height) };
+    });
+    let s = await sample();
+    assert.strictEqual(s.parent, 'treeView', JSON.stringify(s));
+    assert.strictEqual(s.inside, true, JSON.stringify(s));
+    let sawGround = !s.hidden && s.h > 8;
+    const box = await (await p.$('#treeView')).boundingBox();
+    const x = box.x + 30, y = box.y + box.height / 2;
+    await gesturePointer(p, 'pointerdown', x, y);
+    for (const dy of [-800, -8000, 600, 4000]) {
+      await gesturePointer(p, 'pointermove', x, y + dy);
+      s = await sample();
+      assert.strictEqual(s.inside, true, 'dy ' + dy + ' ' + JSON.stringify(s));
+      assert.strictEqual(await p.evaluate(treeIntersectsViewport), true, 'ground pan keeps the tree ' + dy);
+      if (!s.hidden && s.h > 8) sawGround = true;
+    }
+    assert.strictEqual(sawGround, true, 'the ground strip is on screen at the upward clamp ' + JSON.stringify(s));
+    await gesturePointer(p, 'pointerup', x, y);
+    await p.evaluate(() => document.getElementById('vGrid').click());
+    s = await sample();
+    assert.strictEqual(s.hidden, true, 'grid hides the ground ' + JSON.stringify(s));
+    await p.evaluate(() => document.getElementById('vTree').click());
+    await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    s = await sample();
+    assert.strictEqual(s.parent, 'treeView', JSON.stringify(s));
+    assert.strictEqual(s.inside, true, JSON.stringify(s));
+    await p._ctx.close();
+  });
+
+  await test('pan clamp holds when hit twice and restores', async () => {
+    const p = await newPage();
+    await showTree(p);
+    await showAll(p);
+    await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const read = () => p.evaluate(() => document.getElementById('world').style.transform);
+    const start = await read();
+    const box = await (await p.$('#treeView')).boundingBox();
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    await gesturePointer(p, 'pointerdown', x, y);
+    await gesturePointer(p, 'pointermove', x, y - 20000);
+    const once = await read();
+    await gesturePointer(p, 'pointermove', x, y - 40000);
+    const twice = await read();
+    assert.notStrictEqual(once, start, 'the first pan reaches the clamp');
+    assert.strictEqual(twice, once, 'a second pan into the clamp stays put');
+    await gesturePointer(p, 'pointermove', x, y);
+    await gesturePointer(p, 'pointerup', x, y);
+    assert.strictEqual(await read(), start, 'pan back restores the transform');
+    await p._ctx.close();
+  });
+
   await browser.close();
 
   console.log('\n=== Test Results ===\n');
