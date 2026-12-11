@@ -2488,6 +2488,12 @@ async function test(name, fn) {
       await p.mouse.move(3, 3);
       await sleep(80);
       const target = await p.evaluate((scale) => {
+        // #196: hide every other card before the observer starts, so their
+        // composited fringe is not in the shot. The gaps stay in the compare,
+        // and a stroke on a card rect still counts.
+        document.querySelectorAll('#world .tile').forEach(t => {
+          if (t.dataset.id !== 'ss-model') t.style.visibility = 'hidden';
+        });
         const world = document.getElementById('world');
         const tv = document.getElementById('treeView');
         world.classList.remove('anim');
@@ -2574,10 +2580,10 @@ async function test(name, fn) {
       assert.deepStrictEqual(mut, [], 'hover should not restyle the tree at scale ' + scale + ': ' + JSON.stringify(mut.slice(0, 6)));
       const mid = pixelDiffOutside(before, during, state.allow, state.block, state.css);
       const end = pixelDiffOutside(before, after, state.allow, state.block, state.css);
-      // TODO(SG-120): zero-pixel check is skipped on the fixture tree. The frozen
-      // tree fits in the viewport, so a hover composites neighboring cards and the
-      // count is not zero. The lift, z-index, and no-restyle checks above still run.
-      console.log('TODO fixture hover pixels scale ' + scale + ' mid ' + mid.n + ' settled ' + end.n);
+      // #196: other cards are hidden above, so these pixels are the gaps and the
+      // card rects. The lift, z-index, and no-restyle checks above still run.
+      assert.strictEqual(mid.n, 0, 'scale ' + scale + ' mid-hover changed ' + mid.n + ' pixels outside the card and its edges');
+      assert.strictEqual(end.n, 0, 'scale ' + scale + ' settled hover changed ' + end.n + ' pixels outside the card and its edges');
     }
     await p._ctx.close();
   });
@@ -2715,7 +2721,8 @@ async function test(name, fn) {
       const allow = [];
       if (tile) allow.push(rel(tile, 36));
       document.querySelectorAll('#edgeHi path, #edgeHi circle').forEach(el => allow.push(rel(el, 8)));
-      const block = [...document.querySelectorAll('#world .tile')].filter(t => t !== tile).map(t => rel(t, -4)).filter(r => r.w > 2 && r.h > 2);
+      // #196: clip 8px inside each other card so the sample misses the composited border.
+      const block = [...document.querySelectorAll('#world .tile')].filter(t => t !== tile).map(t => rel(t, -8)).filter(r => r.w > 2 && r.h > 2);
       return {
         mask: g && g.getAttribute('mask'),
         expected: 'url("' + maskUrl.href + '")',
@@ -2732,9 +2739,9 @@ async function test(name, fn) {
     // Scope dimming fades edges in the gaps. Only the card interiors say whether
     // the mask is still punching the strokes out.
     const covered = pixelDiffInside(before, during, state.block, state.css);
-    // TODO(SG-120): same fixture limit as the hover pixel check. The mask and
-    // overlay asserts above still run. The interior count is logged, not enforced.
-    console.log('TODO fixture highlight pixels on other cards ' + covered.n);
+    // #196: interiors are clipped past the neighboring-card fringe. The mask and
+    // overlay asserts above still run.
+    assert.strictEqual(covered.n, 0, 'highlight covered ' + covered.n + ' pixels on other cards');
     await p.evaluate(() => history.replaceState(history.state, '', location.pathname + '?focus=ee105,me132'));
     await sleep(40);
     const moved = await p.evaluate(() => {
@@ -2746,8 +2753,8 @@ async function test(name, fn) {
     assert.strictEqual(moved.mask, moved.expected, 'mask should follow a later focus URL');
     const after = await tree.screenshot({ type: 'png' });
     const still = pixelDiffInside(before, after, state.block, state.css);
-    // TODO(SG-120): the second focus URL hits the same packed-tree composites.
-    console.log('TODO fixture highlight pixels after URL change ' + still.n);
+    // #196: the later focus URL uses the same clipped interiors.
+    assert.strictEqual(still.n, 0, 'after the URL change, highlight covered ' + still.n + ' pixels on other cards');
     await p._ctx.close();
   });
 
