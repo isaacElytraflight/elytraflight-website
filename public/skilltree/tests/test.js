@@ -9436,7 +9436,14 @@ async function test(name, fn) {
     await typeRow(2, 'a+b', '12');
     await p.keyboard.press('Enter');
     await p.waitForSelector('#calcExpr3');
-    await typeRow(3, '1/2', '0.5');
+    await p.click('#calcExpr3');
+    await p.keyboard.type('1/', { delay: 15 });
+    await p.waitForFunction(() => {
+      const node = document.getElementById('calcRes3');
+      return node && node.classList.contains('quiet') && node.textContent.trim() === 'incomplete';
+    }, { timeout: 4000 });
+    await p.keyboard.type('2', { delay: 15 });
+    await p.waitForFunction(() => document.getElementById('calcRes3').textContent.trim() === '0.5', { timeout: 4000 });
     const frac = await p.$('#calcExpr3 .mq-fraction');
     assert.ok(frac, 'a typed slash renders as a fraction');
     const side = await p.evaluate(() => {
@@ -9446,6 +9453,21 @@ async function test(name, fn) {
     });
     assert.ok(side.gap >= -2, 'result sits to the right ' + JSON.stringify(side));
     assert.ok(side.dy < 28, 'result stays on the row ' + JSON.stringify(side));
+
+    await p.keyboard.press('Enter');
+    await p.waitForSelector('#calcExpr4');
+    await p.click('#calcExpr4');
+    await p.keyboard.type('\\pi', { delay: 20 });
+    await p.keyboard.press('Enter');
+    await sleep(40);
+    assert.strictEqual(await p.$$eval('.calc-expr', els => els.length), 5, 'Enter finishes a backslash command');
+    await p.keyboard.type('a', { delay: 15 });
+    await p.waitForFunction(() => {
+      const node = document.getElementById('calcRes4');
+      return node && node.textContent.trim() === '9.424778';
+    }, { timeout: 4000 });
+    await p.click('#calcExprDel4');
+    await p.waitForFunction(() => document.querySelectorAll('.calc-expr').length === 4);
 
     await p.keyboard.press('Enter');
     await p.waitForSelector('#calcExpr4');
@@ -9509,6 +9531,13 @@ async function test(name, fn) {
     assert.strictEqual(dragged.variable, Math.round(parseFloat(dragged.stored)) + 'px');
     const afterGap = await gapOf();
     assert.ok(Math.abs(afterGap) < 3, 'tutor follows the resized calculator, gap ' + afterGap);
+    const crisp = await p.evaluate(() => {
+      const canvas = document.getElementById('calcCanvas');
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      return Math.abs(canvas.width - Math.round(rect.width * dpr));
+    });
+    assert.ok(crisp <= 1, 'the graph redraws at the new width ' + crisp);
 
     const touched = await p.evaluate(() => {
       const h = document.getElementById('calcResize');
@@ -9525,7 +9554,29 @@ async function test(name, fn) {
     });
     assert.ok(touched.width > dragged.width + 20, JSON.stringify(touched));
     assert.ok(Math.abs(touched.stored - touched.width) < 8, JSON.stringify(touched));
-    const wide = touched.width;
+    const clampBox = await (await p.$('#calcResize')).boundingBox();
+    const cx = clampBox.x + clampBox.width / 2;
+    const cy = clampBox.y + 30;
+    await p.mouse.move(cx, cy);
+    await p.mouse.down();
+    await p.mouse.move(12, cy, { steps: 6 });
+    await p.mouse.up();
+    await sleep(40);
+    const clamped = await p.evaluate(() => {
+      const tutor = document.getElementById('tutorPanel').getBoundingClientRect();
+      const quiz = document.getElementById('quiz').getBoundingClientRect();
+      const calc = document.getElementById('calcPanel').getBoundingClientRect();
+      return {
+        tutorLeft: tutor.left - quiz.left,
+        calcRight: quiz.right - calc.right,
+        stored: parseFloat(localStorage.getItem('skilltree.calcWidth.v1')),
+        width: calc.width
+      };
+    });
+    assert.ok(clamped.tutorLeft >= -1, 'tutor stays on screen ' + JSON.stringify(clamped));
+    assert.ok(clamped.calcRight >= -1, 'calculator stays on screen ' + JSON.stringify(clamped));
+    assert.ok(Math.abs(clamped.stored - clamped.width) < 8, JSON.stringify(clamped));
+    const wide = clamped.width;
 
     await p.click('#calcClose');
     await p.waitForSelector('#calcPanel[hidden]');

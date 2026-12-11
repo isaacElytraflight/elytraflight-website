@@ -5303,7 +5303,15 @@ function writeStoredCalcWidth(px) {
 }
 function calcWidthLimits() {
   const vw = document.documentElement.clientWidth || window.innerWidth || 400;
-  const max = Math.max(280, Math.min(680, Math.floor(vw - 240)));
+  let beside = 240;
+  const quiz = $('quiz');
+  const tutor = $('tutorPanel');
+  if (vw > 720 && quiz && quiz.classList.contains('tutor-open') && tutor && !tutor.hidden) {
+    const tutorW = Math.ceil(tutor.getBoundingClientRect().width);
+    if (tutorW > 0) beside += tutorW;
+  }
+  const room = Math.floor(vw - beside);
+  const max = Math.min(680, Math.max(160, room));
   const min = Math.min(280, max);
   return { min: min, max: max };
 }
@@ -5320,6 +5328,7 @@ function calcCurrentWidth() {
 function applyCalcWidth(px, save) {
   const limits = calcWidthLimits();
   const width = Math.round(Math.min(limits.max, Math.max(limits.min, px)));
+  const prev = document.documentElement.style.getPropertyValue('--calc-w');
   document.documentElement.style.setProperty('--calc-w', width + 'px');
   const handle = $('calcResize');
   if (handle) {
@@ -5328,6 +5337,7 @@ function applyCalcWidth(px, save) {
     handle.setAttribute('aria-valuenow', String(width));
   }
   if (save) writeStoredCalcWidth(width);
+  if (prev !== width + 'px') drawCalc();
   return width;
 }
 let calcWidthListen = false;
@@ -5336,11 +5346,17 @@ function syncCalcWidthFromStore() {
   if (stored != null) applyCalcWidth(stored, false);
   if (calcWidthListen) return;
   calcWidthListen = true;
-  window.addEventListener('resize', () => {
-    if (calcResize) return;
-    const again = readStoredCalcWidth();
-    if (again != null) applyCalcWidth(again, false);
-  });
+  window.addEventListener('resize', reclampCalcWidth);
+  document.addEventListener('skilltree-tutor-layout', reclampCalcWidth);
+}
+
+function reclampCalcWidth() {
+  if (calcResize) return;
+  if ((document.documentElement.clientWidth || window.innerWidth || 0) <= 720) return;
+  const stored = readStoredCalcWidth();
+  const custom = document.documentElement.style.getPropertyValue('--calc-w');
+  if (stored == null && !custom) return;
+  applyCalcWidth(stored != null ? stored : calcCurrentWidth(), false);
 }
 function endCalcResize(e) {
   if (!calcResize) return;
@@ -5388,6 +5404,7 @@ function latexToSkill(src) {
   const s = String(src || '');
   let i = 0;
   let bad = false;
+  let incomplete = false;
   const names = {
     pi: 'pi', theta: 'theta', alpha: 'alpha', beta: 'beta', gamma: 'gamma',
     delta: 'delta', epsilon: 'epsilon', varepsilon: 'epsilon', lambda: 'lambda',
@@ -5402,12 +5419,24 @@ function latexToSkill(src) {
   function parseSeq(stop) {
     let out = '';
     while (i < s.length && s[i] !== stop) {
+      const from = i;
       skip();
+      const spaced = i > from;
       if (i >= s.length || s[i] === stop) break;
-      if (s[i] === '^') { i++; out += '^(' + parseGroup() + ')'; continue; }
+      // MathQuill writes a space after a command. That space separates tokens
+      // (\pi r is pi times r), so keep it as multiplication instead of gluing names.
+      if (spaced && out && /[A-Za-z0-9_)]$/.test(out) && /[A-Za-z0-9({\\]/.test(s[i])) out += '*';
+      if (s[i] === '^') {
+        i++;
+        const exp = parseGroup();
+        if (!exp) { incomplete = true; continue; }
+        out += '^(' + exp + ')';
+        continue;
+      }
       if (s[i] === '_') {
         i++;
         const sub = parseGroup();
+        if (!sub) { incomplete = true; continue; }
         if (/^[A-Za-z0-9]+$/.test(sub)) out += '_' + sub;
         else bad = true;
         continue;
@@ -5442,13 +5471,17 @@ function latexToSkill(src) {
     if (!name) { bad = true; return ''; }
     if (name === 'left' || name === 'right') return '';
     if (name === 'frac' || name === 'dfrac' || name === 'cfrac' || name === 'tfrac') {
-      return '(' + parseGroup() + ')/(' + parseGroup() + ')';
+      const num = parseGroup();
+      const den = parseGroup();
+      if (!num || !den) { incomplete = true; return ''; }
+      return '(' + num + ')/(' + den + ')';
     }
     if (name === 'sqrt') {
       let n = '';
       skip();
       if (s[i] === '[') { i++; n = parseSeq(']'); if (s[i] === ']') i++; }
       const body = parseGroup();
+      if (!body) { incomplete = true; return ''; }
       if (String(n).trim()) return '(' + body + ')^(1/(' + n + '))';
       return 'sqrt(' + body + ')';
     }
@@ -5459,6 +5492,7 @@ function latexToSkill(src) {
   }
   const text = parseSeq('');
   if (bad) return null;
+  if (incomplete) return { incomplete: true };
   return text.trim();
 }
 function splitCalcDef(text) {
@@ -5484,6 +5518,7 @@ function calcExprResults() {
   const env = {};
   return calcState.exprs.map(latex => {
     const skill = latexToSkill(latex);
+    if (skill && skill.incomplete) return { kind: 'quiet', text: 'incomplete' };
     if (skill == null) return { kind: 'bad', text: "Can't read that math." };
     if (!skill) return { kind: 'empty', text: '' };
     const split = splitCalcDef(skill);
@@ -5594,6 +5629,8 @@ function renderCalcExprs() {
     host.append(row);
     span.addEventListener('keydown', e => {
       if (e.key !== 'Enter' || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
+      // MathQuill commits a backslash command on Enter. Adding a row here drops it.
+      if (span.querySelector('.mq-latex-command-input')) return;
       e.preventDefault();
       e.stopPropagation();
       const at = i;

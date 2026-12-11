@@ -268,6 +268,7 @@
       const panel = $('tutorPanel');
       if (panel) panel.hidden = true;
       if (quiz) quiz.classList.remove('tutor-open');
+      document.dispatchEvent(new Event('skilltree-tutor-layout'));
       if (opts.restoreFocus) {
         const back = state.opener === 'dash' ? $('tutorDashBtn') : $('tutorBtn');
         if (back) back.focus();
@@ -280,6 +281,7 @@
     shown.hidden = false;
     if (quiz) quiz.classList.add('tutor-open');
     placeTutor();
+    document.dispatchEvent(new Event('skilltree-tutor-layout'));
     renderPanel();
     const focus = opts.focus !== false;
     refreshAccess().then(() => {
