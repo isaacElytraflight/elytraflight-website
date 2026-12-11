@@ -4889,14 +4889,16 @@ async function test(name, fn) {
       soon: document.querySelector('#stats .chip[data-stat="soon"] b').textContent,
       banner: document.getElementById('banner').textContent,
       wide: document.body.innerText.includes('Go wide before deep'),
-      waiting: /mastery challenge/i.test(document.getElementById('strip').innerText)
+      strip: document.getElementById('strip'),
+      feedbackInHeader: document.getElementById('appHeader').contains(document.getElementById('btnFeedback'))
     }));
     assert.strictEqual(stats.unpracticed, String(NPLAY - 1));
     assert.strictEqual(stats.soon, String(NSOON));
     assert.strictEqual(Number(stats.unpracticed) + 1 + Number(stats.soon), NSKILL);
     assert(/Report a bug \/ give feedback for Elytraflight's Skill Tree/.test(stats.banner));
     assert.strictEqual(stats.wide, false);
-    assert.strictEqual(stats.waiting, false);
+    assert.strictEqual(stats.strip, null);
+    assert.strictEqual(stats.feedbackInHeader, true);
     await p._ctx.close();
   });
 
@@ -5018,8 +5020,8 @@ async function test(name, fn) {
       const p = await newPage(null, { viewport: vp.viewport });
       if (await p.evaluate(() => document.documentElement.classList.contains('chrome-collapsed'))) await p.click('#chromeToggle');
       const top = await p.evaluate(() => {
-        const strip = document.getElementById('strip').getBoundingClientRect();
-        return { x: 0, y: 0, width: Math.ceil(strip.width), height: Math.ceil(strip.bottom) };
+        const header = document.getElementById('appHeader').getBoundingClientRect();
+        return { x: 0, y: 0, width: Math.ceil(header.width), height: Math.ceil(header.bottom) };
       });
       await p.screenshot({ path: path.join(UI_DIR, `topbar-${vp.name}.png`), clip: top });
       await p.click('#btnFeedback');
@@ -6215,13 +6217,13 @@ async function test(name, fn) {
       const board = document.getElementById('todoBoard');
       const book = document.getElementById('todoBook');
       const dock = document.getElementById('lbDock');
-      const strip = document.getElementById('strip');
+      const header = document.getElementById('appHeader');
       const hctl = document.getElementById('hctl');
       const btn = document.getElementById('lbToggle');
       return {
         inBook: !!(book && board && book.contains(board)),
         inHctl: !!(hctl && dock && hctl.contains(dock)),
-        afterStrip: !!(strip && dock && strip.nextElementSibling === dock),
+        afterHeader: !!(header && dock && header.nextElementSibling === dock),
         hidden: board.hidden,
         expanded: btn.getAttribute('aria-expanded'),
         controls: btn.getAttribute('aria-controls'),
@@ -6232,7 +6234,7 @@ async function test(name, fn) {
     });
     assert.strictEqual(placed.inBook, false, 'leaderboard stays out of the to-do list');
     assert.strictEqual(placed.inHctl, false, 'leaderboard stays out of the course controls');
-    assert.strictEqual(placed.afterStrip, true, 'leaderboard mounts directly under the strip');
+    assert.strictEqual(placed.afterHeader, true, 'leaderboard mounts directly under the header');
     assert.strictEqual(placed.hidden, true, 'dropdown starts collapsed');
     assert.strictEqual(placed.expanded, 'false');
     assert.strictEqual(placed.controls, 'todoBoard');
@@ -7613,10 +7615,12 @@ async function test(name, fn) {
     await p.waitForSelector('#calcPanel:not([hidden]) #calcFn0');
     assert.strictEqual(await p.$eval('#calcBtn', e => e.getAttribute('aria-expanded')), 'true');
     assert.strictEqual(await p.$eval('#calcPanel', e => e.getAttribute('aria-label')), 'Graphing calculator');
-    await p.type('#calcFn0', 'sin(x)');
+    await p.click('#calcFn0');
+    await p.keyboard.type('sin(x)', { delay: 15 });
     await p.click('#calcAdd');
-    await p.waitForSelector('#calcFn1');
-    await p.type('#calcFn1', 'x/2');
+    await p.waitForSelector('#calcFn1.mq-editable-field');
+    await p.click('#calcFn1');
+    await p.keyboard.type('x/2', { delay: 15 });
     await p.waitForFunction(() => document.getElementById('calcCanvas').dataset.curves === '2');
     const ink = await p.evaluate(() => {
       const c = document.getElementById('calcCanvas');
@@ -7643,7 +7647,7 @@ async function test(name, fn) {
     });
     assert(ink.purple > 20, 'sine curve pixels ' + ink.purple);
     assert(ink.orange > 20, 'line pixels ' + ink.orange);
-    assert(/sin\(x\)/.test(ink.label) && /x\/2/.test(ink.label), ink.label);
+    assert(/sin\(x\)/.test(ink.label) && (/\(x\)\/\(2\)/.test(ink.label) || /x\/2/.test(ink.label)), ink.label);
     assert.strictEqual(ink.promptLeftOfPanel, true, 'question stays beside the panel');
     assert.strictEqual(ink.answerLeftOfPanel, true, 'answer field stays visible');
     assert.strictEqual(ink.panelInside, true, 'panel stays in the quiz');
@@ -7672,8 +7676,12 @@ async function test(name, fn) {
 
     await p.click('#calcBtn');
     await p.waitForSelector('#calcPanel:not([hidden])');
-    assert.strictEqual(await p.$eval('#calcFn0', e => e.value), 'sin(x)');
-    assert.strictEqual(await p.$eval('#calcFn1', e => e.value), 'x/2');
+    const keptFns = await p.evaluate(() => {
+      const latex = id => { try { return window.MathQuill(document.getElementById(id)).latex(); } catch (e) { return ''; } };
+      return { a: latex('calcFn0'), b: latex('calcFn1') };
+    });
+    assert.ok(/sin/.test(keptFns.a) && /x/.test(keptFns.a), keptFns.a);
+    assert.ok(/frac|x\/2/.test(keptFns.b), keptFns.b);
 
     await p.setViewport({ width: 390, height: 700 });
     await sleep(100);
@@ -8572,10 +8580,10 @@ async function test(name, fn) {
     await p.waitForSelector('#tutorPanel:not([hidden])');
     const layers = await p.evaluate(() => {
       const z = sel => Number(getComputedStyle(document.querySelector(sel)).zIndex);
-      return { header: z('header'), strip: z('#strip'), tutor: z('#tutorPanel') };
+      return { header: z('header'), strip: document.getElementById('strip'), tutor: z('#tutorPanel') };
     });
     assert.ok(layers.header > layers.tutor, JSON.stringify(layers));
-    assert.ok(layers.strip > layers.tutor, JSON.stringify(layers));
+    assert.strictEqual(layers.strip, null);
     assert.strictEqual(await p.$eval('#tutorTitle', el => el.textContent), 'Professor Ginkgo the AI tutor');
     assert.strictEqual(await p.$eval('#tutorTreeLabel', el => el.textContent), 'Discussion Tree');
     assert.strictEqual(await p.$('#tutorOpenRouter, #tutorBringAgent, #tutorSkillText, #tutorLeaveRouter, #tutorAllowRow, #tutorMemory'), null);
@@ -9017,14 +9025,14 @@ async function test(name, fn) {
       panel: document.getElementById('panel').getAttribute('aria-hidden'),
       popup: document.getElementById('treeScopeBack').hidden,
       tree: document.getElementById('treeView').hidden,
-      inStrip: document.getElementById('strip').contains(document.getElementById('btnGroup')),
+      inHeader: document.getElementById('appHeader').contains(document.getElementById('btnGroup')),
       label: document.getElementById('treeScopeBtn').textContent
     }));
     assert.strictEqual(before.layout, 'grouped');
     assert.strictEqual(before.saved, 'grouped');
     assert.strictEqual(before.popup, true, 'the popup starts closed');
     assert.strictEqual(before.tree, false);
-    assert.strictEqual(before.inStrip, false, 'group stays in the popup');
+    assert.strictEqual(before.inHeader, false, 'group stays in the popup');
     assert.strictEqual(before.label, 'Tree scope');
 
     await openTreeScope(p);
@@ -9610,7 +9618,7 @@ async function test(name, fn) {
     assert.ok(symbolaHits.parts.length >= 4 && symbolaHits.parts.every(part => part.w > 1 && part.h > 1 && part.top > -8 && part.top < symbolaHits.boxH), 'sqrt row layout ' + JSON.stringify(symbolaHits));
     assert.deepStrictEqual(fontMisses, [], 'no Symbola or font 404 while typing');
     await p.click('#calcExprDel4');
-    await p.waitForFunction(() => document.querySelectorAll('.calc-expr').length === 4);
+    await p.waitForFunction(() => document.querySelectorAll('.calc-expr').length === 5);
 
     await p.keyboard.press('Enter');
     await p.waitForSelector('#calcExpr4');
@@ -9618,7 +9626,7 @@ async function test(name, fn) {
     await p.keyboard.type('\\pi', { delay: 20 });
     await p.keyboard.press('Enter');
     await sleep(40);
-    assert.strictEqual(await p.$$eval('.calc-expr', els => els.length), 5, 'Enter finishes a backslash command');
+    assert.strictEqual(await p.$$eval('.calc-expr', els => els.length), 6, 'Enter commits a command and keeps one trailing blank');
     await p.keyboard.type('a', { delay: 15 });
     await p.waitForFunction(() => {
       const node = document.getElementById('calcRes4');
@@ -9667,7 +9675,7 @@ async function test(name, fn) {
     assert.strictEqual(piStyle.textStyle, '', 'text mode does not force italic commands upright');
     assert.strictEqual(piStyle.letterStyle, 'italic');
     await p.click('#calcExprDel4');
-    await p.waitForFunction(() => document.querySelectorAll('.calc-expr').length === 4);
+    await p.waitForFunction(() => document.querySelectorAll('.calc-expr').length === 5);
 
     await p.keyboard.press('Enter');
     await p.waitForSelector('#calcExpr4');
@@ -9681,9 +9689,10 @@ async function test(name, fn) {
     assert.strictEqual(await p.$('.modalBack.open, #modalBack.open'), null);
 
     await p.click('#calcExprDel4');
-    await p.waitForFunction(() => document.querySelectorAll('.calc-expr').length === 4);
+    await p.waitForFunction(() => document.querySelectorAll('.calc-expr').length === 5);
     assert.strictEqual((await p.$eval('#calcRes2', e => e.textContent)).trim(), '12');
-    assert.strictEqual(await p.$('#calcExpr4'), null);
+    assert.strictEqual(await p.evaluate(() => window.MathQuill(document.getElementById('calcExpr4')).latex()), '');
+    assert.strictEqual(await p.$('#calcExpr5'), null);
 
     async function rowTexts() {
       return p.evaluate(() => [...document.querySelectorAll('.calc-result')].map(el => el.textContent.trim()));
@@ -9698,7 +9707,7 @@ async function test(name, fn) {
     }));
     assert.strictEqual(hiddenKeep.hidden, true);
     assert.strictEqual(hiddenKeep.frac, true, 'hiding the panel keeps the fraction mounted');
-    assert.strictEqual(hiddenKeep.fields, 4, 'hiding the panel does not drop the fields');
+    assert.strictEqual(hiddenKeep.fields, 5, 'hiding the panel does not drop the fields');
     await p.click('#calcBtn');
     await p.waitForSelector('#calcPanel:not([hidden])');
     assert.deepStrictEqual(await rowTexts(), savedRows, 'close then open keeps the rows');
@@ -9746,7 +9755,7 @@ async function test(name, fn) {
     assert.ok(remounted.h > 8, 'radical keeps height after a hidden remount ' + JSON.stringify(remounted));
     assert.ok(remounted.transform && remounted.transform !== 'none', JSON.stringify(remounted));
     await p.click('#calcExprDel4');
-    await p.waitForFunction(() => document.querySelectorAll('.calc-expr').length === 4);
+    await p.waitForFunction(() => document.querySelectorAll('.calc-expr').length === 5);
     assert.deepStrictEqual(await rowTexts(), savedRows, 'hidden remount keeps the earlier rows');
 
     await p.click('#tutorBtn');
@@ -11184,7 +11193,8 @@ async function test(name, fn) {
     }
     const beforeRedraw = await kept();
     assert(beforeRedraw.nodes >= 2);
-    assert.deepStrictEqual(beforeRedraw.rows, ['sin(x)']);
+    assert.strictEqual(beforeRedraw.rows.length, 1);
+    assert.ok(/sin/.test(beforeRedraw.rows[0]) && /x/.test(beforeRedraw.rows[0]), beforeRedraw.rows[0]);
     assert(beforeRedraw.exprs[0] && beforeRedraw.exprs[0].indexOf('1') >= 0, beforeRedraw.exprs.join('|'));
     await p.evaluate(() => window.__skillgrove.qa.renderQuiz());
     await p.evaluate(() => {
@@ -11203,7 +11213,7 @@ async function test(name, fn) {
     await p.waitForSelector('#tutorPanel:not([hidden]) .disc-node.tutor');
     const afterRedraw = await kept();
     assert.strictEqual(afterRedraw.nodes, beforeRedraw.nodes);
-    assert.deepStrictEqual(afterRedraw.rows, ['sin(x)']);
+    assert.deepStrictEqual(afterRedraw.rows, beforeRedraw.rows);
     assert.strictEqual(afterRedraw.qid, beforeRedraw.qid);
     assert.strictEqual(afterRedraw.exprs[0], beforeRedraw.exprs[0]);
 
@@ -11228,7 +11238,7 @@ async function test(name, fn) {
     await p.waitForFunction(() => document.querySelectorAll('#tutorTree .disc-node.tutor').length >= 2);
     const sameQuestion = await kept();
     assert(sameQuestion.nodes > beforeRedraw.nodes, 'the reply lands when the question did not change');
-    assert.deepStrictEqual(sameQuestion.rows, ['sin(x)']);
+    assert.deepStrictEqual(sameQuestion.rows, beforeRedraw.rows);
 
     await p.click('#tutorClearTree');
     await p.waitForSelector('#tutorClearConfirm:not([hidden])');
@@ -11254,7 +11264,7 @@ async function test(name, fn) {
     const stillThere = await kept();
     assert.strictEqual(stillThere.qid, during.qid);
     assert(stillThere.nodes >= during.nodes);
-    assert.deepStrictEqual(stillThere.rows, ['sin(x)'], 'answering the same question keeps the calculator');
+    assert.deepStrictEqual(stillThere.rows, beforeRedraw.rows, 'answering the same question keeps the calculator');
     await p.evaluate(() => document.getElementById('nextBtn').click());
     await p.waitForFunction(() => {
       const calc = window.__skillgrove.calculator.snapshot();
@@ -11301,7 +11311,8 @@ async function test(name, fn) {
     assert(/See results/.test(await p.$eval('#nextBtn', el => el.textContent)));
     const lastKept = await kept();
     assert(lastKept.nodes > 0);
-    assert.deepStrictEqual(lastKept.rows, ['x^2']);
+    assert.strictEqual(lastKept.rows.length, 1);
+    assert.ok(/x\^\{?2\}?/.test(lastKept.rows[0]), lastKept.rows[0]);
     await p.evaluate(() => document.getElementById('nextBtn').click());
     await p.waitForSelector('#score');
     await p.waitForFunction(() => {
@@ -11325,6 +11336,305 @@ async function test(name, fn) {
     assert.deepStrictEqual(twice.exprs, ['']);
     assert.strictEqual(twice.pinned, false);
     assert.strictEqual(twice.armed, false);
+    await p._ctx.close();
+  });
+
+  await test('header holds report and tree scope without a strip', async () => {
+    const p = await newPage();
+    const place = () => p.evaluate(() => {
+      const header = document.getElementById('appHeader');
+      const fb = document.getElementById('btnFeedback');
+      const scope = document.getElementById('treeScopeBtn');
+      const title = document.querySelector('#appHeader h1');
+      const help = document.getElementById('btnHelp');
+      const fr = fb.getBoundingClientRect();
+      const sr = scope.getBoundingClientRect();
+      const tr = title.getBoundingClientRect();
+      const hr = help.getBoundingClientRect();
+      const overlap = fr.width > 0 && sr.width > 0 && fr.left < sr.right - 1 && sr.left < fr.right - 1 && fr.top < sr.bottom - 1 && sr.top < fr.bottom - 1;
+      return {
+        strip: !!document.getElementById('strip'),
+        fbText: fb.textContent,
+        scopeText: scope.textContent,
+        fbInHeader: header.contains(fb),
+        scopeInHeader: header.contains(scope),
+        fbLeft: !!(fb.closest('.hleft') && scope.closest('.hright')),
+        nearTitle: !!(fb.closest('.hleft') && title.closest('.hleft') && fr.left >= tr.left - 2),
+        nearHelp: !!(scope.closest('.hright') && help.closest('.hright') && Math.abs(sr.top - hr.top) < 48),
+        overlap: overlap,
+        fbBox: { w: fr.width, h: fr.height, r: fr.right, b: fr.bottom },
+        scopeBox: { w: sr.width, h: sr.height, r: sr.right, l: sr.left, b: sr.bottom },
+        vw: innerWidth,
+        vh: innerHeight
+      };
+    });
+    const desk = await place();
+    assert.strictEqual(desk.strip, false);
+    assert.strictEqual(desk.fbText, "Report a bug / give feedback for Elytraflight's Skill Tree");
+    assert.strictEqual(desk.scopeText, 'Tree scope');
+    assert.strictEqual(desk.fbInHeader, true);
+    assert.strictEqual(desk.scopeInHeader, true);
+    assert.strictEqual(desk.fbLeft, true);
+    assert.strictEqual(desk.nearTitle, true, JSON.stringify(desk));
+    assert.strictEqual(desk.nearHelp, true, JSON.stringify(desk));
+    assert.strictEqual(desk.overlap, false, JSON.stringify(desk));
+    assert.ok(desk.fbBox.w > 40 && desk.fbBox.h > 16 && desk.fbBox.r <= desk.vw + 1, JSON.stringify(desk));
+    assert.ok(desk.scopeBox.w > 40 && desk.scopeBox.h > 16 && desk.scopeBox.r <= desk.vw + 1 && desk.scopeBox.l >= -1, JSON.stringify(desk));
+
+    const scopeBox = () => p.evaluate(() => {
+      const back = document.getElementById('treeScopeBack');
+      const dialog = document.getElementById('treeScope').getBoundingClientRect();
+      const close = document.getElementById('treeScopeClose').getBoundingClientRect();
+      return {
+        hidden: back.hidden,
+        expanded: document.getElementById('treeScopeBtn').getAttribute('aria-expanded'),
+        top: dialog.top,
+        left: dialog.left,
+        right: dialog.right,
+        bottom: dialog.bottom,
+        cx: (dialog.left + dialog.right) / 2,
+        closeTop: close.top,
+        closeBottom: close.bottom,
+        closeLeft: close.left,
+        closeRight: close.right,
+        vw: innerWidth,
+        vh: innerHeight
+      };
+    });
+    await p.click('#treeScopeBtn');
+    await p.waitForFunction(() => !document.getElementById('treeScopeBack').hidden);
+    const opened = await scopeBox();
+    assert.strictEqual(opened.hidden, false);
+    assert.strictEqual(opened.expanded, 'true');
+    assert.ok(opened.top >= -1 && opened.bottom <= opened.vh + 1 && opened.left >= -1 && opened.right <= opened.vw + 1, JSON.stringify(opened));
+    assert.ok(Math.abs(opened.cx - opened.vw / 2) < 80, JSON.stringify(opened));
+    assert.ok(opened.closeTop >= opened.top - 2 && opened.closeBottom <= opened.bottom + 2, JSON.stringify(opened));
+    await p.click('#treeScopeBtn');
+    await p.waitForFunction(() => document.getElementById('treeScopeBack').hidden);
+    assert.strictEqual(await p.$eval('#treeScopeBtn', el => el.getAttribute('aria-expanded')), 'false');
+    await p.click('#treeScopeBtn');
+    await p.waitForFunction(() => !document.getElementById('treeScopeBack').hidden);
+    const again = await scopeBox();
+    assert.strictEqual(again.hidden, false);
+    assert.ok(Math.abs(again.cx - opened.cx) < 4 && Math.abs(again.top - opened.top) < 4, JSON.stringify({ opened, again }));
+    await p.click('#treeScopeClose');
+    await p.waitForFunction(() => document.getElementById('treeScopeBack').hidden);
+    await p.evaluate(() => {
+      document.getElementById('treeScopeBtn').click();
+      document.getElementById('treeScopeBtn').click();
+    });
+    assert.strictEqual(await p.$eval('#treeScopeBack', el => el.hidden), true, 'a second toggle closes the popup');
+
+    await p.click('#btnFeedback');
+    await p.waitForSelector('#fbMessage');
+    const feedback = await p.evaluate(() => {
+      const box = document.getElementById('fbMessage').getBoundingClientRect();
+      const modal = document.getElementById('modal').getBoundingClientRect();
+      return { w: box.width, h: box.height, top: box.top, bottom: box.bottom, inModal: box.top >= modal.top - 2 && box.bottom <= modal.bottom + 2, vh: innerHeight };
+    });
+    assert.ok(feedback.w > 80 && feedback.h > 40 && feedback.top >= -1 && feedback.bottom <= feedback.vh + 1, JSON.stringify(feedback));
+    assert.strictEqual(feedback.inModal, true, JSON.stringify(feedback));
+    await p.keyboard.press('Escape');
+    await sleep(100);
+
+    await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+    await sleep(200);
+    if (await p.evaluate(() => document.documentElement.classList.contains('chrome-collapsed'))) {
+      await p.click('#chromeToggle');
+      await sleep(100);
+    }
+    const phone = await place();
+    assert.strictEqual(phone.strip, false);
+    assert.strictEqual(phone.fbInHeader, true);
+    assert.strictEqual(phone.scopeInHeader, true);
+    assert.strictEqual(phone.overlap, false, JSON.stringify(phone));
+    assert.ok(phone.fbBox.w > 40 && phone.fbBox.h > 16 && phone.fbBox.r <= phone.vw + 1 && phone.fbBox.b <= phone.vh, JSON.stringify(phone));
+    assert.ok(phone.scopeBox.w > 40 && phone.scopeBox.h > 16 && phone.scopeBox.r <= phone.vw + 1 && phone.scopeBox.l >= -1, JSON.stringify(phone));
+    await p.click('#treeScopeBtn');
+    await p.waitForFunction(() => !document.getElementById('treeScopeBack').hidden);
+    const phoneScope = await scopeBox();
+    assert.ok(phoneScope.top >= -1 && phoneScope.bottom <= phoneScope.vh + 1 && phoneScope.left >= -1 && phoneScope.right <= phoneScope.vw + 1, JSON.stringify(phoneScope));
+    await p.click('#treeScopeClose');
+    await p.waitForFunction(() => document.getElementById('treeScopeBack').hidden);
+    await p.click('#treeScopeBtn');
+    await p.waitForFunction(() => !document.getElementById('treeScopeBack').hidden);
+    await p.click('#treeScopeClose');
+    await p.waitForFunction(() => document.getElementById('treeScopeBack').hidden);
+
+    await p.setViewport({ width: 1280, height: 800 });
+    await sleep(150);
+    await openSkill(p, 'cs-intro');
+    await p.click('#startBtn');
+    await p.waitForSelector('#quiz.open', { timeout: 10000 });
+    await p.evaluate(() => document.getElementById('treeScopeBtn').click());
+    const layered = await p.evaluate(() => {
+      const quiz = document.getElementById('quiz');
+      const back = document.getElementById('treeScopeBack');
+      const qr = quiz.getBoundingClientRect();
+      const hit = document.elementFromPoint(qr.left + Math.min(80, qr.width / 2), qr.top + 70);
+      return {
+        quizOpen: quiz.classList.contains('open'),
+        scopeOpen: !back.hidden,
+        behind: Number(getComputedStyle(back).zIndex) < Number(getComputedStyle(quiz).zIndex),
+        hit: hit && hit.closest ? (hit.closest('#treeScope') ? 'scope' : (hit.closest('#quiz') ? 'quiz' : (hit.id || hit.tagName))) : 'none'
+      };
+    });
+    assert.strictEqual(layered.quizOpen, true);
+    assert.strictEqual(layered.scopeOpen, true);
+    assert.strictEqual(layered.behind, true, JSON.stringify(layered));
+    assert.strictEqual(layered.hit, 'quiz', JSON.stringify(layered));
+    await p._ctx.close();
+  });
+
+  await test('calculator graph functions render math and reflow after reopen', async () => {
+    const p = await newPage();
+    await openSkill(p, 'cs-intro');
+    await p.click('#startBtn');
+    await p.waitForSelector('#numIn', { timeout: 10000 });
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcFn0.mq-editable-field');
+    assert.strictEqual(await p.$eval('#calcRows .calc-ph', el => el.textContent), 'sin(x) or y = x^2');
+    await p.click('#calcFn0');
+    await p.keyboard.type('y=x^2', { delay: 15 });
+    await p.waitForFunction(() => document.getElementById('calcCanvas').dataset.curves === '1');
+    await p.click('#calcAdd');
+    await p.waitForSelector('#calcFn1.mq-editable-field');
+    await p.click('#calcFn1');
+    await p.keyboard.type('x/2', { delay: 15 });
+    await p.waitForSelector('#calcFn1 .mq-fraction');
+    await p.waitForFunction(() => document.getElementById('calcCanvas').dataset.curves === '2');
+    await p.click('#calcAdd');
+    await p.waitForSelector('#calcFn2.mq-editable-field');
+    await p.click('#calcFn2');
+    await p.keyboard.type('\\sqrt', { delay: 15 });
+    await p.keyboard.press('Enter');
+    await sleep(40);
+    await p.keyboard.type('x', { delay: 15 });
+    await p.waitForSelector('#calcFn2 .mq-sqrt-prefix');
+    await p.waitForFunction(() => Number(document.getElementById('calcCanvas').dataset.curves) >= 3);
+    await p.click('#calcAdd');
+    await p.waitForSelector('#calcFn3.mq-editable-field');
+    await p.click('#calcFn3');
+    await p.keyboard.type('pi*x', { delay: 15 });
+    await p.waitForFunction(() => {
+      const field = document.getElementById('calcFn3');
+      return field && field.textContent.includes('π') && Number(document.getElementById('calcCanvas').dataset.curves) >= 4;
+    }, { timeout: 4000 });
+    const label = await p.$eval('#calcCanvas', el => el.getAttribute('aria-label'));
+    assert.ok(/x\^\(2\)|x\^2/.test(label), label);
+    assert.ok(/\(x\)\/\(2\)|x\/2/.test(label), label);
+
+    async function fractionBox() {
+      return p.evaluate(() => {
+        const frac = document.querySelector('#calcFn1 .mq-fraction');
+        const field = document.getElementById('calcFn1').getBoundingClientRect();
+        const bar = frac.getBoundingClientRect();
+        const panel = document.getElementById('calcPanel').getBoundingClientRect();
+        return { w: bar.width, h: bar.height, gap: bar.right - field.right, fieldW: field.width, panelW: panel.width, hidden: document.getElementById('calcPanel').hidden };
+      });
+    }
+    await p.click('#calcClose');
+    await p.waitForSelector('#calcPanel[hidden]');
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcPanel:not([hidden]) #calcFn1 .mq-fraction');
+    const reopened = await fractionBox();
+    assert.strictEqual(reopened.hidden, false);
+    assert.ok(reopened.w > 4 && reopened.h > 8, JSON.stringify(reopened));
+    assert.ok(reopened.gap < 2, JSON.stringify(reopened));
+    await p.click('#calcClose');
+    await p.waitForSelector('#calcPanel[hidden]');
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcPanel:not([hidden]) #calcFn2 .mq-sqrt-prefix');
+    const second = await fractionBox();
+    assert.ok(second.w > 4 && second.h > 8, JSON.stringify(second));
+    await p.setViewport({ width: 390, height: 700 });
+    await sleep(100);
+    const phone = await fractionBox();
+    assert.ok(phone.fieldW > 40 && phone.fieldW <= phone.panelW + 2, JSON.stringify(phone));
+    await p._ctx.close();
+  });
+
+  await test('calculator keeps one clickable trailing evaluation row', async () => {
+    const p = await newPage();
+    await openSkill(p, 'cs-intro');
+    await p.click('#startBtn');
+    await p.waitForSelector('#numIn', { timeout: 10000 });
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcExpr0.mq-editable-field');
+    const initial = await p.evaluate(() => ({
+      n: document.querySelectorAll('.calc-expr').length,
+      tail: document.querySelector('.calc-expr').classList.contains('calc-expr-tail'),
+      cue: getComputedStyle(document.querySelector('#calcExprs .calc-ph')).display,
+      text: document.querySelector('#calcExprs .calc-ph').textContent,
+      clear: document.getElementById('calcExprDel0').textContent
+    }));
+    assert.strictEqual(initial.n, 1);
+    assert.strictEqual(initial.tail, true);
+    assert.notStrictEqual(initial.cue, 'none');
+    assert.strictEqual(initial.text, 'type an expression');
+    assert.strictEqual(initial.clear, 'Clear');
+
+    await p.click('#calcExpr0');
+    await p.keyboard.type('2+2', { delay: 15 });
+    await p.waitForFunction(() => document.querySelectorAll('.calc-expr').length === 2 && document.getElementById('calcRes0').textContent.trim() === '4');
+    await p.keyboard.press('Enter');
+    await p.waitForFunction(() => document.activeElement && document.activeElement.closest('#calcExpr1'));
+    assert.strictEqual(await p.$$eval('.calc-expr', els => els.length), 2, 'Enter focuses the trailing row');
+    await p.keyboard.type('5', { delay: 15 });
+    await p.waitForFunction(() => document.querySelectorAll('.calc-expr').length === 3 && document.getElementById('calcRes1').textContent.trim() === '5');
+    await p.click('#calcExpr1');
+    await p.keyboard.press('Enter');
+    await p.waitForFunction(() => document.activeElement && document.activeElement.closest('#calcExpr2'));
+    assert.strictEqual(await p.$$eval('.calc-expr', els => els.length), 3, 'Enter does not add a second trailing blank');
+
+    await p.click('#calcExpr0');
+    await p.keyboard.press('Enter');
+    await p.waitForFunction(() => document.querySelectorAll('.calc-expr').length === 4);
+    const inserted = await p.evaluate(() => {
+      const latex = id => window.MathQuill(document.getElementById(id)).latex();
+      const blanks = [0, 1, 2, 3].map(i => !latex('calcExpr' + i));
+      return { blanks: blanks, trailing: document.querySelectorAll('.calc-expr-tail').length };
+    });
+    assert.deepStrictEqual(inserted.blanks, [false, true, false, true]);
+    assert.strictEqual(inserted.trailing, 1);
+
+    await p.click('#calcExprDel1');
+    await p.waitForFunction(() => document.querySelectorAll('.calc-expr').length === 3);
+    await p.click('#calcExprDel1');
+    await p.waitForFunction(() => document.querySelectorAll('.calc-expr').length === 2);
+    await p.click('#calcExprDel0');
+    await p.waitForFunction(() => document.querySelectorAll('.calc-expr').length === 1);
+    assert.strictEqual(await p.evaluate(() => window.MathQuill(document.getElementById('calcExpr0')).latex()), '');
+    assert.strictEqual(await p.$eval('#calcExprDel0', el => el.textContent), 'Clear');
+    await p.click('#calcExprDel0');
+    await sleep(40);
+    assert.strictEqual(await p.$$eval('.calc-expr', els => els.length), 1);
+
+    await p.click('#calcExpr0');
+    await p.keyboard.type('9', { delay: 15 });
+    await p.waitForFunction(() => document.querySelectorAll('.calc-expr').length === 2);
+    await p.evaluate(() => window.__skillgrove.calculator.reset());
+    await p.waitForFunction(() => document.querySelectorAll('.calc-expr').length === 1 && window.MathQuill(document.getElementById('calcExpr0')).latex() === '');
+    await p.evaluate(() => window.__skillgrove.calculator.reset());
+    assert.strictEqual(await p.$$eval('.calc-expr', els => els.length), 1);
+    await p.click('#calcClose');
+    await p.waitForSelector('#calcPanel[hidden]');
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcPanel:not([hidden]) #calcExpr0');
+    assert.strictEqual(await p.$$eval('.calc-expr', els => els.length), 1);
+    await p.click('#calcClose');
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcPanel:not([hidden]) .calc-expr-tail');
+    assert.strictEqual(await p.$$eval('.calc-expr', els => els.length), 1);
+
+    await p.setViewport({ width: 390, height: 700 });
+    await sleep(80);
+    const phone = await p.evaluate(() => {
+      const row = document.querySelector('.calc-expr-tail').getBoundingClientRect();
+      const panel = document.getElementById('calcPanel').getBoundingClientRect();
+      return { w: row.width, left: row.left, right: row.right, panelLeft: panel.left, panelRight: panel.right };
+    });
+    assert.ok(phone.w > 40 && phone.left >= phone.panelLeft - 2 && phone.right <= phone.panelRight + 2, JSON.stringify(phone));
     await p._ctx.close();
   });
 

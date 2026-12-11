@@ -3639,7 +3639,7 @@ function buildControls() {
     });
     buildControls.bound = true;
   }
-  const row = document.querySelector('#appHeader .hrow');
+  const row = document.querySelector('#appHeader .hright') || document.querySelector('#appHeader .hrow');
   document.querySelectorAll('#appHeader .pref-cluster').forEach(n => n.remove());
   if (row) row.append(el('span', { class: 'pref-cluster' }, nightModeControl(), musicControls(false)));
   syncScopePicker();
@@ -3949,6 +3949,7 @@ function resetQuizCalculator() {
   if (calcState.open) drawCalc();
 }
 let calcFields = [];
+let calcFnFields = [];
 let calcResize = null;
 const CALC_WIDTH_KEY = 'skilltree.calcWidth.v1';
 const CALC_EXPR_MAX = 12;
@@ -4786,6 +4787,7 @@ function closeQuizUI() {
   stopQuizSounds();
   setCalcOpen(false, { restoreFocus: false });
   dropCalcFields();
+  dropCalcFnFields();
   if (window.ElytraTutor && window.ElytraTutor.close) window.ElytraTutor.close(false);
   quiz = null; quizOpen = false;
   quizToolKey = '';
@@ -4810,8 +4812,9 @@ function leaveQuiz() {
 
 /* In-house graphing calculator for every quiz question.
    Expressions go through SkillExpr (expr.js), the same language as symbolic
-   answers. Expression rows are edited with MathQuill (MPL-2.0) and evaluated
-   live. No Desmos embed, no network call, no API key. SkillExpr and this
+   answers. Graph functions and expression rows are edited with MathQuill
+   (MPL-2.0). LaTeX is converted to SkillExpr and evaluated live.
+   No Desmos embed, no network call, no API key. SkillExpr and this
    panel are project code under Apache-2.0 (see NOTICE). */
 function mountQuestionTools(flagNode) {
   const row = el('div', { class: 'qtools', id: 'qTools' });
@@ -4968,8 +4971,12 @@ function setCalcOpen(open, opts) {
   requestAnimationFrame(() => { if (calcState.open) drawCalc(); });
   reflowPendingCalcFields();
   if (opts.focus !== false) {
-    const first = shown.querySelector('.calc-fn');
-    if (first) first.focus();
+    const field = calcFnFields[0];
+    if (field && field.focus) field.focus();
+    else {
+      const first = shown.querySelector('.calc-fn');
+      if (first) first.focus();
+    }
   }
 }
 
@@ -5029,27 +5036,21 @@ function mountCalcPanel() {
 function renderCalcRows() {
   const host = $('calcRows');
   if (!host) return;
+  dropCalcFnFields();
   host.replaceChildren();
   calcState.rows.forEach((src, i) => {
-    const input = el('input', {
+    const span = el('span', {
       id: 'calcFn' + i,
-      class: 'calc-fn',
-      type: 'text',
-      autocomplete: 'off',
-      spellcheck: 'false',
-      placeholder: i === 0 ? 'sin(x) or y = x^2' : 'another function of x',
+      class: 'calc-math',
       'aria-label': 'Function ' + (i + 1) + ' of x',
       'aria-describedby': 'calcErr' + i
-    });
-    input.value = src;
-    input.addEventListener('input', () => {
-      calcState.rows[i] = input.value;
-      drawCalc();
     });
     const many = calcState.rows.length > 1;
     host.append(el('div', { class: 'calc-row' },
       el('span', { class: 'calc-swatch', style: 'background:' + CALC_COLORS[i % CALC_COLORS.length], 'aria-hidden': 'true' }),
-      input,
+      el('span', { class: 'calc-field' },
+        el('span', { class: 'calc-ph', 'aria-hidden': 'true', text: i === 0 ? 'sin(x) or y = x^2' : 'another function of x' }),
+        span),
       el('button', {
         type: 'button',
         class: 'btn small calc-remove',
@@ -5059,11 +5060,12 @@ function renderCalcRows() {
           else calcState.rows[0] = '';
           renderCalcRows();
           drawCalc();
-          const next = $('calcFn' + Math.min(i, calcState.rows.length - 1));
-          if (next) next.focus();
+          const field = calcFnFields[Math.min(i, calcFnFields.length - 1)];
+          if (field && field.focus) field.focus();
         }
       }, many ? '×' : 'Clear'),
       el('p', { id: 'calcErr' + i, class: 'calc-err' })));
+    calcFnFields[i] = mountCalcMath(span, i, 'rows');
   });
   const add = $('calcAdd');
   if (add) add.disabled = calcState.rows.length >= CALC_COLORS.length;
@@ -5073,8 +5075,8 @@ function calcAddRow() {
   if (calcState.rows.length >= CALC_COLORS.length) return;
   calcState.rows.push('');
   renderCalcRows();
-  const inp = $('calcFn' + (calcState.rows.length - 1));
-  if (inp) inp.focus();
+  const field = calcFnFields[calcState.rows.length - 1];
+  if (field && field.focus) field.focus();
 }
 
 function calcView() {
@@ -5098,7 +5100,16 @@ function clampView(v) {
 }
 
 function calcParse(src) {
-  const text = String(src || '').trim().replace(/^[yY]\s*=\s*/, '');
+  const raw = String(src || '').trim();
+  if (!raw) return { empty: true, text: '' };
+  let text = raw;
+  if (/[\\^_{}]/.test(raw)) {
+    const skill = latexToSkill(raw);
+    if (skill && skill.incomplete) return { empty: true, text: '' };
+    if (skill == null) return { error: "Can't read that math.", text: raw };
+    text = String(skill).trim();
+  }
+  text = text.replace(/^[yY]\s*=\s*/, '');
   if (!text) return { empty: true, text: '' };
   if (typeof SkillExpr === 'undefined') return { error: 'Calculator failed to load.', text };
   try {
@@ -5754,14 +5765,16 @@ function reflowCalcFieldWhenShown(field) {
   else apply();
 }
 function reflowPendingCalcFields() {
-  calcFields.forEach(field => { if (field && field._katexReflow) reflowCalcFieldWhenShown(field); });
+  calcFnFields.concat(calcFields).forEach(field => { if (field && field._katexReflow) reflowCalcFieldWhenShown(field); });
 }
 function watchCalcMathFonts() {
   if (watchCalcMathFonts.armed) return;
   watchCalcMathFonts.armed = true;
   whenCalcMathFonts().then(() => reflowPendingCalcFields());
 }
-function mountCalcMath(span, index) {
+function mountCalcMath(span, index, bucket) {
+  bucket = bucket === 'rows' ? 'rows' : 'exprs';
+  const list = () => calcState[bucket];
   const MQ = calcMathQuill();
   if (!MQ) {
     const input = document.createElement('input');
@@ -5769,39 +5782,48 @@ function mountCalcMath(span, index) {
     input.className = 'calc-fn';
     input.autocomplete = 'off';
     input.spellcheck = false;
-    input.value = calcState.exprs[index] || '';
+    input.value = list()[index] || '';
     input.setAttribute('aria-label', span.getAttribute('aria-label') || 'Expression');
     input.addEventListener('input', () => {
-      calcState.exprs[index] = input.value;
-      refreshExprResults();
+      if (bucket === 'rows') {
+        if (calcState.rows[index] === input.value) return;
+        calcState.rows[index] = input.value;
+        drawCalc();
+      } else noteExprLatex(index, input.value);
     });
     span.append(input);
     return {
       latex: function (v) {
-        if (arguments.length) { input.value = v; calcState.exprs[index] = v; return this; }
+        if (arguments.length) { input.value = v; list()[index] = v; return this; }
         return input.value;
       },
       focus: function () { input.focus(); return this; },
       revert: function () { input.remove(); }
     };
   }
+  let mute = true;
   const field = MQ.MathField(span, {
     spaceBehavesLikeTab: true,
     autoCommands: 'pi theta sqrt alpha beta gamma delta epsilon lambda mu nu sigma phi omega',
     handlers: {
       edit: function (mf) {
-        if (!mf || typeof mf.latex !== 'function') return;
+        if (mute || !mf || typeof mf.latex !== 'function') return;
         const latex = mf.latex();
-        if (calcState.exprs[index] === latex) return;
-        calcState.exprs[index] = latex;
-        refreshExprResults();
+        if (bucket === 'rows') {
+          if (calcState.rows[index] === latex) return;
+          calcState.rows[index] = latex;
+          drawCalc();
+          return;
+        }
+        noteExprLatex(index, latex);
       }
     }
   });
-  const saved = calcState.exprs[index];
+  const saved = list()[index];
   if (saved) {
-    try { field.latex(saved); } catch (e) { calcState.exprs[index] = ''; }
+    try { field.latex(saved); } catch (e) { list()[index] = ''; }
   }
+  mute = false;
   const panel = $('calcPanel');
   if (!calcMathFontsDone || !calcState.open || !panel || panel.hidden) {
     field._katexReflow = true;
@@ -5813,46 +5835,113 @@ function dropCalcFields() {
   const fields = calcFields.splice(0, calcFields.length);
   fields.forEach(field => { try { if (field && field.revert) field.revert(); } catch (e) { } });
 }
+function dropCalcFnFields() {
+  const fields = calcFnFields.splice(0, calcFnFields.length);
+  fields.forEach(field => { try { if (field && field.revert) field.revert(); } catch (e) { } });
+}
+function exprBlank(latex) {
+  return !String(latex || '').trim();
+}
+function ensureExprTail() {
+  const rows = calcState.exprs;
+  if (!rows.length) { calcState.exprs = ['']; return; }
+  while (rows.length > 1 && exprBlank(rows[rows.length - 1]) && exprBlank(rows[rows.length - 2])) rows.pop();
+  if (!exprBlank(rows[rows.length - 1]) && rows.length < CALC_EXPR_MAX) rows.push('');
+}
+function syncExprRowChrome() {
+  const host = $('calcExprs');
+  if (!host) return;
+  const last = calcState.exprs.length - 1;
+  const only = last === 0;
+  [...host.children].forEach((row, i) => {
+    const tail = i === last && exprBlank(calcState.exprs[i]);
+    row.classList.toggle('calc-expr-tail', tail);
+    const btn = row.querySelector('.calc-remove');
+    if (!btn) return;
+    btn.hidden = !only && tail;
+    btn.textContent = only ? 'Clear' : '×';
+    btn.setAttribute('aria-label', only ? 'Clear expression 1' : 'Delete expression ' + (i + 1));
+  });
+}
+function appendExprRow(i) {
+  const host = $('calcExprs');
+  if (!host) return;
+  const span = el('span', {
+    id: 'calcExpr' + i,
+    class: 'calc-math',
+    'aria-label': 'Expression ' + (i + 1)
+  });
+  const row = el('div', { class: 'calc-expr' },
+    el('span', { class: 'calc-field' },
+      el('span', { class: 'calc-ph', 'aria-hidden': 'true', text: 'type an expression' }),
+      span),
+    el('output', { id: 'calcRes' + i, class: 'calc-result', for: 'calcExpr' + i }),
+    el('button', {
+      type: 'button',
+      class: 'btn small calc-remove',
+      id: 'calcExprDel' + i,
+      onclick: () => calcDeleteExpr(i)
+    }, '×'));
+  host.append(row);
+  span.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
+    // MathQuill commits a backslash command on Enter. Adding a row here drops it.
+    if (span.querySelector('.mq-latex-command-input')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const at = i;
+    setTimeout(() => calcAddExpr(at), 0);
+  }, true);
+  calcFields[i] = mountCalcMath(span, i, 'exprs');
+}
+function dropLastExprField() {
+  const field = calcFields.pop();
+  try { if (field && field.revert) field.revert(); } catch (e) { }
+  const host = $('calcExprs');
+  if (host && host.lastElementChild) host.lastElementChild.remove();
+}
+function noteExprLatex(index, latex) {
+  if (calcState.exprs[index] === latex) return;
+  const wasBlank = exprBlank(calcState.exprs[index]);
+  calcState.exprs[index] = latex;
+  const last = calcState.exprs.length - 1;
+  if (index === last && !exprBlank(latex) && calcState.exprs.length < CALC_EXPR_MAX) {
+    calcState.exprs.push('');
+    appendExprRow(calcState.exprs.length - 1);
+  } else if (!wasBlank && exprBlank(latex) && index === last - 1 && exprBlank(calcState.exprs[last])) {
+    calcState.exprs.pop();
+    dropLastExprField();
+  }
+  syncExprRowChrome();
+  refreshExprResults();
+}
 function renderCalcExprs() {
   const host = $('calcExprs');
   if (!host) return;
   dropCalcFields();
+  ensureExprTail();
   host.replaceChildren();
-  calcState.exprs.forEach((latex, i) => {
-    const span = el('span', {
-      id: 'calcExpr' + i,
-      class: 'calc-math',
-      'aria-label': 'Expression ' + (i + 1)
-    });
-    const many = calcState.exprs.length > 1;
-    const row = el('div', { class: 'calc-expr' },
-      span,
-      el('output', { id: 'calcRes' + i, class: 'calc-result', for: 'calcExpr' + i }),
-      el('button', {
-        type: 'button',
-        class: 'btn small calc-remove',
-        id: 'calcExprDel' + i,
-        'aria-label': many ? 'Delete expression ' + (i + 1) : 'Clear expression 1',
-        onclick: () => calcDeleteExpr(i)
-      }, many ? '×' : 'Clear'));
-    host.append(row);
-    span.addEventListener('keydown', e => {
-      if (e.key !== 'Enter' || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
-      // MathQuill commits a backslash command on Enter. Adding a row here drops it.
-      if (span.querySelector('.mq-latex-command-input')) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const at = i;
-      setTimeout(() => calcAddExpr(at), 0);
-    }, true);
-    calcFields[i] = mountCalcMath(span, i);
-  });
+  calcState.exprs.forEach((latex, i) => appendExprRow(i));
+  syncExprRowChrome();
   refreshExprResults();
 }
 function calcAddExpr(after) {
+  ensureExprTail();
+  if (after == null) {
+    const field = calcFields[calcState.exprs.length - 1];
+    if (field && field.focus) field.focus();
+    return;
+  }
+  const at = after + 1;
+  const tail = calcState.exprs.length - 1;
+  if (calcFields.length === calcState.exprs.length && ((at === tail && exprBlank(calcState.exprs[at])) || (at > tail && exprBlank(calcState.exprs[after])))) {
+    const field = calcFields[Math.min(at, tail)];
+    if (field && field.focus) field.focus();
+    return;
+  }
   if (calcState.exprs.length >= CALC_EXPR_MAX) return;
-  const at = after == null ? calcState.exprs.length : after + 1;
   calcState.exprs.splice(at, 0, '');
+  ensureExprTail();
   renderCalcExprs();
   const field = calcFields[at];
   if (field && field.focus) field.focus();
@@ -5860,6 +5949,7 @@ function calcAddExpr(after) {
 function calcDeleteExpr(i) {
   if (calcState.exprs.length > 1) calcState.exprs.splice(i, 1);
   else calcState.exprs[0] = '';
+  ensureExprTail();
   renderCalcExprs();
   const field = calcFields[Math.min(i, calcFields.length - 1)];
   if (field && field.focus) field.focus();
@@ -8368,8 +8458,8 @@ function leaderboardUsesEffort(rows) {
 
 function renderLeaderboard() {
   bindLeaderboardDismiss();
-  const strip = $('strip');
-  if (!strip || !strip.parentNode) return;
+  const anchor = $('appHeader');
+  if (!anchor || !anchor.parentNode) return;
   let host = $('lbDock');
   if (!leaderboardRows) {
     leaderboardOpen = false;
@@ -8381,7 +8471,7 @@ function renderLeaderboard() {
   const label = effort ? 'Leaderboard (Effort points)' : 'Leaderboard';
   if (!host) {
     host = el('div', { id: 'lbDock', class: 'lb-dock' });
-    strip.parentNode.insertBefore(host, strip.nextSibling);
+    anchor.parentNode.insertBefore(host, anchor.nextSibling);
   }
   const toggle = el('button', {
     type: 'button',
