@@ -2443,10 +2443,11 @@ async function test(name, fn) {
     const sy = A.height / css.h;
     const hit = (r, x, y) => x >= r.x * sx && x < (r.x + r.w) * sx && y >= r.y * sy && y < (r.y + r.h) * sy;
     // #196: the fixture tree fits the viewport, so a hover composites a fringe
-    // around neighboring cards (border, resting shadow, antialiasing). Expand
-    // each inset interior by this many CSS pixels and ignore that ring. The
-    // interiors themselves still count, so a stroke on another card fails.
-    const fringe = 16;
+    // around neighboring cards, including a few pixels inside the border.
+    // Expand each clipped interior by this many CSS pixels and ignore that
+    // ring. The clipped interiors themselves still count, so a stroke on
+    // another card fails.
+    const fringe = 24;
     const mask = block.map(r => ({ x: r.x - fringe, y: r.y - fringe, w: r.w + fringe * 2, h: r.h + fringe * 2 }));
     let n = 0, checked = 0;
     for (let y = 0; y < A.height; y++) {
@@ -2560,7 +2561,8 @@ async function test(name, fn) {
         const allow = [];
         if (tile) allow.push(rel(tile, 36));
         document.querySelectorAll('#edgeHi path, #edgeHi circle').forEach(el => allow.push(rel(el, 8)));
-        const block = [...document.querySelectorAll('#world .tile')].filter(t => t !== tile).map(t => rel(t, -4)).filter(r => r.w > 2 && r.h > 2);
+        // #196: clip 8px in so the sample misses the composited border.
+        const block = [...document.querySelectorAll('#world .tile')].filter(t => t !== tile).map(t => rel(t, -8)).filter(r => r.w > 2 && r.h > 2);
         return {
           active: document.getElementById('edges').classList.contains('active'),
           marked: document.querySelectorAll('#edges path.in, #edges path.out').length,
