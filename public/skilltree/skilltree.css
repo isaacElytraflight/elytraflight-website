@@ -2,6 +2,7 @@
   --ink:#1d2433; --ink2:#4b566b; --mute:#8a93a7; --line:#e3e7ef; --card:#ffffff;
   --accent:#6c5ce7; --accent2:#ff7a59; --good:#1fb26b; --bad:#e5484d; --warn:#f5a524;
   --bg1:#fffaf1; --bg2:#eef5ff;
+  --calc-w:min(400px,42vw);
   --sky-top:#6eb6ef; --sky-mid:#b9e2fa; --sky-horizon:#e7f5ff;
   --r:16px; --shadow:0 6px 24px rgba(40,50,90,.10);
 }
@@ -754,8 +755,7 @@ html.profile-standalone .profile-card{margin:0 auto;box-shadow:var(--shadow)}
 .profile-public input{width:18px;height:18px;margin:0;flex:none}
 
 /* Graphing calculator. The panel lives inside #quiz so it stays in the dialog. */
-#quiz.calc-open{--calc-w:min(400px,42vw)}
-#calcPanel{position:fixed;top:0;right:0;bottom:0;width:var(--calc-w,min(400px,42vw));z-index:2;background:#fff;border-left:2px solid var(--line);box-shadow:-8px 0 28px rgba(40,50,90,.14);display:flex;flex-direction:column;min-width:0}
+#calcPanel{position:fixed;top:0;right:0;bottom:0;width:var(--calc-w);z-index:2;background:#fff;border-left:2px solid var(--line);box-shadow:-8px 0 28px rgba(40,50,90,.14);display:flex;flex-direction:column;min-width:0}
 #calcPanel[hidden]{display:none !important}
 #quiz.calc-open #quizBody{margin-right:var(--calc-w)}
 .calc-grab{display:none}
@@ -774,17 +774,24 @@ html.profile-standalone .profile-card{margin:0 auto;box-shadow:var(--shadow)}
 #calcCanvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab;background:#fff}
 #calcCanvas:active{cursor:grabbing}
 .calc-zoom{position:absolute;top:8px;right:8px;display:flex;gap:4px}
-.calc-eval{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
-.calc-eval label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:750;color:var(--ink2);flex:1 1 140px;min-width:0}
-.calc-eval label.calc-x{flex:0 1 96px}
-.calc-eval input{font:inherit;width:100%;min-width:0;border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;color:var(--ink)}
-.calc-eval input:focus{border-color:var(--accent);outline:none}
-#calcEvalBtn{flex:none;height:40px}
-.calc-out{margin:0;min-height:1.3em;font-weight:750;font-size:15px;overflow-wrap:anywhere}
+.calc-resize{position:absolute;left:0;top:0;bottom:0;width:8px;padding:0;border:0;background:transparent;cursor:ew-resize;touch-action:none;z-index:4}
+.calc-resize::after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:transparent}
+.calc-resize:hover::after,.calc-resize.dragging::after,.calc-resize:focus-visible::after{background:var(--accent)}
+.calc-resize:focus-visible{outline:3px solid #2f7bff;outline-offset:-2px}
+.calc-exprs{display:flex;flex-direction:column;gap:6px}
+.calc-expr{display:grid;grid-template-columns:minmax(0,1fr) minmax(4.5rem,34%) auto;gap:6px;align-items:center}
+.calc-math{display:block;min-width:0}
+.calc-expr .mq-editable-field{display:block;width:100%;border:2px solid var(--line);border-radius:10px;padding:4px 8px;background:#fff;box-shadow:none}
+.calc-expr .mq-editable-field.mq-focused{border-color:var(--accent);box-shadow:none}
+.calc-expr .calc-fn{font:inherit;width:100%;min-width:0;border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;color:var(--ink)}
+.calc-result{display:block;margin:0;padding:0;border:0;text-align:right;font:inherit;font-weight:750;font-size:15px;line-height:1.3;color:var(--ink);background:transparent;overflow-wrap:anywhere;min-width:0}
+.calc-result.quiet{color:var(--mute);font-weight:650;font-size:12px}
+.calc-result.bad{color:var(--bad);font-weight:650;font-size:12px}
 @media (max-width:720px){
   #quiz.calc-open{--calc-w:0px}
   #calcPanel{top:auto;left:0;right:0;bottom:0;width:auto;height:min(58dvh,560px);max-height:70dvh;border-left:0;border-top:2px solid var(--line);border-radius:18px 18px 0 0;box-shadow:0 -10px 28px rgba(40,50,90,.18)}
   #quiz.calc-open #quizBody{margin-right:0;padding-bottom:min(58dvh,560px)}
+  .calc-resize{display:none}
   .calc-grab{display:block;width:42px;height:4px;border-radius:99px;background:#d5dbe6;margin:8px auto 0}
   .calc-graph{height:168px}
 }
@@ -801,7 +808,7 @@ body:has(#tutorPanel:not([hidden])):not(:has(#quiz.open)) #strip{z-index:66}
 body:has(#tutorPanel:not([hidden])):not(:has(#quiz.open)) header{z-index:67}
 #tutorPanel[hidden]{display:none !important}
 #quiz.tutor-open #quizBody{margin-right:var(--tutor-w)}
-body:has(#quiz.calc-open.tutor-open) #tutorPanel{right:min(400px,42vw)}
+body:has(#quiz.calc-open.tutor-open) #tutorPanel{right:var(--calc-w)}
 #quiz.calc-open.tutor-open #quizBody{margin-right:calc(var(--calc-w) + var(--tutor-w))}
 .tutor-body{gap:10px}
 .tutor-status{margin:0;font-weight:800;font-size:13px}

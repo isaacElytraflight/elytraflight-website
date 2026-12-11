@@ -59,6 +59,12 @@ Code dependencies shipped or loaded with the site:
   MIT License. https://github.com/KaTeX/KaTeX
 - @supabase/supabase-js 2.118.0, vendored as public/skilltree/supabase.min.js.
   MIT License. https://github.com/supabase/supabase-js
+- jQuery 3.7.1, vendored as public/skilltree/vendor/jquery.min.js.
+  MIT License. https://jquery.org/license/
+- MathQuill 0.10.1, vendored as public/skilltree/vendor/mathquill/.
+  Mozilla Public License 2.0. https://github.com/mathquill/mathquill
+  The Symbola font shipped beside it is George Douros's Symbola, free for
+  any use, and is the font MathQuill's own build uses.
 
 Trademarks
 ----------

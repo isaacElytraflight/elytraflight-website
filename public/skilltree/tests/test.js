@@ -7552,9 +7552,18 @@ async function test(name, fn) {
     assert.strictEqual(ink.answerLeftOfPanel, true, 'answer field stays visible');
     assert.strictEqual(ink.panelInside, true, 'panel stays in the quiz');
 
-    await p.type('#calcEval', 'sin(pi/2)');
-    await p.click('#calcEvalBtn');
-    assert.strictEqual((await p.$eval('#calcOut', e => e.textContent)).trim(), '1');
+    await p.click('#calcExpr0');
+    await p.keyboard.type('sin(pi/2)', { delay: 20 });
+    await sleep(80);
+    const live = await p.evaluate(() => {
+      const node = document.getElementById('calcRes0');
+      const field = document.getElementById('calcExpr0');
+      let latex = '';
+      try { latex = window.MathQuill(field).latex(); } catch (e) { latex = String(e); }
+      return { text: node ? node.textContent : null, latex: latex, cls: field ? field.className : '' };
+    });
+    assert.strictEqual((live.text || '').trim(), '1', JSON.stringify(live));
+    assert.strictEqual(await p.$('#calcEvalBtn'), null);
 
     await p.keyboard.press('Escape');
     await p.waitForSelector('#calcPanel[hidden]');
@@ -9395,6 +9404,176 @@ async function test(name, fn) {
     assert.strictEqual(mobile.expanded, 'false');
     assert.strictEqual(mobile.hidden, true);
 
+    await p._ctx.close();
+  });
+
+  await test('calculator rows evaluate live, resize persists, and the tutor still fits', async () => {
+    const p = await newPage();
+    await p.evaluate(() => { window.__alerted = false; window.alert = () => { window.__alerted = true; }; });
+    await openSkill(p, 'cs-intro');
+    await p.click('#startBtn');
+    await p.waitForSelector('#numIn', { timeout: 10000 });
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcExpr0.mq-editable-field');
+    assert.strictEqual(await p.$('#calcEvalBtn'), null, 'the Evaluate button is gone');
+    assert.strictEqual(await p.$('#calcX'), null, 'x is not an inline field');
+
+    async function typeRow(i, text, want) {
+      await p.click('#calcExpr' + i);
+      await p.keyboard.type(text, { delay: 15 });
+      await p.waitForFunction((idx, expected) => {
+        const node = document.getElementById('calcRes' + idx);
+        return node && node.textContent.trim() === expected;
+      }, { timeout: 4000 }, i, want);
+    }
+
+    await typeRow(0, 'a=3', '3');
+    await p.keyboard.press('Enter');
+    await p.waitForSelector('#calcExpr1');
+    await typeRow(1, 'b=a^2', '9');
+    await p.keyboard.press('Enter');
+    await p.waitForSelector('#calcExpr2');
+    await typeRow(2, 'a+b', '12');
+    await p.keyboard.press('Enter');
+    await p.waitForSelector('#calcExpr3');
+    await typeRow(3, '1/2', '0.5');
+    const frac = await p.$('#calcExpr3 .mq-fraction');
+    assert.ok(frac, 'a typed slash renders as a fraction');
+    const side = await p.evaluate(() => {
+      const field = document.getElementById('calcExpr3').getBoundingClientRect();
+      const res = document.getElementById('calcRes3').getBoundingClientRect();
+      return { gap: res.left - field.right, dy: Math.abs(res.top - field.top) };
+    });
+    assert.ok(side.gap >= -2, 'result sits to the right ' + JSON.stringify(side));
+    assert.ok(side.dy < 28, 'result stays on the row ' + JSON.stringify(side));
+
+    await p.keyboard.press('Enter');
+    await p.waitForSelector('#calcExpr4');
+    await p.click('#calcExpr4');
+    await p.keyboard.type('zzz', { delay: 15 });
+    await p.waitForFunction(() => {
+      const node = document.getElementById('calcRes4');
+      return node && node.classList.contains('bad') && /unknown/.test(node.textContent);
+    }, { timeout: 4000 });
+    assert.strictEqual(await p.evaluate(() => window.__alerted), false, 'invalid input does not alert');
+    assert.strictEqual(await p.$('.modalBack.open, #modalBack.open'), null);
+
+    await p.click('#calcExprDel4');
+    await p.waitForFunction(() => document.querySelectorAll('.calc-expr').length === 4);
+    assert.strictEqual((await p.$eval('#calcRes2', e => e.textContent)).trim(), '12');
+    assert.strictEqual(await p.$('#calcExpr4'), null);
+
+    async function rowTexts() {
+      return p.evaluate(() => [...document.querySelectorAll('.calc-result')].map(el => el.textContent.trim()));
+    }
+    const savedRows = await rowTexts();
+    await p.click('#calcClose');
+    await p.waitForSelector('#calcPanel[hidden]');
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcPanel:not([hidden])');
+    assert.deepStrictEqual(await rowTexts(), savedRows, 'close then open keeps the rows');
+    await p.click('#calcClose');
+    await p.waitForSelector('#calcPanel[hidden]');
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcPanel:not([hidden])');
+    assert.deepStrictEqual(await rowTexts(), savedRows, 'a second close then open keeps the rows');
+    assert.strictEqual(await p.$$eval('#calcPanel', els => els.length), 1);
+
+    await p.click('#tutorBtn');
+    await p.waitForSelector('#tutorPanel:not([hidden])');
+    const gapOf = () => p.evaluate(() => {
+      const tutor = document.getElementById('tutorPanel').getBoundingClientRect();
+      const calc = document.getElementById('calcPanel').getBoundingClientRect();
+      return calc.left - tutor.right;
+    });
+    const beforeGap = await gapOf();
+    assert.ok(Math.abs(beforeGap) < 3, 'tutor starts beside the calculator, gap ' + beforeGap);
+
+    const beforeW = await p.$eval('#calcPanel', el => el.getBoundingClientRect().width);
+    const handle = await p.$('#calcResize');
+    const box = await handle.boundingBox();
+    const x = box.x + box.width / 2;
+    const y = box.y + Math.min(80, box.height / 2);
+    await p.mouse.move(x, y);
+    await p.mouse.down();
+    await p.mouse.move(x - 150, y, { steps: 8 });
+    await p.mouse.up();
+    await sleep(40);
+    const dragged = await p.evaluate(() => ({
+      width: document.getElementById('calcPanel').getBoundingClientRect().width,
+      stored: localStorage.getItem('skilltree.calcWidth.v1'),
+      variable: document.documentElement.style.getPropertyValue('--calc-w')
+    }));
+    assert.ok(dragged.width > beforeW + 100, JSON.stringify(dragged));
+    assert.ok(Math.abs(parseFloat(dragged.stored) - dragged.width) < 8, JSON.stringify(dragged));
+    assert.strictEqual(dragged.variable, Math.round(parseFloat(dragged.stored)) + 'px');
+    const afterGap = await gapOf();
+    assert.ok(Math.abs(afterGap) < 3, 'tutor follows the resized calculator, gap ' + afterGap);
+
+    const touched = await p.evaluate(() => {
+      const h = document.getElementById('calcResize');
+      const r = h.getBoundingClientRect();
+      const start = r.left + r.width / 2;
+      const opts = { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, clientY: r.top + 40 };
+      h.dispatchEvent(new PointerEvent('pointerdown', Object.assign({ buttons: 1, clientX: start }, opts)));
+      h.dispatchEvent(new PointerEvent('pointermove', Object.assign({ buttons: 1, clientX: start - 40 }, opts)));
+      h.dispatchEvent(new PointerEvent('pointerup', Object.assign({ buttons: 0, clientX: start - 40 }, opts)));
+      return {
+        width: document.getElementById('calcPanel').getBoundingClientRect().width,
+        stored: parseFloat(localStorage.getItem('skilltree.calcWidth.v1'))
+      };
+    });
+    assert.ok(touched.width > dragged.width + 20, JSON.stringify(touched));
+    assert.ok(Math.abs(touched.stored - touched.width) < 8, JSON.stringify(touched));
+    const wide = touched.width;
+
+    await p.click('#calcClose');
+    await p.waitForSelector('#calcPanel[hidden]');
+    const docked = await p.evaluate(() => {
+      const tutor = document.getElementById('tutorPanel').getBoundingClientRect();
+      const quiz = document.getElementById('quiz').getBoundingClientRect();
+      return Math.abs(tutor.right - quiz.right);
+    });
+    assert.ok(docked < 3, 'hiding the calculator returns the tutor to the edge ' + docked);
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcPanel:not([hidden])');
+    assert.deepStrictEqual(await rowTexts(), savedRows, 'rows survive a hide beside the tutor');
+    assert.ok(Math.abs(await gapOf()) < 3, 'reopening restores the side-by-side gap');
+
+    await p.reload({ waitUntil: 'networkidle0' });
+    await sleep(500);
+    await openSkill(p, 'cs-intro');
+    await p.click('#startBtn');
+    await p.waitForSelector('#numIn', { timeout: 10000 });
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcPanel:not([hidden]) #calcExpr0');
+    const restored = await p.evaluate(() => ({
+      width: document.getElementById('calcPanel').getBoundingClientRect().width,
+      rows: document.querySelectorAll('.calc-expr').length,
+      text: document.getElementById('calcRes0').textContent.trim()
+    }));
+    assert.ok(Math.abs(restored.width - wide) < 8, JSON.stringify(restored));
+    assert.strictEqual(restored.rows, 1, 'expressions are not kept across reload');
+    assert.strictEqual(restored.text, '');
+
+    await p.setViewport({ width: 390, height: 700 });
+    await sleep(80);
+    await p.click('#tutorBtn');
+    await p.waitForSelector('#tutorPanel:not([hidden])');
+    const stacked = await p.evaluate(() => {
+      const quiz = document.getElementById('quiz').getBoundingClientRect();
+      const calc = document.getElementById('calcPanel').getBoundingClientRect();
+      const tutor = document.getElementById('tutorPanel').getBoundingClientRect();
+      const handle = getComputedStyle(document.getElementById('calcResize')).display;
+      return {
+        full: calc.width >= quiz.width - 4,
+        tutorAbove: tutor.bottom <= calc.top + 2,
+        handle: handle
+      };
+    });
+    assert.strictEqual(stacked.full, true, 'the phone sheet stays full width ' + JSON.stringify(stacked));
+    assert.strictEqual(stacked.tutorAbove, true, 'the tutor stays above the sheet ' + JSON.stringify(stacked));
+    assert.strictEqual(stacked.handle, 'none');
     await p._ctx.close();
   });
 
