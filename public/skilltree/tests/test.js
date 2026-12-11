@@ -9533,6 +9533,17 @@ async function test(name, fn) {
       const node = document.getElementById('calcRes4');
       return node && node.textContent.trim() === '9.424778';
     }, { timeout: 4000 });
+    const piStyle = await p.evaluate(() => {
+      const node = document.querySelector('#calcExpr4 .mq-nonSymbola');
+      if (!node) return null;
+      const cs = getComputedStyle(node);
+      const letter = document.querySelector('#calcExpr1 var');
+      const letterStyle = letter ? getComputedStyle(letter).fontStyle : '';
+      return { fam: cs.fontFamily, style: cs.fontStyle, letterStyle };
+    });
+    assert.ok(piStyle && /^KaTeX_Math\b/.test(piStyle.fam), 'pi uses KaTeX_Math ' + JSON.stringify(piStyle));
+    assert.strictEqual(piStyle.style, 'italic', 'pi matches italic Greek');
+    assert.strictEqual(piStyle.letterStyle, 'italic');
     await p.click('#calcExprDel4');
     await p.waitForFunction(() => document.querySelectorAll('.calc-expr').length === 4);
 

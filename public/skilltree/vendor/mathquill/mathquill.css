@@ -104,13 +104,15 @@
   display: -moz-inline-box;
   display: inline-block;
 }
-.mq-math-mode .mq-text-mode,
-.mq-math-mode .mq-nonSymbola {
-  font-family: KaTeX_Main, KaTeX_AMS, KaTeX_Math, KaTeX_Size1, KaTeX_Size2, KaTeX_Size3, KaTeX_Size4, "Times New Roman", serif;
+.mq-math-mode .mq-text-mode {
+  font-family: KaTeX_Main, "Times New Roman", serif;
+  font-style: normal;
   line-height: .9;
 }
+.mq-math-mode .mq-nonSymbola,
 .mq-math-mode var {
   font-family: KaTeX_Math, KaTeX_Main, "Times New Roman", serif;
+  font-style: italic;
   line-height: .9;
 }
 .mq-math-mode * {
