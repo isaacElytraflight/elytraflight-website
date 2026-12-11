@@ -837,7 +837,7 @@ body:has(#tutorPanel:not([hidden])):not(:has(#quiz.open)) header{z-index:67}
 #quiz.tutor-open #quizBody{margin-right:var(--tutor-w)}
 body:has(#quiz.calc-open.tutor-open) #tutorPanel{right:var(--calc-w)}
 #quiz.calc-open.tutor-open #quizBody{margin-right:calc(var(--calc-w) + var(--tutor-w))}
-.tutor-body{gap:10px}
+.tutor-body{gap:10px;overflow:auto;min-height:0}
 .tutor-status{margin:0;font-weight:800;font-size:13px}
 .tutor-note{margin:0;color:var(--ink2);font-size:12.5px;line-height:1.4}
 .tutor-report{display:flex;align-items:center;gap:8px;margin:0;font-weight:750}
@@ -861,12 +861,12 @@ body:has(#quiz.calc-open.tutor-open) #tutorPanel{right:var(--calc-w)}
 .disc-node.student.leaf.sel{background:radial-gradient(circle at center,#fff 0 4px,#e5484d 5.5px)}
 .disc-node.tutor.sel{background:radial-gradient(circle at center,#fff 0 4px,#1fb26b 5.5px)}
 .disc-node:hover{transform:translateY(-1px) scale(1.08)}
-#tutorLog{flex:1 1 auto;min-height:220px;overflow:auto;border:2px solid var(--ink);border-radius:4px;padding:10px 12px;background:#fff;white-space:pre-wrap;line-height:1.45;font-size:14px}
+#tutorLog{flex:1 1 auto;min-height:72px;overflow:auto;border:2px solid var(--ink);border-radius:4px;padding:10px 12px;background:var(--card);color:var(--ink);white-space:pre-wrap;line-height:1.45;font-size:14px}
 #tutorLog.empty::before{content:"Select a message in the discussion tree.";color:var(--mute)}
 .tutor-who{display:block;font-size:11px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
 .tutor-compose{display:flex;flex-direction:column;gap:8px;align-items:stretch;flex:none;padding:8px 12px 12px;border-top:1px solid var(--line);background:#fff}
-.tutor-compose-row{display:flex;gap:8px;align-items:center}
-#tutorInput{flex:1;width:auto;min-width:0;height:36px;min-height:0;font:inherit;border:2px solid var(--line);border-radius:10px;padding:6px 10px}
+.tutor-compose-row{display:flex;gap:8px;align-items:flex-end}
+#tutorInput{flex:1;width:auto;min-width:0;height:36px;min-height:36px;line-height:1.35;font:inherit;border:2px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--card);color:var(--ink);resize:none;overflow-x:hidden;overflow-y:hidden;overflow-wrap:anywhere}
 #tutorInput:focus{border-color:var(--accent);outline:none}
 #tutorSend{flex:none;height:36px}
 #tutorConnect{display:flex;flex-wrap:wrap;gap:8px}
@@ -878,7 +878,7 @@ body:has(#quiz.calc-open.tutor-open) #tutorPanel{right:var(--calc-w)}
   #quiz.calc-open.tutor-open #calcPanel{height:min(34dvh,320px);max-height:40dvh}
   body:has(#quiz.calc-open.tutor-open) #tutorPanel{right:0;bottom:min(34dvh,320px);height:min(34dvh,300px);max-height:40dvh}
   #quiz.calc-open.tutor-open #quizBody{margin-right:0;padding-bottom:min(68dvh,620px)}
-  #tutorLog{min-height:120px}
+  #tutorLog{min-height:72px}
 }
 
 /* Live sky. Colors are the variables above. The layer sits behind the tree.
