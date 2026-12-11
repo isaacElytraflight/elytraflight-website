@@ -9416,6 +9416,15 @@ async function test(name, fn) {
 
   await test('calculator rows evaluate live, resize persists, and the tutor still fits', async () => {
     const p = await newPage();
+    const fontMisses = [];
+    p.on('response', res => {
+      const url = res.url();
+      if (res.status() === 404 && /symbola|\.woff2|mathquill\/font/i.test(url)) fontMisses.push(res.status() + ' ' + url);
+    });
+    p.on('requestfailed', req => {
+      const url = req.url();
+      if (/symbola|\.woff2|mathquill\/font/i.test(url)) fontMisses.push('failed ' + url);
+    });
     await p.evaluate(() => { window.__alerted = false; window.alert = () => { window.__alerted = true; }; });
     await openSkill(p, 'cs-intro');
     await p.click('#startBtn');
@@ -9464,6 +9473,57 @@ async function test(name, fn) {
     await p.keyboard.press('Enter');
     await p.waitForSelector('#calcExpr4');
     await p.click('#calcExpr4');
+    await p.keyboard.type('\\sqrt', { delay: 15 });
+    await p.keyboard.press('Enter');
+    await sleep(40);
+    await p.keyboard.type('4^2', { delay: 15 });
+    await p.keyboard.press('ArrowRight');
+    await p.keyboard.press('ArrowRight');
+    await p.keyboard.type('+(', { delay: 15 });
+    await p.keyboard.type('\\alpha', { delay: 15 });
+    await p.keyboard.press('Enter');
+    await sleep(40);
+    await p.keyboard.type('_1', { delay: 15 });
+    await p.keyboard.press('ArrowRight');
+    await p.keyboard.type(')', { delay: 15 });
+    await p.waitForFunction(() => {
+      const root = document.getElementById('calcExpr4');
+      return root && root.querySelector('.mq-sqrt-prefix') && root.querySelector('.mq-sup') && root.querySelector('.mq-paren') && root.querySelector('.mq-sub') && root.textContent.includes('α');
+    }, { timeout: 4000 });
+    const symbolaHits = await p.evaluate(() => {
+      const urls = performance.getEntriesByType('resource').map(entry => entry.name).filter(name => /symbola/i.test(name));
+      let face = false;
+      const walk = rules => {
+        for (const rule of rules) {
+          if (rule.type === CSSRule.FONT_FACE_RULE && /symbola/i.test(rule.cssText)) face = true;
+          else if (rule.style && /symbola/i.test(rule.style.fontFamily || '')) face = true;
+          else if (rule.cssRules) walk(rule.cssRules);
+        }
+      };
+      for (const sheet of document.styleSheets) {
+        try { walk(sheet.cssRules); } catch (e) {}
+      }
+      const root = document.getElementById('calcExpr4');
+      const box = root.getBoundingClientRect();
+      const parts = [...root.querySelectorAll('.mq-sqrt-prefix, .mq-sqrt-stem, .mq-paren, .mq-sup, .mq-sub')].map(el => {
+        const rect = el.getBoundingClientRect();
+        return { w: rect.width, h: rect.height, top: rect.top - box.top };
+      });
+      return { urls, face, fam: getComputedStyle(root).fontFamily, boxH: box.height, parts };
+    });
+    assert.deepStrictEqual(symbolaHits.urls, [], 'no Symbola font request');
+    assert.strictEqual(symbolaHits.face, false, 'no Symbola font-face or font-family');
+    assert.ok(!/symbola/i.test(symbolaHits.fam), symbolaHits.fam);
+    assert.ok(/KaTeX_Main/.test(symbolaHits.fam), symbolaHits.fam);
+    assert.ok(symbolaHits.boxH > 18 && symbolaHits.boxH < 140, 'sqrt row height ' + JSON.stringify(symbolaHits));
+    assert.ok(symbolaHits.parts.length >= 4 && symbolaHits.parts.every(part => part.w > 1 && part.h > 1 && part.top > -8 && part.top < symbolaHits.boxH), 'sqrt row layout ' + JSON.stringify(symbolaHits));
+    assert.deepStrictEqual(fontMisses, [], 'no Symbola or font 404 while typing');
+    await p.click('#calcExprDel4');
+    await p.waitForFunction(() => document.querySelectorAll('.calc-expr').length === 4);
+
+    await p.keyboard.press('Enter');
+    await p.waitForSelector('#calcExpr4');
+    await p.click('#calcExpr4');
     await p.keyboard.type('\\pi', { delay: 20 });
     await p.keyboard.press('Enter');
     await sleep(40);
@@ -9473,6 +9533,48 @@ async function test(name, fn) {
       const node = document.getElementById('calcRes4');
       return node && node.textContent.trim() === '9.424778';
     }, { timeout: 4000 });
+    const piStyle = await p.evaluate(() => {
+      const node = document.querySelector('#calcExpr4 .mq-nonSymbola');
+      if (!node) return null;
+      const cs = getComputedStyle(node);
+      const letter = document.querySelector('#calcExpr1 var');
+      let sawNon = false;
+      let nonStyle = '';
+      let sawText = false;
+      let textStyle = '';
+      const walk = rules => {
+        for (const rule of rules) {
+          if (rule.selectorText === '.mq-math-mode .mq-nonSymbola') {
+            sawNon = true;
+            nonStyle = rule.style.fontStyle || '';
+          }
+          if (rule.selectorText === '.mq-math-mode .mq-text-mode') {
+            sawText = true;
+            textStyle = rule.style.fontStyle || '';
+          }
+          if (rule.cssRules) walk(rule.cssRules);
+        }
+      };
+      for (const sheet of document.styleSheets) {
+        try { walk(sheet.cssRules); } catch (e) {}
+      }
+      return {
+        fam: cs.fontFamily,
+        style: cs.fontStyle,
+        letterStyle: letter ? getComputedStyle(letter).fontStyle : '',
+        sawNon,
+        nonStyle,
+        sawText,
+        textStyle
+      };
+    });
+    assert.ok(piStyle && /^KaTeX_Math\b/.test(piStyle.fam), 'pi uses KaTeX_Math ' + JSON.stringify(piStyle));
+    assert.strictEqual(piStyle.style, 'normal', 'pi stays upright-styled so @ and % do too');
+    assert.strictEqual(piStyle.sawNon, true);
+    assert.strictEqual(piStyle.nonStyle, '');
+    assert.strictEqual(piStyle.sawText, true);
+    assert.strictEqual(piStyle.textStyle, '', 'text mode does not force italic commands upright');
+    assert.strictEqual(piStyle.letterStyle, 'italic');
     await p.click('#calcExprDel4');
     await p.waitForFunction(() => document.querySelectorAll('.calc-expr').length === 4);
 
@@ -9498,6 +9600,14 @@ async function test(name, fn) {
     const savedRows = await rowTexts();
     await p.click('#calcClose');
     await p.waitForSelector('#calcPanel[hidden]');
+    const hiddenKeep = await p.evaluate(() => ({
+      hidden: document.getElementById('calcPanel').hidden,
+      frac: !!document.querySelector('#calcExpr3 .mq-fraction'),
+      fields: document.querySelectorAll('#calcExprs .mq-editable-field').length
+    }));
+    assert.strictEqual(hiddenKeep.hidden, true);
+    assert.strictEqual(hiddenKeep.frac, true, 'hiding the panel keeps the fraction mounted');
+    assert.strictEqual(hiddenKeep.fields, 4, 'hiding the panel does not drop the fields');
     await p.click('#calcBtn');
     await p.waitForSelector('#calcPanel:not([hidden])');
     assert.deepStrictEqual(await rowTexts(), savedRows, 'close then open keeps the rows');
@@ -9507,6 +9617,46 @@ async function test(name, fn) {
     await p.waitForSelector('#calcPanel:not([hidden])');
     assert.deepStrictEqual(await rowTexts(), savedRows, 'a second close then open keeps the rows');
     assert.strictEqual(await p.$$eval('#calcPanel', els => els.length), 1);
+    const reopened = await p.evaluate(() => {
+      const field = document.getElementById('calcExpr3');
+      const frac = field && field.querySelector('.mq-fraction');
+      if (!field || !frac) return null;
+      const box = field.getBoundingClientRect();
+      const bar = frac.getBoundingClientRect();
+      return { fw: bar.width, fh: bar.height, gap: bar.right - box.right, hidden: document.getElementById('calcPanel').hidden };
+    });
+    assert.ok(reopened && reopened.hidden === false && reopened.fw > 4 && reopened.fh > 8, 'fraction still laid out after reopen ' + JSON.stringify(reopened));
+    assert.ok(reopened.gap < 2, 'fraction stays in the field after reopen ' + JSON.stringify(reopened));
+    assert.deepStrictEqual(fontMisses, [], 'no Symbola or font 404 after reopen');
+
+    await p.click('#calcExpr3');
+    await p.keyboard.press('Enter');
+    await p.waitForSelector('#calcExpr4');
+    await p.click('#calcExpr4');
+    await p.keyboard.type('\\sqrt', { delay: 15 });
+    await p.keyboard.press('Enter');
+    await sleep(40);
+    await p.keyboard.type('4', { delay: 15 });
+    await p.waitForSelector('#calcExpr4 .mq-sqrt-prefix');
+    await p.click('#calcClose');
+    await p.waitForSelector('#calcPanel[hidden]');
+    await p.evaluate(() => document.getElementById('calcPanel').remove());
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcPanel:not([hidden]) #calcExpr4 .mq-sqrt-prefix');
+    await p.waitForFunction(() => {
+      const el = document.querySelector('#calcExpr4 .mq-sqrt-prefix');
+      return el && el.getBoundingClientRect().height > 8;
+    }, { timeout: 4000 });
+    const remounted = await p.evaluate(() => {
+      const el = document.querySelector('#calcExpr4 .mq-sqrt-prefix');
+      const rect = el.getBoundingClientRect();
+      return { h: rect.height, transform: getComputedStyle(el).transform };
+    });
+    assert.ok(remounted.h > 8, 'radical keeps height after a hidden remount ' + JSON.stringify(remounted));
+    assert.ok(remounted.transform && remounted.transform !== 'none', JSON.stringify(remounted));
+    await p.click('#calcExprDel4');
+    await p.waitForFunction(() => document.querySelectorAll('.calc-expr').length === 4);
+    assert.deepStrictEqual(await rowTexts(), savedRows, 'hidden remount keeps the earlier rows');
 
     await p.click('#tutorBtn');
     await p.waitForSelector('#tutorPanel:not([hidden])');

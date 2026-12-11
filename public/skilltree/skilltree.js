@@ -4829,6 +4829,7 @@ function setCalcOpen(open, opts) {
   quizEl.classList.add('calc-open');
   drawCalc();
   requestAnimationFrame(() => { if (calcState.open) drawCalc(); });
+  reflowPendingCalcFields();
   if (opts.focus !== false) {
     const first = shown.querySelector('.calc-fn');
     if (first) first.focus();
@@ -5581,6 +5582,48 @@ function calcMathQuill() {
   try { return window.MathQuill && window.MathQuill.getInterface && window.MathQuill.getInterface(2); }
   catch (e) { return null; }
 }
+/* KaTeX faces load after the first MathQuill layout. Delimiter and radical
+   scales are measured once, so a field keeps fallback metrics until something
+   reflows it. A hidden panel reports 0 height, including the mount that
+   happens before setCalcOpen unhides it, so that reflow waits until open. */
+let calcMathFontsDone = false;
+let calcMathFontPromise = null;
+function whenCalcMathFonts() {
+  if (calcMathFontPromise) return calcMathFontPromise;
+  if (!document.fonts || !document.fonts.load) {
+    calcMathFontsDone = true;
+    calcMathFontPromise = Promise.resolve();
+    return calcMathFontPromise;
+  }
+  const sample = '√()αβπλ∑';
+  calcMathFontPromise = Promise.all([
+    document.fonts.load('16px KaTeX_Main', sample),
+    document.fonts.load('italic 16px KaTeX_Math', sample),
+    document.fonts.load('16px KaTeX_AMS', sample),
+    document.fonts.load('16px KaTeX_Size1', sample)
+  ]).then(() => { calcMathFontsDone = true; }, () => { calcMathFontsDone = true; });
+  return calcMathFontPromise;
+}
+function reflowCalcFieldWhenShown(field) {
+  const root = field && field.__controller && field.__controller.root;
+  if (!root || !root.postOrder) return;
+  const apply = () => {
+    const panel = $('calcPanel');
+    if (!calcMathFontsDone || !calcState.open || !panel || panel.hidden) return;
+    field._katexReflow = false;
+    try { root.postOrder('reflow'); } catch (e) {}
+  };
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(apply));
+  else apply();
+}
+function reflowPendingCalcFields() {
+  calcFields.forEach(field => { if (field && field._katexReflow) reflowCalcFieldWhenShown(field); });
+}
+function watchCalcMathFonts() {
+  if (watchCalcMathFonts.armed) return;
+  watchCalcMathFonts.armed = true;
+  whenCalcMathFonts().then(() => reflowPendingCalcFields());
+}
 function mountCalcMath(span, index) {
   const MQ = calcMathQuill();
   if (!MQ) {
@@ -5621,6 +5664,11 @@ function mountCalcMath(span, index) {
   const saved = calcState.exprs[index];
   if (saved) {
     try { field.latex(saved); } catch (e) { calcState.exprs[index] = ''; }
+  }
+  const panel = $('calcPanel');
+  if (!calcMathFontsDone || !calcState.open || !panel || panel.hidden) {
+    field._katexReflow = true;
+    if (!calcMathFontsDone) watchCalcMathFonts();
   }
   return field;
 }
