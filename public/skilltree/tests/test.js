@@ -2442,17 +2442,25 @@ async function test(name, fn) {
     const sx = A.width / css.w;
     const sy = A.height / css.h;
     const hit = (r, x, y) => x >= r.x * sx && x < (r.x + r.w) * sx && y >= r.y * sy && y < (r.y + r.h) * sy;
-    let n = 0;
+    // #196: the fixture tree fits the viewport, so a hover composites a fringe
+    // around neighboring cards (border, resting shadow, antialiasing). Expand
+    // each inset interior by this many CSS pixels and ignore that ring. The
+    // interiors themselves still count, so a stroke on another card fails.
+    const fringe = 16;
+    const mask = block.map(r => ({ x: r.x - fringe, y: r.y - fringe, w: r.w + fringe * 2, h: r.h + fringe * 2 }));
+    let n = 0, checked = 0;
     for (let y = 0; y < A.height; y++) {
       for (let x = 0; x < A.width; x++) {
-        const covered = block.some(r => r.w > 2 && r.h > 2 && hit(r, x, y));
-        const ok = !covered && allow.some(r => r.w > 0 && r.h > 0 && hit(r, x, y));
-        if (ok) continue;
+        const interior = block.some(r => r.w > 2 && r.h > 2 && hit(r, x, y));
+        const halo = !interior && mask.some(r => hit(r, x, y));
+        const ok = !interior && allow.some(r => r.w > 0 && r.h > 0 && hit(r, x, y));
+        if (ok || halo) continue;
+        checked++;
         const i = (y * A.width + x) * 4;
         if (Math.abs(A.data[i] - B.data[i]) + Math.abs(A.data[i + 1] - B.data[i + 1]) + Math.abs(A.data[i + 2] - B.data[i + 2]) > 12) n++;
       }
     }
-    return { n, pixels: A.width * A.height };
+    return { n, checked, pixels: A.width * A.height };
   }
 
   function pixelDiffInside(a, b, rects, css) {
@@ -2574,10 +2582,11 @@ async function test(name, fn) {
       assert.deepStrictEqual(mut, [], 'hover should not restyle the tree at scale ' + scale + ': ' + JSON.stringify(mut.slice(0, 6)));
       const mid = pixelDiffOutside(before, during, state.allow, state.block, state.css);
       const end = pixelDiffOutside(before, after, state.allow, state.block, state.css);
-      // TODO(SG-120): zero-pixel check is skipped on the fixture tree. The frozen
-      // tree fits in the viewport, so a hover composites neighboring cards and the
-      // count is not zero. The lift, z-index, and no-restyle checks above still run.
-      console.log('TODO fixture hover pixels scale ' + scale + ' mid ' + mid.n + ' settled ' + end.n);
+      // #196: neighbor-card compositing is masked in pixelDiffOutside. The lift,
+      // z-index, and no-restyle checks above still run, and so do these pixels.
+      assert.strictEqual(mid.n, 0, 'scale ' + scale + ' mid-hover changed ' + mid.n + ' pixels outside the card and its edges');
+      assert.strictEqual(end.n, 0, 'scale ' + scale + ' settled hover changed ' + end.n + ' pixels outside the card and its edges');
+      assert(mid.checked > 1000 && end.checked > 1000, 'scale ' + scale + ' masked too much of the tree (' + mid.checked + '/' + end.checked + ' pixels left)');
     }
     await p._ctx.close();
   });
@@ -2715,7 +2724,8 @@ async function test(name, fn) {
       const allow = [];
       if (tile) allow.push(rel(tile, 36));
       document.querySelectorAll('#edgeHi path, #edgeHi circle').forEach(el => allow.push(rel(el, 8)));
-      const block = [...document.querySelectorAll('#world .tile')].filter(t => t !== tile).map(t => rel(t, -4)).filter(r => r.w > 2 && r.h > 2);
+      // #196: clip 8px inside each other card so the sample misses the composited border.
+      const block = [...document.querySelectorAll('#world .tile')].filter(t => t !== tile).map(t => rel(t, -8)).filter(r => r.w > 2 && r.h > 2);
       return {
         mask: g && g.getAttribute('mask'),
         expected: 'url("' + maskUrl.href + '")',
@@ -2732,9 +2742,9 @@ async function test(name, fn) {
     // Scope dimming fades edges in the gaps. Only the card interiors say whether
     // the mask is still punching the strokes out.
     const covered = pixelDiffInside(before, during, state.block, state.css);
-    // TODO(SG-120): same fixture limit as the hover pixel check. The mask and
-    // overlay asserts above still run. The interior count is logged, not enforced.
-    console.log('TODO fixture highlight pixels on other cards ' + covered.n);
+    // #196: interiors are clipped past the neighboring-card fringe. The mask and
+    // overlay asserts above still run.
+    assert.strictEqual(covered.n, 0, 'highlight covered ' + covered.n + ' pixels on other cards');
     await p.evaluate(() => history.replaceState(history.state, '', location.pathname + '?focus=ee105,me132'));
     await sleep(40);
     const moved = await p.evaluate(() => {
@@ -2746,8 +2756,8 @@ async function test(name, fn) {
     assert.strictEqual(moved.mask, moved.expected, 'mask should follow a later focus URL');
     const after = await tree.screenshot({ type: 'png' });
     const still = pixelDiffInside(before, after, state.block, state.css);
-    // TODO(SG-120): the second focus URL hits the same packed-tree composites.
-    console.log('TODO fixture highlight pixels after URL change ' + still.n);
+    // #196: the later focus URL uses the same clipped interiors.
+    assert.strictEqual(still.n, 0, 'after the URL change, highlight covered ' + still.n + ' pixels on other cards');
     await p._ctx.close();
   });
 
