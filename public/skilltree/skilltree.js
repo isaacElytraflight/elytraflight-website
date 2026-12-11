@@ -5301,7 +5301,15 @@ function readStoredCalcWidth() {
 function writeStoredCalcWidth(px) {
   try { localStorage.setItem(CALC_WIDTH_KEY, String(Math.round(px))); } catch (e) { }
 }
+function calcPreferredLimits() {
+  const vw = document.documentElement.clientWidth || window.innerWidth || 400;
+  const max = Math.min(680, Math.max(160, Math.floor(vw - 240)));
+  const min = Math.min(280, max);
+  return { min: min, max: max };
+}
+
 function calcWidthLimits() {
+  const base = calcPreferredLimits();
   const vw = document.documentElement.clientWidth || window.innerWidth || 400;
   let beside = 240;
   const quiz = $('quiz');
@@ -5311,8 +5319,8 @@ function calcWidthLimits() {
     if (tutorW > 0) beside += tutorW;
   }
   const room = Math.floor(vw - beside);
-  const max = Math.min(680, Math.max(160, room));
-  const min = Math.min(280, max);
+  const max = Math.min(base.max, Math.max(160, room));
+  const min = Math.min(base.min, max);
   return { min: min, max: max };
 }
 function calcCurrentWidth() {
@@ -5326,8 +5334,10 @@ function calcCurrentWidth() {
   return Math.min(400, calcWidthLimits().max);
 }
 function applyCalcWidth(px, save) {
+  const prefer = calcPreferredLimits();
+  const preferred = Math.round(Math.min(prefer.max, Math.max(prefer.min, px)));
   const limits = calcWidthLimits();
-  const width = Math.round(Math.min(limits.max, Math.max(limits.min, px)));
+  const width = Math.round(Math.min(limits.max, Math.max(limits.min, preferred)));
   const prev = document.documentElement.style.getPropertyValue('--calc-w');
   document.documentElement.style.setProperty('--calc-w', width + 'px');
   const handle = $('calcResize');
@@ -5336,7 +5346,7 @@ function applyCalcWidth(px, save) {
     handle.setAttribute('aria-valuemax', String(limits.max));
     handle.setAttribute('aria-valuenow', String(width));
   }
-  if (save) writeStoredCalcWidth(width);
+  if (save) writeStoredCalcWidth(preferred);
   if (prev !== width + 'px') drawCalc();
   return width;
 }
@@ -5360,37 +5370,53 @@ function reclampCalcWidth() {
 }
 function endCalcResize(e) {
   if (!calcResize) return;
-  let width = calcCurrentWidth();
-  let moved = false;
-  if (e && e.clientX != null && e.pointerId === calcResize.id) {
-    moved = Math.abs(e.clientX - calcResize.x) >= 3;
-    if (e.type !== 'lostpointercapture') width = calcResize.w + (calcResize.x - e.clientX);
-  }
+  const gesture = calcResize;
   calcResize = null;
   const handle = $('calcResize');
   if (handle) handle.classList.remove('dragging');
-  // A click while the tutor is holding the panel narrower must not replace the saved width.
-  applyCalcWidth(width, moved);
+  let moved = !!gesture.moved;
+  let target = gesture.last != null ? gesture.last : gesture.start;
+  if (e && e.clientX != null && e.pointerId === gesture.id && e.type !== 'lostpointercapture') {
+    const delta = gesture.x - e.clientX;
+    if (Math.abs(delta) >= 12) moved = true;
+    if (moved) target = gesture.start + delta;
+  }
+  // A tap, including a touch tap that jitters a few pixels, must not replace the saved width.
+  // Closing mid-drag has no pointer event; the moves already recorded the new width.
+  if (moved) applyCalcWidth(target, true);
 }
 function calcResizeDown(e) {
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   if (e.isPrimary === false) return;
   const handle = e.currentTarget;
   try { handle.setPointerCapture(e.pointerId); } catch (err) { }
-  calcResize = { id: e.pointerId, x: e.clientX, w: calcCurrentWidth() };
+  const stored = readStoredCalcWidth();
+  calcResize = {
+    id: e.pointerId,
+    x: e.clientX,
+    start: stored != null ? stored : calcCurrentWidth(),
+    moved: false
+  };
   handle.classList.add('dragging');
   e.preventDefault();
 }
 function calcResizeMove(e) {
   if (!calcResize || e.pointerId !== calcResize.id) return;
-  applyCalcWidth(calcResize.w + (calcResize.x - e.clientX), false);
+  const delta = calcResize.x - e.clientX;
+  if (Math.abs(delta) >= 12) calcResize.moved = true;
+  if (calcResize.moved) {
+    calcResize.last = calcResize.start + delta;
+    applyCalcWidth(calcResize.last, false);
+  }
   e.preventDefault();
 }
 function calcResizeKey(e) {
   if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
   e.preventDefault();
   const step = e.shiftKey ? 48 : 16;
-  applyCalcWidth(calcCurrentWidth() + (e.key === 'ArrowLeft' ? step : -step), true);
+  const stored = readStoredCalcWidth();
+  const from = stored != null ? stored : calcCurrentWidth();
+  applyCalcWidth(from + (e.key === 'ArrowLeft' ? step : -step), true);
 }
 function bindCalcResize() {
   const handle = $('calcResize');

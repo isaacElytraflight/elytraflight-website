@@ -9575,8 +9575,8 @@ async function test(name, fn) {
     });
     assert.ok(clamped.tutorLeft >= -1, 'tutor stays on screen ' + JSON.stringify(clamped));
     assert.ok(clamped.calcRight >= -1, 'calculator stays on screen ' + JSON.stringify(clamped));
-    assert.ok(Math.abs(clamped.stored - clamped.width) < 8, JSON.stringify(clamped));
-    const wide = clamped.width;
+    assert.ok(clamped.stored + 1 >= clamped.width, JSON.stringify(clamped));
+    const wide = clamped.stored;
 
     await p.click('#calcClose');
     await p.waitForSelector('#calcPanel[hidden]');
@@ -9606,6 +9606,21 @@ async function test(name, fn) {
     assert.ok(Math.abs(restored.width - wide) < 8, JSON.stringify(restored));
     assert.strictEqual(restored.rows, 1, 'expressions are not kept across reload');
     assert.strictEqual(restored.text, '');
+
+    const midBox = await (await p.$('#calcResize')).boundingBox();
+    const mx = midBox.x + midBox.width / 2;
+    const my = midBox.y + 36;
+    await p.mouse.move(mx, my);
+    await p.mouse.down();
+    await p.mouse.move(mx + 80, my, { steps: 4 });
+    const midWidth = await p.$eval('#calcPanel', el => el.getBoundingClientRect().width);
+    await p.evaluate(() => document.getElementById('calcClose').click());
+    await p.mouse.up();
+    await p.waitForSelector('#calcPanel[hidden]');
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcPanel:not([hidden])');
+    const keptDrag = await p.$eval('#calcPanel', el => el.getBoundingClientRect().width);
+    assert.ok(Math.abs(keptDrag - midWidth) < 8, 'closing mid-drag keeps the new width ' + keptDrag + ' vs ' + midWidth);
 
     const wideHandle = await p.$('#calcResize');
     const wideBox = await wideHandle.boundingBox();
