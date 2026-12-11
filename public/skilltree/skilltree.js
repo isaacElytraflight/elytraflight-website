@@ -3893,12 +3893,15 @@ const CALC_COLORS = ['#6c5ce7', '#ff7a59', '#1fb26b', '#22b8e6', '#e5484d', '#f5
 const calcState = {
   open: false,
   rows: [''],
-  evalText: '',
-  xText: '',
+  exprs: [''],
   view: null,
   viewPinned: false,
   fitKey: null
 };
+let calcFields = [];
+let calcResize = null;
+const CALC_WIDTH_KEY = 'skilltree.calcWidth.v1';
+const CALC_EXPR_MAX = 12;
 
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]] } return a }
 const POSITIONAL = /(all|none|both|neither) of the (above|these|options)|none of these|all of these/i;
@@ -4646,6 +4649,7 @@ function renderResult(wrap) {
 function closeQuizUI() {
   stopQuizSounds();
   setCalcOpen(false, { restoreFocus: false });
+  dropCalcFields();
   if (window.ElytraTutor && window.ElytraTutor.close) window.ElytraTutor.close(false);
   quiz = null; quizOpen = false;
   quizEl.classList.remove('open', 'calc-open', 'tutor-open');
@@ -4669,7 +4673,8 @@ function leaveQuiz() {
 
 /* In-house graphing calculator for every quiz question.
    Expressions go through SkillExpr (expr.js), the same language as symbolic
-   answers. No Desmos embed, no network call, no API key. SkillExpr and this
+   answers. Expression rows are edited with MathQuill (MPL-2.0) and evaluated
+   live. No Desmos embed, no network call, no API key. SkillExpr and this
    panel are project code under Apache-2.0 (see NOTICE). */
 function mountQuestionTools(flagNode) {
   const row = el('div', { class: 'qtools', id: 'qTools' });
@@ -4805,7 +4810,10 @@ function setCalcOpen(open, opts) {
     btn.setAttribute('aria-expanded', calcState.open ? 'true' : 'false');
     btn.setAttribute('aria-label', calcState.open ? 'Close graphing calculator' : 'Open graphing calculator');
   }
-  if (!calcState.open) clearCalcPointers();
+  if (!calcState.open) {
+    clearCalcPointers();
+    endCalcResize();
+  }
   if (!quizEl) return;
   if (!calcState.open) {
     if (opts.restoreFocus && btn) btn.focus();
@@ -4813,6 +4821,7 @@ function setCalcOpen(open, opts) {
     quizEl.classList.remove('calc-open');
     return;
   }
+  syncCalcWidthFromStore();
   if (!panel) mountCalcPanel();
   const shown = $('calcPanel');
   if (!shown) return;
@@ -4828,31 +4837,6 @@ function setCalcOpen(open, opts) {
 
 function mountCalcPanel() {
   if ($('calcPanel') || !quizEl) return;
-  const evalIn = el('input', {
-    id: 'calcEval',
-    type: 'text',
-    autocomplete: 'off',
-    spellcheck: 'false',
-    placeholder: 'sin(pi/2) or 2+2',
-    'aria-label': 'Expression to evaluate'
-  });
-  evalIn.value = calcState.evalText;
-  evalIn.addEventListener('input', () => { calcState.evalText = evalIn.value; });
-  const xIn = el('input', {
-    id: 'calcX',
-    type: 'text',
-    autocomplete: 'off',
-    spellcheck: 'false',
-    placeholder: 'optional',
-    'aria-label': 'Value of x, if the expression uses x'
-  });
-  xIn.value = calcState.xText;
-  xIn.addEventListener('input', () => { calcState.xText = xIn.value; });
-  const form = el('form', { id: 'calcEvalForm', class: 'calc-eval' },
-    el('label', { for: 'calcEval' }, el('span', { text: 'Evaluate' }), evalIn),
-    el('label', { for: 'calcX', class: 'calc-x' }, el('span', { text: 'x' }), xIn),
-    el('button', { type: 'submit', class: 'btn primary', id: 'calcEvalBtn' }, 'Evaluate'));
-  form.addEventListener('submit', e => { e.preventDefault(); calcEvaluate(); });
   const canvas = el('canvas', {
     id: 'calcCanvas',
     tabindex: '0',
@@ -4873,12 +4857,22 @@ function mountCalcPanel() {
     hidden: !calcState.open,
     'aria-label': 'Graphing calculator'
   },
+    el('div', {
+      id: 'calcResize',
+      class: 'calc-resize',
+      role: 'separator',
+      tabindex: '0',
+      'aria-orientation': 'vertical',
+      'aria-label': 'Resize calculator',
+      'aria-valuemin': '280',
+      'aria-valuemax': '680'
+    }),
     el('div', { class: 'calc-grab', 'aria-hidden': 'true' }),
     el('div', { class: 'calc-bar' },
       el('h2', { id: 'calcTitle', text: 'Calculator' }),
       el('button', { type: 'button', class: 'calc-close', id: 'calcClose', 'aria-label': 'Close calculator', onclick: () => setCalcOpen(false, { restoreFocus: true }) }, '×')),
     el('div', { class: 'calc-body' },
-      el('p', { class: 'calc-hint', text: 'Functions of x, several at once. Same expressions as a symbolic answer: + − * / ^, parentheses, sqrt, abs, exp, ln, log, sin, cos, tan, pi, and e. Drag the graph to pan. Scroll to zoom.' }),
+      el('p', { class: 'calc-hint', text: 'Functions of x graph above. Each row below is one expression or a definition such as a = 3 or b = a^2. Later rows can use those names, and the result sits to the right. Drag the graph to pan. Drag the left edge to resize.' }),
       el('div', { id: 'calcRows' }),
       el('button', { type: 'button', class: 'btn small', id: 'calcAdd', onclick: calcAddRow }, 'Add function'),
       el('div', { class: 'calc-graph' },
@@ -4887,10 +4881,11 @@ function mountCalcPanel() {
           el('button', { type: 'button', class: 'btn small', id: 'calcZoomIn', 'aria-label': 'Zoom in', onclick: () => zoomCalc(1.25) }, '+'),
           el('button', { type: 'button', class: 'btn small', id: 'calcZoomOut', 'aria-label': 'Zoom out', onclick: () => zoomCalc(1 / 1.25) }, '−'),
           el('button', { type: 'button', class: 'btn small', id: 'calcReset', 'aria-label': 'Reset graph view', onclick: () => resetCalcView() }, 'Reset'))),
-      form,
-      el('p', { id: 'calcOut', class: 'calc-out', role: 'status', 'aria-live': 'polite' })));
+      el('div', { id: 'calcExprs', class: 'calc-exprs' })));
   quizEl.append(panel);
   renderCalcRows();
+  renderCalcExprs();
+  bindCalcResize();
 }
 
 function renderCalcRows() {
@@ -5297,29 +5292,392 @@ function calcFmt(v) {
   return String(Number(v.toPrecision(8)));
 }
 
-function calcEvaluate() {
-  const out = $('calcOut');
-  if (!out) return;
-  const src = String(calcState.evalText || '').trim().replace(/^[yY]\s*=\s*/, '');
-  if (!src) { out.textContent = 'Enter an expression.'; return; }
-  if (typeof SkillExpr === 'undefined') { out.textContent = 'Calculator failed to load.'; return; }
-  let x = null;
-  const xRaw = String(calcState.xText || '').trim();
-  if (xRaw) {
-    let xAst;
-    try { xAst = SkillExpr.parse(xRaw, []); }
-    catch (err) { out.textContent = 'x: ' + ((err && err.message) || 'could not read that value'); return; }
-    x = SkillExpr.evaluate(xAst, {});
-    if (x == null) { out.textContent = 'x is not a finite number.'; return; }
+function readStoredCalcWidth() {
+  try {
+    const n = parseFloat(localStorage.getItem(CALC_WIDTH_KEY));
+    return Number.isFinite(n) ? n : null;
+  } catch (e) { return null; }
+}
+function writeStoredCalcWidth(px) {
+  try { localStorage.setItem(CALC_WIDTH_KEY, String(Math.round(px))); } catch (e) { }
+}
+function calcPreferredLimits() {
+  const vw = document.documentElement.clientWidth || window.innerWidth || 400;
+  const max = Math.min(680, Math.max(160, Math.floor(vw - 240)));
+  const min = Math.min(280, max);
+  return { min: min, max: max };
+}
+
+function calcWidthLimits() {
+  const base = calcPreferredLimits();
+  const vw = document.documentElement.clientWidth || window.innerWidth || 400;
+  let beside = 240;
+  const quiz = $('quiz');
+  const tutor = $('tutorPanel');
+  if (vw > 720 && quiz && quiz.classList.contains('tutor-open') && tutor && !tutor.hidden) {
+    const tutorW = Math.ceil(tutor.getBoundingClientRect().width);
+    if (tutorW > 0) beside += tutorW;
   }
-  let ast;
-  try { ast = SkillExpr.parse(src, ['x']); }
-  catch (err) { out.textContent = (err && err.message) || 'Could not read that expression.'; return; }
-  const names = SkillExpr.freeNames(ast);
-  if (names.has('x') && x == null) { out.textContent = 'This expression uses x. Enter a value for x.'; return; }
-  const val = SkillExpr.evaluate(ast, { x: x == null ? 0 : x });
-  if (val == null) { out.textContent = 'Not a finite number.'; return; }
-  out.textContent = names.has('x') ? calcFmt(val) + ' at x = ' + calcFmt(x) : calcFmt(val);
+  const room = Math.floor(vw - beside);
+  const max = Math.min(base.max, Math.max(160, room));
+  const min = Math.min(base.min, max);
+  return { min: min, max: max };
+}
+function calcCurrentWidth() {
+  const panel = $('calcPanel');
+  if (panel) {
+    const w = panel.getBoundingClientRect().width;
+    if (w > 40) return w;
+  }
+  const custom = parseFloat(document.documentElement.style.getPropertyValue('--calc-w'));
+  if (Number.isFinite(custom)) return custom;
+  return Math.min(400, calcWidthLimits().max);
+}
+function applyCalcWidth(px, save) {
+  const prefer = calcPreferredLimits();
+  const preferred = Math.round(Math.min(prefer.max, Math.max(prefer.min, px)));
+  const limits = calcWidthLimits();
+  const width = Math.round(Math.min(limits.max, Math.max(limits.min, preferred)));
+  const prev = document.documentElement.style.getPropertyValue('--calc-w');
+  document.documentElement.style.setProperty('--calc-w', width + 'px');
+  const handle = $('calcResize');
+  if (handle) {
+    handle.setAttribute('aria-valuemin', String(limits.min));
+    handle.setAttribute('aria-valuemax', String(limits.max));
+    handle.setAttribute('aria-valuenow', String(width));
+  }
+  if (save) writeStoredCalcWidth(width);
+  if (prev !== width + 'px') drawCalc();
+  return width;
+}
+let calcWidthListen = false;
+function syncCalcWidthFromStore() {
+  const stored = readStoredCalcWidth();
+  if (stored != null) applyCalcWidth(stored, false);
+  if (calcWidthListen) return;
+  calcWidthListen = true;
+  window.addEventListener('resize', reclampCalcWidth);
+  document.addEventListener('skilltree-tutor-layout', reclampCalcWidth);
+}
+
+function reclampCalcWidth() {
+  if (calcResize) return;
+  if ((document.documentElement.clientWidth || window.innerWidth || 0) <= 720) return;
+  const stored = readStoredCalcWidth();
+  const custom = document.documentElement.style.getPropertyValue('--calc-w');
+  if (stored == null && !custom) return;
+  applyCalcWidth(stored != null ? stored : calcCurrentWidth(), false);
+}
+function endCalcResize(e) {
+  if (!calcResize) return;
+  const gesture = calcResize;
+  calcResize = null;
+  const handle = $('calcResize');
+  if (handle) handle.classList.remove('dragging');
+  let moved = !!gesture.moved;
+  let target = gesture.last != null ? gesture.last : gesture.start;
+  if (e && e.clientX != null && e.pointerId === gesture.id && e.type !== 'lostpointercapture') {
+    const delta = gesture.x - e.clientX;
+    if (Math.abs(delta) >= 12) moved = true;
+    if (moved) target = gesture.start + delta;
+  }
+  if (!moved) return;
+  const next = applyCalcWidth(target, false);
+  // Pushing into the tutor clamp does not move the edge, so leave the saved width alone.
+  if (Math.abs(next - gesture.start) >= 1) writeStoredCalcWidth(next);
+}
+function calcResizeDown(e) {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  if (e.isPrimary === false) return;
+  const handle = e.currentTarget;
+  try { handle.setPointerCapture(e.pointerId); } catch (err) { }
+  calcResize = { id: e.pointerId, x: e.clientX, start: calcCurrentWidth(), moved: false };
+  handle.classList.add('dragging');
+  e.preventDefault();
+}
+function calcResizeMove(e) {
+  if (!calcResize || e.pointerId !== calcResize.id) return;
+  const delta = calcResize.x - e.clientX;
+  if (Math.abs(delta) >= 12) calcResize.moved = true;
+  if (calcResize.moved) {
+    calcResize.last = calcResize.start + delta;
+    applyCalcWidth(calcResize.last, false);
+  }
+  e.preventDefault();
+}
+function calcResizeKey(e) {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  e.preventDefault();
+  const step = e.shiftKey ? 48 : 16;
+  const from = calcCurrentWidth();
+  const next = applyCalcWidth(from + (e.key === 'ArrowLeft' ? step : -step), false);
+  if (Math.abs(next - from) >= 1) writeStoredCalcWidth(next);
+}
+function bindCalcResize() {
+  const handle = $('calcResize');
+  if (!handle || handle.dataset.bound) return;
+  handle.dataset.bound = '1';
+  handle.addEventListener('pointerdown', calcResizeDown);
+  handle.addEventListener('pointermove', calcResizeMove);
+  handle.addEventListener('pointerup', endCalcResize);
+  handle.addEventListener('pointercancel', endCalcResize);
+  handle.addEventListener('lostpointercapture', endCalcResize);
+  handle.addEventListener('keydown', calcResizeKey);
+}
+function latexToSkill(src) {
+  const s = String(src || '');
+  let i = 0;
+  let bad = false;
+  let incomplete = false;
+  const names = {
+    pi: 'pi', theta: 'theta', alpha: 'alpha', beta: 'beta', gamma: 'gamma',
+    delta: 'delta', epsilon: 'epsilon', varepsilon: 'epsilon', lambda: 'lambda',
+    mu: 'mu', nu: 'nu', xi: 'xi', rho: 'rho', sigma: 'sigma', tau: 'tau',
+    phi: 'phi', varphi: 'phi', chi: 'chi', psi: 'psi', omega: 'omega',
+    Gamma: 'Gamma', Delta: 'Delta', Theta: 'Theta', Lambda: 'Lambda',
+    Xi: 'Xi', Pi: 'Pi', Sigma: 'Sigma', Phi: 'Phi', Psi: 'Psi', Omega: 'Omega',
+    sin: 'sin', cos: 'cos', tan: 'tan', ln: 'ln', log: 'log', exp: 'exp', abs: 'abs',
+    cdot: '*', times: '*', div: '/'
+  };
+  function skip() { while (s[i] === ' ' || s[i] === '\t') i++; }
+  function parseSeq(stop) {
+    let out = '';
+    while (i < s.length && s[i] !== stop) {
+      const from = i;
+      skip();
+      const spaced = i > from;
+      if (i >= s.length || s[i] === stop) break;
+      // MathQuill writes a space after a command. That space separates tokens
+      // (\pi r is pi times r), so keep it as multiplication instead of gluing names.
+      if (spaced && out && /[A-Za-z0-9_)]$/.test(out) && /[A-Za-z0-9({\\]/.test(s[i])) out += '*';
+      if (s[i] === '^') {
+        i++;
+        const exp = parseGroup();
+        if (!exp) { incomplete = true; continue; }
+        out += '^(' + exp + ')';
+        continue;
+      }
+      if (s[i] === '_') {
+        i++;
+        const sub = parseGroup();
+        if (!sub) { incomplete = true; continue; }
+        if (/^[A-Za-z0-9]+$/.test(sub)) out += '_' + sub;
+        else bad = true;
+        continue;
+      }
+      const before = i;
+      out += parseAtom();
+      if (i === before) { bad = true; i++; }
+    }
+    return out;
+  }
+  function parseGroup() {
+    skip();
+    if (s[i] === '{') { i++; const inner = parseSeq('}'); if (s[i] === '}') i++; return inner; }
+    return parseAtom();
+  }
+  function parseAtom() {
+    skip();
+    if (i >= s.length) return '';
+    if (s[i] === '{') return parseGroup();
+    if (s[i] === '\\') return parseCommand();
+    if (s[i] === '^' || s[i] === '_') return '';
+    if (s[i] === '}') { bad = true; i++; return ''; }
+    return s[i++];
+  }
+  function parseCommand() {
+    i++;
+    if (s[i] === ' ' || s[i] === ',' || s[i] === ';' || s[i] === '!' || s[i] === ':') { i++; return ''; }
+    if (s[i] === '\\') { i++; return ''; }
+    if (s[i] && '\\{}()[]|%&'.includes(s[i])) return s[i++];
+    let name = '';
+    while (i < s.length && /[A-Za-z]/.test(s[i])) name += s[i++];
+    if (!name) { bad = true; return ''; }
+    if (name === 'left' || name === 'right') return '';
+    if (name === 'frac' || name === 'dfrac' || name === 'cfrac' || name === 'tfrac') {
+      const num = parseGroup();
+      const den = parseGroup();
+      if (!num || !den) { incomplete = true; return ''; }
+      return '(' + num + ')/(' + den + ')';
+    }
+    if (name === 'sqrt') {
+      let n = '';
+      skip();
+      if (s[i] === '[') { i++; n = parseSeq(']'); if (s[i] === ']') i++; }
+      const body = parseGroup();
+      if (!body) { incomplete = true; return ''; }
+      if (String(n).trim()) return '(' + body + ')^(1/(' + n + '))';
+      return 'sqrt(' + body + ')';
+    }
+    if (name === 'operatorname') return parseGroup();
+    if (Object.prototype.hasOwnProperty.call(names, name)) return names[name];
+    bad = true;
+    return '';
+  }
+  const text = parseSeq('');
+  if (bad) return null;
+  if (incomplete) return { incomplete: true };
+  return text.trim();
+}
+function splitCalcDef(text) {
+  let depth = 0;
+  for (let k = 0; k < text.length; k++) {
+    const c = text[k];
+    if (c === '(') depth++;
+    else if (c === ')') depth--;
+    else if (c === '=' && depth === 0) {
+      const name = text.slice(0, k).trim();
+      const expr = text.slice(k + 1).trim();
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) return { error: 'Use a name, then =.' };
+      if (name === 'e' || name === 'E' || name === 'pi') return { error: name + ' is reserved.' };
+      if (typeof SkillExpr !== 'undefined' && SkillExpr.FUNCS.indexOf(name) >= 0) return { error: name + ' is a function.' };
+      if (!expr) return { incomplete: true };
+      return { name: name, expr: expr };
+    }
+  }
+  return { expr: text };
+}
+function calcExprResults() {
+  const defined = [];
+  const env = {};
+  return calcState.exprs.map(latex => {
+    const skill = latexToSkill(latex);
+    if (skill && skill.incomplete) return { kind: 'quiet', text: 'incomplete' };
+    if (skill == null) return { kind: 'bad', text: "Can't read that math." };
+    if (!skill) return { kind: 'empty', text: '' };
+    const split = splitCalcDef(skill);
+    if (split.error) return { kind: 'bad', text: split.error };
+    if (split.incomplete) return { kind: 'quiet', text: 'incomplete' };
+    if (typeof SkillExpr === 'undefined') return { kind: 'bad', text: 'Calculator failed to load.' };
+    let ast;
+    try { ast = SkillExpr.parse(split.expr, defined.slice()); }
+    catch (err) {
+      const msg = (err && err.message) || 'Could not read that expression.';
+      if (/ended early|expected|enter an expression/.test(msg)) return { kind: 'quiet', text: 'incomplete' };
+      return { kind: 'bad', text: msg };
+    }
+    const val = SkillExpr.evaluate(ast, env);
+    if (val == null) return { kind: 'bad', text: 'Not a finite number.' };
+    if (split.name) {
+      env[split.name] = val;
+      if (defined.indexOf(split.name) < 0) defined.push(split.name);
+    }
+    return { kind: 'ok', text: calcFmt(val) };
+  });
+}
+function refreshExprResults() {
+  calcExprResults().forEach((row, i) => {
+    const out = $('calcRes' + i);
+    const field = $('calcExpr' + i);
+    if (out) {
+      out.classList.toggle('quiet', row.kind === 'quiet');
+      out.classList.toggle('bad', row.kind === 'bad');
+      out.textContent = row.text;
+    }
+    if (field) field.setAttribute('aria-invalid', row.kind === 'bad' ? 'true' : 'false');
+  });
+}
+function calcMathQuill() {
+  try { return window.MathQuill && window.MathQuill.getInterface && window.MathQuill.getInterface(2); }
+  catch (e) { return null; }
+}
+function mountCalcMath(span, index) {
+  const MQ = calcMathQuill();
+  if (!MQ) {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'calc-fn';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.value = calcState.exprs[index] || '';
+    input.setAttribute('aria-label', span.getAttribute('aria-label') || 'Expression');
+    input.addEventListener('input', () => {
+      calcState.exprs[index] = input.value;
+      refreshExprResults();
+    });
+    span.append(input);
+    return {
+      latex: function (v) {
+        if (arguments.length) { input.value = v; calcState.exprs[index] = v; return this; }
+        return input.value;
+      },
+      focus: function () { input.focus(); return this; },
+      revert: function () { input.remove(); }
+    };
+  }
+  const field = MQ.MathField(span, {
+    spaceBehavesLikeTab: true,
+    autoCommands: 'pi theta sqrt alpha beta gamma delta epsilon lambda mu nu sigma phi omega',
+    handlers: {
+      edit: function (mf) {
+        if (!mf || typeof mf.latex !== 'function') return;
+        const latex = mf.latex();
+        if (calcState.exprs[index] === latex) return;
+        calcState.exprs[index] = latex;
+        refreshExprResults();
+      }
+    }
+  });
+  const saved = calcState.exprs[index];
+  if (saved) {
+    try { field.latex(saved); } catch (e) { calcState.exprs[index] = ''; }
+  }
+  return field;
+}
+function dropCalcFields() {
+  const fields = calcFields.splice(0, calcFields.length);
+  fields.forEach(field => { try { if (field && field.revert) field.revert(); } catch (e) { } });
+}
+function renderCalcExprs() {
+  const host = $('calcExprs');
+  if (!host) return;
+  dropCalcFields();
+  host.replaceChildren();
+  calcState.exprs.forEach((latex, i) => {
+    const span = el('span', {
+      id: 'calcExpr' + i,
+      class: 'calc-math',
+      'aria-label': 'Expression ' + (i + 1)
+    });
+    const many = calcState.exprs.length > 1;
+    const row = el('div', { class: 'calc-expr' },
+      span,
+      el('output', { id: 'calcRes' + i, class: 'calc-result', for: 'calcExpr' + i }),
+      el('button', {
+        type: 'button',
+        class: 'btn small calc-remove',
+        id: 'calcExprDel' + i,
+        'aria-label': many ? 'Delete expression ' + (i + 1) : 'Clear expression 1',
+        onclick: () => calcDeleteExpr(i)
+      }, many ? '×' : 'Clear'));
+    host.append(row);
+    span.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
+      // MathQuill commits a backslash command on Enter. Adding a row here drops it.
+      if (span.querySelector('.mq-latex-command-input')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const at = i;
+      setTimeout(() => calcAddExpr(at), 0);
+    }, true);
+    calcFields[i] = mountCalcMath(span, i);
+  });
+  refreshExprResults();
+}
+function calcAddExpr(after) {
+  if (calcState.exprs.length >= CALC_EXPR_MAX) return;
+  const at = after == null ? calcState.exprs.length : after + 1;
+  calcState.exprs.splice(at, 0, '');
+  renderCalcExprs();
+  const field = calcFields[at];
+  if (field && field.focus) field.focus();
+}
+function calcDeleteExpr(i) {
+  if (calcState.exprs.length > 1) calcState.exprs.splice(i, 1);
+  else calcState.exprs[0] = '';
+  renderCalcExprs();
+  const field = calcFields[Math.min(i, calcFields.length - 1)];
+  if (field && field.focus) field.focus();
 }
 
 function confetti() {
@@ -7953,6 +8311,7 @@ function setupKeyboard() {
 
 /* ====================== init ====================== */
 async function init() {
+  syncCalcWidthFromStore();
   document.addEventListener('skillgrove-sky', ev => {
     if (ev.detail && ev.detail.nightChanged) {
       applyEdgeColors();
