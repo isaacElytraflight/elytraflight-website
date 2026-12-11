@@ -5346,7 +5346,7 @@ function applyCalcWidth(px, save) {
     handle.setAttribute('aria-valuemax', String(limits.max));
     handle.setAttribute('aria-valuenow', String(width));
   }
-  if (save) writeStoredCalcWidth(preferred);
+  if (save) writeStoredCalcWidth(width);
   if (prev !== width + 'px') drawCalc();
   return width;
 }
@@ -5381,22 +5381,17 @@ function endCalcResize(e) {
     if (Math.abs(delta) >= 12) moved = true;
     if (moved) target = gesture.start + delta;
   }
-  // A tap, including a touch tap that jitters a few pixels, must not replace the saved width.
-  // Closing mid-drag has no pointer event; the moves already recorded the new width.
-  if (moved) applyCalcWidth(target, true);
+  if (!moved) return;
+  const next = applyCalcWidth(target, false);
+  // Pushing into the tutor clamp does not move the edge, so leave the saved width alone.
+  if (Math.abs(next - gesture.start) >= 1) writeStoredCalcWidth(next);
 }
 function calcResizeDown(e) {
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   if (e.isPrimary === false) return;
   const handle = e.currentTarget;
   try { handle.setPointerCapture(e.pointerId); } catch (err) { }
-  const stored = readStoredCalcWidth();
-  calcResize = {
-    id: e.pointerId,
-    x: e.clientX,
-    start: stored != null ? stored : calcCurrentWidth(),
-    moved: false
-  };
+  calcResize = { id: e.pointerId, x: e.clientX, start: calcCurrentWidth(), moved: false };
   handle.classList.add('dragging');
   e.preventDefault();
 }
@@ -5414,9 +5409,9 @@ function calcResizeKey(e) {
   if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
   e.preventDefault();
   const step = e.shiftKey ? 48 : 16;
-  const stored = readStoredCalcWidth();
-  const from = stored != null ? stored : calcCurrentWidth();
-  applyCalcWidth(from + (e.key === 'ArrowLeft' ? step : -step), true);
+  const from = calcCurrentWidth();
+  const next = applyCalcWidth(from + (e.key === 'ArrowLeft' ? step : -step), false);
+  if (Math.abs(next - from) >= 1) writeStoredCalcWidth(next);
 }
 function bindCalcResize() {
   const handle = $('calcResize');
