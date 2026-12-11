@@ -9260,6 +9260,144 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
+  await test('calculator button sits beside flag and toggles across a re-render', async () => {
+    const p = await newPage();
+    await openSkill(p, 'cs-intro');
+    await p.click('#startBtn');
+    await p.waitForSelector('#flagBtn', { timeout: 10000 });
+
+    const place = () => p.evaluate(() => {
+      const tools = document.getElementById('qTools');
+      const quiz = document.getElementById('quiz').getBoundingClientRect();
+      const nodes = ['flagBtn', 'calcBtn', 'tutorBtn'].map(id => {
+        const node = document.getElementById(id);
+        if (!node) return null;
+        const r = node.getBoundingClientRect();
+        return {
+          id: id,
+          top: r.top,
+          left: r.left,
+          right: r.right,
+          bottom: r.bottom,
+          height: r.height,
+          className: node.className,
+          text: node.textContent
+        };
+      });
+      const panel = document.getElementById('calcPanel');
+      const calc = document.getElementById('calcBtn');
+      return {
+        ids: tools ? [...tools.children].map(node => node.id) : [],
+        calcInTop: !!document.querySelector('.qtop #calcBtn'),
+        calcCount: document.querySelectorAll('#calcBtn').length,
+        nodes: nodes,
+        quizLeft: quiz.left,
+        quizRight: quiz.right,
+        expanded: calc.getAttribute('aria-expanded'),
+        label: calc.getAttribute('aria-label'),
+        hidden: panel ? panel.hidden : null,
+        qid: document.getElementById('qPrompt').dataset.qid
+      };
+    });
+
+    const beside = (lay, label) => {
+      assert.strictEqual(lay.calcInTop, false, label + ' calculator is in the top bar');
+      assert.strictEqual(lay.calcCount, 1, label + ' calculator count ' + lay.calcCount);
+      assert.deepStrictEqual(lay.ids, ['flagBtn', 'calcBtn', 'tutorBtn'], label + ' ' + lay.ids.join(','));
+      const flag = lay.nodes[0], calc = lay.nodes[1], tutor = lay.nodes[2];
+      assert.strictEqual(flag.text, 'Flag question', label);
+      [flag, calc, tutor].forEach(button => {
+        const names = button.className.split(/\s+/);
+        assert.ok(names.includes('btn') && names.includes('small'), label + ' ' + button.className);
+        assert.ok(button.left >= lay.quizLeft - 1 && button.right <= lay.quizRight + 1, label + ' ' + button.id + ' spills');
+        assert.ok(Math.abs(button.height - flag.height) <= 4, label + ' height ' + button.id);
+      });
+      const gap = calc.left - flag.right;
+      assert.ok(Math.abs(calc.top - flag.top) <= 4, label + ' calculator is not beside flag');
+      assert.ok(gap >= 4 && gap <= 16, label + ' flag gap ' + gap);
+      const tutorSame = Math.abs(tutor.top - calc.top) <= 4;
+      if (tutorSame) {
+        const tutorGap = tutor.left - calc.right;
+        assert.ok(tutorGap >= 4 && tutorGap <= 16, label + ' tutor gap ' + tutorGap);
+      } else {
+        assert.ok(tutor.top >= calc.bottom - 1, label + ' tutor overlaps calculator');
+        assert.ok(tutor.left >= lay.quizLeft - 1, label + ' tutor left');
+      }
+    };
+
+    const first = await place();
+    beside(first, 'desktop');
+    assert.strictEqual(first.expanded, 'false');
+    assert.strictEqual(first.label, 'Open graphing calculator');
+    assert.strictEqual(first.hidden, null);
+
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcPanel:not([hidden]) #calcFn0');
+    assert.strictEqual(await p.$eval('#calcBtn', e => e.getAttribute('aria-expanded')), 'true');
+    assert.strictEqual(await p.$eval('#calcBtn', e => e.getAttribute('aria-label')), 'Close graphing calculator');
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcPanel[hidden]');
+    assert.strictEqual(await p.evaluate(() => document.activeElement && document.activeElement.id), 'calcBtn');
+    assert.strictEqual(await p.$eval('#calcBtn', e => e.getAttribute('aria-expanded')), 'false');
+    assert.strictEqual(await p.$eval('#calcBtn', e => e.getAttribute('aria-label')), 'Open graphing calculator');
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcPanel:not([hidden])');
+    assert.strictEqual(await p.$eval('#calcBtn', e => e.getAttribute('aria-expanded')), 'true');
+
+    await p.type('#numIn', '2');
+    await p.click('#checkBtn');
+    await p.waitForSelector('#nextBtn');
+    await sleep(80);
+    const answered = await place();
+    beside(answered, 'answered');
+    assert.strictEqual(answered.qid, first.qid);
+    assert.strictEqual(answered.expanded, 'true');
+    assert.strictEqual(answered.hidden, false);
+
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcPanel[hidden]');
+    assert.strictEqual(await p.evaluate(() => document.activeElement && document.activeElement.id), 'calcBtn');
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcPanel:not([hidden])');
+    const reopened = await place();
+    beside(reopened, 'reopened');
+    assert.strictEqual(reopened.expanded, 'true');
+    assert.strictEqual(reopened.hidden, false);
+    assert.strictEqual(reopened.qid, first.qid);
+
+    await p.click('#nextBtn');
+    await p.waitForFunction(qid => {
+      const prompt = document.getElementById('qPrompt');
+      return prompt && prompt.dataset.qid !== qid;
+    }, {}, first.qid);
+    const next = await place();
+    beside(next, 'next question');
+    assert.notStrictEqual(next.qid, first.qid);
+    assert.strictEqual(next.expanded, 'true');
+    assert.strictEqual(next.hidden, false);
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcPanel[hidden]');
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcPanel:not([hidden])');
+    const again = await place();
+    beside(again, 'next reopened');
+    assert.strictEqual(again.qid, next.qid);
+    assert.strictEqual(again.expanded, 'true');
+    assert.strictEqual(again.calcInTop, false);
+    assert.strictEqual(again.calcCount, 1);
+
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcPanel[hidden]');
+    await p.setViewport({ width: 390, height: 700 });
+    await sleep(100);
+    const mobile = await place();
+    beside(mobile, 'mobile');
+    assert.strictEqual(mobile.expanded, 'false');
+    assert.strictEqual(mobile.hidden, true);
+
+    await p._ctx.close();
+  });
+
   await browser.close();
 
   console.log('\n=== Test Results ===\n');
