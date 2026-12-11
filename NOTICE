@@ -71,13 +71,14 @@ Code dependencies shipped or loaded with the site:
 - MathQuill 0.10.1, vendored as public/skilltree/vendor/mathquill/.
   Mozilla Public License 2.0. https://github.com/mathquill/mathquill
   mathquill.min.js is the unmodified 0.10.1 build. mathquill.css is that
-  same file with the @font-face source list limited to the bundled
-  Symbola.woff2. The full license text is
+  same file with the Symbola @font-face removed and its font-family rules
+  pointed at the KaTeX MIT faces already loaded by index.html (KaTeX_Main,
+  KaTeX_Math, KaTeX_AMS, KaTeX_Size1 through KaTeX_Size4, KaTeX_SansSerif,
+  and KaTeX_Typewriter), with Times New Roman or a generic serif, sans-serif,
+  or monospace fallback. The full license text is
   public/skilltree/vendor/mathquill/LICENSE. Corresponding Source for
   MPL-2.0 section 3.2(a) is available at
   https://github.com/mathquill/mathquill/releases/tag/v0.10.1
-  Symbola.woff2 is the pre-2018 version of George Douros's Symbola bundled
-  in MathQuill 0.10.1. It is free for any use.
 
 Trademarks
 ----------

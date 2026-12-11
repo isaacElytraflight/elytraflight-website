@@ -7,11 +7,13 @@
  * was not distributed with this file, You can obtain
  * one at http://mozilla.org/MPL/2.0/.
  */
-@font-face {
-  font-family: Symbola;
-  src: local("Symbola Regular"), local("Symbola"), url(font/Symbola.woff2) format("woff2");
-  font-display: swap;
-}
+/* Symbola @font-face removed. These rules use the KaTeX MIT faces already
+   loaded by index.html (KaTeX_Main, KaTeX_Math, KaTeX_AMS, KaTeX_Size1
+   through KaTeX_Size4, KaTeX_SansSerif, KaTeX_Typewriter). KaTeX_Main is
+   the text-size radical and parenthesis MathQuill scales. KaTeX_Math
+   supplies Greek. KaTeX_Size1 supplies large operators Main does not
+   cover. Times New Roman, serif, sans-serif, and monospace are the
+   fallback for any glyph those faces lack. */
 .mq-editable-field {
   display: -moz-inline-box;
   display: inline-block;
@@ -102,10 +104,13 @@
   display: -moz-inline-box;
   display: inline-block;
 }
-.mq-math-mode var,
 .mq-math-mode .mq-text-mode,
 .mq-math-mode .mq-nonSymbola {
-  font-family: "Times New Roman", Symbola, serif;
+  font-family: KaTeX_Main, KaTeX_AMS, KaTeX_Math, KaTeX_Size1, KaTeX_Size2, KaTeX_Size3, KaTeX_Size4, "Times New Roman", serif;
+  line-height: .9;
+}
+.mq-math-mode var {
+  font-family: KaTeX_Math, KaTeX_Main, "Times New Roman", serif;
   line-height: .9;
 }
 .mq-math-mode * {
@@ -138,7 +143,7 @@
   min-width: 1ex;
 }
 .mq-math-mode .mq-font {
-  font: 1em "Times New Roman", Symbola, serif;
+  font: 1em KaTeX_Main, KaTeX_AMS, KaTeX_Math, "Times New Roman", serif;
 }
 .mq-math-mode .mq-font * {
   font-family: inherit;
@@ -187,10 +192,10 @@
   font-style: normal;
 }
 .mq-math-mode .mq-sans-serif {
-  font-family: sans-serif, Symbola, serif;
+  font-family: KaTeX_SansSerif, sans-serif;
 }
 .mq-math-mode .mq-monospace {
-  font-family: monospace, Symbola, serif;
+  font-family: KaTeX_Typewriter, monospace;
 }
 .mq-math-mode .mq-overline {
   border-top: 1px solid black;
@@ -261,7 +266,7 @@
   display: block;
 }
 .mq-math-mode .mq-operator-name {
-  font-family: Symbola, "Times New Roman", serif;
+  font-family: KaTeX_Main, "Times New Roman", serif;
   line-height: .9;
   font-style: normal;
 }
@@ -353,7 +358,7 @@
 .mq-math-mode,
 .mq-math-mode .mq-editable-field {
   cursor: text;
-  font-family: Symbola, "Times New Roman", serif;
+  font-family: KaTeX_Main, KaTeX_AMS, KaTeX_Math, KaTeX_Size1, KaTeX_Size2, KaTeX_Size3, KaTeX_Size4, "Times New Roman", serif;
 }
 .mq-math-mode .mq-overarrow {
   border-top: 1px solid black;
