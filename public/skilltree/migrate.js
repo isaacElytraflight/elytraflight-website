@@ -6,8 +6,11 @@
    dropped. A starting tier (`from`, an integer 0–4) is kept when present.
    Running it again changes nothing. A to-do line may carry source: 'plan'.
    A saved exam plan (progress.savedPlan) is kept; the newer createdAt wins.
+   The same createdAt keeps one plan and combines dailyDone, preferring the
+   later date and otherwise the union of that day's block ids.
    Parts on a session, and dailyDone (today's finished block ids), are kept
-   as saved. A plan with no parts is not given any.
+   as saved. A plan with no parts is not given any. Dropping a part renumbers
+   the rest and moves those daily ids with them.
    outsidePrereqs is ignore, level2, or master. A later save wins, and a
    missing or unknown value does not wipe a known one.
    nightMode is auto, light, or dark. A later save wins the same way.
@@ -609,13 +612,41 @@
     return out;
   }
 
-  /** The later createdAt wins. A missing side keeps the side that has a plan. */
+  function copyDailyDone(daily) {
+    return daily ? { date: daily.date, ids: daily.ids.slice(), seen: daily.seen.slice() } : null;
+  }
+
+  /** Same calendar day: union the block ids. Otherwise the later date wins. */
+  function mergeDailyDone(a, b) {
+    if (!a) return copyDailyDone(b);
+    if (!b) return copyDailyDone(a);
+    if (a.date !== b.date) return copyDailyDone(a.date > b.date ? a : b);
+    const union = (left, right) => {
+      const out = [];
+      const seen = new Set();
+      for (const id of left.concat(right)) {
+        if (seen.has(id)) continue;
+        seen.add(id);
+        out.push(id);
+      }
+      return out;
+    };
+    return { date: a.date, ids: union(a.ids, b.ids), seen: union(a.seen, b.seen) };
+  }
+
+  /** The later createdAt wins. Equal timestamps keep one plan and combine that day's count. */
   function mergeSavedPlan(local, remote) {
     const l = normalizeSavedPlan(local && local.savedPlan);
     const r = normalizeSavedPlan(remote && remote.savedPlan);
     if (!l) return r;
     if (!r) return l;
-    return Number(r.createdAt) > Number(l.createdAt) ? r : l;
+    const lt = Number(l.createdAt);
+    const rt = Number(r.createdAt);
+    if (rt > lt) return r;
+    if (lt > rt) return l;
+    const daily = mergeDailyDone(l.dailyDone, r.dailyDone);
+    if (daily) l.dailyDone = daily;
+    return l;
   }
 
   function migrateSavedPlanField(savedPlan, retired, knownIds) {
@@ -625,6 +656,7 @@
     const map = retired && typeof retired === 'object' ? retired : {};
     const known = knownIds == null ? null : (knownIds instanceof Set ? knownIds : new Set(knownIds));
     let changed = false;
+    const dailyPartIds = new Map();
     const remap = id => {
       const next = resolveSurvivor(id, map);
       if (next !== id) changed = true;
@@ -660,10 +692,17 @@
             pseen.add(key);
             pitems.push({ type: it.type, id, from: it.from });
           }
-          if (!pitems.length) { changed = true; continue; }
-          const part = { n: parts.length + 1, date: p.date, items: pitems };
+          const oldId = s.n + '.' + p.n;
+          if (!pitems.length) {
+            dailyPartIds.set(oldId, null);
+            changed = true;
+            continue;
+          }
+          const newN = parts.length + 1;
+          const part = { n: newN, date: p.date, items: pitems };
           if (p.minutes != null) part.minutes = p.minutes;
           parts.push(part);
+          dailyPartIds.set(oldId, s.n + '.' + newN);
         }
         if (parts.length) session.parts = parts;
         else changed = true;
@@ -720,7 +759,26 @@
     if (norm.totals) cleaned.totals = Object.assign({}, norm.totals);
     if (norm.outsidePrereqs) cleaned.outsidePrereqs = norm.outsidePrereqs;
     if (norm.outsideLevel2 != null) cleaned.outsideLevel2 = norm.outsideLevel2;
-    if (norm.dailyDone) cleaned.dailyDone = { date: norm.dailyDone.date, ids: norm.dailyDone.ids.slice(), seen: norm.dailyDone.seen.slice() };
+    if (norm.dailyDone) {
+      const remapDaily = list => {
+        const out = [];
+        const seenIds = new Set();
+        for (const id of list) {
+          const next = dailyPartIds.has(id) ? dailyPartIds.get(id) : id;
+          if (next == null) { changed = true; continue; }
+          if (next !== id) changed = true;
+          if (seenIds.has(next)) { changed = true; continue; }
+          seenIds.add(next);
+          out.push(next);
+        }
+        return out;
+      };
+      cleaned.dailyDone = {
+        date: norm.dailyDone.date,
+        ids: remapDaily(norm.dailyDone.ids),
+        seen: remapDaily(norm.dailyDone.seen)
+      };
+    }
     if (JSON.stringify(cleaned) !== JSON.stringify(norm)) changed = true;
     if (JSON.stringify(norm) !== JSON.stringify(savedPlan)) changed = true;
     if (!changed) return { changed: false };

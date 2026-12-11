@@ -10140,6 +10140,16 @@ async function test(name, fn) {
     assert.strictEqual(await goal(), ZERO, 'a new local day resets the count');
     await finish(ids[0]);
     assert.strictEqual(await goal(), ONE, 'the first completion of the new day counts once');
+    await p.evaluate(() => {
+      const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
+      const done = cur.savedPlan.dailyDone;
+      done.date = '2000-01-01';
+      done.ids = done.ids.filter(id => id !== '1');
+      done.seen = done.seen.filter(id => id !== '1');
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
+      window.__skillgrove.reloadProgress();
+    });
+    assert.strictEqual(await goal(), ONE, 'a block already saved when the day changes still counts');
     assert.strictEqual(await p.$('#todoTodayStatus'), null);
     await p._ctx.close();
   });

@@ -6351,8 +6351,14 @@ function syncPlanDailyNow() {
   const today = Sim.localISODate(new Date());
   const completeIds = planBlocks(plan).filter(blockComplete).map(b => b.id);
   const prev = plan.dailyDone;
-  if (!prev || prev.date !== today || !Array.isArray(prev.seen) || !Array.isArray(prev.ids)) {
-    plan.dailyDone = { date: today, ids: [], seen: completeIds };
+  const sameDay = prev && prev.date === today && Array.isArray(prev.seen) && Array.isArray(prev.ids);
+  if (!sameDay) {
+    // A previous day already listed what was complete then. A block that is
+    // complete now and missing from that list finished after it, including one
+    // saved before this first render of the new day.
+    const carried = prev && prev.date && prev.date !== today && Array.isArray(prev.seen) ? prev.seen : null;
+    const ids = carried ? completeIds.filter(id => carried.indexOf(id) === -1) : [];
+    plan.dailyDone = { date: today, ids: ids, seen: completeIds.slice() };
     saveProgress();
     return;
   }
