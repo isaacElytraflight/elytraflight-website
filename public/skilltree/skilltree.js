@@ -6410,7 +6410,7 @@ function planPaceView(today) {
 }
 function dailyGoalText(count) {
   const n = count | 0;
-  if (n <= 0) return 'you can do it! Lock in 🔥';
+  if (n <= 0) return 'You can do it! Lock in 🔥';
   if (n === 1) return 'great effort today! 🎉';
   return "You're on fire today!! 🤯";
 }
@@ -7074,25 +7074,31 @@ function openTodoItem(item) {
   if (quizOpen) closeQuizUI();
   selectSkill(item.id, true);
 }
-/* Queue the earliest incomplete saved session that is not already fully on
-   the to-do list. Course highlights are not a fallback. */
+/* Queue the next incomplete part of a split session, or, for a session with
+   no parts, the earliest incomplete session that is not already fully on the
+   to-do list. A second click does not pull the following part. Course
+   highlights are not a fallback. */
 function queueNextSession() {
   const plan = savedPlanNow();
   if (!plan) {
     toast('Add an exam, then calculate and save a plan.');
     return 0;
   }
-  const rows = savedPlanSessions(plan) || [];
+  const blocks = planBlocks(plan);
   let pending = null;
-  for (const row of rows) {
-    if (row.complete) continue;
-    const left = (row.session.items || []).filter(planItemPending);
+  for (const block of blocks) {
+    if (blockComplete(block)) continue;
+    const left = (block.items || []).filter(planItemPending);
+    if (block.part) {
+      pending = left;
+      break;
+    }
     if (!left.length || left.every(it => todoHas(it.type, it.id))) continue;
     pending = left;
     break;
   }
-  if (!pending) {
-    const anyLeft = rows.some(row => !row.complete);
+  if (!pending || !pending.length) {
+    const anyLeft = blocks.some(block => !blockComplete(block));
     toast(anyLeft ? 'Those items are already on your to-do list.' : 'Nothing left to queue in this learning plan.');
     return 0;
   }

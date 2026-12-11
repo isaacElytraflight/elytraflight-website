@@ -6756,8 +6756,13 @@ async function test(name, fn) {
     const added = await p.evaluate(() => window.__skillgrove.todo.queueSession());
     const after = await p.evaluate(() => window.__skillgrove.todo.list());
     assert.strictEqual(after[0].id, 'lti-def', 'a focus change does not remove to-do items');
-    assert(added > 0, 'queueing adds the earliest saved exam session');
-    const first = await p.evaluate(() => window.__skillgrove.savedPlan().sessions[0].items.map(it => ({ type: it.type, id: it.id })));
+    assert(added > 0, 'queueing adds the earliest incomplete part');
+    const first = await p.evaluate(() => {
+      const session = window.__skillgrove.savedPlan().sessions[0];
+      const part = session.parts && session.parts[0];
+      const items = part ? part.items : session.items;
+      return items.map(it => ({ type: it.type, id: it.id }));
+    });
     const queued = after.slice(1).map(it => ({ type: it.type, id: it.id }));
     assert.deepStrictEqual(queued, first.filter(it => !(it.type === 'skill' && it.id === 'lti-def')));
     assert(after.slice(1).every(it => it.source === 'plan'), 'queued lines are marked as coming from the plan');
@@ -6958,13 +6963,18 @@ async function test(name, fn) {
     await sleep(200);
     await (await p.$('#todoBook')).screenshot({ path: '/opt/cursor/artifacts/notebook-plan-status.png' });
     assert.strictEqual(await p.$('#todoTodayStatus'), null, 'pace stays off the to-do list');
-    assert.strictEqual(await p.$eval('#todoDailyGoal .todo-daily-v', e => e.textContent), 'you can do it! Lock in 🔥');
+    assert.strictEqual(await p.$eval('#todoDailyGoal .todo-daily-v', e => e.textContent), 'You can do it! Lock in 🔥');
 
     const firstAdded = await p.evaluate(() => window.__skillgrove.todo.queueSession());
-    assert(firstAdded > 0, 'the queue adds the earliest incomplete session');
+    assert(firstAdded > 0, 'the queue adds the earliest incomplete part');
     const first = await p.evaluate(() => window.__skillgrove.todo.list());
-    const firstSession = await p.evaluate(() => window.__skillgrove.savedPlan().sessions[0].items.map(it => ({ type: it.type, id: it.id })));
-    assert.deepStrictEqual(first.map(it => ({ type: it.type, id: it.id })), firstSession);
+    const firstPart = await p.evaluate(() => {
+      const session = window.__skillgrove.savedPlan().sessions[0];
+      const part = session.parts && session.parts[0];
+      const items = part ? part.items : session.items;
+      return items.map(it => ({ type: it.type, id: it.id }));
+    });
+    assert.deepStrictEqual(first.map(it => ({ type: it.type, id: it.id })), firstPart);
     assert(first.every(it => it.source === 'plan'));
     const tag = await p.$eval('.todo-plan-tag', e => ({
       visible: e.querySelector('[aria-hidden="true"]').textContent,
@@ -6973,9 +6983,9 @@ async function test(name, fn) {
     assert.strictEqual(tag.visible, 'Plan');
     assert.strictEqual(tag.label, 'From exam plan');
     const secondAdded = await p.evaluate(() => window.__skillgrove.todo.queueSession());
-    assert(secondAdded > 0, 'the next press queues the following incomplete session');
+    assert.strictEqual(secondAdded, 0, 'a second press does not queue the next part');
     const second = await p.evaluate(() => window.__skillgrove.todo.list());
-    assert(second.length > first.length);
+    assert.strictEqual(second.length, first.length);
 
     await p.evaluate(() => {
       const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
@@ -10060,7 +10070,7 @@ async function test(name, fn) {
   });
 
   await test('planner shows the pace bar and the to-do list shows the daily goal', async () => {
-    const ZERO = 'you can do it! Lock in 🔥';
+    const ZERO = 'You can do it! Lock in 🔥';
     const ONE = 'great effort today! 🎉';
     const MORE = "You're on fire today!! 🤯";
     const p = await newPage();
@@ -10370,6 +10380,184 @@ async function test(name, fn) {
     assert.strictEqual(box.expanded, 'false');
     assert.strictEqual(box.hidden, true);
     assert.strictEqual(box.panels, 1);
+    await p._ctx.close();
+  });
+
+  await test('queue up learning session queues only the next incomplete part', async () => {
+    const ZERO = 'You can do it! Lock in 🔥';
+    const p = await newPage();
+    fs.mkdirSync('/opt/cursor/artifacts', { recursive: true });
+    const ids = ['fix-c01', 'me-m01', 'lti-def', 'cx-exp'];
+    const idsOf = () => p.evaluate(() => window.__skillgrove.todo.list().map(it => it.id));
+    await p.evaluate(skillIds => {
+      const Sim = window.SkillSim;
+      const today = Sim.localISODate(new Date());
+      const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1') || 'null') || { version: 1, skills: {} };
+      if (!cur.skills) cur.skills = {};
+      const skill = id => ({ type: 'skill', id, from: 0 });
+      const challenge = id => ({ type: 'challenge', id, from: 1 });
+      cur.exams = [{ id: 'ex-q', date: Sim.addISODays(today, 8), label: 'Queue', skills: skillIds }];
+      cur.savedPlan = {
+        createdAt: Date.now(),
+        exams: [{ id: 'ex-q', date: Sim.addISODays(today, 8), skills: skillIds }],
+        sessions: [{
+          n: 1,
+          date: today,
+          examId: 'ex-q',
+          items: [skill(skillIds[0]), challenge(skillIds[1]), skill(skillIds[2]), skill(skillIds[3])],
+          minutes: 160,
+          cumulative: 160,
+          tiers: [0, 4, 0, 0, 0],
+          parts: [
+            { n: 1, date: today, minutes: 50, items: [skill(skillIds[0]), challenge(skillIds[1])] },
+            { n: 2, date: Sim.addISODays(today, 1), minutes: 40, items: [skill(skillIds[2])] },
+            { n: 3, date: Sim.addISODays(today, 2), minutes: 70, items: [skill(skillIds[3])] }
+          ]
+        }],
+        practiceMin: 40,
+        challengeMin: 40,
+        startCounts: [4, 0, 0, 0, 0],
+        scope: 4,
+        totals: { sessions: 1, totalMinutes: 160, practiceCount: 3, challengeCount: 1 }
+      };
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
+      window.__skillgrove.reloadProgress();
+    }, ids);
+    await p.waitForSelector('#todoDailyGoal .todo-daily-v');
+    assert.strictEqual(await p.$eval('#todoDailyGoal .todo-daily-v', el => el.textContent), ZERO);
+    assert.strictEqual(await p.$eval('#todoQueueSession', el => el.textContent), 'Queue up learning session from exam plan');
+
+    await p.click('#todoQueueSession');
+    await p.waitForFunction(() => window.__skillgrove.todo.list().length === 2);
+    const queued = await p.evaluate(() => window.__skillgrove.todo.list().map(it => ({ type: it.type, id: it.id, source: it.source })));
+    assert.deepStrictEqual(queued, [
+      { type: 'skill', id: ids[0], source: 'plan' },
+      { type: 'challenge', id: ids[1], source: 'plan' }
+    ]);
+    assert.strictEqual(await p.$eval('#todoQueueSession', el => el.getAttribute('aria-label')), 'Queue up learning session from exam plan');
+    assert.strictEqual(await p.$eval('#todoDailyGoal .todo-daily-v', el => el.textContent), ZERO, 'queueing a part does not count as finishing it');
+    await (await p.$('#todoBook')).screenshot({ path: '/opt/cursor/artifacts/todo-queue-next-part.png' });
+
+    await p.click('#todoPlan');
+    await p.waitForSelector('#planTable tr[aria-current="step"]');
+    const here = await p.$eval('#planTable tr[aria-current="step"]', el => ({
+      label: el.getAttribute('data-label'),
+      part: el.getAttribute('data-part'),
+      up: el.querySelector('.plan-next-label') ? el.querySelector('.plan-next-label').textContent : ''
+    }));
+    assert.strictEqual(here.label, 'Session 1, Part 1 of 3');
+    assert.strictEqual(here.part, '1');
+    assert.strictEqual(here.up, 'Up next');
+    await (await p.$('#planTable tr[aria-current="step"]')).screenshot({ path: '/opt/cursor/artifacts/plan-current-part-queued.png' });
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(() => !document.getElementById('planTable'));
+
+    const second = await p.evaluate(() => window.__skillgrove.todo.queueSession());
+    assert.strictEqual(second, 0, 'a second call does not queue the next part');
+    assert.deepStrictEqual(await idsOf(), [ids[0], ids[1]]);
+    await p.click('#todoQueueSession');
+    assert.deepStrictEqual(await idsOf(), [ids[0], ids[1]], 'a second click leaves the queued part in place');
+
+    await p.evaluate(() => window.__skillgrove.todo.remove('challenge', 'me-m01'));
+    const readded = await p.evaluate(() => window.__skillgrove.todo.queueSession());
+    assert.strictEqual(readded, 1, 'queueing again adds only the part skill that is not already listed');
+    assert.deepStrictEqual(await idsOf(), [ids[0], ids[1]]);
+    assert.strictEqual(await p.evaluate(() => window.__skillgrove.todo.queueSession()), 0);
+
+    await p.reload({ waitUntil: 'networkidle0' });
+    await p.waitForFunction(() => window.__skillgrove && document.querySelector('#todoDailyGoal .todo-daily-v'));
+    assert.deepStrictEqual(await idsOf(), [ids[0], ids[1]], 'the queued part survives reload');
+    assert.strictEqual(await p.evaluate(() => window.__skillgrove.todo.queueSession()), 0, 'a queue call after reload adds nothing');
+    assert.strictEqual(await p.$eval('#todoDailyGoal .todo-daily-v', el => el.textContent), ZERO);
+    assert.strictEqual(await p.$eval('#todoQueueSession', el => el.textContent), 'Queue up learning session from exam plan');
+
+    await p.click('#todoToggle');
+    assert.strictEqual(await p.$eval('#todoDailyGoal', el => getComputedStyle(el).display), 'none', 'collapsing the notebook hides the goal');
+    assert.deepStrictEqual(await idsOf(), [ids[0], ids[1]]);
+    assert.strictEqual(await p.evaluate(() => window.__skillgrove.todo.queueSession()), 0, 'a queue call while the notebook is collapsed adds nothing');
+    await p.click('#todoToggle');
+    assert.strictEqual(await p.$eval('#todoDailyGoal .todo-daily-v', el => el.textContent), ZERO);
+    assert.deepStrictEqual(await idsOf(), [ids[0], ids[1]]);
+
+    await p.evaluate(() => {
+      const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
+      cur.skills['fix-c01'] = { tier: 1, lastPracticed: Date.now(), history: [] };
+      cur.skills['me-m01'] = { tier: 2, lastPracticed: Date.now(), history: [] };
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
+      window.__skillgrove.reloadProgress();
+    });
+    assert.deepStrictEqual(await idsOf(), [], 'finishing the part clears its lines');
+    assert.strictEqual(await p.$eval('#todoDailyGoal .todo-daily-v', el => el.textContent), 'great effort today! 🎉');
+    await p.click('#todoPlan');
+    await p.waitForSelector('#planTable tr[aria-current="step"]');
+    assert.strictEqual(await p.$eval('#planTable tr[aria-current="step"]', el => el.getAttribute('data-label')), 'Session 1, Part 2 of 3');
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(() => !document.getElementById('planTable'));
+    const advanced = await p.evaluate(() => window.__skillgrove.todo.queueSession());
+    assert.strictEqual(advanced, 1);
+    assert.deepStrictEqual(await idsOf(), [ids[2]], 'the next queue is only the next incomplete part');
+    assert.strictEqual(await p.evaluate(() => window.__skillgrove.todo.queueSession()), 0);
+    await (await p.$('#todoBook')).screenshot({ path: '/opt/cursor/artifacts/todo-queue-following-part.png' });
+
+    await p.evaluate(() => {
+      const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
+      cur.skills['lti-def'] = { tier: 1, lastPracticed: Date.now(), history: [] };
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
+      window.__skillgrove.reloadProgress();
+    });
+    assert.strictEqual(await p.evaluate(() => window.__skillgrove.todo.queueSession()), 1);
+    assert.deepStrictEqual(await idsOf(), [ids[3]]);
+    assert.strictEqual(await p.evaluate(() => window.__skillgrove.todo.queueSession()), 0);
+
+    const legacy = await p.evaluate(skillIds => {
+      const Sim = window.SkillSim;
+      const today = Sim.localISODate(new Date());
+      const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
+      cur.skills = {};
+      cur.skills[skillIds[1]] = { tier: 1, lastPracticed: Date.now(), history: [] };
+      cur.todo = [{ type: 'skill', id: skillIds[0], from: 0 }];
+      const skill = id => ({ type: 'skill', id, from: 0 });
+      cur.exams = [{ id: 'ex-old', date: Sim.addISODays(today, 8), label: 'Old', skills: skillIds }];
+      cur.savedPlan = {
+        createdAt: Date.now(),
+        exams: [{ id: 'ex-old', date: Sim.addISODays(today, 8), skills: skillIds }],
+        sessions: [
+          {
+            n: 1,
+            date: today,
+            examId: 'ex-old',
+            items: [skill(skillIds[0]), skill(skillIds[1]), skill(skillIds[2])],
+            minutes: 90,
+            cumulative: 90,
+            tiers: [1, 2, 0, 0, 0]
+          },
+          {
+            n: 2,
+            date: Sim.addISODays(today, 1),
+            examId: 'ex-old',
+            items: [skill(skillIds[3])],
+            minutes: 30,
+            cumulative: 120,
+            tiers: [0, 3, 0, 0, 0]
+          }
+        ],
+        practiceMin: 30,
+        challengeMin: 30,
+        startCounts: [4, 0, 0, 0, 0],
+        scope: 4,
+        totals: { sessions: 2, totalMinutes: 120, practiceCount: 4, challengeCount: 0 }
+      };
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
+      window.__skillgrove.reloadProgress();
+      const session = window.__skillgrove.savedPlan().sessions[0];
+      return { parts: session.parts || null, added: window.__skillgrove.todo.queueSession() };
+    }, ids);
+    assert.strictEqual(legacy.parts, null, 'the legacy session has no parts');
+    assert.strictEqual(legacy.added, 1, 'only the remaining unlisted skill of the whole session is added');
+    assert.deepStrictEqual(await idsOf(), [ids[0], ids[2]], 'a legacy session queues its remaining skills, not the next session');
+    const legacyNext = await p.evaluate(() => window.__skillgrove.todo.queueSession());
+    assert.strictEqual(legacyNext, 1, 'a second call on an unsplit session still queues the next session');
+    assert.deepStrictEqual(await idsOf(), [ids[0], ids[2], ids[3]]);
     await p._ctx.close();
   });
 
