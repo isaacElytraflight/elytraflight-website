@@ -245,10 +245,8 @@
       panel.style.top = '';
       return;
     }
-    const strip = $('strip');
     const header = document.querySelector('header');
-    const edge = strip || header;
-    const bottom = edge ? edge.getBoundingClientRect().bottom : 0;
+    const bottom = header ? header.getBoundingClientRect().bottom : 0;
     panel.style.top = Math.max(0, Math.round(bottom)) + 'px';
   }
 

@@ -26,7 +26,6 @@ async function openTree(browser, viewport) {
 function layoutScript() {
   const bar = document.getElementById('chromeBar').getBoundingClientRect();
   const header = document.getElementById('appHeader').getBoundingClientRect();
-  const strip = document.getElementById('strip').getBoundingClientRect();
   const tree = document.getElementById('treeView').getBoundingClientRect();
   const shown = id => {
     const el = document.getElementById(id);
@@ -43,7 +42,7 @@ function layoutScript() {
     barDisplay: getComputedStyle(document.getElementById('chromeBar')).display,
     barH: bar.height,
     headerH: header.height,
-    stripH: strip.height,
+    scope: shown('treeScopeBtn'),
     treeTop: tree.top,
     treeBottom: tree.bottom,
     treeH: tree.height,
@@ -71,10 +70,10 @@ async function main() {
     assert.strictEqual(collapsed.collapsed, true, 'first phone visit starts collapsed');
     assert.strictEqual(collapsed.expanded, 'false');
     assert.strictEqual(collapsed.label, 'Show toolbar');
-    assert.ok(collapsed.controls.includes('appHeader') && collapsed.controls.includes('strip'));
+    assert.ok(collapsed.controls.includes('appHeader') && !collapsed.controls.includes('strip'));
     assert.ok(collapsed.barH > 0 && collapsed.barH <= 48, 'collapsed bar ' + collapsed.barH);
     assert.strictEqual(collapsed.headerH, 0);
-    assert.strictEqual(collapsed.stripH, 0);
+    assert.strictEqual(collapsed.scope, false);
     assert.ok(collapsed.treeH >= collapsed.vh - 48, 'tree fills the rest ' + collapsed.treeH);
     assert.ok(Math.abs(collapsed.treeTop - collapsed.barH) < 2, JSON.stringify(collapsed));
     assert.ok(Math.abs(collapsed.treeBottom - collapsed.vh) < 2, JSON.stringify(collapsed));
@@ -95,7 +94,7 @@ async function main() {
     assert.strictEqual(open.label, 'Hide toolbar');
     assert.strictEqual(open.queue, true);
     assert.strictEqual(open.feedback, true);
-    assert.ok(open.headerH > 0 && open.stripH > 0);
+    assert.ok(open.headerH > 0 && open.scope && open.feedback);
     assert.ok(open.treeH < collapsed.treeH, 'expanding gives the rows their height back');
     assert.strictEqual(open.saved.chromeCollapsed, false);
 
@@ -234,7 +233,7 @@ async function main() {
     const wide = await desk.evaluate(layoutScript);
     assert.strictEqual(wide.collapsed, false);
     assert.strictEqual(wide.barDisplay, 'none', 'desktop does not show the phone bar');
-    assert.ok(wide.headerH > 48 && wide.stripH > 0);
+    assert.ok(wide.headerH > 48 && wide.scope && wide.feedback);
     assert.strictEqual(wide.queue, true);
     assert.strictEqual(wide.toggle, false);
 

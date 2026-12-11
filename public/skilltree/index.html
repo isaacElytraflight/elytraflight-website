@@ -29,7 +29,7 @@
 })();
 </script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="skilltree.css?v=e8130cf5">
+<link rel="stylesheet" href="skilltree.css?v=2251bf4b">
 <link rel="stylesheet" href="vendor/mathquill/mathquill.css?v=0b3fed53">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
@@ -44,28 +44,33 @@
 
 <div id="warnbar" role="alert"></div>
 <div id="chromeBar">
-  <button type="button" id="chromeToggle" class="chrome-toggle" aria-expanded="false" aria-controls="appHeader strip"><span id="chromeToggleLabel">Show toolbar</span></button>
+  <button type="button" id="chromeToggle" class="chrome-toggle" aria-expanded="false" aria-controls="appHeader"><span id="chromeToggleLabel">Show toolbar</span></button>
 </div>
 <header id="appHeader">
   <div class="hrow">
-    <div class="brand">
-      <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#fff4d6"/><path d="M20 33V19" stroke="#2f9e6a" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="13" r="6" fill="#ff7a59"/><circle cx="12" cy="21" r="5" fill="#ffc93c"/><circle cx="28" cy="21" r="5" fill="#22b8e6"/><circle cx="20" cy="26" r="4.5" fill="#7c6cff"/></svg>
-      <div><h1>Elytraflight's Skill Tree</h1>
-      <div class="sub">Master STEM skills, one node at a time · <span id="playableNote"></span></div></div>
+    <div class="hcluster hleft">
+      <div class="brand">
+        <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#fff4d6"/><path d="M20 33V19" stroke="#2f9e6a" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="13" r="6" fill="#ff7a59"/><circle cx="12" cy="21" r="5" fill="#ffc93c"/><circle cx="28" cy="21" r="5" fill="#22b8e6"/><circle cx="20" cy="26" r="4.5" fill="#7c6cff"/></svg>
+        <div><h1>Elytraflight's Skill Tree</h1>
+        <div class="sub">Master STEM skills, one node at a time · <span id="playableNote"></span></div></div>
+      </div>
+      <div id="banner"><button class="btn small" id="btnFeedback" type="button">Report a bug / give feedback for Elytraflight's Skill Tree</button></div>
     </div>
     <div class="spacer"></div>
-    <div id="authUI" class="auth-ui"></div>
-    <button type="button" class="btn" id="tutorDashBtn" aria-controls="tutorPanel" aria-expanded="false" aria-label="Open tutor">Tutor</button>
-    <span id="saveInd" aria-live="polite">Saved ✓</span>
-    <button class="btn hot" id="btnQueue">Mastery challenges <span class="badge" id="qCount">0</span></button>
-    <button class="btn" id="btnPlace" type="button">Placement</button>
-    <a class="btn" id="btnProfile" href="/profile/me">Profile</a>
-    <button class="btn" id="btnHelp" aria-label="How it works">?</button>
-    <input type="file" id="fileIn" accept=".json,application/json" class="sr" tabindex="-1" aria-label="Import progress file">
+    <div class="hcluster hright">
+      <div id="authUI" class="auth-ui"></div>
+      <button type="button" class="btn" id="tutorDashBtn" aria-controls="tutorPanel" aria-expanded="false" aria-label="Open tutor">Tutor</button>
+      <span id="saveInd" aria-live="polite">Saved ✓</span>
+      <button class="btn hot" id="btnQueue">Mastery challenges <span class="badge" id="qCount">0</span></button>
+      <button class="btn" id="btnPlace" type="button">Placement</button>
+      <a class="btn" id="btnProfile" href="/profile/me">Profile</a>
+      <button type="button" class="btn primary" id="treeScopeBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="treeScope">Tree scope</button>
+      <button class="btn" id="btnHelp" aria-label="How it works">?</button>
+      <input type="file" id="fileIn" accept=".json,application/json" class="sr" tabindex="-1" aria-label="Import progress file">
+    </div>
   </div>
   <div class="stats" id="stats"></div>
 </header>
-<div id="strip"><div id="banner"><button class="btn small" id="btnFeedback" type="button">Report a bug / give feedback for Elytraflight's Skill Tree</button></div><button type="button" class="btn primary" id="treeScopeBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="treeScope">Tree scope</button></div>
 <main>
   <aside id="todoBook" aria-label="To-do list"></aside>
   <div id="treeView" aria-label="Skill tree"><div id="world"><svg id="edges" aria-hidden="true"></svg></div>
@@ -161,8 +166,8 @@
 <script src="vendor/jquery.min.js?v=fc9a93dd"></script>
 <script src="vendor/mathquill/mathquill.min.js?v=7712953d"></script>
 <script>if (window.jQuery && window.jQuery.noConflict) window.jQuery.noConflict(true);</script>
-<script src="skilltree.js?v=e4a462ff"></script>
+<script src="skilltree.js?v=2eb0ebce"></script>
 <script src="telemetry.js"></script>
-<script src="tutor.js?v=2e75b520"></script>
+<script src="tutor.js?v=c6bca516"></script>
 </body>
 </html>
