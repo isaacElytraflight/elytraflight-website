@@ -882,12 +882,38 @@
       silence();
     }
   }
+  // These keys do not unlock audio, so they must not spend the one-time gesture.
+  function keyUnlocksAudio(ev) {
+    if (!ev || ev.repeat) return false;
+    switch (ev.key) {
+      case 'Escape':
+      case 'Shift':
+      case 'Control':
+      case 'Alt':
+      case 'Meta':
+      case 'AltGraph':
+      case 'CapsLock':
+      case 'NumLock':
+      case 'ScrollLock':
+      case 'Fn':
+      case 'FnLock':
+      case 'Symbol':
+      case 'SymbolLock':
+      case 'Hyper':
+      case 'Super':
+        return false;
+      default:
+        return !!ev.key;
+    }
+  }
+
   function armGesture() {
     if (gestureArmed || gesture || typeof document === 'undefined' || !document.addEventListener) return;
     gestureArmed = true;
     const go = ev => {
       const t = ev && ev.target;
       if (t && t.closest && t.closest('.music-toggle')) return;
+      if (ev && ev.type === 'keydown' && !keyUnlocksAudio(ev)) return;
       document.removeEventListener('pointerdown', go, true);
       document.removeEventListener('keydown', go, true);
       gestureArmed = false;

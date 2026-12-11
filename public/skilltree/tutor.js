@@ -294,16 +294,21 @@
     });
   }
 
-  function tutorInputCap(input) {
-    const panel = $('tutorPanel');
+  function tutorInputBox(input) {
     const cs = window.getComputedStyle(input);
     const fontSize = parseFloat(cs.fontSize) || 14;
     let line = parseFloat(cs.lineHeight);
     if (!Number.isFinite(line)) line = fontSize * 1.35;
     const pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
     const border = (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
-    const one = line + pad + border;
-    const six = line * 6 + pad + border;
+    return { line, pad, border, borderBox: cs.boxSizing === 'border-box' };
+  }
+
+  function tutorInputCap(input) {
+    const panel = $('tutorPanel');
+    const box = tutorInputBox(input);
+    const one = box.line + box.pad + box.border;
+    const six = box.line * 6 + box.pad + box.border;
     const panelH = panel && !panel.hidden ? panel.clientHeight : 0;
     const portion = panelH > 0 ? panelH * 0.4 : six;
     return Math.max(one, Math.min(six, portion));
@@ -314,10 +319,13 @@
     const panel = $('tutorPanel');
     if (!input || input.tagName !== 'TEXTAREA' || !panel || panel.hidden) return;
     const log = $('tutorLog');
+    const box = tutorInputBox(input);
     const cap = tutorInputCap(input);
     const before = input.offsetHeight;
     input.style.height = '0px';
-    const full = input.scrollHeight;
+    // scrollHeight stops at the padding edge. A border-box height has to add the
+    // border, or the last line is clipped while overflow stays hidden.
+    const full = input.scrollHeight + (box.borderBox ? box.border : 0);
     const next = Math.min(Math.max(full, 0), cap);
     input.style.height = next + 'px';
     input.style.overflowY = full > next + 1 ? 'auto' : 'hidden';

@@ -1230,6 +1230,16 @@ async function test(name, fn) {
     assert.strictEqual(initial.audioStarts, 0, 'music does not open an audio context on load');
 
     await p.evaluate(() => { const el = document.activeElement; if (el && el.blur) el.blur(); });
+    await p.keyboard.press('Escape');
+    await p.keyboard.down('Shift');
+    await p.keyboard.up('Shift');
+    await sleep(150);
+    const ignored = await p.evaluate(() => ({
+      playing: !!(window.SkillgroveMusic && window.SkillgroveMusic.playing()),
+      audioStarts: window.__audioStarts || 0
+    }));
+    assert.strictEqual(ignored.playing, false);
+    assert.strictEqual(ignored.audioStarts, 0, 'Escape and Shift do not spend the music gesture');
     await p.keyboard.press('End');
     await p.waitForFunction(() => window.SkillgroveMusic && window.SkillgroveMusic.playing(), { timeout: 8000 });
     const afterGesture = await p.evaluate(() => ({
@@ -10984,11 +10994,14 @@ async function test(name, fn) {
         h: input.getBoundingClientRect().height,
         value: input.value,
         calls: window.__tutorCalls,
+        scroll: input.scrollHeight,
+        client: input.clientHeight,
         logBottom: log.getBoundingClientRect().bottom,
         inputTop: input.getBoundingClientRect().top
       };
     });
     assert(grown.h > one + 8, 'two lines grow the field ' + grown.h + ' vs ' + one);
+    assert(grown.scroll <= grown.client + 1, 'two lines stay fully visible ' + JSON.stringify(grown));
     assert(grown.value.indexOf('\n') >= 0, 'Shift+Enter inserts a newline');
     assert.strictEqual(grown.calls, 0, 'Shift+Enter does not send');
     assert(grown.logBottom <= grown.inputTop + 2, 'the message stays above the input');
