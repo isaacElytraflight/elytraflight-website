@@ -3261,6 +3261,7 @@ function setupPanZoom() {
     if (touchPts.size >= 2 || drag.moved) e.preventDefault();
   }, { passive: false });
   tv.addEventListener('wheel', e => {
+    if (e.target.closest && e.target.closest('#chLegend .lgrid')) return;
     e.preventDefault(); world.classList.remove('anim');
     markWheelGesture();
     if (e.ctrlKey || e.metaKey) { const r = tv.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.01)), e.clientX - r.left, e.clientY - r.top, true) }

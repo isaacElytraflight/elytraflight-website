@@ -10703,6 +10703,24 @@ async function test(name, fn) {
     assert.strictEqual(desk.hit, 'summary', JSON.stringify(desk));
     assert.strictEqual(desk.display, 'flex');
 
+    const wheeledFrom = await p.evaluate(() => {
+      const grid = document.querySelector('#chLegend .lgrid');
+      grid.scrollTop = 0;
+      const cam = window.__skillgrove.camera();
+      return { x: cam.x, y: cam.y };
+    });
+    const gridBox = await (await p.$('#chLegend .lgrid')).boundingBox();
+    await p.mouse.move(gridBox.x + 24, gridBox.y + 16);
+    await p.mouse.wheel({ deltaY: 240 });
+    await sleep(40);
+    const wheeled = await p.evaluate(start => {
+      const grid = document.querySelector('#chLegend .lgrid');
+      const cam = window.__skillgrove.camera();
+      return { scroll: grid.scrollTop, dx: cam.x - start.x, dy: cam.y - start.y };
+    }, wheeledFrom);
+    assert.ok(wheeled.scroll > 20, 'wheel scrolls the topic list ' + JSON.stringify(wheeled));
+    assert.ok(Math.abs(wheeled.dx) < 2 && Math.abs(wheeled.dy) < 2, 'wheel over the list does not pan the tree ' + JSON.stringify(wheeled));
+
     const rebuilt = await p.evaluate(() => {
       window.__skillgrove.collections.setSelected(null);
       return window.__legendProbe();
@@ -10718,6 +10736,12 @@ async function test(name, fn) {
       assert.strictEqual(await open(), true);
       await p.click('#chLegend summary');
       assert.strictEqual(await open(), false, 'collapse');
+      const closedGap = await p.evaluate(() => {
+        const legend = document.getElementById('chLegend');
+        const summary = legend.querySelector('summary');
+        return legend.getBoundingClientRect().height - summary.getBoundingClientRect().height;
+      });
+      assert.ok(closedGap < 8, 'closed legend hides the list ' + closedGap);
       await p.click('#chLegend summary');
       assert.strictEqual(await open(), true, 'expand');
       await p.click('#chLegend summary');
@@ -10796,6 +10820,40 @@ async function test(name, fn) {
     assert.notStrictEqual(phoneShown.headerDisplay, 'none');
     assert.ok(phoneShown.legendTop >= phoneShown.topLimit - 1, JSON.stringify(phoneShown));
     assert.strictEqual(phoneShown.hit, 'summary', JSON.stringify(phoneShown));
+
+    await p.setViewport({ width: 1280, height: 420 });
+    await sleep(80);
+    await p.evaluate(installProbe);
+    const short = await p.evaluate(() => {
+      window.__skillgrove.collections.setSelected(null);
+      const legend = document.getElementById('chLegend');
+      legend.open = true;
+      const grid = legend.querySelector('.lgrid');
+      const last = grid.querySelector('.lg:last-child');
+      grid.scrollTop = 0;
+      const before = last.getBoundingClientRect().bottom > grid.getBoundingClientRect().bottom + 2;
+      grid.scrollTop = grid.scrollHeight;
+      const gr = grid.getBoundingClientRect();
+      const lastR = last.getBoundingClientRect();
+      const probe = window.__legendProbe();
+      return {
+        before,
+        lastVisible: lastR.bottom <= gr.bottom + 2 && lastR.top < gr.bottom && lastR.bottom > gr.top,
+        scrolls: grid.scrollHeight > grid.clientHeight + 8,
+        legendTop: probe.legendTop,
+        topLimit: probe.topLimit,
+        legendBottom: probe.legendBottom,
+        vh: probe.vh,
+        hit: probe.hit,
+        count: probe.count
+      };
+    });
+    assert.ok(short.count >= 50, 'short tree still lists every course ' + short.count);
+    assert.strictEqual(short.scrolls, true, JSON.stringify(short));
+    assert.strictEqual(short.before, true, JSON.stringify(short));
+    assert.strictEqual(short.lastVisible, true, JSON.stringify(short));
+    assert.ok(short.legendTop >= short.topLimit - 1 && short.legendBottom <= short.vh + 1, JSON.stringify(short));
+    assert.strictEqual(short.hit, 'summary', JSON.stringify(short));
     await p._ctx.close();
   });
 
