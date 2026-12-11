@@ -550,6 +550,85 @@ test('a saved plan keeps the outside-prerequisite option used to calculate it', 
   assert.strictEqual(retired.progress.savedPlan.sessions[0].items[0].id, 'bode');
 });
 
+test('the same saved plan keeps today’s daily count from either copy', () => {
+  const skill = id => ({ type: 'skill', id, from: 0 });
+  const exams = [{ id: 'a', date: '2026-12-14', skills: ['bode', 'keep', 'gone', 'tail'] }];
+  const plan = (createdAt, sessions, dailyDone) => ({ createdAt, exams, sessions, dailyDone });
+  const progress = savedPlan => ({ version: 1, savedAt: 1, skills: {}, savedPlan });
+  const one = [
+    { n: 1, date: '2026-12-01', items: [skill('bode')] },
+    { n: 2, date: '2026-12-02', items: [skill('keep')] }
+  ];
+  const yesterday = { date: '2026-12-01', ids: ['1'], seen: ['1'] };
+  const today = { date: '2026-12-10', ids: ['2'], seen: ['2'] };
+  const rolled = mergeProgress(progress(plan(5, one, today)), progress(plan(5, one, yesterday)));
+  assert.strictEqual(rolled.savedPlan.dailyDone.date, '2026-12-10');
+  assert.deepStrictEqual(rolled.savedPlan.dailyDone.ids, ['2']);
+  assert.deepStrictEqual(rolled.savedPlan.dailyDone.seen, ['2', '1']);
+  const other = { date: '2026-12-10', ids: ['1'], seen: ['1', '2'] };
+  const both = mergeProgress(progress(plan(5, one, today)), progress(plan(5, one, other)));
+  assert.deepStrictEqual(both.savedPlan.dailyDone.ids, ['2', '1']);
+  assert.deepStrictEqual(both.savedPlan.dailyDone.seen, ['2', '1']);
+  const replaced = mergeProgress(progress(plan(5, one, today)), progress(plan(6, one, yesterday)));
+  assert.strictEqual(replaced.savedPlan.createdAt, 6);
+  assert.deepStrictEqual(replaced.savedPlan.dailyDone.ids, ['1']);
+
+  const part = (n, date, id) => ({ n, date, items: [skill(id)] });
+  const localSessions = [{
+    n: 1, date: '2026-11-01', items: [skill('keep'), skill('tail')],
+    parts: [part(1, '2026-11-01', 'keep'), part(2, '2026-11-03', 'tail')]
+  }];
+  const remoteSessions = [{
+    n: 1, date: '2026-11-01', items: [skill('keep'), skill('gone'), skill('tail')],
+    parts: [part(1, '2026-11-01', 'keep'), part(2, '2026-11-02', 'gone'), part(3, '2026-11-03', 'tail')]
+  }];
+  const renumbered = mergeProgress(
+    progress(plan(5, localSessions, { date: '2026-12-10', ids: ['1.2'], seen: ['1.1', '1.2'] })),
+    progress(plan(5, remoteSessions, { date: '2026-12-10', ids: ['1.2', '1.3'], seen: ['1.1', '1.2', '1.3'] }))
+  );
+  assert.strictEqual(renumbered.savedPlan.sessions[0].parts.length, 2);
+  assert.deepStrictEqual(renumbered.savedPlan.dailyDone.ids, ['1.2']);
+  assert.deepStrictEqual(renumbered.savedPlan.dailyDone.seen, ['1.1', '1.2']);
+  const onlyGone = mergeProgress(
+    progress(plan(5, localSessions, { date: '2026-12-10', ids: [], seen: ['1.1'] })),
+    progress(plan(5, remoteSessions, { date: '2026-12-10', ids: ['1.2'], seen: ['1.1', '1.2'] }))
+  );
+  assert.deepStrictEqual(onlyGone.savedPlan.dailyDone.ids, []);
+  assert.deepStrictEqual(onlyGone.savedPlan.dailyDone.seen, ['1.1']);
+  const again = migrateRetiredProgress(renumbered, {}, ['bode', 'keep', 'gone', 'tail']);
+  assert.deepStrictEqual(again.progress.savedPlan.dailyDone.ids, ['1.2']);
+  assert.strictEqual(again.progress.savedPlan.dailyDone.seen.indexOf('1.3'), -1);
+});
+
+test('dropping a part renumbers today’s daily block ids', () => {
+  const savedPlan = {
+    createdAt: 3,
+    exams: [{ id: 'a', date: '2026-12-01', skills: ['keep', 'gone'] }],
+    sessions: [{
+      n: 1,
+      date: '2026-11-01',
+      items: [
+        { type: 'skill', id: 'keep', from: 0 },
+        { type: 'skill', id: 'gone', from: 0 }
+      ],
+      parts: [
+        { n: 1, date: '2026-11-01', items: [{ type: 'skill', id: 'keep', from: 0 }] },
+        { n: 2, date: '2026-11-02', items: [{ type: 'skill', id: 'gone', from: 0 }] },
+        { n: 3, date: '2026-11-03', items: [{ type: 'skill', id: 'keep', from: 0 }] }
+      ]
+    }],
+    dailyDone: { date: '2026-12-10', ids: ['1.2', '1.3'], seen: ['1.1', '1.2', '1.3'] }
+  };
+  const retired = migrateRetiredProgress({ version: 1, skills: {}, savedPlan }, {}, ['keep']);
+  const parts = retired.progress.savedPlan.sessions[0].parts;
+  assert.strictEqual(parts.length, 2);
+  assert.strictEqual(parts[1].n, 2);
+  assert.deepStrictEqual(retired.progress.savedPlan.dailyDone.ids, ['1.2']);
+  assert.deepStrictEqual(retired.progress.savedPlan.dailyDone.seen, ['1.1', '1.2']);
+  const again = migrateRetiredProgress(retired.progress, {}, ['keep']);
+  assert.strictEqual(again.changed, false);
+});
+
 test('outside prerequisites: ignore, Level 2, and master on EE105 + ME132', () => {
   const pub = path.join(__dirname, '..');
   const manifest = JSON.parse(fs.readFileSync(path.join(pub, 'manifest.json'), 'utf8'));

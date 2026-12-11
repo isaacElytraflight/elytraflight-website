@@ -315,8 +315,26 @@ function savedExamPlanStale(savedExams,currentExams,today){
   return false;
 }
 
-function planPaceStatus(sessions,today){
+/* Pack items into parts of at most 60 minutes. One skill or challenge stays
+   whole, so a single estimate over an hour is its own part. */
+function splitSessionItems(items,practiceMin,challengeMin){
+  var cap=60,tp=numOr(practiceMin,DEFAULT_MIN),tc=numOr(challengeMin,DEFAULT_MIN);
+  var parts=[],batch=[],mins=0,i,it,m;
+  items=Array.isArray(items)?items:[];
+  for(i=0;i<items.length;i++){
+    it=items[i];
+    m=it&&it.type==='challenge'?tc:tp;
+    if(batch.length&&mins+m>cap){parts.push(batch);batch=[];mins=0}
+    batch.push(it);
+    mins+=m;
+  }
+  if(batch.length)parts.push(batch);
+  return parts;
+}
+
+function planPaceStatus(sessions,today,unit){
   var behind=0,todayLeft=0,ahead=0,i,s;
+  var word=unit==='part'?'part':'session';
   sessions=Array.isArray(sessions)?sessions:[];
   for(i=0;i<sessions.length;i++){
     s=sessions[i];
@@ -325,7 +343,7 @@ function planPaceStatus(sessions,today){
     else if(s.date===today){if(!s.complete)todayLeft++;}
     else if(s.complete)ahead++;
   }
-  function noun(n){return n===1?'session':'sessions';}
+  function noun(n){return n===1?word:word+'s';}
   if(behind>0)return {kind:'behind',n:behind,text:behind+' '+noun(behind)+' behind'};
   if(todayLeft>0)return {kind:'today',n:todayLeft,text:todayLeft+' '+noun(todayLeft)+' left to complete today'};
   if(ahead===0)return {kind:'caught',n:0,text:'✓ all caught up!'};
@@ -493,6 +511,7 @@ var api={simulate:simulate,addSample:addSample,estimate:estimate,normalizeTiming
   sessionDayIndex:sessionDayIndex,sessionsOnDay:sessionsOnDay,nextSessionDay:nextSessionDay,
   spreadSessionIndexes:spreadSessionIndexes,orderSessionItems:orderSessionItems,
   datesForExamSessions:datesForExamSessions,mergeExamSessionPlans:mergeExamSessionPlans,
+  splitSessionItems:splitSessionItems,
   savedExamPlanStale:savedExamPlanStale,planPaceStatus:planPaceStatus,
   knownOutsidePrereqs:knownOutsidePrereqs,planSkillGraph:planSkillGraph,untargetedExtras:untargetedExtras,
   READY_TIER:READY_TIER,DEFAULT_MIN:DEFAULT_MIN,MIN_SAMPLES:MIN_SAMPLES,MIN_SEC:MIN_SEC,CAP_SEC:CAP_SEC,MAX_SAMPLES:MAX_SAMPLES,MAX_STUDY_DAYS:MAX_STUDY_DAYS};

@@ -53,7 +53,7 @@ function readLayout() {
   const open = book && !book.classList.contains('collapsed');
   const rings = [...document.querySelectorAll('.todo-spiral i')].map(el => el.getBoundingClientRect());
   const ringBottom = rings.reduce((m, r) => Math.max(m, r.bottom), 0);
-  const today = document.getElementById('todoTodayStatus');
+  const today = document.getElementById('todoDailyGoal');
   const todayBox = today ? today.getBoundingClientRect() : null;
   const queue = document.getElementById('todoQueueSession');
   const range = document.createRange();
