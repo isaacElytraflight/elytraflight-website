@@ -1606,29 +1606,95 @@ function legendBuild() {
 }
 
 const MORPH_MS = 600;
+function treeWorldBounds() {
+  const L = curL();
+  const nodes = (L && L.nodes) || {};
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity, any = false;
+  for (const key in nodes) {
+    const n = nodes[key];
+    if (!n || typeof n.x !== 'number' || !isFinite(n.x) || typeof n.y !== 'number' || !isFinite(n.y)) continue;
+    const w = typeof n.w === 'number' && isFinite(n.w) ? n.w : TW;
+    const h = typeof n.h === 'number' && isFinite(n.h) ? n.h : TH;
+    if (n.x < minX) minX = n.x;
+    if (n.y < minY) minY = n.y;
+    if (n.x + w > maxX) maxX = n.x + w;
+    if (n.y + h > maxY) maxY = n.y + h;
+    any = true;
+  }
+  return any ? { minX, minY, maxX, maxY } : null;
+}
+
+// The expanded tree box keeps intersecting the viewport. A second call is a no-op.
+function clampPan() {
+  if (!tv || tv.hidden) return;
+  const b = treeWorldBounds();
+  if (!b) return;
+  const s = view.s > 0 && isFinite(view.s) ? view.s : 1;
+  const vw = tv.clientWidth, vh = tv.clientHeight;
+  if (vw < 2 || vh < 2) return;
+  const left = b.minX - TW, right = b.maxX + TW, top = b.minY - TH, bottom = b.maxY + TH;
+  const minX = -right * s, maxX = vw - left * s;
+  const minY = -bottom * s, maxY = vh - top * s;
+  if (view.x < minX) view.x = minX;
+  else if (view.x > maxX) view.x = maxX;
+  if (view.y < minY) view.y = minY;
+  else if (view.y > maxY) view.y = maxY;
+}
+
+function groundCam() {
+  if (worldCameraMoving() || viewAnimating()) {
+    const cam = cameraNow();
+    return { x: cam.tx, y: cam.ty, s: cam.s };
+  }
+  return view;
+}
+
 function placeGround() {
-  if (!world || !window.SkillgroveSky) return;
+  if (!tv || !window.SkillgroveSky) return;
   let el = document.getElementById('skyGround');
   if (!el) {
     el = document.createElement('div');
     el.id = 'skyGround';
     el.setAttribute('aria-hidden', 'true');
   }
-  if (el.parentNode !== world || world.firstChild !== el) world.insertBefore(el, world.firstChild);
+  if (el.parentNode !== tv) tv.insertBefore(el, tv.firstChild);
+  else if (tv.firstChild !== el) tv.insertBefore(el, tv.firstChild);
   const L = curL();
   const box = window.SkillgroveSky.groundBox((L && L.nodes) || {}, TW, TH);
-  if (!box) { el.hidden = true; return; }
-  el.hidden = false;
-  el.style.top = box.top + 'px';
-  el.style.left = box.left + 'px';
-  el.style.width = box.width + 'px';
-  el.style.height = box.height + 'px';
+  const vh = tv.clientHeight;
+  if (!box || tv.hidden || vh < 2) { el.hidden = true; return; }
+  const cam = groundCam();
+  const screenY = window.SkillgroveSky.groundScreenY(box.top, cam.y, cam.s);
+  const top = Math.max(0, Math.min(vh, screenY));
+  const height = Math.max(0, vh - top);
+  el.hidden = height < 1;
+  el.style.left = '0px';
+  el.style.width = '100%';
+  el.style.top = top + 'px';
+  el.style.height = height + 'px';
+  // The old strip was 4 world px, scaled with the tree. 0 hides the line when the horizon is off screen.
+  const line = screenY >= 0 && screenY < vh ? (4 * cam.s) : 0;
+  el.style.setProperty('--ground-line-h', line + 'px');
+}
+
+function syncViewport() {
+  const x = view.x, y = view.y;
+  clampPan();
+  if (world && (view.x !== x || view.y !== y)) {
+    world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.s})`;
+  }
+  placeGround();
 }
 
 function showLayout(mode, animated) {
   cancelAnimationFrame(morphRaf);
   layoutMode = mode;
   const starts = syncTiles() || {};
+  const panX = view.x, panY = view.y;
+  clampPan();
+  if (world && (view.x !== panX || view.y !== panY)) {
+    world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.s})`;
+  }
   placeGround();
   syncEdges();
   const L = layout[mode];
@@ -1658,6 +1724,7 @@ function showLayout(mode, animated) {
     drawEdges(true);
     edgesSvg.classList.remove('morph'); world.classList.remove('morphing'); world.dataset.morphing = '0';
     applyBoxFilter();
+    placeGround();
     refreshEdgeHi();
     syncCanvasPicture();
     // Positions just changed. A card that was culled can now sit in the
@@ -1724,10 +1791,10 @@ let edgeHiFollow = 0;
 // on-screen box (the value the CSS transition is actually painting).
 function worldView() {
   const origin = tv.getBoundingClientRect();
-  const tiles = world.querySelectorAll('.tile');
-  for (let i = 0; i < tiles.length; i++) {
-    const tile = tiles[i];
-    if (tile.matches(':hover')) continue;
+    const tiles = world.querySelectorAll('.tile');
+    for (let i = 0; i < tiles.length; i++) {
+      const tile = tiles[i];
+      if (tile.classList.contains('offscreen') || tile.matches(':hover')) continue;
     const wx = parseFloat(tile.style.left), wy = parseFloat(tile.style.top);
     const lw = tile.offsetWidth, lh = tile.offsetHeight;
     if (!isFinite(wx) || !isFinite(wy) || lw < 1 || lh < 1) continue;
@@ -1825,9 +1892,11 @@ function setupEdgeHi() {
   }
   window.addEventListener('popstate', syncEdgeHiMask);
   world.addEventListener('transitionend', e => {
+    if (gestureHot()) { scheduleGestureView.edgeDirty = true; return; }
     if (e.target === world && e.propertyName === 'transform') { refreshEdgeHi(); return; }
     if (e.propertyName !== 'transform' && e.propertyName !== 'box-shadow') return;
     if (!e.target.classList || !e.target.classList.contains('tile')) return;
+    if (e.target.classList.contains('offscreen')) return;
     if (highlightId()) drawEdgeHi(highlightId());
   });
 }
@@ -1849,20 +1918,26 @@ function drawEdgeHi(id) {
   sheet.setAttribute('fill', 'white');
   edgeHiMask.append(sheet);
   const origin = tv.getBoundingClientRect();
-  const hole = (el, pad) => {
+  const holes = [];
+  const measure = (el, pad) => {
+    if (el.classList && el.classList.contains('offscreen') && !el.matches(':hover,:focus,:focus-visible')) return;
     const r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) return;
+    holes.push({ x: r.x - origin.x - pad, y: r.y - origin.y - pad, w: r.width + pad * 2, h: r.height + pad * 2 });
+  };
+  world.querySelectorAll('.tile').forEach(t => measure(t, 1));
+  if (labelLayer && getComputedStyle(labelLayer).visibility !== 'hidden')
+    labelLayer.querySelectorAll('.region-label').forEach(el => measure(el, 1));
+  for (let i = 0; i < holes.length; i++) {
+    const h = holes[i];
     const rect = document.createElementNS(NS, 'rect');
-    rect.setAttribute('x', (r.x - origin.x - pad).toFixed(2));
-    rect.setAttribute('y', (r.y - origin.y - pad).toFixed(2));
-    rect.setAttribute('width', (r.width + pad * 2).toFixed(2));
-    rect.setAttribute('height', (r.height + pad * 2).toFixed(2));
+    rect.setAttribute('x', h.x.toFixed(2));
+    rect.setAttribute('y', h.y.toFixed(2));
+    rect.setAttribute('width', h.w.toFixed(2));
+    rect.setAttribute('height', h.h.toFixed(2));
     rect.setAttribute('fill', 'black');
     edgeHiMask.append(rect);
-  };
-  world.querySelectorAll('.tile').forEach(t => hole(t, 1));
-  if (labelLayer && getComputedStyle(labelLayer).visibility !== 'hidden')
-    labelLayer.querySelectorAll('.region-label').forEach(el => hole(el, 1));
+  }
   const v = worldView();
   const sw = (3 * v.s).toFixed(2);
   const rr = (3.2 * v.s).toFixed(2);
@@ -1896,6 +1971,7 @@ function refreshEdgeHi() {
 }
 
 function applyEdgeHighlight() {
+  if (gestureHot()) { scheduleGestureView.edgeDirty = true; return; }
   // #world is one scaled composited layer. Toggling #edges.active and painting
   // stroke / stroke-width / opacity on its paths invalidates that whole layer.
   // The paint clip is larger than the tree and grows as 1/scale, so Chrome
@@ -2647,13 +2723,16 @@ function scheduleTreeCull() {
   scheduleTreeCull.queued = true;
   requestAnimationFrame(() => {
     scheduleTreeCull.queued = false;
-    if (scheduleTreeCull.suspend || !world || world.classList.contains('morphing')) return;
+    if (scheduleTreeCull.suspend || !world) return;
+    // Grouping animates the camera while the morph flag is set. Keep the
+    // screen-space ground on that camera, and do not cull until the morph ends.
+    if (world.classList.contains('morphing')) { placeGround(); scheduleTreeCull(); return; }
     // Fit and home move the camera with a CSS transition. Toggling the cull
     // class on that same frame, or on every frame of the ease, restyles the
     // tree and stalls the transition. Cards stay painted for the ease (they
     // were revealed on the pre-animation frame) and one cull runs once the
     // camera has settled.
-    if (worldCameraMoving() || viewAnimating()) { scheduleTreeCull(); return; }
+    if (worldCameraMoving() || viewAnimating()) { placeGround(); scheduleTreeCull(); return; }
     cullZoomed(cameraNow());
   });
 }
@@ -2821,7 +2900,28 @@ function releaseLightsHold() {
   presentCanvas();
 }
 
-function applyView() {
+function gestureHot() {
+  return !!((drag.on && drag.moved) || pinch || scheduleGestureView.wheeling);
+}
+function scheduleGestureView() {
+  if (scheduleGestureView.queued) return;
+  scheduleGestureView.queued = true;
+  requestAnimationFrame(() => {
+    scheduleGestureView.queued = false;
+    applyView(gestureHot() ? { gesture: true } : null);
+  });
+}
+function markWheelGesture() {
+  scheduleGestureView.wheeling = true;
+  scheduleGestureView.edgeDirty = true;
+  clearTimeout(scheduleGestureView.wheelT);
+  scheduleGestureView.wheelT = setTimeout(() => {
+    scheduleGestureView.wheeling = false;
+    scheduleGestureView();
+  }, 160);
+}
+function applyView(opts) {
+  clampPan();
   scheduleInteract();
   world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.s})`;
   const shouldLights = view.s < LIGHTS_THRESHOLD;
@@ -2837,11 +2937,22 @@ function applyView() {
       tv.style.setProperty('--light-inv', '1.000');
     }
   }
+  const gesturing = !!(opts && opts.gesture);
+  const canCull = !world.classList.contains('morphing') && !worldCameraMoving() && !viewAnimating();
   if (deferLights) refreshEdgeHi();
   else if (shouldLights !== lightsMode) commitLightsMode(shouldLights);
-  else refreshEdgeHi();
+  else if (gesturing) scheduleGestureView.edgeDirty = true;
+  else {
+    // Cull before the mask. A card that just entered the viewport is still
+    // marked offscreen until this runs, and drawEdgeHi skips those.
+    scheduleGestureView.edgeDirty = false;
+    if (canCull) cullZoomed(cameraNow());
+    refreshEdgeHi();
+  }
   presentCanvas();
-  scheduleTreeCull();
+  placeGround();
+  if (gesturing && canCull) cullZoomed(cameraNow());
+  else scheduleTreeCull();
 }
 function animateView(fn) {
   // Flatten per-card layers before the transform changes. Doing both in one
@@ -2946,9 +3057,11 @@ function goHome(anim) {
 
 function goFit() { const L = curL(); animateView(() => { fitBox(0, 0, L.w, L.h, 1); applyView() }) }
 
-function zoomAt(f, cx, cy) {
+function zoomAt(f, cx, cy, gesture) {
   const ns = Math.max(MINS, Math.min(1.8, view.s * f)), k = ns / view.s;
-  view.x = cx - (cx - view.x) * k; view.y = cy - (cy - view.y) * k; view.s = ns; applyView();
+  view.x = cx - (cx - view.x) * k; view.y = cy - (cy - view.y) * k; view.s = ns;
+  if (gesture) scheduleGestureView();
+  else applyView();
 }
 
 function panToKey(key) {
@@ -3026,7 +3139,7 @@ function applyPinch() {
   const base = pinch.s > 0 && isFinite(pinch.s) ? pinch.s : MINS;
   const ns = Math.max(MINS, Math.min(1.8, base * (g.dist / pinch.dist)));
   const wx = (pinch.mx - pinch.x) / base, wy = (pinch.my - pinch.y) / base;
-  view.s = ns; view.x = g.mx - wx * ns; view.y = g.my - wy * ns; applyView();
+  view.s = ns; view.x = g.mx - wx * ns; view.y = g.my - wy * ns; scheduleGestureView();
 }
 function onTouchDown(e) {
   const t = e.target;
@@ -3049,7 +3162,7 @@ function onTouchMove(e) {
   if (!drag.on || drag.kind !== 'touch') return;
   const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
   if (!drag.moved && Math.hypot(dx, dy) > TAP_PX) { drag.moved = true; tv.classList.add('drag'); world.classList.remove('anim'); clearSelection() }
-  if (drag.moved) { view.x = drag.vx + dx; view.y = drag.vy + dy; applyView(); clearSelection() }
+  if (drag.moved) { view.x = drag.vx + dx; view.y = drag.vy + dy; scheduleGestureView(); clearSelection() }
 }
 function onTouchUp(e) {
   if (!touchPts.has(e.pointerId)) return;
@@ -3063,12 +3176,14 @@ function onTouchUp(e) {
   pinch = null; drag.on = false; drag.kind = '';
   tv.classList.remove('drag');
   setTimeout(() => { drag.moved = false }, 0);
+  if (scheduleGestureView.edgeDirty) scheduleGestureView();
 }
 function endMouseDrag() {
   if (!drag.on || drag.kind !== 'mouse') return;
   drag.on = false; drag.kind = '';
   tv.classList.remove('drag');
   setTimeout(() => { drag.moved = false }, 0);
+  if (scheduleGestureView.edgeDirty) scheduleGestureView();
 }
 function applyChrome(collapsed) {
   document.documentElement.classList.toggle('chrome-collapsed', !!collapsed);
@@ -3108,7 +3223,7 @@ function setupPanZoom() {
     if (!drag.on || drag.kind !== 'mouse') return;
     const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
     if (!drag.moved && Math.hypot(dx, dy) > 5) { drag.moved = true; tv.classList.add('drag'); world.classList.remove('anim'); clearSelection() }
-    if (drag.moved) { view.x = drag.vx + dx; view.y = drag.vy + dy; applyView(); clearSelection() }
+    if (drag.moved) { view.x = drag.vx + dx; view.y = drag.vy + dy; scheduleGestureView(); clearSelection() }
   });
   window.addEventListener('pointerup', e => { if (!isMousePointer(e)) { onTouchUp(e); return } endMouseDrag() });
   window.addEventListener('pointercancel', e => { if (!isMousePointer(e)) { onTouchUp(e); return } endMouseDrag() });
@@ -3119,11 +3234,12 @@ function setupPanZoom() {
   }, { passive: false });
   tv.addEventListener('wheel', e => {
     e.preventDefault(); world.classList.remove('anim');
-    if (e.ctrlKey || e.metaKey) { const r = tv.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.01)), e.clientX - r.left, e.clientY - r.top) }
-    else if (e.shiftKey && !e.deltaX) { view.x -= e.deltaY; applyView() }
-    else { view.x -= e.deltaX; view.y -= e.deltaY; applyView() }
+    markWheelGesture();
+    if (e.ctrlKey || e.metaKey) { const r = tv.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.01)), e.clientX - r.left, e.clientY - r.top, true) }
+    else if (e.shiftKey && !e.deltaX) { view.x -= e.deltaY; scheduleGestureView() }
+    else { view.x -= e.deltaX; view.y -= e.deltaY; scheduleGestureView() }
   }, { passive: false });
-  window.addEventListener('resize', () => { scheduleTreeCanvas(); scheduleTreeCull(); placeScopePanel(); });
+  window.addEventListener('resize', () => { syncViewport(); scheduleTreeCanvas(); scheduleTreeCull(); placeScopePanel(); });
   $('zIn').onclick = () => zoomAt(1.2, tv.clientWidth / 2, tv.clientHeight / 2);
   $('zOut').onclick = () => zoomAt(1 / 1.2, tv.clientWidth / 2, tv.clientHeight / 2);
   $('zFit').onclick = goFit; $('zHome').onclick = () => goHome(true);
@@ -3607,6 +3723,7 @@ function writeUi(patch) {
 }
 function setView(v) {
   filter.view = v; $('treeView').hidden = v !== 'tree'; $('gridView').hidden = v !== 'grid'; $('btnGroup').hidden = v !== 'tree';
+  placeGround();
   $('vTree').setAttribute('aria-pressed', String(v === 'tree')); $('vGrid').setAttribute('aria-pressed', String(v === 'grid'));
   writeUi({ view: v });
   applyGridFilter();
@@ -7929,7 +8046,7 @@ async function init() {
   if (scopeBtn) scopeBtn.addEventListener('click', e => { e.stopPropagation(); if (treeScopeOpen()) closeTreeScope(); else openTreeScope(); });
   const scopeClose = $('treeScopeClose');
   if (scopeClose) scopeClose.addEventListener('click', () => closeTreeScope());
-  window.addEventListener('resize', () => { if (panelOpen()) placePanel(); refreshEdgeHi(); scheduleTreeCull(); if (calcState.open) drawCalc(); });
+  window.addEventListener('resize', () => { syncViewport(); if (panelOpen()) placePanel(); refreshEdgeHi(); scheduleTreeCull(); if (calcState.open) drawCalc(); });
   watchWorldCamera();
   
   window.__skillgrove = {
