@@ -5361,13 +5361,16 @@ function reclampCalcWidth() {
 function endCalcResize(e) {
   if (!calcResize) return;
   let width = calcCurrentWidth();
-  if (e && e.type !== 'lostpointercapture' && e.pointerId === calcResize.id && e.clientX != null) {
-    width = calcResize.w + (calcResize.x - e.clientX);
+  let moved = false;
+  if (e && e.clientX != null && e.pointerId === calcResize.id) {
+    moved = Math.abs(e.clientX - calcResize.x) >= 3;
+    if (e.type !== 'lostpointercapture') width = calcResize.w + (calcResize.x - e.clientX);
   }
   calcResize = null;
   const handle = $('calcResize');
   if (handle) handle.classList.remove('dragging');
-  applyCalcWidth(width, true);
+  // A click while the tutor is holding the panel narrower must not replace the saved width.
+  applyCalcWidth(width, moved);
 }
 function calcResizeDown(e) {
   if (e.pointerType === 'mouse' && e.button !== 0) return;

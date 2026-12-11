@@ -9607,6 +9607,34 @@ async function test(name, fn) {
     assert.strictEqual(restored.rows, 1, 'expressions are not kept across reload');
     assert.strictEqual(restored.text, '');
 
+    const wideHandle = await p.$('#calcResize');
+    const wideBox = await wideHandle.boundingBox();
+    const wx = wideBox.x + wideBox.width / 2;
+    const wy = wideBox.y + 40;
+    await p.mouse.move(wx, wy);
+    await p.mouse.down();
+    await p.mouse.move(wx - 200, wy, { steps: 4 });
+    await p.mouse.up();
+    const preferred = await p.evaluate(() => parseFloat(localStorage.getItem('skilltree.calcWidth.v1')));
+    await p.click('#tutorBtn');
+    await p.waitForSelector('#tutorPanel:not([hidden])');
+    await sleep(40);
+    const narrowed = await p.$eval('#calcPanel', el => el.getBoundingClientRect().width);
+    assert.ok(narrowed < preferred - 20, 'the tutor narrows a wide panel ' + narrowed + ' vs ' + preferred);
+    const clickBox = await (await p.$('#calcResize')).boundingBox();
+    const jx = clickBox.x + clickBox.width / 2;
+    const jy = clickBox.y + 24;
+    await p.mouse.move(jx, jy);
+    await p.mouse.down();
+    await p.mouse.up();
+    const kept = await p.evaluate(() => parseFloat(localStorage.getItem('skilltree.calcWidth.v1')));
+    assert.ok(Math.abs(kept - preferred) < 1, 'a click keeps the saved width ' + kept + ' vs ' + preferred);
+    await p.click('#tutorBtn');
+    await p.waitForSelector('#tutorPanel[hidden]');
+    await sleep(40);
+    const restoredWidth = await p.$eval('#calcPanel', el => el.getBoundingClientRect().width);
+    assert.ok(Math.abs(restoredWidth - preferred) < 8, 'closing the tutor restores the saved width ' + restoredWidth);
+
     await p.setViewport({ width: 390, height: 700 });
     await sleep(80);
     await p.click('#tutorBtn');
