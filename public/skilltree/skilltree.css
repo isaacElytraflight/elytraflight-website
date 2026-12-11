@@ -145,13 +145,22 @@ main{flex:1;position:relative;min-height:0}
 #btnGroup{flex:none;font-size:14px;padding:8px 16px;box-shadow:0 3px 0 rgba(0,0,0,.12)}
 #btnGroup[aria-pressed=true]{background:var(--ink);border-color:var(--ink)}
 #btnGroup .gi{font-size:16px}
-#chLegend{position:absolute;right:14px;bottom:14px;z-index:10;background:rgba(255,255,255,.92);border-radius:14px;box-shadow:var(--shadow);padding:6px 10px;max-width:330px;font-size:12px}
-#chLegend summary{cursor:pointer;font-weight:750;color:var(--ink2)}
-#chLegend .lgrid{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;margin-top:6px}
-#chLegend .lg{display:flex;align-items:center;gap:6px;border:0;background:transparent;text-align:left;padding:2px 4px;border-radius:8px;font-size:11px;line-height:1.2}
+/* Above the notebook (30) and zoom row (35), below the quiz (40) and an open
+   scope strip (45). The cap keeps the panel inside the tree, under the top bar.
+   ::details-content is the flex child that shrinks; .lgrid scrolls inside it.
+   A separate max-height on .lgrid would stay taller than a short tree and get clipped. */
+#chLegend{position:absolute;right:14px;bottom:14px;z-index:36;isolation:isolate;display:flex;flex-direction:column;max-height:min(50vh, 360px, calc(100% - 28px));overflow:hidden;background:rgba(255,255,255,.92);border-radius:14px;box-shadow:var(--shadow);padding:0 10px 6px;max-width:330px;font-size:12px}
+#chLegend summary{flex:none;position:relative;z-index:2;cursor:pointer;font-weight:750;color:var(--ink2);background:rgba(255,255,255,.98);padding:6px 0;touch-action:manipulation}
+#chLegend[open]::details-content{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:hidden}
+#chLegend .lgrid{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;align-content:start;overflow-y:auto;overscroll-behavior:contain;position:relative;z-index:1}
+#chLegend .lg{display:flex;align-items:center;gap:6px;min-width:0;border:0;background:transparent;text-align:left;padding:2px 4px;border-radius:8px;font-size:11px;line-height:1.2}
+#chLegend .lg span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #chLegend .lg i{flex:none;width:12px;height:12px;border-radius:4px;background:var(--c)}
 #chLegend .lg:hover,#chLegend .lg.on{background:var(--cs)}
 #treeView[data-mode=grouped] #chLegend{display:none}
+@media (max-width:768px), ((pointer: coarse) and (max-height:520px)){
+  #chLegend{right:8px;bottom:58px;max-width:min(280px, calc(100vw - 180px));max-height:min(42dvh, 280px, calc(100% - 88px))}
+}
 .blob .hd{position:absolute;left:12px;top:8px;right:12px;display:flex;align-items:flex-start;gap:8px;z-index:8;pointer-events:none}
 .blob .hd .btitle{flex:1 1 auto;min-width:0;line-height:1.25;padding-top:4px;font-weight:800}
 .blob.chapter .btitle{font-size:13.5px}

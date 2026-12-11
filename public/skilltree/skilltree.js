@@ -1590,19 +1590,47 @@ function buildTree() {
   updateBlobsDOM();
 }
 
+/* Chapters whose skills are on the tree. A chapter outside the active scope
+   stays out, including one that shares a skill with a highlighted course.
+   Playable only drops a chapter when every visible skill in it is still coming soon. */
+function legendTopicIds() {
+  const visible = new Set(visibleSkillIds());
+  const keep = new Set();
+  if (!visible.size) return keep;
+  allChapterBoxes().forEach(ch => {
+    if (!gridBoxInFocus(ch.id)) return;
+    const skills = ch.skills || [];
+    for (let i = 0; i < skills.length; i++) {
+      const id = skills[i];
+      if (!visible.has(id)) continue;
+      if (filter.playable && !isPlayable(id)) continue;
+      keep.add(ch.id);
+      break;
+    }
+  });
+  return keep;
+}
 function legendBuild() {
-  const lg = $('chLegend'); lg.innerHTML = '';
+  const lg = $('chLegend');
+  if (!lg) return;
+  const open = lg.open;
+  const keep = legendTopicIds();
+  lg.innerHTML = '';
   lg.append(el('summary', {}, 'Topic colors'));
   const box = el('div', { class: 'lgrid' });
-  allChapterBoxes().forEach(ch => box.append(el('button', {
-    class: 'lg' + (selectedBoxes.has(ch.id) ? ' on' : ''), type: 'button', style: colorVars(ch.color_index || 1), title: ch.title, 'data-box': ch.id,
-    onclick: () => {
-      const next = new Set(selectedBoxes);
-      if (next.has(ch.id)) next.delete(ch.id); else next.add(ch.id);
-      setScope([...next]);
-    }
-  }, el('i'), el('span', { text: ch.title }))));
+  allChapterBoxes().forEach(ch => {
+    if (!keep.has(ch.id)) return;
+    box.append(el('button', {
+      class: 'lg' + (selectedBoxes.has(ch.id) ? ' on' : ''), type: 'button', style: colorVars(ch.color_index || 1), title: ch.title, 'data-box': ch.id,
+      onclick: () => {
+        const next = new Set(selectedBoxes);
+        if (next.has(ch.id)) next.delete(ch.id); else next.add(ch.id);
+        setScope([...next]);
+      }
+    }, el('i'), el('span', { text: ch.title })));
+  });
   lg.append(box);
+  lg.open = open;
 }
 
 const MORPH_MS = 600;
@@ -3215,7 +3243,7 @@ function setupPanZoom() {
   tv.addEventListener('dragstart', e => e.preventDefault());
   tv.addEventListener('pointerdown', e => {
     if (!isMousePointer(e)) { onTouchDown(e); return }
-    if (touchPts.size || e.button !== 0 || e.target.closest('.toggle,.clone-tag,.clone-menu')) return;
+    if (touchPts.size || e.button !== 0 || e.target.closest('.toggle,.clone-tag,.clone-menu,#chLegend')) return;
     drag.on = true; drag.kind = 'mouse'; drag.moved = false; drag.sx = e.clientX; drag.sy = e.clientY; drag.vx = view.x; drag.vy = view.y;
   });
   window.addEventListener('pointermove', e => {
@@ -3233,6 +3261,13 @@ function setupPanZoom() {
     if (touchPts.size >= 2 || drag.moved) e.preventDefault();
   }, { passive: false });
   tv.addEventListener('wheel', e => {
+    const grid = e.target.closest && e.target.closest('#chLegend .lgrid');
+    if (grid && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+      const room = grid.scrollHeight - grid.clientHeight;
+      const down = e.deltaY > 0 && grid.scrollTop < room - 1;
+      const up = e.deltaY < 0 && grid.scrollTop > 0;
+      if (room > 1 && (down || up) && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) return;
+    }
     e.preventDefault(); world.classList.remove('anim');
     markWheelGesture();
     if (e.ctrlKey || e.metaKey) { const r = tv.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.01)), e.clientX - r.left, e.clientY - r.top, true) }
@@ -3578,7 +3613,7 @@ function buildControls() {
     onclick: e => { e.stopPropagation(); scopePanelOpen = !scopePanelOpen; syncScopePicker(); } }, scopeButtonText());
   const chk = el('input', { type: 'checkbox', id: 'onlyPlay' });
   chk.checked = filter.playable;
-  chk.onchange = () => { filter.playable = chk.checked; refreshAll(); };
+  chk.onchange = () => { filter.playable = chk.checked; legendBuild(); refreshAll(); };
   const head = [universityControl()];
   if (groupBtn) head.push(groupBtn);
   hc.append(
