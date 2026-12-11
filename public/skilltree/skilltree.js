@@ -3964,7 +3964,31 @@ async function doStartQuiz(id, round, mode) {
 const DIAG_DOWN = 'I think I need to check my fundamental skills first before this';
 const DIAG_PARALLEL = 'I feel good about the fundamentals but I want to learn more about this problem before moving on';
 const DIAG_UP = "I feel confident about this problem, let's move forward";
+const DIAG_DONE = "I'm done";
 let diagBusy = false;
+// Choice guide visibility. Not saved. A new question, the summary, and closing
+// the quiz start it closed. Re-rendering the same question keeps it.
+let diagInfoOpen = false;
+
+function applyDiagInfo(open) {
+  diagInfoOpen = !!open;
+  const btn = document.getElementById('diagInfoToggle');
+  const panel = document.getElementById('diagInfoPanel');
+  if (!btn || !panel) return;
+  btn.setAttribute('aria-expanded', diagInfoOpen ? 'true' : 'false');
+  panel.hidden = !diagInfoOpen;
+}
+
+function toggleDiagInfo() {
+  // A new question's bank loads while the previous button is still on screen.
+  // Ignore clicks until that load finishes, or the next question can open the guide.
+  if (diagBusy) return;
+  applyDiagInfo(!diagInfoOpen);
+}
+
+function resetDiagInfo() {
+  applyDiagInfo(false);
+}
 
 function sectionKey(id) {
   const chs = (skillToBoxes[id] || []).map(bid => boxById[bid]).filter(b => b && b.kind === 'chapter').map(b => b.id).sort();
@@ -4003,6 +4027,7 @@ function syncPlaceButton() {
 }
 
 function showPlacementSummary() {
+  resetDiagInfo();
   const place = progress.placement || {};
   quiz = { id: place.current, mode: 'diagnostic', items: [], i: 0, result: null, summary: true, t0: Date.now() };
   quizOpen = true;
@@ -4014,6 +4039,9 @@ function showPlacementSummary() {
 }
 
 async function openDiagnosticQuestion(id) {
+  resetDiagInfo();
+  const guide = document.getElementById('diagInfoToggle');
+  if (guide) guide.disabled = true;
   if (!byId[id] || !window.PlacementNav) { showPlacementSummary(); return; }
   let bank;
   try { bank = await fetchBank(id); }
@@ -4038,6 +4066,8 @@ async function openDiagnosticQuestion(id) {
   progress.placement = { current: id, visited: visited, paused: false, done: false };
   saveProgress();
   syncPlaceButton();
+  // Clear again after the bank load. A click during the wait must not stick.
+  resetDiagInfo();
   startQuiz(id, 1, 'diagnostic', [qs[0]]);
 }
 
@@ -4091,12 +4121,47 @@ async function moveDiagnostic(dir) {
   } finally { diagBusy = false; }
 }
 
+function diagnosticInfo() {
+  const open = diagInfoOpen;
+  return el('div', { class: 'diag-info', id: 'diagInfo' },
+    el('button', {
+      type: 'button',
+      class: 'btn diag-info-toggle',
+      id: 'diagInfoToggle',
+      'aria-expanded': open ? 'true' : 'false',
+      'aria-controls': 'diagInfoPanel',
+      onclick: toggleDiagInfo
+    },
+      el('span', { class: 'diag-info-label', text: 'What these choices do' }),
+      el('span', { class: 'diag-info-caret', 'aria-hidden': 'true' })),
+    el('div', {
+      class: 'diag-info-panel',
+      id: 'diagInfoPanel',
+      role: 'region',
+      'aria-labelledby': 'diagInfoToggle',
+      hidden: !open
+    },
+      el('ul', { class: 'diag-info-notes', id: 'diagInfoNotes' },
+        el('li', { id: 'diagInfoAnswer', text: 'Answering this question right or wrong does not change your placement. Only the choice buttons do.' }),
+        el('li', { id: 'diagInfoScore', text: 'A placement check earns no score, no points, and no mastery. Every skill still needs its mastery challenge to be mastered.' }),
+        el('li', { id: 'diagInfoAsk', text: 'Only fully unpracticed skills are asked, and a skill you already finished in placement is not asked again.' })),
+      el('h3', { id: 'diagInfoDownLabel', text: DIAG_DOWN }),
+      el('p', { id: 'diagInfoDown', text: 'Your level on this skill does not change. The next question is the closest unpracticed prerequisite below this skill, preferring the same section. Practiced or already finished skills in between are skipped, so it can be more than one level lower. If there is none, the next question is another unpracticed skill, preferring the same section and a nearby depth. If no unpracticed skill is left, the placement summary opens.' }),
+      el('h3', { id: 'diagInfoParallelLabel', text: DIAG_PARALLEL }),
+      el('p', { id: 'diagInfoParallel', text: 'Your level on this skill does not change. The next question is another unpracticed skill at the same depth, preferring the same section. If there is none, the next question is another unpracticed skill. If no unpracticed skill is left, the placement summary opens.' }),
+      el('h3', { id: 'diagInfoUpLabel', text: DIAG_UP }),
+      el('p', { id: 'diagInfoUp', text: 'This skill is set to Level 2, and never to Mastered. Only this one skill is leveled up, not its prerequisites. The next question is the closest unpracticed skill that builds on this one, preferring the same section. Practiced or already finished skills in between are skipped, so it can be more than one level higher. If there is none, the next question is another unpracticed skill. If no unpracticed skill is left, the placement summary opens.' }),
+      el('h3', { id: 'diagInfoDoneLabel', text: DIAG_DONE }),
+      el('p', { id: 'diagInfoDone', text: 'Your level does not change. Your place is saved and the placement summary opens.' }),
+      el('p', { id: 'diagInfoSummary', text: 'The summary lists the skills placed at Level 2, and "Where to start": unpracticed skills whose prerequisites are all at Level 2 or higher.' })));
+}
+
 function diagnosticActions() {
   return el('div', { class: 'diag-actions', id: 'diagActions' },
     el('button', { type: 'button', class: 'btn', id: 'diagDown', onclick: () => moveDiagnostic('down') }, DIAG_DOWN),
     el('button', { type: 'button', class: 'btn', id: 'diagParallel', onclick: () => moveDiagnostic('parallel') }, DIAG_PARALLEL),
     el('button', { type: 'button', class: 'btn', id: 'diagUp', onclick: () => moveDiagnostic('up') }, DIAG_UP),
-    el('button', { type: 'button', class: 'btn', id: 'diagDone', onclick: () => moveDiagnostic('done') }, "I'm done"),
+    el('button', { type: 'button', class: 'btn', id: 'diagDone', onclick: () => moveDiagnostic('done') }, DIAG_DONE),
     el('div', { class: 'kv diag-note', id: 'diagNote', text: 'You can come back later. Your place is saved, and a skill you already finished is not asked again.' }));
 }
 
@@ -4314,7 +4379,10 @@ function renderQuiz() {
     if (Q.mode !== 'diagnostic') card.append(el('div', { class: 'qact' }, el('button', { class: 'btn primary', id: 'nextBtn', onclick: nextQ }, Q.i === n - 1 ? 'See results' : 'Next question →')));
   }
   wrap.append(card);
-  if (Q.mode === 'diagnostic') wrap.append(diagnosticActions());
+  if (Q.mode === 'diagnostic') {
+    wrap.append(diagnosticInfo());
+    wrap.append(diagnosticActions());
+  }
   if (it.done) { const nb = $('nextBtn'); nb && nb.focus({ preventScroll: true }); setTimeout(() => { const f = card.querySelector('.fb'); f && f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, 50) }
 }
 
@@ -4647,6 +4715,7 @@ function renderResult(wrap) {
 }
 
 function closeQuizUI() {
+  resetDiagInfo();
   stopQuizSounds();
   setCalcOpen(false, { restoreFocus: false });
   dropCalcFields();

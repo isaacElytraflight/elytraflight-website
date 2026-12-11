@@ -10154,6 +10154,225 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
+  await test('placement info panel explains each choice and resets on the next question', async () => {
+    const skills = {};
+    Object.keys(BANK).forEach(id => {
+      if (id === 'fix-c01' || id === 'fix-c02' || id === 'fix-c03' || id === 'fix-c04') return;
+      skills[id] = { tier: 1, lastPracticed: 1, history: [] };
+    });
+    const p = await newPage({ version: 1, skills: skills });
+    await p.setViewport({ width: 1100, height: 1200 });
+    const layout = () => p.evaluate(() => {
+      const btn = document.getElementById('diagInfoToggle');
+      const panel = document.getElementById('diagInfoPanel');
+      const actions = document.getElementById('diagActions');
+      const viewW = window.innerWidth;
+      const rect = node => node ? node.getBoundingClientRect() : null;
+      const br = rect(btn);
+      const pr = rect(panel);
+      const ar = rect(actions);
+      const fits = r => !!r && r.width > 0 && r.left >= -1 && r.right <= viewW + 1;
+      return {
+        expanded: btn ? btn.getAttribute('aria-expanded') : null,
+        controls: btn ? btn.getAttribute('aria-controls') : null,
+        labelledby: panel ? panel.getAttribute('aria-labelledby') : null,
+        role: panel ? panel.getAttribute('role') : null,
+        hidden: panel ? panel.hidden : null,
+        height: pr ? pr.height : null,
+        panels: document.querySelectorAll('#diagInfoPanel').length,
+        toggles: document.querySelectorAll('#diagInfoToggle').length,
+        btnFits: !!(btn && fits(br) && btn.scrollWidth <= btn.clientWidth + 2),
+        panelFits: !!(panel && (panel.hidden || (fits(pr) && panel.scrollWidth <= panel.clientWidth + 2 && pr.height > 40))),
+        choicesBelow: !!(panel && actions && (panel.hidden || pr.bottom <= ar.top + 1)),
+        focused: document.activeElement ? document.activeElement.id : '',
+        panelClear: (() => {
+          if (!panel || panel.hidden) return true;
+          const y = Math.min(Math.max(pr.top + 20, 0), window.innerHeight - 1);
+          const x = Math.min(Math.max(pr.left + 16, 0), window.innerWidth - 1);
+          if (pr.bottom < 8 || pr.top > window.innerHeight - 8) return true;
+          const hit = document.elementFromPoint(x, y);
+          return !!(hit && (hit === panel || panel.contains(hit)));
+        })()
+      };
+    });
+    const copy = () => p.evaluate(() => {
+      const text = id => document.getElementById(id).textContent;
+      return {
+        downLabel: text('diagInfoDownLabel'),
+        parallelLabel: text('diagInfoParallelLabel'),
+        upLabel: text('diagInfoUpLabel'),
+        doneLabel: text('diagInfoDoneLabel'),
+        down: text('diagInfoDown'),
+        parallel: text('diagInfoParallel'),
+        up: text('diagInfoUp'),
+        done: text('diagInfoDone'),
+        answer: text('diagInfoAnswer'),
+        score: text('diagInfoScore'),
+        ask: text('diagInfoAsk'),
+        summary: text('diagInfoSummary'),
+        buttons: {
+          down: text('diagDown'),
+          parallel: text('diagParallel'),
+          up: text('diagUp'),
+          done: text('diagDone')
+        }
+      };
+    });
+    const shot = async name => {
+      fs.mkdirSync('/opt/cursor/artifacts', { recursive: true });
+      await p.evaluate(() => document.getElementById('diagInfoToggle').scrollIntoView({ block: 'start' }));
+      await sleep(60);
+      await p.screenshot({ path: '/opt/cursor/artifacts/' + name });
+    };
+
+    await p.waitForFunction(() => !document.getElementById('loadingOverlay') && document.getElementById('btnPlace'));
+    await p.click('#btnPlace');
+    await p.waitForSelector('#diagInfoToggle', { timeout: 10000 });
+    assert.strictEqual(await p.$eval('#quiz h2', el => el.textContent), 'Chain step 1');
+    let box = await layout();
+    assert.strictEqual(box.expanded, 'false');
+    assert.strictEqual(box.controls, 'diagInfoPanel');
+    assert.strictEqual(box.hidden, true);
+    assert.strictEqual(box.height, 0);
+    assert.strictEqual(box.panels, 1);
+    assert.strictEqual(box.toggles, 1);
+
+    await p.click('#diagInfoToggle');
+    await shot('placement-info-desktop.png');
+    box = await layout();
+    assert.strictEqual(box.expanded, 'true');
+    assert.strictEqual(box.hidden, false);
+    assert.strictEqual(box.role, 'region');
+    assert.strictEqual(box.labelledby, 'diagInfoToggle');
+    assert.strictEqual(box.panels, 1);
+    assert.ok(box.btnFits, 'desktop info button fits');
+    assert.ok(box.panelFits, 'desktop info panel fits');
+    assert.ok(box.choicesBelow, 'desktop choices stay below the panel');
+    assert.ok(box.panelClear, 'desktop info panel is not covered by the page strip');
+
+    await p.focus('#diagInfoToggle');
+    await p.keyboard.press('Space');
+    box = await layout();
+    assert.strictEqual(box.expanded, 'false');
+    assert.strictEqual(box.hidden, true);
+    assert.strictEqual(box.height, 0);
+    assert.strictEqual(box.focused, 'diagInfoToggle');
+    await p.keyboard.press('Enter');
+    box = await layout();
+    assert.strictEqual(box.expanded, 'true');
+    assert.strictEqual(box.hidden, false);
+    assert.strictEqual(box.panels, 1);
+    assert.strictEqual(box.focused, 'diagInfoToggle');
+
+    const info = await copy();
+    assert.strictEqual(info.downLabel, info.buttons.down);
+    assert.strictEqual(info.parallelLabel, info.buttons.parallel);
+    assert.strictEqual(info.upLabel, info.buttons.up);
+    assert.strictEqual(info.doneLabel, info.buttons.done);
+    assert.strictEqual(info.buttons.down, 'I think I need to check my fundamental skills first before this');
+    assert.strictEqual(info.buttons.parallel, 'I feel good about the fundamentals but I want to learn more about this problem before moving on');
+    assert.strictEqual(info.buttons.up, "I feel confident about this problem, let's move forward");
+    assert.strictEqual(info.buttons.done, "I'm done");
+    assert(/does not change/.test(info.down));
+    assert(/closest unpracticed prerequisite/.test(info.down));
+    assert(/more than one level lower/.test(info.down));
+    assert(/same section/.test(info.down));
+    assert(/nearby depth/.test(info.down));
+    assert(/placement summary opens/.test(info.down));
+    assert(/does not change/.test(info.parallel));
+    assert(/same depth/.test(info.parallel));
+    assert(/same section/.test(info.parallel));
+    assert.strictEqual(/nearby depth/.test(info.parallel), false);
+    assert(/placement summary opens/.test(info.parallel));
+    assert(/Level 2/.test(info.up));
+    assert(/never to Mastered/.test(info.up));
+    assert(/not its prerequisites/.test(info.up));
+    assert(/closest unpracticed skill that builds on this one/.test(info.up));
+    assert(/more than one level higher/.test(info.up));
+    assert(/same section/.test(info.up));
+    assert(/placement summary opens/.test(info.up));
+    assert(/does not change/.test(info.done));
+    assert(/saved/.test(info.done));
+    assert(/placement summary/.test(info.done));
+    assert(/right or wrong/.test(info.answer));
+    assert(/choice buttons/.test(info.answer));
+    assert(/no score/.test(info.score));
+    assert(/no points/.test(info.score));
+    assert(/no mastery/.test(info.score));
+    assert(/mastery challenge/.test(info.score));
+    assert(/fully unpracticed/.test(info.ask));
+    assert(/not asked again/.test(info.ask));
+    assert(/Level 2/.test(info.summary));
+    assert(/Where to start/.test(info.summary));
+    assert(/Level 2 or higher/.test(info.summary));
+
+    await p.click('.opt[data-o="0"]');
+    await p.waitForSelector('#feedback');
+    box = await layout();
+    assert.strictEqual(box.expanded, 'true', 'answering re-renders the same question with the panel still open');
+    assert.strictEqual(box.hidden, false);
+    assert.strictEqual(box.panels, 1);
+
+    await p.reload({ waitUntil: 'networkidle0' });
+    await p.waitForFunction(() => !document.getElementById('loadingOverlay') && document.getElementById('btnPlace') && document.getElementById('btnPlace').textContent === 'Continue placement');
+    await p.click('#btnPlace');
+    await p.waitForSelector('#diagInfoToggle', { timeout: 10000 });
+    box = await layout();
+    assert.strictEqual(box.expanded, 'false', 'reload starts the guide closed');
+    assert.strictEqual(box.hidden, true);
+    assert.strictEqual(box.panels, 1);
+
+    await p.setViewport({ width: 390, height: 700 });
+    await sleep(80);
+    await p.click('#diagInfoToggle');
+    await shot('placement-info-mobile.png');
+    box = await layout();
+    assert.strictEqual(box.expanded, 'true');
+    assert.strictEqual(box.hidden, false);
+    assert.ok(box.btnFits, 'mobile info button fits');
+    assert.ok(box.panelFits, 'mobile info panel fits');
+    assert.ok(box.choicesBelow, 'mobile choices stay below the panel');
+    assert.ok(box.panelClear, 'mobile info panel is not covered by the page strip');
+
+    await p.click('#diagDown');
+    await p.waitForFunction(() => document.querySelector('#quiz h2') && document.querySelector('#quiz h2').textContent === 'Chain step 0');
+    box = await layout();
+    assert.strictEqual(box.expanded, 'false', 'the next question starts the guide closed');
+    assert.strictEqual(box.hidden, true);
+    assert.strictEqual(box.height, 0);
+    assert.strictEqual(box.panels, 1);
+    assert.strictEqual(box.toggles, 1);
+
+    await p.click('#diagInfoToggle');
+    assert.strictEqual((await layout()).expanded, 'true');
+    await p.click('#diagDone');
+    await p.waitForSelector('#placeSummary');
+    assert.strictEqual(await p.$('#diagInfoToggle'), null);
+    assert.strictEqual(await p.$('#diagInfoPanel'), null);
+    await p.click('#placeBack');
+    await p.waitForFunction(() => {
+      const quiz = document.getElementById('quiz');
+      return quiz && !quiz.classList.contains('open');
+    });
+    assert.strictEqual(await p.$eval('#btnPlace', el => el.textContent), 'Continue placement');
+    await p.click('#btnPlace');
+    await p.waitForSelector('#diagInfoToggle', { timeout: 10000 });
+    box = await layout();
+    assert.strictEqual(box.expanded, 'false', 'reopening the diagnostic starts the guide closed');
+    assert.strictEqual(box.hidden, true);
+    assert.strictEqual(box.height, 0);
+    assert.strictEqual(box.panels, 1);
+    await p.click('#diagInfoToggle');
+    box = await layout();
+    assert.strictEqual(box.expanded, 'true');
+    await p.click('#diagInfoToggle');
+    box = await layout();
+    assert.strictEqual(box.expanded, 'false');
+    assert.strictEqual(box.hidden, true);
+    assert.strictEqual(box.panels, 1);
+    await p._ctx.close();
+  });
+
   await browser.close();
 
   console.log('\n=== Test Results ===\n');
