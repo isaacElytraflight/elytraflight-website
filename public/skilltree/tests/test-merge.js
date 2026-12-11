@@ -551,22 +551,53 @@ test('a saved plan keeps the outside-prerequisite option used to calculate it', 
 });
 
 test('the same saved plan keeps today’s daily count from either copy', () => {
-  const sessions = [{ n: 1, date: '2026-12-01', items: [{ type: 'skill', id: 'bode', from: 0 }] }];
-  const exams = [{ id: 'a', date: '2026-12-14', box: 'me132' }];
-  const plan = (createdAt, dailyDone) => ({ createdAt, exams, sessions, dailyDone });
+  const skill = id => ({ type: 'skill', id, from: 0 });
+  const exams = [{ id: 'a', date: '2026-12-14', skills: ['bode', 'keep', 'gone', 'tail'] }];
+  const plan = (createdAt, sessions, dailyDone) => ({ createdAt, exams, sessions, dailyDone });
   const progress = savedPlan => ({ version: 1, savedAt: 1, skills: {}, savedPlan });
-  const yesterday = { date: '2026-12-01', ids: [], seen: ['1'] };
-  const today = { date: '2026-12-10', ids: ['1'], seen: ['1'] };
-  const other = { date: '2026-12-10', ids: ['2'], seen: ['1', '2'] };
-  const rolled = mergeProgress(progress(plan(5, yesterday)), progress(plan(5, today)));
+  const one = [
+    { n: 1, date: '2026-12-01', items: [skill('bode')] },
+    { n: 2, date: '2026-12-02', items: [skill('keep')] }
+  ];
+  const yesterday = { date: '2026-12-01', ids: ['1'], seen: ['1'] };
+  const today = { date: '2026-12-10', ids: ['2'], seen: ['2'] };
+  const rolled = mergeProgress(progress(plan(5, one, today)), progress(plan(5, one, yesterday)));
   assert.strictEqual(rolled.savedPlan.dailyDone.date, '2026-12-10');
-  assert.deepStrictEqual(rolled.savedPlan.dailyDone.ids, ['1']);
-  const both = mergeProgress(progress(plan(5, today)), progress(plan(5, other)));
-  assert.deepStrictEqual(both.savedPlan.dailyDone.ids, ['1', '2']);
-  assert.deepStrictEqual(both.savedPlan.dailyDone.seen, ['1', '2']);
-  const replaced = mergeProgress(progress(plan(5, today)), progress(plan(6, yesterday)));
+  assert.deepStrictEqual(rolled.savedPlan.dailyDone.ids, ['2']);
+  assert.deepStrictEqual(rolled.savedPlan.dailyDone.seen, ['2', '1']);
+  const other = { date: '2026-12-10', ids: ['1'], seen: ['1', '2'] };
+  const both = mergeProgress(progress(plan(5, one, today)), progress(plan(5, one, other)));
+  assert.deepStrictEqual(both.savedPlan.dailyDone.ids, ['2', '1']);
+  assert.deepStrictEqual(both.savedPlan.dailyDone.seen, ['2', '1']);
+  const replaced = mergeProgress(progress(plan(5, one, today)), progress(plan(6, one, yesterday)));
   assert.strictEqual(replaced.savedPlan.createdAt, 6);
-  assert.deepStrictEqual(replaced.savedPlan.dailyDone.ids, []);
+  assert.deepStrictEqual(replaced.savedPlan.dailyDone.ids, ['1']);
+
+  const part = (n, date, id) => ({ n, date, items: [skill(id)] });
+  const localSessions = [{
+    n: 1, date: '2026-11-01', items: [skill('keep'), skill('tail')],
+    parts: [part(1, '2026-11-01', 'keep'), part(2, '2026-11-03', 'tail')]
+  }];
+  const remoteSessions = [{
+    n: 1, date: '2026-11-01', items: [skill('keep'), skill('gone'), skill('tail')],
+    parts: [part(1, '2026-11-01', 'keep'), part(2, '2026-11-02', 'gone'), part(3, '2026-11-03', 'tail')]
+  }];
+  const renumbered = mergeProgress(
+    progress(plan(5, localSessions, { date: '2026-12-10', ids: ['1.2'], seen: ['1.1', '1.2'] })),
+    progress(plan(5, remoteSessions, { date: '2026-12-10', ids: ['1.2', '1.3'], seen: ['1.1', '1.2', '1.3'] }))
+  );
+  assert.strictEqual(renumbered.savedPlan.sessions[0].parts.length, 2);
+  assert.deepStrictEqual(renumbered.savedPlan.dailyDone.ids, ['1.2']);
+  assert.deepStrictEqual(renumbered.savedPlan.dailyDone.seen, ['1.1', '1.2']);
+  const onlyGone = mergeProgress(
+    progress(plan(5, localSessions, { date: '2026-12-10', ids: [], seen: ['1.1'] })),
+    progress(plan(5, remoteSessions, { date: '2026-12-10', ids: ['1.2'], seen: ['1.1', '1.2'] }))
+  );
+  assert.deepStrictEqual(onlyGone.savedPlan.dailyDone.ids, []);
+  assert.deepStrictEqual(onlyGone.savedPlan.dailyDone.seen, ['1.1']);
+  const again = migrateRetiredProgress(renumbered, {}, ['bode', 'keep', 'gone', 'tail']);
+  assert.deepStrictEqual(again.progress.savedPlan.dailyDone.ids, ['1.2']);
+  assert.strictEqual(again.progress.savedPlan.dailyDone.seen.indexOf('1.3'), -1);
 });
 
 test('dropping a part renumbers today’s daily block ids', () => {

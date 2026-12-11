@@ -6,8 +6,10 @@
    dropped. A starting tier (`from`, an integer 0–4) is kept when present.
    Running it again changes nothing. A to-do line may carry source: 'plan'.
    A saved exam plan (progress.savedPlan) is kept; the newer createdAt wins.
-   The same createdAt keeps one plan and combines dailyDone, preferring the
-   later date and otherwise the union of that day's block ids.
+   The same createdAt keeps one plan and combines dailyDone on that plan's
+   parts. A later date keeps its finished ids and both copies' seen lists.
+   The same date unions the ids. Ids are matched by the skills in the part,
+   so a renumbered part does not pick up the other copy's old part number.
    Parts on a session, and dailyDone (today's finished block ids), are kept
    as saved. A plan with no parts is not given any. Dropping a part renumbers
    the rest and moves those daily ids with them.
@@ -612,26 +614,84 @@
     return out;
   }
 
-  function copyDailyDone(daily) {
-    return daily ? { date: daily.date, ids: daily.ids.slice(), seen: daily.seen.slice() } : null;
+  function blockItemKey(items) {
+    return (items || []).map(it => it.type + '\0' + it.id + '\0' + it.from).join('\n');
   }
 
-  /** Same calendar day: union the block ids. Otherwise the later date wins. */
-  function mergeDailyDone(a, b) {
-    if (!a) return copyDailyDone(b);
-    if (!b) return copyDailyDone(a);
-    if (a.date !== b.date) return copyDailyDone(a.date > b.date ? a : b);
-    const union = (left, right) => {
-      const out = [];
-      const seen = new Set();
-      for (const id of left.concat(right)) {
-        if (seen.has(id)) continue;
-        seen.add(id);
-        out.push(id);
-      }
-      return out;
-    };
-    return { date: a.date, ids: union(a.ids, b.ids), seen: union(a.seen, b.seen) };
+  function dailyBlockIndex(plan) {
+    const idToKey = new Map();
+    const keyToId = new Map();
+    const sessions = plan && Array.isArray(plan.sessions) ? plan.sessions : [];
+    sessions.forEach(s => {
+      const parts = Array.isArray(s.parts) && s.parts.length ? s.parts : [null];
+      const tally = new Map();
+      parts.forEach(p => {
+        const body = blockItemKey(p ? p.items : s.items);
+        const n = (tally.get(body) || 0) + 1;
+        tally.set(body, n);
+        const key = s.n + '#' + n + '|' + body;
+        const id = p ? (s.n + '.' + p.n) : String(s.n);
+        idToKey.set(id, key);
+        if (!keyToId.has(key)) keyToId.set(key, id);
+      });
+    });
+    return { idToKey, keyToId };
+  }
+
+  function translateDailyIds(ids, fromPlan, toPlan) {
+    const from = dailyBlockIndex(fromPlan);
+    const to = dailyBlockIndex(toPlan);
+    const out = [];
+    const seen = new Set();
+    for (const id of ids || []) {
+      const key = from.idToKey.get(id);
+      const next = key ? to.keyToId.get(key) : null;
+      if (!next || seen.has(next)) continue;
+      seen.add(next);
+      out.push(next);
+    }
+    return out;
+  }
+
+  function unionIds(left, right) {
+    const out = [];
+    const seen = new Set();
+    for (const id of left.concat(right)) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      out.push(id);
+    }
+    return out;
+  }
+
+  /**
+   * Combine two copies of one plan onto localPlan's part numbers.
+   * A later date keeps its finished ids. Both seen lists are kept so a block
+   * finished on the earlier day is not counted again. The same date unions ids.
+   */
+  function mergeDailyDone(localPlan, remotePlan) {
+    const a = localPlan.dailyDone;
+    const b = remotePlan.dailyDone;
+    if (!a && !b) return null;
+    const ontoLocal = (daily, fromPlan) => daily ? {
+      ids: translateDailyIds(daily.ids, fromPlan, localPlan),
+      seen: translateDailyIds(daily.seen, fromPlan, localPlan)
+    } : { ids: [], seen: [] };
+    const left = ontoLocal(a, localPlan);
+    const right = ontoLocal(b, remotePlan);
+    if (!a) return { date: b.date, ids: right.ids, seen: right.seen };
+    if (!b) return { date: a.date, ids: left.ids, seen: left.seen };
+    if (a.date !== b.date) {
+      const laterIsLocal = a.date > b.date;
+      const later = laterIsLocal ? left : right;
+      const earlier = laterIsLocal ? right : left;
+      return {
+        date: laterIsLocal ? a.date : b.date,
+        ids: later.ids.slice(),
+        seen: unionIds(later.seen, earlier.seen)
+      };
+    }
+    return { date: a.date, ids: unionIds(left.ids, right.ids), seen: unionIds(left.seen, right.seen) };
   }
 
   /** The later createdAt wins. Equal timestamps keep one plan and combine that day's count. */
@@ -644,7 +704,7 @@
     const rt = Number(r.createdAt);
     if (rt > lt) return r;
     if (lt > rt) return l;
-    const daily = mergeDailyDone(l.dailyDone, r.dailyDone);
+    const daily = mergeDailyDone(l, r);
     if (daily) l.dailyDone = daily;
     return l;
   }
