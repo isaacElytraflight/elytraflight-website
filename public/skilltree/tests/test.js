@@ -10561,6 +10561,244 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
+  await test('topic colors legend filters visible skills and keeps the collapse button in view', async () => {
+    const installProbe = () => {
+      window.__legendProbe = () => {
+        const legend = document.getElementById('chLegend');
+        const summary = legend.querySelector('summary');
+        const grid = legend.querySelector('.lgrid');
+        const ids = [...legend.querySelectorAll('.lg')].map(b => b.dataset.box);
+        const visibleBottom = el => {
+          if (!el || getComputedStyle(el).display === 'none') return 0;
+          return el.getBoundingClientRect().bottom;
+        };
+        const topLimit = Math.max(
+          visibleBottom(document.getElementById('chromeBar')),
+          visibleBottom(document.getElementById('appHeader')),
+          visibleBottom(document.getElementById('strip'))
+        );
+        const lr = legend.getBoundingClientRect();
+        const sr = summary.getBoundingClientRect();
+        const before = sr.top;
+        if (grid && legend.open) grid.scrollTop = grid.scrollHeight;
+        const after = summary.getBoundingClientRect().top;
+        const hit = document.elementFromPoint(sr.left + sr.width / 2, sr.top + Math.min(sr.height / 2, 8));
+        return {
+          open: legend.open,
+          ids,
+          count: ids.length,
+          summaries: legend.querySelectorAll('summary').length,
+          grids: legend.querySelectorAll('.lgrid').length,
+          legendTop: lr.top,
+          legendBottom: lr.bottom,
+          legendH: lr.height,
+          summaryTop: after,
+          summaryBottom: summary.getBoundingClientRect().bottom,
+          summaryLeft: sr.left,
+          summaryRight: sr.right,
+          topLimit,
+          vh: innerHeight,
+          vw: innerWidth,
+          overflowY: grid ? getComputedStyle(grid).overflowY : '',
+          scrollH: grid ? grid.scrollHeight : 0,
+          clientH: grid ? grid.clientHeight : 0,
+          scrollTop: grid ? grid.scrollTop : 0,
+          pinned: Math.abs(before - after) < 1,
+          hit: hit && hit.closest ? (hit.closest('summary') ? 'summary' : (hit.id || hit.className || hit.tagName)) : 'none',
+          display: getComputedStyle(legend).display,
+          chromeCollapsed: document.documentElement.classList.contains('chrome-collapsed'),
+          headerDisplay: getComputedStyle(document.getElementById('appHeader')).display
+        };
+      };
+    };
+    const addChapter = (id, parentId, skillId, title) => {
+      const sg = window.__skillgrove.collections;
+      const data = sg.data();
+      const boxes = sg.boxById();
+      const box = { id, kind: 'chapter', title, color_index: 4, skills: [skillId], children: [] };
+      data.boxes.push(box);
+      boxes[id] = box;
+      const parent = boxes[parentId];
+      parent.children = (parent.children || []).concat(id);
+      const map = sg.skillToBoxes();
+      map[skillId] = (map[skillId] || []).concat(id);
+    };
+
+    const p = await newPage(null, { viewport: { width: 1280, height: 800 } });
+    await showTree(p);
+    await p.evaluate(installProbe);
+    await p.evaluate(() => window.__skillgrove.collections.setSelected(['ee105-ucb']));
+    const ee = await p.evaluate(() => window.__legendProbe().ids);
+    assert.ok(ee.includes('ee105-ch1') && ee.includes('ee105-ch17'), ee.join(','));
+    assert.ok(ee.every(id => id.startsWith('ee105-')), ee.join(','));
+    assert.ok(!ee.includes('me132/m3') && !ee.includes('am08/ch8'), ee.join(','));
+
+    await p.evaluate(() => window.__skillgrove.collections.setSelected(['me132']));
+    const me = await p.evaluate(() => window.__legendProbe().ids);
+    assert.ok(me.includes('me132/m1') && me.every(id => id.startsWith('me132/')), me.join(','));
+    assert.ok(!me.includes('ee105-ch1') && !me.includes('am08/ch8'), me.join(','));
+
+    await p.evaluate(addChapter, 'me132/soon-only', 'me132', 'soon-skill', 'Soon only topic');
+    await p.evaluate(() => window.__skillgrove.collections.setSelected(['me132', 'me132/soon-only']));
+    await p.evaluate(() => { document.getElementById('chLegend').open = true; });
+    const withSoon = await p.evaluate(() => window.__legendProbe());
+    assert.strictEqual(withSoon.open, true);
+    assert.ok(withSoon.ids.includes('me132/soon-only'), withSoon.ids.join(','));
+    assert.ok(!withSoon.ids.includes('ee105-ch1'), withSoon.ids.join(','));
+    const soonPlayable = await p.evaluate(() => window.__skillgrove.playableIds().includes('soon-skill'));
+    assert.strictEqual(soonPlayable, false);
+
+    await p.evaluate(() => {
+      const chk = document.getElementById('onlyPlay');
+      chk.checked = true;
+      chk.dispatchEvent(new Event('change'));
+    });
+    const played = await p.evaluate(() => window.__legendProbe());
+    assert.strictEqual(played.open, true, 'playable filter keeps the legend open');
+    assert.ok(!played.ids.includes('me132/soon-only'), played.ids.join(','));
+    assert.ok(played.ids.includes('me132/m1') && played.ids.every(id => id.startsWith('me132/')), played.ids.join(','));
+    assert.strictEqual(played.summaries, 1);
+    assert.strictEqual(played.grids, 1);
+
+    await p.evaluate(() => {
+      const chk = document.getElementById('onlyPlay');
+      chk.checked = false;
+      chk.dispatchEvent(new Event('change'));
+    });
+    const playedOff = await p.evaluate(() => window.__legendProbe());
+    assert.strictEqual(playedOff.open, true, 'turning playable off keeps the legend open');
+    assert.ok(playedOff.ids.includes('me132/soon-only'), playedOff.ids.join(','));
+    assert.ok(!playedOff.ids.includes('nlo-tugraz/l1'), playedOff.ids.join(','));
+
+    await p.evaluate(() => {
+      const sg = window.__skillgrove.collections;
+      const skill = sg.boxById()['ee105-ch1'].skills[0];
+      for (let i = 0; i < 40; i++) {
+        const id = 'ee105-extra-' + i;
+        const data = sg.data();
+        const boxes = sg.boxById();
+        const box = { id, kind: 'chapter', title: 'Extra topic ' + i, color_index: (i % 8) + 1, skills: [skill], children: [] };
+        data.boxes.push(box);
+        boxes[id] = box;
+        const course = boxes['ee105-ucb'];
+        course.children = (course.children || []).concat(id);
+        const map = sg.skillToBoxes();
+        map[skill] = (map[skill] || []).concat(id);
+      }
+      sg.setSelected(null);
+      document.getElementById('chLegend').open = true;
+    });
+    const desk = await p.evaluate(() => window.__legendProbe());
+    assert.ok(desk.count >= 50, 'all courses plus extra topics ' + desk.count);
+    assert.ok(desk.ids.includes('ee105-ch1') && desk.ids.includes('me132/m1') && desk.ids.includes('ee105-extra-0'), desk.ids.slice(0, 8).join(','));
+    assert.ok(desk.legendH > 160 && desk.legendH <= 361, JSON.stringify(desk));
+    assert.ok(desk.legendTop >= desk.topLimit - 1, JSON.stringify(desk));
+    assert.ok(desk.legendBottom <= desk.vh + 1, JSON.stringify(desk));
+    assert.ok(desk.summaryTop >= desk.topLimit - 1 && desk.summaryBottom <= desk.vh + 1, JSON.stringify(desk));
+    assert.ok(desk.summaryLeft >= -1 && desk.summaryRight <= desk.vw + 1, JSON.stringify(desk));
+    assert.strictEqual(desk.overflowY, 'auto');
+    assert.ok(desk.scrollH > desk.clientH + 8, JSON.stringify(desk));
+    assert.ok(desk.scrollTop > 0, JSON.stringify(desk));
+    assert.strictEqual(desk.pinned, true, JSON.stringify(desk));
+    assert.strictEqual(desk.hit, 'summary', JSON.stringify(desk));
+    assert.strictEqual(desk.display, 'flex');
+
+    const rebuilt = await p.evaluate(() => {
+      window.__skillgrove.collections.setSelected(null);
+      return window.__legendProbe();
+    });
+    assert.strictEqual(rebuilt.open, true, 'a second rebuild keeps the legend open');
+    assert.strictEqual(rebuilt.summaries, 1);
+    assert.strictEqual(rebuilt.grids, 1);
+    assert.ok(rebuilt.count >= 50, rebuilt.count);
+    assert.strictEqual(rebuilt.hit, 'summary', JSON.stringify(rebuilt));
+
+    const cycle = async () => {
+      const open = () => p.$eval('#chLegend', el => el.open);
+      assert.strictEqual(await open(), true);
+      await p.click('#chLegend summary');
+      assert.strictEqual(await open(), false, 'collapse');
+      await p.click('#chLegend summary');
+      assert.strictEqual(await open(), true, 'expand');
+      await p.click('#chLegend summary');
+      assert.strictEqual(await open(), false, 'collapse again');
+      await p.evaluate(() => { document.getElementById('chLegend').open = true; });
+    };
+    await cycle();
+    await cycle();
+    const afterCycle = await p.evaluate(() => window.__legendProbe());
+    assert.strictEqual(afterCycle.open, true);
+    assert.strictEqual(afterCycle.summaries, 1);
+    assert.strictEqual(afterCycle.hit, 'summary', JSON.stringify(afterCycle));
+    assert.ok(afterCycle.ids.includes('me132/m1') && afterCycle.ids.includes('ee105-extra-39'), afterCycle.count);
+
+    await p.evaluate(() => window.__skillgrove.collections.setSelected(['ee105-ucb']));
+    const narrowed = await p.evaluate(() => window.__legendProbe().ids);
+    assert.ok(narrowed.includes('ee105-ch1') && narrowed.every(id => id.startsWith('ee105-')), narrowed.join(','));
+    assert.ok(!narrowed.includes('me132/m1') && !narrowed.includes('me132/soon-only'), narrowed.join(','));
+
+    const grouped = await p.evaluate(() => {
+      const legend = document.getElementById('chLegend');
+      const before = legend.querySelectorAll('.lg').length;
+      window.__skillgrove.toggleGroup();
+      const hidden = getComputedStyle(legend).display === 'none';
+      const kept = legend.querySelectorAll('.lg').length;
+      window.__skillgrove.toggleGroup();
+      const shown = getComputedStyle(legend).display === 'flex';
+      return { hidden, shown, before, kept };
+    });
+    assert.strictEqual(grouped.hidden, true);
+    assert.strictEqual(grouped.shown, true);
+    assert.strictEqual(grouped.kept, grouped.before);
+
+    await p.evaluate(() => {
+      window.__skillgrove.collections.setSelected(null);
+      document.getElementById('chLegend').open = true;
+    });
+    await p.setViewport({ width: 390, height: 844 });
+    await sleep(80);
+    await p.evaluate(installProbe);
+    await p.evaluate(() => { document.getElementById('chLegend').open = true; });
+    const phoneOpen = await p.evaluate(() => window.__legendProbe());
+    assert.ok(phoneOpen.count >= 50, 'phone still has every course ' + phoneOpen.count);
+    assert.strictEqual(phoneOpen.chromeCollapsed, false);
+    assert.notStrictEqual(phoneOpen.headerDisplay, 'none');
+    assert.ok(phoneOpen.legendH > 120 && phoneOpen.legendH <= 281, JSON.stringify(phoneOpen));
+    assert.ok(phoneOpen.legendTop >= phoneOpen.topLimit - 1 && phoneOpen.legendBottom <= phoneOpen.vh + 1, JSON.stringify(phoneOpen));
+    assert.ok(phoneOpen.summaryTop >= phoneOpen.topLimit - 1 && phoneOpen.summaryBottom <= phoneOpen.vh + 1, JSON.stringify(phoneOpen));
+    assert.strictEqual(phoneOpen.overflowY, 'auto');
+    assert.ok(phoneOpen.scrollH > phoneOpen.clientH + 8, JSON.stringify(phoneOpen));
+    assert.strictEqual(phoneOpen.pinned, true, JSON.stringify(phoneOpen));
+    assert.strictEqual(phoneOpen.hit, 'summary', JSON.stringify(phoneOpen));
+
+    await p.click('#chromeToggle');
+    await sleep(50);
+    const phoneCollapsed = await p.evaluate(() => window.__legendProbe());
+    assert.strictEqual(phoneCollapsed.chromeCollapsed, true);
+    assert.strictEqual(phoneCollapsed.headerDisplay, 'none');
+    assert.ok(phoneCollapsed.legendTop >= phoneCollapsed.topLimit - 1, JSON.stringify(phoneCollapsed));
+    assert.ok(phoneCollapsed.summaryBottom <= phoneCollapsed.vh + 1, JSON.stringify(phoneCollapsed));
+    assert.strictEqual(phoneCollapsed.hit, 'summary', JSON.stringify(phoneCollapsed));
+    assert.ok(phoneCollapsed.legendH <= 281, JSON.stringify(phoneCollapsed));
+    await p.click('#chLegend summary');
+    assert.strictEqual(await p.$eval('#chLegend', el => el.open), false);
+    await p.click('#chLegend summary');
+    assert.strictEqual(await p.$eval('#chLegend', el => el.open), true);
+    await p.click('#chLegend summary');
+    assert.strictEqual(await p.$eval('#chLegend', el => el.open), false);
+    await p.click('#chromeToggle');
+    await sleep(50);
+    const phoneShown = await p.evaluate(() => {
+      document.getElementById('chLegend').open = true;
+      return window.__legendProbe();
+    });
+    assert.strictEqual(phoneShown.chromeCollapsed, false);
+    assert.notStrictEqual(phoneShown.headerDisplay, 'none');
+    assert.ok(phoneShown.legendTop >= phoneShown.topLimit - 1, JSON.stringify(phoneShown));
+    assert.strictEqual(phoneShown.hit, 'summary', JSON.stringify(phoneShown));
+    await p._ctx.close();
+  });
+
   await browser.close();
 
   console.log('\n=== Test Results ===\n');
