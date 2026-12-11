@@ -889,11 +889,13 @@
       const t = ev && ev.target;
       if (t && t.closest && t.closest('.music-toggle')) return;
       document.removeEventListener('pointerdown', go, true);
+      document.removeEventListener('keydown', go, true);
       gestureArmed = false;
       gesture = true;
       if (wanted && !mutedFlag) reallyStart();
     };
     document.addEventListener('pointerdown', go, true);
+    document.addEventListener('keydown', go, true);
   }
   function onVis() {
     if (!running || !ctx) return;

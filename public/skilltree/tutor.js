@@ -22,6 +22,7 @@
     opener: 'quiz',
     reports: core.emptyReportState(),
     sending: false,
+    clearAfterSend: false,
     flagSession: null,
     reportNote: ''
   };
@@ -283,12 +284,46 @@
     placeTutor();
     document.dispatchEvent(new Event('skilltree-tutor-layout'));
     renderPanel();
+    fitTutorInput();
     const focus = opts.focus !== false;
     refreshAccess().then(() => {
       if (!state.open) return;
       renderPanel();
+      fitTutorInput();
       if (focus) focusComposer();
     });
+  }
+
+  function tutorInputCap(input) {
+    const panel = $('tutorPanel');
+    const cs = window.getComputedStyle(input);
+    const fontSize = parseFloat(cs.fontSize) || 14;
+    let line = parseFloat(cs.lineHeight);
+    if (!Number.isFinite(line)) line = fontSize * 1.35;
+    const pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+    const border = (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+    const one = line + pad + border;
+    const six = line * 6 + pad + border;
+    const panelH = panel && !panel.hidden ? panel.clientHeight : 0;
+    const portion = panelH > 0 ? panelH * 0.4 : six;
+    return Math.max(one, Math.min(six, portion));
+  }
+
+  function fitTutorInput() {
+    const input = $('tutorInput');
+    const panel = $('tutorPanel');
+    if (!input || input.tagName !== 'TEXTAREA' || !panel || panel.hidden) return;
+    const log = $('tutorLog');
+    const cap = tutorInputCap(input);
+    const before = input.offsetHeight;
+    input.style.height = '0px';
+    const full = input.scrollHeight;
+    const next = Math.min(Math.max(full, 0), cap);
+    input.style.height = next + 'px';
+    input.style.overflowY = full > next + 1 ? 'auto' : 'hidden';
+    if (log && next !== before) log.scrollTop = log.scrollHeight;
+    const body = panel.querySelector('.tutor-body');
+    if (body) body.scrollTop = body.scrollHeight;
   }
 
   function mount() {
@@ -333,7 +368,7 @@
       ]),
       el('form', { id: 'tutorForm', class: 'tutor-compose' }, [
         el('div', { class: 'tutor-compose-row' }, [
-          el('input', { id: 'tutorInput', type: 'text', maxlength: '2000', placeholder: 'Write a message', autocomplete: 'off', 'aria-label': 'Message Professor Ginkgo' }),
+          el('textarea', { id: 'tutorInput', rows: '1', maxlength: '2000', placeholder: 'Write a message', autocomplete: 'off', 'aria-label': 'Message Professor Ginkgo' }),
           el('button', { type: 'submit', class: 'btn primary small', id: 'tutorSend' }, 'Send')
         ])
       ])
@@ -345,11 +380,12 @@
     });
     const input = panel.querySelector('#tutorInput');
     input.addEventListener('keydown', event => {
-      if (event.key === 'Enter' && !event.shiftKey) {
+      if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
         event.preventDefault();
         send();
       }
     });
+    input.addEventListener('input', fitTutorInput);
     document.body.append(panel);
   }
 
@@ -510,11 +546,23 @@
     renderClearTree();
   }
 
-  function confirmClearTree() {
+  function emptyTreeNow() {
     state.tree = core.emptyDiscussion();
     state.treeClearArmed = false;
     saveTree();
     renderPanel();
+  }
+
+  function confirmClearTree() {
+    emptyTreeNow();
+  }
+
+  function clearDiscussion() {
+    if (state.sending) {
+      state.clearAfterSend = true;
+      return;
+    }
+    emptyTreeNow();
   }
 
   function canSend() {
@@ -712,26 +760,35 @@
 
   async function send() {
     if (state.sending) return;
-    await refreshAuth();
-    if (!state.signedIn) {
-      renderPanel();
-      return;
-    }
     const input = $('tutorInput');
     const text = input ? input.value.trim() : '';
     if (!text) return;
-    const snap = quizSnapshot() || blankSnapshot();
     state.sending = true;
-    if (input) input.value = '';
-    renderPanel();
+    const sendBtn = $('tutorSend');
+    if (sendBtn) sendBtn.disabled = true;
     try {
+      await refreshAuth();
+      if (!state.signedIn) {
+        renderPanel();
+        return;
+      }
+      if (input) input.value = '';
+      fitTutorInput();
+      renderPanel();
+      const snap = quizSnapshot() || blankSnapshot();
       await sendProxy(text, snap);
     } catch (e) {
       addTreeNode('tutor', 'The tutor could not reply.', core.discussionAttachId(state.tree));
+    } finally {
+      state.sending = false;
+      if (state.clearAfterSend) {
+        state.clearAfterSend = false;
+        emptyTreeNow();
+      } else {
+        const btn = $('tutorSend');
+        if (btn) btn.disabled = !canSend();
+      }
     }
-    state.sending = false;
-    const sendBtn = $('tutorSend');
-    if (sendBtn) sendBtn.disabled = !canSend();
   }
 
   function wireDash() {
@@ -747,7 +804,10 @@
     quiz.dataset.tutorWatch = '1';
     const observer = new MutationObserver(() => { if (state.open) placeTutor(); });
     observer.observe(quiz, { attributes: true, attributeFilter: ['class'] });
-    window.addEventListener('resize', () => { if (state.open) placeTutor(); });
+    window.addEventListener('resize', () => {
+      if (state.open) placeTutor();
+      fitTutorInput();
+    });
   }
 
   loadTree();
@@ -760,6 +820,7 @@
   window.ElytraTutor = {
     button: button,
     isOpen: () => state.open,
-    close: restore => setOpen(false, { restoreFocus: !!restore })
+    close: restore => setOpen(false, { restoreFocus: !!restore }),
+    clearDiscussion: clearDiscussion
   };
 })();

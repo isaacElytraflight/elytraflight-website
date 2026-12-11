@@ -1191,8 +1191,21 @@ async function test(name, fn) {
     args: ['--no-sandbox', '--disable-setuid-sandbox']
   });
 
-  await test('ambient music: toggle is off by default and persists', async () => {
+  await test('ambient music: on by default after the first gesture, and an explicit off survives', async () => {
     const p = await newPage();
+    await p.evaluateOnNewDocument(() => {
+      const Orig = window.AudioContext || window.webkitAudioContext;
+      if (!Orig || Orig.__counting) return;
+      function CountingContext(...args) {
+        window.__audioStarts = (window.__audioStarts || 0) + 1;
+        return new Orig(...args);
+      }
+      CountingContext.prototype = Orig.prototype;
+      CountingContext.__counting = true;
+      window.AudioContext = CountingContext;
+      window.webkitAudioContext = CountingContext;
+    });
+    await p.reload({ waitUntil: 'networkidle0' });
     await p.waitForSelector('#musicToggle', { timeout: 10000 });
     const initial = await p.evaluate(() => {
       const raw = JSON.parse(localStorage.getItem('skilltree.progress.v1') || 'null');
@@ -1203,46 +1216,96 @@ async function test(name, fn) {
         label: music.textContent,
         volume: document.getElementById('musicVolume').value,
         besideNight: !!(night && night.closest('.hrow') && music.closest('.hrow') === night.closest('.hrow')),
-        musicOn: raw && raw.musicOn
+        musicOn: raw && raw.musicOn,
+        playing: !!(window.SkillgroveMusic && window.SkillgroveMusic.playing()),
+        audioStarts: window.__audioStarts || 0
       };
     });
-    assert.strictEqual(initial.pressed, 'false');
-    assert.strictEqual(initial.label, 'Music off');
+    assert.strictEqual(initial.pressed, 'true');
+    assert.strictEqual(initial.label, 'Music on');
     assert.strictEqual(initial.volume, '70');
     assert.strictEqual(initial.besideNight, true);
-    assert.ok(initial.musicOn == null);
+    assert.ok(initial.musicOn == null, 'a default-on preference is not written until the student chooses');
+    assert.strictEqual(initial.playing, false);
+    assert.strictEqual(initial.audioStarts, 0, 'music does not open an audio context on load');
+
+    await p.evaluate(() => { const el = document.activeElement; if (el && el.blur) el.blur(); });
+    await p.keyboard.press('End');
+    await p.waitForFunction(() => window.SkillgroveMusic && window.SkillgroveMusic.playing(), { timeout: 8000 });
+    const afterGesture = await p.evaluate(() => ({
+      playing: window.SkillgroveMusic.playing(),
+      audioStarts: window.__audioStarts || 0,
+      musicOn: (JSON.parse(localStorage.getItem('skilltree.progress.v1') || 'null') || {}).musicOn,
+      pressed: document.getElementById('musicToggle').getAttribute('aria-pressed')
+    }));
+    assert.strictEqual(afterGesture.playing, true);
+    assert.ok(afterGesture.audioStarts >= 1);
+    assert.ok(afterGesture.musicOn == null);
+    assert.strictEqual(afterGesture.pressed, 'true');
+
+    await p.click('#musicToggle');
+    const turnedOff = await p.evaluate(() => ({
+      pressed: document.getElementById('musicToggle').getAttribute('aria-pressed'),
+      label: document.getElementById('musicToggle').textContent,
+      musicOn: JSON.parse(localStorage.getItem('skilltree.progress.v1')).musicOn,
+      playing: window.SkillgroveMusic.playing()
+    }));
+    assert.strictEqual(turnedOff.pressed, 'false');
+    assert.strictEqual(turnedOff.label, 'Music off');
+    assert.strictEqual(turnedOff.musicOn, false);
+    assert.strictEqual(turnedOff.playing, false);
 
     await p.click('#musicToggle');
     await p.$eval('#musicVolume', el => {
       el.value = '35';
       el.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    const saved = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.progress.v1')));
-    assert.strictEqual(saved.musicOn, true);
-    assert.strictEqual(saved.musicVolume, 0.35);
-    assert.strictEqual(await p.$eval('#musicToggle', el => el.getAttribute('aria-pressed')), 'true');
-
-    await p.reload({ waitUntil: 'networkidle0' });
-    await p.waitForSelector('#musicToggle', { timeout: 10000 });
-    const again = await p.evaluate(() => ({
+    const turnedOn = await p.evaluate(() => ({
       pressed: document.getElementById('musicToggle').getAttribute('aria-pressed'),
-      label: document.getElementById('musicToggle').textContent,
-      volume: document.getElementById('musicVolume').value,
-      stored: JSON.parse(localStorage.getItem('skilltree.progress.v1'))
+      musicOn: JSON.parse(localStorage.getItem('skilltree.progress.v1')).musicOn,
+      volume: JSON.parse(localStorage.getItem('skilltree.progress.v1')).musicVolume,
+      playing: window.SkillgroveMusic.playing()
     }));
-    assert.strictEqual(again.pressed, 'true');
-    assert.strictEqual(again.label, 'Music on');
-    assert.strictEqual(again.volume, '35');
-    assert.strictEqual(again.stored.musicOn, true);
-    assert.strictEqual(again.stored.musicVolume, 0.35);
+    assert.strictEqual(turnedOn.pressed, 'true');
+    assert.strictEqual(turnedOn.musicOn, true);
+    assert.strictEqual(turnedOn.volume, 0.35);
+    assert.strictEqual(turnedOn.playing, true, 'a second toggle back on starts music again');
 
     await p.click('#musicToggle');
     assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.progress.v1')).musicOn), false);
+    assert.strictEqual(await p.evaluate(() => window.SkillgroveMusic.playing()), false);
     await p.reload({ waitUntil: 'networkidle0' });
     await p.waitForSelector('#musicToggle', { timeout: 10000 });
     assert.strictEqual(await p.$eval('#musicToggle', el => el.getAttribute('aria-pressed')), 'false');
     assert.strictEqual(await p.$eval('#musicToggle', el => el.textContent), 'Music off');
     assert.strictEqual(await p.$eval('#musicVolume', el => el.value), '35');
+    await p.click('header h1');
+    await sleep(200);
+    const stayedOff = await p.evaluate(() => ({
+      playing: window.SkillgroveMusic.playing(),
+      musicOn: JSON.parse(localStorage.getItem('skilltree.progress.v1')).musicOn
+    }));
+    assert.strictEqual(stayedOff.playing, false, 'an explicit off stays off after a later gesture');
+    assert.strictEqual(stayedOff.musicOn, false);
+    const sync = await p.evaluate(() => {
+      const merge = window.SkillgroveMigrate.mergeProgress;
+      const offLocal = merge(
+        { version: 1, skills: {}, musicOn: false, savedAt: 5 },
+        { version: 1, skills: {}, savedAt: 50 }
+      );
+      const offRemote = merge(
+        { version: 1, skills: {}, savedAt: 50 },
+        { version: 1, skills: {}, musicOn: false, savedAt: 5 }
+      );
+      const untouched = merge(
+        { version: 1, skills: {}, savedAt: 1 },
+        { version: 1, skills: {}, savedAt: 2 }
+      );
+      return { offLocal: offLocal.musicOn, offRemote: offRemote.musicOn, untouched: untouched.musicOn };
+    });
+    assert.strictEqual(sync.offLocal, false);
+    assert.strictEqual(sync.offRemote, false);
+    assert.ok(sync.untouched == null, 'sync does not invent an explicit on');
 
     await openSkill(p, 'bode');
     await p.click('#startBtn');
@@ -10883,6 +10946,372 @@ async function test(name, fn) {
     assert.strictEqual(short.lastVisible, true, JSON.stringify(short));
     assert.ok(short.legendTop >= short.topLimit - 1 && short.legendBottom <= short.vh + 1, JSON.stringify(short));
     assert.strictEqual(short.hit, 'summary', JSON.stringify(short));
+    await p._ctx.close();
+  });
+
+  await test('tutor textarea grows upward and resets on send', async () => {
+    const session = {
+      access_token: 'user-access-token',
+      user: { id: '11111111-1111-4111-8111-111111111111', email: 'ada@example.com' }
+    };
+    const p = await newPage(null, { session });
+    fs.mkdirSync('/opt/cursor/artifacts', { recursive: true });
+    await p.evaluate(() => {
+      window.__tutorCalls = 0;
+      window.__skillgroveTutorFetch = async (url, opts) => {
+        if (!String(url).includes('/functions/v1/tutor-proxy')) return window.fetch(url, opts);
+        window.__tutorCalls += 1;
+        return new Response(JSON.stringify({ ok: true, reply: 'Noted.' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      };
+    });
+    await p.click('#tutorDashBtn');
+    await p.waitForSelector('#tutorReady');
+    assert.strictEqual(await p.$eval('#tutorInput', el => el.tagName), 'TEXTAREA');
+    const one = await p.$eval('#tutorInput', el => el.getBoundingClientRect().height);
+    await p.focus('#tutorInput');
+    await p.keyboard.type('alpha');
+    await p.keyboard.down('Shift');
+    await p.keyboard.press('Enter');
+    await p.keyboard.up('Shift');
+    await p.keyboard.type('beta');
+    const grown = await p.evaluate(() => {
+      const input = document.getElementById('tutorInput');
+      const log = document.getElementById('tutorLog');
+      return {
+        h: input.getBoundingClientRect().height,
+        value: input.value,
+        calls: window.__tutorCalls,
+        logBottom: log.getBoundingClientRect().bottom,
+        inputTop: input.getBoundingClientRect().top
+      };
+    });
+    assert(grown.h > one + 8, 'two lines grow the field ' + grown.h + ' vs ' + one);
+    assert(grown.value.indexOf('\n') >= 0, 'Shift+Enter inserts a newline');
+    assert.strictEqual(grown.calls, 0, 'Shift+Enter does not send');
+    assert(grown.logBottom <= grown.inputTop + 2, 'the message stays above the input');
+    for (let i = 0; i < 8; i++) {
+      await p.keyboard.down('Shift');
+      await p.keyboard.press('Enter');
+      await p.keyboard.up('Shift');
+      await p.keyboard.type('line ' + i);
+    }
+    const capped = await p.evaluate(() => {
+      const input = document.getElementById('tutorInput');
+      const panel = document.getElementById('tutorPanel');
+      const send = document.getElementById('tutorSend').getBoundingClientRect();
+      const box = input.getBoundingClientRect();
+      return {
+        h: box.height,
+        scroll: input.scrollHeight,
+        client: input.clientHeight,
+        overflow: getComputedStyle(input).overflowY,
+        portion: panel.clientHeight * 0.4,
+        inputBottom: box.bottom,
+        sendBottom: send.bottom,
+        inputTop: box.top,
+        sendTop: send.top
+      };
+    });
+    assert(capped.h > grown.h, 'more lines keep growing before the cap');
+    assert(capped.h <= capped.portion + 2, 'the cap stays within 40% of the panel ' + JSON.stringify(capped));
+    assert(capped.scroll > capped.client + 2, 'past the cap the field scrolls inside');
+    assert.strictEqual(capped.overflow, 'auto');
+    assert(Math.abs(capped.inputBottom - capped.sendBottom) < 6, 'the send button stays at the bottom of the field');
+    assert(capped.inputTop < capped.sendTop - 8, 'growth is upward');
+    const desk = await p.$eval('#tutorPanel', el => {
+      const r = el.getBoundingClientRect();
+      return { x: Math.max(0, r.x), y: Math.max(0, r.y), width: Math.ceil(r.width), height: Math.ceil(r.height) };
+    });
+    await p.screenshot({ path: '/opt/cursor/artifacts/ginkgo-textarea-desktop.png', clip: desk });
+
+    await p.setViewport({ width: 390, height: 480 });
+    await p.waitForSelector('#tutorInput');
+    await sleep(200);
+    const phone = await p.evaluate(() => {
+      const input = document.getElementById('tutorInput');
+      const panel = document.getElementById('tutorPanel');
+      const log = document.getElementById('tutorLog');
+      return {
+        h: input.getBoundingClientRect().height,
+        portion: panel.clientHeight * 0.4,
+        scroll: input.scrollHeight,
+        client: input.clientHeight,
+        logTop: log.getBoundingClientRect().top,
+        logBottom: log.getBoundingClientRect().bottom,
+        inputTop: input.getBoundingClientRect().top,
+        bodyTop: panel.querySelector('.tutor-body').getBoundingClientRect().top,
+        bodyBottom: panel.querySelector('.tutor-body').getBoundingClientRect().bottom,
+        panelTop: panel.getBoundingClientRect().top
+      };
+    });
+    assert(phone.h <= phone.portion + 2, 'phone cap follows the shorter panel ' + JSON.stringify(phone));
+    assert(phone.scroll > phone.client + 2, JSON.stringify(phone));
+    const visibleBottom = Math.min(phone.logBottom, phone.bodyBottom);
+    const visibleTop = Math.max(phone.logTop, phone.bodyTop);
+    assert(phone.bodyBottom <= phone.inputTop + 4, 'the message list stays above the input ' + JSON.stringify(phone));
+    assert(visibleBottom > visibleTop + 8, 'the latest message stays visible ' + JSON.stringify(phone));
+    assert(visibleBottom <= phone.inputTop + 4, JSON.stringify(phone));
+    assert(phone.panelTop > 40, 'the phone panel sits at the bottom of the screen');
+    await p.setViewport({ width: 390, height: 844 });
+    await sleep(200);
+    const phoneClip = await p.$eval('#tutorPanel', el => {
+      const r = el.getBoundingClientRect();
+      return { x: Math.max(0, r.x), y: Math.max(0, r.y), width: Math.ceil(r.width), height: Math.ceil(r.height) };
+    });
+    await p.screenshot({ path: '/opt/cursor/artifacts/ginkgo-textarea-phone.png', clip: phoneClip });
+
+    await p.setViewport({ width: 1280, height: 800 });
+    await sleep(150);
+    await p.focus('#tutorInput');
+    await p.keyboard.press('Enter');
+    await p.waitForFunction(() => window.__tutorCalls === 1);
+    const sent = await p.evaluate(() => {
+      const input = document.getElementById('tutorInput');
+      return { value: input.value, h: input.getBoundingClientRect().height, calls: window.__tutorCalls };
+    });
+    assert.strictEqual(sent.value, '');
+    assert(sent.h < grown.h, 'sending shrinks the field ' + sent.h);
+    assert(Math.abs(sent.h - one) < 8, 'sending returns the field to one line ' + sent.h + ' vs ' + one);
+    const resetClip = await p.$eval('#tutorPanel', el => {
+      const r = el.getBoundingClientRect();
+      return { x: Math.max(0, r.x), y: Math.max(0, r.y), width: Math.ceil(r.width), height: Math.ceil(r.height) };
+    });
+    await p.screenshot({ path: '/opt/cursor/artifacts/ginkgo-textarea-reset.png', clip: resetClip });
+    await p.keyboard.press('Enter');
+    assert.strictEqual(await p.evaluate(() => window.__tutorCalls), 1, 'a second Enter on an empty field does not send');
+
+    await p.focus('#tutorInput');
+    await p.keyboard.type('gamma');
+    await p.keyboard.down('Shift');
+    await p.keyboard.press('Enter');
+    await p.keyboard.up('Shift');
+    await p.keyboard.type('delta');
+    const again = await p.$eval('#tutorInput', el => el.getBoundingClientRect().height);
+    assert(again > one + 8);
+    await p.evaluate(() => {
+      const input = document.getElementById('tutorInput');
+      input.value = '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const cleared = await p.$eval('#tutorInput', el => el.getBoundingClientRect().height);
+    assert(Math.abs(cleared - one) < 8, 'clearing the draft shrinks the field');
+    await p._ctx.close();
+  });
+
+  await test('auto-clear tutor tree and calculator on a new question and quiz finish', async () => {
+    const session = {
+      access_token: 'user-access-token',
+      user: { id: '11111111-1111-4111-8111-111111111111', email: 'ada@example.com' }
+    };
+    const p = await newPage(null, { session });
+    await p.evaluate(() => {
+      localStorage.setItem('skilltree.tutor.tree.v1', JSON.stringify({
+        seq: 2,
+        nodes: [
+          { id: 'n1', role: 'student', text: 'root question', parentId: null, created: 1 },
+          { id: 'n2', role: 'tutor', text: 'upward reply', parentId: 'n1', created: 2 }
+        ],
+        selectedId: 'n2',
+        branchTipId: 'n2'
+      }));
+    });
+    await p.reload({ waitUntil: 'networkidle0' });
+    await p.evaluate(() => {
+      window.__skillgroveTutorFetch = async (url, opts) => {
+        if (!String(url).includes('/functions/v1/tutor-proxy')) return window.fetch(url, opts);
+        return new Response(JSON.stringify({ ok: true, reply: 'A short reply.' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      };
+    });
+    await p.click('#tutorDashBtn');
+    await p.waitForSelector('#tutorTree .disc-node.tutor');
+    await p.click('#tutorClose');
+    await openSkill(p, 'bode');
+    await p.waitForSelector('#startBtn', { timeout: 10000 });
+    await p.evaluate(() => document.getElementById('startBtn').click());
+    await p.waitForSelector('#qPrompt', { timeout: 10000 });
+    await p.waitForFunction(() => {
+      const raw = JSON.parse(localStorage.getItem('skilltree.tutor.tree.v1') || '{"nodes":[]}');
+      return raw.nodes.length === 0 && !document.querySelector('#tutorTree .disc-node');
+    });
+
+    if (!(await p.$('#tutorPanel:not([hidden])'))) await p.click('#tutorBtn');
+    await p.waitForSelector('#tutorPanel:not([hidden]) #tutorReady');
+    await p.focus('#tutorInput');
+    await p.keyboard.type('why this one');
+    await p.keyboard.press('Enter');
+    await p.waitForSelector('#tutorTree .disc-node.tutor');
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcPanel:not([hidden]) #calcFn0');
+    await p.click('#calcFn0', { clickCount: 3 });
+    await p.keyboard.type('sin(x)');
+    await p.click('#calcExpr0');
+    await p.keyboard.type('1+1', { delay: 15 });
+    await p.waitForFunction(() => {
+      const node = document.getElementById('calcRes0');
+      return node && node.textContent.trim() === '2';
+    }, { timeout: 4000 });
+
+    async function kept() {
+      return p.evaluate(() => {
+        const raw = JSON.parse(localStorage.getItem('skilltree.tutor.tree.v1') || '{"nodes":[]}');
+        const calc = window.__skillgrove.calculator.snapshot();
+        return {
+          nodes: raw.nodes.length,
+          rows: calc.rows,
+          exprs: calc.exprs,
+          qid: document.getElementById('qPrompt').dataset.qid
+        };
+      });
+    }
+    const beforeRedraw = await kept();
+    assert(beforeRedraw.nodes >= 2);
+    assert.deepStrictEqual(beforeRedraw.rows, ['sin(x)']);
+    assert(beforeRedraw.exprs[0] && beforeRedraw.exprs[0].indexOf('1') >= 0, beforeRedraw.exprs.join('|'));
+    await p.evaluate(() => window.__skillgrove.qa.renderQuiz());
+    await p.evaluate(() => {
+      const sel = document.getElementById('nightMode');
+      sel.value = 'dark';
+      sel.dispatchEvent(new Event('change'));
+      sel.value = 'light';
+      sel.dispatchEvent(new Event('change'));
+      window.__skillgrove.lights.setScale(0.2);
+    });
+    await p.setViewport({ width: 1000, height: 700 });
+    await sleep(80);
+    await p.setViewport({ width: 1280, height: 800 });
+    await p.click('#tutorClose');
+    await p.click('#tutorBtn');
+    await p.waitForSelector('#tutorPanel:not([hidden]) .disc-node.tutor');
+    const afterRedraw = await kept();
+    assert.strictEqual(afterRedraw.nodes, beforeRedraw.nodes);
+    assert.deepStrictEqual(afterRedraw.rows, ['sin(x)']);
+    assert.strictEqual(afterRedraw.qid, beforeRedraw.qid);
+    assert.strictEqual(afterRedraw.exprs[0], beforeRedraw.exprs[0]);
+
+    await p.evaluate(() => {
+      window.__skillgroveTutorFetch = (url, opts) => {
+        if (!String(url).includes('/functions/v1/tutor-proxy')) return window.fetch(url, opts);
+        return new Promise(resolve => {
+          window.__releaseTutor = () => resolve(new Response(JSON.stringify({ ok: true, reply: 'Late reply.' }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+          }));
+        });
+      };
+    });
+    await p.focus('#tutorInput');
+    await p.keyboard.type('still this question');
+    await p.keyboard.press('Enter');
+    await p.waitForFunction(() => document.querySelectorAll('#tutorTree .disc-node.student').length >= 2);
+    await p.evaluate(() => window.__skillgrove.qa.renderQuiz());
+    assert(await kept().then(s => s.nodes >= beforeRedraw.nodes), 'a redraw while a reply is in flight keeps the tree');
+    await p.evaluate(() => window.__releaseTutor());
+    await p.waitForFunction(() => document.querySelectorAll('#tutorTree .disc-node.tutor').length >= 2);
+    const sameQuestion = await kept();
+    assert(sameQuestion.nodes > beforeRedraw.nodes, 'the reply lands when the question did not change');
+    assert.deepStrictEqual(sameQuestion.rows, ['sin(x)']);
+
+    await p.click('#tutorClearTree');
+    await p.waitForSelector('#tutorClearConfirm:not([hidden])');
+    await p.evaluate(() => {
+      window.__releaseTutor = null;
+      window.__skillgroveTutorFetch = (url, opts) => {
+        if (!String(url).includes('/functions/v1/tutor-proxy')) return window.fetch(url, opts);
+        return new Promise(resolve => {
+          window.__releaseTutor = () => resolve(new Response(JSON.stringify({ ok: true, reply: 'After the turn.' }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+          }));
+        });
+      };
+    });
+    await p.focus('#tutorInput');
+    await p.keyboard.type('about to advance');
+    await p.keyboard.press('Enter');
+    await p.waitForFunction(() => (document.getElementById('tutorInput').value || '') === '');
+    const during = await kept();
+    await p.evaluate(() => document.querySelector('.opt').click());
+    await p.waitForSelector('#nextBtn');
+    const stillThere = await kept();
+    assert.strictEqual(stillThere.qid, during.qid);
+    assert(stillThere.nodes >= during.nodes);
+    assert.deepStrictEqual(stillThere.rows, ['sin(x)'], 'answering the same question keeps the calculator');
+    await p.evaluate(() => document.getElementById('nextBtn').click());
+    await p.waitForFunction(() => {
+      const calc = window.__skillgrove.calculator.snapshot();
+      const qid = document.getElementById('qPrompt').dataset.qid;
+      return qid && qid !== window.__prevQ && calc.rows.length === 1 && calc.rows[0] === '' && calc.exprs.length === 1 && calc.exprs[0] === '' && calc.viewPinned === false;
+    });
+    const deferred = await p.evaluate(() => {
+      const raw = JSON.parse(localStorage.getItem('skilltree.tutor.tree.v1') || '{"nodes":[]}');
+      return { nodes: raw.nodes.length, open: window.__skillgrove.calculator.snapshot().open };
+    });
+    assert(deferred.nodes > 0, 'the tree waits until the reply finishes');
+    assert.strictEqual(deferred.open, true, 'reset leaves the calculator open or closed as it was');
+    await p.evaluate(() => window.__releaseTutor());
+    await p.waitForFunction(() => {
+      const raw = JSON.parse(localStorage.getItem('skilltree.tutor.tree.v1') || '{"nodes":[]}');
+      const box = document.getElementById('tutorClearConfirm');
+      return raw.nodes.length === 0 && !document.querySelector('#tutorTree .disc-node') && box && box.hidden;
+    });
+
+    await p.evaluate(() => document.querySelector('.opt').click());
+    await p.waitForSelector('#nextBtn');
+    await p.evaluate(() => document.getElementById('nextBtn').click());
+    await p.waitForFunction(() => {
+      const qn = document.querySelector('.qn');
+      return qn && /Question 3 of/.test(qn.textContent);
+    });
+    await p.evaluate(() => {
+      window.__skillgroveTutorFetch = async (url, opts) => {
+        if (!String(url).includes('/functions/v1/tutor-proxy')) return window.fetch(url, opts);
+        return new Response(JSON.stringify({ ok: true, reply: 'Last question reply.' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      };
+    });
+    await p.focus('#tutorInput');
+    await p.keyboard.type('on the last one');
+    await p.keyboard.press('Enter');
+    await p.waitForSelector('#tutorTree .disc-node.tutor');
+    await p.click('#calcFn0', { clickCount: 3 });
+    await p.keyboard.type('x^2');
+    await p.evaluate(() => document.querySelector('.opt').click());
+    await p.waitForSelector('#nextBtn');
+    assert(/See results/.test(await p.$eval('#nextBtn', el => el.textContent)));
+    const lastKept = await kept();
+    assert(lastKept.nodes > 0);
+    assert.deepStrictEqual(lastKept.rows, ['x^2']);
+    await p.evaluate(() => document.getElementById('nextBtn').click());
+    await p.waitForSelector('#score');
+    await p.waitForFunction(() => {
+      const raw = JSON.parse(localStorage.getItem('skilltree.tutor.tree.v1') || '{"nodes":[]}');
+      const calc = window.__skillgrove.calculator.snapshot();
+      return raw.nodes.length === 0 && calc.rows.length === 1 && calc.rows[0] === '' && calc.exprs[0] === '';
+    });
+    await p.evaluate(() => {
+      window.ElytraTutor.clearDiscussion();
+      window.ElytraTutor.clearDiscussion();
+      window.__skillgrove.calculator.reset();
+      window.__skillgrove.calculator.reset();
+    });
+    const twice = await p.evaluate(() => {
+      const raw = JSON.parse(localStorage.getItem('skilltree.tutor.tree.v1') || '{"nodes":[]}');
+      const calc = window.__skillgrove.calculator.snapshot();
+      return { nodes: raw.nodes.length, rows: calc.rows, exprs: calc.exprs, pinned: calc.viewPinned, armed: !document.getElementById('tutorClearConfirm').hidden };
+    });
+    assert.strictEqual(twice.nodes, 0);
+    assert.deepStrictEqual(twice.rows, ['']);
+    assert.deepStrictEqual(twice.exprs, ['']);
+    assert.strictEqual(twice.pinned, false);
+    assert.strictEqual(twice.armed, false);
     await p._ctx.close();
   });
 

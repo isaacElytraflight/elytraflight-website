@@ -2203,7 +2203,11 @@ function knownMusicVolume(raw) {
   if (!Number.isFinite(n) || n < 0 || n > 1) return null;
   return Math.round(n * 1000) / 1000;
 }
-function musicPrefOn() { return progress.musicOn === true; }
+function musicPrefOn() {
+  // A missing value means the student never chose. That defaults to on.
+  // An explicit false stays off across reload and sync.
+  return progress.musicOn !== false;
+}
 function musicVolume() {
   const v = knownMusicVolume(progress.musicVolume);
   return v == null ? MUSIC_VOLUME_DEFAULT : v;
@@ -3921,6 +3925,7 @@ function sgEmit(type, detail) {
 /* ====================== quiz (with lazy bank loading) ====================== */
 let quizEl;
 let quiz = null;
+let quizToolKey = '';
 let bankLoading = false;
 
 /* Session-only calculator state. It is not a bank field and it is not saved. */
@@ -3933,6 +3938,16 @@ const calcState = {
   viewPinned: false,
   fitKey: null
 };
+function resetQuizCalculator() {
+  calcState.rows = [''];
+  calcState.exprs = [''];
+  calcState.view = null;
+  calcState.viewPinned = false;
+  calcState.fitKey = null;
+  if ($('calcRows')) renderCalcRows();
+  if ($('calcExprs')) renderCalcExprs();
+  if (calcState.open) drawCalc();
+}
 let calcFields = [];
 let calcResize = null;
 const CALC_WIDTH_KEY = 'skilltree.calcWidth.v1';
@@ -4291,8 +4306,25 @@ function answerLine(it) {
   return 'Answer recorded.';
 }
 
+function quizToolKeyOf(Q) {
+  if (!Q) return '';
+  if (Q.summary) return 'summary:' + (Q.t0 || 0);
+  if (Q.result) return 'finish:' + (Q.t0 || 0) + ':' + Q.id + ':' + Q.round;
+  const it = Q.items && Q.items[Q.i];
+  const qid = it && it.q && it.q.id != null ? String(it.q.id) : '';
+  return 'q:' + (Q.t0 || 0) + ':' + Q.i + ':' + qid;
+}
+function noteQuizTools() {
+  const key = quizToolKeyOf(quiz);
+  if (!key || key === quizToolKey) return;
+  quizToolKey = key;
+  resetQuizCalculator();
+  const tutor = window.ElytraTutor;
+  if (tutor && typeof tutor.clearDiscussion === 'function') tutor.clearDiscussion();
+}
 function renderQuiz() {
   const Q = quiz; if (!Q) return;
+  noteQuizTools();
   if (Q.summary) { renderPlacementSummaryBody(); return; }
   const s = byId[Q.id]; quizEl.style.cssText = colorOf(s.id);
   const surface = quizSurface();
@@ -4756,6 +4788,7 @@ function closeQuizUI() {
   dropCalcFields();
   if (window.ElytraTutor && window.ElytraTutor.close) window.ElytraTutor.close(false);
   quiz = null; quizOpen = false;
+  quizToolKey = '';
   quizEl.classList.remove('open', 'calc-open', 'tutor-open');
   quizEl.innerHTML = '';
   document.body.style.overflow = '';
@@ -8751,6 +8784,17 @@ async function init() {
       migrate: (ids, boxes, university) => migrateVersionSelection(ids, boxes, university)
     },
     queue,
+    calculator: {
+      reset: resetQuizCalculator,
+      snapshot: () => ({
+        open: !!calcState.open,
+        rows: calcState.rows.slice(),
+        exprs: calcState.exprs.slice(),
+        view: calcState.view ? { x0: calcState.view.x0, x1: calcState.view.x1, y0: calcState.view.y0, y1: calcState.view.y1 } : null,
+        viewPinned: !!calcState.viewPinned,
+        fitKey: calcState.fitKey
+      })
+    },
     tutorSnapshot: tutorSnapshot,
     tutorDashboard: tutorDashboard,
     todo: { list: todoList, add: addTodo, remove: removeTodo, move: moveTodo, queueSession: queueNextSession },
