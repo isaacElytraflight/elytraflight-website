@@ -3980,6 +3980,9 @@ function applyDiagInfo(open) {
 }
 
 function toggleDiagInfo() {
+  // A new question's bank loads while the previous button is still on screen.
+  // Ignore clicks until that load finishes, or the next question can open the guide.
+  if (diagBusy) return;
   applyDiagInfo(!diagInfoOpen);
 }
 
@@ -4037,6 +4040,8 @@ function showPlacementSummary() {
 
 async function openDiagnosticQuestion(id) {
   resetDiagInfo();
+  const guide = document.getElementById('diagInfoToggle');
+  if (guide) guide.disabled = true;
   if (!byId[id] || !window.PlacementNav) { showPlacementSummary(); return; }
   let bank;
   try { bank = await fetchBank(id); }
@@ -4061,6 +4066,8 @@ async function openDiagnosticQuestion(id) {
   progress.placement = { current: id, visited: visited, paused: false, done: false };
   saveProgress();
   syncPlaceButton();
+  // Clear again after the bank load. A click during the wait must not stick.
+  resetDiagInfo();
   startQuiz(id, 1, 'diagnostic', [qs[0]]);
 }
 
@@ -4139,11 +4146,11 @@ function diagnosticInfo() {
         el('li', { id: 'diagInfoScore', text: 'A placement check earns no score, no points, and no mastery. Every skill still needs its mastery challenge to be mastered.' }),
         el('li', { id: 'diagInfoAsk', text: 'Only fully unpracticed skills are asked, and a skill you already finished in placement is not asked again.' })),
       el('h3', { id: 'diagInfoDownLabel', text: DIAG_DOWN }),
-      el('p', { id: 'diagInfoDown', text: 'Your level on this skill does not change. The next question is an unpracticed prerequisite one level lower in the tree, preferring the same section. If there is none, the next question is another unpracticed skill, preferring the same section and a nearby depth.' }),
+      el('p', { id: 'diagInfoDown', text: 'Your level on this skill does not change. The next question is the closest unpracticed prerequisite below this skill, preferring the same section. Practiced or already finished skills in between are skipped, so it can be more than one level lower. If there is none, the next question is another unpracticed skill, preferring the same section and a nearby depth. If no unpracticed skill is left, the placement summary opens.' }),
       el('h3', { id: 'diagInfoParallelLabel', text: DIAG_PARALLEL }),
-      el('p', { id: 'diagInfoParallel', text: 'Your level on this skill does not change. The next question is another unpracticed skill at the same depth, preferring the same section. If there is none, the next question is another unpracticed skill.' }),
+      el('p', { id: 'diagInfoParallel', text: 'Your level on this skill does not change. The next question is another unpracticed skill at the same depth, preferring the same section. If there is none, the next question is another unpracticed skill. If no unpracticed skill is left, the placement summary opens.' }),
       el('h3', { id: 'diagInfoUpLabel', text: DIAG_UP }),
-      el('p', { id: 'diagInfoUp', text: 'This skill is set to Level 2, and never to Mastered. Only this one skill is leveled up, not its prerequisites. The next question is an unpracticed skill that builds on this one, one level higher, preferring the same section. If there is none, the next question is another unpracticed skill.' }),
+      el('p', { id: 'diagInfoUp', text: 'This skill is set to Level 2, and never to Mastered. Only this one skill is leveled up, not its prerequisites. The next question is the closest unpracticed skill that builds on this one, preferring the same section. Practiced or already finished skills in between are skipped, so it can be more than one level higher. If there is none, the next question is another unpracticed skill. If no unpracticed skill is left, the placement summary opens.' }),
       el('h3', { id: 'diagInfoDoneLabel', text: DIAG_DONE }),
       el('p', { id: 'diagInfoDone', text: 'Your level does not change. Your place is saved and the placement summary opens.' }),
       el('p', { id: 'diagInfoSummary', text: 'The summary lists the skills placed at Level 2, and "Where to start": unpracticed skills whose prerequisites are all at Level 2 or higher.' })));
