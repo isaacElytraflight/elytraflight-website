@@ -3261,7 +3261,13 @@ function setupPanZoom() {
     if (touchPts.size >= 2 || drag.moved) e.preventDefault();
   }, { passive: false });
   tv.addEventListener('wheel', e => {
-    if (e.target.closest && e.target.closest('#chLegend .lgrid')) return;
+    const grid = e.target.closest && e.target.closest('#chLegend .lgrid');
+    if (grid && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+      const room = grid.scrollHeight - grid.clientHeight;
+      const down = e.deltaY > 0 && grid.scrollTop < room - 1;
+      const up = e.deltaY < 0 && grid.scrollTop > 0;
+      if (room > 1 && (down || up) && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) return;
+    }
     e.preventDefault(); world.classList.remove('anim');
     markWheelGesture();
     if (e.ctrlKey || e.metaKey) { const r = tv.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.01)), e.clientX - r.left, e.clientY - r.top, true) }

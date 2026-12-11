@@ -10721,6 +10721,35 @@ async function test(name, fn) {
     assert.ok(wheeled.scroll > 20, 'wheel scrolls the topic list ' + JSON.stringify(wheeled));
     assert.ok(Math.abs(wheeled.dx) < 2 && Math.abs(wheeled.dy) < 2, 'wheel over the list does not pan the tree ' + JSON.stringify(wheeled));
 
+    const atEnd = await p.evaluate(() => {
+      const grid = document.querySelector('#chLegend .lgrid');
+      grid.scrollTop = grid.scrollHeight;
+      const cam = window.__skillgrove.camera();
+      return { scroll: grid.scrollTop, x: cam.x, y: cam.y, s: cam.s };
+    });
+    await p.mouse.move(gridBox.x + 24, gridBox.y + 16);
+    await p.mouse.wheel({ deltaY: 180 });
+    await sleep(40);
+    const panned = await p.evaluate(start => {
+      const grid = document.querySelector('#chLegend .lgrid');
+      const cam = window.__skillgrove.camera();
+      return { scroll: grid.scrollTop, dy: cam.y - start.y, ds: cam.s - start.s };
+    }, atEnd);
+    assert.ok(Math.abs(panned.scroll - atEnd.scroll) < 2, 'the list stays at the end ' + JSON.stringify(panned));
+    assert.ok(Math.abs(panned.dy) > 2, 'a wheel at the end pans the tree ' + JSON.stringify(panned));
+
+    await p.keyboard.down('Control');
+    await p.mouse.wheel({ deltaY: -80 });
+    await p.keyboard.up('Control');
+    await sleep(40);
+    const zoomed = await p.evaluate(start => {
+      const grid = document.querySelector('#chLegend .lgrid');
+      const cam = window.__skillgrove.camera();
+      return { scroll: grid.scrollTop, ds: cam.s - start.s };
+    }, atEnd);
+    assert.ok(Math.abs(zoomed.ds) > 0.001, 'ctrl+wheel over the list zooms the tree ' + JSON.stringify(zoomed));
+    assert.ok(Math.abs(zoomed.scroll - atEnd.scroll) < 2, 'ctrl+wheel does not scroll the list ' + JSON.stringify(zoomed));
+
     const rebuilt = await p.evaluate(() => {
       window.__skillgrove.collections.setSelected(null);
       return window.__legendProbe();
