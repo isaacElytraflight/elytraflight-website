@@ -9538,11 +9538,42 @@ async function test(name, fn) {
       if (!node) return null;
       const cs = getComputedStyle(node);
       const letter = document.querySelector('#calcExpr1 var');
-      const letterStyle = letter ? getComputedStyle(letter).fontStyle : '';
-      return { fam: cs.fontFamily, style: cs.fontStyle, letterStyle };
+      let sawNon = false;
+      let nonStyle = '';
+      let sawText = false;
+      let textStyle = '';
+      const walk = rules => {
+        for (const rule of rules) {
+          if (rule.selectorText === '.mq-math-mode .mq-nonSymbola') {
+            sawNon = true;
+            nonStyle = rule.style.fontStyle || '';
+          }
+          if (rule.selectorText === '.mq-math-mode .mq-text-mode') {
+            sawText = true;
+            textStyle = rule.style.fontStyle || '';
+          }
+          if (rule.cssRules) walk(rule.cssRules);
+        }
+      };
+      for (const sheet of document.styleSheets) {
+        try { walk(sheet.cssRules); } catch (e) {}
+      }
+      return {
+        fam: cs.fontFamily,
+        style: cs.fontStyle,
+        letterStyle: letter ? getComputedStyle(letter).fontStyle : '',
+        sawNon,
+        nonStyle,
+        sawText,
+        textStyle
+      };
     });
     assert.ok(piStyle && /^KaTeX_Math\b/.test(piStyle.fam), 'pi uses KaTeX_Math ' + JSON.stringify(piStyle));
-    assert.strictEqual(piStyle.style, 'italic', 'pi matches italic Greek');
+    assert.strictEqual(piStyle.style, 'normal', 'pi stays upright-styled so @ and % do too');
+    assert.strictEqual(piStyle.sawNon, true);
+    assert.strictEqual(piStyle.nonStyle, '');
+    assert.strictEqual(piStyle.sawText, true);
+    assert.strictEqual(piStyle.textStyle, '', 'text mode does not force italic commands upright');
     assert.strictEqual(piStyle.letterStyle, 'italic');
     await p.click('#calcExprDel4');
     await p.waitForFunction(() => document.querySelectorAll('.calc-expr').length === 4);
@@ -9597,6 +9628,35 @@ async function test(name, fn) {
     assert.ok(reopened && reopened.hidden === false && reopened.fw > 4 && reopened.fh > 8, 'fraction still laid out after reopen ' + JSON.stringify(reopened));
     assert.ok(reopened.gap < 2, 'fraction stays in the field after reopen ' + JSON.stringify(reopened));
     assert.deepStrictEqual(fontMisses, [], 'no Symbola or font 404 after reopen');
+
+    await p.click('#calcExpr3');
+    await p.keyboard.press('Enter');
+    await p.waitForSelector('#calcExpr4');
+    await p.click('#calcExpr4');
+    await p.keyboard.type('\\sqrt', { delay: 15 });
+    await p.keyboard.press('Enter');
+    await sleep(40);
+    await p.keyboard.type('4', { delay: 15 });
+    await p.waitForSelector('#calcExpr4 .mq-sqrt-prefix');
+    await p.click('#calcClose');
+    await p.waitForSelector('#calcPanel[hidden]');
+    await p.evaluate(() => document.getElementById('calcPanel').remove());
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcPanel:not([hidden]) #calcExpr4 .mq-sqrt-prefix');
+    await p.waitForFunction(() => {
+      const el = document.querySelector('#calcExpr4 .mq-sqrt-prefix');
+      return el && el.getBoundingClientRect().height > 8;
+    }, { timeout: 4000 });
+    const remounted = await p.evaluate(() => {
+      const el = document.querySelector('#calcExpr4 .mq-sqrt-prefix');
+      const rect = el.getBoundingClientRect();
+      return { h: rect.height, transform: getComputedStyle(el).transform };
+    });
+    assert.ok(remounted.h > 8, 'radical keeps height after a hidden remount ' + JSON.stringify(remounted));
+    assert.ok(remounted.transform && remounted.transform !== 'none', JSON.stringify(remounted));
+    await p.click('#calcExprDel4');
+    await p.waitForFunction(() => document.querySelectorAll('.calc-expr').length === 4);
+    assert.deepStrictEqual(await rowTexts(), savedRows, 'hidden remount keeps the earlier rows');
 
     await p.click('#tutorBtn');
     await p.waitForSelector('#tutorPanel:not([hidden])');

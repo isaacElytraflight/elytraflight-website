@@ -5584,7 +5584,8 @@ function calcMathQuill() {
 }
 /* KaTeX faces load after the first MathQuill layout. Delimiter and radical
    scales are measured once, so a field keeps fallback metrics until something
-   reflows it. Hidden panels report 0 height, so a late load waits for open. */
+   reflows it. A hidden panel reports 0 height, including the mount that
+   happens before setCalcOpen unhides it, so that reflow waits until open. */
 let calcMathFontsDone = false;
 let calcMathFontPromise = null;
 function whenCalcMathFonts() {
@@ -5604,12 +5605,13 @@ function whenCalcMathFonts() {
   return calcMathFontPromise;
 }
 function reflowCalcFieldWhenShown(field) {
-  if (!field || !field.reflow) return;
+  const root = field && field.__controller && field.__controller.root;
+  if (!root || !root.postOrder) return;
   const apply = () => {
     const panel = $('calcPanel');
     if (!calcMathFontsDone || !calcState.open || !panel || panel.hidden) return;
     field._katexReflow = false;
-    try { field.reflow(); } catch (e) {}
+    try { root.postOrder('reflow'); } catch (e) {}
   };
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(apply));
   else apply();
@@ -5663,9 +5665,10 @@ function mountCalcMath(span, index) {
   if (saved) {
     try { field.latex(saved); } catch (e) { calcState.exprs[index] = ''; }
   }
-  if (!calcMathFontsDone) {
+  const panel = $('calcPanel');
+  if (!calcMathFontsDone || !calcState.open || !panel || panel.hidden) {
     field._katexReflow = true;
-    watchCalcMathFonts();
+    if (!calcMathFontsDone) watchCalcMathFonts();
   }
   return field;
 }
