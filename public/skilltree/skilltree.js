@@ -360,9 +360,9 @@ function examDueSkillIds() {
   upcoming.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
   const nearest = upcoming[0].id;
   const ids = [];
-  plan.sessions.forEach(s => {
-    if (!s || s.date !== today || s.examId !== nearest || sessionComplete(s)) return;
-    (s.items || []).forEach(it => {
+  planBlocks(plan).forEach(block => {
+    if (!block || block.date !== today || block.session.examId !== nearest || blockComplete(block)) return;
+    (block.items || []).forEach(it => {
       if (it && it.type === 'skill' && it.id && ids.indexOf(it.id) < 0) ids.push(it.id);
     });
   });
@@ -5891,7 +5891,7 @@ function openHelp() {
     el('li', {}, 'Prerequisites are guidance, not locks. A new skill glows "ready" once all its prerequisites are at Level 2 or Mastered (prerequisites that are still coming soon are ignored). Lines show what leads to what; click a tile to highlight them.'),
     el('li', {}, el('b', { text: 'The tree grows upward: ' }), 'a skill sits above the prerequisites it builds on.'),
     el('li', {}, el('b', { text: 'Balanced ' }), 'is the default. A skill with follow-ups sits on the row just under the nearest one. Adventurous places each skill just above its deepest prerequisite. Methodical places each skill by its longest follow-up chain, with skills that have none on the top row. The choice is remembered on this device with the other view settings. Calculate and save new plan follows the current rows: a ready skill joins a session only when its row is at most one above the lowest row that still has unfinished skills, and skills due today for the nearest exam still come first.'),
-    el('li', {}, el('b', { text: 'Plan ' }), 'opens from the notebook. Exam dates sit at the top. Calculate and save new plan runs a learning plan for every upcoming exam, spreads each exam\'s sessions over the days before that exam, then interleaves them by date and locks the result. A skill that two exams need is kept once, on the earliest day. The graphs stay on that saved plan until you calculate again. Highlighted courses are visual only: there is no plan until an exam is added and calculated. TODAY shows sessions behind, sessions left today, all caught up, or sessions ahead. Queue up learning session from exam plan adds the earliest saved session you have not finished.'),
+    el('li', {}, el('b', { text: 'Plan ' }), 'opens from the notebook. Exam dates sit at the top. Calculate and save new plan runs a learning plan for every upcoming exam, splits a session longer than an hour into parts at a skill boundary, spreads each exam\'s parts over the days before that exam, then interleaves them by date and locks the result. A skill that two exams need is kept once, on the earliest day. The graphs stay on that saved plan until you calculate again. An existing saved plan is not split later. Highlighted courses are visual only: there is no plan until an exam is added and calculated. The Planner shows sessions or parts behind, left today, all caught up, or ahead. The to-do list shows one block to finish today. Queue up learning session from exam plan adds the earliest saved session you have not finished.'),
     el('li', {}, el('b', { text: 'Courses ' }), 'is select-all-that-apply. The address bar focus parameter is that list (for example ?focus=me132,nlo). A link with focus uses that list, and a visit with no focus parameter restores your last choice. A new profile starts with nothing focused. The learning plan covers the union of the skills in the selected boxes. Skills outside that selection are hidden. Select all to see the whole tree. A hidden prerequisite shows as a small "needs" label on the skill that requires it. The grid lists only the chapters in that selection. With every course selected, or with nothing selected yet, the grid keeps every chapter. A skill can sit in several boxes, and progress is one record per skill. Prerequisites from outside the selection stay in the plan and are marked with a star.'),
     el('li', {}, el('b', { text: 'Group by course ' }), 'is on when you have not chosen a layout. Each selected course and chapter is its own box and lays out its own skills, with prerequisites below the skills that follow them. A skill in several selected boxes is drawn once in each box. Those copies share mastery, and a small ×N tag lists the other copies. Ungroup returns to one prerequisite tree of the selected skills. A layout you choose is remembered on this device.'),
     el('li', {}, el('b', { text: 'Flag a question ' }), 'if the answer seems wrong, the wording is unclear, there is a typo, or the figure is off. A comment is optional.'),
@@ -6281,6 +6281,47 @@ function sessionComplete(session) {
   const items = session && Array.isArray(session.items) ? session.items : [];
   return items.every(it => !planItemPending(it));
 }
+function sessionHasParts(session) {
+  return !!(session && Array.isArray(session.parts) && session.parts.length);
+}
+function planBlocks(plan) {
+  const sessions = plan && Array.isArray(plan.sessions) ? plan.sessions : [];
+  const blocks = [];
+  sessions.forEach(session => {
+    if (!session) return;
+    if (sessionHasParts(session)) {
+      session.parts.forEach(part => {
+        blocks.push({
+          id: session.n + '.' + part.n,
+          session,
+          part,
+          date: part.date || session.date,
+          items: part.items || [],
+          label: 'Session ' + session.n + ', Part ' + part.n + ' of ' + session.parts.length
+        });
+      });
+    } else {
+      blocks.push({
+        id: String(session.n),
+        session,
+        part: null,
+        date: session.date,
+        items: session.items || [],
+        label: String(session.n)
+      });
+    }
+  });
+  return blocks;
+}
+function blockComplete(block) {
+  const items = block && Array.isArray(block.items) ? block.items : [];
+  return items.every(it => !planItemPending(it));
+}
+function currentPlanBlock(plan) {
+  const blocks = planBlocks(plan || savedPlanNow());
+  for (let i = 0; i < blocks.length; i++) if (!blockComplete(blocks[i])) return blocks[i];
+  return null;
+}
 function savedPlanSessions(plan) {
   plan = plan || savedPlanNow();
   if (!plan || !Array.isArray(plan.sessions)) return null;
@@ -6291,10 +6332,94 @@ function savedPlanSessions(plan) {
   }));
 }
 function planPaceView(today) {
-  const rows = savedPlanSessions();
-  if (!rows) return null;
+  const plan = savedPlanNow();
+  if (!plan || !Array.isArray(plan.sessions)) return null;
   today = today || Sim.localISODate(new Date());
-  return Sim.planPaceStatus(rows.map(s => ({ date: s.date, complete: s.complete })), today);
+  const blocks = planBlocks(plan);
+  const hasParts = plan.sessions.some(sessionHasParts);
+  return Sim.planPaceStatus(blocks.map(b => ({ date: b.date, complete: blockComplete(b) })), today, hasParts ? 'part' : 'session');
+}
+function dailyGoalText(count) {
+  const n = count | 0;
+  if (n <= 0) return 'you can do it! Lock in 🔥';
+  if (n === 1) return 'great effort today! 🎉';
+  return "You're on fire today!! 🤯";
+}
+function syncPlanDailyNow() {
+  const plan = progress && progress.savedPlan;
+  if (!plan || !Array.isArray(plan.sessions)) return;
+  const today = Sim.localISODate(new Date());
+  const completeIds = planBlocks(plan).filter(blockComplete).map(b => b.id);
+  const prev = plan.dailyDone;
+  if (!prev || prev.date !== today || !Array.isArray(prev.seen) || !Array.isArray(prev.ids)) {
+    plan.dailyDone = { date: today, ids: [], seen: completeIds };
+    saveProgress();
+    return;
+  }
+  const seen = new Set(prev.seen);
+  const ids = new Set(prev.ids);
+  let changed = false;
+  completeIds.forEach(id => {
+    if (!seen.has(id)) {
+      seen.add(id);
+      ids.add(id);
+      changed = true;
+    }
+  });
+  seen.forEach(id => {
+    if (completeIds.indexOf(id) === -1) {
+      seen.delete(id);
+      ids.delete(id);
+      changed = true;
+    }
+  });
+  if (!changed) return;
+  plan.dailyDone = { date: today, ids: [...ids], seen: [...seen] };
+  saveProgress();
+}
+function todoDailyGoalNode() {
+  const plan = savedPlanNow();
+  if (!plan || !Array.isArray(plan.sessions) || !plan.sessions.length) return null;
+  const today = Sim.localISODate(new Date());
+  const done = plan.dailyDone;
+  const count = done && done.date === today && Array.isArray(done.ids) ? done.ids.length : 0;
+  const text = dailyGoalText(count);
+  return el('div', {
+    class: 'plan-status todo-daily',
+    id: 'todoDailyGoal',
+    'aria-label': "Today's goal, " + text
+  }, el('span', { class: 'plan-status-k', text: 'TODAY' }), el('span', { class: 'todo-daily-v', text }));
+}
+function attachSessionParts(sessions, practiceMin, challengeMin, today, upcoming) {
+  const examDate = {};
+  (upcoming || []).forEach(({ exam }) => {
+    if (exam && exam.id) examDate[exam.id] = exam.date;
+  });
+  const groups = new Map();
+  sessions.forEach(session => {
+    const key = session.examId || '';
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(session);
+  });
+  groups.forEach((group, examId) => {
+    const flat = [];
+    group.forEach(session => {
+      const pieces = Sim.splitSessionItems(session.items, practiceMin, challengeMin);
+      session.parts = pieces.map(items => {
+        const minutes = Math.round(items.reduce((sum, it) => sum + (it && it.type === 'challenge' ? challengeMin : practiceMin), 0) * 100) / 100;
+        const part = {
+          n: 0,
+          items: items.map(it => ({ type: it.type, id: it.id, from: it.from })),
+          minutes
+        };
+        flat.push(part);
+        return part;
+      });
+      session.parts.forEach((part, i) => { part.n = i + 1; });
+    });
+    const dates = Sim.datesForExamSessions(flat.length, today, examDate[examId] || today);
+    flat.forEach((part, i) => { part.date = dates[i] || today; });
+  });
 }
 function currentPlanSession(plan) {
   const rows = savedPlanSessions(plan);
@@ -6403,6 +6528,7 @@ function calculateAndSavePlan() {
     session.cumulative = Math.round(cum * 100) / 100;
     session.tiers = counts();
   });
+  attachSessionParts(merged, est.practice.used, est.challenge.used, today, upcoming);
   let outsideLevel2 = 0;
   extraList.forEach(id => { if ((tier[id] || 0) === READY_TIER) outsideLevel2++; });
   const saved = {
@@ -6499,6 +6625,7 @@ function planResults(box) {
     el('div', { class: 'pc' }, el('div', { class: 'pn sm', id: 'planWork', text: `${r.practiceCount} + ${r.challengeCount}` }), el('div', { class: 'pl', text: 'practice quizzes + mastery challenges' }))));
   const current = currentPlanSession(plan);
   const currentN = current && current.n != null ? current.n : null;
+  const currentBlock = currentPlanBlock(plan);
   box.append(el('h3', { class: 'ph', text: 'Minutes per session' }), minuteChart(r, currentN),
     el('div', { class: 'lgd' }, el('span', {}, el('i', { style: 'background:#7c6cff' }), 'new-skill practice'), el('span', {}, el('i', { style: 'background:#ff9f43' }), 'mastery challenges'), el('span', {}, el('i', { style: 'background:#c2542f;height:3px;border-radius:2px' }), 'cumulative total (right axis)')));
   box.append(el('h3', { class: 'ph', text: 'Skills at each tier after each session' }), tierChart(r, level2Note, currentN),
@@ -6508,22 +6635,33 @@ function planResults(box) {
   const tb = el('table', { class: 'ptab', id: 'planTable' }, el('thead', {}, el('tr', {}, ['#', 'Date', 'New skills practiced', 'Challenges', 'Session', 'Total so far', 'Tiers after (Unp · Pra · L1 · L2 · Mas)'].map(h => el('th', { text: h })))));
   const body = el('tbody');
   const fmtSkillName = id => (byId[id] ? byId[id].name : id) + (extraSet.has(id) ? ' ★' : '');
-  r.rows.forEach(row => {
-    const open = planState.open === row.n;
-    const here = currentN != null && row.n === currentN;
-    const last = row === r.rows[r.rows.length - 1];
-    const sums = row.tiers.map((v, t) => v ? el('span', { style: `flex:${v};background:${TIER_COL[t]}`, title: `${v} at ${TIERS[t]}` }) : null);
-    const rowProps = { class: 'prow' + (open ? ' open' : '') + (here ? ' plan-next' : ''), 'data-n': row.n, tabindex: '0', role: 'button', 'aria-expanded': String(open), title: 'Click to list the skills', onclick: () => { planState.open = planState.open === row.n ? null : row.n; planResults(box) }, onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click() } } };
+  const blocks = planBlocks(plan);
+  blocks.forEach((block, blockIndex) => {
+    const session = block.session;
+    const practiced = (block.items || []).filter(it => it.type === 'skill').map(it => it.id);
+    const challenges = (block.items || []).filter(it => it.type === 'challenge').map(it => ({ id: it.id, from: it.from, to: (it.from || 0) + 1 }));
+    const minutes = block.part ? (block.part.minutes || 0) : (session.minutes || 0);
+    const tiers = session.tiers || plan.startCounts || [0, 0, 0, 0, 0];
+    const openKey = block.part ? block.id : session.n;
+    const open = planState.open === openKey;
+    const here = !!(currentBlock && currentBlock.id === block.id);
+    const last = blockIndex === blocks.length - 1;
+    const sums = tiers.map((v, t) => v ? el('span', { style: `flex:${v};background:${TIER_COL[t]}`, title: `${v} at ${TIERS[t]}` }) : null);
+    const rowProps = { class: 'prow' + (open ? ' open' : '') + (here ? ' plan-next' : ''), 'data-n': session.n, 'data-label': block.label, tabindex: '0', role: 'button', 'aria-expanded': String(open), title: 'Click to list the skills', onclick: () => { planState.open = planState.open === openKey ? null : openKey; planResults(box) }, onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click() } } };
+    if (block.part) rowProps['data-part'] = String(block.part.n);
     if (here) rowProps['aria-current'] = 'step';
+    const nameCell = block.part
+      ? el('td', { class: 'plan-label' }, el('span', { class: 'plan-part-label', text: block.label }), here ? el('span', { class: 'plan-next-label', text: 'Up next' }) : null)
+      : el('td', {}, String(session.n), here ? el('span', { class: 'plan-next-label', text: 'Up next' }) : null);
     body.append(el('tr', rowProps,
-      el('td', {}, String(row.n), here ? el('span', { class: 'plan-next-label', text: 'Up next' }) : null), el('td', { text: formatExamDate(row.date) }), el('td', { text: row.practiced.length ? String(row.practiced.length) : '–' }), el('td', { text: row.challenges.length ? String(row.challenges.length) : '–' }), el('td', { text: fmtMin(row.minutes) }), el('td', { text: fmtMin(row.cumulative) }),
-      el('td', {}, el('div', { class: 'mini' }, sums), el('span', { class: 'mt', text: row.tiers.join(' · ') }),
+      nameCell, el('td', { text: formatExamDate(block.date) }), el('td', { text: practiced.length ? String(practiced.length) : '–' }), el('td', { text: challenges.length ? String(challenges.length) : '–' }), el('td', { text: fmtMin(minutes) }), el('td', { text: fmtMin(session.cumulative || 0) }),
+      el('td', {}, el('div', { class: 'mini' }, sums), el('span', { class: 'mt', text: tiers.join(' · ') }),
         last && level2Note ? el('div', { class: 'kv', id: 'planLastTierNote', text: level2Note }) : null)));
     if (open) {
       body.append(el('tr', { class: 'pdet' }, el('td', { colspan: 7 },
-        row.practiced.length ? el('div', {}, el('b', { text: 'Practice (Round 1): ' }), row.practiced.map(fmtSkillName).join('; ')) : null,
-        row.challenges.length ? el('div', {}, el('b', { text: 'Mastery challenges: ' }), row.challenges.map(c => `${fmtSkillName(c.id)} (${TIERS[c.from]} → ${TIERS[c.to]})`).join('; ')) : null,
-        r.extras.length && (row.practiced.some(id => extraSet.has(id)) || row.challenges.some(c => extraSet.has(c.id))) ? el('div', { class: 'kv', style: 'margin-top:4px;font-size:11px' }, '★ = prerequisite outside the exams, ' + included) : null)));
+        practiced.length ? el('div', {}, el('b', { text: 'Practice (Round 1): ' }), practiced.map(fmtSkillName).join('; ')) : null,
+        challenges.length ? el('div', {}, el('b', { text: 'Mastery challenges: ' }), challenges.map(c => `${fmtSkillName(c.id)} (${TIERS[c.from]} → ${TIERS[c.to]})`).join('; ')) : null,
+        r.extras.length && (practiced.some(id => extraSet.has(id)) || challenges.some(c => extraSet.has(c.id))) ? el('div', { class: 'kv', style: 'margin-top:4px;font-size:11px' }, '★ = prerequisite outside the exams, ' + included) : null)));
     }
   });
   tb.append(body); box.append(el('div', { class: 'ptabwrap' }, tb));
@@ -6565,7 +6703,7 @@ function openPlan(opts) {
   };
   body.append(el('section', { id: 'planExams', 'aria-labelledby': 'planExamsHead' },
     el('h3', { class: 'ph', id: 'planExamsHead', text: 'Exam dates' }),
-    el('p', { class: 'pintro', id: 'planExamNote', text: 'Add every exam you are studying for. Calculate and save new plan runs each upcoming exam on its own, spreads that exam\'s sessions across the days before it, then interleaves the exams by date. A skill needed by two exams is scheduled once. The graphs below stay on the saved plan until you calculate again. Highlighted courses do not change this plan.' }),
+    el('p', { class: 'pintro', id: 'planExamNote', text: 'Add every exam you are studying for. Calculate and save new plan runs each upcoming exam on its own. A session longer than an hour is split into parts at skill boundaries, and those parts are spread across the days before the exam. It then interleaves the exams by date. A saved plan is not split again when time estimates change. A skill needed by two exams is scheduled once. The graphs below stay on the saved plan until you calculate again. Highlighted courses do not change this plan.' }),
     el('div', { id: 'planExamList' }),
     el('button', { type: 'button', class: 'btn', id: 'planAddExam', 'aria-controls': 'planExamEditor', 'aria-expanded': 'false', onclick: () => showExamEditor(null) }, 'Add exam date'),
     el('div', { id: 'planExamEditor', hidden: true })));
@@ -7344,9 +7482,10 @@ function renderTodo() {
       'aria-label': 'Queue up learning session from exam plan',
       onclick: queueNextSession
     }, 'Queue up learning session from exam plan'));
-  const todayStatus = planStatusNode('todoTodayStatus');
+  syncPlanDailyNow();
+  const dailyGoal = todoDailyGoalNode();
   const body = el('div', { class: 'todo-body' });
-  if (todayStatus) body.append(todayStatus);
+  if (dailyGoal) body.append(dailyGoal);
   if (examsEl) body.append(examsEl);
   body.append(paper, actions);
   host.append(head, spiral, body);

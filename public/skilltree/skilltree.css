@@ -613,6 +613,9 @@ header #btnProfile.ready{--c:var(--accent);--cs:rgba(108,92,231,.5)}
 .plan-status-today .plan-status-v{background:transparent;color:inherit;padding-left:0}
 .plan-status-caught .plan-status-v{background:#d8f5e4;color:#0d7a45}
 .plan-status-ahead .plan-status-v{background:#d9e8ff;color:#1d4e9e}
+.todo-daily{align-items:flex-start}
+.todo-daily-v{border-radius:999px;padding:2px 8px;background:#ffe8d2;color:#8a3b12;line-height:1.35;white-space:normal}
+.ptab td.plan-label{white-space:normal;line-height:1.35;min-width:9em}
 /* The spiral's negative margin tucks the rings over the next row. TODAY follows
    the rings, so it needs enough top margin to clear them. */
 #todoBook .plan-status{margin:14px 0 6px;font-size:12px}
@@ -677,6 +680,7 @@ header #btnProfile.ready{--c:var(--accent);--cs:rgba(108,92,231,.5)}
 .todo-board-score{flex:none;font-weight:800;color:#1d2433}
 .todo-board-empty{margin:0;font-size:12px;font-weight:700;color:#1d2433}
 @media (max-width:720px){
+  #todoBook .todo-daily{max-width:calc(100% - 168px)}
   header{padding:10px 12px 8px}
   #strip{padding:6px 12px}
   .hctl{margin-left:0;flex:1 1 100%}

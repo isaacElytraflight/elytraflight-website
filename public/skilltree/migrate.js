@@ -6,6 +6,8 @@
    dropped. A starting tier (`from`, an integer 0–4) is kept when present.
    Running it again changes nothing. A to-do line may carry source: 'plan'.
    A saved exam plan (progress.savedPlan) is kept; the newer createdAt wins.
+   Parts on a session, and dailyDone (today's finished block ids), are kept
+   as saved. A plan with no parts is not given any.
    outsidePrereqs is ignore, level2, or master. A later save wins, and a
    missing or unknown value does not wipe a known one.
    nightMode is auto, light, or dark. A later save wins the same way.
@@ -449,9 +451,58 @@
     return item;
   }
 
+  function normalizePlanParts(rawParts) {
+    if (!Array.isArray(rawParts) || !rawParts.length) return null;
+    const parts = [];
+    for (const p of rawParts) {
+      if (!p || typeof p !== 'object' || parts.length >= 200) continue;
+      const date = typeof p.date === 'string' ? p.date : '';
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+      const items = [];
+      const seenItem = new Set();
+      if (Array.isArray(p.items)) {
+        for (const it of p.items) {
+          const norm = normalizePlanItem(it);
+          if (!norm) continue;
+          const key = norm.type + '\0' + norm.id + '\0' + norm.from;
+          if (seenItem.has(key)) continue;
+          seenItem.add(key);
+          items.push(norm);
+          if (items.length >= 400) break;
+        }
+      }
+      if (!items.length) continue;
+      const part = { n: parts.length + 1, date, items };
+      const minutes = finiteNum(p.minutes);
+      if (minutes != null && minutes >= 0) part.minutes = Math.round(minutes * 100) / 100;
+      parts.push(part);
+    }
+    return parts.length ? parts : null;
+  }
+
+  function normalizePlanDaily(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const date = typeof raw.date === 'string' ? raw.date : '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+    const keep = list => {
+      const out = [];
+      const seen = new Set();
+      if (!Array.isArray(list)) return out;
+      for (const id of list) {
+        if (typeof id !== 'string' || !id || id.length > 40 || seen.has(id)) continue;
+        seen.add(id);
+        out.push(id);
+        if (out.length >= 5000) break;
+      }
+      return out;
+    };
+    return { date, ids: keep(raw.ids), seen: keep(raw.seen) };
+  }
+
   /**
    * Saved blended exam plan. Keeps the chart snapshot (minutes, tiers, totals)
-   * so the plan tab can draw without simulating again.
+   * so the plan tab can draw without simulating again. Parts and dailyDone are
+   * copied when present and never invented for an older plan.
    */
   function normalizeSavedPlan(raw) {
     if (raw == null) return null;
@@ -514,6 +565,8 @@
         if (cumulative != null && cumulative >= 0) session.cumulative = Math.round(cumulative * 100) / 100;
         const tiers = normalizeCount5(s.tiers);
         if (tiers) session.tiers = tiers.slice();
+        const parts = normalizePlanParts(s.parts);
+        if (parts) session.parts = parts;
         sessions.push(session);
       }
     }
@@ -551,6 +604,8 @@
     if (typeof raw.outsideLevel2 === 'number' && Number.isInteger(raw.outsideLevel2) && raw.outsideLevel2 >= 0 && raw.outsideLevel2 <= 400) {
       out.outsideLevel2 = raw.outsideLevel2;
     }
+    const dailyDone = normalizePlanDaily(raw.dailyDone);
+    if (dailyDone) out.dailyDone = dailyDone;
     return out;
   }
 
@@ -592,6 +647,27 @@
       if (s.minutes != null) session.minutes = s.minutes;
       if (s.cumulative != null) session.cumulative = s.cumulative;
       if (s.tiers) session.tiers = s.tiers.slice();
+      if (Array.isArray(s.parts) && s.parts.length) {
+        const parts = [];
+        for (const p of s.parts) {
+          const pitems = [];
+          const pseen = new Set();
+          for (const it of p.items || []) {
+            const id = remap(it.id);
+            if (known && !known.has(id)) { changed = true; continue; }
+            const key = it.type + '\0' + id + '\0' + it.from;
+            if (pseen.has(key)) { changed = true; continue; }
+            pseen.add(key);
+            pitems.push({ type: it.type, id, from: it.from });
+          }
+          if (!pitems.length) { changed = true; continue; }
+          const part = { n: parts.length + 1, date: p.date, items: pitems };
+          if (p.minutes != null) part.minutes = p.minutes;
+          parts.push(part);
+        }
+        if (parts.length) session.parts = parts;
+        else changed = true;
+      }
       return session;
     });
     const exams = [];
@@ -644,6 +720,7 @@
     if (norm.totals) cleaned.totals = Object.assign({}, norm.totals);
     if (norm.outsidePrereqs) cleaned.outsidePrereqs = norm.outsidePrereqs;
     if (norm.outsideLevel2 != null) cleaned.outsideLevel2 = norm.outsideLevel2;
+    if (norm.dailyDone) cleaned.dailyDone = { date: norm.dailyDone.date, ids: norm.dailyDone.ids.slice(), seen: norm.dailyDone.seen.slice() };
     if (JSON.stringify(cleaned) !== JSON.stringify(norm)) changed = true;
     if (JSON.stringify(norm) !== JSON.stringify(savedPlan)) changed = true;
     if (!changed) return { changed: false };

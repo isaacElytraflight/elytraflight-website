@@ -6951,12 +6951,14 @@ async function test(name, fn) {
     await p.screenshot({ path: '/opt/cursor/artifacts/plan-tab-top.png', clip });
     assert.strictEqual(await p.$eval('#planSavePlan', e => e.textContent), 'Calculate and save new plan');
     assert(await p.$('#planTodayStatus'));
+    const live = await p.$eval('#planTodayStatus', e => ({ text: e.querySelector('.plan-status-v').textContent, kind: e.className }));
+    assert(/sessions? left to complete today|parts? left to complete today/.test(live.text), live.text);
+    assert(!/plan-status-behind|plan-status-caught|plan-status-ahead/.test(live.kind));
     await p.keyboard.press('Escape');
     await sleep(200);
     await (await p.$('#todoBook')).screenshot({ path: '/opt/cursor/artifacts/notebook-plan-status.png' });
-    const live = await p.$eval('#todoTodayStatus', e => ({ text: e.querySelector('.plan-status-v').textContent, kind: e.className }));
-    assert(/sessions? left to complete today/.test(live.text), live.text);
-    assert(!/plan-status-behind|plan-status-caught|plan-status-ahead/.test(live.kind));
+    assert.strictEqual(await p.$('#todoTodayStatus'), null, 'pace stays off the to-do list');
+    assert.strictEqual(await p.$eval('#todoDailyGoal .todo-daily-v', e => e.textContent), 'you can do it! Lock in 🔥');
 
     const firstAdded = await p.evaluate(() => window.__skillgrove.todo.queueSession());
     assert(firstAdded > 0, 'the queue adds the earliest incomplete session');
@@ -7007,7 +7009,9 @@ async function test(name, fn) {
         };
         localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
         window.__skillgrove.reloadProgress();
-        const node = document.getElementById('todoTodayStatus');
+        const open = document.getElementById('todoPlan');
+        if (open) open.click();
+        const node = document.getElementById('planTodayStatus');
         return node ? { text: node.querySelector('.plan-status-v').textContent, kind: node.className } : null;
       };
       const item = { type: 'skill', id: 'bode', from: 0 };
@@ -7074,7 +7078,8 @@ async function test(name, fn) {
       label: document.querySelector('#planExamList .todo-exam-name').textContent,
       date: document.querySelector('#planExamList .todo-exam').getAttribute('data-exam'),
       charts: !!document.getElementById('minChart') && !!document.getElementById('tierChart'),
-      status: !!document.getElementById('todoTodayStatus')
+      status: !!document.getElementById('todoTodayStatus'),
+      goal: !!document.getElementById('todoDailyGoal')
     }));
     assert.strictEqual(view.empty, 'Add an exam, then Calculate and save new plan.');
     assert.strictEqual(view.practice, '12.5');
@@ -7083,6 +7088,7 @@ async function test(name, fn) {
     assert.strictEqual(view.date, 'ex-keep');
     assert.strictEqual(view.charts, false, 'a saved exam is not a plan until it is calculated');
     assert.strictEqual(view.status, false, 'the notebook has no TODAY status without a saved plan');
+    assert.strictEqual(view.goal, false, 'the notebook has no daily goal without a saved plan');
 
     const merged = await p.evaluate(() => {
       const local = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
@@ -8798,7 +8804,8 @@ async function test(name, fn) {
         scrolled: !!((wrap && wrap.scrollTop > 0) || (modal && modal.scrollTop > 0)),
         min: marker('minChart', n),
         tier: marker('tierChart', n),
-        today: !!document.getElementById('todoTodayStatus')
+        today: !!document.getElementById('todoTodayStatus'),
+        planner: !!document.getElementById('planTodayStatus')
       };
     });
     assert.strictEqual(view.lights, true, 'the highlight is checked in lights mode');
@@ -8813,7 +8820,8 @@ async function test(name, fn) {
     assert.strictEqual(view.labelColor, 'rgb(255, 255, 255)', view.labelColor);
     assert.strictEqual(view.inView, true, 'the current row scrolls into view');
     assert.strictEqual(view.scrolled, true, 'a later session starts below the fold');
-    assert.strictEqual(view.today, true);
+    assert.strictEqual(view.today, false, 'pace stays off the to-do list');
+    assert.strictEqual(view.planner, true, 'pace renders in the planner');
     ['min', 'tier'].forEach(key => {
       const mark = view[key];
       assert.strictEqual(mark.count, 1, key);
@@ -9825,6 +9833,314 @@ async function test(name, fn) {
     assert.strictEqual(stacked.full, true, 'the phone sheet stays full width ' + JSON.stringify(stacked));
     assert.strictEqual(stacked.tutorAbove, true, 'the tutor stays above the sheet ' + JSON.stringify(stacked));
     assert.strictEqual(stacked.handle, 'none');
+    await p._ctx.close();
+  });
+
+  await test('exam plan splits new sessions into hour parts and keeps the current part highlighted', async () => {
+    const p = await newPage();
+    const packed = await p.evaluate(() => {
+      const Sim = window.SkillSim;
+      const alone = Sim.splitSessionItems([{ type: 'skill', id: 'only', from: 0 }], 90, 10);
+      const mixed = Sim.splitSessionItems([
+        { type: 'challenge', id: 'big', from: 1 },
+        { type: 'skill', id: 'a', from: 0 },
+        { type: 'skill', id: 'b', from: 0 }
+      ], 20, 70);
+      const fit = Sim.splitSessionItems([
+        { type: 'skill', id: 'a', from: 0 },
+        { type: 'skill', id: 'b', from: 0 }
+      ], 30, 30);
+      return {
+        alone: alone.map(part => part.map(it => it.id)),
+        mixed: mixed.map(part => part.map(it => it.id)),
+        fit: fit.map(part => part.map(it => it.id))
+      };
+    });
+    assert.deepStrictEqual(packed.alone, [['only']], 'a skill over an hour is its own part');
+    assert.deepStrictEqual(packed.mixed, [['big'], ['a', 'b']], 'a long skill is not split, and later skills stay whole');
+    assert.deepStrictEqual(packed.fit, [['a', 'b']], '60 minutes stays in one part');
+
+    const ids = ['fix-c01', 'me-m01', 'lti-def'];
+    const made = await p.evaluate(skillIds => {
+      const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1') || 'null') || { version: 1, skills: {} };
+      if (!cur.skills) cur.skills = {};
+      skillIds.forEach(id => { cur.skills[id] = { tier: 1, lastPracticed: Date.now(), history: [] }; });
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
+      localStorage.setItem('skilltree.timing.v1', JSON.stringify({
+        version: 1, practice: [], challenge: [], override: { practice: 25, challenge: 70 }
+      }));
+      window.__skillgrove.reloadTiming();
+      window.__skillgrove.reloadProgress();
+      const Sim = window.SkillSim;
+      const today = Sim.localISODate(new Date());
+      const examDate = Sim.addISODays(today, 8);
+      window.__skillgrove.exams.add({ id: 'ex-split', date: examDate, label: 'Split', skills: skillIds });
+      window.__skillgrove.calculatePlan();
+      const plan = window.__skillgrove.savedPlan();
+      const sessions = plan.sessions.filter(s => s.examId === 'ex-split');
+      const flat = [];
+      sessions.forEach(s => (s.parts || []).forEach(part => flat.push(part.date)));
+      return {
+        today,
+        examDate,
+        sessions: plan.sessions.length,
+        totals: plan.totals && plan.totals.sessions,
+        order: plan.sessions.map(s => s.n),
+        per: sessions.map(s => ({
+          n: s.n,
+          items: (s.items || []).map(it => it.type + ':' + it.id + ':' + it.from),
+          parts: (s.parts || []).map(part => ({
+            n: part.n,
+            date: part.date,
+            minutes: part.minutes,
+            items: (part.items || []).map(it => it.type + ':' + it.id + ':' + it.from)
+          }))
+        })),
+        dates: flat,
+        expected: Sim.datesForExamSessions(flat.length, today, examDate)
+      };
+    }, ids);
+    assert.strictEqual(made.sessions, 3, 'session count stays the number of sessions');
+    assert.strictEqual(made.totals, 3);
+    assert.deepStrictEqual(made.order, [1, 2, 3]);
+    assert.strictEqual(made.per.length, 3);
+    made.per.forEach(session => {
+      assert.strictEqual(session.parts.length, 3, 'each over-an-hour skill is its own part');
+      const joined = [];
+      session.parts.forEach((part, i) => {
+        assert.strictEqual(part.n, i + 1);
+        assert.strictEqual(part.items.length, 1);
+        assert.ok(part.minutes > 60, part.minutes);
+        joined.push(...part.items);
+      });
+      assert.deepStrictEqual(joined, session.items, 'part order matches the session');
+      const days = new Set(session.parts.map(part => part.date));
+      assert.ok(days.size > 1, 'parts of one session land on different days: ' + [...days].join(','));
+    });
+    assert.deepStrictEqual(made.dates, made.expected, 'days are spread by parts');
+
+    await p.click('#todoPlan');
+    await p.waitForSelector('#planTable tr[data-part]');
+    const shown = await p.evaluate(() => ({
+      labels: [...document.querySelectorAll('#planTable tr.prow')].map(row => row.getAttribute('data-label')),
+      pace: document.getElementById('planTodayStatus') && document.getElementById('planTodayStatus').querySelector('.plan-status-v').textContent,
+      todoPace: !!document.getElementById('todoTodayStatus'),
+      sessions: document.getElementById('planSessions').textContent
+    }));
+    assert.strictEqual(shown.sessions, '3');
+    assert.deepStrictEqual(shown.labels.slice(0, 3), ['Session 1, Part 1 of 3', 'Session 1, Part 2 of 3', 'Session 1, Part 3 of 3']);
+    assert(/parts? left to complete today/.test(shown.pace), shown.pace);
+    assert.strictEqual(shown.todoPace, false);
+
+    const firstId = made.per[0].parts[0].items[0].split(':')[1];
+    const moved = await p.evaluate(skillId => {
+      const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
+      cur.skills[skillId] = { tier: 2, lastPracticed: Date.now(), history: [] };
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
+      const frozen = JSON.stringify(window.__skillgrove.savedPlan().sessions.map(s => ({
+        n: s.n,
+        parts: (s.parts || []).map(part => ({ n: part.n, date: part.date, items: part.items }))
+      })));
+      window.__skillgrove.reloadProgress();
+      const block = [...document.querySelectorAll('#planTable tr[aria-current="step"]')];
+      const marks = [...document.querySelectorAll('.plan-here')].map(el => el.getAttribute('data-n'));
+      return {
+        label: block[0] ? block[0].getAttribute('data-label') : '',
+        up: block[0] ? block[0].querySelector('.plan-next-label').textContent : '',
+        rows: block.map(el => el.getAttribute('data-n')),
+        marks,
+        frozen,
+        after: JSON.stringify(window.__skillgrove.savedPlan().sessions.map(s => ({
+          n: s.n,
+          parts: (s.parts || []).map(part => ({ n: part.n, date: part.date, items: part.items }))
+        })))
+      };
+    }, firstId);
+    assert.strictEqual(moved.after, moved.frozen, 'finishing a part does not recalculate or re-split the plan');
+    assert.strictEqual(moved.label, 'Session 1, Part 2 of 3');
+    assert.strictEqual(moved.up, 'Up next');
+    assert.deepStrictEqual(moved.rows, ['1']);
+    assert.deepStrictEqual(moved.marks, ['1', '1']);
+
+    await p.evaluate(() => {
+      const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
+      localStorage.setItem('skilltree.timing.v1', JSON.stringify({
+        version: 1, practice: [], challenge: [], override: { practice: 5, challenge: 5 }
+      }));
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
+    });
+    await p.reload({ waitUntil: 'networkidle0' });
+    await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.savedPlan());
+    const kept = await p.evaluate(() => {
+      window.__skillgrove.reloadTiming();
+      const plan = window.__skillgrove.savedPlan();
+      return {
+        used: window.__skillgrove.timing().override.challenge,
+        parts: plan.sessions[0].parts.map(part => part.minutes),
+        sessions: plan.sessions.length
+      };
+    });
+    assert.strictEqual(kept.used, 5, 'the new estimate is loaded');
+    assert.strictEqual(kept.sessions, 3);
+    assert.deepStrictEqual(kept.parts, [70, 70, 70], 'a reload with new estimates leaves the saved parts');
+    await p._ctx.close();
+  });
+
+  await test('a saved plan without parts stays unsplit when estimates change', async () => {
+    const p = await newPage();
+    const ids = ['fix-c01', 'me-m01', 'lti-def', 'cx-exp'];
+    const seeded = await p.evaluate(skillIds => {
+      const Sim = window.SkillSim;
+      const today = Sim.localISODate(new Date());
+      const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1') || 'null') || { version: 1, skills: {} };
+      if (!cur.skills) cur.skills = {};
+      cur.exams = [{ id: 'ex-old', date: Sim.addISODays(today, 10), label: 'Old', skills: skillIds }];
+      cur.savedPlan = {
+        createdAt: Date.now(),
+        exams: [{ id: 'ex-old', date: Sim.addISODays(today, 10), skills: skillIds }],
+        sessions: [{
+          n: 1,
+          date: today,
+          examId: 'ex-old',
+          items: skillIds.map(id => ({ type: 'skill', id, from: 0 })),
+          minutes: 300,
+          cumulative: 300,
+          tiers: [0, 4, 0, 0, 0]
+        }],
+        practiceMin: 75,
+        challengeMin: 75,
+        startCounts: [4, 0, 0, 0, 0],
+        scope: 4,
+        totals: { sessions: 1, totalMinutes: 300, practiceCount: 4, challengeCount: 0 }
+      };
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
+      localStorage.setItem('skilltree.timing.v1', JSON.stringify({
+        version: 1, practice: [], challenge: [], override: { practice: 5, challenge: 5 }
+      }));
+      window.__skillgrove.reloadTiming();
+      window.__skillgrove.reloadProgress();
+      const plan = window.__skillgrove.savedPlan();
+      return {
+        sessions: plan.sessions.length,
+        parts: plan.sessions[0].parts || null,
+        minutes: plan.sessions[0].minutes,
+        items: plan.sessions[0].items.map(it => it.id)
+      };
+    }, ids);
+    assert.strictEqual(seeded.sessions, 1);
+    assert.strictEqual(seeded.parts, null);
+    assert.strictEqual(seeded.minutes, 300);
+    assert.deepStrictEqual(seeded.items, ids);
+    await p.reload({ waitUntil: 'networkidle0' });
+    await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.savedPlan());
+    await p.click('#todoPlan');
+    await p.waitForSelector('#planTable tr.prow');
+    const labels = await p.$$eval('#planTable tr.prow', rows => rows.map(row => row.getAttribute('data-label')));
+    assert.deepStrictEqual(labels, ['1'], 'a legacy session is not labeled as parts');
+    await p.$eval('#estPractice', el => {
+      el.value = '90';
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const after = await p.evaluate(() => {
+      const plan = window.__skillgrove.savedPlan();
+      return {
+        parts: plan.sessions[0].parts || null,
+        minutes: plan.sessions[0].minutes,
+        sessions: plan.sessions.length,
+        items: plan.sessions[0].items.map(it => it.id),
+        rows: [...document.querySelectorAll('#planTable tr.prow')].map(row => row.getAttribute('data-label'))
+      };
+    });
+    assert.strictEqual(after.parts, null);
+    assert.strictEqual(after.minutes, 300);
+    assert.strictEqual(after.sessions, 1);
+    assert.deepStrictEqual(after.items, ids);
+    assert.deepStrictEqual(after.rows, ['1']);
+    await p._ctx.close();
+  });
+
+  await test('planner shows the pace bar and the to-do list shows the daily goal', async () => {
+    const ZERO = 'you can do it! Lock in 🔥';
+    const ONE = 'great effort today! 🎉';
+    const MORE = "You're on fire today!! 🤯";
+    const p = await newPage();
+    const ids = ['fix-c01', 'me-m01', 'lti-def'];
+    await p.evaluate(skillIds => {
+      const Sim = window.SkillSim;
+      const today = Sim.localISODate(new Date());
+      const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1') || 'null') || { version: 1, skills: {} };
+      if (!cur.skills) cur.skills = {};
+      const session = (n, date, id) => ({
+        n, date, examId: 'ex-day', items: [{ type: 'skill', id, from: 0 }], minutes: 12, cumulative: 12 * n, tiers: [0, n, 0, 0, 0]
+      });
+      cur.exams = [{ id: 'ex-day', date: Sim.addISODays(today, 5), label: 'Day', skills: skillIds }];
+      cur.savedPlan = {
+        createdAt: Date.now(),
+        exams: [{ id: 'ex-day', date: Sim.addISODays(today, 5), skills: skillIds }],
+        sessions: [
+          session(1, Sim.addISODays(today, -1), skillIds[0]),
+          session(2, today, skillIds[1]),
+          session(3, today, skillIds[2])
+        ],
+        practiceMin: 12,
+        challengeMin: 12,
+        startCounts: [3, 0, 0, 0, 0],
+        scope: 3,
+        totals: { sessions: 3, totalMinutes: 36, practiceCount: 3, challengeCount: 0 }
+      };
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
+      window.__skillgrove.reloadProgress();
+    }, ids);
+    const goal = () => p.$eval('#todoDailyGoal .todo-daily-v', el => el.textContent);
+    assert.strictEqual(await goal(), ZERO);
+    assert.strictEqual(await p.$('#todoTodayStatus'), null);
+    await p.click('#todoPlan');
+    await p.waitForSelector('#planTodayStatus');
+    const pace = await p.$eval('#planTodayStatus', el => ({
+      text: el.querySelector('.plan-status-v').textContent,
+      kind: el.className
+    }));
+    assert.strictEqual(pace.text, '1 session behind');
+    assert.strictEqual(pace.kind, 'plan-status plan-status-behind');
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(() => !document.getElementById('planTodayStatus'));
+
+    async function finish(id) {
+      await p.evaluate(skillId => {
+        const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
+        cur.skills[skillId] = { tier: 1, lastPracticed: Date.now(), history: [] };
+        localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
+        window.__skillgrove.reloadProgress();
+      }, id);
+    }
+    await finish(ids[1]);
+    assert.strictEqual(await goal(), ONE);
+    await finish(ids[2]);
+    assert.strictEqual(await goal(), MORE);
+    const counted = await p.evaluate(() => window.__skillgrove.savedPlan().dailyDone.ids.length);
+    assert.strictEqual(counted, 2);
+
+    await p.reload({ waitUntil: 'networkidle0' });
+    await p.waitForFunction(() => window.__skillgrove && document.querySelector('#todoDailyGoal .todo-daily-v'));
+    assert.strictEqual(await goal(), MORE, 'the daily goal survives reload');
+    await p.click('#todoToggle');
+    const hidden = await p.$eval('#todoDailyGoal', el => getComputedStyle(el).display);
+    assert.strictEqual(hidden, 'none', 'collapsing the notebook hides the goal');
+    await p.click('#todoToggle');
+    assert.strictEqual(await goal(), MORE, 'a second render keeps the same message');
+    const still = await p.evaluate(() => window.__skillgrove.savedPlan().dailyDone.ids.length);
+    assert.strictEqual(still, 2, 'a second render does not count the blocks again');
+
+    await p.evaluate(() => {
+      const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
+      cur.savedPlan.dailyDone.date = '2000-01-01';
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
+      window.__skillgrove.reloadProgress();
+    });
+    assert.strictEqual(await goal(), ZERO, 'a new local day resets the count');
+    await finish(ids[0]);
+    assert.strictEqual(await goal(), ONE, 'the first completion of the new day counts once');
+    assert.strictEqual(await p.$('#todoTodayStatus'), null);
     await p._ctx.close();
   });
 
