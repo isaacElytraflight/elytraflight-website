@@ -258,7 +258,7 @@ def incline_fig(angle_deg, title, mass_label="block"):
         run = 140 / math.tan(ang)
         rise = 140
     xe, ye = x0 + run, y0 - rise
-    body = b2b_poly([(x0, y0), (xe, y0), (xe, ye)], closed=True, fill=True)
+    body = b2b_poly([(x0, y0), (xe, y0), (xe, ye)], closed=True, fill="currentColor")
     body += b2b_text(x0 + 52, y0 - 14, f"{angle_deg:g}\u00b0", size=13)
     tx, ty = math.cos(ang), -math.sin(ang)
     nx, ny = ty, -tx
@@ -269,7 +269,7 @@ def incline_fig(angle_deg, title, mass_label="block"):
     corners = []
     for dt, dn in ((-half, 0), (half, 0), (half, thick), (-half, thick)):
         corners.append((px + dt * tx + dn * nx, py + dt * ty + dn * ny))
-    body += b2b_poly(corners, closed=True, fill=True)
+    body += b2b_poly(corners, closed=True, fill="currentColor")
     body += b2b_text(px + 10 * nx, py + 10 * ny - 6, mass_label, size=12)
     return guard(b2b_svg(w, h, body, title))
 
@@ -346,10 +346,33 @@ def launch_fig(speed, angle_deg, title, cliff_px=0, height_label=None):
     for i in range(17):
         t = i / 16
         px = x0 + t * 230
-        py = y0 - math.sin(math.pi * t) * 46 - t * cliff_px
+        if angle_deg == 0:
+            # No initial upward velocity, so the path only falls.
+            py = y0 + (ground - y0) * (t * t)
+        else:
+            py = y0 - math.sin(math.pi * t) * 46 - t * cliff_px
         pts.append((px, py))
     pts[-1] = (x0 + 230, ground)
     body += b2b_poly(pts, dash=True)
+    return guard(b2b_svg(w, h, body, title))
+
+
+def force_disp_fig(title):
+    """Fx = 5 N to the right, Fy = -2 N down, dx = 3 m right, dy = 4 m up."""
+    w, h = 360, 230
+    ox, oy = 110, 118
+    body = b2b_arrow(40, oy, 332, oy)
+    body += b2b_arrow(ox, 204, ox, 24)
+    body += b2b_text(322, oy + 16, "x", anchor="end", size=11)
+    body += b2b_text(ox + 12, 20, "y", anchor="start", size=11)
+    body += b2b_arrow(ox, oy - 14, ox + 150, oy - 14)
+    body += b2b_text(ox + 75, oy - 26, "3 m", size=12)
+    body += b2b_arrow(ox + 18, oy, ox + 18, oy - 76)
+    body += b2b_text(ox + 28, oy - 46, "4 m", anchor="start", size=12)
+    body += b2b_arrow(ox, oy + 16, ox + 108, oy + 16)
+    body += b2b_text(ox + 54, oy + 34, "5 N", size=12)
+    body += b2b_arrow(ox - 26, oy, ox - 26, oy + 52)
+    body += b2b_text(ox - 34, oy + 36, "-2 N", anchor="end", size=12)
     return guard(b2b_svg(w, h, body, title))
 
 
@@ -2818,8 +2841,8 @@ def bank_const_work(token):
         ans,
         "J",
         f"Work is \\(F_x\\Delta x + F_y\\Delta y = 5\\cdot 3 + (-2)\\cdot 4 = 15 - 8\\), which equals \\({show(ans)}\\,\\mathrm{{J}}\\). Adding the magnitudes of the two forces, or dropping the negative sign on \\(F_y\\), counts a different product.",
-        vec_components(5, -2, "5 N, 3 m", "-2 N, 4 m", "force and displacement components"),
-        "Component arrows labeled 5 newtons with 3 meters, and -2 newtons with 4 meters. The work is not written.",
+        force_disp_fig("force components and a separate displacement"),
+        "Arrows labeled 5 newtons right, 2 newtons down, 3 meters right, and 4 meters up. The work is not written.",
     )
     b.find_error(
         3,

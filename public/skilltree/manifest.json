@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "generated": "2026-12-13T17:29:17.939379Z",
+  "generated": "2026-12-13T17:32:58.480733Z",
   "skills": {
-    "file": "skills.6fe5eecd.json",
-    "hash": "6fe5eecd"
+    "file": "skills.d49483cf.json",
+    "hash": "d49483cf"
   },
   "collections": {
     "file": "collections.201a6d09.json",
@@ -596,8 +596,8 @@
         "3": 3,
         "4": 3
       },
-      "hash": "7695799a",
-      "file": "banks/constant-force-work.7695799a.json"
+      "hash": "e503c252",
+      "file": "banks/constant-force-work.e503c252.json"
     },
     "contact-pot": {
       "version": 3,
@@ -1472,8 +1472,8 @@
         "3": 3,
         "4": 3
       },
-      "hash": "7ecf162a",
-      "file": "banks/free-body-diagram.7ecf162a.json"
+      "hash": "7c574058",
+      "file": "banks/free-body-diagram.7c574058.json"
     },
     "freq-basics": {
       "version": 4,
@@ -2048,8 +2048,8 @@
         "3": 3,
         "4": 3
       },
-      "hash": "c3b4f552",
-      "file": "banks/kinetic-friction.c3b4f552.json"
+      "hash": "1aa406c3",
+      "file": "banks/kinetic-friction.1aa406c3.json"
     },
     "kkt-conditions": {
       "version": 2,
@@ -2828,8 +2828,8 @@
         "3": 3,
         "4": 3
       },
-      "hash": "ede92575",
-      "file": "banks/newton-second-law.ede92575.json"
+      "hash": "86fe7b91",
+      "file": "banks/newton-second-law.86fe7b91.json"
     },
     "newton-third-law": {
       "version": 1,
@@ -3380,8 +3380,8 @@
         "3": 3,
         "4": 3
       },
-      "hash": "a70d9dc3",
-      "file": "banks/projectile-motion.a70d9dc3.json"
+      "hash": "109abc12",
+      "file": "banks/projectile-motion.109abc12.json"
     },
     "projection-affine-halfspace-kkt": {
       "version": 3,
@@ -3968,8 +3968,8 @@
         "3": 3,
         "4": 3
       },
-      "hash": "dd79383b",
-      "file": "banks/static-friction.dd79383b.json"
+      "hash": "1482eeaa",
+      "file": "banks/static-friction.1482eeaa.json"
     },
     "stationary-point-classification": {
       "version": 2,
@@ -5043,8 +5043,8 @@
       "version": 2
     },
     "free-body-diagram": {
-      "hash": "7723b6fa",
-      "file": "explainers/free-body-diagram.7723b6fa.json",
+      "hash": "7cc63c1d",
+      "file": "explainers/free-body-diagram.7cc63c1d.json",
       "sectionCount": 5,
       "version": 1
     },
