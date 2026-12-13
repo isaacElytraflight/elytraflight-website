@@ -78,7 +78,7 @@ label.chk{display:inline-flex;gap:5px;align-items:center;font-size:12.5px;font-w
 #warnbar{display:none;background:#fff3cd;border-bottom:1px solid #f1d27a;color:#6b4e00;padding:6px 18px;font-size:13px;flex:none;z-index:19}
 /* One row beside the title. A 280px cap stacked these two buttons and stretched the header. */
 #banner{display:flex;flex-direction:row;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;flex:1 1 auto;max-width:none}
-#btnFeedback,#btnContribute{white-space:nowrap;text-align:left;line-height:1.25;max-width:100%;min-width:0;flex:0 0 auto}
+#btnFeedback,#btnContribute{white-space:normal;overflow-wrap:anywhere;text-align:left;line-height:1.25;max-width:100%;min-width:0;flex:0 1 auto}
 #btnPlace,#btnHelp{white-space:normal;line-height:1.25;text-align:center;max-width:100%;min-width:0}
 #treeScopeBtn{flex:none}
 .menu{position:relative}

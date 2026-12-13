@@ -13378,6 +13378,32 @@ async function test(name, fn) {
     assert.strictEqual(desk.fb.type, 'button');
     assert.strictEqual(desk.contrib.type, 'button');
 
+    const zoomed = await p.evaluate(() => {
+      const nodes = ['btnFeedback', 'btnContribute'].map(id => document.getElementById(id));
+      nodes.forEach(el => { el.style.fontSize = '32px'; });
+      const boxes = nodes.map(el => {
+        const r = el.getBoundingClientRect();
+        return { id: el.id, l: r.left, r: r.right, t: r.top, b: r.bottom, overflow: el.scrollWidth > el.clientWidth + 1 };
+      });
+      const header = document.getElementById('appHeader');
+      const result = {
+        boxes,
+        vw: window.innerWidth,
+        docOK: document.documentElement.scrollWidth <= window.innerWidth + 1,
+        headerOK: header.scrollWidth <= header.clientWidth + 2
+      };
+      nodes.forEach(el => { el.style.fontSize = ''; });
+      return result;
+    });
+    assert.strictEqual(zoomed.docOK, true, JSON.stringify(zoomed));
+    assert.strictEqual(zoomed.headerOK, true, JSON.stringify(zoomed));
+    for (const box of zoomed.boxes) {
+      assert.strictEqual(box.overflow, false, JSON.stringify(box));
+      assert.ok(box.l >= -1 && box.r <= zoomed.vw + 1, JSON.stringify(box));
+    }
+    const restored = await readPair(p);
+    assert.strictEqual(restored.sameRow, true, JSON.stringify(restored));
+
     await p.evaluate(() => window.dispatchEvent(new Event('resize')));
     await sleep(50);
     const resized = await readPair(p);
