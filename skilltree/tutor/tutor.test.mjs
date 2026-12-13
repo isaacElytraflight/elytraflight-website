@@ -1082,9 +1082,11 @@ test('the edge function and tutor-core keep the same reporting and helpfulness r
   assert.equal(core.systemPrompt(true).includes(LATEX_RULES), true);
   assert.equal(core.systemPrompt(false).includes(LATEX_RULES), true);
   assert.equal(LATEX_RULES.includes('\\( ... \\)'), true);
-  assert.equal(LATEX_RULES.includes('$...$'), true);
   assert.equal(LATEX_RULES.includes('\\[ ... \\]'), true);
-  assert.equal(LATEX_RULES.includes('$$...$$'), true);
+  assert.equal(LATEX_RULES.includes('Never use $ as a math delimiter'), true);
+  assert.equal(LATEX_RULES.includes('$...$'), false);
+  assert.equal(LATEX_RULES.includes('$$...$$'), false);
+  assert.equal(LATEX_RULES.includes('Leave a price such as $5 as plain text'), true);
   assert.equal(logicSrc.includes('Be proactive about reporting'), false);
   assert.equal(coreSrc.includes('Be proactive about reporting'), false);
   assert.equal(logicSrc.includes('without waiting'), false);
@@ -1489,4 +1491,67 @@ test('tutor LaTeX splits after markdown and malformed math falls back to source'
   assert.equal(tutorSrc.includes('innerHTML'), false);
   assert.equal(coreSrc.includes('innerHTML'), false);
   assert.equal(tutorSrc.includes('paintTutorMath'), true);
+});
+
+function joinedText(parts) {
+  return parts.map(part => (part.type === 'text' ? part.text : '')).join('');
+}
+
+test('$59$ renders as inline math', () => {
+  const parts = core.tutorMessageParts('$59$');
+  assert.equal(parts.length, 1);
+  assert.equal(parts[0].type, 'math');
+  assert.equal(parts[0].display, false);
+  assert.equal(parts[0].tex, '59');
+});
+
+test('$59d^{-1/2}$ renders as inline math', () => {
+  const parts = core.tutorMessageParts('$59d^{-1/2}$');
+  assert.equal(parts.length, 1);
+  assert.equal(parts[0].type, 'math');
+  assert.equal(parts[0].display, false);
+  assert.equal(parts[0].tex, '59d^{-1/2}');
+});
+
+test('$180^\\circ$ renders as inline math', () => {
+  const parts = core.tutorMessageParts('$180^\\circ$');
+  assert.equal(parts.length, 1);
+  assert.equal(parts[0].type, 'math');
+  assert.equal(parts[0].display, false);
+  assert.equal(parts[0].tex, '180^\\circ');
+});
+
+test('costs $5 and $10 stays literal', () => {
+  const parts = core.tutorMessageParts('costs $5 and $10');
+  assert.equal(parts.every(part => part.type === 'text'), true);
+  assert.equal(joinedText(parts), 'costs $5 and $10');
+});
+
+test('a bare $5 stays literal', () => {
+  const parts = core.tutorMessageParts('$5');
+  assert.equal(parts.every(part => part.type === 'text'), true);
+  assert.equal(joinedText(parts), '$5');
+});
+
+test('$5.00 stays literal', () => {
+  const parts = core.tutorMessageParts('$5.00');
+  assert.equal(parts.every(part => part.type === 'text'), true);
+  assert.equal(joinedText(parts), '$5.00');
+});
+
+test('an escaped dollar stays literal', () => {
+  const parts = core.tutorMessageParts('\\$59');
+  assert.equal(parts.every(part => part.type === 'text'), true);
+  assert.equal(joinedText(parts), '$59');
+  assert.equal(parts.some(part => part.type === 'math'), false);
+});
+
+test('dollar math inside a code span stays literal', () => {
+  const inline = core.tutorMessageParts('`$59$` and `$180^\\circ$`');
+  assert.equal(inline.some(part => part.type === 'math'), false);
+  assert.equal(inline.some(part => part.type === 'code' && part.block === false && part.text === '$59$'), true);
+  assert.equal(inline.some(part => part.type === 'code' && part.block === false && part.text === '$180^\\circ$'), true);
+  const fenced = core.tutorMessageParts('```\n$59d^{-1/2}$\n```');
+  assert.equal(fenced.some(part => part.type === 'math'), false);
+  assert.equal(fenced.some(part => part.type === 'code' && part.block === true && part.text === '$59d^{-1/2}$'), true);
 });

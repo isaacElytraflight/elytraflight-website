@@ -35,7 +35,7 @@
   // Copied from skilltree/supabase/functions/tutor-proxy/logic.mjs. Keep the text identical.
   const REPORTING_RULES = 'Call report_question only when the student explicitly says the question, the answer key, the diagram, or the wording is wrong, or complains about it, or when you can quote a concrete error visible in the question text or the choices themselves. Never report because the student is confused, unsure, guessing, reasoning, or answered wrong. In a scored mastery round, never claim the answer key is wrong, because you can\'t see it. Report at most once per question, and always explain the question to the student too.';
   const HELPFULNESS_RULES = 'When the student says they don\'t understand, restate in plain words what the question asks and teach the one or two concepts they need. When the student offers reasoning, say clearly which parts are right or wrong and why. Correcting a misconception is allowed in mastery. Naming the correct choice or the final answer is not. When the student asks for your reasoning, give it. Do not ask an empty Socratic question. Every reply teaches at least one concrete fact or step, and may end with one guiding question.';
-  const LATEX_RULES = 'When a reply needs math, write LaTeX. Use \\( ... \\) or $...$ for inline math and \\[ ... \\] or $$...$$ for a display equation. Do not use raw HTML. Leave a price such as $5 as plain text.';
+  const LATEX_RULES = 'When a reply needs math, write LaTeX. Use \\( ... \\) for inline math and \\[ ... \\] for a display equation. Never use $ as a math delimiter. Do not use raw HTML. Leave a price such as $5 as plain text.';
   const PROACTIVE_RULES = REPORTING_RULES;
 
   function clip(text, max) {
@@ -756,9 +756,10 @@
   }
 
   // Markdown first (fences, inline code, **bold**), then math. Code is opaque.
-  // $...$ is inline math only when it cannot be a price: no leading digit or
-  // space, no trailing space, and the closer stays on the same line. \$ is a
-  // literal dollar. Unclosed delimiters stay plain text.
+  // $...$ is inline math only under Pandoc's rule: no whitespace right after
+  // the opening $, no whitespace right before the closing $, the closing $ is
+  // not immediately followed by a digit, and the span stays on one line. \$ is
+  // a literal dollar. Unclosed delimiters stay plain text.
   function tutorMessageParts(raw) {
     const text = raw == null ? '' : String(raw);
     const parts = [];
@@ -884,10 +885,11 @@
     }
     if (text.charAt(i) !== '$') return null;
     const next = text.charAt(i + 1);
-    if (!next || i + 1 >= end || next === '$' || /\s/.test(next) || /[0-9]/.test(next)) return null;
+    if (!next || i + 1 >= end || next === '$' || /\s/.test(next)) return null;
     let j = i + 1;
     while (j < end && text.charAt(j) !== '$' && text.charAt(j) !== '\n') j += 1;
     if (j >= end || text.charAt(j) !== '$' || j === i + 1 || /\s/.test(text.charAt(j - 1))) return null;
+    if (/[0-9]/.test(text.charAt(j + 1))) return null;
     return tutorMathPart(text, i, j + 1, text.slice(i + 1, j), false);
   }
 
