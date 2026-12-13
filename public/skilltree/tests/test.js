@@ -13648,7 +13648,7 @@ async function test(name, fn) {
       preview: document.getElementById('tutorDraftPreview').hidden,
       picker: document.getElementById('tutorEqPicker').hidden,
       message: window.__tutorCalls[0].message,
-      fields: document.querySelectorAll('#tutorEqField .mq-editable-field').length
+      fields: document.querySelectorAll('#tutorEqField.mq-editable-field').length
     }));
     assert.strictEqual(sent.value, '');
     assert.strictEqual(sent.preview, true);
@@ -13678,7 +13678,7 @@ async function test(name, fn) {
       const node = [...document.querySelectorAll('.disc-node.tutor')].find(el => el.getAttribute('aria-pressed') !== 'true') || document.querySelector('.disc-node.tutor');
       node.click();
     });
-    await p.waitForFunction(() => document.getElementById('tutorEqPicker').hidden && document.querySelectorAll('#tutorEqField .mq-editable-field').length === 0);
+    await p.waitForFunction(() => document.getElementById('tutorEqPicker').hidden && document.querySelectorAll('#tutorEqField.mq-editable-field').length === 0);
 
     await p.evaluate(() => {
       const nodes = [...document.querySelectorAll('.disc-node.tutor')];
@@ -13754,6 +13754,43 @@ async function test(name, fn) {
     await p.keyboard.press('Escape');
     await p.waitForFunction(() => document.getElementById('tutorEqPicker').hidden);
     await p.evaluate(() => {
+      const input = document.getElementById('tutorInput');
+      input.value = '\\(x^{2}\\) '.repeat(40);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await p.click('#tutorEq');
+    await p.waitForSelector('#tutorEqField.mq-editable-field');
+    const sheetFit = await p.evaluate(() => {
+      const panel = document.getElementById('tutorPanel').getBoundingClientRect();
+      const compose = document.getElementById('tutorForm');
+      if (compose) compose.scrollTop = compose.scrollHeight;
+      const outside = ['tutorInput', 'tutorSend', 'tutorEq', 'tutorEqInsert', 'tutorEqCancel'].filter(id => {
+        const node = document.getElementById(id);
+        const r = node.getBoundingClientRect();
+        return r.height > 0 && (r.bottom > panel.bottom + 1 || r.top < panel.top - 1 || r.right > panel.right + 1 || r.left < panel.left - 1);
+      });
+      const preview = document.getElementById('tutorDraftPreview');
+      const field = document.getElementById('tutorEqField');
+      const cs = getComputedStyle(field);
+      return {
+        outside,
+        previewH: preview.getBoundingClientRect().height,
+        border: cs.borderTopWidth,
+        bg: cs.backgroundColor,
+        color: cs.color,
+        width: field.getBoundingClientRect().width,
+        panelW: panel.width
+      };
+    });
+    assert.deepStrictEqual(sheetFit.outside, [], JSON.stringify(sheetFit));
+    assert.ok(sheetFit.previewH <= 80, JSON.stringify(sheetFit));
+    assert.ok(parseFloat(sheetFit.border) >= 2, JSON.stringify(sheetFit));
+    assert.ok(sheetFit.width > 40 && sheetFit.width <= sheetFit.panelW, JSON.stringify(sheetFit));
+    await p.keyboard.press('Escape');
+    await p.evaluate(() => {
+      const input = document.getElementById('tutorInput');
+      input.value = '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
       const log = document.getElementById('tutorLog');
       if (log) log.scrollTop = 0;
       const body = document.querySelector('#tutorPanel .tutor-body');
