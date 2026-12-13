@@ -1,0 +1,215 @@
+{
+  "skill_id": "kernel-density-estimate",
+  "version": 1,
+  "questions": [
+    {
+      "id": "kernel-density-estimate-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "The figure shows one bump centered at 0. A kernel density estimate builds a curve from a sample by",
+      "explanation": "The estimate is an average of bumps. The bump is nonnegative and integrates to 1, and the factor \\(1/h\\) keeps that integral after the width changes. A maximum-margin separator uses a different meaning of the word kernel. A neighbor rule returns a label. The log of the mean is not a density.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 176\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a nonnegative bump</title><line x1=\"46\" y1=\"146\" x2=\"318\" y2=\"146\"/><polygon points=\"318,146 311.6,148.7 311.6,143.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"46\" y1=\"146\" x2=\"46\" y2=\"24\"/><polygon points=\"46,24 48.7,30.4 43.3,30.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"318\" y=\"162\" text-anchor=\"end\" fill=\"currentColor\" stroke=\"none\">u</text><text x=\"50\" y=\"20\" text-anchor=\"start\" fill=\"currentColor\" stroke=\"none\">height</text><polyline points=\"46,132.9 49,132.6 52,132.4 55.1,132 58.1,131.7 61.1,131.2 64.1,130.7 67.2,130.1 70.2,129.4 73.2,128.6 76.2,127.7 79.2,126.6 82.3,125.5 85.3,124.2 88.3,122.7 91.3,121.1 94.4,119.3 97.4,117.3 100.4,115.1 103.4,112.8 106.4,110.3 109.5,107.5 112.5,104.6 115.5,101.5 118.5,98.3 121.6,94.9 124.6,91.4 127.6,87.7 130.6,84 133.6,80.2 136.7,76.4 139.7,72.5 142.7,68.7 145.7,65 148.8,61.4 151.8,57.9 154.8,54.6 157.8,51.6 160.8,48.8 163.9,46.3 166.9,44.1 169.9,42.3 172.9,40.9 176,39.9 179,39.2 182,39 185,39.2 188,39.9 191.1,40.9 194.1,42.3 197.1,44.1 200.1,46.3 203.2,48.8 206.2,51.6 209.2,54.6 212.2,57.9 215.2,61.4 218.3,65 221.3,68.7 224.3,72.5 227.3,76.4 230.4,80.2 233.4,84 236.4,87.7 239.4,91.4 242.4,94.9 245.5,98.3 248.5,101.5 251.5,104.6 254.5,107.5 257.6,110.3 260.6,112.8 263.6,115.1 266.6,117.3 269.6,119.3 272.7,121.1 275.7,122.7 278.7,124.2 281.7,125.5 284.8,126.6 287.8,127.7 290.8,128.6 293.8,129.4 296.8,130.1 299.9,130.7 302.9,131.2 305.9,131.7 308.9,132 312,132.4 315,132.6 318,132.9\" stroke-width=\"2.2\"/></svg>",
+      "figure_alt": "A bell-shaped curve centered at zero, highest in the middle, with no marked height.",
+      "options": [
+        "placing a copy of a nonnegative bump of width h, scaled by 1/h, at each sample, then averaging those copies",
+        "fitting the maximum-margin separator whose kernel is this bump",
+        "replacing the sample by the single nearest neighbor and returning that neighbor's label",
+        "taking the logarithm of the sample mean"
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "kernel-density-estimate-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "The box bump equals \\(\\tfrac{1}{2}\\) when its argument is in \\([-1,1]\\), and 0 otherwise. Three samples are 0, 2, and 4. The width is \\(h = 1\\). The estimate at a query x is the average of \\(\\tfrac{1}{h}\\) times the bump at \\((x - x_i)/h\\). What is the estimate at \\(x = 1\\)?",
+      "explanation": "The scaled arguments are 1, \\(-1\\), and \\(-3\\). The bump equals \\(\\tfrac{1}{2}\\) at the first two and 0 at the third. Each contributing term is \\(\\tfrac{1}{3}\\cdot 1\\cdot \\tfrac{1}{2}\\), and two of them add to \\(\\tfrac{1}{3}\\). Forgetting the factor \\(1/h\\) would leave the average of the raw bump values. Including the sample at 4, which is outside the window, would add a third term that is zero anyway. Using three contributors of \\(\\tfrac{1}{2}\\) without the outside test is the mistake that overcounts.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 96\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>samples at 0, 2, and 4</title><line x1=\"36\" y1=\"48\" x2=\"292\" y2=\"48\"/><polygon points=\"292,48 285.6,50.7 285.6,45.3\" fill=\"currentColor\" stroke=\"none\"/><text x=\"292\" y=\"66\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x</text><line x1=\"84\" y1=\"41\" x2=\"84\" y2=\"55\"/><circle cx=\"84\" cy=\"48\" r=\"2.6\" fill=\"currentColor\"/><text x=\"84\" y=\"32\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">0</text><line x1=\"164\" y1=\"41\" x2=\"164\" y2=\"55\"/><circle cx=\"164\" cy=\"48\" r=\"2.6\" fill=\"currentColor\"/><text x=\"164\" y=\"32\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">2</text><line x1=\"244\" y1=\"41\" x2=\"244\" y2=\"55\"/><circle cx=\"244\" cy=\"48\" r=\"2.6\" fill=\"currentColor\"/><text x=\"244\" y=\"32\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">4</text></svg>",
+      "figure_alt": "A number line with samples at 0, 2, and 4. The density height is not marked.",
+      "answer": 0.333333,
+      "unit": "per unit length",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "kernel-density-estimate-r1-q3",
+      "round": 1,
+      "type": "mc",
+      "prompt": "The bump and the sample stay fixed, and the width h gets smaller. What happens to the estimate?",
+      "explanation": "A smaller width lets only nearby samples contribute, so the curve tracks local clumps and changes more from sample to sample. The factor \\(1/h\\) holds the integral at 1. The estimate is not a separator, and it still depends on where the query sits.",
+      "options": [
+        "It becomes the maximum-margin separator of the sample.",
+        "It follows the sample more tightly, and the variance of the estimate goes up.",
+        "It stops integrating to 1, because a narrower bump always has a smaller integral.",
+        "It converges to the sample mean and no longer depends on the query."
+      ],
+      "correct_index": 1,
+      "version": 1
+    },
+    {
+      "id": "kernel-density-estimate-r2-q1",
+      "round": 2,
+      "type": "order",
+      "prompt": "Put these steps in the order that evaluates a kernel density estimate at one query.",
+      "explanation": "The copies are built from the chosen bump and the chosen width, so the choice comes first. The average is an average of those copies, so it comes after they exist. The height is read from the average, so it comes last.",
+      "steps": [
+        "Choose a bump that is nonnegative and integrates to 1, and choose a width h greater than 0.",
+        "At each sample, place a copy of that bump stretched to width h and multiplied by 1/h.",
+        "Average those copies, using one copy per sample.",
+        "Read the height of that average at the query. That height is the density estimate."
+      ],
+      "version": 1
+    },
+    {
+      "id": "kernel-density-estimate-r2-q2",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "Use the same box bump: \\(\\tfrac{1}{2}\\) on \\([-1,1]\\), and 0 elsewhere. The samples are 0, 0, and 3, so two samples sit at 0. The width is \\(h = 1\\). What is the estimate at \\(x = 3\\)?",
+      "explanation": "Only the sample at 3 falls inside the window. Its term is \\(\\tfrac{1}{3}\\cdot \\tfrac{1}{1}\\cdot \\tfrac{1}{2} = \\tfrac{1}{6}\\). The two samples at 0 are 3 widths away, so they contribute 0. Averaging as if all three samples contributed \\(\\tfrac{1}{2}\\) gives \\(\\tfrac{1}{2}\\), which ignores the window.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 96\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>samples at 0 (twice) and 3</title><line x1=\"36\" y1=\"48\" x2=\"292\" y2=\"48\"/><polygon points=\"292,48 285.6,50.7 285.6,45.3\" fill=\"currentColor\" stroke=\"none\"/><text x=\"292\" y=\"66\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x</text><line x1=\"92.9\" y1=\"41\" x2=\"92.9\" y2=\"55\"/><circle cx=\"92.9\" cy=\"48\" r=\"2.6\" fill=\"currentColor\"/><text x=\"92.9\" y=\"32\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">0, twice</text><line x1=\"235.1\" y1=\"41\" x2=\"235.1\" y2=\"55\"/><circle cx=\"235.1\" cy=\"48\" r=\"2.6\" fill=\"currentColor\"/><text x=\"235.1\" y=\"32\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">3</text></svg>",
+      "figure_alt": "A number line with two samples at 0 and one sample at 3.",
+      "answer": 0.166667,
+      "unit": "per unit length",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "kernel-density-estimate-r2-q3",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "Use the same box bump, \\(\\tfrac{1}{2}\\) on \\([-1,1]\\). Two samples are 0 and 4. The width is \\(h = 2\\). What is the estimate at \\(x = 2\\)?",
+      "explanation": "Both scaled arguments equal 1, so both bumps equal \\(\\tfrac{1}{2}\\). The estimate is \\(\\tfrac{1}{2}\\cdot \\tfrac{1}{2}\\cdot \\tfrac{1}{2}\\cdot 2 = \\tfrac{1}{4}\\). Dropping the factor \\(1/h\\) leaves \\(\\tfrac{1}{2}\\). Using \\(h = 1\\) would put both samples outside the window and give 0.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 96\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>samples at 0 and 4</title><line x1=\"36\" y1=\"48\" x2=\"292\" y2=\"48\"/><polygon points=\"292,48 285.6,50.7 285.6,45.3\" fill=\"currentColor\" stroke=\"none\"/><text x=\"292\" y=\"66\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x</text><line x1=\"84\" y1=\"41\" x2=\"84\" y2=\"55\"/><circle cx=\"84\" cy=\"48\" r=\"2.6\" fill=\"currentColor\"/><text x=\"84\" y=\"32\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">0</text><line x1=\"244\" y1=\"41\" x2=\"244\" y2=\"55\"/><circle cx=\"244\" cy=\"48\" r=\"2.6\" fill=\"currentColor\"/><text x=\"244\" y=\"32\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">4</text></svg>",
+      "figure_alt": "A number line with samples at 0 and 4.",
+      "answer": 0.25,
+      "unit": "per unit length",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "kernel-density-estimate-r3-q1",
+      "round": 3,
+      "type": "symbolic",
+      "prompt": "One sample sits at m. The bump is the standard normal density, and the width is h > 0. The estimate at a query x is (1/h) times that bump evaluated at (x-m)/h. Write the estimate in x, m, and h.",
+      "explanation": "The standard normal density at u is \\(\\exp(-u^2/2)/\\sqrt{2\\pi}\\). Substituting \\(u = (x-m)/h\\) and multiplying by \\(1/h\\) gives the estimate.\n• Dropping \\(1/h\\) leaves a curve whose integral is h, not 1.\n• Using \\((x-m)^2\\) without \\(h^2\\) in the exponent ignores the width.\n• A factor \\(h\\) in the numerator, instead of the denominator, widens the bump and raises its integral.",
+      "answer": "exp(-((x-m)/h)**2/2)/(h*sqrt(2*pi))",
+      "variables": [
+        {
+          "name": "x",
+          "min": -1.5,
+          "max": 1.5
+        },
+        {
+          "name": "m",
+          "min": -1.5,
+          "max": 1.5
+        },
+        {
+          "name": "h",
+          "min": 0.4,
+          "max": 2.5
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "1/(h*sqrt(2*pi))*exp(-((x-m)/h)**2/2)",
+        "exp(-((x-m)**2)/(2*h**2))/(h*sqrt(2*pi))"
+      ],
+      "version": 1
+    },
+    {
+      "id": "kernel-density-estimate-r3-q2",
+      "round": 3,
+      "type": "mc",
+      "prompt": "Which sentence uses the word kernel in the sense of a kernel density estimate?",
+      "explanation": "Here the kernel is the bump. A maximum-margin separator uses a different object that happens to share the name. A neighbor count is k, not this bump. A leading eigenvector is a principal direction.",
+      "options": [
+        "The kernel is the feature map inside a maximum-margin separator.",
+        "The kernel is the number of nearest labels that vote.",
+        "The kernel is a nonnegative bump that integrates to 1, placed at each sample.",
+        "The kernel is the covariance eigenvector with the largest eigenvalue."
+      ],
+      "correct_index": 2,
+      "version": 1
+    },
+    {
+      "id": "kernel-density-estimate-r3-q3",
+      "round": 3,
+      "type": "error",
+      "prompt": "One step below is false. Select that step, and the reason it fails. The box bump equals 1/2 on [-1, 1]. One sample is used. The width is h = 2. The query is the sample itself.",
+      "explanation": "The argument 0 and the raw height \\(\\tfrac{1}{2}\\) are right. Stretching the bump to width 2 multiplies the integral by 2 unless the height is divided by 2. The estimate is \\(\\tfrac{1}{2}\\cdot \\tfrac{1}{2} = \\tfrac{1}{4}\\). The last step is the integral constraint that the missing factor protects.",
+      "steps": [
+        "The bump argument is (x-x_i)/h = 0, which lies in [-1, 1].",
+        "The raw bump height at that argument is 1/2.",
+        "The density estimate equals that raw height, so the estimate is 1/2.",
+        "A density built this way has to integrate to 1 over the line."
+      ],
+      "flaw_index": 2,
+      "reasons": [
+        "The width-scaled estimate multiplies the raw bump by 1/h, so the height is (1/2)/2 = 1/4.",
+        "A single sample forces the estimate to be a point mass of 1 at the sample.",
+        "The raw bump already integrates to h, so no extra factor is allowed."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "kernel-density-estimate-r4-q1",
+      "round": 4,
+      "type": "multi",
+      "prompt": "Which statements about a kernel density estimate are true? Select every true statement.",
+      "explanation": "The bump is a density shape, and the estimate averages the scaled copies. Narrow bumps track the sample and vary more across samples. The separator kernel is a different object. A density can exceed 1. Probability is the integral over a set, and a single point still has probability 0.",
+      "preview": [
+        "gaussian-mixture-model"
+      ],
+      "options": [
+        "The bump is nonnegative and integrates to 1.",
+        "The estimate is the average, over the samples, of the bumps scaled to width h.",
+        "A smaller width follows the sample more tightly and raises the variance of the estimate.",
+        "This bump is the kernel inside a maximum-margin separator.",
+        "The estimate cannot exceed 1, because a density is a probability."
+      ],
+      "correct_indices": [
+        0,
+        1,
+        2
+      ],
+      "version": 1
+    },
+    {
+      "id": "kernel-density-estimate-r4-q2",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "Use the box bump, \\(\\tfrac{1}{2}\\) on \\([-1,1]\\). Samples are 1, 2, and 3. The width is \\(h = 2\\). What is the estimate at \\(x = 0\\)?",
+      "explanation": "Scaled arguments are \\(0.5\\), \\(1\\), and \\(1.5\\). The first two lie in \\([-1,1]\\) and the third does not. Two terms of \\(\\tfrac{1}{3}\\cdot \\tfrac{1}{2}\\cdot \\tfrac{1}{2}\\) add to \\(\\tfrac{1}{6}\\). Counting all three samples gives \\(\\tfrac{1}{4}\\), which includes a sample outside the window.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 96\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>samples at 1, 2, and 3</title><line x1=\"36\" y1=\"48\" x2=\"292\" y2=\"48\"/><polygon points=\"292,48 285.6,50.7 285.6,45.3\" fill=\"currentColor\" stroke=\"none\"/><text x=\"292\" y=\"66\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x</text><line x1=\"105.8\" y1=\"41\" x2=\"105.8\" y2=\"55\"/><circle cx=\"105.8\" cy=\"48\" r=\"2.6\" fill=\"currentColor\"/><text x=\"105.8\" y=\"32\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">1</text><line x1=\"164\" y1=\"41\" x2=\"164\" y2=\"55\"/><circle cx=\"164\" cy=\"48\" r=\"2.6\" fill=\"currentColor\"/><text x=\"164\" y=\"32\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">2</text><line x1=\"222.2\" y1=\"41\" x2=\"222.2\" y2=\"55\"/><circle cx=\"222.2\" cy=\"48\" r=\"2.6\" fill=\"currentColor\"/><text x=\"222.2\" y=\"32\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">3</text></svg>",
+      "figure_alt": "A number line with samples at 1, 2, and 3.",
+      "preview": [
+        "gaussian-mixture-model"
+      ],
+      "answer": 0.166667,
+      "unit": "per unit length",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "kernel-density-estimate-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "A very large width and a very small width are the two ends of this estimate. Which description matches those ends?",
+      "explanation": "A wide bump mixes distant samples, so peaks get pulled toward a broad average. A narrow bump spikes at the samples and moves when the sample moves. The \\(1/h\\) factor holds the integral at 1 at both ends. Neither end is a margin separator.",
+      "preview": [
+        "gaussian-mixture-model"
+      ],
+      "options": [
+        "Large width memorizes every sample. Small width is a single global average.",
+        "Both ends integrate to the sample size rather than to 1.",
+        "Large width is a maximum-margin rule. Small width is 1 nearest neighbor.",
+        "Large width oversmooths, which is high bias. Small width tracks noise, which is high variance."
+      ],
+      "correct_index": 3,
+      "version": 1
+    }
+  ]
+}
