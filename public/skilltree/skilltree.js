@@ -7879,8 +7879,16 @@ function profileStorageKey() {
   const user = currentUser();
   return user && user.id ? PROFILE_KEY + '.' + user.id : PROFILE_KEY;
 }
+let profileOmitPublic = false;
+
 function explicitPublic(value) {
   return value === true;
+}
+
+function allowProfileVisibility(on) {
+  profileOmitPublic = !on;
+  const box = $('profilePublic');
+  if (box) box.disabled = !on;
 }
 
 function profilePublicFromForm() {
@@ -8339,6 +8347,7 @@ async function fillProfileForm(profile, joined) {
 async function loadOwnProfile() {
   const gen = ++profileLoadGen;
   const btn = $('profileSave');
+  allowProfileVisibility(true);
   if (btn) btn.disabled = true;
   try {
     const user = currentUser();
@@ -8373,7 +8382,8 @@ async function loadOwnProfile() {
     }
     const typed = currentFormDraft();
     await fillProfileForm(profileHasDraft(typed) ? typed : readLocalProfile(), user.created_at || null);
-    setProfileNote('');
+    allowProfileVisibility(false);
+    setProfileNote("Couldn't load whether this profile is public. Saving won't change that.");
   } finally {
     if (gen === profileLoadGen && btn) btn.disabled = false;
     if (gen === profileLoadGen) await loadAgentCode();
@@ -8405,7 +8415,9 @@ async function saveProfile() {
   }
   if (btn) btn.disabled = true;
   try {
-    const result = await upsertProfile({ user_id: user.id, username, bio, is_public: isPublic });
+    const row = { user_id: user.id, username, bio };
+    if (!profileOmitPublic) row.is_public = isPublic;
+    const result = await upsertProfile(row);
     if (gen !== profileLoadGen) return;
     if (result.missing) {
       writeLocalProfile(profile);
@@ -8432,7 +8444,9 @@ async function saveProfile() {
     markAccountProfileCreated();
     const joined = result.row && result.row.created_at ? result.row.created_at : (user.created_at || null);
     await fillProfileForm(profile, joined);
-    setProfileNote(isPublic ? 'Public profile saved.' : 'Private profile saved.');
+    setProfileNote(profileOmitPublic
+      ? 'Profile saved. Public or private was left unchanged.'
+      : (isPublic ? 'Public profile saved.' : 'Private profile saved.'));
     toast('Profile saved.');
     loadLeaderboard();
   } finally {

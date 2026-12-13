@@ -624,7 +624,7 @@ function respondProfile(req, p) {
     } else {
       row.username = body.username;
       row.bio = body.bio || '';
-      row.is_public = body.is_public === true;
+      if (Object.prototype.hasOwnProperty.call(body, 'is_public')) row.is_public = body.is_public === true;
     }
     send(201, [row]);
     return;
@@ -6208,6 +6208,15 @@ async function test(name, fn) {
     assert.strictEqual(await p.$eval('#profileBio', e => e.value), '');
     const copied = await p.evaluate(id => localStorage.getItem('skilltree.profile.v1.' + id), session.user.id);
     assert.strictEqual(copied, null);
+    assert.strictEqual(await p.$eval('#profilePublic', e => e.disabled), true);
+    await p.type('#profileUsername', 'ada_kept');
+    await p.click('#profileSave');
+    await p.waitForFunction(() => /left unchanged/.test(document.getElementById('profileNote').textContent));
+    const posts = p._profileCalls.filter(c => c.method === 'POST' && c.url.includes('/rest/v1/profiles'));
+    assert.strictEqual(posts.length, 1);
+    const saved = JSON.parse(posts[0].body);
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(saved, 'is_public'), false);
+    assert.strictEqual(p._profiles.find(r => r.user_id === session.user.id).is_public, true);
     await p._ctx.close();
   });
 
