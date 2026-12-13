@@ -933,9 +933,10 @@
       if (priceStealsMath(span.tex) && dollarOpensMath(text, span.close, end)) return null;
     }
     const math = tutorMathPart(text, i, span.close + 1, span.tex, false);
-    // The closing $ is also the first character of $$...$$. Keep it so the
-    // display span still has both of its delimiters.
-    if (text.startsWith('$$', span.close)) {
+    // $59$$x^2$$ has two dollars between the spans, so the closer is also
+    // the first character of the display. $59$$$x^2$$ has three: the closer
+    // is its own delimiter and the display starts on the next dollar.
+    if (text.startsWith('$$', span.close) && text.charAt(span.close + 2) !== '$') {
       const displayEnd = boundedIndex(text, '$$', span.close + 2, end);
       if (displayEnd > span.close + 2) math.next = span.close;
     }

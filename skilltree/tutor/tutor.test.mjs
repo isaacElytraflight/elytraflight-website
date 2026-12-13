@@ -1573,6 +1573,12 @@ test('a price does not consume a later math delimiter', () => {
     adjacentMath.push([part.display === true, String(part.tex)]);
   }
   assert.deepEqual(adjacentMath, [[false, '59'], [true, 'x^2']]);
+  const triple = core.tutorMessageParts('$59$$$x^2$$');
+  const tripleMath = [];
+  for (const part of triple) {
+    if (part.type === 'math') tripleMath.push([part.display === true, String(part.tex)]);
+  }
+  assert.deepEqual(tripleMath, [[false, '59'], [true, 'x^2']]);
   const coeff = core.tutorMessageParts('$2x$$y^2$$');
   const coeffMath = [];
   for (const part of coeff) {
