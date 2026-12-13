@@ -1150,19 +1150,40 @@ Added for discrete variables. This entropy is not the thermodynamic entropy. The
 | capacity | the maximum of \(I(X;Y)\) over the input distribution of one use of a memoryless channel | rates below it can be sent with block error going to 0, and rates above it cannot |
 
 
+## continuous-probability
+
+Added for `probability-density`, `normal-distribution`, and `general-maximum-likelihood`. \(x\) here is a continuous quantity, not a state and not a feature, unless the sentence says which.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| \(f\) | a density: nonnegative, and its integral over the whole line is 1 | a single point has probability 0 |
+| \(\int_a^b f\) | probability of the interval from \(a\) to \(b\) | the endpoints do not change the value |
+| uniform on \([a,b]\) | constant density \(1/(b-a)\) on that interval and 0 outside | the mean is the midpoint \((a+b)/2\) |
+| \(\mu,\sigma^2\) | mean and variance of a normal bell | standard deviation \(\sigma>0\) is the positive square root of the variance |
+| \(\frac{1}{\sigma\sqrt{2\pi}}\exp\left(-\frac{(x-\mu)^2}{2\sigma^2}\right)\) | normal density | the standard normal has \(\mu=0\) and \(\sigma=1\) |
+| \((x-\mu)/\sigma\) | standard coordinate | an affine image \(a x+b\) is normal with mean \(a\mu+b\) and variance \(a^2\sigma^2\) |
+
 ## machine-learning
 
 Added for prediction, networks, and generation. \(x\) here is a feature vector, not a state, unless the sentence is about a decision process. The empirical risk is an average on the training sample, not the expected loss on a fresh draw.
 
 | symbol | meaning | aliases |
 |---|---|---|
+| \(\ell(y,\hat{y})\) | loss of one prediction against one label | nonnegative. Zero when the prediction matches in the sense the task chose |
+| training sample | pairs used to fit the predictor | not an untouched estimate of expected loss |
+| test sample | pairs used to estimate the expected loss of a frozen predictor | not used to choose the predictor or a setting |
+| validation slice | pairs held out of training to choose a discrete setting | using the test sample for that choice spends the test sample |
 | empirical risk | the average training loss | its gradient is the average of the per-example gradients |
 | squared-error decomposition | noise variance, plus squared bias, plus predictor variance | this split is for squared error |
 | logistic model | probability is the sigmoid of a linear score | the loss is the negative log likelihood, convex in the weights |
 | logistic boundary | the predicted label flips where the linear score is zero | Euclidean distance is the absolute score divided by the Euclidean norm of the weights, when that norm is positive |
 | logistic gradient | average of (predicted probability minus the label) times the feature vector | no closed-form zero in general |
 | rectified linear unit | zero on negatives and the identity on positives | derivative 0 or 1 off the kink |
-| fan-in | weight variance \(1\) over the fan-in for a linear or tanh unit, and \(2\) over the fan-in for a rectified linear unit, when input coordinates have variance \(1\) | independent draws of mean zero |
+| fan-in | for independent mean-zero weights and input variance \(1\), weight variance \(1\) over the fan-in keeps a linear pre-activation variance at \(1\). A tanh unit near zero uses the same rule. A rectified linear unit of a symmetric pre-activation has second moment half the pre-activation second moment, so weight variance \(2\) over the fan-in keeps that output second moment at \(1\) | the factor \(2\) does not keep the pre-activation variance at \(1\). Updated for the feedforward batch |
+| feedforward layer | \(h=\varphi(Wx+b)\), with \(\varphi\) applied to one coordinate at a time | a stack of these maps. One affine map is the depth-one case. Added for the feedforward batch |
+| softmax loss | \(p_k=\exp(s_k)/\sum_j\exp(s_j)\), and the loss on class \(c\) is \(-\log p_c\) | an unrestricted real target uses squared error \((\hat y-y)^2\). Added for the feedforward batch |
+| layer weight gradient | outer product of the pre-activation gradient \(\delta\) with the layer input, entry \(\delta_i x_j\) | \(\delta\) is the upstream gradient times the local derivative of \(\varphi\). Reverse mode on that one layer. Added for the feedforward batch |
+| batch normalization | subtract the minibatch mean and divide by the square root of the average squared deviation, then apply a learned scale and shift | prediction uses running training estimates, not the statistics of one new example. Added for the feedforward batch |
 | inverted dropout | keep a unit with probability \(p\) and scale it by \(1/p\) during training | at prediction time every unit is kept, with no extra scale |
 | weight decay | a positive multiple of the sum of squares of the weights | the same quadratic penalty as ridge regression, on a loss that need not be linear least squares |
 | attention | scores \(q\cdot k/\sqrt{d}\), then a softmax, then a weighted sum of values | \(d\) is the key dimension |

@@ -313,6 +313,24 @@ LEAF_PREVIEW_ALLOWED.update({
     "logistic-decision-boundary": ["logistic-regression-gradient"],
     "logistic-regression-gradient": ["stochastic-gradient-descent"],
 })
+LEAF_PREVIEW_ALLOWED.update({
+    # validation-split has no dependents. Round 4 names the later uses of a
+    # held-out choice: a neighbor count, a squared-error decomposition after
+    # the predictor is chosen, and a penalty weight.
+    "validation-split": ["k-nearest-neighbors", "bias-variance-tradeoff", "ridge-regression"],
+})
+LEAF_PREVIEW_ALLOWED.update({
+    # CS 189 feedforward batch leaves: nothing in the graph lists these as
+    # prerequisites. A class loss is the same negative log probability a later
+    # next-token model uses, and training it needs one layer's weight gradient.
+    # That gradient is what a stochastic step estimates and what a quadratic
+    # penalty modifies. Initial weight variance is separate from the minibatch
+    # rescaling that follows it. Dropout is the later training-time mask.
+    "output-layer-and-loss": ["next-token-prediction", "layer-gradient"],
+    "layer-gradient": ["stochastic-gradient-descent", "weight-decay"],
+    "weight-initialization": ["batch-normalization"],
+    "batch-normalization": ["dropout"],
+})
 LEAF_PREVIEW_ALLOWED = {k: set(v) for k, v in LEAF_PREVIEW_ALLOWED.items()}
 def err(sid, msg): errors.append(f"[{sid}] {msg}")
 def warn(sid, msg): warns.append(f"[{sid}] {msg}")

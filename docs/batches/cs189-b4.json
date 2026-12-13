@@ -1,36 +1,32 @@
 {
   "id": "cs189-b4",
-  "label": "Regularization, convolution, and attention",
+  "label": "Feedforward networks",
   "box": "Introduction to machine learning",
   "skills": [
-    "dropout",
-    "weight-decay",
-    "convolutional-layer",
-    "pooling-layer",
-    "scaled-dot-product-attention",
-    "multi-head-attention",
-    "positional-encoding"
+    "activation-functions",
+    "feedforward-network",
+    "output-layer-and-loss",
+    "layer-gradient",
+    "weight-initialization",
+    "batch-normalization"
   ],
   "areas": {
-    "dropout": [
+    "activation-functions": [
       "machine-learning"
     ],
-    "weight-decay": [
+    "feedforward-network": [
       "machine-learning"
     ],
-    "convolutional-layer": [
+    "output-layer-and-loss": [
       "machine-learning"
     ],
-    "pooling-layer": [
+    "layer-gradient": [
       "machine-learning"
     ],
-    "scaled-dot-product-attention": [
+    "weight-initialization": [
       "machine-learning"
     ],
-    "multi-head-attention": [
-      "machine-learning"
-    ],
-    "positional-encoding": [
+    "batch-normalization": [
       "machine-learning"
     ]
   },

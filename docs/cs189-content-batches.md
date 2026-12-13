@@ -48,6 +48,8 @@ The Gaussian-residual maximizer and the Gaussian-prior ridge fit stay the optimi
 
 ### B1
 
+The foundations slice is seven skills: `probability-density`, `normal-distribution`, `general-maximum-likelihood`, `supervised-learning-problem`, `prediction-loss`, `train-and-test-split`, and `validation-split`. Neighbors, clustering, and reconstruction shipped in the following batch.
+
 | id | title | prereqs |
 |---|---|---|
 | `supervised-learning-problem` | A supervised prediction problem | `probability-spaces` |
@@ -80,7 +82,9 @@ The logistic model, its decision boundary, and the gradient of its loss are cont
 
 Cross-listed into existing boxes, with no new bank: `maximum-a-posteriori-estimation` in `cs189/density`, `lasso-regression` in `cs189/prediction`, and `heavy-ball-method` in `cs189/gradients`. Their prerequisites stay as they already are.
 
-These feedforward skills stay coming soon for a later batch:
+The six feedforward skills are content batch B4.
+
+### B4
 
 | id | title | prereqs |
 |---|---|---|
@@ -91,7 +95,11 @@ These feedforward skills stay coming soon for a later batch:
 | `weight-initialization` | Scaling the initial weights | `feedforward-network`, `variance-of-a-random-variable` |
 | `batch-normalization` | Normalizing a minibatch | `feedforward-network`, `variance-of-a-random-variable` |
 
-### B4
+The rectified-linear weight variance \(2\) over the fan-in targets the second moment of the rectified output, not a pre-activation variance of \(1\).
+
+### B4s
+
+Still unbuilt. Batch id `cs189-b4s`. These skills stayed on the old `cs189-b4` placeholder until the feedforward batch took that id.
 
 | id | title | prereqs |
 |---|---|---|

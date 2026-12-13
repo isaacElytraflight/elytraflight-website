@@ -20307,6 +20307,370 @@
       "version": 1
     },
     {
+      "id": "probability-density-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "probability-density-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "probability-density-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "probability-density-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "probability-density-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "probability-density-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "probability-density-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "probability-density-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "probability-density-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "probability-density-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "probability-density-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "probability-density-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "probability-density#explainer",
+      "version": 1
+    },
+    {
+      "id": "normal-distribution-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "normal-distribution-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "normal-distribution-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "normal-distribution-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "normal-distribution-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "normal-distribution-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "normal-distribution-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "normal-distribution-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "normal-distribution-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "normal-distribution-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "normal-distribution-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "normal-distribution-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "normal-distribution#explainer",
+      "version": 1
+    },
+    {
+      "id": "general-maximum-likelihood-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "general-maximum-likelihood-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "general-maximum-likelihood-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "general-maximum-likelihood-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "general-maximum-likelihood-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "general-maximum-likelihood-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "general-maximum-likelihood-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "general-maximum-likelihood-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "general-maximum-likelihood-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "general-maximum-likelihood-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "general-maximum-likelihood-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "general-maximum-likelihood-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "general-maximum-likelihood#explainer",
+      "version": 1
+    },
+    {
+      "id": "supervised-learning-problem-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "supervised-learning-problem-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "supervised-learning-problem-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "supervised-learning-problem-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "supervised-learning-problem-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "supervised-learning-problem-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "supervised-learning-problem-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "supervised-learning-problem-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "supervised-learning-problem-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "supervised-learning-problem-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "supervised-learning-problem-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "supervised-learning-problem-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "supervised-learning-problem#explainer",
+      "version": 1
+    },
+    {
+      "id": "prediction-loss-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "prediction-loss-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "prediction-loss-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "prediction-loss-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "prediction-loss-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "prediction-loss-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "prediction-loss-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "prediction-loss-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "prediction-loss-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "prediction-loss-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "prediction-loss-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "prediction-loss-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "prediction-loss#explainer",
+      "version": 1
+    },
+    {
+      "id": "train-and-test-split-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "train-and-test-split-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "train-and-test-split-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "train-and-test-split-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "train-and-test-split-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "train-and-test-split-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "train-and-test-split-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "train-and-test-split-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "train-and-test-split-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "train-and-test-split-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "train-and-test-split-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "train-and-test-split-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "train-and-test-split#explainer",
+      "version": 1
+    },
+    {
+      "id": "validation-split-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "validation-split-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "validation-split-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "validation-split-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "validation-split-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "validation-split-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "validation-split-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "validation-split-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "validation-split-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "validation-split-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "validation-split-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "validation-split-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "validation-split#explainer",
+      "version": 1
+    },
+    {
       "id": "logistic-regression-r1-q1",
       "version": 1
     },
@@ -20512,6 +20876,318 @@
     },
     {
       "id": "empirical-risk#explainer",
+      "version": 1
+    },
+    {
+      "id": "activation-functions-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "activation-functions-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "activation-functions-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "activation-functions-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "activation-functions-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "activation-functions-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "activation-functions-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "activation-functions-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "activation-functions-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "activation-functions-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "activation-functions-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "activation-functions-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "activation-functions#explainer",
+      "version": 1
+    },
+    {
+      "id": "feedforward-network-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "feedforward-network-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "feedforward-network-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "feedforward-network-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "feedforward-network-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "feedforward-network-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "feedforward-network-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "feedforward-network-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "feedforward-network-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "feedforward-network-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "feedforward-network-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "feedforward-network-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "feedforward-network#explainer",
+      "version": 1
+    },
+    {
+      "id": "output-layer-and-loss-r1-q1",
+      "version": 2
+    },
+    {
+      "id": "output-layer-and-loss-r1-q2",
+      "version": 2
+    },
+    {
+      "id": "output-layer-and-loss-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "output-layer-and-loss-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "output-layer-and-loss-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "output-layer-and-loss-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "output-layer-and-loss-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "output-layer-and-loss-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "output-layer-and-loss-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "output-layer-and-loss-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "output-layer-and-loss-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "output-layer-and-loss-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "output-layer-and-loss#explainer",
+      "version": 1
+    },
+    {
+      "id": "layer-gradient-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "layer-gradient-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "layer-gradient-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "layer-gradient-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "layer-gradient-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "layer-gradient-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "layer-gradient-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "layer-gradient-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "layer-gradient-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "layer-gradient-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "layer-gradient-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "layer-gradient-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "layer-gradient#explainer",
+      "version": 1
+    },
+    {
+      "id": "weight-initialization-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "weight-initialization-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "weight-initialization-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "weight-initialization-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "weight-initialization-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "weight-initialization-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "weight-initialization-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "weight-initialization-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "weight-initialization-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "weight-initialization-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "weight-initialization-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "weight-initialization-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "weight-initialization#explainer",
+      "version": 1
+    },
+    {
+      "id": "batch-normalization-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "batch-normalization-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "batch-normalization-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "batch-normalization-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "batch-normalization-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "batch-normalization-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "batch-normalization-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "batch-normalization-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "batch-normalization-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "batch-normalization-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "batch-normalization-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "batch-normalization-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "batch-normalization#explainer",
       "version": 1
     }
   ]

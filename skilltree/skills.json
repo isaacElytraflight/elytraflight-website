@@ -15705,7 +15705,6 @@
         "definite-integral"
       ],
       "owns": "probability density",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs70-catalog",
@@ -15790,7 +15789,6 @@
         "improper-integrals"
       ],
       "owns": "normal distribution",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs70-catalog",
@@ -21407,7 +21405,6 @@
         "distribution-of-a-random-variable"
       ],
       "owns": "maximum likelihood",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-eecs126-catalog",
@@ -21522,7 +21519,6 @@
         "probability-spaces"
       ],
       "owns": "supervised prediction problem",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -21544,7 +21540,6 @@
         "supervised-learning-problem"
       ],
       "owns": "prediction loss",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -21567,7 +21562,6 @@
         "random-variable-expectation"
       ],
       "owns": "train and test split",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -21589,7 +21583,6 @@
         "train-and-test-split"
       ],
       "owns": "validation split",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -21900,7 +21893,6 @@
         "activation-functions"
       ],
       "owns": "feedforward network",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -21912,7 +21904,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=aircAruvnKk",
+        "title": "A network as a stack of simple maps"
+      }
     },
     {
       "id": "activation-functions",
@@ -21922,7 +21918,6 @@
         "jacobian-chain-rule"
       ],
       "owns": "activation function",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -21934,7 +21929,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=68BZ5f7P94E",
+        "title": "A rectified linear unit: zero on negatives, identity on positives"
+      }
     },
     {
       "id": "output-layer-and-loss",
@@ -21946,7 +21945,6 @@
         "general-maximum-likelihood"
       ],
       "owns": "output layer and loss",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -21958,7 +21956,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=oTNjTejgYOQ",
+        "title": "A softmax output and the negative log probability of the class"
+      }
     },
     {
       "id": "layer-gradient",
@@ -21969,7 +21971,6 @@
         "feedforward-network"
       ],
       "owns": "layer gradient",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -21981,18 +21982,21 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=5ogmEkujoqE",
+        "title": "Parent concept: the chain rule that multiplies a layer's local derivative into the weight gradient"
+      }
     },
     {
       "id": "weight-initialization",
       "name": "Scaling the initial weights",
-      "summary": "If the weights into a unit are drawn independently with mean zero, the variance of a pre-activation is the fan-in times the variance of one weight, times the variance of a typical input, while the unit is still linear. When a typical input coordinate has variance 1, variance 1 over the fan-in keeps the pre-activation variance at 1 for a linear unit, and for a tanh unit near zero. A rectified linear unit drops the negative half, so the weight variance that keeps the pre-activation variance at 1 is 2 over the fan-in. A variance that ignores the fan-in makes pre-activations explode or vanish as depth grows.",
+      "summary": "If the weights into a unit are drawn independently with mean zero, the variance of a pre-activation is the fan-in times the variance of one weight, times the variance of a typical input, while the map into that unit is linear. When a typical input coordinate has variance 1, variance 1 over the fan-in keeps the pre-activation variance at 1 for a linear unit, and for a tanh unit near zero. A rectified linear unit of a symmetric pre-activation has second moment equal to half the pre-activation second moment, so the weight variance that keeps that output second moment at 1 is 2 over the fan-in. A variance that ignores the fan-in makes pre-activations explode or vanish as depth grows.",
       "prereqs": [
         "feedforward-network",
         "variance-of-a-random-variable"
       ],
       "owns": "weight initialization",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -22004,7 +22008,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=tYFO434Lpm0",
+        "title": "Choosing the variance of the initial weights from the fan-in"
+      }
     },
     {
       "id": "batch-normalization",
@@ -22015,7 +22023,6 @@
         "variance-of-a-random-variable"
       ],
       "owns": "batch normalization",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -22027,7 +22034,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=dXB-KQYkzNU",
+        "title": "Normalizing a unit with the minibatch mean and standard deviation"
+      }
     },
     {
       "id": "dropout",

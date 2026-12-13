@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "generated": "2026-12-13T04:46:16.484493Z",
+  "generated": "2026-12-13T06:07:15.590354Z",
   "skills": {
-    "file": "skills.86c38fdf.json",
-    "hash": "86c38fdf"
+    "file": "skills.bb1097b0.json",
+    "hash": "bb1097b0"
   },
   "collections": {
     "file": "collections.201a6d09.json",
@@ -22,6 +22,18 @@
       },
       "hash": "1237d4f0",
       "file": "banks/ac-power.1237d4f0.json"
+    },
+    "activation-functions": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "1633f779",
+      "file": "banks/activation-functions.1633f779.json"
     },
     "ad-forward-mode": {
       "version": 2,
@@ -154,6 +166,18 @@
       },
       "hash": "6185e9d3",
       "file": "banks/basic-feasible-solutions.6185e9d3.json"
+    },
+    "batch-normalization": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "1a018105",
+      "file": "banks/batch-normalization.1a018105.json"
     },
     "bfgs-update": {
       "version": 2,
@@ -1235,6 +1259,18 @@
       "hash": "7c60a03b",
       "file": "banks/fb-linearization.7c60a03b.json"
     },
+    "feedforward-network": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "71218f02",
+      "file": "banks/feedforward-network.71218f02.json"
+    },
     "feedforward": {
       "version": 2,
       "questionCount": 12,
@@ -1498,6 +1534,18 @@
       },
       "hash": "d49cb467",
       "file": "banks/gen-gain-phase.d49cb467.json"
+    },
+    "general-maximum-likelihood": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "ad31ee78",
+      "file": "banks/general-maximum-likelihood.ad31ee78.json"
     },
     "gm": {
       "version": 3,
@@ -1930,6 +1978,18 @@
       },
       "hash": "f1c4a827",
       "file": "banks/lasso-stationarity.f1c4a827.json"
+    },
+    "layer-gradient": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "00ec1cac",
+      "file": "banks/layer-gradient.00ec1cac.json"
     },
     "least-squares-data-fitting": {
       "version": 2,
@@ -2603,6 +2663,18 @@
       "hash": "e36b5915",
       "file": "banks/nonlinear-least-squares.e36b5915.json"
     },
+    "normal-distribution": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "8ed49a0a",
+      "file": "banks/normal-distribution.8ed49a0a.json"
+    },
     "nyquist": {
       "version": 2,
       "questionCount": 12,
@@ -2759,6 +2831,18 @@
       "hash": "f9439d16",
       "file": "banks/optimization-problem-formulation.f9439d16.json"
     },
+    "output-layer-and-loss": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "a3b26dcd",
+      "file": "banks/output-layer-and-loss.a3b26dcd.json"
+    },
     "pca-reconstruction": {
       "version": 1,
       "questionCount": 12,
@@ -2903,6 +2987,18 @@
       "hash": "e5af4ac2",
       "file": "banks/power-method-eigenvector.e5af4ac2.json"
     },
+    "prediction-loss": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "75f44c3c",
+      "file": "banks/prediction-loss.75f44c3c.json"
+    },
     "primal-dual-interior-point": {
       "version": 2,
       "questionCount": 12,
@@ -2938,6 +3034,18 @@
       },
       "hash": "b7fbfc96",
       "file": "banks/principal-components-regression.b7fbfc96.json"
+    },
+    "probability-density": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "2eb14f6d",
+      "file": "banks/probability-density.2eb14f6d.json"
     },
     "projection-affine-halfspace-kkt": {
       "version": 3,
@@ -3563,6 +3671,18 @@
       "hash": "9e8e2f26",
       "file": "banks/sufficient-decrease-lemma.9e8e2f26.json"
     },
+    "supervised-learning-problem": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "9880826e",
+      "file": "banks/supervised-learning-problem.9880826e.json"
+    },
     "svm-quadratic-program": {
       "version": 2,
       "questionCount": 12,
@@ -3647,6 +3767,18 @@
       "hash": "b066318a",
       "file": "banks/total-current.b066318a.json"
     },
+    "train-and-test-split": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "589f0c10",
+      "file": "banks/train-and-test-split.589f0c10.json"
+    },
     "trajectory-optimization": {
       "version": 3,
       "questionCount": 12,
@@ -3695,6 +3827,18 @@
       "hash": "629fdff9",
       "file": "banks/uncertainty.629fdff9.json"
     },
+    "validation-split": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "d74c8a3d",
+      "file": "banks/validation-split.d74c8a3d.json"
+    },
     "vector-norms-lp": {
       "version": 4,
       "questionCount": 12,
@@ -3718,6 +3862,18 @@
       },
       "hash": "5fde0af1",
       "file": "banks/vt.5fde0af1.json"
+    },
+    "weight-initialization": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "940595a8",
+      "file": "banks/weight-initialization.940595a8.json"
     },
     "windup": {
       "version": 2,
@@ -3750,6 +3906,12 @@
       "file": "explainers/ac-power.a86b272c.json",
       "sectionCount": 5,
       "version": 2
+    },
+    "activation-functions": {
+      "hash": "e5a6ea50",
+      "file": "explainers/activation-functions.e5a6ea50.json",
+      "sectionCount": 5,
+      "version": 1
     },
     "ad-forward-mode": {
       "hash": "e35aef12",
@@ -3815,6 +3977,12 @@
       "file": "explainers/basic-feasible-solutions.0763bf89.json",
       "sectionCount": 5,
       "version": 2
+    },
+    "batch-normalization": {
+      "hash": "8d3b0989",
+      "file": "explainers/batch-normalization.8d3b0989.json",
+      "sectionCount": 5,
+      "version": 1
     },
     "bfgs-update": {
       "hash": "0b1d923c",
@@ -4316,6 +4484,12 @@
       "sectionCount": 5,
       "version": 1
     },
+    "feedforward-network": {
+      "hash": "18bff502",
+      "file": "explainers/feedforward-network.18bff502.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "feedforward": {
       "hash": "c6d5e010",
       "file": "explainers/feedforward.c6d5e010.json",
@@ -4442,6 +4616,12 @@
       "file": "explainers/gen-gain-phase.ffe73887.json",
       "sectionCount": 5,
       "version": 2
+    },
+    "general-maximum-likelihood": {
+      "hash": "88112656",
+      "file": "explainers/general-maximum-likelihood.88112656.json",
+      "sectionCount": 5,
+      "version": 1
     },
     "gm": {
       "hash": "85315815",
@@ -4648,6 +4828,12 @@
     "lasso-stationarity": {
       "hash": "7399eca0",
       "file": "explainers/lasso-stationarity.7399eca0.json",
+      "sectionCount": 5,
+      "version": 1
+    },
+    "layer-gradient": {
+      "hash": "2b3f96cb",
+      "file": "explainers/layer-gradient.2b3f96cb.json",
       "sectionCount": 5,
       "version": 1
     },
@@ -4973,6 +5159,12 @@
       "sectionCount": 5,
       "version": 2
     },
+    "normal-distribution": {
+      "hash": "cf01095c",
+      "file": "explainers/normal-distribution.cf01095c.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "nyquist": {
       "hash": "79c90f67",
       "file": "explainers/nyquist.79c90f67.json",
@@ -5047,6 +5239,12 @@
       "sectionCount": 5,
       "version": 3
     },
+    "output-layer-and-loss": {
+      "hash": "dae11fcd",
+      "file": "explainers/output-layer-and-loss.dae11fcd.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "pca-reconstruction": {
       "hash": "4aafcd86",
       "file": "explainers/pca-reconstruction.4aafcd86.json",
@@ -5117,6 +5315,12 @@
       "sectionCount": 5,
       "version": 2
     },
+    "prediction-loss": {
+      "hash": "63fa7c85",
+      "file": "explainers/prediction-loss.63fa7c85.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "primal-dual-interior-point": {
       "hash": "dc6bf80a",
       "file": "explainers/primal-dual-interior-point.dc6bf80a.json",
@@ -5132,6 +5336,12 @@
     "principal-components-regression": {
       "hash": "42e71a9a",
       "file": "explainers/principal-components-regression.42e71a9a.json",
+      "sectionCount": 5,
+      "version": 1
+    },
+    "probability-density": {
+      "hash": "8858838b",
+      "file": "explainers/probability-density.8858838b.json",
       "sectionCount": 5,
       "version": 1
     },
@@ -5439,6 +5649,12 @@
       "sectionCount": 5,
       "version": 2
     },
+    "supervised-learning-problem": {
+      "hash": "f4c34325",
+      "file": "explainers/supervised-learning-problem.f4c34325.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "svm-quadratic-program": {
       "hash": "7bebc0b0",
       "file": "explainers/svm-quadratic-program.7bebc0b0.json",
@@ -5480,6 +5696,12 @@
       "file": "explainers/total-current.efca8743.json",
       "sectionCount": 5
     },
+    "train-and-test-split": {
+      "hash": "6482e51d",
+      "file": "explainers/train-and-test-split.6482e51d.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "trajectory-optimization": {
       "hash": "b4a07184",
       "file": "explainers/trajectory-optimization.b4a07184.json",
@@ -5502,6 +5724,12 @@
       "sectionCount": 5,
       "version": 2
     },
+    "validation-split": {
+      "hash": "7de7711d",
+      "file": "explainers/validation-split.7de7711d.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "vector-norms-lp": {
       "hash": "eac85927",
       "file": "explainers/vector-norms-lp.eac85927.json",
@@ -5512,6 +5740,12 @@
       "hash": "b85a8032",
       "file": "explainers/vt.b85a8032.json",
       "sectionCount": 5
+    },
+    "weight-initialization": {
+      "hash": "a925230a",
+      "file": "explainers/weight-initialization.a925230a.json",
+      "sectionCount": 5,
+      "version": 1
     },
     "windup": {
       "hash": "61d1b2f3",
