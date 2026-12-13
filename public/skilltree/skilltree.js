@@ -7881,6 +7881,8 @@ function profileStorageKey() {
 }
 let profileOmitPublic = false;
 let profileLoadBlocked = false;
+let profileLoadFailed = false;
+let profileSaveInFlight = 0;
 
 function explicitPublic(value) {
   return value === true;
@@ -8364,6 +8366,7 @@ async function loadOwnProfile() {
     const result = await fetchOwnProfile(user.id);
     if (gen !== profileLoadGen) return;
     if (result.ok && result.row) {
+      profileLoadFailed = false;
       profileLoadBlocked = false;
       allowProfileVisibility(true);
       const profile = {
@@ -8378,6 +8381,7 @@ async function loadOwnProfile() {
       return;
     }
     if (result.ok || result.missing) {
+      profileLoadFailed = false;
       profileLoadBlocked = false;
       allowProfileVisibility(true);
       const typed = currentFormDraft();
@@ -8388,9 +8392,13 @@ async function loadOwnProfile() {
       setProfileNote('');
       return;
     }
+    profileLoadFailed = true;
+    if (profileSaveInFlight) {
+      profileLoadBlocked = false;
+      return;
+    }
     profileLoadBlocked = true;
     allowProfileVisibility(false);
-    await fillProfileForm({ username: '', bio: '', isPublic: false }, user.created_at || null);
     setProfileNote("Couldn't load your profile from the server. Saving stays off so a public profile is not changed.");
   } finally {
     if (gen === profileLoadGen && btn && !profileLoadBlocked) btn.disabled = false;
@@ -8423,6 +8431,7 @@ async function saveProfile() {
   }
   if (btn) btn.disabled = true;
   try {
+    profileSaveInFlight++;
     // A failed load does not know whether a row exists. Omitting is_public
     // would insert as public while the live default is still true, and
     // sending false would hide an existing public profile.
@@ -8431,7 +8440,20 @@ async function saveProfile() {
       return;
     }
     const result = await upsertProfile({ user_id: user.id, username, bio, is_public: isPublic });
-    if (gen !== profileLoadGen) return;
+    if (gen !== profileLoadGen) {
+      if (result.ok && profileLoadFailed) {
+        if (result.row && typeof result.row.is_public === 'boolean') profile.isPublic = result.row.is_public === true;
+        writeLocalProfile(profile);
+        markAccountProfileCreated();
+        await fillProfileForm(profile, result.row && result.row.created_at ? result.row.created_at : (user.created_at || null));
+        allowProfileVisibility(true);
+        profileLoadBlocked = false;
+        profileLoadFailed = false;
+        setProfileNote(profile.isPublic ? 'Public profile saved.' : 'Private profile saved.');
+        if (btn) btn.disabled = false;
+      }
+      return;
+    }
     if (result.missing) {
       writeLocalProfile(profile);
       setProfileNote("Profiles aren't on the server yet. This copy stays on this device.");
@@ -8463,7 +8485,8 @@ async function saveProfile() {
     toast('Profile saved.');
     loadLeaderboard();
   } finally {
-    if (gen === profileLoadGen && btn) btn.disabled = false;
+    profileSaveInFlight = Math.max(0, profileSaveInFlight - 1);
+    if (gen === profileLoadGen && btn && !profileLoadBlocked) btn.disabled = false;
   }
 }
 function showProfileLayer(mode) {
@@ -8494,6 +8517,8 @@ function clearPublicView() {
 }
 async function openProfileEditor(gen) {
   if (gen != null && gen !== profileRouteGen) return;
+  const save = $('profileSave');
+  if (save) save.disabled = true;
   showProfileLayer('edit');
   syncProfileAuthChrome();
   const user = currentUser();
