@@ -1119,6 +1119,7 @@
   async function boot() {
     var gen = ++applyGen;
     bootSerial++;
+    loadError = '';
     document.documentElement.dataset.ginkgoReady = '0';
     setStatus('Loading the tree…');
     try {
