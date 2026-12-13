@@ -196,6 +196,7 @@ function normalizeProgress(raw) {
     if (university) out.university = university;
   }
   if (raw.musicOn === true || raw.musicOn === false) out.musicOn = raw.musicOn;
+  if (raw.groupCourses === true || raw.groupCourses === false) out.groupCourses = raw.groupCourses;
   if (knownMusicVolume(raw.musicVolume) != null) out.musicVolume = knownMusicVolume(raw.musicVolume);
   if (raw.savedPlan != null && window.SkillgroveMigrate && window.SkillgroveMigrate.normalizeSavedPlan) {
     const plan = window.SkillgroveMigrate.normalizeSavedPlan(raw.savedPlan);
@@ -1048,6 +1049,10 @@ function getBoxDescendantSkills(boxId) {
   const childSkills = (box.children || []).flatMap(cid => getBoxDescendantSkills(cid));
   return [...new Set([...direct, ...childSkills])];
 }
+function courseFullyPlayable(boxId) {
+  const ids = getBoxDescendantSkills(boxId);
+  return ids.length > 0 && ids.every(isPlayable);
+}
 
 function skillInBox(skillId, boxId) {
   const boxes = skillToBoxes[skillId] || [];
@@ -1787,9 +1792,41 @@ function applyBoxFilter() {
   document.querySelectorAll('#world .tile').forEach(t => t.classList.toggle('boxdim', !tileInScope(t)));
 }
 
+function knownGroupCourses(raw) {
+  return raw === true || raw === false ? raw : null;
+}
+function readLayoutMirror() {
+  try {
+    const saved = localStorage.getItem(LAYKEY);
+    return saved === 'tree' || saved === 'grouped' ? saved : null;
+  } catch (e) { return null; }
+}
+function writeLayoutMirror(mode) {
+  try {
+    if (localStorage.getItem(LAYKEY) !== mode) localStorage.setItem(LAYKEY, mode);
+  } catch (e) { }
+}
+function resolvedLayoutMode() {
+  // A synced true/false wins. The older layout key applies only when progress
+  // has no flag. A fresh profile stays ungrouped, and that default is not saved.
+  const synced = knownGroupCourses(progress && progress.groupCourses);
+  if (synced === true) return 'grouped';
+  if (synced === false) return 'tree';
+  return readLayoutMirror() || 'tree';
+}
+function applySavedLayout(animated) {
+  const mode = resolvedLayoutMode();
+  if (knownGroupCourses(progress && progress.groupCourses) != null) writeLayoutMirror(mode);
+  showLayout(mode, !!animated);
+}
 function toggleGroup() {
   const mode = layoutMode === 'tree' ? 'grouped' : 'tree';
-  try { localStorage.setItem(LAYKEY, mode) } catch (e) { }
+  const on = mode === 'grouped';
+  if (progress.groupCourses !== on) {
+    progress.groupCourses = on;
+    saveProgress();
+  }
+  writeLayoutMirror(mode);
   showLayout(mode, true);
   if (selected && nodeFor(selected)) focusTile(selected); else goFit();
 }
@@ -3608,7 +3645,11 @@ function buildControls() {
       parentEl.append(chapters);
     }
   };
-  (COLLECTIONS && COLLECTIONS.boxes || []).filter(b => !childIds.has(b.id)).forEach(b => appendBox(b, 0, list));
+  const scopeTops = (COLLECTIONS && COLLECTIONS.boxes || []).filter(b => !childIds.has(b.id));
+  const scopeDone = [];
+  const scopeOpen = [];
+  scopeTops.forEach(box => (courseFullyPlayable(box.id) ? scopeDone : scopeOpen).push(box));
+  scopeDone.concat(scopeOpen).forEach(b => appendBox(b, 0, list));
   const panel = el('div', { class: 'scope-panel', id: 'scopePanel' });
   panel.hidden = true;
   panel.append(
@@ -6129,7 +6170,7 @@ function openHelp() {
     el('li', {}, el('b', { text: 'Balanced ' }), 'is the default. A skill with follow-ups sits on the row just under the nearest one. Adventurous places each skill just above its deepest prerequisite. Methodical places each skill by its longest follow-up chain, with skills that have none on the top row. The choice is remembered on this device with the other view settings. Calculate and save new plan follows the current rows: a ready skill joins a session only when its row is at most one above the lowest row that still has unfinished skills, and skills due today for the nearest exam still come first.'),
     el('li', {}, el('b', { text: 'Plan ' }), 'opens from the notebook. Exam dates sit at the top. Calculate and save new plan runs a learning plan for every upcoming exam, splits a session longer than an hour into parts at a skill boundary, spreads each exam\'s parts over the days before that exam, then interleaves them by date and locks the result. A skill that two exams need is kept once, on the earliest day. The graphs stay on that saved plan until you calculate again. An existing saved plan is not split later. Highlighted courses are visual only: there is no plan until an exam is added and calculated. The Planner shows sessions or parts behind, left today, all caught up, or ahead. The to-do list shows one block to finish today. Queue up learning session from exam plan adds the earliest saved session you have not finished.'),
     el('li', {}, el('b', { text: 'Courses ' }), 'is select-all-that-apply. The address bar focus parameter is that list (for example ?focus=me132,nlo). A link with focus uses that list, and a visit with no focus parameter restores your last choice. A new profile starts with nothing focused. The learning plan covers the union of the skills in the selected boxes. Skills outside that selection are hidden. Select all to see the whole tree. A hidden prerequisite shows as a small "needs" label on the skill that requires it. The grid lists only the chapters in that selection. With every course selected, or with nothing selected yet, the grid keeps every chapter. A skill can sit in several boxes, and progress is one record per skill. Prerequisites from outside the selection stay in the plan and are marked with a star.'),
-    el('li', {}, el('b', { text: 'Group by course ' }), 'is on when you have not chosen a layout. Each selected course and chapter is its own box and lays out its own skills, with prerequisites below the skills that follow them. A skill in several selected boxes is drawn once in each box. Those copies share mastery, and a small ×N tag lists the other copies. Ungroup returns to one prerequisite tree of the selected skills. A layout you choose is remembered on this device.'),
+    el('li', {}, el('b', { text: 'Group by course ' }), 'starts off until you choose a layout. Each selected course and chapter is its own box and lays out its own skills, with prerequisites below the skills that follow them. A skill in several selected boxes is drawn once in each box. Those copies share mastery, and a small ×N tag lists the other copies. Ungroup returns to one prerequisite tree of the selected skills. A layout you choose is remembered on this device.'),
     el('li', {}, el('b', { text: 'Flag a question ' }), 'if the answer seems wrong, the wording is unclear, there is a typo, or the figure is off. A comment is optional.'),
     el('li', {}, el('b', { text: 'Usage measurement ' }), 'counts which skills and courses you open and how quizzes go. It uses a random id on this device, not a third-party tracker. Turn it off in Profile. A browser Do Not Track signal turns it off too.'),
     el('li', {}, 'Progress autosaves in this browser after every quiz. Open Profile to Export a backup you can Import later, or on another device.'),
@@ -6311,7 +6352,7 @@ function reloadProgress() {
   computeLayouts();
   updateBlobsDOM();
   legendBuild();
-  showLayout(layoutMode, false);
+  applySavedLayout(false);
   refreshAll();
   syncFocusPrompt();
   if (selected) { if (byId[selected]) renderPanel(); else closePanel(); }
@@ -7010,6 +7051,7 @@ function exportProgress() {
   if (knownNightMode(progress.nightMode)) out.nightMode = progress.nightMode;
   if (knownSavedUniversity()) out.university = knownSavedUniversity();
   if (knownMusicOn(progress.musicOn) != null) out.musicOn = progress.musicOn;
+  if (knownGroupCourses(progress.groupCourses) != null) out.groupCourses = progress.groupCourses;
   if (knownMusicVolume(progress.musicVolume) != null) out.musicVolume = knownMusicVolume(progress.musicVolume);
   if (progress.savedPlan) out.savedPlan = progress.savedPlan;
   const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
@@ -7065,6 +7107,8 @@ function importFile(file) {
           else delete progress.university;
           if (merged.musicOn === true || merged.musicOn === false) progress.musicOn = merged.musicOn;
           else delete progress.musicOn;
+          if (merged.groupCourses === true || merged.groupCourses === false) progress.groupCourses = merged.groupCourses;
+          else delete progress.groupCourses;
           if (typeof merged.musicVolume === 'number') progress.musicVolume = merged.musicVolume;
           else delete progress.musicVolume;
           if (merged.scope) {
@@ -7095,7 +7139,7 @@ function afterImport(msg) {
     try { localStorage.setItem(PLAN_SCOPE_KEY, JSON.stringify(scopePayloadFromSelection())); } catch (e) { }
     writeFocusUrl();
   }
-  if (world) { computeLayouts(); updateBlobsDOM(); legendBuild(); showLayout(layoutMode, false); }
+  if (world) { computeLayouts(); updateBlobsDOM(); legendBuild(); applySavedLayout(false); }
   refreshAll();
   syncFocusPrompt();
   // The import button's click is still bubbling. Opening the checklist in this
@@ -7121,6 +7165,7 @@ function resetProgress() {
       const university = knownSavedUniversity();
       const musicOn = knownMusicOn(progress.musicOn);
       const musicVol = knownMusicVolume(progress.musicVolume);
+      const groupCourses = knownGroupCourses(progress.groupCourses);
       progress = { version: 1, skills: {}, todo: [] };
       if (scope) progress.scope = scope;
       if (outsidePrereqs) progress.outsidePrereqs = outsidePrereqs;
@@ -7128,6 +7173,7 @@ function resetProgress() {
       if (university) progress.university = university;
       if (musicOn != null) progress.musicOn = musicOn;
       if (musicVol != null) progress.musicVolume = musicVol;
+      if (groupCourses != null) progress.groupCourses = groupCourses;
       saveProgress(); refreshAll(); if (selected) renderPanel(); toast('Progress reset.');
     } }]
   });
@@ -9129,12 +9175,7 @@ async function init() {
   if (selectedBoxes.size === 0) scopePanelOpen = true;
   syncScopePicker();
   syncFocusPrompt();
-  let startMode = 'grouped';
-  try {
-    const savedLayout = localStorage.getItem(LAYKEY);
-    if (savedLayout === 'tree' || savedLayout === 'grouped') startMode = savedLayout;
-  } catch (e) { }
-  showLayout(startMode, false);
+  applySavedLayout(false);
   refreshAll(); setView(filter.view);
   goHome(false);
   openSkillFromUrl();

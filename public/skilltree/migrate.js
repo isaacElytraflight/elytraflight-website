@@ -19,7 +19,9 @@
    university is the course-picker school, or "generic". A later save wins,
    and a missing value does not wipe a known one.
    musicOn is true or false. musicVolume is from 0 to 1. A later save wins,
-   and a missing value does not wipe a known one. */
+   and a missing value does not wipe a known one.
+   groupCourses is true or false. A later save wins, and a missing value
+   does not wipe a known one. */
 (function (root, factory) {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -160,6 +162,10 @@
   }
 
   function knownMusicOn(raw) {
+    return raw === true || raw === false ? raw : null;
+  }
+
+  function knownGroupCourses(raw) {
     return raw === true || raw === false ? raw : null;
   }
 
@@ -916,6 +922,8 @@
     if (university) merged.university = university;
     const musicOn = mergeMusicField(local, remote, side => knownMusicOn(side && side.musicOn));
     if (musicOn != null) merged.musicOn = musicOn;
+    const groupCourses = mergeMusicField(local, remote, side => knownGroupCourses(side && side.groupCourses));
+    if (groupCourses != null) merged.groupCourses = groupCourses;
     const musicVolume = mergeMusicField(local, remote, side => knownMusicVolume(side && side.musicVolume));
     if (musicVolume != null) merged.musicVolume = musicVolume;
     const nav = typeof globalThis !== 'undefined' ? globalThis.PlacementNav : null;
@@ -951,7 +959,7 @@
   return {
     mergeSkillRecords, migrateRetiredProgress, combineMigratedProgress,
     normalizeTodoItem, normalizeScope, mergeScope, mergeProgress, appendTodo, sessionTodoItems,
-    knownNightMode, mergeNightMode, knownUniversity, mergeUniversity, knownMusicOn, knownMusicVolume,
+    knownNightMode, mergeNightMode, knownUniversity, mergeUniversity, knownMusicOn, knownMusicVolume, knownGroupCourses,
     normalizeExam, normalizeExams, mergeExams, normalizeSavedPlan, mergeSavedPlan
   };
 });

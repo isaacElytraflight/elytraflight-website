@@ -664,6 +664,14 @@ function serveFixture(req, p) {
         if (Object.prototype.hasOwnProperty.call(p._videoPatch, skill.id)) skill.video = p._videoPatch[skill.id];
       }
     }
+    if (p._unplayable && p._unplayable.length) {
+      const drop = new Set(p._unplayable);
+      const banks = data.banks || {};
+      drop.forEach(id => {
+        const meta = banks[id];
+        if (meta && meta.rounds) meta.rounds[1] = 0;
+      });
+    }
     return jsonResponse(req, data);
   }
   if (/\/collections(?:\.[0-9a-fA-F]+)?\.json$/.test(url)) return jsonResponse(req, FIXTURE_COLLECTIONS_TEXT);
@@ -798,6 +806,7 @@ async function newPage(seed, opts = {}) {
   p._agentCodeCalls = [];
   p._agentCodes = [];
   p._videoPatch = opts.videoPatch || null;
+  p._unplayable = Array.isArray(opts.unplayable) ? opts.unplayable : null;
   await p.setRequestInterception(true);
   p.on('request', req => routeRequest(req, p, opts));
   
@@ -1750,35 +1759,53 @@ async function test(name, fn) {
     await p2._ctx.close();
   });
 
-  await test('group by course is the default and a saved layout choice sticks', async () => {
+  await test('group by course is off by default and a saved layout choice sticks', async () => {
     const p = await newPage();
-    assert.strictEqual(await p.$eval('#btnGroup', e => e.getAttribute('aria-pressed')), 'true');
-    assert.strictEqual(await p.$eval('#btnGroup .t', e => e.textContent), 'Ungroup');
-    assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'grouped');
+    assert.strictEqual(await p.$eval('#btnGroup', e => e.getAttribute('aria-pressed')), 'false');
+    assert.strictEqual(await p.$eval('#btnGroup .t', e => e.textContent), 'Group by course');
+    assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'tree');
     assert.strictEqual(await p.evaluate(() => localStorage.getItem('skilltree.layout.v1')), null, 'a new profile has no saved layout');
+    const freshFlag = await p.evaluate(() => {
+      const raw = localStorage.getItem('skilltree.progress.v1');
+      if (!raw) return false;
+      return Object.prototype.hasOwnProperty.call(JSON.parse(raw), 'groupCourses');
+    });
+    assert.strictEqual(freshFlag, false, 'a new profile does not store a group courses override');
     await p.screenshot({ path: path.join(SHOTS_DIR, '07_grouped.png') });
 
     await openTreeScope(p);
     await p.click('#btnGroup');
     await sleep(700);
-    assert.strictEqual(await p.$eval('#btnGroup', e => e.getAttribute('aria-pressed')), 'false');
-    assert.strictEqual(await p.$eval('#btnGroup .t', e => e.textContent), 'Group by course');
-    assert.strictEqual(await p.evaluate(() => localStorage.getItem('skilltree.layout.v1')), 'tree');
-    assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'tree');
+    assert.strictEqual(await p.$eval('#btnGroup', e => e.getAttribute('aria-pressed')), 'true');
+    assert.strictEqual(await p.$eval('#btnGroup .t', e => e.textContent), 'Ungroup');
+    assert.strictEqual(await p.evaluate(() => localStorage.getItem('skilltree.layout.v1')), 'grouped');
+    assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'grouped');
+    assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.progress.v1')).groupCourses), true);
+    await p.reload({ waitUntil: 'networkidle0' });
+    await sleep(500);
+    assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'grouped', 'an explicit grouped choice stays grouped');
+    assert.strictEqual(await p.$eval('#btnGroup', e => e.getAttribute('aria-pressed')), 'true');
+
+    await p.evaluate(() => {
+      localStorage.setItem('skilltree.layout.v1', 'tree');
+      const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
+      cur.groupCourses = false;
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
+    });
     await p.reload({ waitUntil: 'networkidle0' });
     await sleep(500);
     assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'tree', 'an explicit tree choice stays tree');
     assert.strictEqual(await p.$eval('#btnGroup', e => e.getAttribute('aria-pressed')), 'false');
 
-    await p.evaluate(() => localStorage.setItem('skilltree.layout.v1', 'grouped'));
+    await p.evaluate(() => {
+      localStorage.removeItem('skilltree.layout.v1');
+      const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
+      delete cur.groupCourses;
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
+    });
     await p.reload({ waitUntil: 'networkidle0' });
     await sleep(500);
-    assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'grouped', 'an explicit grouped choice stays grouped');
-
-    await p.evaluate(() => localStorage.removeItem('skilltree.layout.v1'));
-    await p.reload({ waitUntil: 'networkidle0' });
-    await sleep(500);
-    assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'grouped', 'clearing the choice returns to group by course');
+    assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'tree', 'clearing the choice leaves group courses off');
     await p._ctx.close();
   });
 
@@ -2995,7 +3022,7 @@ async function test(name, fn) {
     assert(/one node at a time/i.test(header.sub), 'subtitle should have tagline');
     assert(/Elytraflight's Skill Tree/i.test(header.title), 'page title should use the product name');
     assert(/STEM/i.test(header.metaDesc), 'meta description should mention STEM');
-    assert.strictEqual(header.btnGroup, 'Ungroup', 'group by course is on by default');
+    assert.strictEqual(header.btnGroup, 'Group by course', 'group by course is off by default');
     
     await p.screenshot({ path: path.join(SHOTS_DIR, '13_rebranded_header.png') });
     await p._ctx.close();
@@ -4092,7 +4119,7 @@ async function test(name, fn) {
   await test('each skill renders once in the full tree and clones when grouped', async () => {
     const p = await newPage();
     assert.strictEqual(await p.evaluate(() => document.querySelectorAll('#world .tile').length), 0);
-    assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'grouped');
+    assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'tree');
     await showAll(p);
     await showTree(p);
     const tree = await p.evaluate(() => {
@@ -7866,10 +7893,12 @@ async function test(name, fn) {
     assert.strictEqual(grouped.groupedNodes, grouped.want.length);
     assert.strictEqual(grouped.treeNodes, grouped.want.length);
 
-    await openTreeScope(p);
-    await p.click('#btnGroup');
-    await sleep(500);
-    await closeTreeScope(p);
+    if (await p.$eval('#btnGroup', b => b.getAttribute('aria-pressed') === 'true')) {
+      await openTreeScope(p);
+      await p.click('#btnGroup');
+      await sleep(500);
+      await closeTreeScope(p);
+    }
     const treeMode = await p.evaluate(() => ({
       mode: document.getElementById('world').dataset.layout,
       tiles: [...document.querySelectorAll('#world .tile')].map(t => t.dataset.id).sort(),
@@ -7948,10 +7977,12 @@ async function test(name, fn) {
     assert.deepStrictEqual(ch17.grouped, ['bode', 'pole-zero']);
     assert.deepStrictEqual(ch17.tree, ['bode', 'pole-zero']);
 
-    await openTreeScope(p);
-    await p.click('#btnGroup');
-    await sleep(400);
-    await closeTreeScope(p);
+    if (await p.$eval('#btnGroup', b => b.getAttribute('aria-pressed') === 'true')) {
+      await openTreeScope(p);
+      await p.click('#btnGroup');
+      await sleep(400);
+      await closeTreeScope(p);
+    }
     const treeDom = await p.evaluate(() => {
       const stub = document.querySelector('.need-stub[data-id="stability"]');
       return { mode: document.getElementById('world').dataset.layout, text: stub && stub.textContent, tile: !!(stub && stub.classList.contains('tile')) };
@@ -9153,6 +9184,7 @@ async function test(name, fn) {
   await test('grouped prerequisite edges prefer the in-course copy', async () => {
     const p = await newPage();
     await pickBoxes(p, ['ee105-ucb', 'me132', 'nlo-tugraz']);
+    await showGrouped(p);
     const report = await p.evaluate(() => {
       const L = window.__skillgrove.layout().grouped;
       const edge = (a, b) => L.edges.some(e => e.fromKey === a && e.toKey === b);
@@ -11942,6 +11974,266 @@ async function test(name, fn) {
     await again.waitForSelector('#tourRoot', { timeout: 10000 });
     assert.strictEqual(await again.evaluate(() => (JSON.parse(localStorage.getItem('skilltree.ui.v1') || 'null') || {}).tour), 'started');
     await again._ctx.close();
+  });
+
+  await test('completed courses sort above incomplete courses in tree scope', async () => {
+    const p = await newPage(null, { unplayable: ['fix-c01'] });
+    const courseOrder = () => p.evaluate(() => {
+      const sg = window.__skillgrove;
+      const boxes = sg.collections.data().boxes || [];
+      const child = new Set();
+      boxes.forEach(b => (b.children || []).forEach(id => child.add(id)));
+      const tops = boxes.filter(b => !child.has(b.id));
+      const playable = new Set(sg.playableIds());
+      const done = box => {
+        const ids = sg.collections.getBoxDescendantSkills(box.id);
+        return ids.length > 0 && ids.every(id => playable.has(id));
+      };
+      const expected = tops.filter(done).map(b => b.id).concat(tops.filter(b => !done(b)).map(b => b.id));
+      const catalog = tops.map(b => b.id);
+      const shown = [...document.querySelectorAll('#scopePicker .scope-row')]
+        .filter(row => !row.classList.contains('depth'))
+        .map(row => row.querySelector('input').value);
+      const btn = document.getElementById('btnGroup');
+      return {
+        expected, catalog, shown,
+        pressed: btn.getAttribute('aria-pressed'),
+        label: btn.querySelector('.t').textContent,
+        layout: document.getElementById('world').dataset.layout
+      };
+    });
+
+    await openTreeScope(p);
+    const first = await courseOrder();
+    assert.deepStrictEqual(first.shown, first.expected, 'completed courses stay above incomplete ones');
+    assert.notDeepStrictEqual(first.shown, first.catalog, 'playability actually moves a course');
+    assert.strictEqual(first.pressed, 'false');
+    assert.strictEqual(first.label, 'Group by course');
+    assert.strictEqual(first.layout, 'tree');
+    const eeKids = await p.evaluate(() => {
+      const boxes = window.__skillgrove.collections.data().boxes;
+      const ee = boxes.find(b => b.id === 'ee105-ucb');
+      const rows = [...document.querySelectorAll('#scopeChapters-ee105-ucb .scope-row input')].map(inp => inp.value);
+      return { want: ee.children || [], rows };
+    });
+    assert.deepStrictEqual(eeKids.rows, eeKids.want, 'chapters keep their original order under a moved course');
+
+    await closeTreeScope(p);
+    await openTreeScope(p);
+    const second = await courseOrder();
+    assert.deepStrictEqual(second.shown, first.shown, 'opening tree scope again keeps the course order');
+    assert.strictEqual(second.pressed, 'false');
+    assert.strictEqual(second.layout, 'tree');
+
+    await p.click('#btnGroup');
+    await sleep(700);
+    assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'grouped');
+    assert.strictEqual(await p.$eval('#btnGroup', e => e.getAttribute('aria-pressed')), 'true');
+    await p.click('#btnGroup');
+    await sleep(700);
+    await p.evaluate(() => { window.__skillgrove.refreshAll(); window.__skillgrove.refreshAll(); });
+    const after = await courseOrder();
+    assert.deepStrictEqual(after.shown, first.expected);
+    assert.strictEqual(after.pressed, 'false', 'refreshAll leaves group courses off');
+    assert.strictEqual(after.label, 'Group by course');
+    assert.strictEqual(after.layout, 'tree', 'refreshAll leaves the canvas ungrouped');
+
+    await p.click('#btnGroup');
+    await sleep(700);
+    await p.evaluate(() => window.__skillgrove.refreshAll());
+    const groupedOn = await courseOrder();
+    assert.strictEqual(groupedOn.pressed, 'true');
+    assert.strictEqual(groupedOn.layout, 'grouped');
+    assert.deepStrictEqual(groupedOn.shown, first.expected, 'turning group courses on does not reshuffle courses');
+
+    await p.setViewport({ width: 390, height: 600, isMobile: true, hasTouch: true });
+    await sleep(300);
+    if (await p.evaluate(() => document.documentElement.classList.contains('chrome-collapsed'))) {
+      await p.click('#chromeToggle');
+      await sleep(100);
+    }
+    await closeTreeScope(p);
+    await openTreeScope(p);
+    await p.evaluate(() => {
+      const panel = document.getElementById('scopePanel');
+      if (panel && panel.hidden) document.getElementById('scopeToggle').click();
+    });
+    const phone = await p.evaluate(() => {
+      const dialog = document.getElementById('treeScope').getBoundingClientRect();
+      const close = document.getElementById('treeScopeClose').getBoundingClientRect();
+      const btn = document.getElementById('btnGroup').getBoundingClientRect();
+      const rows = [...document.querySelectorAll('#scopePicker .scope-row')]
+        .filter(row => !row.classList.contains('depth') && !row.hidden);
+      const firstRow = rows[0] ? rows[0].getBoundingClientRect() : null;
+      return {
+        vw: innerWidth, vh: innerHeight,
+        scrollW: document.documentElement.scrollWidth,
+        top: dialog.top, bottom: dialog.bottom, left: dialog.left, right: dialog.right,
+        ct: close.top, cb: close.bottom, cr: close.right, cw: close.width, ch: close.height,
+        bt: btn.top, bb: btn.bottom,
+        rowTop: firstRow && firstRow.top,
+        rowLeft: firstRow && firstRow.left, rowRight: firstRow && firstRow.right,
+        n: rows.length
+      };
+    });
+    assert.strictEqual(phone.vw, 390);
+    assert.strictEqual(phone.vh, 600);
+    assert.ok(phone.scrollW <= phone.vw + 2, 'phone page does not scroll sideways ' + JSON.stringify(phone));
+    assert.ok(phone.top >= -1 && phone.bottom <= phone.vh + 1 && phone.left >= -1 && phone.right <= phone.vw + 1, 'tree scope fits 390x600 ' + JSON.stringify(phone));
+    assert.ok(phone.ch > 10 && phone.cw > 40 && phone.ct >= -1 && phone.cb <= phone.vh + 1 && phone.cr <= phone.vw + 1, 'close stays on screen ' + JSON.stringify(phone));
+    assert.ok(phone.bb <= phone.bottom + 1 && phone.bt >= phone.top - 1, 'group courses stays inside the dialog ' + JSON.stringify(phone));
+    assert.ok(phone.n > 0 && phone.rowTop >= phone.bb - 1, 'the course list starts below the group control ' + JSON.stringify(phone));
+    assert.ok(phone.rowLeft >= phone.left - 1 && phone.rowRight <= phone.right + 1, 'course rows stay inside the dialog ' + JSON.stringify(phone));
+    const phoneOrder = await courseOrder();
+    assert.deepStrictEqual(phoneOrder.shown, first.expected, 'phone course order matches the desktop order');
+    await p._ctx.close();
+  });
+
+  await test('group courses stays off for a fresh profile and an explicit on survives sync', async () => {
+    const p = await newPage();
+    const fresh = await p.evaluate(() => {
+      const raw = localStorage.getItem('skilltree.progress.v1');
+      const parsed = raw ? JSON.parse(raw) : null;
+      return {
+        layout: document.getElementById('world').dataset.layout,
+        pressed: document.getElementById('btnGroup').getAttribute('aria-pressed'),
+        label: document.querySelector('#btnGroup .t').textContent,
+        mirror: localStorage.getItem('skilltree.layout.v1'),
+        flag: !!(parsed && Object.prototype.hasOwnProperty.call(parsed, 'groupCourses'))
+      };
+    });
+    assert.strictEqual(fresh.layout, 'tree');
+    assert.strictEqual(fresh.pressed, 'false');
+    assert.strictEqual(fresh.label, 'Group by course');
+    assert.strictEqual(fresh.mirror, null);
+    assert.strictEqual(fresh.flag, false);
+
+    await p.evaluate(() => {
+      const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1') || '{"version":1,"skills":{}}');
+      cur.version = 1;
+      cur.skills = cur.skills && typeof cur.skills === 'object' && !Array.isArray(cur.skills) ? cur.skills : {};
+      cur.groupCourses = true;
+      cur.nightMode = 'dark';
+      cur.musicOn = false;
+      cur.university = 'generic';
+      cur.savedAt = 5;
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
+      localStorage.removeItem('skilltree.layout.v1');
+    });
+    await p.reload({ waitUntil: 'networkidle0' });
+    await sleep(500);
+    const explicit = await p.evaluate(() => {
+      const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
+      return {
+        layout: document.getElementById('world').dataset.layout,
+        pressed: document.getElementById('btnGroup').getAttribute('aria-pressed'),
+        mirror: localStorage.getItem('skilltree.layout.v1'),
+        groupCourses: cur.groupCourses,
+        nightMode: cur.nightMode,
+        musicOn: cur.musicOn,
+        university: cur.university
+      };
+    });
+    assert.strictEqual(explicit.layout, 'grouped', 'an explicit on in progress groups the canvas');
+    assert.strictEqual(explicit.pressed, 'true');
+    assert.strictEqual(explicit.mirror, 'grouped');
+    assert.strictEqual(explicit.groupCourses, true);
+    assert.strictEqual(explicit.nightMode, 'dark');
+    assert.strictEqual(explicit.musicOn, false);
+    assert.strictEqual(explicit.university, 'generic');
+
+    await p.evaluate(() => {
+      const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
+      delete cur.groupCourses;
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
+      localStorage.removeItem('skilltree.layout.v1');
+    });
+    await p.reload({ waitUntil: 'networkidle0' });
+    await sleep(500);
+    const legacy = await p.evaluate(() => {
+      const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
+      return {
+        layout: document.getElementById('world').dataset.layout,
+        pressed: document.getElementById('btnGroup').getAttribute('aria-pressed'),
+        mirror: localStorage.getItem('skilltree.layout.v1'),
+        hasFlag: Object.prototype.hasOwnProperty.call(cur, 'groupCourses'),
+        nightMode: cur.nightMode,
+        musicOn: cur.musicOn,
+        university: cur.university
+      };
+    });
+    assert.strictEqual(legacy.layout, 'tree', 'a saved shape without the flag defaults to off');
+    assert.strictEqual(legacy.pressed, 'false');
+    assert.strictEqual(legacy.mirror, null, 'the default is not written back to the layout key');
+    assert.strictEqual(legacy.hasFlag, false, 'the default is not written onto the saved progress');
+    assert.strictEqual(legacy.nightMode, 'dark');
+    assert.strictEqual(legacy.musicOn, false);
+    assert.strictEqual(legacy.university, 'generic');
+
+    await p.evaluate(() => localStorage.setItem('skilltree.layout.v1', 'grouped'));
+    await p.reload({ waitUntil: 'networkidle0' });
+    await sleep(500);
+    const mirrorOnly = await p.evaluate(() => {
+      const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
+      return {
+        layout: document.getElementById('world').dataset.layout,
+        pressed: document.getElementById('btnGroup').getAttribute('aria-pressed'),
+        hasFlag: Object.prototype.hasOwnProperty.call(cur, 'groupCourses'),
+        nightMode: cur.nightMode,
+        musicOn: cur.musicOn,
+        university: cur.university
+      };
+    });
+    assert.strictEqual(mirrorOnly.layout, 'grouped', 'a legacy layout key still turns group courses on');
+    assert.strictEqual(mirrorOnly.pressed, 'true');
+    assert.strictEqual(mirrorOnly.hasFlag, false, 'reading the legacy key does not rewrite progress');
+    assert.strictEqual(mirrorOnly.nightMode, 'dark');
+    assert.strictEqual(mirrorOnly.musicOn, false);
+    assert.strictEqual(mirrorOnly.university, 'generic');
+
+    const synced = await p.evaluate(() => {
+      const skills = {};
+      const local = {
+        version: 1, savedAt: 10, skills,
+        groupCourses: true, nightMode: 'dark', musicOn: false, university: 'generic'
+      };
+      const remote = { version: 1, savedAt: 30, skills, nightMode: 'light' };
+      const newerOff = { version: 1, savedAt: 40, skills, groupCourses: false, nightMode: 'auto' };
+      const junk = { version: 1, savedAt: 50, skills, groupCourses: 'yes', musicOn: false };
+      const merge = window.SkillgroveMigrate.mergeProgress;
+      const kept = merge(local, remote);
+      const off = merge(local, newerOff);
+      const ignored = merge(local, junk);
+      const blank = merge(
+        { version: 1, savedAt: 1, skills, nightMode: 'dark', musicOn: false },
+        { version: 1, savedAt: 2, skills }
+      );
+      return {
+        keptFlag: kept.groupCourses,
+        keptNight: kept.nightMode,
+        keptMusic: kept.musicOn,
+        keptUni: kept.university,
+        offFlag: off.groupCourses,
+        offNight: off.nightMode,
+        junkFlag: ignored.groupCourses,
+        junkMusic: ignored.musicOn,
+        blankFlag: Object.prototype.hasOwnProperty.call(blank, 'groupCourses'),
+        blankNight: blank.nightMode,
+        blankMusic: blank.musicOn
+      };
+    });
+    assert.strictEqual(synced.keptFlag, true, 'a later save without the flag keeps an explicit on');
+    assert.strictEqual(synced.keptNight, 'light', 'the later night mode still wins');
+    assert.strictEqual(synced.keptMusic, false);
+    assert.strictEqual(synced.keptUni, 'generic');
+    assert.strictEqual(synced.offFlag, false, 'a later explicit off wins');
+    assert.strictEqual(synced.offNight, 'auto');
+    assert.strictEqual(synced.junkFlag, true, 'an unknown flag does not wipe an explicit on');
+    assert.strictEqual(synced.junkMusic, false);
+    assert.strictEqual(synced.blankFlag, false, 'legacy shapes are not given a default flag');
+    assert.strictEqual(synced.blankNight, 'dark');
+    assert.strictEqual(synced.blankMusic, false);
+    await p._ctx.close();
   });
 
   await browser.close();
