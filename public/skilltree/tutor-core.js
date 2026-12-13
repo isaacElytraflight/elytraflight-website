@@ -758,8 +758,11 @@
   // Markdown first (fences, inline code, **bold**), then math. Code is opaque.
   // $...$ is inline math only under Pandoc's rule: no whitespace right after
   // the opening $, no whitespace right before the closing $, the closing $ is
-  // not immediately followed by a digit, and the span stays on one line. \$ is
-  // a literal dollar. Unclosed delimiters stay plain text.
+  // not immediately followed by a digit, and the span stays on one line.
+  // A span that starts with a digit stays literal when its body has an
+  // unescaped % (TeX would comment the percent out) or when that closing $
+  // opens a later math span (a price must not swallow the next delimiter).
+  // \$ is a literal dollar. Unclosed delimiters stay plain text.
   function tutorMessageParts(raw) {
     const text = raw == null ? '' : String(raw);
     const parts = [];
@@ -867,6 +870,37 @@
     return at;
   }
 
+  // Pandoc's $...$ match, without the digit-leading price exceptions below.
+  function pandocDollarSpan(text, i, end) {
+    if (i >= end || text.charAt(i) !== '$') return null;
+    const next = text.charAt(i + 1);
+    if (!next || i + 1 >= end || next === '$' || /\s/.test(next)) return null;
+    let j = i + 1;
+    while (j < end && text.charAt(j) !== '$' && text.charAt(j) !== '\n') j += 1;
+    if (j >= end || text.charAt(j) !== '$' || j === i + 1 || /\s/.test(text.charAt(j - 1))) return null;
+    if (/[0-9]/.test(text.charAt(j + 1))) return null;
+    return { close: j, tex: text.slice(i + 1, j) };
+  }
+
+  // A % preceded by an even number of backslashes is a TeX comment.
+  function hasUnescapedPercent(tex) {
+    for (let k = 0; k < tex.length; k += 1) {
+      if (tex.charAt(k) !== '%') continue;
+      let slashes = 0;
+      for (let s = k - 1; s >= 0 && tex.charAt(s) === '\\'; s -= 1) slashes += 1;
+      if (slashes % 2 === 0) return true;
+    }
+    return false;
+  }
+
+  function dollarOpensMath(text, j, end) {
+    if (text.startsWith('$$', j)) {
+      const close = boundedIndex(text, '$$', j + 2, end);
+      if (close > j + 2) return true;
+    }
+    return !!pandocDollarSpan(text, j, end);
+  }
+
   function readTutorMath(text, i, end) {
     if (i >= end) return null;
     if (text.startsWith('\\[', i)) {
@@ -883,14 +917,13 @@
       const close = boundedIndex(text, '$$', i + 2, end);
       if (close > i + 2) return tutorMathPart(text, i, close + 2, text.slice(i + 2, close), true);
     }
-    if (text.charAt(i) !== '$') return null;
-    const next = text.charAt(i + 1);
-    if (!next || i + 1 >= end || next === '$' || /\s/.test(next)) return null;
-    let j = i + 1;
-    while (j < end && text.charAt(j) !== '$' && text.charAt(j) !== '\n') j += 1;
-    if (j >= end || text.charAt(j) !== '$' || j === i + 1 || /\s/.test(text.charAt(j - 1))) return null;
-    if (/[0-9]/.test(text.charAt(j + 1))) return null;
-    return tutorMathPart(text, i, j + 1, text.slice(i + 1, j), false);
+    const span = pandocDollarSpan(text, i, end);
+    if (!span) return null;
+    if (/[0-9]/.test(span.tex.charAt(0))) {
+      if (hasUnescapedPercent(span.tex)) return null;
+      if (dollarOpensMath(text, span.close, end)) return null;
+    }
+    return tutorMathPart(text, i, span.close + 1, span.tex, false);
   }
 
   function tutorMathPart(text, start, next, tex, display) {

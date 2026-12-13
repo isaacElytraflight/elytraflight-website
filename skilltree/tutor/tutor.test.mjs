@@ -1546,6 +1546,34 @@ test('an escaped dollar stays literal', () => {
   assert.equal(parts.some(part => part.type === 'math'), false);
 });
 
+test('$50%$ stays literal so a percent sign is not commented out', () => {
+  const parts = core.tutorMessageParts('$50%$');
+  assert.equal(parts.every(part => part.type === 'text'), true);
+  assert.equal(joinedText(parts), '$50%$');
+  const escaped = core.tutorMessageParts('$50\\%$');
+  assert.equal(escaped.length, 1);
+  assert.equal(escaped[0].type, 'math');
+  assert.equal(escaped[0].tex, '50\\%');
+});
+
+test('a price does not consume a later math delimiter', () => {
+  const parts = core.tutorMessageParts('pay $5for$x$');
+  assert.equal(parts.some(part => part.type === 'math' && part.tex === 'x' && part.display === false), true);
+  assert.equal(joinedText(parts), 'pay $5for');
+  const chained = core.tutorMessageParts('pay $5for$6and$y$');
+  assert.equal(chained.some(part => part.type === 'math' && part.tex === 'y'), true);
+  assert.equal(joinedText(chained), 'pay $5for$6and');
+  const display = core.tutorMessageParts('pay $5for$$x^2$$');
+  assert.equal(display.some(part => part.type === 'math' && part.display === true && part.tex === 'x^2'), true);
+  assert.equal(joinedText(display), 'pay $5for');
+  const both = core.tutorMessageParts('The factor is $59d^{-1/2}$ and the angle is $180^\\circ$.');
+  const tex = [];
+  for (const part of both) {
+    if (part.type === 'math') tex.push(String(part.tex));
+  }
+  assert.deepEqual(tex, ['59d^{-1/2}', '180^\\circ']);
+});
+
 test('dollar math inside a code span stays literal', () => {
   const inline = core.tutorMessageParts('`$59$` and `$180^\\circ$`');
   assert.equal(inline.some(part => part.type === 'math'), false);
