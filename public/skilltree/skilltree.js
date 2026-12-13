@@ -8919,7 +8919,8 @@ function tourShown(node) {
   return true;
 }
 function panelCoversTarget(node, r) {
-  if (!panelOpen() || !panel || !node.closest('header, #chromeBar')) return false;
+  if (!panelOpen() || !panel || node.matches('header, #chromeBar')) return false;
+  if (!node.closest('header, #chromeBar')) return false;
   const p = panel.getBoundingClientRect();
   const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   return cx >= p.left && cx <= p.right && cy >= p.top && cy <= p.bottom;

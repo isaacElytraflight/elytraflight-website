@@ -13235,6 +13235,63 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
+  await test('short-screen tour skips covered toolbar buttons and keeps the visible ones', async () => {
+    const p = await newPage(null, { viewport: { width: 730, height: 710 }, ui: { chromeCollapsed: false } });
+    await p.waitForSelector('.tile');
+    await p.evaluate(() => document.querySelector('.tile').click());
+    await p.waitForSelector('#panel.open');
+    await p.waitForFunction(() => Math.abs(document.getElementById('panel').getBoundingClientRect().right - window.innerWidth) < 2);
+    await p.evaluate(() => document.getElementById('btnHelp').click());
+    await p.waitForSelector('#tourReplay');
+    await p.click('#tourReplay');
+    await p.waitForSelector('#tourRoot');
+    await p.waitForFunction(() => document.getElementById('tourCard') && document.getElementById('tourCard').style.top !== '');
+    const litVisible = new Set();
+    for (let i = 0; i < 6; i++) {
+      const spot = await p.evaluate(() => {
+        const headerEl = document.querySelector('header');
+        const panel = document.getElementById('panel').getBoundingClientRect();
+        const header = headerEl.getBoundingClientRect();
+        const under = (r) => {
+          const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+          return cx >= panel.left && cx <= panel.right && cy >= panel.top && cy <= panel.bottom;
+        };
+        const inSpot = (b) => {
+          const r = b.getBoundingClientRect();
+          const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+          return [...document.querySelectorAll('.tour-spot.ring')].some(el => {
+            const s = el.getBoundingClientRect();
+            return cx >= s.left && cx <= s.right && cy >= s.top && cy <= s.bottom;
+          });
+        };
+        const buttons = [...headerEl.querySelectorAll('button')].filter(b => !b.hasAttribute('hidden') && b.getBoundingClientRect().width > 2);
+        const covered = buttons.filter(b => under(b.getBoundingClientRect()));
+        const visible = buttons.filter(b => !under(b.getBoundingClientRect()));
+        return {
+          room: window.innerHeight - document.querySelector('main').getBoundingClientRect().top,
+          coversCenter: panel.left < header.left + header.width / 2 && panel.top <= header.top + header.height / 2 && panel.bottom >= header.top + header.height / 2,
+          covered: covered.map(b => b.id),
+          visible: visible.map(b => b.id),
+          litCovered: covered.filter(inSpot).map(b => b.id),
+          litVisible: visible.filter(inSpot).map(b => b.id),
+          step: document.getElementById('tourStep').textContent,
+          done: document.getElementById('tourNext').textContent
+        };
+      });
+      assert.ok(spot.room < 520, JSON.stringify(spot));
+      assert.strictEqual(spot.coversCenter, true, JSON.stringify(spot));
+      assert.ok(spot.covered.length > 0, JSON.stringify(spot));
+      assert.ok(spot.visible.length > 0, JSON.stringify(spot));
+      assert.deepStrictEqual(spot.litCovered, [], JSON.stringify(spot));
+      spot.litVisible.forEach(id => litVisible.add(id));
+      if (spot.done === 'Done') break;
+      await p.evaluate(() => document.getElementById('tourNext').click());
+      await p.waitForFunction(prev => document.getElementById('tourStep').textContent !== prev, {}, spot.step);
+    }
+    assert.ok(litVisible.size > 0, 'a toolbar button beside the panel still has a tour step');
+    await p._ctx.close();
+  });
+
   await browser.close();
 
   console.log('\n=== Test Results ===\n');
