@@ -20305,6 +20305,214 @@
     {
       "id": "bias-variance-tradeoff#explainer",
       "version": 1
+    },
+    {
+      "id": "logistic-regression-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "logistic-regression#explainer",
+      "version": 1
+    },
+    {
+      "id": "logistic-decision-boundary-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "logistic-decision-boundary-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "logistic-decision-boundary-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "logistic-decision-boundary-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "logistic-decision-boundary-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "logistic-decision-boundary-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "logistic-decision-boundary-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "logistic-decision-boundary-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "logistic-decision-boundary-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "logistic-decision-boundary-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "logistic-decision-boundary-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "logistic-decision-boundary-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "logistic-decision-boundary#explainer",
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-gradient-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-gradient-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-gradient-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-gradient-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-gradient-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-gradient-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-gradient-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-gradient-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-gradient-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-gradient-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-gradient-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-gradient-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-gradient#explainer",
+      "version": 1
+    },
+    {
+      "id": "empirical-risk-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "empirical-risk-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "empirical-risk-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "empirical-risk-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "empirical-risk-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "empirical-risk-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "empirical-risk-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "empirical-risk-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "empirical-risk-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "empirical-risk-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "empirical-risk-r4-q2",
+      "version": 2
+    },
+    {
+      "id": "empirical-risk-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "empirical-risk#explainer",
+      "version": 1
     }
   ]
 }

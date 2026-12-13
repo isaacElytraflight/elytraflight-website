@@ -1,0 +1,202 @@
+{
+  "skill_id": "logistic-regression",
+  "version": 1,
+  "questions": [
+    {
+      "id": "logistic-regression-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "A logistic model is given a feature vector. What does it return?",
+      "explanation": "The returned number is a probability of the binary label 1. It is the sigmoid of a score that is linear in the features. A distance to a stored point is a neighbor rule. A bump height is a density estimate. A squared residual is a different loss, and this model does not return that residual's sign.",
+      "options": [
+        "The probability of label 1, equal to the sigmoid of a linear score in the features.",
+        "The squared distance from the feature vector to the nearest stored training point.",
+        "A label in {+1, -1} equal to the sign of a squared residual.",
+        "The height of an average of bumps centered at the training features."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "The probability of label 1 is \\(1/(1+\\exp(-z))\\), where the score is \\(z = w\\cdot x + b\\). Here \\(\\exp\\) is the exponential, weights are \\((2,-1)\\), the feature vector is \\((1,3)\\), and the bias \\(b\\) is \\(-1\\). The figure shows that feature point. What is the predicted probability of label 1?",
+      "explanation": "The score is \\(2\\cdot 1 + (-1)\\cdot 3 + (-1) = -2\\). The probability is \\(1/(1+\\exp(2))\\), which equals 0.119203. Flipping the sign inside the exponential computes the probability of label 0 instead, about 0.881. Reporting the score \\(-2\\) skips the sigmoid.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 210\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>the feature point (1, 3)</title><line x1=\"44\" y1=\"176\" x2=\"276\" y2=\"176\"/><polygon points=\"276,176 269.6,178.7 269.6,173.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"44\" y1=\"176\" x2=\"44\" y2=\"28\"/><polygon points=\"44,28 46.7,34.4 41.3,34.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"274\" y=\"192\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x1</text><text x=\"52\" y=\"16\" text-anchor=\"start\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x2</text><circle cx=\"160\" cy=\"102\" r=\"2.6\" fill=\"currentColor\"/><text x=\"160\" y=\"90\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">(1, 3)</text></svg>",
+      "figure_alt": "One filled point in the feature plane. No score or probability is marked.",
+      "answer": 0.119203,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-r1-q3",
+      "round": 1,
+      "type": "mc",
+      "prompt": "Which description of the training loss is right? The probability of an observed label is the sigmoid of the score when the label is 1, and one minus that sigmoid when the label is 0. \\(\\log\\) is the natural logarithm.",
+      "explanation": "The likelihood of a row is the probability of its observed label. Minimizing the average negative log of those probabilities is maximum likelihood for independent rows, because log turns the product into a sum and is an increasing function. That average is convex in the weights. It is not a squared gap, not the log of a sum of probabilities, and not the length of the weight vector.",
+      "options": [
+        "The loss averages the squared gap between the label and the Euclidean length of the feature vector.",
+        "The loss is the logarithm of the sum, over rows, of the probabilities of label 1.",
+        "The loss averages the negative log of the probability of each observed label, and that loss is convex in the weights.",
+        "The loss is the Euclidean distance from the weight vector to the origin."
+      ],
+      "correct_index": 2,
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-r2-q1",
+      "round": 2,
+      "type": "order",
+      "prompt": "Put these steps in the order that computes the negative log likelihood of one row. The label is 0 or 1. The probability of label 1 is the sigmoid of the linear score. The probability of label 0 is one minus that value. \\(\\log\\) is the natural logarithm.",
+      "explanation": "The sigmoid needs the score, so the score comes first. The probability of the observed label is read from that sigmoid value, so it cannot be chosen before the sigmoid is known. The negative log is taken of the probability just chosen, so it is last. Skipping the choice of label would log the probability of label 1 even when the row is labeled 0.",
+      "steps": [
+        "Form the linear score by adding the bias to the sum of each weight times the matching feature.",
+        "Pass that score through the sigmoid to obtain the probability of label 1.",
+        "Keep the sigmoid value if the observed label is 1, and keep one minus that value if the observed label is 0.",
+        "Negate the natural logarithm of the probability just kept."
+      ],
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-r2-q2",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "The probability of label 1 is \\(1/(1+\\exp(-z))\\), and \\(\\log\\) is the natural logarithm, the inverse of \\(\\exp\\). The score \\(z\\) equals \\(\\log 3\\), and the observed label is 1. What is the predicted probability of label 1?",
+      "explanation": "\\(\\exp(-\\log 3) = 1/3\\), so the denominator is \\(1 + 1/3 = 4/3\\). The probability is the reciprocal \\(3/4 = 0.75\\). Leaving the reciprocal undone reports \\(4/3\\), which is larger than 1 and cannot be a probability. Using \\(\\exp(\\log 3) = 3\\) in place of \\(\\exp(-\\log 3)\\) builds the probability of label 0.",
+      "answer": 0.75,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-r2-q3",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "Two training rows both have score 0. One label is 1 and the other is 0. The probability of label 1 is \\(1/(1+\\exp(-z))\\), so at score 0 it equals \\(1/2\\). The probability of label 0 is one minus the probability of label 1. The loss on a row is the negative natural log of the probability of its observed label. What is the average of the two losses?",
+      "explanation": "Each observed label has probability \\(1/2\\). Each loss is \\(-\\log(1/2) = \\log 2\\). The average of two equal losses is \\(\\log 2\\), which equals 0.693147. Adding the losses and forgetting the division by 2 doubles the result. Averaging the probabilities instead of the losses returns \\(1/2\\), which is not a loss.",
+      "answer": 0.693147,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-r3-q1",
+      "round": 3,
+      "type": "symbolic",
+      "prompt": "The score is the number \\(s\\). The probability of label 1 is 1 divided by 1 plus \\(\\exp(-s)\\), where \\(\\exp\\) is the exponential. Write that probability in \\(s\\).",
+      "explanation": "The sigmoid is \\(1/(1+\\exp(-s))\\). Multiplying the numerator and denominator by \\(\\exp(s)\\) gives the same value as \\(\\exp(s)/(\\exp(s)+1)\\).\n• \\(1/(1+\\exp(s))\\) flips the sign and returns the probability of label 0.\n• \\(\\exp(-s)\\) is only the extra term in the denominator.\n• \\(s\\) itself is the score, not a probability.",
+      "answer": "1/(1+exp(-s))",
+      "variables": [
+        {
+          "name": "s",
+          "min": -2.0,
+          "max": 2.0
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "exp(s)/(exp(s)+1)",
+        "1/(1+1/exp(s))"
+      ],
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-r3-q2",
+      "round": 3,
+      "type": "mc",
+      "prompt": "A row is labeled 1, and the model assigns probability 0.7 to label 1. The loss on a row is the negative natural log of the probability of the observed label. Which statement is true?",
+      "explanation": "Label 1 is the side where the probability exceeds \\(1/2\\). The value 0.7 is on that side, and the loss is still \\(-\\log 0.7 > 0\\), because the model did not assign probability 1 to the observed label. A finite score never makes the sigmoid exactly 0 or exactly 1. Replacing 0.7 by 1 would hide that gap.",
+      "options": [
+        "The loss on the row is 0, because 0.7 is on the same side of 1/2 as the label.",
+        "The probability is on the label-1 side of 1/2, and the loss is still \\(-\\log 0.7\\), which is positive.",
+        "The row is counted wrong, because a matching label requires the probability to be exactly 1.",
+        "The probability is replaced by 1 before the loss is computed, so the loss becomes 0."
+      ],
+      "correct_index": 1,
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-r3-q3",
+      "round": 3,
+      "type": "error",
+      "prompt": "One step below is false. Select that step, and the reason it fails. The probability of label 1 is \\(1/(1+\\exp(-z))\\). The score \\(z\\) equals \\(\\log 3\\), and \\(\\log\\) is the natural logarithm.",
+      "explanation": "The first two steps are the right denominator: \\(1 + \\exp(-\\log 3) = 4/3\\). The probability is the reciprocal of that denominator, \\(3/4\\), not \\(4/3\\). A value above 1 cannot be the probability of label 1. The last step is the reason \\(4/3\\) is impossible, and it is true.",
+      "steps": [
+        "\\(\\exp(-\\log 3)\\) equals \\(1/3\\).",
+        "\\(1 + 1/3\\) equals \\(4/3\\).",
+        "The probability of label 1 equals \\(4/3\\).",
+        "A probability of label 1 lies strictly between 0 and 1."
+      ],
+      "flaw_index": 2,
+      "reasons": [
+        "The probability is the reciprocal of 4/3, which equals 3/4.",
+        "exp of -log 3 equals 3, so the first step already failed.",
+        "A probability of label 1 may exceed 1 when the score is positive."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-r4-q1",
+      "round": 4,
+      "type": "multi",
+      "prompt": "Which statements about this logistic model are true? The label is 0 or 1. Select every true statement.",
+      "explanation": "The model returns a sigmoid probability, and training minimizes the average negative log probability of the observed labels. That loss is convex in the weights, so a local minimizer is global, though it need not be unique. The model does not store rows for a neighbor vote. A probability of 0.7 on the observed label still has a positive negative-log loss.",
+      "preview": [
+        "logistic-decision-boundary",
+        "logistic-regression-gradient"
+      ],
+      "options": [
+        "The probability of label 1 is the sigmoid of a linear score in the features.",
+        "The training loss averages the negative natural log of the probability of each observed label.",
+        "That average loss is convex in the weights.",
+        "The model stores every training row and returns the majority label among the nearest rows.",
+        "A probability of 0.7 on an observed label of 1 means the loss on that row is 0."
+      ],
+      "correct_indices": [
+        0,
+        1,
+        2
+      ],
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-r4-q2",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "The probability of label 1 is \\(1/(1+\\exp(-z))\\), with score \\(z = w\\cdot x + b\\). Weights are \\((1,1)\\), the bias is 0, and the feature vector is \\((\\log 2, \\log 2)\\), where \\(\\log\\) is the natural logarithm. The figure shows that feature point. What is the predicted probability of label 1?",
+      "explanation": "The score is \\(\\log 2 + \\log 2 = \\log 4\\). Then \\(\\exp(-\\log 4) = 1/4\\), and the probability is \\(1/(1+1/4) = 4/5 = 0.8\\). Using only one copy of \\(\\log 2\\) produces \\(2/3\\), not \\(0.8\\). Reporting the score \\(\\log 4\\) skips the sigmoid.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 210\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>the feature point used for the probability</title><line x1=\"44\" y1=\"176\" x2=\"276\" y2=\"176\"/><polygon points=\"276,176 269.6,178.7 269.6,173.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"44\" y1=\"176\" x2=\"44\" y2=\"28\"/><polygon points=\"44,28 46.7,34.4 41.3,34.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"274\" y=\"192\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x1</text><text x=\"52\" y=\"16\" text-anchor=\"start\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x2</text><circle cx=\"160\" cy=\"102\" r=\"2.6\" fill=\"currentColor\"/><text x=\"160\" y=\"90\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">q</text></svg>",
+      "figure_alt": "One filled point in the feature plane. No probability is marked.",
+      "preview": [
+        "logistic-decision-boundary",
+        "logistic-regression-gradient"
+      ],
+      "answer": 0.8,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "logistic-regression-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "The average negative log likelihood of this model is convex in the weights. Which claim follows from that convexity?",
+      "explanation": "A convex function cannot have a local minimizer that is worse than some other feasible point, so a local minimizer is global. Convexity does not make the minimizer unique: different weights can induce the same scores on the training rows. It does not make the loss linear, and it does not make one gradient step finish the search. A finite minimizer also need not exist if a separating score can be scaled without bound.",
+      "preview": [
+        "logistic-decision-boundary",
+        "logistic-regression-gradient"
+      ],
+      "options": [
+        "Every positive step length reaches a minimizer in a single update.",
+        "Every training set has a unique minimizer.",
+        "The loss is linear in the weights, so the gradient does not depend on the weights.",
+        "Any local minimizer is a global minimizer."
+      ],
+      "correct_index": 3,
+      "version": 1
+    }
+  ]
+}

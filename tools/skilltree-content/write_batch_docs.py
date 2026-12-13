@@ -47,8 +47,13 @@ def batch_items(spec, skills):
     items = []
     counts = []
     for sid in spec["skills"]:
-        bank = load_json(os.path.join(ROOT, "skilltree", "bank", sid + ".json"))
-        expl = load_json(os.path.join(ROOT, "skilltree", "explainers", sid + ".json"))
+        bank_path = os.path.join(ROOT, "skilltree", "bank", sid + ".json")
+        expl_path = os.path.join(ROOT, "skilltree", "explainers", sid + ".json")
+        # Coming-soon batch files list skills that do not have banks yet.
+        if not (os.path.exists(bank_path) and os.path.exists(expl_path)):
+            continue
+        bank = load_json(bank_path)
+        expl = load_json(expl_path)
         qs = bank["questions"]
         n_mc = sum(1 for q in qs if q.get("type") == "mc")
         n_num = sum(1 for q in qs if q.get("type") == "numeric")
@@ -253,6 +258,8 @@ def main():
     for path in paths:
         spec = load_json(path)
         items, counts = batch_items(spec, skills)
+        if not counts:
+            continue
         boxes = {c["id"]: skill_boxes(collections, c["id"]) for c in counts}
         gate_path = os.path.join(ROOT, "docs", "gates", spec["id"] + ".json")
         gate = load_json(gate_path) if os.path.exists(gate_path) else None
@@ -261,30 +268,55 @@ def main():
         write(os.path.join(ROOT, "docs", "briefs", spec["id"] + ".md"), brief(spec, counts, boxes))
         write(os.path.join(ROOT, "docs", "reports", spec["id"] + ".md"), report(spec, counts, items, gate))
         print("wrote", spec["id"])
-    # Versions cover every batch file. A one-batch run must not drop the others.
-    version_items = all_items
+    # A one-batch run appends that batch's new ids and changelog section.
+    # Rebuilding every batch rewrites historical version rows: the same skill
+    # sits in more than one batch file, and older rows keep the version they
+    # had when that batch landed. Coming-soon batches have no banks, so they
+    # contribute nothing.
+    version_path = os.path.join(ROOT, "docs", "content-versions.json")
+    changelog_path = os.path.join(ROOT, "docs", "CHANGELOG.md")
     if only:
-        version_items = []
-        for path in sorted(glob.glob(os.path.join(ROOT, "docs", "batches", "*.json"))):
-            spec = load_json(path)
-            items, _counts = batch_items(spec, skills)
-            version_items.extend(items)
-    versions = {
-        "batch": "all",
-        "note": "Generated from the bank and explainer files. Learner progress is separate.",
-        "items": version_items,
-    }
-    write(os.path.join(ROOT, "docs", "content-versions.json"), json.dumps(versions, indent=2) + "\n")
-    # Changelog covers every batch file, even when this run was asked for one.
-    if only:
-        full = []
-        for path in sorted(glob.glob(os.path.join(ROOT, "docs", "batches", "*.json"))):
-            spec = load_json(path)
-            items, counts = batch_items(spec, skills)
-            full.append((spec, items, counts))
-        write(os.path.join(ROOT, "docs", "CHANGELOG.md"), changelog(full))
+        versions = load_json(version_path) if os.path.exists(version_path) else {
+            "batch": "all",
+            "note": "Generated from the bank and explainer files. Learner progress is separate.",
+            "items": [],
+        }
+        by_id = {it["id"]: it for it in versions["items"]}
+        for it in all_items:
+            old = by_id.get(it["id"])
+            if old is None:
+                versions["items"].append(it)
+                by_id[it["id"]] = it
+            elif it["version"] > old["version"]:
+                old["version"] = it["version"]
+        write(version_path, json.dumps(versions, indent=2) + "\n")
+        existing = open(changelog_path, encoding="utf-8").read() if os.path.exists(changelog_path) else changelog([])
+        for spec, items, counts in batches:
+            heading = f"## {spec['label']} — {spec['id']}"
+            section = changelog([(spec, items, counts)])
+            # changelog() includes the file header; keep only this batch's section.
+            section = heading + section.split(heading, 1)[1]
+            if not section.endswith("\n"):
+                section += "\n"
+            start = existing.find(heading)
+            if start < 0:
+                existing = existing.rstrip() + "\n\n" + section
+            else:
+                rest = existing[start + len(heading):]
+                nxt = rest.find("\n## ")
+                if nxt < 0:
+                    existing = existing[:start] + section
+                else:
+                    existing = existing[:start] + section + rest[nxt + 1:]
+        write(changelog_path, existing)
     else:
-        write(os.path.join(ROOT, "docs", "CHANGELOG.md"), changelog(batches))
+        versions = {
+            "batch": "all",
+            "note": "Generated from the bank and explainer files. Learner progress is separate.",
+            "items": all_items,
+        }
+        write(version_path, json.dumps(versions, indent=2) + "\n")
+        write(changelog_path, changelog(batches))
 
 
 if __name__ == "__main__":

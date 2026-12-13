@@ -305,6 +305,14 @@ LEAF_PREVIEW_ALLOWED.update({
     "expectation-maximization": ["logistic-regression"],
     "bias-variance-tradeoff": ["ridge-regression", "weight-decay"],
 })
+LEAF_PREVIEW_ALLOWED.update({
+    # CS 189 batch 3 leaves: nothing in the graph lists these as prerequisites.
+    # After the zero-score hyperplane is known, the next calculation is the
+    # gradient of the logistic loss. That full gradient is what a later
+    # stochastic step estimates with one training row.
+    "logistic-decision-boundary": ["logistic-regression-gradient"],
+    "logistic-regression-gradient": ["stochastic-gradient-descent"],
+})
 LEAF_PREVIEW_ALLOWED = {k: set(v) for k, v in LEAF_PREVIEW_ALLOWED.items()}
 def err(sid, msg): errors.append(f"[{sid}] {msg}")
 def warn(sid, msg): warns.append(f"[{sid}] {msg}")
