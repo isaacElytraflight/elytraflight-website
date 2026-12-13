@@ -6203,21 +6203,18 @@ async function test(name, fn) {
       v: 1, username: 'ada_local', bio: 'From this device', isPublic: true
     })));
     await openOwnProfile(p);
-    await p.waitForFunction(() => document.getElementById('profileSave') && !document.getElementById('profileSave').disabled);
+    await p.waitForFunction(() => /Saving stays off/.test(document.getElementById('profileNote').textContent));
     assert.strictEqual(await p.$eval('#profileUsername', e => e.value), '');
     assert.strictEqual(await p.$eval('#profileBio', e => e.value), '');
     const copied = await p.evaluate(id => localStorage.getItem('skilltree.profile.v1.' + id), session.user.id);
     assert.strictEqual(copied, null);
     assert.strictEqual(await p.$eval('#profilePublic', e => e.disabled), true);
-    await p.type('#profileUsername', 'ada_kept');
-    await p.click('#profileSave');
-    await p.waitForFunction(() => /left unchanged/.test(document.getElementById('profileNote').textContent));
+    assert.strictEqual(await p.$eval('#profileSave', e => e.disabled), true);
+    assert.match(await p.$eval('#profileNote', e => e.textContent), /Saving stays off/);
     const posts = p._profileCalls.filter(c => c.method === 'POST' && c.url.includes('/rest/v1/profiles'));
     assert.strictEqual(posts.length, 0);
     assert.strictEqual(p._profiles.find(r => r.user_id === session.user.id).is_public, true);
-    const local = await p.evaluate(id => JSON.parse(localStorage.getItem('skilltree.profile.v1.' + id)), session.user.id);
-    assert.strictEqual(local.username, 'ada_kept');
-    assert.strictEqual(await p.$eval('#profilePublic', e => e.disabled), true);
+    assert.strictEqual(await p.evaluate(id => localStorage.getItem('skilltree.profile.v1.' + id), session.user.id), null);
     await p._ctx.close();
   });
 
