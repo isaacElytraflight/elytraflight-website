@@ -1,0 +1,206 @@
+{
+  "skill_id": "weight-initialization",
+  "version": 1,
+  "questions": [
+    {
+      "id": "weight-initialization-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "The weights into one linear unit are drawn independently with mean zero. Each input has mean zero and the same variance, and the weights are independent of the inputs. The fan-in is the number of those weights. What is the variance of the pre-activation, ignoring the bias?",
+      "explanation": "A mean-zero weight times an independent input has variance equal to the weight variance times the input's expected square. When the input also has mean zero, that expected square is the input variance. Independent terms add their variances, so the pre-activation variance is the fan-in times one weight's variance times one input's variance. The other claims swap the formula, drop the variances, or name the loss.",
+      "options": [
+        "The fan-in divided by the weight variance.",
+        "The fan-in, times the variance of one weight, times the variance of one input.",
+        "The sum of the weights, with no variances.",
+        "The variance of the training loss."
+      ],
+      "correct_index": 1,
+      "version": 1
+    },
+    {
+      "id": "weight-initialization-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "A linear unit has fan-in \\(8\\). Each input has mean zero and variance \\(1\\), and the weights are independent with mean zero. The figure shows four arrows into a unit and is only a picture of fan-in, not the number \\(8\\). What weight variance keeps the pre-activation variance at \\(1\\)?",
+      "explanation": "The pre-activation variance is \\(8\\) times the weight variance times \\(1\\). Setting that equal to \\(1\\) gives weight variance \\(1/8 = 0.125\\). Using \\(8\\) itself makes the pre-activation variance \\(64\\). The rectified-linear choice \\(2/8 = 0.25\\) is the rule for a different target.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 280 150\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>four arrows into one unit</title><rect x=\"168\" y=\"52\" width=\"78\" height=\"40\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"207\" y=\"76\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">unit</text><line x1=\"28\" y1=\"36\" x2=\"166\" y2=\"72\"/><polygon points=\"166,72 159.1,73 160.4,67.7\" fill=\"currentColor\" stroke=\"none\"/><text x=\"18\" y=\"40\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">1</text><line x1=\"28\" y1=\"62\" x2=\"166\" y2=\"72\"/><polygon points=\"166,72 159.4,74.3 159.8,68.8\" fill=\"currentColor\" stroke=\"none\"/><text x=\"18\" y=\"66\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">2</text><line x1=\"28\" y1=\"88\" x2=\"166\" y2=\"72\"/><polygon points=\"166,72 159.9,75.5 159.3,70\" fill=\"currentColor\" stroke=\"none\"/><text x=\"18\" y=\"92\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">3</text><line x1=\"28\" y1=\"114\" x2=\"166\" y2=\"72\"/><polygon points=\"166,72 160.6,76.5 159,71.3\" fill=\"currentColor\" stroke=\"none\"/><text x=\"18\" y=\"118\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">4</text></svg>",
+      "figure_alt": "Four arrows enter one unit. No weight variance is written.",
+      "answer": 0.125,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "weight-initialization-r1-q3",
+      "round": 1,
+      "type": "mc",
+      "prompt": "Near zero, a tanh unit has derivative \\(1\\) and is nearly the identity. Which weight variance does that unit use when each input has mean zero and variance \\(1\\)?",
+      "explanation": "Where tanh is nearly the identity, the linear calculation applies, so variance \\(1\\) over the fan-in keeps the pre-activation variance at \\(1\\). The factor \\(2\\) belongs to the rectified linear unit's second-moment target. Variance \\(0\\) freezes the unit. Variance equal to the fan-in inflates the pre-activation.",
+      "options": [
+        "Variance \\(0\\), because a bounded unit must start at the zero function.",
+        "Variance equal to the fan-in, so the pre-activation variance equals the square of the fan-in.",
+        "Variance \\(2\\) over the fan-in, the rectified-linear second-moment rule.",
+        "Variance \\(1\\) over the fan-in, the same rule as a linear unit."
+      ],
+      "correct_index": 3,
+      "version": 1
+    },
+    {
+      "id": "weight-initialization-r2-q1",
+      "round": 2,
+      "type": "order",
+      "prompt": "Put these steps in the order that draws the initial weights of one linear unit. Each input has mean zero and variance \\(1\\). The weights are independent and have mean zero.",
+      "explanation": "The variance \\(1\\) over the fan-in needs the fan-in, so the count comes first. The draw uses that variance, so it comes after the variance is set. Drawing first and rescaling afterward is a different procedure from the one asked. Swapping the count with the draw would sample a variance that has not been computed.",
+      "steps": [
+        "Count the fan-in, the number of incoming weights.",
+        "Set each weight's variance to \\(1\\) divided by that fan-in.",
+        "Draw the weights independently from a mean-zero distribution with the variance just set."
+      ],
+      "version": 1
+    },
+    {
+      "id": "weight-initialization-r2-q2",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "Four independent mean-zero weights each have variance \\(0.25\\). Each of the four inputs has mean zero and variance \\(2\\), and is independent of the weights. The unit is linear and the bias is \\(0\\). What is the pre-activation variance?",
+      "explanation": "Each input has mean zero, so its expected square equals its variance \\(2\\). Each product then has variance \\(0.25\\cdot 2 = 0.5\\), because the weight has mean zero and is independent of the input. Four independent products add to \\(4\\cdot 0.5 = 2\\). Forgetting the input variance \\(2\\) leaves \\(1\\). Multiplying by the fan-in twice gives \\(8\\).",
+      "answer": 2.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "weight-initialization-r2-q3",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "A rectified linear unit follows a symmetric mean-zero pre-activation. The expected square of the rectified output is half the expected square of the pre-activation. Each input has mean zero and variance \\(1\\), the fan-in is \\(10\\), and the weights are independent with mean zero. What weight variance makes the rectified output's expected square equal \\(1\\)?",
+      "explanation": "Half of the pre-activation variance should equal \\(1\\), so the pre-activation variance should equal \\(2\\). With input variance \\(1\\), that variance is \\(10\\) times the weight variance. The weight variance is \\(2/10 = 0.2\\). The linear choice \\(1/10 = 0.1\\) leaves the rectified second moment at \\(1/2\\), not at \\(1\\).",
+      "answer": 0.2,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "weight-initialization-r3-q1",
+      "round": 3,
+      "type": "symbolic",
+      "prompt": "Let \\(n\\) be the fan-in, \\(v\\) the variance of one mean-zero weight, and \\(u\\) the variance of one mean-zero input. The weights are independent of each other and of the inputs, and the unit is linear with bias \\(0\\). The pre-activation variance is the product of those three numbers. Write that variance in \\(n\\), \\(v\\), and \\(u\\).",
+      "explanation": "The variance is \\(n v u\\).\n• \\(v/n\\) divides in the wrong place and drops \\(u\\).\n• \\(n+v+u\\) adds the factors.\n• \\(n v\\) drops the input variance.",
+      "answer": "n*v*u",
+      "variables": [
+        {
+          "name": "n",
+          "min": 1.0,
+          "max": 12.0
+        },
+        {
+          "name": "v",
+          "min": 0.05,
+          "max": 2.0
+        },
+        {
+          "name": "u",
+          "min": 0.2,
+          "max": 3.0
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "v*n*u",
+        "u*n*v",
+        "n*(v*u)"
+      ],
+      "version": 1
+    },
+    {
+      "id": "weight-initialization-r3-q2",
+      "round": 3,
+      "type": "mc",
+      "prompt": "Every weight is drawn with variance \\(1\\), ignoring the fan-in. Inputs have mean zero and variance \\(1\\), weights are independent with mean zero, and the unit is linear. What happens to a pre-activation as the fan-in grows?",
+      "explanation": "The pre-activation variance equals the fan-in times \\(1\\) times \\(1\\). It grows with the fan-in. It does not stay at \\(1\\), and independent mean-zero terms do not cancel in the variance. They add. The mean of the pre-activation stays \\(0\\).",
+      "options": [
+        "Its variance grows in proportion to the fan-in.",
+        "Its variance stays \\(1\\), because each weight already has variance \\(1\\).",
+        "Its variance shrinks in proportion to the fan-in, because more weights always cancel.",
+        "Its mean becomes the fan-in, because mean-zero weights stop being mean zero."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "weight-initialization-r3-q3",
+      "round": 3,
+      "type": "error",
+      "prompt": "One step below is false. Select that step, and the reason it fails. Four incoming weights are independent and have mean zero. Each input has mean zero and variance \\(1\\). The unit is linear.",
+      "explanation": "The fan-in is \\(4\\), and the linear formula multiplies the weight variance by \\(4\\). Weight variance \\(1/4\\) therefore gives pre-activation variance \\(4\\cdot(1/4) = 1\\), not \\(4\\). The false step is the claim that the pre-activation variance equals \\(4\\).",
+      "steps": [
+        "The fan-in is \\(4\\).",
+        "The pre-activation variance equals \\(4\\) times the variance of one weight.",
+        "A weight variance of \\(1/4\\) is the linear choice that targets pre-activation variance \\(1\\).",
+        "With that weight variance, the pre-activation variance equals \\(4\\)."
+      ],
+      "flaw_index": 3,
+      "reasons": [
+        "Fan-in times 1/4 times input variance 1 equals 1, not 4.",
+        "The weights must have mean 1, so the second step's factor of 4 is illegal.",
+        "Input variance 1 means the pre-activation variance equals the fan-in with no factor from the weights."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "weight-initialization-r4-q1",
+      "round": 4,
+      "type": "multi",
+      "prompt": "Which statements about these initial weights are true? Weights are independent and have mean zero, and each input has mean zero. Select every true statement.",
+      "explanation": "The linear product formula and the \\(1\\) over fan-in rule are the mean-zero calculation. Ignoring the fan-in leaves a variance that scales with depth. The factor \\(2\\) does not keep the pre-activation variance at \\(1\\). It targets the rectified output's second moment, and the pre-activation variance is then \\(2\\).",
+      "preview": [
+        "batch-normalization"
+      ],
+      "options": [
+        "For a linear unit, the pre-activation variance is the fan-in times the weight variance times the input variance.",
+        "When each input has variance \\(1\\), weight variance \\(1\\) over the fan-in keeps a linear pre-activation variance at \\(1\\).",
+        "A weight variance that ignores the fan-in lets pre-activation variances grow or shrink as depth and fan-in change.",
+        "For a rectified linear unit, weight variance \\(2\\) over the fan-in is what keeps the pre-activation variance at \\(1\\)."
+      ],
+      "correct_indices": [
+        0,
+        1,
+        2
+      ],
+      "version": 1
+    },
+    {
+      "id": "weight-initialization-r4-q2",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "A linear unit has fan-in \\(5\\). Each weight is drawn with variance \\(1\\), and each input has mean zero and variance \\(1\\). The weights are independent with mean zero, and the bias is \\(0\\). What is the pre-activation variance?",
+      "explanation": "The variance is \\(5\\cdot 1\\cdot 1 = 5\\). The scaled choice \\(1/5\\) would have kept it at \\(1\\). Reporting the weight variance \\(1\\) ignores the fan-in. A rectified second-moment target is a different question. This unit is linear.",
+      "preview": [
+        "batch-normalization"
+      ],
+      "answer": 5.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "weight-initialization-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "Minibatch normalization later rescales each unit using batch statistics, then applies a learned scale and shift. What does the fan-in rule do that this later rescaling does not?",
+      "explanation": "The fan-in rule is a choice of the distribution the weights are drawn from at the start. Batch normalization uses the values on a minibatch during training. It does not choose that initial distribution. It also does not remove the nonlinearity or set the step length.",
+      "preview": [
+        "batch-normalization"
+      ],
+      "options": [
+        "It chooses the variance of the initial weights, before any batch statistic is computed.",
+        "It subtracts a batch mean on every forward pass.",
+        "It replaces the coordinatewise nonlinearity.",
+        "It sets the learning-rate schedule."
+      ],
+      "correct_index": 0,
+      "version": 1
+    }
+  ]
+}

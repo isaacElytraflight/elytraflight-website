@@ -1,0 +1,203 @@
+{
+  "skill_id": "layer-gradient",
+  "version": 1,
+  "questions": [
+    {
+      "id": "layer-gradient-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "For a layer with pre-activation \\(z = Wx + b\\) and a coordinatewise nonlinearity after \\(z\\), the gradient of the loss with respect to \\(W\\) is which matrix?",
+      "explanation": "Let \\(\\delta\\) be the gradient of the loss with respect to \\(z\\). Then the gradient with respect to \\(W\\) is the outer product \\(\\delta\\) times the row vector \\(x\\). Entry \\(i,j\\) is \\(\\delta_i x_j\\). An inner product would be one number, not a matrix the shape of \\(W\\). The nonlinearity's local derivative is already inside \\(\\delta\\). It is not a replacement for \\(x\\).",
+      "options": [
+        "The inner product of the upstream gradient with the layer input, a single number.",
+        "The elementwise product of \\(W\\) with itself.",
+        "The Jacobian of the nonlinearity alone, with the layer input ignored.",
+        "The outer product of the pre-activation gradient and the layer input."
+      ],
+      "correct_index": 3,
+      "version": 1
+    },
+    {
+      "id": "layer-gradient-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "The pre-activation gradient is \\((2,-3)\\) and the layer input is \\((4,1)\\). The weight gradient is their outer product: the sum of its entries equals the sum of the gradient entries times the sum of the input entries. The figure labels those two vectors and does not fill the products. What is the sum of the entries of the weight gradient?",
+      "explanation": "The entry sum is \\((2 + (-3))(4 + 1) = (-1)\\cdot 5 = -5\\). The four entries are \\(8\\), \\(2\\), \\(-12\\), and \\(-3\\), which add to the same \\(-5\\). Reporting only the first entry \\(8\\) drops the rest. Adding the two vectors coordinatewise is not the outer product.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 238 140\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>pre-activation gradient and layer input</title><text x=\"150\" y=\"18\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">input</text><text x=\"28\" y=\"80\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">grad</text><text x=\"118\" y=\"32\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">4</text><text x=\"182\" y=\"32\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">1</text><text x=\"70\" y=\"62\" text-anchor=\"end\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">2</text><rect x=\"90\" y=\"42\" width=\"54\" height=\"28\"/><rect x=\"154\" y=\"42\" width=\"54\" height=\"28\"/><text x=\"70\" y=\"98\" text-anchor=\"end\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">-3</text><rect x=\"90\" y=\"78\" width=\"54\" height=\"28\"/><rect x=\"154\" y=\"78\" width=\"54\" height=\"28\"/></svg>",
+      "figure_alt": "A 2 by 2 grid. The row labels are the pre-activation gradient and the column labels are the layer input. The products are not written.",
+      "answer": -5.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "layer-gradient-r1-q3",
+      "round": 1,
+      "type": "mc",
+      "prompt": "The upstream gradient is the derivative of the loss with respect to the nonlinearity's output. How does the local derivative of the nonlinearity enter the pre-activation gradient?",
+      "explanation": "If \\(y = \\varphi(z)\\) coordinatewise and \\(g\\) is the upstream gradient in \\(y\\), then \\(\\delta_i = g_i \\varphi'(z_i)\\). The local derivative scales the upstream coordinate. It is not added to the input, and it does not replace \\(W\\). Reverse mode on this layer includes that factor. Dropping it would differentiate the matrix product as if \\(\\varphi\\) were the identity.",
+      "options": [
+        "It multiplies the upstream gradient, one coordinate at a time.",
+        "It is added to the layer input before the outer product.",
+        "It replaces the weight matrix.",
+        "It is ignored, because reverse mode differentiates only the matrix product."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "layer-gradient-r2-q1",
+      "round": 2,
+      "type": "order",
+      "prompt": "Put these steps in the order that produces the gradient of the loss with respect to one layer's weight matrix. The nonlinearity is coordinatewise.",
+      "explanation": "The outer product uses the pre-activation gradient, so the local scaling comes first. The matrix of weight derivatives is that outer product, so the identification comes after the product is formed. A single entry is read from the identified matrix, so it is last. Reading \\(\\delta_i x_j\\) before \\(\\delta\\) exists skips the local derivative.",
+      "steps": [
+        "Multiply the upstream output-gradient by the local derivative of the nonlinearity, one coordinate at a time, producing the pre-activation gradient.",
+        "Form the outer product of that pre-activation gradient with the layer input.",
+        "Identify that outer product as the matrix of partial derivatives of the loss with respect to the weights.",
+        "Read the partial derivative for the weight in row \\(i\\) and column \\(j\\) as the matching entry of the matrix just identified."
+      ],
+      "version": 1
+    },
+    {
+      "id": "layer-gradient-r2-q2",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "The upstream gradient is \\((5,4)\\). The pre-activations are \\(1\\) and \\(-2\\). The nonlinearity is a rectified linear unit, so the local derivatives are \\(1\\) and \\(0\\). The layer input is \\((3,2)\\). The weight-gradient entry in row \\(1\\), column \\(2\\) is the first pre-activation gradient times the second input. What is that entry?",
+      "explanation": "The pre-activation gradient is \\((5\\cdot 1,\\ 4\\cdot 0) = (5,0)\\). Row \\(1\\), column \\(2\\) is \\(5\\cdot 2 = 10\\). Using the second upstream value \\(4\\) instead of the blocked second coordinate gives \\(8\\) if it is paired with the second input, which is a different entry and is actually \\(0\\). Adding \\(5+2\\) instead of multiplying gives \\(7\\).",
+      "answer": 10.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "layer-gradient-r2-q3",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "A bias is a weight on a constant input of \\(1\\), so the derivative of the loss with respect to a unit's bias equals that unit's pre-activation gradient. Two examples have first-unit pre-activation gradients \\(2\\) and \\(8\\). The training loss is the average of the example losses, so the bias derivative is the average of those two gradients. What is the derivative with respect to the first bias?",
+      "explanation": "The average is \\((2+8)/2 = 5\\). The sum \\(10\\) is the derivative of the total of the two losses, not of the average. The first example alone returns \\(2\\). Multiplying \\(2\\cdot 8\\) is not an average.",
+      "answer": 5.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "layer-gradient-r3-q1",
+      "round": 3,
+      "type": "symbolic",
+      "prompt": "The pre-activation gradient's relevant coordinate is \\(d\\), and the relevant layer input is \\(x\\). The matching weight-gradient entry is the product of those two numbers. Write that entry in \\(d\\) and \\(x\\).",
+      "explanation": "The entry is \\(d x\\).\n• \\(d+x\\) adds the factors.\n• \\(d/x\\) divides them.\n• \\(d\\) alone drops the layer input.",
+      "answer": "d*x",
+      "variables": [
+        {
+          "name": "d",
+          "min": -3.0,
+          "max": 3.0
+        },
+        {
+          "name": "x",
+          "min": 0.5,
+          "max": 4.0
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "x*d",
+        "d*x*1"
+      ],
+      "version": 1
+    },
+    {
+      "id": "layer-gradient-r3-q2",
+      "round": 3,
+      "type": "mc",
+      "prompt": "The summary of this layer's weight gradient says the outer product is reverse mode on that layer. Which reading is right?",
+      "explanation": "Reverse mode pushes a gradient from the loss back through each local map. For this layer the local maps are the coordinatewise derivative and the matrix product, and the weight piece of that push is the outer product. It is not a second algorithm. The transpose of \\(W\\) pushes a gradient onto the layer input. It is not the gradient with respect to \\(W\\). A rectified unit still has a weight gradient. The local derivative is \\(0\\) or \\(1\\), and the outer product still uses it.",
+      "options": [
+        "Reverse mode is a different algorithm, so the outer product must not be used inside it.",
+        "The outer product is the reverse-mode step for this layer: an upstream gradient, times the local derivative, outer-producted with the layer input.",
+        "Reverse mode replaces the outer product by the transpose of the weight matrix alone.",
+        "The outer product is needed only when the nonlinearity is the identity, so a rectified linear unit has no weight gradient."
+      ],
+      "correct_index": 1,
+      "version": 1
+    },
+    {
+      "id": "layer-gradient-r3-q3",
+      "round": 3,
+      "type": "error",
+      "prompt": "One step below is false. Select that step, and the reason it fails. The pre-activation is \\(3\\), the upstream derivative is \\(4\\), and the layer input's second coordinate is \\(5\\). The nonlinearity is a rectified linear unit.",
+      "explanation": "The local derivative on a positive pre-activation is \\(1\\), so the pre-activation gradient is \\(4\\), and the stated input coordinate \\(5\\) is the value given in the question. The weight-gradient entry is the product \\(4\\cdot 5 = 20\\), not the sum \\(4+5\\). The false step is the sum.",
+      "steps": [
+        "The local derivative of the rectified linear unit at pre-activation \\(3\\) is \\(1\\).",
+        "The pre-activation gradient is \\(4\\cdot 1 = 4\\).",
+        "The layer input's second coordinate is \\(5\\).",
+        "The weight-gradient entry in row \\(1\\), column \\(2\\) equals \\(4+5\\)."
+      ],
+      "flaw_index": 3,
+      "reasons": [
+        "The entry is the product 4 times 5, which equals 20, not the sum.",
+        "The local derivative at a positive pre-activation is 0, so the second step already failed.",
+        "The input coordinate is added to the upstream derivative before the local derivative is applied."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "layer-gradient-r4-q1",
+      "round": 4,
+      "type": "multi",
+      "prompt": "Which statements about this layer's weight gradient are true? Select every true statement.",
+      "explanation": "The weight gradient is the outer product, and the pre-activation gradient scales the upstream gradient by the local derivative. That outer product is reverse mode on this layer, not a second algorithm. An inner product is a scalar, not the weight matrix.",
+      "preview": [
+        "stochastic-gradient-descent",
+        "weight-decay"
+      ],
+      "options": [
+        "It is the outer product of the pre-activation gradient and the layer input.",
+        "The pre-activation gradient is the upstream gradient times the local derivative, coordinate by coordinate.",
+        "Forming that outer product is a second algorithm, different from reverse mode.",
+        "Replacing the outer product by the inner product still yields the weight matrix."
+      ],
+      "correct_indices": [
+        0,
+        1
+      ],
+      "version": 1
+    },
+    {
+      "id": "layer-gradient-r4-q2",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "The pre-activation gradient is \\((1,2,3)\\) and the layer input is the single number \\(4\\). The weight gradient is a column with three entries, each the matching gradient coordinate times \\(4\\). What is the sum of those three entries?",
+      "explanation": "The entries are \\(4\\), \\(8\\), and \\(12\\). Their sum is \\(24\\), which is also \\((1+2+3)\\cdot 4\\). The middle entry alone is \\(8\\). Forgetting to multiply by the input returns \\(6\\), the sum of the gradient coordinates.",
+      "preview": [
+        "stochastic-gradient-descent",
+        "weight-decay"
+      ],
+      "answer": 24.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "layer-gradient-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "A later update subtracts a positive step length times a weight gradient, sometimes using one training row in place of the average. Which object from this layer is that update consuming?",
+      "explanation": "A descent step subtracts a positive multiple of the gradient of the loss with respect to the weights. For this layer that gradient is the outer product. The forward output is not that gradient. Holding the weights fixed means no step is taken. Subtracting \\(W\\) from the input is not a gradient step.",
+      "preview": [
+        "stochastic-gradient-descent",
+        "weight-decay"
+      ],
+      "options": [
+        "The forward output of the nonlinearity, used as if it were already a gradient.",
+        "The bias vector only, with the weight matrix held fixed forever.",
+        "The outer-product weight gradient of the layer.",
+        "The matrix \\(W\\) itself, subtracted from the input."
+      ],
+      "correct_index": 2,
+      "version": 1
+    }
+  ]
+}

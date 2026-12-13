@@ -1264,3 +1264,13 @@ Items above version 1:
 - `empirical-risk-r4-q2` version 2
 
 The shingle gate and the manual spot audit are deferred. They are not part of this batch.
+
+## Feedforward networks — cs189-b4
+
+Box: Introduction to machine learning.
+
+Skills: `activation-functions`, `feedforward-network`, `output-layer-and-loss`, `layer-gradient`, `weight-initialization`, `batch-normalization`.
+
+Every item is version 1.
+
+The shingle gate and the manual spot audit are deferred. They are not part of this batch.

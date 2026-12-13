@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "generated": "2026-12-13T04:46:16.484493Z",
+  "generated": "2026-12-13T05:27:58.232970Z",
   "skills": {
-    "file": "skills.86c38fdf.json",
-    "hash": "86c38fdf"
+    "file": "skills.cb690154.json",
+    "hash": "cb690154"
   },
   "collections": {
     "file": "collections.201a6d09.json",
@@ -22,6 +22,18 @@
       },
       "hash": "1237d4f0",
       "file": "banks/ac-power.1237d4f0.json"
+    },
+    "activation-functions": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "1633f779",
+      "file": "banks/activation-functions.1633f779.json"
     },
     "ad-forward-mode": {
       "version": 2,
@@ -154,6 +166,18 @@
       },
       "hash": "6185e9d3",
       "file": "banks/basic-feasible-solutions.6185e9d3.json"
+    },
+    "batch-normalization": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "1a018105",
+      "file": "banks/batch-normalization.1a018105.json"
     },
     "bfgs-update": {
       "version": 2,
@@ -1235,6 +1259,18 @@
       "hash": "7c60a03b",
       "file": "banks/fb-linearization.7c60a03b.json"
     },
+    "feedforward-network": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "71218f02",
+      "file": "banks/feedforward-network.71218f02.json"
+    },
     "feedforward": {
       "version": 2,
       "questionCount": 12,
@@ -1930,6 +1966,18 @@
       },
       "hash": "f1c4a827",
       "file": "banks/lasso-stationarity.f1c4a827.json"
+    },
+    "layer-gradient": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "00ec1cac",
+      "file": "banks/layer-gradient.00ec1cac.json"
     },
     "least-squares-data-fitting": {
       "version": 2,
@@ -2758,6 +2806,18 @@
       },
       "hash": "f9439d16",
       "file": "banks/optimization-problem-formulation.f9439d16.json"
+    },
+    "output-layer-and-loss": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "851623ef",
+      "file": "banks/output-layer-and-loss.851623ef.json"
     },
     "pca-reconstruction": {
       "version": 1,
@@ -3719,6 +3779,18 @@
       "hash": "5fde0af1",
       "file": "banks/vt.5fde0af1.json"
     },
+    "weight-initialization": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "940595a8",
+      "file": "banks/weight-initialization.940595a8.json"
+    },
     "windup": {
       "version": 2,
       "questionCount": 12,
@@ -3750,6 +3822,12 @@
       "file": "explainers/ac-power.a86b272c.json",
       "sectionCount": 5,
       "version": 2
+    },
+    "activation-functions": {
+      "hash": "e5a6ea50",
+      "file": "explainers/activation-functions.e5a6ea50.json",
+      "sectionCount": 5,
+      "version": 1
     },
     "ad-forward-mode": {
       "hash": "e35aef12",
@@ -3815,6 +3893,12 @@
       "file": "explainers/basic-feasible-solutions.0763bf89.json",
       "sectionCount": 5,
       "version": 2
+    },
+    "batch-normalization": {
+      "hash": "8d3b0989",
+      "file": "explainers/batch-normalization.8d3b0989.json",
+      "sectionCount": 5,
+      "version": 1
     },
     "bfgs-update": {
       "hash": "0b1d923c",
@@ -4316,6 +4400,12 @@
       "sectionCount": 5,
       "version": 1
     },
+    "feedforward-network": {
+      "hash": "18bff502",
+      "file": "explainers/feedforward-network.18bff502.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "feedforward": {
       "hash": "c6d5e010",
       "file": "explainers/feedforward.c6d5e010.json",
@@ -4648,6 +4738,12 @@
     "lasso-stationarity": {
       "hash": "7399eca0",
       "file": "explainers/lasso-stationarity.7399eca0.json",
+      "sectionCount": 5,
+      "version": 1
+    },
+    "layer-gradient": {
+      "hash": "2b3f96cb",
+      "file": "explainers/layer-gradient.2b3f96cb.json",
       "sectionCount": 5,
       "version": 1
     },
@@ -5046,6 +5142,12 @@
       "file": "explainers/optimization-problem-formulation.9a6e163a.json",
       "sectionCount": 5,
       "version": 3
+    },
+    "output-layer-and-loss": {
+      "hash": "dae11fcd",
+      "file": "explainers/output-layer-and-loss.dae11fcd.json",
+      "sectionCount": 5,
+      "version": 1
     },
     "pca-reconstruction": {
       "hash": "4aafcd86",
@@ -5512,6 +5614,12 @@
       "hash": "b85a8032",
       "file": "explainers/vt.b85a8032.json",
       "sectionCount": 5
+    },
+    "weight-initialization": {
+      "hash": "a925230a",
+      "file": "explainers/weight-initialization.a925230a.json",
+      "sectionCount": 5,
+      "version": 1
     },
     "windup": {
       "hash": "61d1b2f3",
