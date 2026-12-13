@@ -3867,7 +3867,11 @@ function selectSkill(id, focus) {
   if (tourActive) tourLayout();
 }
 
-function placePanel() { panel.style.top = quizOpen ? '0px' : document.querySelector('main').getBoundingClientRect().top + 'px' }
+function placePanel() {
+  const mainTop = document.querySelector('main').getBoundingClientRect().top;
+  const room = window.innerHeight - mainTop;
+  panel.style.top = (quizOpen || room < 520) ? '0px' : mainTop + 'px';
+}
 
 function closePanel() {
   const was = selected;
@@ -3926,17 +3930,34 @@ function recommendedVideoCard(video) {
   }, el('img', { class: 'video-thumb', src: YT_THUMB + id + '/mqdefault.jpg', alt: '' }), el('span', { class: 'video-copy' }, copy));
 }
 
+function togglePanelDetails() {
+  const btn = $('panelDetailsToggle');
+  const box = $('panelDetails');
+  if (!btn || !box) return;
+  const open = btn.getAttribute('aria-expanded') !== 'true';
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  btn.setAttribute('aria-label', open ? 'Hide skill details' : 'Show skill details');
+  btn.textContent = open ? '▾' : '▸';
+  box.hidden = !open;
+}
 function renderPanel() {
   const id = selected; panel.innerHTML = ''; if (!id) return;
   const s = byId[id], t = tierOf(id), soon = !isPlayable(id), ready = isReady(id);
   const nextR = t + 1, kids = [];
   kids.push(el('button', { class: 'close', 'aria-label': 'Close panel', onclick: closePanel }, '×'));
   kids.push(el('div', { style: colorOf(id) }, el('span', { class: 'cpill', id: 'panelChapter', text: chapterLabel(id) })));
-  kids.push(el('h2', { text: s.name, id: 'panelTitle' }));
-  kids.push(el('div', { class: 'kv', text: 'id: ' + s.id }));
-  if (s.summary) kids.push(el('p', { class: 'kv', id: 'skillSummary', text: s.summary }));
+  kids.push(el('div', { class: 'panel-head' },
+    el('h2', { text: s.name, id: 'panelTitle' }),
+    el('button', {
+      type: 'button', class: 'panel-details-toggle', id: 'panelDetailsToggle',
+      'aria-expanded': 'false', 'aria-controls': 'panelDetails', 'aria-label': 'Show skill details',
+      onclick: togglePanelDetails
+    }, '▸')));
   const boxNames = (skillToBoxes[id] || []).map(bid => boxById[bid] && boxById[bid].title).filter(Boolean);
-  if (boxNames.length) kids.push(el('div', { class: 'kv', id: 'boxList', text: 'Boxes: ' + boxNames.join(' · ') }));
+  kids.push(el('div', { id: 'panelDetails', hidden: true },
+    el('div', { class: 'kv', id: 'panelSkillId', text: 'id: ' + s.id }),
+    s.summary ? el('p', { class: 'kv', id: 'skillSummary', text: s.summary }) : null,
+    boxNames.length ? el('div', { class: 'kv', id: 'boxList', text: 'Boxes: ' + boxNames.join(' · ') }) : null));
   if (soon) {
     kids.push(el('div', { class: 'note soon', role: 'note' }, el('b', { text: 'Coming soon. ' }), "This skill is in the tree, but its questions haven't been written yet, so it can't be practiced in this demo."));
     const soonCard = recommendedVideoCard(s.video);
@@ -4154,7 +4175,7 @@ function syncPlaceButton() {
   const p = progress.placement;
   if (p && p.done) b.textContent = 'Placement summary';
   else if (p && (p.paused || p.current)) b.textContent = 'Continue placement';
-  else b.textContent = 'Placement';
+  else b.textContent = 'Find my current skill level';
 }
 
 function showPlacementSummary() {
@@ -6077,14 +6098,14 @@ function closeTreeScope() {
 
 function openModal({ title, body, actions, wide }) {
   modalFocusBack = document.activeElement;
-  mEl.innerHTML = ''; mEl.classList.toggle('wide', !!wide); mEl.append(el('h2', { text: title }), body);
+  mEl.innerHTML = ''; mEl.classList.toggle('wide', !!wide); mEl.removeAttribute('aria-labelledby'); mEl.append(el('h2', { text: title }), body);
   const acts = el('div', { class: 'acts' });
   (actions || [{ label: 'Close' }]).forEach(a => acts.append(el('button', { class: 'btn ' + (a.kind || ''), id: a.id || null, onclick: () => { closeModal(); a.onClick && a.onClick() } }, a.label)));
   mEl.append(acts); mb.classList.add('open');
   const f = mEl.querySelector('.acts .btn.primary,.acts .btn.hot') || mEl.querySelector('.acts .btn'); f && f.focus();
 }
 
-function closeModal() { if (!mb.classList.contains('open')) return; mb.classList.remove('open'); mEl.innerHTML = ''; try { modalFocusBack && modalFocusBack.focus && modalFocusBack.focus() } catch (e) { } }
+function closeModal() { if (!mb.classList.contains('open')) return; mb.classList.remove('open'); mEl.innerHTML = ''; mEl.removeAttribute('aria-labelledby'); try { modalFocusBack && modalFocusBack.focus && modalFocusBack.focus() } catch (e) { } }
 
 /* ====================== explainer modal ====================== */
 let explainerLoading = false;
@@ -8849,6 +8870,28 @@ function openFeedback() {
   const box = $('fbMessage');
   if (box) box.focus();
 }
+function openContribute() {
+  const body = el('div', { class: 'contrib-note' },
+    el('p', { text: 'The skill tree grows when people add skills, questions, and explainers. Start from the project repository.' }),
+    el('p', {},
+      el('a', {
+        id: 'contribLink',
+        href: 'https://github.com/isaacElytraflight/elytraflight-website',
+        target: '_blank',
+        rel: 'noopener noreferrer',
+        text: 'github.com/isaacElytraflight/elytraflight-website'
+      })));
+  openModal({
+    title: 'Please help contribute to skill tree!',
+    body,
+    actions: [{ label: 'Close', id: 'contribClose' }]
+  });
+  const heading = mEl.querySelector('h2');
+  if (heading) {
+    heading.id = 'contribTitle';
+    mEl.setAttribute('aria-labelledby', 'contribTitle');
+  }
+}
 
 /* ====================== first-visit tour ====================== */
 let tourActive = false, tourIndex = 0, tourStepsNow = [], tourChromeRestore = false;
@@ -8945,8 +8988,8 @@ function tourStepDefs() {
     },
     {
       id: 'place',
-      title: 'Placement',
-      body: 'Start or continue placement to quickly place out of skills you already know.',
+      title: 'Find my current skill level',
+      body: 'Find your current skill level, or continue where you left off, to place out of skills you already know.',
       els() { return tourEls(['#btnPlace']); }
     },
     {
@@ -8958,7 +9001,7 @@ function tourStepDefs() {
     {
       id: 'prefs',
       title: 'Night, music, and help',
-      body: 'Customize visuals and sound, reopen help or replay this tour anytime, or report an issue.',
+      body: 'Customize visuals and sound, open Tutorial to replay this tour, or report an issue.',
       els() { return tourEls(['#nightMode', '#musicToggle', '#btnHelp', '#btnFeedback']); }
     }
   ];
@@ -9341,6 +9384,7 @@ async function init() {
   $('btnQueue').onclick = openQueue;
   $('btnHelp').onclick = openHelp;
   $('btnFeedback').onclick = openFeedback;
+  $('btnContribute').onclick = openContribute;
   mb.addEventListener('mousedown', e => { if (e.target === mb) closeModal() });
   const scopeBack = $('treeScopeBack');
   if (scopeBack) scopeBack.addEventListener('click', e => { if (e.target === scopeBack) closeTreeScope(); });

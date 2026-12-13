@@ -29,7 +29,7 @@
 })();
 </script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="skilltree.css?v=1ce75fe2">
+<link rel="stylesheet" href="skilltree.css?v=a602a58b">
 <link rel="stylesheet" href="vendor/mathquill/mathquill.css?v=0b3fed53">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
@@ -54,18 +54,18 @@
         <div><h1>Elytraflight's Skill Tree</h1>
         <div class="sub">Master STEM skills, one node at a time · <span id="playableNote"></span></div></div>
       </div>
-      <div id="banner"><button class="btn small" id="btnFeedback" type="button">Report a bug / give feedback for Elytraflight's Skill Tree</button></div>
+      <div id="banner"><button class="btn small" id="btnFeedback" type="button">Report a bug / give feedback for Elytraflight's Skill Tree</button><button class="btn small" id="btnContribute" type="button">Please help contribute to skill tree!</button></div>
     </div>
     <div class="spacer"></div>
     <div class="hcluster hright">
       <div id="authUI" class="auth-ui"></div>
       <button type="button" class="btn" id="tutorDashBtn" aria-controls="tutorPanel" aria-expanded="false" aria-label="Open tutor">Tutor</button>
       <span id="saveInd" aria-live="polite">Saved ✓</span>
-      <button class="btn hot" id="btnQueue">Mastery challenges <span class="badge" id="qCount">0</span></button>
-      <button class="btn" id="btnPlace" type="button">Placement</button>
+      <button class="btn hot" id="btnQueue" hidden>Mastery challenges <span class="badge" id="qCount">0</span></button>
+      <button class="btn" id="btnPlace" type="button">Find my current skill level</button>
       <a class="btn" id="btnProfile" href="/profile/me">Profile</a>
       <button type="button" class="btn primary" id="treeScopeBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="treeScope">Tree scope</button>
-      <button class="btn" id="btnHelp" aria-label="How it works">?</button>
+      <button class="btn" id="btnHelp" type="button" aria-label="Tutorial">Tutorial</button>
       <input type="file" id="fileIn" accept=".json,application/json" class="sr" tabindex="-1" aria-label="Import progress file">
     </div>
   </div>
@@ -173,7 +173,7 @@
 <script src="vendor/jquery.min.js?v=fc9a93dd"></script>
 <script src="vendor/mathquill/mathquill.min.js?v=7712953d"></script>
 <script>if (window.jQuery && window.jQuery.noConflict) window.jQuery.noConflict(true);</script>
-<script src="skilltree.js?v=6d087bd3"></script>
+<script src="skilltree.js?v=3a1ee7a8"></script>
 <script src="telemetry.js"></script>
 <script src="tutor.js?v=c6bca516"></script>
 </body>
