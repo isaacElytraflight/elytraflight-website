@@ -1,0 +1,209 @@
+{
+  "skill_id": "sound-intensity",
+  "version": 1,
+  "questions": [
+    {
+      "id": "sound-intensity-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "A small source radiates sound equally in every direction. The figure shows two distances from the source. The intensity",
+      "explanation": "Intensity is power divided by area. The area of a sphere grows as the square of the radius, so the intensity falls as \\(1/r^2\\). The decibel level is a logarithm of an intensity ratio, not the intensity.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 220\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>two distances from a source</title><circle cx=\"160\" cy=\"110\" r=\"2.6\" fill=\"currentColor\"/><circle cx=\"160\" cy=\"110\" r=\"36\"/><circle cx=\"160\" cy=\"110\" r=\"78\"/><text x=\"160\" y=\"96\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">near</text><text x=\"160\" y=\"28\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">far</text></svg>",
+      "figure_alt": "A point source and two circles around it. No intensity is written.",
+      "options": [
+        "is power per area, and it falls as the inverse square of the distance.",
+        "is the power, and it does not depend on distance.",
+        "falls as the inverse of the distance.",
+        "is the decibel level itself."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "sound-intensity-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "A source radiates \\(1.2\\,\\mathrm{W}\\) equally in every direction. The figure marks a distance of \\(3.0\\,\\mathrm{m}\\). Enter the intensity there.",
+      "explanation": "The sphere's area is \\(4\\pi(3.0)^2\\). The intensity is \\(1.2\\) divided by that area, which equals \\(0.0106103\\,\\mathrm{W/m^2}\\).",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 220\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a distance of 3.0 meters</title><circle cx=\"160\" cy=\"110\" r=\"2.6\" fill=\"currentColor\"/><circle cx=\"160\" cy=\"110\" r=\"36\"/><circle cx=\"160\" cy=\"110\" r=\"78\"/><text x=\"160\" y=\"96\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">3.0 m</text><text x=\"160\" y=\"28\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">source</text></svg>",
+      "figure_alt": "A source and a circle labeled 3.0 meters. No intensity is written.",
+      "answer": 0.0106103,
+      "unit": "W/m^2",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "sound-intensity-r1-q3",
+      "round": 1,
+      "type": "order",
+      "prompt": "The intensity at a distance from a small source that radiates equally in every direction is being computed. Put the steps in order.",
+      "explanation": "The squared distance has to exist before \\(4\\pi\\) turns it into the sphere's area. The power is divided by that area, and the quotient is the intensity.",
+      "steps": [
+        "Square the distance from the source.",
+        "Multiply that square by \\(4\\pi\\).",
+        "Divide the power by that product.",
+        "Read the quotient as the intensity."
+      ],
+      "version": 1
+    },
+    {
+      "id": "sound-intensity-r2-q1",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "An intensity is \\(2.0\\times 10^{-5}\\,\\mathrm{W/m^2}\\). Use \\(I_0 = 1.00\\times 10^{-12}\\,\\mathrm{W/m^2}\\). Enter the intensity level in decibels.",
+      "explanation": "The ratio \\(I/I_0\\) is \\(2.0\\times 10^{7}\\). Then \\(\\beta = 10\\log_{10}(2.0\\times 10^{7})\\), which equals \\(73.0103\\,\\mathrm{dB}\\). A factor of 20 in front of the logarithm would describe an amplitude ratio, not this intensity level.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 180\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>the given intensity</title><rect x=\"36\" y=\"64\" width=\"48\" height=\"52\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"60\" y=\"48\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">source</text><line x1=\"84\" y1=\"74\" x2=\"250\" y2=\"46\"/><line x1=\"84\" y1=\"90\" x2=\"280\" y2=\"90\"/><line x1=\"84\" y1=\"106\" x2=\"250\" y2=\"134\"/><text x=\"190\" y=\"28\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">2.0e-5</text></svg>",
+      "figure_alt": "A source labeled with the given intensity. No decibel level is written.",
+      "answer": 73.0103,
+      "unit": "dB",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "sound-intensity-r2-q2",
+      "round": 2,
+      "type": "symbolic",
+      "prompt": "A source radiates power Power equally in every direction. Enter the intensity at distance r using the names Power and r.",
+      "explanation": "The power is spread over the sphere \\(4\\pi r^2\\). The intensity is the power divided by that area. Using the area of a circle would drop a factor of 4.",
+      "answer": "Power/(4*pi*r**2)",
+      "variables": [
+        {
+          "name": "Power",
+          "min": 0.01,
+          "max": 5.0
+        },
+        {
+          "name": "r",
+          "min": 0.5,
+          "max": 20.0
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "Power/(4*pi*r*r)"
+      ],
+      "version": 1
+    },
+    {
+      "id": "sound-intensity-r2-q3",
+      "round": 2,
+      "type": "mc",
+      "prompt": "An intensity level rises by \\(10\\,\\mathrm{dB}\\). The intensity",
+      "explanation": "The level is \\(10\\log_{10}(I/I_0)\\). A rise of 10 means the logarithm rose by 1, so the intensity ratio is multiplied by 10. A rise of 20 would multiply the intensity by 100. Doubling the intensity is a rise of about 3 decibels.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 220\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a level change at one place</title><circle cx=\"160\" cy=\"110\" r=\"2.6\" fill=\"currentColor\"/><circle cx=\"160\" cy=\"110\" r=\"36\"/><circle cx=\"160\" cy=\"110\" r=\"78\"/><text x=\"160\" y=\"96\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">same place</text><text x=\"160\" y=\"28\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">+10 dB</text></svg>",
+      "figure_alt": "A source and a circle, captioned as a 10 decibel rise. No new intensity is written.",
+      "options": [
+        "doubles.",
+        "is multiplied by 10.",
+        "is multiplied by 100.",
+        "is unchanged, because decibels are not intensities."
+      ],
+      "correct_index": 1,
+      "version": 1
+    },
+    {
+      "id": "sound-intensity-r3-q1",
+      "round": 3,
+      "type": "numeric",
+      "prompt": "The intensity is \\(4.8\\times 10^{-6}\\,\\mathrm{W/m^2}\\) at \\(2.0\\,\\mathrm{m}\\) from a small source that radiates equally in every direction. Enter the intensity at \\(6.0\\,\\mathrm{m}\\).",
+      "explanation": "The distance is tripled, so the intensity is divided by \\(3^2 = 9\\). Then \\(4.8\\times 10^{-6}/9\\) equals \\(5.33333e-07\\,\\mathrm{W/m^2}\\).",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 220\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>two distances from the source</title><circle cx=\"160\" cy=\"110\" r=\"2.6\" fill=\"currentColor\"/><circle cx=\"160\" cy=\"110\" r=\"36\"/><circle cx=\"160\" cy=\"110\" r=\"78\"/><text x=\"160\" y=\"96\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">2.0 m</text><text x=\"160\" y=\"28\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">6.0 m</text></svg>",
+      "figure_alt": "Two circles labeled 2.0 meters and 6.0 meters. No intensity is written.",
+      "answer": 5.33333e-07,
+      "unit": "W/m^2",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "sound-intensity-r3-q2",
+      "round": 3,
+      "type": "error",
+      "prompt": "Someone is describing sound intensity. Exactly one step is false.",
+      "explanation": "The intensity level uses a factor of 10, because it is built on intensity. A factor of 20 belongs to an amplitude ratio, since intensity scales as the square of amplitude. The definition of intensity, the sphere, and the factor of 10 are the other steps.",
+      "steps": [
+        "Intensity is power divided by area.",
+        "For a small source that radiates equally in every direction, the area is the sphere \\(4\\pi r^2\\).",
+        "The intensity level in decibels is 10 times the base-10 logarithm of \\(I/I_0\\).",
+        "The intensity level in decibels is 20 times the base-10 logarithm of \\(I/I_0\\)."
+      ],
+      "flaw_index": 3,
+      "reasons": [
+        "The intensity level uses a factor of 10, not 20.",
+        "Intensity is the power, with no area.",
+        "The sphere's area is \\(2\\pi r\\)."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "sound-intensity-r3-q3",
+      "round": 3,
+      "type": "mc",
+      "prompt": "The distance from a small source doubles. The intensity",
+      "explanation": "Intensity falls as \\(1/r^2\\). Doubling the distance multiplies \\(r^2\\) by 4, so the intensity is cut to one quarter. A factor of one half would be the rule for a \\(1/r\\) falloff.",
+      "options": [
+        "doubles.",
+        "is cut in half.",
+        "is cut to one quarter.",
+        "is unchanged."
+      ],
+      "correct_index": 2,
+      "version": 1
+    },
+    {
+      "id": "sound-intensity-r4-q1",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "An intensity level is \\(64\\,\\mathrm{dB}\\). Use \\(I_0 = 1.00\\times 10^{-12}\\,\\mathrm{W/m^2}\\). Enter the intensity.",
+      "explanation": "\\(I = I_0\\times 10^{\\beta/10} = 1.00\\times 10^{-12}\\times 10^{6.4}\\), which equals \\(2.51189e-06\\,\\mathrm{W/m^2}\\).",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 180\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a level of 64 decibels</title><rect x=\"36\" y=\"64\" width=\"48\" height=\"52\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"60\" y=\"48\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">source</text><line x1=\"84\" y1=\"74\" x2=\"250\" y2=\"46\"/><line x1=\"84\" y1=\"90\" x2=\"280\" y2=\"90\"/><line x1=\"84\" y1=\"106\" x2=\"250\" y2=\"134\"/><text x=\"190\" y=\"28\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">64 dB</text></svg>",
+      "figure_alt": "A source labeled 64 decibels. No intensity is written.",
+      "preview": [
+        "doppler-effect"
+      ],
+      "answer": 2.51189e-06,
+      "unit": "W/m^2",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "sound-intensity-r4-q2",
+      "round": 4,
+      "type": "multi",
+      "prompt": "Select every true statement about sound intensity.",
+      "explanation": "The inverse-square formula and the factor-of-10 decibel step are the intensity rules. The decibel level is a logarithm, so it does not itself fall as \\(1/r^2\\). The factor in front of the intensity logarithm is 10, not 20.",
+      "preview": [
+        "doppler-effect"
+      ],
+      "options": [
+        "From a small isotropic source, \\(I = P/(4\\pi r^2)\\).",
+        "A rise of \\(10\\,\\mathrm{dB}\\) multiplies the intensity by 10.",
+        "The decibel level itself falls as \\(1/r^2\\).",
+        "The intensity level uses \\(20\\log_{10}(I/I_0)\\)."
+      ],
+      "correct_indices": [
+        0,
+        1
+      ],
+      "version": 1
+    },
+    {
+      "id": "sound-intensity-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "Two incoherent sources produce intensities at one point. The combined intensity is",
+      "explanation": "Incoherent sources do not hold a fixed phase, so their intensities add. Adding amplitudes is the rule for coherent waves of a locked phase. Decibel levels do not subtract to give an intensity.",
+      "preview": [
+        "doppler-effect"
+      ],
+      "options": [
+        "the sum of the two intensities.",
+        "the sum of the two amplitudes, then squared.",
+        "the larger intensity only.",
+        "the difference of the decibel levels."
+      ],
+      "correct_index": 0,
+      "version": 1
+    }
+  ]
+}

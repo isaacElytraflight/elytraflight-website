@@ -1,0 +1,29 @@
+{
+  "id": "angular-momentum",
+  "title": "Angular momentum of a rigid body",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "Angular momentum is the rotational partner of linear momentum. For one particle it is the cross product of the position, measured from the chosen point, with the linear momentum. For a rigid body spinning about a fixed axis, the pieces add up to the moment of inertia about that axis times the angular velocity. The figure shows the moment and the angular speed of the worked example. The angular momentum is not written.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 230\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>the rigid body of the worked angular momentum</title><circle cx=\"148\" cy=\"100\" r=\"52\"/><circle cx=\"148\" cy=\"100\" r=\"2.6\" fill=\"currentColor\"/><text x=\"148\" y=\"174\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">I = 0.86 kg m^2</text><line x1=\"200\" y1=\"100\" x2=\"200\" y2=\"54\"/><polygon points=\"200,54 202.7,60.4 197.3,60.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"208\" y=\"50\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">3.7 rad/s</text></svg>",
+      "figure_alt": "A disk labeled 0.86 kilogram meter squared, with a tangent arrow labeled 3.7 radians per second. No angular momentum is written."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "A particle has magnitude \\(L = r m v \\sin\\phi\\), where \\(\\phi\\) is the angle between the position and the velocity. That product is \\(m v\\) times the perpendicular distance from the point to the line of the velocity. A rigid body about a fixed axis has \\(L = I\\omega\\), with \\(I\\) and \\(\\omega\\) about the same axis. Counterclockwise is positive when a problem says so. A constant net torque changes this angular momentum at the rate \\(\\tau_{\\mathrm{net}} = dL/dt\\), so a steady torque over a time interval adds \\(\\tau\\Delta t\\)."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "The body in the figure has \\(I = 0.86\\,\\mathrm{kg\\,m^2}\\) and \\(\\omega = 3.7\\,\\mathrm{rad/s}\\) about the axis. The angular momentum is \\(0.86\\times 3.7\\), which equals \\(3.182\\,\\mathrm{kg\\,m^2/s}\\). Using \\(I\\alpha\\) would be a torque, not an angular momentum."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "The moment and the angular velocity must refer to the same axis. A particle whose velocity points straight at the chosen point has zero angular momentum, even though its speed is not zero. Doubling every distance from the axis at fixed mass and fixed \\(\\omega\\) multiplies \\(I\\), and therefore \\(L\\), by four, because the distance is squared inside \\(I\\). The units \\(\\mathrm{{kg\\,m^2/s}}\\) match \\(\\mathrm{{N\\,m\\,s}}\\)."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "If the net external torque about the axis is zero, this angular momentum does not change. That conservation law is the next rotational statement, and it does not require the kinetic energy to stay constant."
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "string-harmonics",
+  "title": "Harmonics of a string",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "A string fixed at both ends cannot move at the ends, so a standing wave on it must have a node at each end. The longest pattern that fits is one half-wavelength in the length of the string. Shorter patterns fit two half-wavelengths, then three, and so on. Each count is a harmonic, and each has its own frequency. The figure shows the fundamental fit on a string of the worked length. The frequency is not written.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 160\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>the fundamental fit on the worked string</title><line x1=\"40\" y1=\"90\" x2=\"360\" y2=\"90\"/><circle cx=\"40\" cy=\"90\" r=\"2.6\" fill=\"currentColor\"/><circle cx=\"360\" cy=\"90\" r=\"2.6\" fill=\"currentColor\"/><polyline points=\"40,90 48,87.5 56,85 64,82.5 72,80.1 80,77.8 88,75.5 96,73.3 104,71.2 112,69.2 120,67.4 128,65.7 136,64.1 144,62.7 152,61.5 160,60.4 168,59.6 176,58.9 184,58.4 192,58.1 200,58 208,58.1 216,58.4 224,58.9 232,59.6 240,60.4 248,61.5 256,62.7 264,64.1 272,65.7 280,67.4 288,69.2 296,71.2 304,73.3 312,75.5 320,77.8 328,80.1 336,82.5 344,85 352,87.5 360,90\"/><text x=\"200\" y=\"144\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">L = 0.74 m</text></svg>",
+      "figure_alt": "A string of length 0.74 meters with one half-wavelength between two fixed ends. No frequency is written."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "The length holds \\(n\\) half-wavelengths: \\(L = n\\lambda_n/2\\), so \\(\\lambda_n = 2L/n\\), with \\(n = 1, 2, 3, \\ldots\\). The frequency is \\(f_n = v/\\lambda_n = n v/(2L)\\). The wave speed is still \\(v = \\sqrt{T/\\mu}\\). The fundamental is \\(n = 1\\), with wavelength \\(2L\\). Even values of \\(n\\) are allowed. The second harmonic has a node at the midpoint. Doubling the tension multiplies every frequency by \\(\\sqrt{2}\\) and does not change \\(n\\)."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "The string in the figure has length \\(0.74\\,\\mathrm{m}\\) and the wave speed is \\(23.5\\,\\mathrm{m/s}\\). The fundamental frequency is \\(23.5/(2\\times 0.74)\\), which equals \\(15.8784\\,\\mathrm{Hz}\\). Using \\(v/L\\) would be the second harmonic, not the fundamental."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "The fundamental wavelength is twice the length, not the length. The factor of 2 in \\(f = v/(2L)\\) is that fact. All whole numbers \\(n\\) occur for a string fixed at both ends. Do not drop the even ones. The speed still comes from the tension and the mass per length. A frequency that is not an integer times the fundamental is not a mode of this string."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "Sound is a traveling wave in a medium, longitudinal rather than a sideways string wave. Its speed is set by the medium, and its wavelength is still the speed divided by the frequency."
+    }
+  ]
+}

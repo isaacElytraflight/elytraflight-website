@@ -718,7 +718,7 @@ Added for first-order linear systems. The scalar second-order symbols stay with 
 
 ## classical-mechanics
 
-Added for the mechanics skills. \(m\), \(F\), and \(t\) stay as in physical models when the sentence is about a mass. Here \(a\) is acceleration, not a matrix. Physics 7A batch 2 adds the gravitation, impulse, center-of-mass, and rigid-rotation rows.
+Added for the mechanics skills. \(m\), \(F\), and \(t\) stay as in physical models when the sentence is about a mass. Here \(a\) is acceleration, not a matrix. Physics 7A batch 2 adds the gravitation, impulse, center-of-mass, and rigid-rotation rows. Physics 7A batch 3 adds angular momentum, statics, fluids, oscillators, and waves.
 
 | symbol | meaning | aliases |
 |---|---|---|
@@ -751,6 +751,24 @@ Added for the mechanics skills. \(m\), \(F\), and \(t\) stay as in physical mode
 | \(I=\sum mr^2\) | moment of inertia about an axis | solid disk or cylinder about its axis \(\frac12 MR^2\); thin rod about its center \(\frac1{12}ML^2\); thin hoop about its axis \(MR^2\); solid sphere about a diameter \(\frac25 MR^2\) |
 | \(\tau_{\mathrm{net}}=I\alpha\) | rotational second law | \(\tau\) and \(I\) about the same fixed axis |
 | \(I=I_{\mathrm{cm}}+Md^2\) | parallel-axis shift | \(d\) is the distance between the parallel axes. Added for physics7a-b2 |
+| \(L=I\omega\) | angular momentum of a rigid body about a fixed axis | particle magnitude \(rmv\sin\phi\), the same cross product as torque. Counterclockwise is positive when the problem says so. \(\tau_{\mathrm{net}}=dL/dt\). Added for physics7a-b3 |
+| \(I_1\omega_1=I_2\omega_2\) | angular momentum conserved when the net external torque about that axis is zero | kinetic energy is not required to stay constant |
+| \(\sum F=0\), \(\sum\tau=0\) | static equilibrium of a rigid body | both are required. A uniform beam's weight acts at its center |
+| \(P=P_0+\rho g h\) | absolute pressure in a liquid at rest | gauge pressure is \(\rho g h\). \(h\) is the depth below the free surface |
+| \(F_B=\rho_{\mathrm{fluid}}Vg\) | buoyant force, upward | \(V\) is the displaced volume. A floating body displaces its own weight of fluid |
+| \(A_1 v_1=A_2 v_2\) | steady volume flow of an incompressible fluid | volume flow rate \(Q=Av\) |
+| \(P+\frac12\rho v^2+\rho g y\) | Bernoulli sum, constant along a steady streamline | \(y\) upward. Same-height, higher speed means lower pressure. An open surface has gauge pressure zero |
+| \(\omega=\sqrt{k/m}\) | angular frequency of a mass on a spring | period \(T=2\pi/\omega\). Released from rest at \(x=A\) gives \(x=A\cos(\omega t)\). \(v_{\max}=\omega A\) |
+| \(E=\frac12 k A^2\) | total energy of a harmonic oscillator | spring energy \(\frac12 kx^2\). Kinetic energy is the remainder |
+| \(T=2\pi\sqrt{L/g}\) | small-angle period of a simple pendulum | \(\sin\theta\approx\theta\) with \(\theta\) in radians. Independent of the mass |
+| \(v=f\lambda\) | traveling-wave speed | also \(\omega/k\), with \(k=2\pi/\lambda\) and \(\omega=2\pi f\). \(f(x-vt)\) travels toward \(+x\) |
+| \(v=\sqrt{T/\mu}\) | wave speed on a string | \(\mu\) is mass per length. \(T\) here is tension, not a period, when the sentence is about the string |
+| \(y=y_1+y_2\) | superposition | in phase, amplitudes add. Opposite phase, they subtract. Same-frequency result \(\sqrt{A_1^2+A_2^2+2A_1A_2\cos\phi}\) |
+| node spacing \(\lambda/2\) | standing wave from equal opposite traveling waves | an antinode amplitude is twice one traveling amplitude. Node to nearest antinode is \(\lambda/4\) |
+| \(f_n=nv/(2L)\) | frequencies of a string fixed at both ends | \(n=1,2,3,\ldots\). The fundamental wavelength is \(2L\) |
+| sound | a longitudinal pressure wave | speed is set by the medium. In a fluid, \(v=\sqrt{B/\rho}\). Wavelength is still \(v/f\) |
+| \(I=P/(4\pi r^2)\) | intensity from a small source that radiates equally in every direction | level \(\beta=10\log_{10}(I/I_0)\) with \(I_0=1.00\times 10^{-12}\,\mathrm{W/m^2}\) |
+| \(f(v\pm v_o)/(v\pm v_s)\) | Doppler shift for sound | \(v_o\) positive when the observer moves toward the source (numerator). \(v_s\) positive when the source moves toward the observer (subtract in the denominator) |
 
 ## thermodynamics
 

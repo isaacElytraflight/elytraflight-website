@@ -1,0 +1,29 @@
+{
+  "id": "volume-flow-rate",
+  "title": "Steady flow through a pipe",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "For a liquid that does not compress, and a pipe that stays full, the volume that enters one station each second must leave the next station each second. Otherwise fluid would pile up. The volume flow rate is the cross-sectional area times the speed perpendicular to that area. A narrower station must run faster. The figure shows the two areas of the worked pipe. The downstream speed is not written.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 420 180\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>the two areas of the worked pipe</title><rect x=\"30\" y=\"50\" width=\"150\" height=\"80\"/><rect x=\"180\" y=\"70\" width=\"200\" height=\"40\"/><text x=\"100\" y=\"42\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">A = 0.028 m^2</text><text x=\"280\" y=\"62\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">A = 0.008 m^2</text><line x1=\"70\" y1=\"90\" x2=\"130\" y2=\"90\"/><polygon points=\"130,90 123.6,92.7 123.6,87.3\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+      "figure_alt": "A wide pipe labeled 0.028 square meters joined to a narrow pipe labeled 0.008 square meters. No speed is written on the narrow pipe."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "\\(Q = A v\\), in \\(\\mathrm{m^3/s}\\). Continuity for steady incompressible flow says \\(A_1 v_1 = A_2 v_2\\). The speed in the second station is \\(v_2 = A_1 v_1 / A_2\\). Area scales with the square of the diameter, so halving the diameter divides the area by four and multiplies the speed by four. The volume that passes in time \\(t\\) is \\(Q t\\). This statement is about volume, not about pressure. Pressure comes in with energy along a streamline."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "The wide station in the figure has area \\(0.028\\,\\mathrm{m^2}\\) and speed \\(1.75\\,\\mathrm{m/s}\\). The narrow area is \\(0.008\\,\\mathrm{m^2}\\). The narrow speed is \\(0.028\\times 1.75/0.008\\), which equals \\(6.125\\,\\mathrm{m/s}\\). Scaling the speed with the diameter, rather than with the area, would be short by a factor of the diameter ratio."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "Continuity does not say the speed is the same everywhere. It says the product \\(A v\\) is the same. A radius ratio has to be squared before it is a area ratio. The volume flow is not the speed. Dividing a volume by a time gives \\(Q\\). Dividing \\(Q\\) by an area gives the speed. A leak, or a pipe that is not full, breaks the two-station equality."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "The same streamline also carries a constant sum of pressure, kinetic energy per volume, and gravitational energy per volume. That is Bernoulli's relation, and continuity supplies the speeds that enter it."
+    }
+  ]
+}

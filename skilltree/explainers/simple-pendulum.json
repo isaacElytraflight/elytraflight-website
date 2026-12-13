@@ -1,0 +1,29 @@
+{
+  "id": "simple-pendulum",
+  "title": "The simple pendulum",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "A pendulum bob moves on a circular arc. Gravity pulls straight down, and the component along the arc is a restoring force. For a small angle, measured in radians, the sine of the angle is nearly the angle itself, and the motion matches a harmonic oscillator. The period depends on the length and on \\(g\\), not on the mass and not on the amplitude, while the angle stays small. The figure marks the length of the worked example. The period is not written.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 260 230\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>the length of the worked pendulum</title><circle cx=\"130\" cy=\"36\" r=\"2.6\" fill=\"currentColor\"/><line x1=\"130\" y1=\"36\" x2=\"168\" y2=\"150\"/><circle cx=\"168\" cy=\"158\" r=\"16\" fill=\"currentColor\"/><line x1=\"130\" y1=\"36\" x2=\"130\" y2=\"150\" stroke-dasharray=\"4 3\"/><text x=\"156\" y=\"90\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">L = 0.62 m</text><text x=\"130\" y=\"210\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">small angle</text></svg>",
+      "figure_alt": "A pendulum of length 0.62 meters, drawn at a small angle from the vertical. No period is written."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "The tangential force is \\(-mg\\sin\\theta\\). With \\(s = L\\theta\\) and \\(\\sin\\theta \\approx \\theta\\) in radians, the acceleration along the arc is \\(-g\\theta\\), so \\(\\omega = \\sqrt{g/L}\\). The period is \\(T = 2\\pi\\sqrt{L/g}\\). Use \\(g = 9.80\\,\\mathrm{m/s^2}\\) unless the problem gives another value. Solving for the length, \\(L = g (T/(2\\pi))^2\\). A larger \\(g\\) shortens the period. A large angle makes the true period longer than this small-angle formula."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "The pendulum in the figure has length \\(0.62\\,\\mathrm{m}\\) and swings through a small angle near the Earth, with \\(g = 9.80\\,\\mathrm{m/s^2}\\). The period is \\(2\\pi\\sqrt{0.62/9.80}\\), which equals \\(1.58038\\,\\mathrm{s}\\). Using \\(\\sqrt{g/L}\\) as the period would report the angular frequency instead."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "The angle in \\(\\sin\\theta \\approx \\theta\\) must be in radians. Degrees will not do. Mass cancels and does not belong in the period. Doubling the length multiplies the period by \\(\\sqrt{2}\\), not by 2. The formula is not \\(2\\pi\\sqrt{g/L}\\). That expression is \\(\\omega\\), and it has the reciprocal of the right length dependence."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "A disturbance that keeps its shape and travels at a constant speed is a traveling wave. The pendulum's timing is one way to think about the frequency that such a wave carries."
+    }
+  ]
+}

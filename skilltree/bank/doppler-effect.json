@@ -1,0 +1,219 @@
+{
+  "skill_id": "doppler-effect",
+  "version": 1,
+  "questions": [
+    {
+      "id": "doppler-effect-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "The figure shows a sound source and an observer in still air. Motion of the source or of the observer",
+      "explanation": "The air sets the wave speed. Motion changes how often crests meet the observer, so the heard frequency changes. Either the source or the observer can cause a shift. The wave speed does not become the source speed.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 420 160\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a source and an observer in still air</title><circle cx=\"90\" cy=\"80\" r=\"22\" fill=\"currentColor\"/><text x=\"90\" y=\"124\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">source</text><circle cx=\"300\" cy=\"80\" r=\"22\"/><text x=\"300\" y=\"124\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">observer</text><line x1=\"120\" y1=\"80\" x2=\"200\" y2=\"80\"/><polygon points=\"200,80 193.6,82.7 193.6,77.3\" fill=\"currentColor\" stroke=\"none\"/><text x=\"160\" y=\"64\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">sound</text></svg>",
+      "figure_alt": "A source and an observer with sound traveling between them. No frequency is written.",
+      "options": [
+        "changes the heard frequency. The speed of sound in the air stays the speed set by the air.",
+        "changes the speed of sound in the air to the source speed.",
+        "cannot change the heard frequency.",
+        "changes the frequency only if both move."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "doppler-effect-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "A source at rest emits \\(480\\,\\mathrm{Hz}\\). An observer moves toward the source at \\(25\\,\\mathrm{m/s}\\). The sound speed in still air is \\(340\\,\\mathrm{m/s}\\). A listener moving toward the source adds the listener speed in the numerator. The figure shows the observer moving toward the source. Enter the heard frequency.",
+      "explanation": "\\(f' = 480\\,(340+25)/340\\), which equals \\(515.294\\,\\mathrm{Hz}\\). Subtracting the observer speed would describe motion away from the source.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 420 160\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>an observer moving toward a source at rest</title><circle cx=\"90\" cy=\"80\" r=\"22\" fill=\"currentColor\"/><text x=\"90\" y=\"124\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">at rest</text><circle cx=\"300\" cy=\"80\" r=\"22\"/><text x=\"300\" y=\"124\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">25 m/s toward</text><line x1=\"120\" y1=\"80\" x2=\"200\" y2=\"80\"/><polygon points=\"200,80 193.6,82.7 193.6,77.3\" fill=\"currentColor\" stroke=\"none\"/><text x=\"160\" y=\"64\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">sound</text></svg>",
+      "figure_alt": "A source at rest and an observer marked 25 meters per second toward the source. No heard frequency is written.",
+      "answer": 515.294,
+      "unit": "Hz",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "doppler-effect-r1-q3",
+      "round": 1,
+      "type": "order",
+      "prompt": "The heard frequency is being computed for a source at rest and an observer moving toward the source. Put the steps in order.",
+      "explanation": "The toward-speed is added before the sound speed divides the sum. That ratio multiplies the source frequency, and the product is what is heard.",
+      "steps": [
+        "Add the observer's speed to the sound speed.",
+        "Divide that sum by the sound speed.",
+        "Multiply the ratio by the source frequency.",
+        "Read the product as the heard frequency."
+      ],
+      "version": 1
+    },
+    {
+      "id": "doppler-effect-r2-q1",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "An observer is at rest. A source emitting \\(600\\,\\mathrm{Hz}\\) moves toward the observer at \\(20\\,\\mathrm{m/s}\\). The sound speed is \\(340\\,\\mathrm{m/s}\\). A source moving toward the observer subtracts the source speed in the denominator. Enter the heard frequency.",
+      "explanation": "\\(f' = 600\\times 340/(340-20)\\), which equals \\(637.5\\,\\mathrm{Hz}\\). Adding the source speed in the denominator would describe a source moving away.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 420 160\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>source moving toward a listener at rest</title><circle cx=\"90\" cy=\"80\" r=\"22\" fill=\"currentColor\"/><text x=\"90\" y=\"124\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">600 Hz</text><circle cx=\"300\" cy=\"80\" r=\"22\"/><text x=\"300\" y=\"124\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">at rest</text><line x1=\"120\" y1=\"80\" x2=\"200\" y2=\"80\"/><polygon points=\"200,80 193.6,82.7 193.6,77.3\" fill=\"currentColor\" stroke=\"none\"/><text x=\"160\" y=\"64\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">sound</text></svg>",
+      "figure_alt": "A source labeled 600 hertz and a listener labeled at rest. No heard frequency is written.",
+      "answer": 637.5,
+      "unit": "Hz",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "doppler-effect-r2-q2",
+      "round": 2,
+      "type": "symbolic",
+      "prompt": "The source frequency is f and the sound speed is v. The observer moves toward the source at speed vo, and the source moves toward the observer at speed vs. All four names are positive. Enter the heard frequency using the names f, v, vo, and vs.",
+      "explanation": "Toward the source, the observer speed is added in the numerator. Toward the observer, the source speed is subtracted in the denominator. Both signs follow those directions.",
+      "answer": "f*(v+vo)/(v-vs)",
+      "variables": [
+        {
+          "name": "f",
+          "min": 100.0,
+          "max": 2000.0
+        },
+        {
+          "name": "v",
+          "min": 300.0,
+          "max": 360.0
+        },
+        {
+          "name": "vo",
+          "min": 0.0,
+          "max": 40.0
+        },
+        {
+          "name": "vs",
+          "min": 0.0,
+          "max": 40.0
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "(f*(v+vo))/(v-vs)"
+      ],
+      "version": 1
+    },
+    {
+      "id": "doppler-effect-r2-q3",
+      "round": 2,
+      "type": "mc",
+      "prompt": "A source moves toward a stationary observer at speed u. Separately, an observer moves toward a stationary source at the same speed u. The sound speed is v. The higher heard frequency is",
+      "explanation": "The moving source gives \\(f v/(v-u)\\). The moving observer gives \\(f(v+u)/v\\). Because \\(v^2 > (v-u)(v+u)\\), the moving-source factor is larger. The two shifts are not equal.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 420 160\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>source motion compared with observer motion</title><circle cx=\"90\" cy=\"80\" r=\"22\" fill=\"currentColor\"/><text x=\"90\" y=\"124\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">moving</text><circle cx=\"300\" cy=\"80\" r=\"22\"/><text x=\"300\" y=\"124\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">or the observer</text><line x1=\"120\" y1=\"80\" x2=\"200\" y2=\"80\"/><polygon points=\"200,80 193.6,82.7 193.6,77.3\" fill=\"currentColor\" stroke=\"none\"/><text x=\"160\" y=\"64\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">sound</text></svg>",
+      "figure_alt": "A source and an observer. No frequencies are written.",
+      "options": [
+        "the case of the moving source.",
+        "the case of the moving observer.",
+        "the same in both cases.",
+        "neither. Both leave the frequency unchanged."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "doppler-effect-r3-q1",
+      "round": 3,
+      "type": "numeric",
+      "prompt": "A source emits \\(550\\,\\mathrm{Hz}\\) and moves away from the observer at \\(28\\,\\mathrm{m/s}\\). The observer moves away from the source at \\(15\\,\\mathrm{m/s}\\). The sound speed is \\(343\\,\\mathrm{m/s}\\). Away from the source, the observer speed is subtracted in the numerator. Away from the observer, the source speed is added in the denominator. Enter the heard frequency.",
+      "explanation": "\\(f' = 550\\,(343-15)/(343+28)\\), which equals \\(486.253\\,\\mathrm{Hz}\\). Both motions lower the frequency.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 420 160\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>source and listener moving apart</title><circle cx=\"90\" cy=\"80\" r=\"22\" fill=\"currentColor\"/><text x=\"90\" y=\"124\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">550 Hz</text><circle cx=\"300\" cy=\"80\" r=\"22\"/><text x=\"300\" y=\"124\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">away</text><line x1=\"120\" y1=\"80\" x2=\"200\" y2=\"80\"/><polygon points=\"200,80 193.6,82.7 193.6,77.3\" fill=\"currentColor\" stroke=\"none\"/><text x=\"160\" y=\"64\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">sound</text></svg>",
+      "figure_alt": "A source labeled 550 hertz and a listener labeled away. No heard frequency is written.",
+      "answer": 486.253,
+      "unit": "Hz",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "doppler-effect-r3-q2",
+      "round": 3,
+      "type": "error",
+      "prompt": "Someone is stating the sign convention for sound in still air. Exactly one step is false.",
+      "explanation": "A source moving toward the listener shortens the wavelength in front of it, which is a minus in the denominator, not a plus. The listener sign, the correct source sign, and the wave speed are the other steps.",
+      "steps": [
+        "A listener moving toward the source adds the listener speed in the numerator.",
+        "A source moving toward the listener subtracts the source speed in the denominator.",
+        "The wave speed in the formula is the speed of sound in the air.",
+        "A source moving toward the listener adds the source speed in the denominator."
+      ],
+      "flaw_index": 3,
+      "reasons": [
+        "A source moving toward the listener subtracts the source speed in the denominator.",
+        "A listener moving toward the source subtracts the listener speed.",
+        "The wave speed becomes the source speed."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "doppler-effect-r3-q3",
+      "round": 3,
+      "type": "mc",
+      "prompt": "The source and the observer are both at rest in still air. The heard frequency",
+      "explanation": "With both speeds zero the ratio is \\(v/v\\), so the heard frequency equals the emitted frequency. A shift needs motion relative to the air.",
+      "options": [
+        "is higher than the source frequency.",
+        "is lower than the source frequency.",
+        "equals the source frequency.",
+        "is zero."
+      ],
+      "correct_index": 2,
+      "version": 1
+    },
+    {
+      "id": "doppler-effect-r4-q1",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "A source emits \\(720\\,\\mathrm{Hz}\\) and moves away from the observer at \\(30\\,\\mathrm{m/s}\\). The observer moves toward the source at \\(12\\,\\mathrm{m/s}\\). The sound speed is \\(340\\,\\mathrm{m/s}\\). Toward the source, the observer speed is added in the numerator. Away from the observer, the source speed is added in the denominator. Enter the heard frequency.",
+      "explanation": "\\(f' = 720\\,(340+12)/(340+30)\\), which equals \\(684.973\\,\\mathrm{Hz}\\). The observer's motion raises the frequency and the source's motion lowers it.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 420 160\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>listener moving toward a receding source</title><circle cx=\"90\" cy=\"80\" r=\"22\" fill=\"currentColor\"/><text x=\"90\" y=\"124\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">720 Hz</text><circle cx=\"300\" cy=\"80\" r=\"22\"/><text x=\"300\" y=\"124\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">toward</text><line x1=\"120\" y1=\"80\" x2=\"200\" y2=\"80\"/><polygon points=\"200,80 193.6,82.7 193.6,77.3\" fill=\"currentColor\" stroke=\"none\"/><text x=\"160\" y=\"64\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">sound</text></svg>",
+      "figure_alt": "A source labeled 720 hertz and a listener labeled toward. No heard frequency is written.",
+      "preview": [
+        "relativistic-doppler"
+      ],
+      "answer": 684.973,
+      "unit": "Hz",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "doppler-effect-r4-q2",
+      "round": 4,
+      "type": "multi",
+      "prompt": "Select every motion that raises the frequency heard from a sound source in still air.",
+      "explanation": "Motion toward, of either the observer or the source, raises the heard frequency. Motion away, of either one, lowers it. The formulas are not the same, but the direction of the shift agrees.",
+      "preview": [
+        "relativistic-doppler"
+      ],
+      "options": [
+        "The observer moves toward the source.",
+        "The source moves toward the observer.",
+        "The observer moves away from the source.",
+        "The source moves away from the observer."
+      ],
+      "correct_indices": [
+        0,
+        1
+      ],
+      "version": 1
+    },
+    {
+      "id": "doppler-effect-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "The source and the observer move in the same direction at the same speed, with the source behind the observer. The heard frequency",
+      "explanation": "The observer is moving away from the source, which subtracts in the numerator. The source is moving toward the observer, which subtracts in the denominator. The same speed in both places cancels, and the heard frequency equals the source frequency.",
+      "preview": [
+        "relativistic-doppler"
+      ],
+      "options": [
+        "is higher than the source frequency.",
+        "is lower than the source frequency.",
+        "equals the source frequency.",
+        "is zero, because both are moving."
+      ],
+      "correct_index": 2,
+      "version": 1
+    }
+  ]
+}

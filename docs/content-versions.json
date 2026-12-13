@@ -23945,6 +23945,942 @@
     {
       "id": "parallel-axis-theorem#explainer",
       "version": 1
+    },
+    {
+      "id": "angular-momentum-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "angular-momentum-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "angular-momentum-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "angular-momentum-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "angular-momentum-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "angular-momentum-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "angular-momentum-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "angular-momentum-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "angular-momentum-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "angular-momentum-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "angular-momentum-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "angular-momentum-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "angular-momentum#explainer",
+      "version": 1
+    },
+    {
+      "id": "angular-momentum-conservation-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "angular-momentum-conservation-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "angular-momentum-conservation-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "angular-momentum-conservation-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "angular-momentum-conservation-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "angular-momentum-conservation-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "angular-momentum-conservation-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "angular-momentum-conservation-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "angular-momentum-conservation-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "angular-momentum-conservation-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "angular-momentum-conservation-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "angular-momentum-conservation-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "angular-momentum-conservation#explainer",
+      "version": 1
+    },
+    {
+      "id": "static-equilibrium-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "static-equilibrium-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "static-equilibrium-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "static-equilibrium-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "static-equilibrium-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "static-equilibrium-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "static-equilibrium-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "static-equilibrium-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "static-equilibrium-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "static-equilibrium-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "static-equilibrium-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "static-equilibrium-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "static-equilibrium#explainer",
+      "version": 1
+    },
+    {
+      "id": "fluid-pressure-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "fluid-pressure-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "fluid-pressure-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "fluid-pressure-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "fluid-pressure-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "fluid-pressure-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "fluid-pressure-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "fluid-pressure-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "fluid-pressure-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "fluid-pressure-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "fluid-pressure-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "fluid-pressure-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "fluid-pressure#explainer",
+      "version": 1
+    },
+    {
+      "id": "buoyant-force-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "buoyant-force-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "buoyant-force-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "buoyant-force-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "buoyant-force-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "buoyant-force-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "buoyant-force-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "buoyant-force-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "buoyant-force-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "buoyant-force-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "buoyant-force-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "buoyant-force-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "buoyant-force#explainer",
+      "version": 1
+    },
+    {
+      "id": "volume-flow-rate-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "volume-flow-rate-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "volume-flow-rate-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "volume-flow-rate-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "volume-flow-rate-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "volume-flow-rate-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "volume-flow-rate-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "volume-flow-rate-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "volume-flow-rate-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "volume-flow-rate-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "volume-flow-rate-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "volume-flow-rate-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "volume-flow-rate#explainer",
+      "version": 1
+    },
+    {
+      "id": "bernoulli-principle-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "bernoulli-principle-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "bernoulli-principle-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "bernoulli-principle-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "bernoulli-principle-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "bernoulli-principle-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "bernoulli-principle-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "bernoulli-principle-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "bernoulli-principle-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "bernoulli-principle-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "bernoulli-principle-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "bernoulli-principle-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "bernoulli-principle#explainer",
+      "version": 1
+    },
+    {
+      "id": "simple-harmonic-motion-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "simple-harmonic-motion-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "simple-harmonic-motion-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "simple-harmonic-motion-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "simple-harmonic-motion-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "simple-harmonic-motion-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "simple-harmonic-motion-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "simple-harmonic-motion-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "simple-harmonic-motion-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "simple-harmonic-motion-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "simple-harmonic-motion-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "simple-harmonic-motion-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "simple-harmonic-motion#explainer",
+      "version": 1
+    },
+    {
+      "id": "oscillator-energy-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "oscillator-energy-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "oscillator-energy-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "oscillator-energy-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "oscillator-energy-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "oscillator-energy-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "oscillator-energy-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "oscillator-energy-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "oscillator-energy-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "oscillator-energy-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "oscillator-energy-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "oscillator-energy-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "oscillator-energy#explainer",
+      "version": 1
+    },
+    {
+      "id": "simple-pendulum-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "simple-pendulum-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "simple-pendulum-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "simple-pendulum-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "simple-pendulum-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "simple-pendulum-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "simple-pendulum-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "simple-pendulum-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "simple-pendulum-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "simple-pendulum-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "simple-pendulum-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "simple-pendulum-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "simple-pendulum#explainer",
+      "version": 1
+    },
+    {
+      "id": "traveling-waves-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "traveling-waves-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "traveling-waves-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "traveling-waves-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "traveling-waves-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "traveling-waves-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "traveling-waves-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "traveling-waves-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "traveling-waves-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "traveling-waves-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "traveling-waves-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "traveling-waves-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "traveling-waves#explainer",
+      "version": 1
+    },
+    {
+      "id": "wave-speed-string-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "wave-speed-string-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "wave-speed-string-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "wave-speed-string-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "wave-speed-string-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "wave-speed-string-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "wave-speed-string-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "wave-speed-string-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "wave-speed-string-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "wave-speed-string-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "wave-speed-string-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "wave-speed-string-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "wave-speed-string#explainer",
+      "version": 1
+    },
+    {
+      "id": "wave-superposition-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "wave-superposition-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "wave-superposition-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "wave-superposition-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "wave-superposition-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "wave-superposition-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "wave-superposition-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "wave-superposition-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "wave-superposition-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "wave-superposition-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "wave-superposition-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "wave-superposition-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "wave-superposition#explainer",
+      "version": 1
+    },
+    {
+      "id": "standing-waves-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "standing-waves-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "standing-waves-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "standing-waves-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "standing-waves-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "standing-waves-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "standing-waves-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "standing-waves-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "standing-waves-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "standing-waves-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "standing-waves-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "standing-waves-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "standing-waves#explainer",
+      "version": 1
+    },
+    {
+      "id": "string-harmonics-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "string-harmonics-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "string-harmonics-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "string-harmonics-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "string-harmonics-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "string-harmonics-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "string-harmonics-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "string-harmonics-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "string-harmonics-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "string-harmonics-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "string-harmonics-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "string-harmonics-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "string-harmonics#explainer",
+      "version": 1
+    },
+    {
+      "id": "sound-waves-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "sound-waves-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "sound-waves-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "sound-waves-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "sound-waves-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "sound-waves-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "sound-waves-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "sound-waves-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "sound-waves-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "sound-waves-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "sound-waves-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "sound-waves-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "sound-waves#explainer",
+      "version": 1
+    },
+    {
+      "id": "sound-intensity-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "sound-intensity-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "sound-intensity-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "sound-intensity-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "sound-intensity-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "sound-intensity-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "sound-intensity-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "sound-intensity-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "sound-intensity-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "sound-intensity-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "sound-intensity-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "sound-intensity-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "sound-intensity#explainer",
+      "version": 1
+    },
+    {
+      "id": "doppler-effect-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "doppler-effect-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "doppler-effect-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "doppler-effect-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "doppler-effect-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "doppler-effect-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "doppler-effect-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "doppler-effect-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "doppler-effect-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "doppler-effect-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "doppler-effect-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "doppler-effect-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "doppler-effect#explainer",
+      "version": 1
     }
   ]
 }

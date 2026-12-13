@@ -1,0 +1,29 @@
+{
+  "id": "standing-waves",
+  "title": "Standing waves",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "Two traveling waves of equal amplitude and equal wavelength, moving in opposite directions, add to a pattern that does not travel. Some points, the nodes, stay at zero displacement for all time. Halfway between them, the antinodes oscillate with the largest amplitude. Neighboring antinodes move in opposite directions at the same moment. The figure is a standing pattern whose traveling wavelength is 0.86 m. The node spacing is not written as a number.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 170\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a standing pattern whose wavelength is 0.86 meters</title><line x1=\"40\" y1=\"80\" x2=\"360\" y2=\"80\"/><polyline points=\"40,80 44,77.2 48,74.4 52,71.6 56,68.9 60,66.2 64,63.7 68,61.2 72,58.8 76,56.6 80,54.5 84,52.6 88,50.9 92,49.3 96,47.9 100,46.7 104,45.8 108,45 112,44.4 116,44.1 120,44 124,44.1 128,44.4 132,45 136,45.8 140,46.7 144,47.9 148,49.3 152,50.9 156,52.6 160,54.5 164,56.6 168,58.8 172,61.2 176,63.7 180,66.2 184,68.9 188,71.6 192,74.4 196,77.2 200,80 204,82.8 208,85.6 212,88.4 216,91.1 220,93.8 224,96.3 228,98.8 232,101.2 236,103.4 240,105.5 244,107.4 248,109.1 252,110.7 256,112.1 260,113.3 264,114.2 268,115 272,115.6 276,115.9 280,116 284,115.9 288,115.6 292,115 296,114.2 300,113.3 304,112.1 308,110.7 312,109.1 316,107.4 320,105.5 324,103.4 328,101.2 332,98.8 336,96.3 340,93.8 344,91.1 348,88.4 352,85.6 356,82.8 360,80\"/><circle cx=\"40\" cy=\"80\" r=\"2.6\" fill=\"currentColor\"/><text x=\"40\" y=\"148\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">node</text><circle cx=\"200\" cy=\"80\" r=\"2.6\" fill=\"currentColor\"/><text x=\"200\" y=\"148\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">node</text><circle cx=\"360\" cy=\"80\" r=\"2.6\" fill=\"currentColor\"/><text x=\"360\" y=\"148\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">node</text><text x=\"120\" y=\"28\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">spacing from 0.86 m</text></svg>",
+      "figure_alt": "A standing wave with nodes marked along the axis and a caption that the traveling wavelength is 0.86 meters. The node spacing is not written as a number."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "The sum of \\(A\\cos(kx-\\omega t)\\) and \\(A\\cos(kx+\\omega t)\\) is \\(2A\\cos(kx)\\cos(\\omega t)\\). The amplitude along the medium is \\(2A|\\cos(kx)|\\). Nodes are spaced by \\(\\lambda/2\\). The nearest antinode is \\(\\lambda/4\\) from a node, and the antinode amplitude is \\(2A\\), twice one traveling amplitude. The pattern oscillates in time at the frequency of the traveling waves. It does not carry a crest from one end to the other."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "Each traveling wave that builds the figure has wavelength \\(0.86\\,\\mathrm{m}\\). Neighboring nodes are half of that, which equals \\(0.43\\,\\mathrm{m}\\). Using the full wavelength as the node spacing would place the next node on an antinode."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "Node spacing is \\(\\lambda/2\\), not \\(\\lambda\\). A node is not a point that is at zero only at one instant. It stays at zero. The antinode amplitude is \\(2A\\), not \\(A\\), when each traveling wave has amplitude \\(A\\). Across a node, the two sides of the string move opposite each other. Between two nodes, the string moves together."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "A string fixed at both ends must put a node at each end. The patterns that do that are the harmonics, and each one has its own frequency once the wave speed is known."
+    }
+  ]
+}

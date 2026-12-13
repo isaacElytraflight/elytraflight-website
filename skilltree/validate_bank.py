@@ -389,6 +389,23 @@ LEAF_PREVIEW_ALLOWED.update({
     "tangential-velocity": ["moment-of-inertia"],
     "parallel-axis-theorem": ["rotational-second-law"],
 })
+LEAF_PREVIEW_ALLOWED.update({
+    # Physics 7A batch 3 leaves: nothing in the graph lists these as prerequisites.
+    # A later static balance is the other place a zero-torque condition is used.
+    # Steady pipe flow is the next fluid law after a floating body.
+    # Bernoulli closes the fluids; the oscillator is the next motion.
+    # A pendulum trades the same kinetic and potential energy.
+    # A traveling wave is what carries a pendulum's timing down a medium.
+    # A sound wave is the next wave that can match a string's frequencies.
+    # A moving source is the next change in the sound an intensity describes.
+    "angular-momentum-conservation": ["static-equilibrium"],
+    "buoyant-force": ["volume-flow-rate"],
+    "bernoulli-principle": ["simple-harmonic-motion"],
+    "oscillator-energy": ["simple-pendulum"],
+    "simple-pendulum": ["traveling-waves"],
+    "string-harmonics": ["sound-waves"],
+    "sound-intensity": ["doppler-effect"],
+})
 LEAF_PREVIEW_ALLOWED = {k: set(v) for k, v in LEAF_PREVIEW_ALLOWED.items()}
 def err(sid, msg): errors.append(f"[{sid}] {msg}")
 def warn(sid, msg): warns.append(f"[{sid}] {msg}")

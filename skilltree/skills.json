@@ -10386,7 +10386,6 @@
         "impulse-momentum"
       ],
       "owns": "angular momentum",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10398,7 +10397,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=noZr4jX8HIw",
+        "title": "Angular momentum of a rigid body as its moment of inertia times its angular velocity"
+      }
     },
     {
       "id": "angular-momentum-conservation",
@@ -10408,7 +10411,6 @@
         "angular-momentum"
       ],
       "owns": "conservation of angular momentum",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10420,7 +10422,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=vfmLI150g4w",
+        "title": "Angular momentum staying constant when the net external torque is zero"
+      }
     },
     {
       "id": "static-equilibrium",
@@ -10431,7 +10437,6 @@
         "newton-first-law"
       ],
       "owns": "static equilibrium",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10443,7 +10448,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=qGvFAl5CK_c",
+        "title": "A rigid body at rest with zero net force and zero net torque"
+      }
     },
     {
       "id": "fluid-pressure",
@@ -10454,7 +10463,6 @@
         "static-equilibrium"
       ],
       "owns": "hydrostatic pressure",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10466,7 +10474,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=p_WLHzF1SdI",
+        "title": "Pressure in a liquid at rest increasing in proportion to depth"
+      }
     },
     {
       "id": "buoyant-force",
@@ -10476,7 +10488,6 @@
         "fluid-pressure"
       ],
       "owns": "buoyant force",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10488,7 +10499,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=NYWG5eXRBFQ",
+        "title": "The upward force on a body equal to the weight of the fluid it displaces"
+      }
     },
     {
       "id": "volume-flow-rate",
@@ -10498,7 +10513,6 @@
         "fluid-pressure"
       ],
       "owns": "volume flow rate",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10510,7 +10524,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=iGOGtjgSnJQ",
+        "title": "Volume flow staying the same along a pipe, so a narrower section runs faster"
+      }
     },
     {
       "id": "bernoulli-principle",
@@ -10521,7 +10539,6 @@
         "mechanical-energy"
       ],
       "owns": "Bernoulli sum",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10533,7 +10550,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=DW4rItB20h4",
+        "title": "Pressure, flow speed, and height combined along one streamline"
+      }
     },
     {
       "id": "simple-harmonic-motion",
@@ -10545,7 +10566,6 @@
         "trigonometric-functions"
       ],
       "owns": "simple harmonic motion",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10557,7 +10577,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=eRZSzGKDfwU",
+        "title": "Sinusoidal motion of a mass on a spring, with the frequency set by stiffness and mass"
+      }
     },
     {
       "id": "oscillator-energy",
@@ -10568,7 +10592,6 @@
         "mechanical-energy"
       ],
       "owns": "oscillator energy",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10580,7 +10603,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=QvnmfBqdVIQ",
+        "title": "Kinetic energy and spring energy trading off while their sum stays constant"
+      }
     },
     {
       "id": "simple-pendulum",
@@ -10591,7 +10618,6 @@
         "near-earth-gravity"
       ],
       "owns": "simple pendulum",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10603,7 +10629,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=Dv5R543h3XM",
+        "title": "A small-angle pendulum whose period depends on length and on gravity"
+      }
     },
     {
       "id": "traveling-waves",
@@ -10614,7 +10644,6 @@
         "one-dimensional-motion"
       ],
       "owns": "traveling wave",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10626,7 +10655,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=TfYCnOvNnFU",
+        "title": "A fixed wave shape moving at constant speed, equal to frequency times wavelength"
+      }
     },
     {
       "id": "wave-speed-string",
@@ -10637,7 +10670,6 @@
         "newton-second-law"
       ],
       "owns": "wave speed on a string",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10649,7 +10681,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=ihH9w0JqNVU",
+        "title": "Wave speed on a string as the square root of tension over mass per length"
+      }
     },
     {
       "id": "wave-superposition",
@@ -10659,7 +10695,6 @@
         "traveling-waves"
       ],
       "owns": "wave superposition",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10671,7 +10706,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=JUCLoczzwPo",
+        "title": "Two disturbances on one medium adding, including reinforcement and cancellation"
+      }
     },
     {
       "id": "standing-waves",
@@ -10681,7 +10720,6 @@
         "wave-superposition"
       ],
       "owns": "standing wave",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10693,7 +10731,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=gT0IqL1dyyk",
+        "title": "Nodes that stay put and antinodes that oscillate when opposite waves have equal size"
+      }
     },
     {
       "id": "string-harmonics",
@@ -10704,7 +10746,6 @@
         "wave-speed-string"
       ],
       "owns": "string harmonics",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10716,7 +10757,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=0Rfushlee0U",
+        "title": "Frequencies of a string fixed at both ends, one for each whole number of half-wavelengths"
+      }
     },
     {
       "id": "sound-waves",
@@ -10726,7 +10771,6 @@
         "traveling-waves"
       ],
       "owns": "sound wave",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10738,7 +10782,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=TsQL-sXZOLc",
+        "title": "A longitudinal sound wave whose speed is set by the medium"
+      }
     },
     {
       "id": "sound-intensity",
@@ -10748,7 +10796,6 @@
         "sound-waves"
       ],
       "owns": "sound intensity",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10760,7 +10807,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=6ZQYALZqZNQ",
+        "title": "Sound intensity as power per area, falling as the inverse square of distance"
+      }
     },
     {
       "id": "doppler-effect",
@@ -10770,7 +10821,6 @@
         "sound-waves"
       ],
       "owns": "Doppler effect",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10782,7 +10832,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=WiTQxNaKAYA",
+        "title": "A shift in the heard frequency when the source or the observer moves through still air"
+      }
     },
     {
       "id": "thermal-expansion",

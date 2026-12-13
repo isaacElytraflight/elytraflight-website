@@ -1,0 +1,209 @@
+{
+  "skill_id": "simple-pendulum",
+  "version": 1,
+  "questions": [
+    {
+      "id": "simple-pendulum-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "A simple pendulum swings through a small angle. The figure shows the string and the bob. The period",
+      "explanation": "For a small angle in radians, \\(\\sin\\theta \\approx \\theta\\), and the motion is harmonic with angular frequency \\(\\sqrt{g/L}\\). The period is \\(2\\pi\\) over that, which is \\(2\\pi\\sqrt{L/g}\\). The mass cancels. A large amplitude does change the period, but not inside this small-angle formula.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 260 230\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a simple pendulum</title><circle cx=\"130\" cy=\"36\" r=\"2.6\" fill=\"currentColor\"/><line x1=\"130\" y1=\"36\" x2=\"168\" y2=\"150\"/><circle cx=\"168\" cy=\"158\" r=\"16\" fill=\"currentColor\"/><line x1=\"130\" y1=\"36\" x2=\"130\" y2=\"150\" stroke-dasharray=\"4 3\"/><text x=\"156\" y=\"90\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">L</text><text x=\"130\" y=\"210\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">small angle</text></svg>",
+      "figure_alt": "A pendulum at a small angle from the vertical. No period is written.",
+      "options": [
+        "is \\(2\\pi\\sqrt{L/g}\\), and it does not depend on the mass.",
+        "is \\(2\\pi\\sqrt{g/L}\\).",
+        "is proportional to the mass of the bob.",
+        "is proportional to the amplitude, for any amplitude."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "simple-pendulum-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "A simple pendulum has length \\(1.20\\,\\mathrm{m}\\) and swings through a small angle. Use \\(g = 9.80\\,\\mathrm{m/s^2}\\). The figure shows the length. Enter the period.",
+      "explanation": "\\(T = 2\\pi\\sqrt{L/g} = 2\\pi\\sqrt{1.20/9.80}\\), which equals \\(2.19866\\,\\mathrm{s}\\). Using \\(\\sqrt{g/L}\\) as the period would report the angular frequency.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 260 230\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a pendulum of length 1.20 meters</title><circle cx=\"130\" cy=\"36\" r=\"2.6\" fill=\"currentColor\"/><line x1=\"130\" y1=\"36\" x2=\"168\" y2=\"150\"/><circle cx=\"168\" cy=\"158\" r=\"16\" fill=\"currentColor\"/><line x1=\"130\" y1=\"36\" x2=\"130\" y2=\"150\" stroke-dasharray=\"4 3\"/><text x=\"156\" y=\"90\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">1.20 m</text><text x=\"130\" y=\"210\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">small angle</text></svg>",
+      "figure_alt": "A pendulum of length 1.20 meters. No period is written.",
+      "answer": 2.19866,
+      "unit": "s",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "simple-pendulum-r1-q3",
+      "round": 1,
+      "type": "order",
+      "prompt": "The small-angle period is being computed from the length and from g. Put the steps in order.",
+      "explanation": "The ratio \\(L/g\\) has to exist before its square root is taken. The factor \\(2\\pi\\) multiplies that root, and the product is the period.",
+      "steps": [
+        "Divide the length by g.",
+        "Take the square root of that quotient.",
+        "Multiply the root by \\(2\\pi\\).",
+        "Read the product as the period."
+      ],
+      "version": 1
+    },
+    {
+      "id": "simple-pendulum-r2-q1",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "A small-angle pendulum has period \\(2.00\\,\\mathrm{s}\\). Use \\(g = 9.80\\,\\mathrm{m/s^2}\\). Enter the length.",
+      "explanation": "\\(L = g (T/(2\\pi))^2 = 9.80\\,(2.00/(2\\pi))^2 = 9.80/\\pi^2\\), which equals \\(0.992948\\,\\mathrm{m}\\). Multiplying by \\(\\pi^2\\) instead of dividing would make the length far too long.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 260 230\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>period 2.00 seconds</title><circle cx=\"130\" cy=\"36\" r=\"2.6\" fill=\"currentColor\"/><line x1=\"130\" y1=\"36\" x2=\"168\" y2=\"150\"/><circle cx=\"168\" cy=\"158\" r=\"16\" fill=\"currentColor\"/><line x1=\"130\" y1=\"36\" x2=\"130\" y2=\"150\" stroke-dasharray=\"4 3\"/><text x=\"156\" y=\"90\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">2.00 s</text><text x=\"130\" y=\"210\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">small angle</text></svg>",
+      "figure_alt": "A pendulum labeled 2.00 seconds. No length is written.",
+      "answer": 0.992948,
+      "unit": "m",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "simple-pendulum-r2-q2",
+      "round": 2,
+      "type": "symbolic",
+      "prompt": "A simple pendulum of length L swings through a small angle where the gravitational acceleration is g. Enter the period using the names L and g.",
+      "explanation": "The small-angle period is \\(2\\pi\\) times the square root of length over g. Swapping L and g produces the angular frequency times \\(2\\pi\\), which is not the period.",
+      "answer": "2*pi*sqrt(L/g)",
+      "variables": [
+        {
+          "name": "L",
+          "min": 0.2,
+          "max": 3.0
+        },
+        {
+          "name": "g",
+          "min": 1.5,
+          "max": 12.0
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "2*pi*(L/g)**(1/2)"
+      ],
+      "version": 1
+    },
+    {
+      "id": "simple-pendulum-r2-q3",
+      "round": 2,
+      "type": "mc",
+      "prompt": "The bob in the figure is replaced by a bob of twice the mass. The length and the small amplitude stay the same. The period",
+      "explanation": "The mass cancels between the gravitational restoring force and the inertia. The period depends on the length and on g, not on the mass.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 260 230\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a heavier bob on the same length</title><circle cx=\"130\" cy=\"36\" r=\"2.6\" fill=\"currentColor\"/><line x1=\"130\" y1=\"36\" x2=\"168\" y2=\"150\"/><circle cx=\"168\" cy=\"158\" r=\"16\" fill=\"currentColor\"/><line x1=\"130\" y1=\"36\" x2=\"130\" y2=\"150\" stroke-dasharray=\"4 3\"/><text x=\"156\" y=\"90\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">same length</text><text x=\"130\" y=\"210\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">small angle</text></svg>",
+      "figure_alt": "A pendulum whose length is unchanged. No period is written.",
+      "options": [
+        "doubles.",
+        "is multiplied by \\(\\sqrt{2}\\).",
+        "does not change.",
+        "is cut in half."
+      ],
+      "correct_index": 2,
+      "version": 1
+    },
+    {
+      "id": "simple-pendulum-r3-q1",
+      "round": 3,
+      "type": "numeric",
+      "prompt": "A small-angle pendulum of length \\(0.90\\,\\mathrm{m}\\) swings where \\(g = 1.60\\,\\mathrm{m/s^2}\\). Enter the period.",
+      "explanation": "\\(T = 2\\pi\\sqrt{0.90/1.60} = 2\\pi\\sqrt{0.5625} = 2\\pi\\times 0.75\\), which equals \\(4.71239\\,\\mathrm{s}\\). Using \\(9.80\\,\\mathrm{m/s^2}\\) would be the period near the Earth, not at this \\(g\\).",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 260 230\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>length 0.90 meters</title><circle cx=\"130\" cy=\"36\" r=\"2.6\" fill=\"currentColor\"/><line x1=\"130\" y1=\"36\" x2=\"168\" y2=\"150\"/><circle cx=\"168\" cy=\"158\" r=\"16\" fill=\"currentColor\"/><line x1=\"130\" y1=\"36\" x2=\"130\" y2=\"150\" stroke-dasharray=\"4 3\"/><text x=\"156\" y=\"90\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">0.90 m</text><text x=\"130\" y=\"210\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">small angle</text></svg>",
+      "figure_alt": "A pendulum labeled 0.90 meters. No period is written.",
+      "answer": 4.71239,
+      "unit": "s",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "simple-pendulum-r3-q2",
+      "round": 3,
+      "type": "error",
+      "prompt": "Someone is describing a small-angle pendulum. Exactly one step is false.",
+      "explanation": "The square root of \\(g/L\\) is the angular frequency, not the period. The period has \\(L/g\\) under the square root. Mass independence and the effect of a larger \\(g\\) are the other steps.",
+      "steps": [
+        "The period is \\(2\\pi\\) times the square root of \\(L/g\\).",
+        "The period does not depend on the bob's mass.",
+        "A larger g makes the period shorter.",
+        "The period is \\(2\\pi\\) times the square root of \\(g/L\\)."
+      ],
+      "flaw_index": 3,
+      "reasons": [
+        "The period uses the square root of \\(L/g\\), not of \\(g/L\\).",
+        "The period grows with the mass.",
+        "A larger g makes the period longer."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "simple-pendulum-r3-q3",
+      "round": 3,
+      "type": "mc",
+      "prompt": "The same small-angle pendulum is moved to a place where g is larger. The period",
+      "explanation": "The period is \\(2\\pi\\sqrt{L/g}\\). A larger g shrinks the ratio inside the square root, so the period gets shorter. The length is not the only input.",
+      "options": [
+        "gets longer.",
+        "gets shorter.",
+        "stays the same, because the length did not change.",
+        "becomes zero."
+      ],
+      "correct_index": 1,
+      "version": 1
+    },
+    {
+      "id": "simple-pendulum-r4-q1",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "A pendulum of length \\(0.50\\,\\mathrm{m}\\) has a measured small-angle period of \\(1.50\\,\\mathrm{s}\\). Enter the gravitational acceleration that this period implies.",
+      "explanation": "\\(g = L (2\\pi/T)^2 = 0.50\\,(2\\pi/1.50)^2\\), which equals \\(8.77298\\,\\mathrm{m/s^2}\\). Using \\(T/(2\\pi)\\) in place of \\(2\\pi/T\\) would invert the result.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 260 230\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>length 0.50 meters</title><circle cx=\"130\" cy=\"36\" r=\"2.6\" fill=\"currentColor\"/><line x1=\"130\" y1=\"36\" x2=\"168\" y2=\"150\"/><circle cx=\"168\" cy=\"158\" r=\"16\" fill=\"currentColor\"/><line x1=\"130\" y1=\"36\" x2=\"130\" y2=\"150\" stroke-dasharray=\"4 3\"/><text x=\"156\" y=\"90\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">0.50 m</text><text x=\"130\" y=\"210\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">small angle</text></svg>",
+      "figure_alt": "A pendulum labeled 0.50 meters. No gravitational acceleration is written.",
+      "preview": [
+        "traveling-waves"
+      ],
+      "answer": 8.77298,
+      "unit": "m/s^2",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "simple-pendulum-r4-q2",
+      "round": 4,
+      "type": "multi",
+      "prompt": "Select every true statement about the small-angle pendulum.",
+      "explanation": "The period is \\(2\\pi\\sqrt{L/g}\\), and the sine approximation needs radians. The mass cancels. A large angle makes the true period longer than the small-angle formula, not shorter.",
+      "preview": [
+        "traveling-waves"
+      ],
+      "options": [
+        "The period is \\(2\\pi\\sqrt{L/g}\\).",
+        "The period depends on the mass of the bob.",
+        "The approximation uses \\(\\sin\\theta \\approx \\theta\\) with \\(\\theta\\) in radians.",
+        "A large angle has a shorter period than this formula."
+      ],
+      "correct_indices": [
+        0,
+        2
+      ],
+      "version": 1
+    },
+    {
+      "id": "simple-pendulum-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "The length of a small-angle pendulum is doubled. The period",
+      "explanation": "The period is proportional to the square root of the length. Doubling the length multiplies the period by \\(\\sqrt{2}\\), not by 2.",
+      "preview": [
+        "traveling-waves"
+      ],
+      "options": [
+        "doubles.",
+        "is multiplied by \\(\\sqrt{2}\\).",
+        "is unchanged.",
+        "is cut in half."
+      ],
+      "correct_index": 1,
+      "version": 1
+    }
+  ]
+}

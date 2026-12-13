@@ -1,0 +1,29 @@
+{
+  "id": "sound-waves",
+  "title": "Sound waves",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "Sound in a fluid is a longitudinal wave. Each bit of the medium oscillates along the direction the wave travels, bunching into compressions and spreading into rarefactions. The pattern moves at a speed set by the medium. A higher frequency at that same speed means a shorter wavelength. The figure marks the frequency of the worked example in air. The wavelength is not written.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 180\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>the frequency of the worked sound wave</title><rect x=\"36\" y=\"64\" width=\"48\" height=\"52\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"60\" y=\"48\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">source</text><line x1=\"84\" y1=\"74\" x2=\"250\" y2=\"46\"/><line x1=\"84\" y1=\"90\" x2=\"280\" y2=\"90\"/><line x1=\"84\" y1=\"106\" x2=\"250\" y2=\"134\"/><text x=\"190\" y=\"28\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">287 Hz</text></svg>",
+      "figure_alt": "A source with wavefronts leaving it, labeled 287 hertz. No wavelength is written."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "The traveling-wave link is still \\(v = f\\lambda\\), so \\(\\lambda = v/f\\). In a fluid the speed is \\(v = \\sqrt{B/\\rho}\\), with \\(B\\) the bulk modulus and \\(\\rho\\) the density. Problems that state a speed, such as \\(343\\,\\mathrm{m/s}\\) in air, are already using that medium. An echo travels to a wall and back, so the time for a wall at distance \\(d\\) is \\(2d/v\\). The particles of the medium do not travel to the listener. The compressions do."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "The source in the figure emits \\(287\\,\\mathrm{Hz}\\) into air where the speed is \\(343\\,\\mathrm{m/s}\\). The wavelength is \\(343/287\\), which equals \\(1.19512\\,\\mathrm{m}\\). The string formula \\(\\sqrt{T/\\mu}\\) does not set the speed of this wave. The air does."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "Sound in air is not a transverse wave on a string, and it does not use the string speed. Changing the frequency does not change the speed in a given still medium. It changes the wavelength. An echo time uses the round trip, not the one-way distance. A louder sound at the same frequency has a larger amplitude, not a higher speed. Sound needs a medium. There is no sound in a vacuum."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "How strong the wave is at a listener is a power per area. From a small source that radiates equally in every direction, that intensity falls as the inverse square of the distance."
+    }
+  ]
+}

@@ -1337,3 +1337,13 @@ Skills: `newton-gravitation`, `gravitational-potential`, `near-earth-gravity`, `
 Every item is version 1.
 
 The shingle gate and the manual spot audit are deferred. They are not part of this batch.
+
+## Mechanics: fluids, oscillations, and waves — physics7a-b3
+
+Box: Mechanics and waves.
+
+Skills: `angular-momentum`, `angular-momentum-conservation`, `static-equilibrium`, `fluid-pressure`, `buoyant-force`, `volume-flow-rate`, `bernoulli-principle`, `simple-harmonic-motion`, `oscillator-energy`, `simple-pendulum`, `traveling-waves`, `wave-speed-string`, `wave-superposition`, `standing-waves`, `string-harmonics`, `sound-waves`, `sound-intensity`, `doppler-effect`.
+
+Every item is version 1.
+
+The shingle gate and the manual spot audit are deferred. They are not part of this batch.
