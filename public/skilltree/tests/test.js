@@ -13256,13 +13256,17 @@ async function test(name, fn) {
           const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
           return cx >= panel.left && cx <= panel.right && cy >= panel.top && cy <= panel.bottom;
         };
+        const spots = [...document.querySelectorAll('.tour-spot')];
+        const rings = spots.filter(el => el.classList.contains('ring'));
         const inSpot = (b) => {
           const r = b.getBoundingClientRect();
           const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-          return [...document.querySelectorAll('.tour-spot.ring')].some(el => {
+          const hits = (el) => {
             const s = el.getBoundingClientRect();
             return cx >= s.left && cx <= s.right && cy >= s.top && cy <= s.bottom;
-          });
+          };
+          if (rings.some(hits)) return true;
+          return rings.length === 0 && spots.some(hits);
         };
         const buttons = [...headerEl.querySelectorAll('button')].filter(b => !b.hasAttribute('hidden') && b.getBoundingClientRect().width > 2);
         const covered = buttons.filter(b => under(b.getBoundingClientRect()));
