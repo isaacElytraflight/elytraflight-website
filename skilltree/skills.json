@@ -22385,7 +22385,6 @@
         "next-token-prediction"
       ],
       "owns": "temperature sampling",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -22397,7 +22396,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=LESFVoTzRrI",
+        "title": "Dividing next-token scores by a temperature before the normalizing step"
+      }
     },
     {
       "id": "test-time-compute",
@@ -22407,7 +22410,6 @@
         "next-token-prediction"
       ],
       "owns": "test-time compute",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -22419,7 +22421,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=DAlC8mL5ZlI",
+        "title": "Spending extra computation at prediction time on a fixed model"
+      }
     },
     {
       "id": "tool-using-agent",
@@ -22430,7 +22436,6 @@
         "markov-decision-process"
       ],
       "owns": "tool-using agent",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -22442,7 +22447,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=h8gMhXYAv1k",
+        "title": "The model calls a tool and reads the result back as an observation"
+      }
     },
     {
       "id": "diffusion-forward-process",
@@ -22453,7 +22462,6 @@
         "gaussian-random-vectors"
       ],
       "owns": "forward diffusion process",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -22465,7 +22473,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=r2dmwF3Ea0w",
+        "title": "Multiplying a sample by a scale and adding Gaussian noise"
+      }
     },
     {
       "id": "diffusion-reverse-step",
@@ -22476,7 +22488,6 @@
         "least-squares-data-fitting"
       ],
       "owns": "reverse diffusion step",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -22488,7 +22499,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=Cnj7rIACqqg",
+        "title": "Predicting the added noise and drawing a less noisy sample"
+      }
     },
     {
       "id": "self-supervised-pretext",
@@ -22499,7 +22514,6 @@
         "train-and-test-split"
       ],
       "owns": "self-supervised pretext",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -22511,7 +22525,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=KUgaA0MUryY",
+        "title": "Building a training target from the input itself"
+      }
     },
     {
       "id": "contrastive-loss",
@@ -22521,7 +22539,6 @@
         "self-supervised-pretext"
       ],
       "owns": "contrastive loss",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -22533,7 +22550,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=dC3_IKaBXTk",
+        "title": "A loss that pulls two views of one example together"
+      }
     },
     {
       "id": "joint-probability-mass",

@@ -1,0 +1,29 @@
+{
+  "id": "self-supervised-pretext",
+  "title": "A self-supervised pretext",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "A prediction loss compares a prediction with a target. A training sample is the set of pairs used to fit the predictor. A pretext builds the target from the input itself, so the training pairs need no external annotator. Rotating an image by an angle the procedure chose, and asking for that angle, is one such target. Hiding a patch and asking for the hidden patch is another. The target is a function of the input. It is not a label drawn independently of the input. After that stage, a later sample can carry external labels and a small predictor can be fit on top of the learned map. Those later labels are not pretext targets. The figure shows one hidden cell.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 220 170\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a hidden cell as a pretext target</title><rect x=\"36\" y=\"28\" width=\"64\" height=\"48\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"68\" y=\"58\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">a</text><rect x=\"114\" y=\"28\" width=\"64\" height=\"48\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"146\" y=\"58\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">b</text><rect x=\"36\" y=\"90\" width=\"64\" height=\"48\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"68\" y=\"120\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">c</text><rect x=\"114\" y=\"90\" width=\"64\" height=\"48\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"146\" y=\"120\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">hidden</text></svg>",
+      "figure_alt": "A two by two grid with one cell marked hidden. No pair count is written."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "If there are \\(m\\) unlabeled inputs and each input produces \\(k\\) targets by a fixed function of that input, the number of pretext pairs is \\(mk\\). Four rotations of each of 12 images give \\(12\\cdot 4\\) pairs. Two hidden patches on each of 30 images give \\(30\\cdot 2\\) pairs. Five masked positions in each of 8 documents give \\(8\\cdot 5\\) pairs. A downstream sample with its own external labels is not added into \\(mk\\). The loss on a pretext pair is whatever loss matches the target. For a discrete angle or a discrete token, that is the negative natural log of the probability on the constructed target. For a numeric hidden value, squared error is the matching loss. The construction of the target does not depend on which of those losses is used."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "There are 7 unlabeled inputs, and the procedure builds 6 views of each by functions it chose. The number of pretext pairs is \\(7\\cdot 6=42\\). No annotator writes a class for those 42 pairs. A later downstream sample might contain external labels. Those labels are a new training problem on top of the learned map. They are not added to 42, and they are not required before the 6 views can be built. The test split of either stage stays untouched. It is not the place where the 6 views are defined."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "Do not call an annotator's class a pretext target when that class is not a function of the input the procedure defined. Do not add the downstream labels into the pretext pair count. Do not use the test sample as the source of pretext targets. The test sample estimates the loss of a frozen predictor. It does not create targets. The target is what the loss compares to the prediction. Constructing it does not itself write the weights."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "A contrastive loss is a pretext of one particular form. The positive pair is two functions of one input, and other views in the group are pushed away. That loss is not a rotation angle and not a hidden patch, but it is still built without an external class label. The downstream labeled fit remains available after either pretext."
+    }
+  ]
+}
