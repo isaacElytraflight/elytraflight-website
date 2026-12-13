@@ -760,11 +760,11 @@
   // the opening $, no whitespace right before the closing $, the closing $ is
   // not immediately followed by a digit, and the span stays on one line.
   // A span that starts with a digit stays literal when its body has an
-  // unescaped % (TeX would comment the percent out). Price text (a digit
-  // run plus words, with no TeX) also stays literal when that closing $
-  // opens a later math span, so the price does not swallow the delimiter.
-  // A number or real math expression still renders when the next formula
-  // is adjacent.
+  // unescaped % (TeX would comment the percent out). Price text (digits
+  // plus a word of two or more letters, and no TeX) also stays literal
+  // when that closing $ opens later math. A one-letter factor such as 2x
+  // still renders. When that closing $ is also the first character of a
+  // $$ display span, it closes the inline span and still opens the display.
   // \$ is a literal dollar. Unclosed delimiters stay plain text.
   function tutorMessageParts(raw) {
     const text = raw == null ? '' : String(raw);
@@ -896,10 +896,10 @@
     return false;
   }
 
-  // "5for" or "5 for" can close on a later delimiter. "59" and "180^\circ" cannot.
+  // "5for" is a price word. "2x" and "59" are math.
   function priceStealsMath(tex) {
     if (/[\\^_{}]/.test(tex)) return false;
-    return /[A-Za-z]/.test(tex);
+    return /[A-Za-z]{2,}/.test(tex);
   }
 
   function dollarOpensMath(text, j, end) {
@@ -932,7 +932,14 @@
       if (hasUnescapedPercent(span.tex)) return null;
       if (priceStealsMath(span.tex) && dollarOpensMath(text, span.close, end)) return null;
     }
-    return tutorMathPart(text, i, span.close + 1, span.tex, false);
+    const math = tutorMathPart(text, i, span.close + 1, span.tex, false);
+    // The closing $ is also the first character of $$...$$. Keep it so the
+    // display span still has both of its delimiters.
+    if (text.startsWith('$$', span.close)) {
+      const displayEnd = boundedIndex(text, '$$', span.close + 2, end);
+      if (displayEnd > span.close + 2) math.next = span.close;
+    }
+    return math;
   }
 
   function tutorMathPart(text, start, next, tex, display) {
