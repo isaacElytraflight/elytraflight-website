@@ -80,7 +80,7 @@
     {
       "name": "puppeteer",
       "ok": false,
-      "summary": "148 passed, 6 failed"
+      "summary": "149 passed, 5 failed"
     }
   ]
 }

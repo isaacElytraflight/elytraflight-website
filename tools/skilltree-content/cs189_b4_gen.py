@@ -592,20 +592,22 @@ def bank_output():
         [
             "The negative log of a softmax probability, as if the real target were a class index.",
             "The Euclidean length of the weight vector, with the target unused.",
-            "Squared error: the square of the prediction minus the target.",
+            "Squared error: the square of (the prediction minus the target).",
             "The absolute value of the prediction alone, with the target unused.",
         ],
         2,
-        r"An unrestricted real prediction is scored by squared error against the real target. A softmax negative log is the match for a class label, not for an unrestricted real target. The length of the weights is a penalty on the weights. The absolute value of the prediction ignores the target.",
+        r"An unrestricted real prediction is scored by the square of (the prediction minus the target). A softmax negative log is the match for a class label, not for an unrestricted real target. The length of the weights is a penalty on the weights. The absolute value of the prediction ignores the target.",
+        version=2,
     )
     b.num(
         1,
-        r"Squared error is the square of the prediction minus the target. The prediction is \(4\) and the target is \(1\). The figure shows those two values and does not mark the square. What is the squared error?",
+        r"Squared error is the square of (the prediction minus the target). The prediction is \(4\) and the target is \(1\). The figure shows those two values and does not mark the square. What is the squared error?",
         sq,
         "(unitless)",
         r"The gap is \(4-1 = 3\), and the square is \(9\). Reporting the gap \(3\) skips the square. Squaring the prediction alone gives \(16\), which ignores the target. Half of \(9\) is a different convention that this question does not use.",
         pair,
         alt_pair,
+        version=2,
     )
     b.mc(
         1,
