@@ -1307,3 +1307,13 @@ Skills: `temperature-sampling`, `test-time-compute`, `tool-using-agent`, `diffus
 Every item is version 1.
 
 The shingle gate and the manual spot audit are deferred. They are not part of this batch.
+
+## Regularization, convolution, and attention — cs189-b4s
+
+Box: Introduction to machine learning.
+
+Skills: `dropout`, `weight-decay`, `convolutional-layer`, `pooling-layer`, `scaled-dot-product-attention`, `multi-head-attention`, `positional-encoding`.
+
+Every item is version 1.
+
+The shingle gate and the manual spot audit are deferred. They are not part of this batch.

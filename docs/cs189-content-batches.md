@@ -99,7 +99,13 @@ The rectified-linear weight variance \(2\) over the fan-in targets the second mo
 
 ### B4s
 
-Still unbuilt. Batch id `cs189-b4s`. These skills stayed on the old `cs189-b4` placeholder until the feedforward batch took that id.
+Batch id `cs189-b4s`. These seven skills are the regularization, convolution, and attention batch.
+
+Inverted dropout scales a kept unit by \(1/p\) during training and applies no extra scale at prediction time. The keep mask has expectation \(p\), so the expected training output equals the unmasked value. Weight decay adds \((\lambda/2)\) times the sum of squares of the weights. The penalty gradient is \(\lambda\) times the weight vector, and one step multiplies the weight by \((1-\eta\lambda)\) before subtracting \(\eta\) times the data gradient. The data loss need not be linear least squares.
+
+A convolutional layer dots the stored filter with each full window and does not flip the filter. A signal convolution flips the second sequence. With stride \(s\) and no padding, a length-\(n\) input and a width-\(k\) filter produce \(\lfloor (n-k)/s \rfloor+1\) outputs. The weight count is the number of filter entries times the number of input channels times the number of output channels. Pooling replaces each full window by its maximum or its average and has no weights.
+
+Scaled dot-product attention divides the query-key dot product by \(\sqrt{d}\), applies a softmax, and returns the weighted sum of the values. Multi-head attention gives each head its own linear maps, concatenates the head outputs, and mixes that concatenation with one output matrix. Position adds an index-dependent vector to each token, or adds a score bias that depends on the offset between indices. Without that, a permutation of the tokens permutes the outputs the same way.
 
 | id | title | prereqs |
 |---|---|---|

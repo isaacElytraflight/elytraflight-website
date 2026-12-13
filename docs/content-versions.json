@@ -21917,6 +21917,370 @@
     {
       "id": "contrastive-loss#explainer",
       "version": 1
+    },
+    {
+      "id": "dropout-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "dropout-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "dropout-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "dropout-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "dropout-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "dropout-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "dropout-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "dropout-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "dropout-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "dropout-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "dropout-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "dropout-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "dropout#explainer",
+      "version": 1
+    },
+    {
+      "id": "weight-decay-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "weight-decay-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "weight-decay-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "weight-decay-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "weight-decay-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "weight-decay-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "weight-decay-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "weight-decay-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "weight-decay-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "weight-decay-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "weight-decay-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "weight-decay-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "weight-decay#explainer",
+      "version": 1
+    },
+    {
+      "id": "convolutional-layer-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "convolutional-layer-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "convolutional-layer-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "convolutional-layer-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "convolutional-layer-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "convolutional-layer-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "convolutional-layer-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "convolutional-layer-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "convolutional-layer-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "convolutional-layer-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "convolutional-layer-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "convolutional-layer-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "convolutional-layer#explainer",
+      "version": 1
+    },
+    {
+      "id": "pooling-layer-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "pooling-layer-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "pooling-layer-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "pooling-layer-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "pooling-layer-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "pooling-layer-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "pooling-layer-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "pooling-layer-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "pooling-layer-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "pooling-layer-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "pooling-layer-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "pooling-layer-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "pooling-layer#explainer",
+      "version": 1
+    },
+    {
+      "id": "scaled-dot-product-attention-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "scaled-dot-product-attention-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "scaled-dot-product-attention-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "scaled-dot-product-attention-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "scaled-dot-product-attention-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "scaled-dot-product-attention-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "scaled-dot-product-attention-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "scaled-dot-product-attention-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "scaled-dot-product-attention-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "scaled-dot-product-attention-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "scaled-dot-product-attention-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "scaled-dot-product-attention-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "scaled-dot-product-attention#explainer",
+      "version": 1
+    },
+    {
+      "id": "multi-head-attention-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "multi-head-attention-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "multi-head-attention-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "multi-head-attention-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "multi-head-attention-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "multi-head-attention-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "multi-head-attention-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "multi-head-attention-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "multi-head-attention-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "multi-head-attention-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "multi-head-attention-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "multi-head-attention-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "multi-head-attention#explainer",
+      "version": 1
+    },
+    {
+      "id": "positional-encoding-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "positional-encoding-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "positional-encoding-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "positional-encoding-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "positional-encoding-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "positional-encoding-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "positional-encoding-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "positional-encoding-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "positional-encoding-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "positional-encoding-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "positional-encoding-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "positional-encoding-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "positional-encoding#explainer",
+      "version": 1
     }
   ]
 }

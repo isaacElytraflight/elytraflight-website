@@ -1,0 +1,29 @@
+{
+  "id": "weight-decay",
+  "title": "Weight decay",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "A feedforward network is trained by moving the weights against a data loss. The gradient of that loss is the vector of partial derivatives with respect to the weights. One step of length \\(\\eta > 0\\) replaces a weight \\(w\\) by \\(w - \\eta g\\), where \\(g\\) is the matching derivative, before any penalty is added. Weight decay adds a penalty that grows with the squares of the weights. Ridge regression adds the same kind of squared penalty to a linear least-squares loss and solves the shifted normal equations. Here the data loss is the network loss. It need not be linear least squares, so the penalty enters the gradient step instead of a linear solve."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "With a positive coefficient \\(\\lambda\\), the penalty in these questions is \\((\\lambda/2)\\) times the sum of the squares of the weights. The factor \\(1/2\\) makes the gradient of the penalty equal to \\(\\lambda\\) times the weight vector. If \\(g\\) is the data gradient, the update subtracts \\(\\eta\\) times \\((g + \\lambda w)\\). That is the same as multiplying the current weight by \\((1 - \\eta\\lambda)\\) and then subtracting \\(\\eta g\\). The drawing names the data gradient, the penalty, and the step, and it does not mark an updated weight.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 420 108\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a data gradient, a penalty, and a step</title><rect x=\"40.3\" y=\"34\" width=\"78\" height=\"36\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"79.3\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">grad</text><rect x=\"171\" y=\"34\" width=\"78\" height=\"36\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"210\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">penalty</text><rect x=\"301.7\" y=\"34\" width=\"78\" height=\"36\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"340.7\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">step</text><line x1=\"119.3\" y1=\"52\" x2=\"170\" y2=\"52\"/><polygon points=\"170,52 163.6,54.7 163.6,49.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"250\" y1=\"52\" x2=\"300.7\" y2=\"52\"/><polygon points=\"300.7,52 294.2,54.7 294.2,49.3\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+      "figure_alt": "Three boxes in a row: grad, penalty, and step. No updated weight is written."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "One weight is 9, the data gradient is 11, the step length is 0.05, and \\(\\lambda = 8\\). The product of the step length and \\(\\lambda\\) is 0.4, so the shrink factor is 0.6. The updated weight is \\(0.6 \\cdot 9 - 0.05 \\cdot 11 = 5.4 - 0.55 = 4.85\\). Dropping the data term would leave 5.4. Adding the data term instead of subtracting it would push the weight the wrong way."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "Do not drop the factor \\(1/2\\) and still use a penalty gradient of \\(\\lambda w\\). Without that factor, the gradient of \\(\\lambda\\) times the sum of squares is \\(2\\lambda w\\). Do not apply the penalty to the targets. Do not claim the data loss has to be linear least squares. When the data gradient is 0, a positive \\(\\lambda\\) and a step length with \\(0 < \\eta\\lambda < 1\\) still multiply the weight by \\((1 - \\eta\\lambda)\\), so the weight moves closer to 0. Do not add the step when the update says to subtract it."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "The same sum of squares can be applied to the entries of a later local filter. That filter reuses one set of weights at every position. The penalty still depends on those weights, not on how many positions the input has."
+    }
+  ]
+}

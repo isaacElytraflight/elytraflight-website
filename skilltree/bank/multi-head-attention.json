@@ -1,0 +1,200 @@
+{
+  "skill_id": "multi-head-attention",
+  "version": 1,
+  "questions": [
+    {
+      "id": "multi-head-attention-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "Multi-head attention runs several attention maps on one input. What is true of the heads?",
+      "explanation": "Each head learns its own linear maps, so the heads can use different notions of similarity. Nothing in the architecture forces the maps to be copies. Each head does run attention. The outputs are concatenated and mixed by a matrix, not reduced by a maximum.",
+      "options": [
+        "Each head has its own query, key, and value maps, and those maps need not agree.",
+        "Every head is required to use the same three maps.",
+        "A head skips attention and returns the input unchanged.",
+        "The head outputs are reduced by a maximum, and there is no output matrix."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "multi-head-attention-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "Two heads emit the vectors in the drawing: (1, 3) and (2, 0). Concatenation writes the first vector and then the second. What is the sum of the entries of the concatenated vector?",
+      "explanation": "The concatenated vector is (1, 3, 2, 0). The sum of the entries is 6. The sum of the two head-wise dot products is \\(1 \\cdot 3 + 2 \\cdot 0 = 3\\), which is not the sum of the entries. Dropping the second head leaves \\(1 + 3 = 4\\).",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 168 118\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>two head output vectors</title><text x=\"10\" y=\"38\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">head A</text><rect x=\"62\" y=\"16\" width=\"36\" height=\"34\"/><text x=\"80\" y=\"38\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">1</text><rect x=\"106\" y=\"16\" width=\"36\" height=\"34\"/><text x=\"124\" y=\"38\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">3</text><text x=\"10\" y=\"84\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">head B</text><rect x=\"62\" y=\"62\" width=\"36\" height=\"34\"/><text x=\"80\" y=\"84\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">2</text><rect x=\"106\" y=\"62\" width=\"36\" height=\"34\"/><text x=\"124\" y=\"84\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">0</text></svg>",
+      "figure_alt": "Two rows labeled head A and head B, with cells 1, 3 and 2, 0. The concatenated sum is not written.",
+      "answer": 6.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "multi-head-attention-r1-q3",
+      "round": 1,
+      "type": "mc",
+      "prompt": "Each head has emitted one vector. What happens next in multi-head attention?",
+      "explanation": "The head vectors are concatenated in head order, and one output matrix mixes that long vector. An entrywise sum would require the vectors to share a length and would skip the output matrix. Keeping only the longest vector drops heads. A dot product of a vector with itself is one number, not the mix.",
+      "options": [
+        "The vectors are added entrywise, and that sum is the final output, with no further matrix.",
+        "The longest vector is kept and the other heads are dropped.",
+        "The vectors are concatenated, and one output matrix multiplies that concatenation.",
+        "Each vector is replaced by its dot product with itself."
+      ],
+      "correct_index": 2,
+      "version": 1
+    },
+    {
+      "id": "multi-head-attention-r2-q1",
+      "round": 2,
+      "type": "order",
+      "prompt": "Put these steps in the order that evaluates multi-head attention. The heads use different maps, and those maps are applied to the same input.",
+      "explanation": "Attention inside a head needs that head's query, key, and value, so the maps come first. The concatenation needs the head vectors, so it cannot precede attention. The output matrix multiplies the concatenation, so it is last. The heads are parallel with each other, which is why they share the first two steps instead of being ordered as head A then head B.",
+      "steps": [
+        "Apply each head's own query, key, and value maps to the input vector.",
+        "Run scaled dot-product attention inside each head, producing one vector per head.",
+        "Concatenate those head vectors in head order, producing one long vector.",
+        "Multiply that long vector by the output matrix."
+      ],
+      "version": 1
+    },
+    {
+      "id": "multi-head-attention-r2-q2",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "The input vector has length 2. There are 2 heads. Inside a head, the query, the key, and the value each have length 1, so each of those three matrices has \\(2 \\cdot 1\\) entries. The concatenation of the head outputs has length \\(2 \\cdot 1\\). The output matrix maps that concatenation to a vector of length 2. Biases are not counted. How many weight entries are there?",
+      "explanation": "Each head has \\(3 \\cdot 2 = 6\\) entries, and two heads have 12. The output matrix has \\(2 \\cdot 2 = 4\\) entries. The total is 16. Stopping before the output matrix gives 12. Counting one head only gives \\(6 + 4 = 10\\), which still mis-sizes the concatenation.",
+      "answer": 16.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "multi-head-attention-r2-q3",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "The concatenated head vector is (3, 1, 0, 4). The output matrix is a single row (1, 0, 0, 1), and there is no bias. The output entry is the dot product of that row with the concatenated vector. What is the output?",
+      "explanation": "The dot product is \\(3 \\cdot 1 + 1 \\cdot 0 + 0 \\cdot 0 + 4 \\cdot 1 = 7\\). The sum of the concatenated entries is 8. The first entry alone is 3.",
+      "answer": 7.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "multi-head-attention-r3-q1",
+      "round": 3,
+      "type": "symbolic",
+      "prompt": "There are h heads, and each head emits a vector of length v. The concatenation has length h times v. Write that length in h and v.",
+      "explanation": "The concatenated length is \\(h v\\).\n• h+v adds the two counts.\n• h counts only the heads and drops the value length.\n• v counts only one head.",
+      "answer": "h*v",
+      "variables": [
+        {
+          "name": "h",
+          "min": 1.0,
+          "max": 6.0
+        },
+        {
+          "name": "v",
+          "min": 1.0,
+          "max": 6.0
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "v*h"
+      ],
+      "version": 1
+    },
+    {
+      "id": "multi-head-attention-r3-q2",
+      "round": 3,
+      "type": "mc",
+      "prompt": "Two heads happen to learn the same query, key, and value maps. Their attention outputs then agree. What does the architecture require?",
+      "explanation": "Each head has its own maps. They agree only if the learned values agree. The architecture does not tie them, does not force them to be negatives, and does not forbid the second head from learning.",
+      "options": [
+        "The maps are tied together, so they must agree.",
+        "Nothing forces the maps to agree. Agreement is only what those particular learned maps did.",
+        "The second head must use the negatives of the first head's maps.",
+        "The second head is not allowed to learn maps of its own."
+      ],
+      "correct_index": 1,
+      "version": 1
+    },
+    {
+      "id": "multi-head-attention-r3-q3",
+      "round": 3,
+      "type": "error",
+      "prompt": "One step below is false. Select that step, and the reason it fails.",
+      "explanation": "The separate maps, the attention inside each head, and the concatenation are right. An output matrix still multiplies the concatenation. Stopping at the concatenation omits that mix.",
+      "steps": [
+        "Each head applies its own query, key, and value maps to the input.",
+        "Each head runs scaled dot-product attention and emits one vector.",
+        "Those vectors are concatenated in head order.",
+        "Concatenation is the last map, so no output matrix multiplies the concatenated vector."
+      ],
+      "flaw_index": 3,
+      "reasons": [
+        "An output matrix still multiplies the concatenation.",
+        "The heads must share one projection, so the first step already failed.",
+        "Attention inside a head does not emit a vector, so the second step already failed."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "multi-head-attention-r4-q1",
+      "round": 4,
+      "type": "multi",
+      "prompt": "Which statements about multi-head attention are true? Select every true statement.",
+      "explanation": "The heads may use different maps, their outputs are concatenated, and one output matrix mixes that vector. A required shared projection would remove the separate maps.",
+      "preview": [
+        "positional-encoding"
+      ],
+      "options": [
+        "Different heads can use different query, key, and value maps.",
+        "The head outputs are concatenated.",
+        "One linear map mixes the concatenated vector.",
+        "Every head must use one shared projection."
+      ],
+      "correct_indices": [
+        0,
+        1,
+        2
+      ],
+      "version": 1
+    },
+    {
+      "id": "multi-head-attention-r4-q2",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "The concatenated vector is (2, 5, 1, 1). The output matrix has two rows, (1, 0, 0, 1) and (0, 1, 0, 0), and there is no bias. Each output coordinate is the dot product of one row with the concatenated vector. What is the sum of the two output coordinates?",
+      "explanation": "The first coordinate is \\(2 \\cdot 1 + 1 \\cdot 1 = 3\\). The second is \\(5 \\cdot 1 = 5\\). The sum is 8. The sum of the concatenated entries is 9, which adds the unused third entry. Reading only the first coordinate gives 3.",
+      "preview": [
+        "positional-encoding"
+      ],
+      "answer": 8.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "multi-head-attention-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "The maps in multi-head attention are reused at every token position. Which count matches the weights?",
+      "explanation": "The maps are shared across positions, so the position count is not a factor. Each head contributes its own query, key, and value matrices, and the output matrix is included. Dropping the output matrix, or forcing one shared projection, undercounts the maps this layer stores.",
+      "preview": [
+        "positional-encoding"
+      ],
+      "options": [
+        "The count grows with the number of token positions, because each position has its own maps.",
+        "The count excludes the output matrix, because concatenation is the last linear map.",
+        "The count stores one shared projection even when the heads use different maps.",
+        "The count includes each head's own maps and the output matrix, and it does not grow with the number of positions."
+      ],
+      "correct_index": 3,
+      "version": 1
+    }
+  ]
+}

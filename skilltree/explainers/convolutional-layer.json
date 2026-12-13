@@ -1,0 +1,29 @@
+{
+  "id": "convolutional-layer",
+  "title": "A convolutional layer",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "A feedforward layer can use a different weight for every input coordinate. A convolutional layer reuses one local filter at every position. The output on one window is a finite sum: over each offset in the filter, multiply the input at that offset by the matching weight, then add. In the signal sense, a convolution flips the second sequence before that sum. This layer does not flip. The weights are stored in the order they are dotted with each window."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "For a one-dimensional input and a filter of width \\(k\\), the output whose window starts at a position is the sum of input times stored weight over the offsets in the filter. Only windows that lie entirely on the input are kept. With stride \\(s\\), the next window starts \\(s\\) steps later. The number of such windows on a length-\\(n\\) input, with no extra border values, is the greatest integer that does not exceed \\((n-k)/s\\), plus 1. A two-dimensional filter does the same on a rectangle. Several input channels give the filter a window on each channel, and those windows are added. Each output channel has its own filter. The number of weights is the number of entries in one local window, times the input channels, times the output channels. It does not grow with the number of positions. A one-step shift of the input shifts the output by one step wherever the window still lies fully on the input. The drawing lines a filter up with one window and does not write the sum.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 212 118\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a filter lined up with one window</title><text x=\"10\" y=\"38\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">window</text><rect x=\"62\" y=\"16\" width=\"36\" height=\"34\"/><text x=\"80\" y=\"38\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">x1</text><rect x=\"106\" y=\"16\" width=\"36\" height=\"34\"/><text x=\"124\" y=\"38\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">x2</text><rect x=\"150\" y=\"16\" width=\"36\" height=\"34\"/><text x=\"168\" y=\"38\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">x3</text><text x=\"10\" y=\"84\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">filter</text><rect x=\"62\" y=\"62\" width=\"36\" height=\"34\"/><text x=\"80\" y=\"84\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">w1</text><rect x=\"106\" y=\"62\" width=\"36\" height=\"34\"/><text x=\"124\" y=\"84\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">w2</text><rect x=\"150\" y=\"62\" width=\"36\" height=\"34\"/><text x=\"168\" y=\"84\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">w3</text></svg>",
+      "figure_alt": "A window row labeled x1, x2, x3 and a filter row labeled w1, w2, w3. No sum is written."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "The input is 6, 1, 3 and the filter is 3, 1, with stride 1 and no border fill. The first window gives \\(6 \\cdot 3 + 1 \\cdot 1 = 19\\). The second window gives \\(1 \\cdot 3 + 3 \\cdot 1 = 6\\). The filter is not reversed. Pairing the first window with 1 then 3 would be a different sum. An input of length 3 and a filter of width 2 produce two outputs."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "Do not flip the filter unless the question asks for the signal-style sum. Do not let the weight count grow with the image width. Do not drop an input channel or an output channel from that product. A bias, when a layer uses one, is one per output channel rather than one per position, and these questions exclude it unless they say to add it. Do not start a window that hangs off the input when the question keeps only full windows."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "A later layer can replace the weighted window sum by the maximum or the average of the same kind of window. That layer has no weights. It is not this filter."
+    }
+  ]
+}

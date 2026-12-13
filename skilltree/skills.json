@@ -22049,7 +22049,6 @@
         "random-variable-expectation"
       ],
       "owns": "dropout",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -22061,7 +22060,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=ARq74QuavAo",
+        "title": "Dropout: randomly keeping or zeroing hidden units during training"
+      }
     },
     {
       "id": "weight-decay",
@@ -22072,7 +22075,6 @@
         "ridge-regression"
       ],
       "owns": "weight decay",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -22084,7 +22086,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=vGFW6-UkDqM",
+        "title": "Weight decay: a squared penalty that shrinks the weights"
+      }
     },
     {
       "id": "convolutional-layer",
@@ -22095,7 +22101,6 @@
         "finite-convolution"
       ],
       "owns": "convolutional layer",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -22107,7 +22112,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=KTB_OFoAQcc",
+        "title": "A convolutional layer: one local filter reused across channels"
+      }
     },
     {
       "id": "pooling-layer",
@@ -22117,7 +22126,6 @@
         "convolutional-layer"
       ],
       "owns": "pooling layer",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -22129,7 +22137,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=KKmCnwGzSv8",
+        "title": "Pooling: replacing a window by its maximum or its average"
+      }
     },
     {
       "id": "scaled-dot-product-attention",
@@ -22140,7 +22152,6 @@
         "exponential-logarithm-functions"
       ],
       "owns": "scaled dot-product attention",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -22152,7 +22163,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=c4vxarctsdA",
+        "title": "Scaled dot-product attention: scores, a softmax, and values"
+      }
     },
     {
       "id": "multi-head-attention",
@@ -22162,7 +22177,6 @@
         "scaled-dot-product-attention"
       ],
       "owns": "multi-head attention",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -22174,7 +22188,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=HQn1QKQYXVg",
+        "title": "Multi-head attention: several maps mixed by one output matrix"
+      }
     },
     {
       "id": "positional-encoding",
@@ -22184,7 +22202,6 @@
         "scaled-dot-product-attention"
       ],
       "owns": "positional encoding",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -22196,7 +22213,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=IHu3QehUmrQ",
+        "title": "Position in an attention model: making the result depend on order"
+      }
     },
     {
       "id": "next-token-prediction",
