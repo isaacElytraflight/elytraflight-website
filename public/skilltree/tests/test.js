@@ -12200,6 +12200,39 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
+  await test('guided tour: short landscape phone keeps toolbar steps on screen', async () => {
+    const p = await newPage(null, { showTour: true, viewport: { width: 700, height: 400 }, ui: { chromeCollapsed: true } });
+    await tourReady(p);
+    await p.waitForSelector('#tourCard');
+    assert.strictEqual((await chromeSnap(p)).collapsed, false);
+    assert.strictEqual((await chromeSnap(p)).pref, true);
+    const titles = ['Skill tree', 'Tree scope', 'Placement', 'Profile and to-do', 'Night, music, and help'];
+    for (let i = 0; i < titles.length; i++) {
+      const frame = await tourFrame(p);
+      assert.strictEqual(frame.title, titles[i], frame.step);
+      assert.strictEqual(frame.vw, 700);
+      assert.strictEqual(frame.vh, 400);
+      assertTourInView(frame, titles[i]);
+      assert.strictEqual(overlapArea(frame.card, frame.header), 0, titles[i] + ' overlaps the toolbar');
+      assert.strictEqual(overlapArea(frame.card, frame.todo), 0, titles[i] + ' overlaps the to-do dock');
+      assert.strictEqual(overlapArea(frame.card, frame.zoom), 0, titles[i] + ' overlaps zoom');
+      if (frame.chrome && frame.chrome.h > 2) assert.strictEqual(overlapArea(frame.card, frame.chrome), 0, titles[i] + ' overlaps the toolbar toggle');
+      if (i < titles.length - 1) await p.click('#tourNext');
+    }
+    const visible = await p.evaluate(() => ['#treeScopeBtn', '#btnPlace', '#nightMode', '#musicToggle', '#btnHelp', '#btnFeedback'].every(sel => {
+      const r = document.querySelector(sel).getBoundingClientRect();
+      return r.width > 2 && r.height > 2 && r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth;
+    }));
+    assert.strictEqual(visible, true, 'toolbar targets stay inside the landscape screen');
+    await p.click('#tourNext');
+    await p.waitForFunction(() => !document.getElementById('tourRoot'));
+    const after = await chromeSnap(p);
+    assert.strictEqual(after.collapsed, true);
+    assert.strictEqual(after.pref, true);
+    assert.strictEqual(after.tour, 'done');
+    await p._ctx.close();
+  });
+
   await test('guided tour: open layers, camera, and a focus save keep the tour', async () => {
     const p = await newPage(null, { showTour: true });
     await tourReady(p);

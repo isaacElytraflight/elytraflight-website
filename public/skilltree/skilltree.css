@@ -934,10 +934,11 @@ html.sky-bodies .sky-body.on{opacity:1}
   #tourCard{padding:10px 12px}
   #tourBody{font-size:13px}
 }
-/* A 390×600 phone with the toolbar open has no room for the callout under a
-   fully wrapped header. During the tour, drop the progress chips and the
-   tagline so the card can sit clear of the toolbar, notebook, and zoom. */
-@media (max-width:420px) and (max-height:700px){
+/* A phone with the toolbar open can leave no room for the callout, including
+   a short landscape screen wider than 420px. During the tour, drop the
+   progress chips and the tagline so the card clears the toolbar, notebook,
+   and zoom. Keep the query in the same range as phone chrome. */
+@media (max-width:768px) and (max-height:700px), ((pointer: coarse) and (max-height:520px)){
   html.tour-active header{padding:6px 10px 4px}
   html.tour-active .hrow{gap:6px}
   html.tour-active .brand .sub{display:none}

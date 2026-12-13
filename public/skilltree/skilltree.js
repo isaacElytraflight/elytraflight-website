@@ -8955,13 +8955,22 @@ function tourAnchor(rects) {
 function tourPlaceCard(card, avoid, anchor) {
   const margin = 8;
   const vw = window.innerWidth, vh = window.innerHeight;
-  const tight = vw <= 420 && vh <= 700;
+  const tight = tourTight();
   const width = tight ? Math.min(160, vw - margin * 2) : Math.min(300, Math.max(160, vw - margin * 2));
+  const stride = tight ? 4 : Math.max(12, Math.round(Math.min(vw, vh) / 30));
   card.style.width = width + 'px';
-  card.style.maxHeight = (tight ? Math.min(220, vh - margin * 2) : vh - margin * 2) + 'px';
+  let maxH = vh - margin * 2;
+  if (tight) {
+    const shownBottom = node => {
+      if (!node || getComputedStyle(node).display === 'none') return 0;
+      return node.getBoundingClientRect().bottom;
+    };
+    const topLimit = Math.max(margin, shownBottom(document.querySelector('header')), shownBottom($('chromeBar')));
+    maxH = Math.min(220, Math.max(96, vh - margin - topLimit - stride));
+  }
+  card.style.maxHeight = maxH + 'px';
   const height = card.offsetHeight;
   const gap = 6;
-  const stride = tight ? 4 : Math.max(12, Math.round(Math.min(vw, vh) / 30));
   let best = null;
   for (let top = margin; top <= vh - margin - height + 0.5; top += stride) {
     for (let left = margin; left <= vw - margin - width + 0.5; left += stride) {
@@ -9006,7 +9015,7 @@ function tourPaint(rects) {
     });
   }
   const avoid = [];
-  const tightTour = window.innerWidth <= 420 && window.innerHeight <= 700;
+  const tightTour = tourTight();
   rects.forEach(r => {
     const wideBackdrop = tightTour && r.width >= window.innerWidth * 0.7 && r.height >= 80;
     if (wideBackdrop) return;
@@ -9083,6 +9092,11 @@ function tourKey(e) {
   e.stopImmediatePropagation();
   finishTour('skipped');
 }
+function tourTight() {
+  const w = window.innerWidth, h = window.innerHeight;
+  if (w <= 768 && h <= 700) return true;
+  try { return !!window.matchMedia && matchMedia('(pointer: coarse) and (max-height: 520px)').matches } catch (e) { return false }
+}
 function tourChromeRefresh() {
   if (panelOpen()) placePanel();
   refreshEdgeHi();
@@ -9129,7 +9143,7 @@ function startTour() {
   teardownTour();
   document.documentElement.classList.add('tour-active');
   tourHoldChrome();
-  if (!tourChromeRestore && window.innerWidth <= 420 && window.innerHeight <= 700) tourChromeRefresh();
+  if (!tourChromeRestore && tourTight()) tourChromeRefresh();
   if (!tourCollect().length) {
     tourReleaseChrome();
     document.documentElement.classList.remove('tour-active');
