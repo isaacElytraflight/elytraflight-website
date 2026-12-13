@@ -1,0 +1,219 @@
+{
+  "skill_id": "bernoulli-principle",
+  "version": 1,
+  "questions": [
+    {
+      "id": "bernoulli-principle-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "Water flows steadily, without viscosity, along a level pipe that narrows. The figure shows the two stations at the same height. In the faster station the pressure is",
+      "explanation": "At one height the Bernoulli sum says a larger speed goes with a smaller pressure. The pressures are not equal unless the speeds are equal. Nothing in the level narrowing forces either pressure to equal the atmosphere.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 420 180\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>two stations at the same height</title><rect x=\"30\" y=\"50\" width=\"150\" height=\"80\"/><rect x=\"180\" y=\"70\" width=\"200\" height=\"40\"/><text x=\"100\" y=\"42\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">slower</text><text x=\"280\" y=\"62\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">faster</text><line x1=\"70\" y1=\"90\" x2=\"130\" y2=\"90\"/><polygon points=\"130,90 123.6,92.7 123.6,87.3\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+      "figure_alt": "A wide station joined to a narrow station, both at one height. No pressures are written.",
+      "options": [
+        "lower than in the slower station.",
+        "higher than in the slower station.",
+        "equal to the pressure in the slower station.",
+        "equal to the atmospheric pressure, whatever the speed."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "bernoulli-principle-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "Water of density \\(1000\\,\\mathrm{kg/m^3}\\) flows at one height. The upstream pressure is \\(1.40\\times 10^5\\,\\mathrm{Pa}\\) and the upstream speed is \\(2.0\\,\\mathrm{m/s}\\). The downstream speed is \\(5.0\\,\\mathrm{m/s}\\). The figure marks the two speeds. Enter the downstream pressure.",
+      "explanation": "At one height, \\(P_2 = P_1 + \\frac12\\rho(v_1^2 - v_2^2) = 1.40\\times 10^5 + 500(4 - 25)\\). That equals \\(129500\\,\\mathrm{Pa}\\). The faster station has the lower pressure.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 420 180\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>two speeds at one height</title><rect x=\"30\" y=\"50\" width=\"150\" height=\"80\"/><rect x=\"180\" y=\"70\" width=\"200\" height=\"40\"/><text x=\"100\" y=\"42\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">2.0 m/s</text><text x=\"280\" y=\"62\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">5.0 m/s</text><line x1=\"70\" y1=\"90\" x2=\"130\" y2=\"90\"/><polygon points=\"130,90 123.6,92.7 123.6,87.3\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+      "figure_alt": "A pipe with speeds 2.0 and 5.0 meters per second. No downstream pressure is written.",
+      "answer": 129500.0,
+      "unit": "Pa",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "bernoulli-principle-r1-q3",
+      "round": 1,
+      "type": "order",
+      "prompt": "The downstream pressure at the same height is being found. Put the steps in order.",
+      "explanation": "The speed-squared difference has to exist before the density factor multiplies it. That product is what gets added to the upstream pressure, and the sum is the downstream pressure.",
+      "steps": [
+        "Subtract the downstream speed squared from the upstream speed squared.",
+        "Multiply that difference by one half of the density.",
+        "Add the result to the upstream pressure.",
+        "Read the sum as the downstream pressure."
+      ],
+      "version": 1
+    },
+    {
+      "id": "bernoulli-principle-r2-q1",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "Water of density \\(1000\\,\\mathrm{kg/m^3}\\) flows at \\(1.0\\,\\mathrm{m/s}\\) at both stations. The lower station has pressure \\(1.80\\times 10^5\\,\\mathrm{Pa}\\). The upper station is \\(2.5\\,\\mathrm{m}\\) higher. Use \\(g = 9.80\\,\\mathrm{m/s^2}\\). Enter the pressure at the upper station.",
+      "explanation": "The speeds match, so the kinetic terms cancel. \\(P_2 = 1.80\\times 10^5 - 1000\\times 9.80\\times 2.5\\), which equals \\(155500\\,\\mathrm{Pa}\\). The higher station has the lower pressure.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 280 230\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>the upper station</title><line x1=\"50\" y1=\"36\" x2=\"50\" y2=\"190\"/><line x1=\"50\" y1=\"190\" x2=\"210\" y2=\"190\"/><line x1=\"210\" y1=\"190\" x2=\"210\" y2=\"36\"/><line x1=\"50\" y1=\"56\" x2=\"210\" y2=\"56\" stroke-dasharray=\"4 3\"/><text x=\"230\" y=\"60\" text-anchor=\"start\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">surface</text><line x1=\"130\" y1=\"56\" x2=\"130\" y2=\"150\"/><polygon points=\"130,150 127.3,143.6 132.7,143.6\" fill=\"currentColor\" stroke=\"none\"/><text x=\"148\" y=\"110\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">rise 2.5 m</text><circle cx=\"130\" cy=\"150\" r=\"2.6\" fill=\"currentColor\"/></svg>",
+      "figure_alt": "A tank sketch labeled as a rise of 2.5 meters. No pressure is written.",
+      "answer": 155500.0,
+      "unit": "Pa",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "bernoulli-principle-r2-q2",
+      "round": 2,
+      "type": "symbolic",
+      "prompt": "Two points on a streamline are at the same height. The upstream pressure is P1, the density is rho, and the speeds are v1 and v2. Enter the downstream pressure using the names P1, rho, v1, and v2.",
+      "explanation": "At one height the gravitational terms cancel. The downstream pressure is the upstream pressure plus one half rho times the difference of the squared speeds. A larger downstream speed lowers the pressure.",
+      "answer": "P1+0.5*rho*(v1**2-v2**2)",
+      "variables": [
+        {
+          "name": "P1",
+          "min": 100000.0,
+          "max": 300000.0
+        },
+        {
+          "name": "rho",
+          "min": 900.0,
+          "max": 1100.0
+        },
+        {
+          "name": "v1",
+          "min": 0.5,
+          "max": 3.0
+        },
+        {
+          "name": "v2",
+          "min": 0.5,
+          "max": 3.0
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "P1+0.5*rho*v1**2-0.5*rho*v2**2"
+      ],
+      "version": 1
+    },
+    {
+      "id": "bernoulli-principle-r2-q3",
+      "round": 2,
+      "type": "mc",
+      "prompt": "A small hole is a depth \\(h\\) below the surface of an open tank. The surface is nearly at rest, and both the surface and the hole are at atmospheric pressure. The speed of the escaping liquid is",
+      "explanation": "Bernoulli with equal pressures and a surface speed of zero leaves \\(\\frac12 v^2 = g h\\), so \\(v = \\sqrt{2gh}\\). Dropping the 2, or dropping the square root, does not satisfy that energy balance.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 280 230\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a hole below an open surface</title><line x1=\"50\" y1=\"36\" x2=\"50\" y2=\"190\"/><line x1=\"50\" y1=\"190\" x2=\"210\" y2=\"190\"/><line x1=\"210\" y1=\"190\" x2=\"210\" y2=\"36\"/><line x1=\"50\" y1=\"56\" x2=\"210\" y2=\"56\" stroke-dasharray=\"4 3\"/><text x=\"230\" y=\"60\" text-anchor=\"start\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">surface</text><line x1=\"130\" y1=\"56\" x2=\"130\" y2=\"150\"/><polygon points=\"130,150 127.3,143.6 132.7,143.6\" fill=\"currentColor\" stroke=\"none\"/><text x=\"148\" y=\"110\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">depth h</text><circle cx=\"130\" cy=\"150\" r=\"2.6\" fill=\"currentColor\"/></svg>",
+      "figure_alt": "A tank with a depth arrow labeled h. No exit speed is written.",
+      "options": [
+        "\\(\\sqrt{2gh}\\).",
+        "\\(\\sqrt{gh}\\).",
+        "\\(2gh\\).",
+        "equal to the speed of the surface."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "bernoulli-principle-r3-q1",
+      "round": 3,
+      "type": "numeric",
+      "prompt": "An open tank of water has a small hole \\(3.2\\,\\mathrm{m}\\) below the surface. The surface is nearly at rest. Use \\(g = 9.80\\,\\mathrm{m/s^2}\\). The figure marks the depth of the hole. Enter the speed of the water leaving the hole.",
+      "explanation": "Equal pressures and a quiet surface give \\(v = \\sqrt{2 g h} = \\sqrt{2\\times 9.80\\times 3.2}\\), which equals \\(7.9196\\,\\mathrm{m/s}\\). Using \\(g h\\) without the 2 under the square root would be too small.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 280 230\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a hole 3.2 meters below the surface</title><line x1=\"50\" y1=\"36\" x2=\"50\" y2=\"190\"/><line x1=\"50\" y1=\"190\" x2=\"210\" y2=\"190\"/><line x1=\"210\" y1=\"190\" x2=\"210\" y2=\"36\"/><line x1=\"50\" y1=\"56\" x2=\"210\" y2=\"56\" stroke-dasharray=\"4 3\"/><text x=\"230\" y=\"60\" text-anchor=\"start\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">surface</text><line x1=\"130\" y1=\"56\" x2=\"130\" y2=\"150\"/><polygon points=\"130,150 127.3,143.6 132.7,143.6\" fill=\"currentColor\" stroke=\"none\"/><text x=\"148\" y=\"110\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">3.2 m</text><circle cx=\"130\" cy=\"150\" r=\"2.6\" fill=\"currentColor\"/></svg>",
+      "figure_alt": "A tank and a depth arrow labeled 3.2 meters. No exit speed is written.",
+      "answer": 7.9196,
+      "unit": "m/s",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "bernoulli-principle-r3-q2",
+      "round": 3,
+      "type": "error",
+      "prompt": "Someone is stating Bernoulli's relation for steady incompressible flow with negligible viscosity. Exactly one step is false.",
+      "explanation": "The kinetic term is one half rho v squared, the same one half that appears in kinetic energy. The constant sum, the same-height speed rule, and the height term are the other steps.",
+      "steps": [
+        "Along a streamline, \\(P + \\frac12\\rho v^2 + \\rho g y\\) is constant.",
+        "At the same height, a larger speed goes with a smaller pressure.",
+        "The height term uses the fluid density times g times the height.",
+        "The kinetic term is \\(\\rho v^2\\), with no factor of one half."
+      ],
+      "flaw_index": 3,
+      "reasons": [
+        "The kinetic term is one half rho times the speed squared.",
+        "A larger speed raises the pressure at the same height.",
+        "The height term does not use the density."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "bernoulli-principle-r3-q3",
+      "round": 3,
+      "type": "mc",
+      "prompt": "Bernoulli's relation, as used here, assumes",
+      "explanation": "The constant sum is for steady flow of a constant-density fluid with negligible viscosity, along a streamline. The pipe need not be horizontal: the height term is there for that. The speed is allowed to change, and that change is why the pressure changes.",
+      "options": [
+        "steady flow, constant density, and negligible viscosity.",
+        "a vacuum along the streamline.",
+        "that the speed is the same at every point.",
+        "that the pipe is horizontal."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "bernoulli-principle-r4-q1",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "Water of density \\(1000\\,\\mathrm{kg/m^3}\\) passes point 1 at pressure \\(2.20\\times 10^5\\,\\mathrm{Pa}\\), speed \\(1.5\\,\\mathrm{m/s}\\), and height \\(3.0\\,\\mathrm{m}\\). Point 2 has speed \\(4.0\\,\\mathrm{m/s}\\) and height \\(1.0\\,\\mathrm{m}\\). Use \\(g = 9.80\\,\\mathrm{m/s^2}\\), with height upward. Enter the pressure at point 2.",
+      "explanation": "\\(P_2 = P_1 + \\frac12\\rho(v_1^2 - v_2^2) + \\rho g(y_1 - y_2)\\). The kinetic piece is \\(500(2.25 - 16) = -6875\\,\\mathrm{Pa}\\). The height piece is \\(1000\\times 9.80\\times 2.0 = 19600\\,\\mathrm{Pa}\\). Adding these to \\(2.20\\times 10^5\\) equals \\(232725\\,\\mathrm{Pa}\\).",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 420 180\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>the two speeds</title><rect x=\"30\" y=\"50\" width=\"150\" height=\"80\"/><rect x=\"180\" y=\"70\" width=\"200\" height=\"40\"/><text x=\"100\" y=\"42\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">1.5 m/s</text><text x=\"280\" y=\"62\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">4.0 m/s</text><line x1=\"70\" y1=\"90\" x2=\"130\" y2=\"90\"/><polygon points=\"130,90 123.6,92.7 123.6,87.3\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+      "figure_alt": "A wide pipe labeled 1.5 meters per second joined to a narrow pipe labeled 4.0 meters per second. No pressure is written.",
+      "preview": [
+        "simple-harmonic-motion"
+      ],
+      "answer": 232725.0,
+      "unit": "Pa",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "bernoulli-principle-r4-q2",
+      "round": 4,
+      "type": "multi",
+      "prompt": "Select every true statement about the Bernoulli sum for steady incompressible flow with negligible viscosity.",
+      "explanation": "The sum is constant, and at one height a higher speed means a lower pressure. The kinetic term includes the one half. An open surface has gauge pressure zero. Its absolute pressure is the atmospheric pressure.",
+      "preview": [
+        "simple-harmonic-motion"
+      ],
+      "options": [
+        "\\(P + \\frac12\\rho v^2 + \\rho g y\\) is constant along a streamline.",
+        "At one height, a faster station has a lower pressure.",
+        "The kinetic term is \\(\\rho v^2\\) with no one half.",
+        "An open surface has a gauge pressure equal to the atmospheric pressure."
+      ],
+      "correct_indices": [
+        0,
+        1
+      ],
+      "version": 1
+    },
+    {
+      "id": "bernoulli-principle-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "An open surface of a liquid at rest has",
+      "explanation": "A gauge reads the excess over the atmosphere. An open surface is at atmospheric pressure, so its gauge pressure is zero. The absolute pressure there is the atmospheric pressure, not zero.",
+      "preview": [
+        "simple-harmonic-motion"
+      ],
+      "options": [
+        "gauge pressure equal to the atmospheric pressure.",
+        "absolute pressure zero.",
+        "gauge pressure zero.",
+        "gauge pressure equal to \\(\\rho g h\\) for the depth of the tank."
+      ],
+      "correct_index": 2,
+      "version": 1
+    }
+  ]
+}

@@ -1,0 +1,220 @@
+{
+  "skill_id": "fluid-pressure",
+  "version": 1,
+  "questions": [
+    {
+      "id": "fluid-pressure-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "A liquid is at rest under an open surface. The figure marks a point below that surface. The gauge pressure at the point",
+      "explanation": "A column of liquid at rest is held by the pressure difference, which equals the weight of the column divided by its area. That is \\(\\rho g h\\). The container's shape does not appear. Atmospheric pressure is the absolute pressure at the open surface, where the gauge pressure is zero.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 280 230\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a point below an open surface</title><line x1=\"50\" y1=\"36\" x2=\"50\" y2=\"190\"/><line x1=\"50\" y1=\"190\" x2=\"210\" y2=\"190\"/><line x1=\"210\" y1=\"190\" x2=\"210\" y2=\"36\"/><line x1=\"50\" y1=\"56\" x2=\"210\" y2=\"56\" stroke-dasharray=\"4 3\"/><text x=\"230\" y=\"60\" text-anchor=\"start\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">surface</text><line x1=\"130\" y1=\"56\" x2=\"130\" y2=\"150\"/><polygon points=\"130,150 127.3,143.6 132.7,143.6\" fill=\"currentColor\" stroke=\"none\"/><text x=\"148\" y=\"110\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">depth h</text><circle cx=\"130\" cy=\"150\" r=\"2.6\" fill=\"currentColor\"/></svg>",
+      "figure_alt": "A tank with an open surface and a depth arrow down to a point. No pressure is written.",
+      "options": [
+        "equals \\(\\rho g h\\), with \\(h\\) the depth below the surface.",
+        "depends on the shape of the container and not on the depth.",
+        "equals the atmospheric pressure.",
+        "is the same at every depth."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "fluid-pressure-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "Water with density \\(1000\\,\\mathrm{kg/m^3}\\) is at rest. A point is \\(3.2\\,\\mathrm{m}\\) below the open surface. Use \\(g = 9.80\\,\\mathrm{m/s^2}\\). The figure marks that depth. Enter the gauge pressure.",
+      "explanation": "Gauge pressure is \\(\\rho g h = 1000\\times 9.80\\times 3.2\\), which equals \\(31360\\,\\mathrm{Pa}\\). Adding atmospheric pressure would give the absolute pressure instead.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 280 230\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a depth of 3.2 meters</title><line x1=\"50\" y1=\"36\" x2=\"50\" y2=\"190\"/><line x1=\"50\" y1=\"190\" x2=\"210\" y2=\"190\"/><line x1=\"210\" y1=\"190\" x2=\"210\" y2=\"36\"/><line x1=\"50\" y1=\"56\" x2=\"210\" y2=\"56\" stroke-dasharray=\"4 3\"/><text x=\"230\" y=\"60\" text-anchor=\"start\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">surface</text><line x1=\"130\" y1=\"56\" x2=\"130\" y2=\"150\"/><polygon points=\"130,150 127.3,143.6 132.7,143.6\" fill=\"currentColor\" stroke=\"none\"/><text x=\"148\" y=\"110\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">3.2 m</text><circle cx=\"130\" cy=\"150\" r=\"2.6\" fill=\"currentColor\"/></svg>",
+      "figure_alt": "A tank and a depth arrow labeled 3.2 meters. No pressure is written.",
+      "answer": 31360.0,
+      "unit": "Pa",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "fluid-pressure-r1-q3",
+      "round": 1,
+      "type": "order",
+      "prompt": "The gauge pressure at a point in a liquid at rest is being computed. Put the steps in order.",
+      "explanation": "The depth has to be identified before it multiplies \\(\\rho g\\). The density times \\(g\\) is the weight per volume, and only the next multiplication by depth produces a pressure.",
+      "steps": [
+        "Read the depth of the point below the free surface.",
+        "Multiply the density by g.",
+        "Multiply that product by the depth.",
+        "Read the result as the gauge pressure."
+      ],
+      "version": 1
+    },
+    {
+      "id": "fluid-pressure-r2-q1",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "The open surface of a lake is at atmospheric pressure \\(1.01\\times 10^5\\,\\mathrm{Pa}\\). Water has density \\(1000\\,\\mathrm{kg/m^3}\\). Use \\(g = 9.80\\,\\mathrm{m/s^2}\\). The figure marks a depth of \\(5.0\\,\\mathrm{m}\\). Enter the absolute pressure at that depth.",
+      "explanation": "The gauge pressure is \\(1000\\times 9.80\\times 5.0 = 4.90\\times 10^4\\,\\mathrm{Pa}\\). Adding the atmosphere gives \\(150000\\,\\mathrm{Pa}\\). Reporting only the gauge piece would drop \\(P_0\\).",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 280 230\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a depth of 5.0 meters</title><line x1=\"50\" y1=\"36\" x2=\"50\" y2=\"190\"/><line x1=\"50\" y1=\"190\" x2=\"210\" y2=\"190\"/><line x1=\"210\" y1=\"190\" x2=\"210\" y2=\"36\"/><line x1=\"50\" y1=\"56\" x2=\"210\" y2=\"56\" stroke-dasharray=\"4 3\"/><text x=\"230\" y=\"60\" text-anchor=\"start\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">surface</text><line x1=\"130\" y1=\"56\" x2=\"130\" y2=\"150\"/><polygon points=\"130,150 127.3,143.6 132.7,143.6\" fill=\"currentColor\" stroke=\"none\"/><text x=\"148\" y=\"110\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">5.0 m</text><circle cx=\"130\" cy=\"150\" r=\"2.6\" fill=\"currentColor\"/></svg>",
+      "figure_alt": "A tank and a depth arrow labeled 5.0 meters. No absolute pressure is written.",
+      "answer": 150000.0,
+      "unit": "Pa",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "fluid-pressure-r2-q2",
+      "round": 2,
+      "type": "symbolic",
+      "prompt": "The pressure at the free surface is P0. The liquid has density rho, the gravitational acceleration is g, and the depth below the surface is h. Enter the absolute pressure at that depth using the names P0, rho, g, and h.",
+      "explanation": "Absolute pressure adds the surface pressure to the gauge pressure \\(\\rho g h\\). Omitting \\(P_0\\) leaves the gauge pressure. Omitting the depth leaves a weight per volume.",
+      "answer": "P0+rho*g*h",
+      "variables": [
+        {
+          "name": "P0",
+          "min": 80000.0,
+          "max": 120000.0
+        },
+        {
+          "name": "rho",
+          "min": 700.0,
+          "max": 1400.0
+        },
+        {
+          "name": "g",
+          "min": 9.7,
+          "max": 9.9
+        },
+        {
+          "name": "h",
+          "min": 0.2,
+          "max": 8.0
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "P0+rho*h*g",
+        "rho*g*h+P0"
+      ],
+      "version": 1
+    },
+    {
+      "id": "fluid-pressure-r2-q3",
+      "round": 2,
+      "type": "mc",
+      "prompt": "A pressure gauge reads zero. The figure is labeled as that reading, not as a depth. The absolute pressure in the vessel",
+      "explanation": "A gauge reads the amount above the atmosphere. A reading of zero means the absolute pressure equals the atmosphere. It does not mean the absolute pressure is zero, and the vessel's height is not a liquid depth.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 220 160\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a gauge reading of zero</title><circle cx=\"110\" cy=\"78\" r=\"40\"/><line x1=\"110\" y1=\"78\" x2=\"110\" y2=\"48\"/><text x=\"110\" y=\"140\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">reads 0</text></svg>",
+      "figure_alt": "A round gauge with the needle up and the caption reads 0. No absolute pressure is written.",
+      "options": [
+        "is zero.",
+        "equals the atmospheric pressure.",
+        "is twice the atmospheric pressure.",
+        "equals \\(\\rho g h\\) for the vessel's height."
+      ],
+      "correct_index": 1,
+      "version": 1
+    },
+    {
+      "id": "fluid-pressure-r3-q1",
+      "round": 3,
+      "type": "numeric",
+      "prompt": "Mercury has density \\(1.36\\times 10^4\\,\\mathrm{kg/m^3}\\). A point is \\(0.40\\,\\mathrm{m}\\) below the open surface. Use \\(g = 9.80\\,\\mathrm{m/s^2}\\). The figure marks that depth. Enter the gauge pressure.",
+      "explanation": "Gauge pressure is \\(1.36\\times 10^4\\times 9.80\\times 0.40\\), which equals \\(53312\\,\\mathrm{Pa}\\). Using the density of water instead of mercury would understate the pressure.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 280 230\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a mercury depth of 0.40 meters</title><line x1=\"50\" y1=\"36\" x2=\"50\" y2=\"190\"/><line x1=\"50\" y1=\"190\" x2=\"210\" y2=\"190\"/><line x1=\"210\" y1=\"190\" x2=\"210\" y2=\"36\"/><line x1=\"50\" y1=\"56\" x2=\"210\" y2=\"56\" stroke-dasharray=\"4 3\"/><text x=\"230\" y=\"60\" text-anchor=\"start\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">surface</text><line x1=\"130\" y1=\"56\" x2=\"130\" y2=\"150\"/><polygon points=\"130,150 127.3,143.6 132.7,143.6\" fill=\"currentColor\" stroke=\"none\"/><text x=\"148\" y=\"110\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">0.40 m</text><circle cx=\"130\" cy=\"150\" r=\"2.6\" fill=\"currentColor\"/></svg>",
+      "figure_alt": "A tank and a depth arrow labeled 0.40 meters. No pressure is written.",
+      "answer": 53312.0,
+      "unit": "Pa",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "fluid-pressure-r3-q2",
+      "round": 3,
+      "type": "error",
+      "prompt": "Someone is describing pressure in a liquid at rest. Exactly one step is false.",
+      "explanation": "Gauge pressure is absolute pressure minus the atmosphere, not the sum. Adding them double-counts the atmosphere. The depth formula, the open-surface absolute pressure, and the irrelevance of the container's shape are the other steps.",
+      "steps": [
+        "Gauge pressure at depth \\(h\\) is \\(\\rho g h\\).",
+        "Absolute pressure is the atmospheric pressure plus the gauge pressure, for an open surface.",
+        "At a given depth, the pressure does not depend on the shape of the container.",
+        "Gauge pressure equals the absolute pressure plus the atmospheric pressure."
+      ],
+      "flaw_index": 3,
+      "reasons": [
+        "Gauge pressure is the absolute pressure minus the atmosphere.",
+        "The container's shape changes the pressure at a given depth.",
+        "Absolute pressure does not include the atmosphere."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "fluid-pressure-r3-q3",
+      "round": 3,
+      "type": "mc",
+      "prompt": "Two points lie at the same depth in a connected liquid at rest, one in a narrow neck and one in a wide bowl. Their pressures",
+      "explanation": "Pressure in a liquid at rest is \\(\\rho g h\\) plus the surface pressure. The same depth means the same pressure. The width of the container does not enter.",
+      "options": [
+        "are larger in the wide bowl, because more liquid is nearby.",
+        "are equal.",
+        "are larger in the narrow neck, because the liquid is confined.",
+        "depend on the volume of the container and not on the depth."
+      ],
+      "correct_index": 1,
+      "version": 1
+    },
+    {
+      "id": "fluid-pressure-r4-q1",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "A small horizontal hatch has area \\(0.15\\,\\mathrm{m^2}\\). Its center is \\(2.4\\,\\mathrm{m}\\) below the open surface of water, density \\(1000\\,\\mathrm{kg/m^3}\\). Use \\(g = 9.80\\,\\mathrm{m/s^2}\\). The hatch is small enough that the pressure on it is uniform. The figure marks the depth. Enter the gauge force on the hatch.",
+      "explanation": "The gauge pressure is \\(1000\\times 9.80\\times 2.4 = 2.352\\times 10^4\\,\\mathrm{Pa}\\). Times the area \\(0.15\\,\\mathrm{m^2}\\) this equals \\(3528\\,\\mathrm{N}\\). Omitting the area would leave a pressure.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 280 230\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>the depth of a horizontal hatch</title><line x1=\"50\" y1=\"36\" x2=\"50\" y2=\"190\"/><line x1=\"50\" y1=\"190\" x2=\"210\" y2=\"190\"/><line x1=\"210\" y1=\"190\" x2=\"210\" y2=\"36\"/><line x1=\"50\" y1=\"56\" x2=\"210\" y2=\"56\" stroke-dasharray=\"4 3\"/><text x=\"230\" y=\"60\" text-anchor=\"start\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">surface</text><line x1=\"130\" y1=\"56\" x2=\"130\" y2=\"150\"/><polygon points=\"130,150 127.3,143.6 132.7,143.6\" fill=\"currentColor\" stroke=\"none\"/><text x=\"148\" y=\"110\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">2.4 m</text><circle cx=\"130\" cy=\"150\" r=\"2.6\" fill=\"currentColor\"/></svg>",
+      "figure_alt": "A tank and a depth arrow labeled 2.4 meters. No force is written.",
+      "preview": [
+        "buoyant-force"
+      ],
+      "answer": 3528.0,
+      "unit": "N",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "fluid-pressure-r4-q2",
+      "round": 4,
+      "type": "multi",
+      "prompt": "Select every true statement about a liquid at rest under an open surface.",
+      "explanation": "Gauge pressure is \\(\\rho g h\\), and the same depth means the same pressure. Absolute pressure is \\(P_0 + \\rho g h\\), so doubling \\(h\\) does not double it. A gauge reading of zero means the absolute pressure equals the atmosphere.",
+      "preview": [
+        "buoyant-force"
+      ],
+      "options": [
+        "Gauge pressure is proportional to depth.",
+        "Points at the same depth have the same pressure.",
+        "Doubling the depth doubles the absolute pressure.",
+        "A gauge reading of zero means the absolute pressure is zero."
+      ],
+      "correct_indices": [
+        0,
+        1
+      ],
+      "version": 1
+    },
+    {
+      "id": "fluid-pressure-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "The depth of a point below the open surface is doubled. The liquid and \\(g\\) stay the same. The gauge pressure",
+      "explanation": "Gauge pressure is proportional to depth. Doubling \\(h\\) doubles \\(\\rho g h\\). The absolute pressure does not double, because the atmosphere is unchanged, but the question asks for the gauge pressure.",
+      "preview": [
+        "buoyant-force"
+      ],
+      "options": [
+        "stays the same.",
+        "doubles.",
+        "quadruples.",
+        "is cut in half."
+      ],
+      "correct_index": 1,
+      "version": 1
+    }
+  ]
+}

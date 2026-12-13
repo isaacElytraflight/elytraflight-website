@@ -1,0 +1,203 @@
+{
+  "skill_id": "standing-waves",
+  "version": 1,
+  "questions": [
+    {
+      "id": "standing-waves-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "Two equal traveling waves move in opposite directions. The figure shows the resulting pattern. A node",
+      "explanation": "A node is a point that the two waves always cancel, so it stays at zero. An antinode oscillates with the largest amplitude. Neighboring nodes are half a wavelength apart, and the pattern does not travel.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 170\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a standing pattern with nodes marked</title><line x1=\"40\" y1=\"80\" x2=\"360\" y2=\"80\"/><polyline points=\"40,80 44,77.2 48,74.4 52,71.6 56,68.9 60,66.2 64,63.7 68,61.2 72,58.8 76,56.6 80,54.5 84,52.6 88,50.9 92,49.3 96,47.9 100,46.7 104,45.8 108,45 112,44.4 116,44.1 120,44 124,44.1 128,44.4 132,45 136,45.8 140,46.7 144,47.9 148,49.3 152,50.9 156,52.6 160,54.5 164,56.6 168,58.8 172,61.2 176,63.7 180,66.2 184,68.9 188,71.6 192,74.4 196,77.2 200,80 204,82.8 208,85.6 212,88.4 216,91.1 220,93.8 224,96.3 228,98.8 232,101.2 236,103.4 240,105.5 244,107.4 248,109.1 252,110.7 256,112.1 260,113.3 264,114.2 268,115 272,115.6 276,115.9 280,116 284,115.9 288,115.6 292,115 296,114.2 300,113.3 304,112.1 308,110.7 312,109.1 316,107.4 320,105.5 324,103.4 328,101.2 332,98.8 336,96.3 340,93.8 344,91.1 348,88.4 352,85.6 356,82.8 360,80\"/><circle cx=\"40\" cy=\"80\" r=\"2.6\" fill=\"currentColor\"/><text x=\"40\" y=\"148\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">node</text><circle cx=\"200\" cy=\"80\" r=\"2.6\" fill=\"currentColor\"/><text x=\"200\" y=\"148\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">node</text><circle cx=\"360\" cy=\"80\" r=\"2.6\" fill=\"currentColor\"/><text x=\"360\" y=\"148\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">node</text><text x=\"120\" y=\"28\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">nodes marked</text></svg>",
+      "figure_alt": "A standing wave with nodes marked. No spacing is written as a number.",
+      "options": [
+        "stays at zero displacement.",
+        "oscillates with the largest amplitude.",
+        "travels at the wave speed.",
+        "is spaced one wavelength from the next node."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "standing-waves-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "The traveling waves that form a standing wave each have wavelength \\(1.20\\,\\mathrm{m}\\). The figure shows the pattern. Enter the distance between neighboring nodes.",
+      "explanation": "Neighboring nodes are half a wavelength apart: \\(1.20/2\\), which equals \\(0.6\\,\\mathrm{m}\\). The full wavelength would land on the next node but one.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 170\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a standing wave from wavelength 1.20 meters</title><line x1=\"40\" y1=\"80\" x2=\"360\" y2=\"80\"/><polyline points=\"40,80 44,77.2 48,74.4 52,71.6 56,68.9 60,66.2 64,63.7 68,61.2 72,58.8 76,56.6 80,54.5 84,52.6 88,50.9 92,49.3 96,47.9 100,46.7 104,45.8 108,45 112,44.4 116,44.1 120,44 124,44.1 128,44.4 132,45 136,45.8 140,46.7 144,47.9 148,49.3 152,50.9 156,52.6 160,54.5 164,56.6 168,58.8 172,61.2 176,63.7 180,66.2 184,68.9 188,71.6 192,74.4 196,77.2 200,80 204,82.8 208,85.6 212,88.4 216,91.1 220,93.8 224,96.3 228,98.8 232,101.2 236,103.4 240,105.5 244,107.4 248,109.1 252,110.7 256,112.1 260,113.3 264,114.2 268,115 272,115.6 276,115.9 280,116 284,115.9 288,115.6 292,115 296,114.2 300,113.3 304,112.1 308,110.7 312,109.1 316,107.4 320,105.5 324,103.4 328,101.2 332,98.8 336,96.3 340,93.8 344,91.1 348,88.4 352,85.6 356,82.8 360,80\"/><circle cx=\"40\" cy=\"80\" r=\"2.6\" fill=\"currentColor\"/><text x=\"40\" y=\"148\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">node</text><circle cx=\"200\" cy=\"80\" r=\"2.6\" fill=\"currentColor\"/><text x=\"200\" y=\"148\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">node</text><circle cx=\"360\" cy=\"80\" r=\"2.6\" fill=\"currentColor\"/><text x=\"360\" y=\"148\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">node</text><text x=\"120\" y=\"28\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">wavelength 1.20 m</text></svg>",
+      "figure_alt": "A standing wave captioned with wavelength 1.20 meters. The node spacing is not written as a number.",
+      "answer": 0.6,
+      "unit": "m",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "standing-waves-r1-q3",
+      "round": 1,
+      "type": "order",
+      "prompt": "The distance between neighboring nodes is being computed. Put the steps in order.",
+      "explanation": "The wavelength has to be identified before it is halved. The half, not the wavelength, is the node spacing.",
+      "steps": [
+        "Read the wavelength of the traveling waves.",
+        "Divide that wavelength by 2.",
+        "Read the quotient as the distance between neighboring nodes."
+      ],
+      "version": 1
+    },
+    {
+      "id": "standing-waves-r2-q1",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "A standing wave is built from traveling waves of frequency \\(50\\,\\mathrm{Hz}\\) and speed \\(20\\,\\mathrm{m/s}\\). Enter the distance between neighboring nodes.",
+      "explanation": "The wavelength is \\(v/f = 20/50 = 0.40\\,\\mathrm{m}\\). Neighboring nodes are half of that, \\(0.2\\,\\mathrm{m}\\).",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 170\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>speed 20 meters per second</title><line x1=\"40\" y1=\"80\" x2=\"360\" y2=\"80\"/><polyline points=\"40,80 44,77.2 48,74.4 52,71.6 56,68.9 60,66.2 64,63.7 68,61.2 72,58.8 76,56.6 80,54.5 84,52.6 88,50.9 92,49.3 96,47.9 100,46.7 104,45.8 108,45 112,44.4 116,44.1 120,44 124,44.1 128,44.4 132,45 136,45.8 140,46.7 144,47.9 148,49.3 152,50.9 156,52.6 160,54.5 164,56.6 168,58.8 172,61.2 176,63.7 180,66.2 184,68.9 188,71.6 192,74.4 196,77.2 200,80 204,82.8 208,85.6 212,88.4 216,91.1 220,93.8 224,96.3 228,98.8 232,101.2 236,103.4 240,105.5 244,107.4 248,109.1 252,110.7 256,112.1 260,113.3 264,114.2 268,115 272,115.6 276,115.9 280,116 284,115.9 288,115.6 292,115 296,114.2 300,113.3 304,112.1 308,110.7 312,109.1 316,107.4 320,105.5 324,103.4 328,101.2 332,98.8 336,96.3 340,93.8 344,91.1 348,88.4 352,85.6 356,82.8 360,80\"/><circle cx=\"40\" cy=\"80\" r=\"2.6\" fill=\"currentColor\"/><text x=\"40\" y=\"148\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">node</text><circle cx=\"200\" cy=\"80\" r=\"2.6\" fill=\"currentColor\"/><text x=\"200\" y=\"148\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">node</text><circle cx=\"360\" cy=\"80\" r=\"2.6\" fill=\"currentColor\"/><text x=\"360\" y=\"148\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">node</text><text x=\"120\" y=\"28\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">20 m/s</text></svg>",
+      "figure_alt": "A standing wave labeled 20 meters per second. No node spacing is written.",
+      "answer": 0.2,
+      "unit": "m",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "standing-waves-r2-q2",
+      "round": 2,
+      "type": "symbolic",
+      "prompt": "The traveling waves in a standing pattern have wavelength lam. Enter the distance between neighboring nodes using the name lam.",
+      "explanation": "Nodes are half a wavelength apart. The full wavelength is the distance across two of those gaps.",
+      "answer": "lam/2",
+      "variables": [
+        {
+          "name": "lam",
+          "min": 0.1,
+          "max": 4.0
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "0.5*lam"
+      ],
+      "version": 1
+    },
+    {
+      "id": "standing-waves-r2-q3",
+      "round": 2,
+      "type": "mc",
+      "prompt": "In the standing pattern of the figure, an antinode",
+      "explanation": "An antinode is a point of maximum amplitude. It oscillates in place. A node is the point that stays at zero. The pattern itself does not travel.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 170\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>nodes and the crests between them</title><line x1=\"40\" y1=\"80\" x2=\"360\" y2=\"80\"/><polyline points=\"40,80 44,77.2 48,74.4 52,71.6 56,68.9 60,66.2 64,63.7 68,61.2 72,58.8 76,56.6 80,54.5 84,52.6 88,50.9 92,49.3 96,47.9 100,46.7 104,45.8 108,45 112,44.4 116,44.1 120,44 124,44.1 128,44.4 132,45 136,45.8 140,46.7 144,47.9 148,49.3 152,50.9 156,52.6 160,54.5 164,56.6 168,58.8 172,61.2 176,63.7 180,66.2 184,68.9 188,71.6 192,74.4 196,77.2 200,80 204,82.8 208,85.6 212,88.4 216,91.1 220,93.8 224,96.3 228,98.8 232,101.2 236,103.4 240,105.5 244,107.4 248,109.1 252,110.7 256,112.1 260,113.3 264,114.2 268,115 272,115.6 276,115.9 280,116 284,115.9 288,115.6 292,115 296,114.2 300,113.3 304,112.1 308,110.7 312,109.1 316,107.4 320,105.5 324,103.4 328,101.2 332,98.8 336,96.3 340,93.8 344,91.1 348,88.4 352,85.6 356,82.8 360,80\"/><circle cx=\"40\" cy=\"80\" r=\"2.6\" fill=\"currentColor\"/><text x=\"40\" y=\"148\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">node</text><circle cx=\"200\" cy=\"80\" r=\"2.6\" fill=\"currentColor\"/><text x=\"200\" y=\"148\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">node</text><circle cx=\"360\" cy=\"80\" r=\"2.6\" fill=\"currentColor\"/><text x=\"360\" y=\"148\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">node</text><text x=\"120\" y=\"28\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">antinodes between nodes</text></svg>",
+      "figure_alt": "A standing wave with nodes marked and crests between them. No amplitude is written.",
+      "options": [
+        "stays at zero displacement.",
+        "oscillates with a larger amplitude than a neighboring ordinary point.",
+        "travels from one end of the string to the other.",
+        "is a node that has been renamed."
+      ],
+      "correct_index": 1,
+      "version": 1
+    },
+    {
+      "id": "standing-waves-r3-q1",
+      "round": 3,
+      "type": "numeric",
+      "prompt": "A standing wave is made from traveling waves of wavelength \\(0.72\\,\\mathrm{m}\\). Enter the distance from a node to the nearest antinode.",
+      "explanation": "The antinode sits halfway between nodes, and the nodes are \\(\\lambda/2\\) apart, so the distance is \\(\\lambda/4 = 0.72/4\\), which equals \\(0.18\\,\\mathrm{m}\\).",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 170\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>wavelength 0.72 meters</title><line x1=\"40\" y1=\"80\" x2=\"360\" y2=\"80\"/><polyline points=\"40,80 44,77.2 48,74.4 52,71.6 56,68.9 60,66.2 64,63.7 68,61.2 72,58.8 76,56.6 80,54.5 84,52.6 88,50.9 92,49.3 96,47.9 100,46.7 104,45.8 108,45 112,44.4 116,44.1 120,44 124,44.1 128,44.4 132,45 136,45.8 140,46.7 144,47.9 148,49.3 152,50.9 156,52.6 160,54.5 164,56.6 168,58.8 172,61.2 176,63.7 180,66.2 184,68.9 188,71.6 192,74.4 196,77.2 200,80 204,82.8 208,85.6 212,88.4 216,91.1 220,93.8 224,96.3 228,98.8 232,101.2 236,103.4 240,105.5 244,107.4 248,109.1 252,110.7 256,112.1 260,113.3 264,114.2 268,115 272,115.6 276,115.9 280,116 284,115.9 288,115.6 292,115 296,114.2 300,113.3 304,112.1 308,110.7 312,109.1 316,107.4 320,105.5 324,103.4 328,101.2 332,98.8 336,96.3 340,93.8 344,91.1 348,88.4 352,85.6 356,82.8 360,80\"/><circle cx=\"40\" cy=\"80\" r=\"2.6\" fill=\"currentColor\"/><text x=\"40\" y=\"148\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">node</text><circle cx=\"200\" cy=\"80\" r=\"2.6\" fill=\"currentColor\"/><text x=\"200\" y=\"148\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">node</text><circle cx=\"360\" cy=\"80\" r=\"2.6\" fill=\"currentColor\"/><text x=\"360\" y=\"148\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">node</text><text x=\"120\" y=\"28\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">0.72 m</text></svg>",
+      "figure_alt": "A standing wave labeled 0.72 meters. No node-to-antinode distance is written.",
+      "answer": 0.18,
+      "unit": "m",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "standing-waves-r3-q2",
+      "round": 3,
+      "type": "error",
+      "prompt": "Someone is describing a standing wave. Exactly one step is false.",
+      "explanation": "Neighboring nodes are half a wavelength apart, not one wavelength. The standing sum, the node that stays at zero, and the half-wavelength spacing are the other steps. The false step contradicts that spacing.",
+      "steps": [
+        "Equal opposite traveling waves leave a pattern that does not travel.",
+        "A node stays at zero displacement.",
+        "Neighboring nodes are half a wavelength apart.",
+        "Neighboring nodes are one wavelength apart."
+      ],
+      "flaw_index": 3,
+      "reasons": [
+        "Neighboring nodes are half a wavelength apart, not one wavelength.",
+        "A node oscillates with the largest amplitude.",
+        "The pattern travels at the wave speed."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "standing-waves-r3-q3",
+      "round": 3,
+      "type": "mc",
+      "prompt": "Between two neighboring nodes, at one moment, the string",
+      "explanation": "The factor \\(\\cos(kx)\\) does not change sign between neighboring nodes, so that whole segment moves together. The sign flips across a node. The midpoint of the segment is an antinode, not a node.",
+      "options": [
+        "moves in opposite directions on the two sides of the segment.",
+        "moves together, all of that segment in the same direction.",
+        "is permanently at rest.",
+        "has a node in the middle of every such segment."
+      ],
+      "correct_index": 1,
+      "version": 1
+    },
+    {
+      "id": "standing-waves-r4-q1",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "Each of the two traveling waves that form a standing wave has amplitude \\(0.012\\,\\mathrm{m}\\). Enter the amplitude at an antinode.",
+      "explanation": "The antinode amplitude is twice one traveling amplitude, \\(2\\times 0.012\\), which equals \\(0.024\\,\\mathrm{m}\\). Reporting \\(0.012\\,\\mathrm{m}\\) would be one traveling wave alone.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 170\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>one traveling amplitude</title><line x1=\"40\" y1=\"80\" x2=\"360\" y2=\"80\"/><polyline points=\"40,80 44,77.2 48,74.4 52,71.6 56,68.9 60,66.2 64,63.7 68,61.2 72,58.8 76,56.6 80,54.5 84,52.6 88,50.9 92,49.3 96,47.9 100,46.7 104,45.8 108,45 112,44.4 116,44.1 120,44 124,44.1 128,44.4 132,45 136,45.8 140,46.7 144,47.9 148,49.3 152,50.9 156,52.6 160,54.5 164,56.6 168,58.8 172,61.2 176,63.7 180,66.2 184,68.9 188,71.6 192,74.4 196,77.2 200,80 204,82.8 208,85.6 212,88.4 216,91.1 220,93.8 224,96.3 228,98.8 232,101.2 236,103.4 240,105.5 244,107.4 248,109.1 252,110.7 256,112.1 260,113.3 264,114.2 268,115 272,115.6 276,115.9 280,116 284,115.9 288,115.6 292,115 296,114.2 300,113.3 304,112.1 308,110.7 312,109.1 316,107.4 320,105.5 324,103.4 328,101.2 332,98.8 336,96.3 340,93.8 344,91.1 348,88.4 352,85.6 356,82.8 360,80\"/><circle cx=\"40\" cy=\"80\" r=\"2.6\" fill=\"currentColor\"/><text x=\"40\" y=\"148\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">node</text><circle cx=\"200\" cy=\"80\" r=\"2.6\" fill=\"currentColor\"/><text x=\"200\" y=\"148\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">node</text><circle cx=\"360\" cy=\"80\" r=\"2.6\" fill=\"currentColor\"/><text x=\"360\" y=\"148\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">node</text><text x=\"120\" y=\"28\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">0.012 m</text></svg>",
+      "figure_alt": "A standing wave labeled 0.012 meters. No antinode amplitude is written.",
+      "preview": [
+        "string-harmonics"
+      ],
+      "answer": 0.024,
+      "unit": "m",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "standing-waves-r4-q2",
+      "round": 4,
+      "type": "multi",
+      "prompt": "Select every true statement about a standing wave made from two equal opposite traveling waves.",
+      "explanation": "Nodes stay at zero and are half a wavelength apart. The pattern does not travel. An antinode amplitude is twice one traveling amplitude.",
+      "preview": [
+        "string-harmonics"
+      ],
+      "options": [
+        "A node stays at zero displacement.",
+        "Neighboring nodes are \\(\\lambda/2\\) apart.",
+        "The pattern travels at the wave speed.",
+        "An antinode amplitude equals one traveling amplitude."
+      ],
+      "correct_indices": [
+        0,
+        1
+      ],
+      "version": 1
+    },
+    {
+      "id": "standing-waves-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "Across a node, the two sides of the string",
+      "explanation": "The standing-wave factor changes sign at a node, so the two sides move opposite each other. Only the node itself stays at zero. The antinodes are a quarter wavelength away.",
+      "preview": [
+        "string-harmonics"
+      ],
+      "options": [
+        "move in the same direction at the same moment.",
+        "move in opposite directions at the same moment.",
+        "are both permanently at rest.",
+        "are both antinodes."
+      ],
+      "correct_index": 1,
+      "version": 1
+    }
+  ]
+}

@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "generated": "2026-12-13T18:16:52.231008Z",
+  "generated": "2026-12-13T18:47:12.611448Z",
   "skills": {
-    "file": "skills.cdb3bf8c.json",
-    "hash": "cdb3bf8c"
+    "file": "skills.104820ec.json",
+    "hash": "104820ec"
   },
   "collections": {
     "file": "collections.201a6d09.json",
@@ -107,6 +107,30 @@
       "hash": "409d4876",
       "file": "banks/amp-compensation.409d4876.json"
     },
+    "angular-momentum-conservation": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "b555fe02",
+      "file": "banks/angular-momentum-conservation.b555fe02.json"
+    },
+    "angular-momentum": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "9dd9d2a0",
+      "file": "banks/angular-momentum.9dd9d2a0.json"
+    },
     "app-examples": {
       "version": 2,
       "questionCount": 12,
@@ -178,6 +202,18 @@
       },
       "hash": "1a018105",
       "file": "banks/batch-normalization.1a018105.json"
+    },
+    "bernoulli-principle": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "865cee11",
+      "file": "banks/bernoulli-principle.865cee11.json"
     },
     "bfgs-update": {
       "version": 2,
@@ -346,6 +382,18 @@
       },
       "hash": "5c42f5a5",
       "file": "banks/body-effect.5c42f5a5.json"
+    },
+    "buoyant-force": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "0d520180",
+      "file": "banks/buoyant-force.0d520180.json"
     },
     "calculus-of-variations": {
       "version": 2,
@@ -1127,6 +1175,18 @@
       "hash": "81be1a70",
       "file": "banks/doping.81be1a70.json"
     },
+    "doppler-effect": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "16379dcc",
+      "file": "banks/doppler-effect.16379dcc.json"
+    },
     "drift": {
       "version": 3,
       "questionCount": 12,
@@ -1486,6 +1546,18 @@
       },
       "hash": "1ff584ab",
       "file": "banks/first-order-sys.1ff584ab.json"
+    },
+    "fluid-pressure": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "ed12538f",
+      "file": "banks/fluid-pressure.ed12538f.json"
     },
     "frank-wolfe-conditional-gradient": {
       "version": 2,
@@ -3203,6 +3275,18 @@
       "hash": "f9439d16",
       "file": "banks/optimization-problem-formulation.f9439d16.json"
     },
+    "oscillator-energy": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "d0ed4876",
+      "file": "banks/oscillator-energy.d0ed4876.json"
+    },
     "output-layer-and-loss": {
       "version": 1,
       "questionCount": 12,
@@ -3935,6 +4019,30 @@
       "hash": "22a7ecfe",
       "file": "banks/si-props.22a7ecfe.json"
     },
+    "simple-harmonic-motion": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fcc9e1eb",
+      "file": "banks/simple-harmonic-motion.fcc9e1eb.json"
+    },
+    "simple-pendulum": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "b31c4aa5",
+      "file": "banks/simple-pendulum.b31c4aa5.json"
+    },
     "simplex-feasible-directions": {
       "version": 2,
       "questionCount": 12,
@@ -4019,6 +4127,30 @@
       "hash": "6aab1422",
       "file": "banks/solar-cell.6aab1422.json"
     },
+    "sound-intensity": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "d70d340b",
+      "file": "banks/sound-intensity.d70d340b.json"
+    },
+    "sound-waves": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "f7111a4d",
+      "file": "banks/sound-waves.f7111a4d.json"
+    },
     "spectral-decomposition": {
       "version": 3,
       "questionCount": 12,
@@ -4091,6 +4223,18 @@
       "hash": "893f03d4",
       "file": "banks/stability.893f03d4.json"
     },
+    "standing-waves": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "a93d4523",
+      "file": "banks/standing-waves.a93d4523.json"
+    },
     "state-feedback": {
       "version": 1,
       "questionCount": 12,
@@ -4114,6 +4258,18 @@
       },
       "hash": "6427a323",
       "file": "banks/state-space-model.6427a323.json"
+    },
+    "static-equilibrium": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "621c89d7",
+      "file": "banks/static-equilibrium.621c89d7.json"
     },
     "static-friction": {
       "version": 1,
@@ -4174,6 +4330,18 @@
       },
       "hash": "605a3e9f",
       "file": "banks/stochastic-gradient-descent.605a3e9f.json"
+    },
+    "string-harmonics": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "8315b8b2",
+      "file": "banks/string-harmonics.8315b8b2.json"
     },
     "strong-convexity": {
       "version": 1,
@@ -4391,6 +4559,18 @@
       "hash": "c5eac893",
       "file": "banks/trajectory-optimization.c5eac893.json"
     },
+    "traveling-waves": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "6a36a33f",
+      "file": "banks/traveling-waves.6a36a33f.json"
+    },
     "triode": {
       "version": 3,
       "questionCount": 12,
@@ -4463,6 +4643,18 @@
       "hash": "f927a0a8",
       "file": "banks/vector-norms-lp.f927a0a8.json"
     },
+    "volume-flow-rate": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "0718c2d5",
+      "file": "banks/volume-flow-rate.0718c2d5.json"
+    },
     "vt": {
       "version": 2,
       "questionCount": 12,
@@ -4474,6 +4666,30 @@
       },
       "hash": "5fde0af1",
       "file": "banks/vt.5fde0af1.json"
+    },
+    "wave-speed-string": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "5c3f7370",
+      "file": "banks/wave-speed-string.5c3f7370.json"
+    },
+    "wave-superposition": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "4f8b8ba2",
+      "file": "banks/wave-superposition.4f8b8ba2.json"
     },
     "weight-decay": {
       "version": 1,
@@ -4584,6 +4800,18 @@
       "sectionCount": 5,
       "version": 4
     },
+    "angular-momentum-conservation": {
+      "hash": "42086907",
+      "file": "explainers/angular-momentum-conservation.42086907.json",
+      "sectionCount": 5,
+      "version": 1
+    },
+    "angular-momentum": {
+      "hash": "03c2111e",
+      "file": "explainers/angular-momentum.03c2111e.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "app-examples": {
       "hash": "f33edd64",
       "file": "explainers/app-examples.f33edd64.json",
@@ -4617,6 +4845,12 @@
     "batch-normalization": {
       "hash": "8d3b0989",
       "file": "explainers/batch-normalization.8d3b0989.json",
+      "sectionCount": 5,
+      "version": 1
+    },
+    "bernoulli-principle": {
+      "hash": "2ed7ced2",
+      "file": "explainers/bernoulli-principle.2ed7ced2.json",
       "sectionCount": 5,
       "version": 1
     },
@@ -4696,6 +4930,12 @@
       "file": "explainers/body-effect.0e383886.json",
       "sectionCount": 5,
       "version": 2
+    },
+    "buoyant-force": {
+      "hash": "9705a425",
+      "file": "explainers/buoyant-force.9705a425.json",
+      "sectionCount": 5,
+      "version": 1
     },
     "calculus-of-variations": {
       "hash": "226557a3",
@@ -5062,6 +5302,12 @@
       "file": "explainers/doping.a33929fb.json",
       "sectionCount": 5
     },
+    "doppler-effect": {
+      "hash": "52033bc7",
+      "file": "explainers/doppler-effect.52033bc7.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "drift": {
       "hash": "e80b4dc0",
       "file": "explainers/drift.e80b4dc0.json",
@@ -5233,6 +5479,12 @@
       "file": "explainers/first-order-sys.4989fba9.json",
       "sectionCount": 5,
       "version": 2
+    },
+    "fluid-pressure": {
+      "hash": "75d9f7b8",
+      "file": "explainers/fluid-pressure.75d9f7b8.json",
+      "sectionCount": 5,
+      "version": 1
     },
     "frank-wolfe-conditional-gradient": {
       "hash": "cb45e599",
@@ -6061,6 +6313,12 @@
       "sectionCount": 5,
       "version": 3
     },
+    "oscillator-energy": {
+      "hash": "4cf665c1",
+      "file": "explainers/oscillator-energy.4cf665c1.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "output-layer-and-loss": {
       "hash": "dae11fcd",
       "file": "explainers/output-layer-and-loss.dae11fcd.json",
@@ -6421,6 +6679,18 @@
       "file": "explainers/si-props.22932f16.json",
       "sectionCount": 5
     },
+    "simple-harmonic-motion": {
+      "hash": "a595e0ab",
+      "file": "explainers/simple-harmonic-motion.a595e0ab.json",
+      "sectionCount": 5,
+      "version": 1
+    },
+    "simple-pendulum": {
+      "hash": "81048045",
+      "file": "explainers/simple-pendulum.81048045.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "simplex-feasible-directions": {
       "hash": "a18a7d0e",
       "file": "explainers/simplex-feasible-directions.a18a7d0e.json",
@@ -6460,6 +6730,18 @@
       "file": "explainers/solar-cell.cf71702d.json",
       "sectionCount": 5
     },
+    "sound-intensity": {
+      "hash": "02470419",
+      "file": "explainers/sound-intensity.02470419.json",
+      "sectionCount": 5,
+      "version": 1
+    },
+    "sound-waves": {
+      "hash": "4d99db99",
+      "file": "explainers/sound-waves.4d99db99.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "spectral-decomposition": {
       "hash": "2cd22392",
       "file": "explainers/spectral-decomposition.2cd22392.json",
@@ -6495,6 +6777,12 @@
       "sectionCount": 5,
       "version": 2
     },
+    "standing-waves": {
+      "hash": "867162d9",
+      "file": "explainers/standing-waves.867162d9.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "state-feedback": {
       "hash": "9c4c0632",
       "file": "explainers/state-feedback.9c4c0632.json",
@@ -6504,6 +6792,12 @@
     "state-space-model": {
       "hash": "b51a5868",
       "file": "explainers/state-space-model.b51a5868.json",
+      "sectionCount": 5,
+      "version": 1
+    },
+    "static-equilibrium": {
+      "hash": "e73b152e",
+      "file": "explainers/static-equilibrium.e73b152e.json",
       "sectionCount": 5,
       "version": 1
     },
@@ -6534,6 +6828,12 @@
     "stochastic-gradient-descent": {
       "hash": "21cbb9df",
       "file": "explainers/stochastic-gradient-descent.21cbb9df.json",
+      "sectionCount": 5,
+      "version": 1
+    },
+    "string-harmonics": {
+      "hash": "5e2c8e85",
+      "file": "explainers/string-harmonics.5e2c8e85.json",
       "sectionCount": 5,
       "version": 1
     },
@@ -6644,6 +6944,12 @@
       "sectionCount": 5,
       "version": 2
     },
+    "traveling-waves": {
+      "hash": "07eea339",
+      "file": "explainers/traveling-waves.07eea339.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "triode": {
       "hash": "264646f7",
       "file": "explainers/triode.264646f7.json",
@@ -6678,10 +6984,28 @@
       "sectionCount": 5,
       "version": 1
     },
+    "volume-flow-rate": {
+      "hash": "112bdea7",
+      "file": "explainers/volume-flow-rate.112bdea7.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "vt": {
       "hash": "b85a8032",
       "file": "explainers/vt.b85a8032.json",
       "sectionCount": 5
+    },
+    "wave-speed-string": {
+      "hash": "20651a72",
+      "file": "explainers/wave-speed-string.20651a72.json",
+      "sectionCount": 5,
+      "version": 1
+    },
+    "wave-superposition": {
+      "hash": "2ba536ab",
+      "file": "explainers/wave-superposition.2ba536ab.json",
+      "sectionCount": 5,
+      "version": 1
     },
     "weight-decay": {
       "hash": "b6419f3e",

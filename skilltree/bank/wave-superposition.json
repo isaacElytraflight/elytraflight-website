@@ -1,0 +1,208 @@
+{
+  "skill_id": "wave-superposition",
+  "version": 1,
+  "questions": [
+    {
+      "id": "wave-superposition-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "Two waves occupy the same medium. The figure shows both pulses on one line. The displacement of the medium is",
+      "explanation": "Superposition adds the displacements. A crest plus a crest is a taller crest. A crest plus a trough is a smaller result. The waves do not multiply, and they do not discard the smaller one.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 160\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>two pulses on one line</title><line x1=\"30\" y1=\"110\" x2=\"370\" y2=\"110\"/><polyline points=\"70,110 100,50 130,110\"/><text x=\"100\" y=\"38\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">one</text><polyline points=\"230,110 270,64 310,110\"/><text x=\"270\" y=\"50\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">two</text></svg>",
+      "figure_alt": "Two pulses on one line. No combined height is written.",
+      "options": [
+        "the sum of the two displacements.",
+        "the larger of the two displacements.",
+        "the product of the two displacements.",
+        "the difference of the wavelengths."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "wave-superposition-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "Two waves of amplitudes \\(0.040\\,\\mathrm{m}\\) and \\(0.025\\,\\mathrm{m}\\) meet in phase. The figure shows the two pulses. Enter the resulting amplitude.",
+      "explanation": "In phase, the amplitudes add: \\(0.040 + 0.025\\), which equals \\(0.065\\,\\mathrm{m}\\). Subtracting would be the opposite-phase result.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 160\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>two in-phase amplitudes</title><line x1=\"30\" y1=\"110\" x2=\"370\" y2=\"110\"/><polyline points=\"70,110 100,50 130,110\"/><text x=\"100\" y=\"38\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">0.040 m</text><polyline points=\"230,110 270,64 310,110\"/><text x=\"270\" y=\"50\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">0.025 m</text></svg>",
+      "figure_alt": "Two pulses labeled 0.040 meters and 0.025 meters. No sum is written.",
+      "answer": 0.065,
+      "unit": "m",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "wave-superposition-r1-q3",
+      "round": 1,
+      "type": "order",
+      "prompt": "The resulting amplitude of two in-phase waves is being computed. Put the steps in order.",
+      "explanation": "The first amplitude has to be in hand before the second is added. The sum, not either amplitude alone, is the in-phase result.",
+      "steps": [
+        "Read the first amplitude.",
+        "Add the second amplitude to it.",
+        "Read the sum as the resulting amplitude."
+      ],
+      "version": 1
+    },
+    {
+      "id": "wave-superposition-r2-q1",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "Two waves of amplitudes \\(0.090\\,\\mathrm{m}\\) and \\(0.035\\,\\mathrm{m}\\) meet opposite in phase. Enter the resulting amplitude.",
+      "explanation": "Opposite phase subtracts the amplitudes: \\(0.090 - 0.035\\), which equals \\(0.055\\,\\mathrm{m}\\). Adding them would describe the in-phase meeting.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 160\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>opposite phase</title><line x1=\"30\" y1=\"110\" x2=\"370\" y2=\"110\"/><polyline points=\"70,110 100,50 130,110\"/><text x=\"100\" y=\"38\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">0.090 m</text><polyline points=\"230,110 270,64 310,110\"/><text x=\"270\" y=\"50\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">0.035 m</text></svg>",
+      "figure_alt": "Two pulses labeled 0.090 meters and 0.035 meters. No resulting amplitude is written.",
+      "answer": 0.055,
+      "unit": "m",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "wave-superposition-r2-q2",
+      "round": 2,
+      "type": "symbolic",
+      "prompt": "Two waves meet in phase. Their amplitudes are A1 and A2. Enter the resulting amplitude using the names A1 and A2.",
+      "explanation": "In phase, the displacements have the same sign, so the amplitudes add. The difference would be the opposite-phase result.",
+      "answer": "A1+A2",
+      "variables": [
+        {
+          "name": "A1",
+          "min": 0.01,
+          "max": 0.2
+        },
+        {
+          "name": "A2",
+          "min": 0.01,
+          "max": 0.2
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "A2+A1"
+      ],
+      "version": 1
+    },
+    {
+      "id": "wave-superposition-r2-q3",
+      "round": 2,
+      "type": "mc",
+      "prompt": "The two pulses in the figure have equal amplitudes and meet opposite in phase. The resulting displacement",
+      "explanation": "Equal amplitudes with opposite signs cancel. The result is zero at that meeting. Each wave continues afterward with its own amplitude.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 160\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>equal pulses opposite in phase</title><line x1=\"30\" y1=\"110\" x2=\"370\" y2=\"110\"/><polyline points=\"70,110 100,50 130,110\"/><text x=\"100\" y=\"38\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">equal</text><polyline points=\"230,110 270,64 310,110\"/><text x=\"270\" y=\"50\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">opposite</text></svg>",
+      "figure_alt": "Two pulses of equal height, marked as opposite in phase. No result is written.",
+      "options": [
+        "is twice one amplitude.",
+        "equals one of the amplitudes.",
+        "is zero.",
+        "equals the wavelength."
+      ],
+      "correct_index": 2,
+      "version": 1
+    },
+    {
+      "id": "wave-superposition-r3-q1",
+      "round": 3,
+      "type": "numeric",
+      "prompt": "Two sources of the same frequency emit waves of amplitudes \\(0.050\\,\\mathrm{m}\\) and \\(0.020\\,\\mathrm{m}\\). The path difference at a point is \\(1.5\\) wavelengths. Enter the resulting amplitude at that point.",
+      "explanation": "A path difference of \\(1.5\\) wavelengths is a half-integer, so the waves meet opposite in phase. The resulting amplitude is \\(0.050 - 0.020\\), which equals \\(0.03\\,\\mathrm{m}\\).",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 160\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>path difference 1.5 wavelengths</title><line x1=\"30\" y1=\"110\" x2=\"370\" y2=\"110\"/><polyline points=\"70,110 100,50 130,110\"/><text x=\"100\" y=\"38\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">0.050 m</text><polyline points=\"230,110 270,64 310,110\"/><text x=\"270\" y=\"50\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">0.020 m</text></svg>",
+      "figure_alt": "Two pulses labeled 0.050 meters and 0.020 meters. No resulting amplitude is written.",
+      "answer": 0.03,
+      "unit": "m",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "wave-superposition-r3-q2",
+      "round": 3,
+      "type": "error",
+      "prompt": "Someone is combining two waves. Exactly one step is false.",
+      "explanation": "Opposite phase subtracts the amplitudes. It does not add them. Adding displacements, the in-phase sum, and the half-wavelength path are the other steps.",
+      "steps": [
+        "The displacements of two waves on the same medium add.",
+        "In phase, the resulting amplitude is the sum of the amplitudes.",
+        "A path difference of one half wavelength puts equal-frequency waves opposite in phase.",
+        "Opposite in phase, the resulting amplitude is the sum of the amplitudes."
+      ],
+      "flaw_index": 3,
+      "reasons": [
+        "Opposite phase uses the difference of the amplitudes, not the sum.",
+        "A half-wavelength path difference is constructive.",
+        "Displacements do not add."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "wave-superposition-r3-q3",
+      "round": 3,
+      "type": "mc",
+      "prompt": "A path difference of two wavelengths, for two waves of equal frequency, gives",
+      "explanation": "A whole number of wavelengths of path difference brings the waves back into phase. Cancellation wants a half-integer number of wavelengths, and equal amplitudes.",
+      "options": [
+        "complete cancellation, whatever the amplitudes.",
+        "a meeting in phase.",
+        "a meeting opposite in phase.",
+        "a phase difference of one quarter cycle."
+      ],
+      "correct_index": 1,
+      "version": 1
+    },
+    {
+      "id": "wave-superposition-r4-q1",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "Two waves of the same frequency have amplitudes \\(0.030\\,\\mathrm{m}\\) and \\(0.040\\,\\mathrm{m}\\), and they differ in phase by \\(60^\\circ\\). Enter the resulting amplitude.",
+      "explanation": "\\(A = \\sqrt{A_1^2 + A_2^2 + 2 A_1 A_2\\cos 60^\\circ}\\). Cosine of \\(60^\\circ\\) is \\(1/2\\), so the sum inside the root is \\(0.000900 + 0.001600 + 0.001200 = 0.003700\\). The amplitude equals \\(0.0608276\\,\\mathrm{m}\\).",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 160\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>phase difference 60 degrees</title><line x1=\"30\" y1=\"110\" x2=\"370\" y2=\"110\"/><polyline points=\"70,110 100,50 130,110\"/><text x=\"100\" y=\"38\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">0.030 m</text><polyline points=\"230,110 270,64 310,110\"/><text x=\"270\" y=\"50\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">0.040 m</text></svg>",
+      "figure_alt": "Two pulses labeled 0.030 meters and 0.040 meters. No resulting amplitude is written.",
+      "preview": [
+        "standing-waves"
+      ],
+      "answer": 0.0608276,
+      "unit": "m",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "wave-superposition-r4-q2",
+      "round": 4,
+      "type": "multi",
+      "prompt": "Select every true statement about superposition.",
+      "explanation": "Displacements add, and in-phase amplitudes add. Opposite phase subtracts. One wavelength of path difference is a whole cycle, so the waves are in phase, not opposite.",
+      "preview": [
+        "standing-waves"
+      ],
+      "options": [
+        "The displacement is the sum of the individual displacements.",
+        "In phase, amplitudes add.",
+        "Opposite in phase, amplitudes add.",
+        "A path difference of one wavelength puts equal-frequency waves opposite in phase."
+      ],
+      "correct_indices": [
+        0,
+        1
+      ],
+      "version": 1
+    },
+    {
+      "id": "wave-superposition-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "After two pulses pass through each other on a string, each pulse",
+      "explanation": "Superposition is linear. The pulses add while they overlap and then continue, each with the shape and speed it had. The meeting does not destroy them.",
+      "preview": [
+        "standing-waves"
+      ],
+      "options": [
+        "has been destroyed by the meeting.",
+        "keeps the shape and speed it had.",
+        "stops at the meeting point.",
+        "doubles its amplitude permanently."
+      ],
+      "correct_index": 1,
+      "version": 1
+    }
+  ]
+}
