@@ -13522,6 +13522,295 @@ async function test(name, fn) {
     await phone._ctx.close();
   });
 
+  await test('tutor latex renders in both bubbles and the equation picker inserts', async () => {
+    const session = {
+      access_token: 'user-access-token',
+      user: { id: '11111111-1111-4111-8111-111111111111', email: 'ada@example.com' }
+    };
+    const p = await newPage({ version: 1, skills: {}, nightMode: 'light' }, { session, viewport: { width: 1280, height: 800 } });
+    fs.mkdirSync('/opt/cursor/artifacts', { recursive: true });
+    await p.evaluate(() => {
+      localStorage.setItem('skilltree.tutor.tree.v1', JSON.stringify({
+        seq: 3,
+        nodes: [
+          { id: 'n1', role: 'student', text: 'Is \\(\\frac{a}{b}\\) the ratio? It costs $5.', parentId: null, created: 1 },
+          { id: 'n2', role: 'tutor', text: 'Yes. $$x^2$$ and \\(y+1\\).', parentId: 'n1', created: 2 },
+          { id: 'n3', role: 'tutor', text: 'Broken \\(\\frac{\\) and <img src=x onerror=alert(1)> and `$x$`.', parentId: 'n1', created: 3 }
+        ],
+        selectedId: 'n2',
+        branchTipId: 'n2'
+      }));
+    });
+    await p.reload({ waitUntil: 'networkidle0' });
+    await p.evaluate(() => {
+      window.__tutorCalls = [];
+      window.__skillgroveTutorFetch = async (url, opts) => {
+        if (!String(url).includes('/functions/v1/tutor-proxy')) return window.fetch(url, opts);
+        const body = opts && opts.body ? JSON.parse(opts.body) : {};
+        window.__tutorCalls.push(body);
+        await new Promise(resolve => setTimeout(resolve, 250));
+        return new Response(JSON.stringify({ ok: true, reply: 'Check \\(a^2\\).' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      };
+    });
+    await p.click('#tutorDashBtn');
+    await p.waitForSelector('#tutorReady');
+    await p.waitForSelector('#tutorLog .katex');
+    const thread = await p.evaluate(() => {
+      const bubbles = [...document.querySelectorAll('#tutorLog .tutor-bubble')].map(el => ({
+        who: el.querySelector('.tutor-who').textContent,
+        katex: el.querySelectorAll('.katex').length,
+        text: el.textContent
+      }));
+      const price = document.querySelector('#tutorLog .tutor-msg').textContent;
+      return {
+        bubbles,
+        price: price.includes('$5'),
+        priceInKatex: [...document.querySelectorAll('#tutorLog .katex')].some(el => el.textContent.includes('$5')),
+        tags: document.querySelectorAll('#tutorLog img, #tutorLog script').length
+      };
+    });
+    assert.deepStrictEqual(thread.bubbles.map(row => row.who), ['You', 'Professor Ginkgo']);
+    assert.ok(thread.bubbles[0].katex >= 1, JSON.stringify(thread));
+    assert.ok(thread.bubbles[1].katex >= 2, JSON.stringify(thread));
+    assert.strictEqual(thread.price, true);
+    assert.strictEqual(thread.priceInKatex, false);
+    assert.strictEqual(thread.tags, 0);
+    const bothVisible = await p.evaluate(() => {
+      const log = document.getElementById('tutorLog');
+      log.scrollTop = 0;
+      const lr = log.getBoundingClientRect();
+      return [...log.querySelectorAll('.tutor-bubble')].map(bubble => {
+        const r = bubble.getBoundingClientRect();
+        return {
+          who: bubble.querySelector('.tutor-who').textContent,
+          seen: r.top >= lr.top - 1 && r.bottom <= lr.bottom + 1 && r.height > 8
+        };
+      });
+    });
+    assert.deepStrictEqual(bothVisible, [
+      { who: 'You', seen: true },
+      { who: 'Professor Ginkgo', seen: true }
+    ], JSON.stringify(bothVisible));
+    const desk = await p.$eval('#tutorPanel', el => {
+      const r = el.getBoundingClientRect();
+      return { x: Math.max(0, r.x), y: Math.max(0, r.y), width: Math.ceil(r.width), height: Math.ceil(r.height) };
+    });
+    await p.screenshot({ path: '/opt/cursor/artifacts/tutor-latex-thread.png', clip: desk });
+
+    await p.click('#tutorEq');
+    await p.waitForSelector('#tutorEqPicker:not([hidden]) .mq-editable-field');
+    await p.evaluate(() => window.MathQuill(document.getElementById('tutorEqField')).latex('\\frac{a}{b}'));
+    const pickerShot = await p.$eval('#tutorPanel', el => {
+      const r = el.getBoundingClientRect();
+      return { x: Math.max(0, r.x), y: Math.max(0, r.y), width: Math.ceil(r.width), height: Math.ceil(r.height) };
+    });
+    await p.screenshot({ path: '/opt/cursor/artifacts/tutor-equation-picker.png', clip: pickerShot });
+    await p.keyboard.press('Enter');
+    assert.strictEqual(await p.evaluate(() => window.__tutorCalls.length), 0, 'Enter in the equation field does not send');
+    assert.strictEqual(await p.$eval('#tutorEqPicker', el => el.hidden), false);
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(() => document.getElementById('tutorEqPicker').hidden);
+    assert.strictEqual(await p.evaluate(() => document.activeElement && document.activeElement.id), 'tutorInput');
+    await p.click('#tutorEq');
+    await p.waitForSelector('#tutorEqPicker:not([hidden]) .mq-editable-field');
+    assert.strictEqual(await p.evaluate(() => window.MathQuill(document.getElementById('tutorEqField')).latex()), '');
+    await p.keyboard.press('Escape');
+    await p.click('#tutorEq');
+    await p.waitForSelector('#tutorEqPicker:not([hidden]) .mq-editable-field');
+    await p.evaluate(() => window.MathQuill(document.getElementById('tutorEqField')).latex('\\frac{a}{b}'));
+    await p.click('#tutorEqInsert');
+    await p.waitForFunction(() => document.getElementById('tutorEqPicker').hidden && document.getElementById('tutorDraftPreview') && !document.getElementById('tutorDraftPreview').hidden);
+    await p.click('#tutorEq');
+    await p.waitForSelector('#tutorEqPicker:not([hidden]) .mq-editable-field');
+    assert.strictEqual(await p.evaluate(() => window.MathQuill(document.getElementById('tutorEqField')).latex()), '');
+    await p.evaluate(() => window.MathQuill(document.getElementById('tutorEqField')).latex('x^2'));
+    await p.click('#tutorEqInsert');
+    const drafted = await p.$eval('#tutorInput', el => el.value);
+    assert.ok(drafted.includes('\\(\\frac{a}{b}\\)'), drafted);
+    assert.ok(drafted.includes('\\(x^2\\)'), drafted);
+    assert.ok((await p.$eval('#tutorDraftPreview', el => el.querySelectorAll('.katex').length)) >= 2);
+
+    await p.click('.disc-node.student');
+    await p.waitForFunction(() => document.getElementById('tutorEqPicker').hidden);
+    assert.strictEqual(await p.$eval('#tutorInput', el => el.value), drafted, 'switching threads keeps the draft');
+    await p.click('#tutorEq');
+    await p.waitForSelector('#tutorEqPicker:not([hidden])');
+    const callsBefore = await p.evaluate(() => window.__tutorCalls.length);
+    await p.keyboard.press('Enter');
+    await p.click('#tutorSend');
+    await p.waitForFunction(() => window.__tutorCalls.length === 1);
+    assert.strictEqual(callsBefore, 0);
+    const sent = await p.evaluate(() => ({
+      value: document.getElementById('tutorInput').value,
+      preview: document.getElementById('tutorDraftPreview').hidden,
+      picker: document.getElementById('tutorEqPicker').hidden,
+      message: window.__tutorCalls[0].message,
+      fields: document.querySelectorAll('#tutorEqField.mq-editable-field').length
+    }));
+    assert.strictEqual(sent.value, '');
+    assert.strictEqual(sent.preview, true);
+    assert.strictEqual(sent.picker, true);
+    assert.strictEqual(sent.fields, 0);
+    assert.ok(sent.message.includes('\\(\\frac{a}{b}\\)'), sent.message);
+    assert.ok(sent.message.includes('\\(x^2\\)'), sent.message);
+    await p.waitForFunction(() => {
+      const bubbles = [...document.querySelectorAll('#tutorLog .tutor-bubble')];
+      const last = bubbles[bubbles.length - 1];
+      return last && last.textContent.includes('Professor Ginkgo') && last.querySelector('.katex');
+    });
+    const afterSend = await p.evaluate(() => {
+      const bubbles = [...document.querySelectorAll('#tutorLog .tutor-bubble')];
+      return {
+        count: bubbles.length,
+        studentKatex: bubbles[0].querySelectorAll('.katex').length,
+        replyKatex: bubbles[bubbles.length - 1].querySelectorAll('.katex').length
+      };
+    });
+    assert.ok(afterSend.studentKatex >= 1, JSON.stringify(afterSend));
+    assert.ok(afterSend.replyKatex >= 1, JSON.stringify(afterSend));
+
+    await p.click('#tutorEq');
+    await p.waitForSelector('#tutorEqPicker:not([hidden])');
+    await p.evaluate(() => {
+      const node = [...document.querySelectorAll('.disc-node.tutor')].find(el => el.getAttribute('aria-pressed') !== 'true') || document.querySelector('.disc-node.tutor');
+      node.click();
+    });
+    await p.waitForFunction(() => document.getElementById('tutorEqPicker').hidden && document.querySelectorAll('#tutorEqField.mq-editable-field').length === 0);
+
+    await p.evaluate(() => {
+      const nodes = [...document.querySelectorAll('.disc-node.tutor')];
+      const broken = nodes.find(el => (el.getAttribute('title') || '').includes('Broken')) || nodes[nodes.length - 1];
+      broken.click();
+    });
+    await p.waitForSelector('#tutorLog .matherr');
+    const broken = await p.evaluate(() => {
+      const err = document.querySelector('#tutorLog .matherr');
+      const code = document.querySelector('#tutorLog code');
+      return {
+        text: err ? err.textContent : '',
+        code: code ? code.textContent : '',
+        tags: document.querySelectorAll('#tutorLog img, #tutorLog script').length
+      };
+    });
+    assert.ok(broken.text.includes('\\frac{'), broken.text);
+    assert.strictEqual(broken.code, '$x$');
+    assert.strictEqual(broken.tags, 0);
+
+    async function contrast(fgSel, bgSel) {
+      return p.evaluate((fgSel, bgSel) => {
+        function lum(color) {
+          const m = String(color).match(/[\d.]+/g);
+          if (!m) return 0;
+          const s = m.slice(0, 3).map(v => {
+            const x = Number(v) / 255;
+            return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+          });
+          return 0.2126 * s[0] + 0.7152 * s[1] + 0.0722 * s[2];
+        }
+        const fg = getComputedStyle(document.querySelector(fgSel));
+        const bg = getComputedStyle(document.querySelector(bgSel));
+        const hi = Math.max(lum(fg.color), lum(bg.backgroundColor));
+        const lo = Math.min(lum(fg.color), lum(bg.backgroundColor));
+        return (hi + 0.05) / (lo + 0.05);
+      }, fgSel, bgSel);
+    }
+    assert.ok(await contrast('#tutorLog', '#tutorLog') >= 4.5);
+    assert.ok(await contrast('#tutorLog .katex', '#tutorLog') >= 4.5);
+    await p.evaluate(() => document.documentElement.classList.add('night-ui'));
+    await p.click('#tutorEq');
+    await p.waitForSelector('#tutorEqPicker:not([hidden]) .mq-editable-field');
+    assert.ok(await contrast('#tutorLog', '#tutorLog') >= 4.5, 'night log');
+    assert.ok(await contrast('#tutorLog .katex', '#tutorLog') >= 4.5, 'night math');
+    assert.ok(await contrast('#tutorEqField', '#tutorEqField') >= 4.5, 'night equation field');
+    assert.ok(await contrast('#tutorEq', '#tutorEq') >= 4.5, 'night equation button');
+    await p.keyboard.press('Escape');
+    await p.evaluate(() => document.documentElement.classList.remove('night-ui'));
+
+    await p.setViewport({ width: 390, height: 600 });
+    await sleep(200);
+    await p.click('#tutorEq');
+    await p.waitForSelector('#tutorEqPicker:not([hidden])');
+    const phoneOpen = await p.evaluate(() => {
+      const panel = document.getElementById('tutorPanel');
+      const box = panel.getBoundingClientRect();
+      const offenders = [];
+      panel.querySelectorAll('#tutorInput, #tutorEq, #tutorSend, #tutorEqInsert, #tutorEqCancel, .mq-editable-field, .tutor-draft-preview, .tutor-eq-picker, #tutorLog').forEach(el => {
+        const r = el.getBoundingClientRect();
+        if (r.width < 2) return;
+        if (r.right > box.right + 1 || r.left < box.left - 1) offenders.push(el.id || el.className);
+      });
+      return {
+        offenders,
+        scroll: panel.scrollWidth,
+        client: panel.clientWidth,
+        picker: document.getElementById('tutorEqPicker').getBoundingClientRect().width
+      };
+    });
+    assert.deepStrictEqual(phoneOpen.offenders, [], JSON.stringify(phoneOpen));
+    assert.ok(phoneOpen.scroll <= phoneOpen.client + 1, JSON.stringify(phoneOpen));
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(() => document.getElementById('tutorEqPicker').hidden);
+    await p.evaluate(() => {
+      const input = document.getElementById('tutorInput');
+      input.value = '\\(x^{2}\\) '.repeat(40);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await p.click('#tutorEq');
+    await p.waitForSelector('#tutorEqField.mq-editable-field');
+    const sheetFit = await p.evaluate(() => {
+      const panel = document.getElementById('tutorPanel').getBoundingClientRect();
+      const compose = document.getElementById('tutorForm');
+      if (compose) compose.scrollTop = compose.scrollHeight;
+      const outside = ['tutorInput', 'tutorSend', 'tutorEq', 'tutorEqInsert', 'tutorEqCancel'].filter(id => {
+        const node = document.getElementById(id);
+        const r = node.getBoundingClientRect();
+        return r.height > 0 && (r.bottom > panel.bottom + 1 || r.top < panel.top - 1 || r.right > panel.right + 1 || r.left < panel.left - 1);
+      });
+      const preview = document.getElementById('tutorDraftPreview');
+      const field = document.getElementById('tutorEqField');
+      const cs = getComputedStyle(field);
+      return {
+        outside,
+        previewH: preview.getBoundingClientRect().height,
+        border: cs.borderTopWidth,
+        bg: cs.backgroundColor,
+        color: cs.color,
+        width: field.getBoundingClientRect().width,
+        panelW: panel.width
+      };
+    });
+    assert.deepStrictEqual(sheetFit.outside, [], JSON.stringify(sheetFit));
+    assert.ok(sheetFit.previewH <= 80, JSON.stringify(sheetFit));
+    assert.ok(parseFloat(sheetFit.border) >= 2, JSON.stringify(sheetFit));
+    assert.ok(sheetFit.width > 40 && sheetFit.width <= sheetFit.panelW, JSON.stringify(sheetFit));
+    await p.keyboard.press('Escape');
+    await p.evaluate(() => {
+      const input = document.getElementById('tutorInput');
+      input.value = '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      const log = document.getElementById('tutorLog');
+      if (log) log.scrollTop = 0;
+      const body = document.querySelector('#tutorPanel .tutor-body');
+      if (body) body.scrollTop = 0;
+    });
+    const phoneClip = await p.$eval('#tutorPanel', el => {
+      const r = el.getBoundingClientRect();
+      return { x: Math.max(0, r.x), y: Math.max(0, r.y), width: Math.ceil(r.width), height: Math.ceil(r.height) };
+    });
+    await p.screenshot({ path: '/opt/cursor/artifacts/tutor-mobile-390.png', clip: phoneClip });
+
+    await p.reload({ waitUntil: 'networkidle0' });
+    await p.setViewport({ width: 1280, height: 800 });
+    await p.click('#tutorDashBtn');
+    await p.waitForSelector('#tutorLog .katex');
+    assert.strictEqual(await p.$eval('#tutorEqPicker', el => el.hidden), true);
+    assert.strictEqual(await p.$eval('#tutorInput', el => el.value), '');
+    await p._ctx.close();
+  });
+
   await browser.close();
 
   console.log('\n=== Test Results ===\n');

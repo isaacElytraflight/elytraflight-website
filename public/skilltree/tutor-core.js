@@ -35,6 +35,7 @@
   // Copied from skilltree/supabase/functions/tutor-proxy/logic.mjs. Keep the text identical.
   const REPORTING_RULES = 'Call report_question only when the student explicitly says the question, the answer key, the diagram, or the wording is wrong, or complains about it, or when you can quote a concrete error visible in the question text or the choices themselves. Never report because the student is confused, unsure, guessing, reasoning, or answered wrong. In a scored mastery round, never claim the answer key is wrong, because you can\'t see it. Report at most once per question, and always explain the question to the student too.';
   const HELPFULNESS_RULES = 'When the student says they don\'t understand, restate in plain words what the question asks and teach the one or two concepts they need. When the student offers reasoning, say clearly which parts are right or wrong and why. Correcting a misconception is allowed in mastery. Naming the correct choice or the final answer is not. When the student asks for your reasoning, give it. Do not ask an empty Socratic question. Every reply teaches at least one concrete fact or step, and may end with one guiding question.';
+  const LATEX_RULES = 'When a reply needs math, write LaTeX. Use \\( ... \\) or $...$ for inline math and \\[ ... \\] or $$...$$ for a display equation. Do not use raw HTML. Leave a price such as $5 as plain text.';
   const PROACTIVE_RULES = REPORTING_RULES;
 
   function clip(text, max) {
@@ -257,6 +258,7 @@
       "You are the tutor inside Elytraflight's Skill Tree quiz. Help the student understand the current question.",
       PROACTIVE_RULES,
       HELPFULNESS_RULES,
+      LATEX_RULES,
       'report_question payload: the current question id, its version, a category (answer, diagram, wording, ambiguity, or other), and a short reason in English. Send no transcript and no personal information. Nothing you do edits the question. A repeat report updates the earlier one.',
       isHintOnly
         ? 'This is a scored mastery round. Give hints only. Never state the correct choice, the numeric or symbolic answer, or the explainer\'s final result. Do not quote tutorOnly.answer.'
@@ -753,6 +755,177 @@
     return seen;
   }
 
+  // Markdown first (fences, inline code, **bold**), then math. Code is opaque.
+  // $...$ is inline math only when it cannot be a price: no leading digit or
+  // space, no trailing space, and the closer stays on the same line. \$ is a
+  // literal dollar. Unclosed delimiters stay plain text.
+  function tutorMessageParts(raw) {
+    const text = raw == null ? '' : String(raw);
+    const parts = [];
+    scanTutorMessage(text, 0, text.length, parts, true);
+    return parts;
+  }
+
+  function tutorPartsHaveMath(parts) {
+    return (parts || []).some(part => {
+      if (!part) return false;
+      if (part.type === 'math') return true;
+      return part.type === 'strong' && tutorPartsHaveMath(part.parts);
+    });
+  }
+
+  function tutorMessageHasMath(text) {
+    return tutorPartsHaveMath(tutorMessageParts(text));
+  }
+
+  function scanTutorMessage(text, start, end, parts, blockOk) {
+    let i = start;
+    let buf = '';
+    function flush() {
+      if (!buf) return;
+      const last = parts[parts.length - 1];
+      if (last && last.type === 'text') last.text += buf;
+      else parts.push({ type: 'text', text: buf });
+      buf = '';
+    }
+    while (i < end) {
+      const bol = i === start || text.charAt(i - 1) === '\n';
+      if (blockOk && bol && text.startsWith('```', i)) {
+        const fence = readTutorFence(text, i, end);
+        if (fence) {
+          flush();
+          parts.push({ type: 'code', block: true, text: fence.body });
+          i = fence.next;
+          continue;
+        }
+      }
+      if (text.charAt(i) === '`' && !text.startsWith('```', i)) {
+        const close = text.indexOf('`', i + 1);
+        if (close >= 0 && close < end && text.slice(i + 1, close).indexOf('\n') < 0) {
+          flush();
+          parts.push({ type: 'code', block: false, text: text.slice(i + 1, close) });
+          i = close + 1;
+          continue;
+        }
+      }
+      if (text.startsWith('**', i)) {
+        const close = text.indexOf('**', i + 2);
+        if (close > i + 2 && close + 2 <= end) {
+          flush();
+          const inner = [];
+          scanTutorMessage(text, i + 2, close, inner, false);
+          parts.push({ type: 'strong', parts: inner });
+          i = close + 2;
+          continue;
+        }
+      }
+      if (text.charAt(i) === '\\' && text.charAt(i + 1) === '$') {
+        buf += '$';
+        i += 2;
+        continue;
+      }
+      const math = readTutorMath(text, i, end);
+      if (math) {
+        flush();
+        parts.push(math.part);
+        i = math.next;
+        continue;
+      }
+      buf += text.charAt(i);
+      i += 1;
+    }
+    flush();
+  }
+
+  function readTutorFence(text, i, end) {
+    if (!text.startsWith('```', i)) return null;
+    const lineEnd = text.indexOf('\n', i);
+    if (lineEnd < 0 || lineEnd >= end) return { body: text.slice(i + 3, end), next: end };
+    const contentStart = lineEnd + 1;
+    let j = contentStart;
+    while (j < end) {
+      const atBol = j === contentStart || text.charAt(j - 1) === '\n';
+      if (atBol && text.startsWith('```', j)) {
+        let k = j + 3;
+        while (k < end && (text.charAt(k) === ' ' || text.charAt(k) === '\t')) k += 1;
+        if (k >= end || text.charAt(k) === '\n') {
+          return {
+            body: text.slice(contentStart, j).replace(/\n$/, ''),
+            next: k < end && text.charAt(k) === '\n' ? k + 1 : k
+          };
+        }
+      }
+      j += 1;
+    }
+    return { body: text.slice(contentStart, end), next: end };
+  }
+
+  function boundedIndex(text, needle, from, end) {
+    const at = text.indexOf(needle, from);
+    if (at < 0 || at + needle.length > end) return -1;
+    return at;
+  }
+
+  function readTutorMath(text, i, end) {
+    if (i >= end) return null;
+    if (text.startsWith('\\[', i)) {
+      const close = boundedIndex(text, '\\]', i + 2, end);
+      if (close >= 0) return tutorMathPart(text, i, close + 2, text.slice(i + 2, close), true);
+      return null;
+    }
+    if (text.startsWith('\\(', i)) {
+      const close = boundedIndex(text, '\\)', i + 2, end);
+      if (close >= 0) return tutorMathPart(text, i, close + 2, text.slice(i + 2, close), false);
+      return null;
+    }
+    if (text.startsWith('$$', i)) {
+      const close = boundedIndex(text, '$$', i + 2, end);
+      if (close > i + 2) return tutorMathPart(text, i, close + 2, text.slice(i + 2, close), true);
+    }
+    if (text.charAt(i) !== '$') return null;
+    const next = text.charAt(i + 1);
+    if (!next || i + 1 >= end || next === '$' || /\s/.test(next) || /[0-9]/.test(next)) return null;
+    let j = i + 1;
+    while (j < end && text.charAt(j) !== '$' && text.charAt(j) !== '\n') j += 1;
+    if (j >= end || text.charAt(j) !== '$' || j === i + 1 || /\s/.test(text.charAt(j - 1))) return null;
+    return tutorMathPart(text, i, j + 1, text.slice(i + 1, j), false);
+  }
+
+  function tutorMathPart(text, start, next, tex, display) {
+    return {
+      next: next,
+      part: { type: 'math', tex: tex, display: !!display, source: text.slice(start, next) }
+    };
+  }
+
+  // Same KaTeX options as appendMathSpan in skilltree.js. A throw, or a missing
+  // KaTeX, becomes the original delimited source as text. Never writes HTML
+  // from the source string.
+  function paintTutorMath(host, part, katexImpl) {
+    const tex = part && part.tex != null ? String(part.tex) : '';
+    const source = part && part.source != null ? String(part.source) : tex;
+    const opts = {
+      displayMode: !!(part && part.display),
+      throwOnError: true,
+      strict: 'ignore',
+      output: 'htmlAndMathml'
+    };
+    try {
+      if (!katexImpl || typeof katexImpl.render !== 'function') throw new Error('KaTeX not loaded');
+      katexImpl.render(tex, host, opts);
+      return { ok: true };
+    } catch (err) {
+      if (host) {
+        host.textContent = source;
+        if (host.classList && typeof host.classList.add === 'function') host.classList.add('matherr');
+        else if (typeof host.className === 'string' && host.className.split(/\s+/).indexOf('matherr') < 0) {
+          host.className = host.className ? host.className + ' matherr' : 'matherr';
+        }
+      }
+      return { ok: false, text: source };
+    }
+  }
+
   return {
     SESSION_MS: SESSION_MS,
     REPORTS_PER_SESSION: REPORTS_PER_SESSION,
@@ -761,7 +934,11 @@
     CATEGORY_TO_REASON: CATEGORY_TO_REASON,
     REPORTING_RULES: REPORTING_RULES,
     HELPFULNESS_RULES: HELPFULNESS_RULES,
+    LATEX_RULES: LATEX_RULES,
     PROACTIVE_RULES: PROACTIVE_RULES,
+    tutorMessageParts: tutorMessageParts,
+    tutorMessageHasMath: tutorMessageHasMath,
+    paintTutorMath: paintTutorMath,
     STATUS_CONNECTED: STATUS_CONNECTED,
     STATUS_OFFLINE: STATUS_OFFLINE,
     TOOLS: TOOLS,

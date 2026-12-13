@@ -886,16 +886,42 @@ body:has(#quiz.calc-open.tutor-open) #tutorPanel{right:var(--calc-w)}
 #tutorLog{flex:1 1 auto;min-height:72px;overflow:auto;border:2px solid var(--ink);border-radius:4px;padding:10px 12px;background:var(--card);color:var(--ink);white-space:pre-wrap;line-height:1.45;font-size:14px}
 #tutorLog.empty::before{content:"Select a message in the discussion tree.";color:var(--mute)}
 .tutor-who{display:block;font-size:11px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
-.tutor-compose{display:flex;flex-direction:column;gap:8px;align-items:stretch;flex:none;padding:8px 12px 12px;border-top:1px solid var(--line);background:#fff}
+.tutor-compose{display:flex;flex-direction:column;gap:8px;align-items:stretch;flex:none;min-height:0;max-height:70%;overflow:auto;padding:8px 12px 12px;border-top:1px solid var(--line);background:#fff}
 .tutor-compose-row{display:flex;gap:8px;align-items:flex-end}
 #tutorInput{flex:1;width:auto;min-width:0;height:36px;min-height:36px;line-height:1.35;font:inherit;border:2px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--card);color:var(--ink);resize:none;overflow-x:hidden;overflow-y:hidden;overflow-wrap:anywhere}
 #tutorInput:focus{border-color:var(--accent);outline:none}
-#tutorSend{flex:none;height:36px}
+#tutorSend,#tutorEq{flex:none;height:36px}
+#tutorEq{color:#1d2433;background:#fff}
 #tutorConnect{display:flex;flex-wrap:wrap;gap:8px}
+.tutor-bubble + .tutor-bubble{margin-top:10px}
+.tutor-msg{min-width:0;overflow-wrap:anywhere}
+#tutorLog .katex,.tutor-draft-preview .katex{color:inherit;white-space:nowrap}
+#tutorLog pre,.tutor-draft-preview pre{margin:6px 0;padding:8px 10px;overflow:auto;max-width:100%;background:#f4f6fb;border-radius:8px;white-space:pre-wrap}
+#tutorLog code,.tutor-draft-preview code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+.tutor-draft-preview{min-width:0;max-width:100%;max-height:72px;overflow:auto;border:2px solid var(--line);border-radius:10px;padding:6px 10px;background:#fff;color:#1d2433}
+.tutor-draft-preview[hidden]{display:none !important}
+.tutor-draft-preview .mathi{display:inline-block;max-width:100%;vertical-align:middle;border:1px solid var(--line);border-radius:8px;padding:0 4px;background:#f7f8fc}
+.tutor-eq-picker{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:100%}
+.tutor-eq-picker[hidden]{display:none !important}
+.tutor-eq-field{min-width:0;max-width:100%;overflow-x:auto}
+#tutorEqField.mq-editable-field,#tutorEqField .calc-fn{display:block;width:100%;min-height:36px;border:2px solid var(--line);border-radius:10px;padding:4px 8px;background:#fff;color:#1d2433;box-shadow:none}
+#tutorEqField.mq-editable-field.mq-focused,#tutorEqField .calc-fn:focus{border-color:var(--accent);box-shadow:none;outline:none}
+.tutor-eq-actions{display:flex;flex-wrap:wrap;gap:8px}
+html.night-ui #tutorPanel{background:#141a26;color:#f4f7fb}
+html.night-ui #tutorPanel .tutor-compose{background:#141a26;border-top-color:#3a465c}
+html.night-ui #tutorLog,html.night-ui #tutorInput{background:#1c2433;color:#f4f7fb;border-color:#8b97ad}
+html.night-ui #tutorLog .katex,html.night-ui .tutor-draft-preview .katex{color:inherit}
+html.night-ui .tutor-draft-preview{background:#1c2433;color:#f4f7fb;border-color:#8b97ad}
+html.night-ui .tutor-draft-preview .mathi{background:#101722;border-color:#8b97ad;color:#f4f7fb}
+html.night-ui #tutorPanel .btn:not(.primary),html.night-ui #tutorPanel .calc-close{background:#fff;color:#1d2433}
+html.night-ui #tutorEqField.mq-editable-field,html.night-ui #tutorEqField .calc-fn{background:#fff;color:#1d2433}
+html.night-ui #tutorPanel .tutor-note,html.night-ui #tutorPanel .tutor-who{color:#c5d0e0}
+html.night-ui #tutorLog pre,html.night-ui .tutor-draft-preview pre{background:#101722;color:#f4f7fb}
 #tutorConnect .tutor-note{flex-basis:100%}
 @media (max-width:720px){
   #quiz.tutor-open{--tutor-w:0px}
-  #tutorPanel{top:auto;left:0;right:0;bottom:0;width:auto;height:min(58dvh,560px);max-height:70dvh;border-left:0;border-top:2px solid var(--line);border-radius:18px 18px 0 0;box-shadow:0 -10px 28px rgba(40,50,90,.18)}
+  /* The header is a flex item at z-index 67 while the tutor is open, so a wrapped phone header would paint over this sheet. Keep the sheet above it. */
+  #tutorPanel{top:auto;left:0;right:0;bottom:0;width:auto;height:min(58dvh,560px);max-height:70dvh;z-index:70;overflow:hidden;background:#fff;border-left:0;border-top:2px solid var(--line);border-radius:18px 18px 0 0;box-shadow:0 -10px 28px rgba(40,50,90,.18)}
   #quiz.tutor-open #quizBody{margin-right:0;padding-bottom:min(58dvh,560px)}
   #quiz.calc-open.tutor-open #calcPanel{height:min(34dvh,320px);max-height:40dvh}
   body:has(#quiz.calc-open.tutor-open) #tutorPanel{right:0;bottom:min(34dvh,320px);height:min(34dvh,300px);max-height:40dvh}
