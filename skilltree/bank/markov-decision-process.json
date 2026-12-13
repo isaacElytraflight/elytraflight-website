@@ -55,7 +55,7 @@
         "Read the current state and the action taken in it.",
         "Read the distribution of the next state given that state and action. Its probabilities sum to 1.",
         "Draw the next state from the distribution just read.",
-        "A later transition may use the past only through the state just drawn and the next action. The reward of the state and action already left behind does not enter that distribution."
+        "The next transition may depend on the past only through the state just drawn and the action chosen there."
       ],
       "version": 1
     },

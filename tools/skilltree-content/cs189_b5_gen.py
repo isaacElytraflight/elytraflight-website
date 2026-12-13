@@ -614,7 +614,7 @@ def bank_mdp():
             "Read the current state and the action taken in it.",
             "Read the distribution of the next state given that state and action. Its probabilities sum to 1.",
             "Draw the next state from the distribution just read.",
-            "A later transition may use the past only through the state just drawn and the next action. The reward of the state and action already left behind does not enter that distribution.",
+            "The next transition may depend on the past only through the state just drawn and the action chosen there.",
         ],
         r"The state and action have to be known before their next-state distribution can be read. The draw uses that distribution, so it comes after the distribution is known. The following transition is conditional on the state that was just drawn, together with the next action, so that statement comes last. The reward is a function of the state and action and is not an input to either distribution.",
     )
