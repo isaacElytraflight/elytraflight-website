@@ -8746,6 +8746,23 @@ function tourBox(node) {
   const r = node.getBoundingClientRect();
   return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
 }
+
+// The skill panel slides in over 280ms. Its transformed rect is still off-screen
+// on the frame the tour lays out, so measure the settled dock instead.
+function tourDockBox(node) {
+  const width = Math.min(node.offsetWidth || 0, window.innerWidth);
+  const left = window.innerWidth - width;
+  return { left, top: 0, right: left + width, bottom: window.innerHeight, width, height: window.innerHeight };
+}
+
+function tourWatchPanel() {
+  if (tourWatchPanel.on || !panel) return;
+  tourWatchPanel.on = true;
+  panel.addEventListener('transitionend', ev => {
+    if (ev.target !== panel || ev.propertyName !== 'transform' || !tourActive) return;
+    tourLayout();
+  });
+}
 function tourHits(a, b) {
   const iw = Math.min(a.right, b.right) - Math.max(a.left, b.left);
   const ih = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
@@ -8908,6 +8925,10 @@ function tourPaint(rects) {
   });
   ['#todoBook', '.zoomctl', '#chLegend', '#chromeBar', 'header', '.hint', '#panel'].forEach(sel => {
     const node = document.querySelector(sel);
+    if (node && node.id === 'panel' && node.classList.contains('open')) {
+      avoid.push(tourDockBox(node));
+      return;
+    }
     if (tourShown(node)) avoid.push(tourBox(node));
   });
   tourPlaceCard(card, avoid, tourAnchor(rects));
@@ -9013,6 +9034,7 @@ function startTour() {
   document.body.append(root);
   document.addEventListener('keydown', tourKey, true);
   window.addEventListener('resize', tourLayout);
+  tourWatchPanel();
   tourSync();
   const next = $('tourNext');
   if (next) next.focus({ preventScroll: true });

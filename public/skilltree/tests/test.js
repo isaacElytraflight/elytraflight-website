@@ -11883,7 +11883,6 @@ async function test(name, fn) {
   });
 
   await test('guided tour: open layers, camera, and a focus save keep the tour', async () => {
-    const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
     const p = await newPage(null, { showTour: true });
     await tourReady(p);
     await p.waitForSelector('#tourRoot');
@@ -11906,7 +11905,13 @@ async function test(name, fn) {
 
     await openSkill(p, 'bode');
     await p.waitForSelector('#panel.open');
-    await p.evaluate(frames);
+    await p.evaluate(() => new Promise(resolve => {
+      const panel = document.getElementById('panel');
+      let settled = false;
+      const done = () => { if (settled) return; settled = true; resolve(); };
+      panel.addEventListener('transitionend', done, { once: true });
+      setTimeout(done, 450);
+    }));
     const covered = await p.evaluate(() => {
       const card = document.getElementById('tourCard').getBoundingClientRect();
       const panel = document.getElementById('panel').getBoundingClientRect();
