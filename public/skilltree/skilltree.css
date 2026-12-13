@@ -945,6 +945,8 @@ html.sky-bodies .sky-body.on{opacity:1}
   html.tour-active #stats{display:none}
   html.tour-active header .btn{padding:4px 8px}
   html.tour-active #tourCard{padding:8px 10px;gap:6px}
+  html.tour-active #tourCard .tour-acts{flex-wrap:nowrap;gap:4px}
+  html.tour-active #tourCard .tour-acts .btn{flex:1 1 0;min-width:0;padding:4px 2px}
 }
 @media (prefers-reduced-motion:reduce){
   #skyClouds .cloud{animation:none}

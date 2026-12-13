@@ -8959,6 +8959,9 @@ function tourPlaceCard(card, avoid, anchor) {
   const width = tight ? Math.min(160, vw - margin * 2) : Math.min(300, Math.max(160, vw - margin * 2));
   const stride = tight ? 4 : Math.max(12, Math.round(Math.min(vw, vh) / 30));
   card.style.width = width + 'px';
+  card.style.maxHeight = 'none';
+  const acts = card.querySelector('.tour-acts');
+  const actsFloor = (acts ? acts.offsetHeight : 36) + 32;
   let maxH = vh - margin * 2;
   if (tight) {
     const shownBottom = node => {
@@ -8966,7 +8969,7 @@ function tourPlaceCard(card, avoid, anchor) {
       return node.getBoundingClientRect().bottom;
     };
     const topLimit = Math.max(margin, shownBottom(document.querySelector('header')), shownBottom($('chromeBar')));
-    maxH = Math.min(220, Math.max(96, vh - margin - topLimit - stride));
+    maxH = Math.min(220, Math.max(actsFloor, vh - margin - topLimit - stride));
   }
   card.style.maxHeight = maxH + 'px';
   const height = card.offsetHeight;

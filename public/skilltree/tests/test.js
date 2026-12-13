@@ -12024,6 +12024,11 @@ async function test(name, fn) {
       return !!(el && el.closest('#tourCard'));
     });
     assert.strictEqual(hit, true, title + ' card is under another layer');
+    const clipped = await p.evaluate(() => {
+      const card = document.getElementById('tourCard');
+      return card.scrollHeight > card.clientHeight + 1;
+    });
+    assert.strictEqual(clipped, false, title + ' card clips its buttons');
     const sels = tourTargets[title];
     if (sels) {
       const lit = await p.evaluate(list => list.every(sel => {
@@ -12217,6 +12222,14 @@ async function test(name, fn) {
       assert.strictEqual(overlapArea(frame.card, frame.todo), 0, titles[i] + ' overlaps the to-do dock');
       assert.strictEqual(overlapArea(frame.card, frame.zoom), 0, titles[i] + ' overlaps zoom');
       if (frame.chrome && frame.chrome.h > 2) assert.strictEqual(overlapArea(frame.card, frame.chrome), 0, titles[i] + ' overlaps the toolbar toggle');
+      const clipped = await p.evaluate(() => {
+        const card = document.getElementById('tourCard');
+        const buttons = [...card.querySelectorAll('button')];
+        const fits = card.scrollHeight <= card.clientHeight + 1;
+        const shown = buttons.every(el => el.getBoundingClientRect().bottom <= card.getBoundingClientRect().bottom + 1);
+        return fits && shown;
+      });
+      assert.strictEqual(clipped, true, titles[i] + ' card clips its buttons');
       if (i < titles.length - 1) await p.click('#tourNext');
     }
     const visible = await p.evaluate(() => ['#treeScopeBtn', '#btnPlace', '#nightMode', '#musicToggle', '#btnHelp', '#btnFeedback'].every(sel => {
