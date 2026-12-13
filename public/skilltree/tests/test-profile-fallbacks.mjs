@@ -209,5 +209,15 @@ await testAsync('a static host serves both profile directory URLs and 404s /prof
   }
 })
 
+test('a new profile is private in the shell, and legal links stay root-absolute', () => {
+  const html = fs.readFileSync(shellPath, 'utf8')
+  assert.match(html, /<input type="checkbox" id="profilePublic">/)
+  assert.doesNotMatch(html, /id="profilePublic"[^>]*\bchecked\b/)
+  assert.match(html, /Private is the default/)
+  assert.doesNotMatch(html, /Public is the default/)
+  assert.match(html, /href="\/privacy\.html"/)
+  assert.match(html, /href="\/terms\.html"/)
+})
+
 console.log(`\n${passed} passed, ${failed} failed\n`)
 process.exit(failed > 0 ? 1 : 0)

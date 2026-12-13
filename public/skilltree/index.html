@@ -29,7 +29,7 @@
 })();
 </script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="skilltree.css?v=a90ad62d">
+<link rel="stylesheet" href="skilltree.css?v=1ce75fe2">
 <link rel="stylesheet" href="vendor/mathquill/mathquill.css?v=0b3fed53">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
@@ -101,8 +101,8 @@
     <button type="button" class="profile-close" id="profileClose" aria-label="Back to the tree">×</button>
     <div id="profileEditor">
       <h2 id="profileTitle">Profile</h2>
-      <p id="profileSignedOut" class="profile-lead">Sign in to publish a public profile. Import, export, and reset stay on this device.</p>
-      <p id="profileSignedIn" class="profile-lead" hidden>This profile is saved with your account. Public profiles appear on the leaderboard.</p>
+      <p id="profileSignedOut" class="profile-lead">Sign in to save a profile with your account. Import, export, and reset stay on this device.</p>
+      <p id="profileSignedIn" class="profile-lead" hidden>This profile is saved with your account and starts private. Public profiles appear on the leaderboard.</p>
       <button type="button" class="btn primary" id="profileSignIn">Sign in</button>
       <label for="profileUsername">Username</label>
       <input id="profileUsername" type="text" maxlength="32" autocomplete="username" spellcheck="false" autocapitalize="off">
@@ -115,10 +115,10 @@
       </div>
       <p class="profile-hint">A completed skill is one you have mastered.</p>
       <label class="profile-public" for="profilePublic">
-        <input type="checkbox" id="profilePublic" checked>
+        <input type="checkbox" id="profilePublic">
         Public profile
       </label>
-      <p class="profile-hint">Public is the default. A private profile shows only "This profile is private."</p>
+      <p class="profile-hint">Private is the default. Turn this on to show your profile on the leaderboard. A private profile shows only "This profile is private."</p>
       <button type="button" class="btn primary" id="profileSave">Save profile</button>
       <p id="profileNote" class="profile-hint" hidden></p>
       <h3>Outside agent</h3>
@@ -151,13 +151,20 @@
     </div>
   </div>
 </div>
+<footer class="site-legal">
+  <a href="/">Home</a>
+  <span aria-hidden="true"> · </span>
+  <a href="/privacy.html">Privacy Policy</a>
+  <span aria-hidden="true"> · </span>
+  <a href="/terms.html">Terms of Service</a>
+</footer>
 
 <script src="config.js"></script>
 <script src="supabase.min.js"></script>
 <script src="simcore.js?v=64b35bfb"></script>
 <script src="placement.js?v=456b9cf0"></script>
 <script src="migrate.js?v=550fc1f4"></script>
-<script src="auth.js"></script>
+<script src="auth.js?v=35790214"></script>
 <script src="expr.js"></script>
 <script src="explainer-md.js?v=ffaa352a"></script>
 <script src="tutor-core.js?v=d8274418"></script>
@@ -166,7 +173,7 @@
 <script src="vendor/jquery.min.js?v=fc9a93dd"></script>
 <script src="vendor/mathquill/mathquill.min.js?v=7712953d"></script>
 <script>if (window.jQuery && window.jQuery.noConflict) window.jQuery.noConflict(true);</script>
-<script src="skilltree.js?v=1f09cd7d"></script>
+<script src="skilltree.js?v=0755ac49"></script>
 <script src="telemetry.js"></script>
 <script src="tutor.js?v=c6bca516"></script>
 </body>

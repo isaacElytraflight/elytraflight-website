@@ -7879,8 +7879,17 @@ function profileStorageKey() {
   const user = currentUser();
   return user && user.id ? PROFILE_KEY + '.' + user.id : PROFILE_KEY;
 }
+function explicitPublic(value) {
+  return value === true;
+}
+
+function profilePublicFromForm() {
+  const box = $('profilePublic');
+  return !!(box && box.checked);
+}
+
 function readStoredProfile(key) {
-  const blank = { username: '', bio: '', isPublic: true };
+  const blank = { username: '', bio: '', isPublic: false };
   try {
     const raw = JSON.parse(localStorage.getItem(key) || 'null');
     if (!raw || typeof raw !== 'object') return blank;
@@ -7888,7 +7897,7 @@ function readStoredProfile(key) {
     return {
       username: usernameError(username) ? '' : username,
       bio: sanitizeBio(raw.bio),
-      isPublic: raw.isPublic !== false
+      isPublic: explicitPublic(raw.isPublic)
     };
   } catch (e) {
     return blank;
@@ -7905,7 +7914,7 @@ function currentFormDraft() {
   return {
     username: usernameError(username) ? '' : username,
     bio: sanitizeBio($('profileBio') && $('profileBio').value),
-    isPublic: !($('profilePublic') && $('profilePublic').checked === false)
+    isPublic: profilePublicFromForm()
   };
 }
 function writeLocalProfile(profile) {
@@ -7915,7 +7924,7 @@ function writeLocalProfile(profile) {
       v: 1,
       username: profile.username,
       bio: profile.bio,
-      isPublic: profile.isPublic !== false
+      isPublic: explicitPublic(profile.isPublic)
     }));
   } catch (e) { }
 }
@@ -8320,7 +8329,7 @@ async function fillProfileForm(profile, joined) {
   const pub = $('profilePublic');
   if (username) username.value = profile.username || '';
   if (bio) bio.value = profile.bio || '';
-  if (pub) pub.checked = profile.isPublic !== false;
+  if (pub) pub.checked = explicitPublic(profile.isPublic);
   const joinedEl = $('profileJoined');
   if (joinedEl) joinedEl.textContent = formatJoinDate(joined);
   refreshProfileStats();
@@ -8345,7 +8354,7 @@ async function loadOwnProfile() {
       const profile = {
         username: sanitizeUsername(result.row.username),
         bio: sanitizeBio(result.row.bio),
-        isPublic: result.row.is_public !== false
+        isPublic: explicitPublic(result.row.is_public)
       };
       if (usernameError(profile.username)) profile.username = '';
       writeLocalProfile(profile);
@@ -8375,7 +8384,7 @@ async function saveProfile() {
   const btn = $('profileSave');
   const username = sanitizeUsername($('profileUsername') && $('profileUsername').value);
   const bio = sanitizeBio($('profileBio') && $('profileBio').value);
-  const isPublic = !($('profilePublic') && $('profilePublic').checked === false);
+  const isPublic = profilePublicFromForm();
   const err = usernameError(username);
   if ($('profileUsername')) $('profileUsername').value = username;
   if ($('profileBio')) $('profileBio').value = bio;
