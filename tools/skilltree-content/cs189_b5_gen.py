@@ -609,14 +609,14 @@ def bank_mdp():
     )
     b.order(
         2,
-        r"Put these steps in the order that uses the reward and the transition of one state and action.",
+        r"Put these steps in the order that draws one next state and states what a later transition may use.",
         [
             "Read the current state and the action taken in it.",
-            "Read the reward of that state and action. Earlier states do not enter the reward.",
-            "Read the distribution of the next state given that same state and action.",
+            "Read the distribution of the next state given that state and action. Its probabilities sum to 1.",
             "Draw the next state from the distribution just read.",
+            "A later transition may use the past only through the state just drawn and the next action. The reward of the state and action already left behind does not enter that distribution.",
         ],
-        r"The state and action have to be known before either the reward or the transition can be looked up. The reward is a function of that pair. The next-state distribution is the other function of that same pair. The draw uses the distribution that was just read, so it comes last.",
+        r"The state and action have to be known before their next-state distribution can be read. The draw uses that distribution, so it comes after the distribution is known. The following transition is conditional on the state that was just drawn, together with the next action, so that statement comes last. The reward is a function of the state and action and is not an input to either distribution.",
     )
     b.num(
         2,
@@ -1065,14 +1065,14 @@ def bank_reinforce():
     )
     b.order(
         2,
-        r"Put these steps in the order that produces one REINFORCE sample and steps on it.",
+        r"Put these steps in the order that produces one REINFORCE sample for a whole trajectory and steps on it.",
         [
-            "Draw a trajectory from the policy and compute its discounted return. Hold that return as a number.",
-            "Compute the gradient of the log probability of each action that was taken.",
-            "Multiply the return by that gradient. The product is one sample of the policy gradient.",
+            "Draw a trajectory from the policy.",
+            "Add the gradients of the log probabilities of every action on that trajectory.",
+            "Compute the trajectory's discounted return, hold it as a number, and multiply it by the sum of those gradients. The product is one sample of the policy gradient.",
             "Take a stochastic step that ascends using that sample.",
         ],
-        r"The return has to be computed before it can multiply a gradient. The log-probability gradient is the other factor. The product is the sample, and the stochastic step uses the sample that was just formed. Ascending before the product exists would not be using this sample.",
+        r"The trajectory has to be drawn before its action gradients can be added. That sum is the trajectory's log-probability gradient. The sample multiplies the sum by the return, so the product comes after the sum. With more than one action, the sample is the return times the sum of the log-probability gradients, not the return times one action's gradient alone. The stochastic step uses the sample that was just formed.",
     )
     b.num(
         2,

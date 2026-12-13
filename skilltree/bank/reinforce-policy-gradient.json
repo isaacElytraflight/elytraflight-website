@@ -49,12 +49,12 @@
       "id": "reinforce-policy-gradient-r2-q1",
       "round": 2,
       "type": "order",
-      "prompt": "Put these steps in the order that produces one REINFORCE sample and steps on it.",
-      "explanation": "The return has to be computed before it can multiply a gradient. The log-probability gradient is the other factor. The product is the sample, and the stochastic step uses the sample that was just formed. Ascending before the product exists would not be using this sample.",
+      "prompt": "Put these steps in the order that produces one REINFORCE sample for a whole trajectory and steps on it.",
+      "explanation": "The trajectory has to be drawn before its action gradients can be added. That sum is the trajectory's log-probability gradient. The sample multiplies the sum by the return, so the product comes after the sum. With more than one action, the sample is the return times the sum of the log-probability gradients, not the return times one action's gradient alone. The stochastic step uses the sample that was just formed.",
       "steps": [
-        "Draw a trajectory from the policy and compute its discounted return. Hold that return as a number.",
-        "Compute the gradient of the log probability of each action that was taken.",
-        "Multiply the return by that gradient. The product is one sample of the policy gradient.",
+        "Draw a trajectory from the policy.",
+        "Add the gradients of the log probabilities of every action on that trajectory.",
+        "Compute the trajectory's discounted return, hold it as a number, and multiply it by the sum of those gradients. The product is one sample of the policy gradient.",
         "Take a stochastic step that ascends using that sample."
       ],
       "version": 1
