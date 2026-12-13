@@ -2987,6 +2987,7 @@ function applyView(opts) {
   placeGround();
   if (gesturing && canCull) cullZoomed(cameraNow());
   else scheduleTreeCull();
+  if (tourActive) tourLayout();
 }
 function animateView(fn) {
   // Flatten per-card layers before the transform changes. Doing both in one
@@ -3774,6 +3775,7 @@ function setView(v) {
   scheduleTreeCanvas();
   scheduleTreeCull();
   syncSkyBodies();
+  if (tourActive) tourLayout();
 }
 
 function short(s, n) { return s.length > n ? s.slice(0, n - 1) + '…' : s }
@@ -3791,6 +3793,7 @@ function selectSkill(id, focus) {
     t && t.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
   if (opened) sgEmit('skill_open', { skill_id: id });
+  if (tourActive) tourLayout();
 }
 
 function placePanel() { panel.style.top = quizOpen ? '0px' : document.querySelector('main').getBoundingClientRect().top + 'px' }
@@ -3800,6 +3803,7 @@ function closePanel() {
   panel.classList.remove('open'); panel.setAttribute('aria-hidden', 'true');
   selected = null; document.querySelectorAll('.tile[data-id]').forEach(refreshTile); applyEdgeHighlight();
   if (was && !quizOpen) { const vis = [...document.querySelectorAll(`.tile[data-id="${was}"]`)].find(x => x.offsetParent); vis && vis.focus({ preventScroll: true }) }
+  if (tourActive) tourLayout();
 }
 
 function tierPill(id) {
@@ -8902,7 +8906,7 @@ function tourPaint(rects) {
   rects.forEach(r => {
     if (r.width < window.innerWidth * 0.7 || r.height < window.innerHeight * 0.7) avoid.push(r);
   });
-  ['#todoBook', '.zoomctl', '#chLegend', '#chromeBar', 'header', '.hint'].forEach(sel => {
+  ['#todoBook', '.zoomctl', '#chLegend', '#chromeBar', 'header', '.hint', '#panel'].forEach(sel => {
     const node = document.querySelector(sel);
     if (tourShown(node)) avoid.push(tourBox(node));
   });
@@ -8933,7 +8937,11 @@ function tourSync() {
   tourPaintStep();
 }
 function tourLayout() {
-  if (tourActive) tourSync();
+  if (!tourActive || tourLayout.frame) return;
+  tourLayout.frame = requestAnimationFrame(() => {
+    tourLayout.frame = 0;
+    if (tourActive) tourSync();
+  });
 }
 function tourAdvance() {
   if (!tourActive) return;
@@ -8946,9 +8954,21 @@ function tourBack() {
   tourIndex -= 1;
   tourPaintStep();
 }
+function tourLayerOpen() {
+  if (cloneLayer && cloneLayer.querySelector('.clone-menu')) return true;
+  if (mb && mb.classList.contains('open')) return true;
+  if (treeScopeOpen()) return true;
+  if (document.querySelector('.qflag-form:not([hidden])')) return true;
+  if (window.ElytraTutor && window.ElytraTutor.isOpen && window.ElytraTutor.isOpen()) return true;
+  if (calcState.open) return true;
+  if (quizOpen) return true;
+  if (leaderboardOpen) return true;
+  if (panelOpen()) return true;
+  return false;
+}
 function tourKey(e) {
   if (!tourActive || e.key !== 'Escape') return;
-  if ((mb && mb.classList.contains('open')) || treeScopeOpen() || quizOpen) return;
+  if (tourLayerOpen()) return;
   e.preventDefault();
   e.stopImmediatePropagation();
   finishTour('skipped');
@@ -8957,6 +8977,7 @@ function teardownTour() {
   tourActive = false;
   tourStepsNow = [];
   tourIndex = 0;
+  if (tourLayout.frame) { cancelAnimationFrame(tourLayout.frame); tourLayout.frame = 0; }
   document.removeEventListener('keydown', tourKey, true);
   window.removeEventListener('resize', tourLayout);
   const root = $('tourRoot');
@@ -8971,6 +8992,7 @@ function finishTour(state) {
 function startTour() {
   teardownTour();
   if (!tourCollect().length) return;
+  writeUi({ tour: 'started' });
   tourActive = true;
   tourIndex = 0;
   tourStepsNow = [];
@@ -8998,7 +9020,10 @@ function startTour() {
 function maybeAutoTour() {
   if (window.__skillgroveSkipTour) return;
   if (profileStandalone()) return;
-  if (!storageOK || tourSeen() || storedProgressAtLoad) return;
+  if (!storageOK || tourSeen()) return;
+  // A focus link saves scope during boot. An unfinished tour is marked started
+  // so that reload still shows it; any other saved progress stays a returning visit.
+  if (readUi().tour !== 'started' && storedProgressAtLoad) return;
   startTour();
 }
 

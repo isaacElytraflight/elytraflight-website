@@ -11882,6 +11882,63 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
+  await test('guided tour: open layers, camera, and a focus save keep the tour', async () => {
+    const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const p = await newPage(null, { showTour: true });
+    await tourReady(p);
+    await p.waitForSelector('#tourRoot');
+    await p.evaluate(() => document.getElementById('scopeAll').click());
+    await p.waitForSelector('#world .tile');
+    await p.waitForFunction(() => !document.getElementById('world').classList.contains('anim'));
+    const before = await p.evaluate(() => JSON.stringify([...document.querySelectorAll('.tour-spot.ring')].map(el => {
+      const r = el.getBoundingClientRect();
+      return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)];
+    })));
+    const scale = await p.evaluate(() => window.__skillgrove.camera().s);
+    await p.evaluate(s => window.__skillgrove.lights.setScale(Math.max(0.2, s * 0.55)), scale);
+    await p.waitForFunction(prev => {
+      const now = JSON.stringify([...document.querySelectorAll('.tour-spot.ring')].map(el => {
+        const r = el.getBoundingClientRect();
+        return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)];
+      }));
+      return now !== prev;
+    }, { timeout: 2000 }, before);
+
+    await openSkill(p, 'bode');
+    await p.waitForSelector('#panel.open');
+    await p.evaluate(frames);
+    const covered = await p.evaluate(() => {
+      const card = document.getElementById('tourCard').getBoundingClientRect();
+      const panel = document.getElementById('panel').getBoundingClientRect();
+      const iw = Math.min(card.right, panel.right) - Math.max(card.left, panel.left);
+      const ih = Math.min(card.bottom, panel.bottom) - Math.max(card.top, panel.top);
+      return iw > 0 && ih > 0 ? iw * ih : 0;
+    });
+    assert.strictEqual(covered, 0, 'callout overlaps the skill panel');
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(() => !document.getElementById('panel').classList.contains('open'));
+    assert.ok(await p.$('#tourRoot'), 'escape closes the panel and leaves the tour');
+
+    await openTreeScope(p);
+    await p.click('#vGrid');
+    await p.waitForFunction(() => document.getElementById('tourTitle').textContent !== 'Skill tree');
+    const step = await p.$eval('#tourStep', el => el.textContent);
+    assert.ok(!step.endsWith('/ 5'), 'grid hides the tree step: ' + step);
+    await p._ctx.close();
+
+    const again = await newPage(null, { showTour: true });
+    await tourReady(again);
+    await again.waitForSelector('#tourRoot');
+    await again.evaluate(() => {
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify({ version: 1, skills: {}, scope: { v: 2, boxes: ['me132'] } }));
+    });
+    await again.reload({ waitUntil: 'networkidle0' });
+    await tourReady(again);
+    await again.waitForSelector('#tourRoot', { timeout: 10000 });
+    assert.strictEqual(await again.evaluate(() => (JSON.parse(localStorage.getItem('skilltree.ui.v1') || 'null') || {}).tour), 'started');
+    await again._ctx.close();
+  });
+
   await browser.close();
 
   console.log('\n=== Test Results ===\n');
