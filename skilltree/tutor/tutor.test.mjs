@@ -13,6 +13,7 @@ import {
   SYSTEM_INSTRUCTION,
   REPORTING_RULES,
   HELPFULNESS_RULES,
+  LATEX_RULES,
   REPORT_TOOL,
   buildMessages,
   DEFAULT_MODEL,
@@ -1076,6 +1077,14 @@ test('the edge function and tutor-core keep the same reporting and helpfulness r
   assert.equal(core.systemPrompt(true).includes(core.HELPFULNESS_RULES), true);
   assert.equal(core.systemPrompt(false).includes(core.HELPFULNESS_RULES), true);
   assert.equal(core.systemPrompt(true).includes("you can't see it"), true);
+  assert.equal(core.LATEX_RULES, LATEX_RULES);
+  assert.equal(SYSTEM_INSTRUCTION.includes(LATEX_RULES), true);
+  assert.equal(core.systemPrompt(true).includes(LATEX_RULES), true);
+  assert.equal(core.systemPrompt(false).includes(LATEX_RULES), true);
+  assert.equal(LATEX_RULES.includes('\\( ... \\)'), true);
+  assert.equal(LATEX_RULES.includes('$...$'), true);
+  assert.equal(LATEX_RULES.includes('\\[ ... \\]'), true);
+  assert.equal(LATEX_RULES.includes('$$...$$'), true);
   assert.equal(logicSrc.includes('Be proactive about reporting'), false);
   assert.equal(coreSrc.includes('Be proactive about reporting'), false);
   assert.equal(logicSrc.includes('without waiting'), false);
@@ -1393,4 +1402,91 @@ test('the harness returns progress and goals for an active login code', async ()
   assert.equal(anon.status, 401);
   const down = await handleHarness(proxyRequest(null, goodCode), { env: env, fetch: harnessFetch('down') });
   assert.equal(down.status, 503);
+});
+
+test('tutor LaTeX splits after markdown and malformed math falls back to source', () => {
+  const sample = [
+    'It costs $5 and $10.',
+    'Inline \\(\\frac{a}{b}\\) and $z$ and $$x^2$$ and \\[y+1\\].',
+    '**bold $\\alpha$** and `<b>$5</b>`',
+    '```',
+    '$x$',
+    '```',
+    'Bad \\(\\frac{\\).',
+    'Escaped \\$5 stays text.',
+    'Open \\(\\frac{a stays text.',
+    '<script>alert(1)</script>'
+  ].join('\n');
+  const parts = core.tutorMessageParts(sample);
+  assert.equal(parts.some(part => part.type === 'html' || Object.prototype.hasOwnProperty.call(part, 'html')), false);
+  const text = parts.filter(part => part.type === 'text').map(part => part.text).join('');
+  assert.equal(text.includes('$5'), true);
+  assert.equal(text.includes('$10'), true);
+  assert.equal(text.includes('<script>alert(1)</script>'), true);
+  assert.equal(text.includes('\\$'), false);
+  assert.equal(text.includes('$5 stays text'), true);
+  const math = [];
+  for (const part of parts) {
+    if (part.type === 'math') math.push([part.display === true, String(part.tex)]);
+  }
+  assert.deepEqual(math, [
+    [false, '\\frac{a}{b}'],
+    [false, 'z'],
+    [true, 'x^2'],
+    [true, 'y+1'],
+    [false, '\\frac{']
+  ]);
+  const strong = parts.filter(part => part.type === 'strong');
+  assert.equal(strong.length, 1);
+  assert.equal(strong[0].parts.some(part => part.type === 'text' && part.text === 'bold '), true);
+  assert.equal(strong[0].parts.some(part => part.type === 'math' && part.tex === '\\alpha'), true);
+  const code = parts.filter(part => part.type === 'code');
+  assert.equal(code.some(part => !part.block && part.text === '<b>$5</b>'), true);
+  assert.equal(code.some(part => part.block && part.text === '$x$'), true);
+  assert.equal(core.tutorMessageHasMath(sample), true);
+  assert.equal(core.tutorMessageHasMath('just $5'), false);
+  assert.equal(core.tutorMessageParts('just $5').every(part => part.type === 'text'), true);
+  const open = core.tutorMessageParts('See \\(\\frac{a');
+  assert.equal(open.length, 1);
+  assert.equal(open[0].type, 'text');
+  assert.equal(open[0].text.includes('\\(\\frac{a'), true);
+
+  const bad = core.tutorMessageParts('\\(\\frac{\\)')[0];
+  const failed = { textContent: 'stale', className: 'mathi' };
+  const thrown = { render() { throw new Error('ParseError'); } };
+  const fallback = core.paintTutorMath(failed, bad, thrown);
+  assert.equal(fallback.ok, false);
+  assert.equal(fallback.text, '\\(\\frac{\\)');
+  assert.equal(failed.textContent, '\\(\\frac{\\)');
+  assert.equal(failed.className.includes('matherr'), true);
+  assert.equal(Object.prototype.hasOwnProperty.call(failed, 'innerHTML'), false);
+
+  let seen = null;
+  const okHost = { textContent: '' };
+  const impl = {
+    render(tex, host, opts) {
+      seen = { tex: tex, opts: opts };
+      host.textContent = 'typeset';
+    }
+  };
+  const good = core.tutorMessageParts('\\(\\frac{a}{b}\\)')[0];
+  assert.equal(core.paintTutorMath(okHost, good, impl).ok, true);
+  assert.equal(seen.tex, '\\frac{a}{b}');
+  assert.equal(seen.opts.displayMode, false);
+  assert.equal(seen.opts.throwOnError, true);
+  assert.equal(seen.opts.strict, 'ignore');
+  assert.equal(seen.opts.output, 'htmlAndMathml');
+  const display = core.tutorMessageParts('$$x^2$$')[0];
+  core.paintTutorMath({ textContent: '' }, display, impl);
+  assert.equal(seen.opts.displayMode, true);
+  const missing = { textContent: '', className: '' };
+  assert.equal(core.paintTutorMath(missing, good, null).ok, false);
+  assert.equal(missing.textContent, '\\(\\frac{a}{b}\\)');
+  assert.equal(missing.className, 'matherr');
+
+  const tutorSrc = fs.readFileSync(path.join(root, 'public', 'skilltree', 'tutor.js'), 'utf8');
+  const coreSrc = fs.readFileSync(path.join(root, 'public', 'skilltree', 'tutor-core.js'), 'utf8');
+  assert.equal(tutorSrc.includes('innerHTML'), false);
+  assert.equal(coreSrc.includes('innerHTML'), false);
+  assert.equal(tutorSrc.includes('paintTutorMath'), true);
 });

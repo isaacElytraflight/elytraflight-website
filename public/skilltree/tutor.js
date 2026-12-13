@@ -264,6 +264,7 @@
     const quiz = $('quiz');
     syncToggles();
     if (!state.open) {
+      closeEqPicker();
       const panel = $('tutorPanel');
       if (panel) panel.hidden = true;
       if (quiz) quiz.classList.remove('tutor-open');
@@ -288,7 +289,7 @@
       if (!state.open) return;
       renderPanel();
       fitTutorInput();
-      if (focus) focusComposer();
+      if (focus && !eqPickerOpen()) focusComposer();
     });
   }
 
@@ -332,6 +333,161 @@
     if (body) body.scrollTop = body.scrollHeight;
   }
 
+  let eqField = null;
+
+  function eqPickerOpen() {
+    const picker = $('tutorEqPicker');
+    return !!(picker && !picker.hidden);
+  }
+
+  function closeEqPicker(opts) {
+    const picker = $('tutorEqPicker');
+    const btn = $('tutorEq');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+    if (picker) picker.hidden = true;
+    if (eqField && typeof eqField.revert === 'function') {
+      try { eqField.revert(); } catch (e) { /* field already removed */ }
+    }
+    eqField = null;
+    const host = $('tutorEqField');
+    if (host) host.replaceChildren();
+    if (opts && opts.focus) {
+      const input = $('tutorInput');
+      if (input) input.focus();
+    }
+  }
+
+  function mathQuillApi() {
+    try { return window.MathQuill && window.MathQuill.getInterface && window.MathQuill.getInterface(2); }
+    catch (e) { return null; }
+  }
+
+  function mountEqField() {
+    const span = $('tutorEqField');
+    if (!span) return null;
+    span.replaceChildren();
+    const MQ = mathQuillApi();
+    if (!MQ) {
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'calc-fn';
+      input.autocomplete = 'off';
+      input.spellcheck = false;
+      input.setAttribute('aria-label', 'Equation');
+      input.addEventListener('keydown', event => {
+        if (event.key === 'Enter') event.preventDefault();
+      });
+      span.append(input);
+      return {
+        latex: function (v) {
+          if (arguments.length) { input.value = v; return this; }
+          return input.value;
+        },
+        focus: function () { input.focus(); return this; },
+        revert: function () { input.remove(); }
+      };
+    }
+    return MQ.MathField(span, {
+      spaceBehavesLikeTab: true,
+      autoCommands: 'pi theta sqrt alpha beta gamma delta epsilon lambda mu nu sigma phi omega'
+    });
+  }
+
+  function openEqPicker() {
+    const picker = $('tutorEqPicker');
+    if (!picker) return;
+    if (eqPickerOpen()) {
+      closeEqPicker({ focus: true });
+      return;
+    }
+    closeEqPicker();
+    picker.hidden = false;
+    const btn = $('tutorEq');
+    if (btn) btn.setAttribute('aria-expanded', 'true');
+    eqField = mountEqField();
+    if (eqField && typeof eqField.focus === 'function') eqField.focus();
+  }
+
+  function insertAtCaret(input, token) {
+    const value = input.value || '';
+    const start = input.selectionStart == null ? value.length : input.selectionStart;
+    const end = input.selectionEnd == null ? value.length : input.selectionEnd;
+    const before = value.slice(0, start);
+    const after = value.slice(end);
+    let chunk = token;
+    if (before && !/\s$/.test(before)) chunk = ' ' + chunk;
+    if (after && !/^\s/.test(after)) chunk += ' ';
+    if ((before + chunk + after).length > 2000) return false;
+    input.value = before + chunk + after;
+    const caret = (before + chunk).length;
+    if (typeof input.setSelectionRange === 'function') input.setSelectionRange(caret, caret);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  }
+
+  function insertEquation() {
+    if (!eqField || typeof eqField.latex !== 'function') return;
+    const latex = String(eqField.latex() || '').trim();
+    if (!latex || latex.indexOf('\\(') >= 0 || latex.indexOf('\\)') >= 0) return;
+    const input = $('tutorInput');
+    if (!input) return;
+    if (!insertAtCaret(input, '\\(' + latex + '\\)')) return;
+    closeEqPicker({ focus: true });
+    refreshDraftPreview();
+    fitTutorInput();
+  }
+
+  function appendTutorParts(node, parts) {
+    (parts || []).forEach(part => {
+      if (!part) return;
+      if (part.type === 'text') {
+        node.append(document.createTextNode(part.text));
+        return;
+      }
+      if (part.type === 'strong') {
+        const strong = document.createElement('strong');
+        appendTutorParts(strong, part.parts);
+        node.append(strong);
+        return;
+      }
+      if (part.type === 'code') {
+        const code = document.createElement('code');
+        code.textContent = part.text;
+        if (part.block) {
+          const pre = document.createElement('pre');
+          pre.append(code);
+          node.append(pre);
+        } else node.append(code);
+        return;
+      }
+      if (part.type === 'math') {
+        const sp = document.createElement(part.display ? 'div' : 'span');
+        sp.className = part.display ? 'mathd' : 'mathi';
+        core.paintTutorMath(sp, part, window.katex);
+        node.append(sp);
+      }
+    });
+  }
+
+  function renderTutorMessage(node, text) {
+    node.replaceChildren();
+    appendTutorParts(node, core.tutorMessageParts(text));
+  }
+
+  function refreshDraftPreview() {
+    const preview = $('tutorDraftPreview');
+    const input = $('tutorInput');
+    if (!preview) return;
+    const text = input ? input.value : '';
+    if (!core.tutorMessageHasMath(text)) {
+      preview.hidden = true;
+      preview.replaceChildren();
+      return;
+    }
+    preview.hidden = false;
+    renderTutorMessage(preview, text);
+  }
+
   function mount() {
     if ($('tutorPanel')) return;
     const panel = el('aside', {
@@ -373,25 +529,60 @@
         el('div', { id: 'tutorLog', class: 'tutor-selected', role: 'log', 'aria-live': 'polite', 'aria-label': 'Selected message' })
       ]),
       el('form', { id: 'tutorForm', class: 'tutor-compose' }, [
+        el('div', { id: 'tutorDraftPreview', class: 'tutor-draft-preview', hidden: true, 'aria-label': 'Equation preview' }),
         el('div', { class: 'tutor-compose-row' }, [
           el('textarea', { id: 'tutorInput', rows: '1', maxlength: '2000', placeholder: 'Write a message', autocomplete: 'off', 'aria-label': 'Message Professor Ginkgo' }),
+          el('button', { type: 'button', class: 'btn small', id: 'tutorEq', 'aria-label': 'Insert equation', 'aria-expanded': 'false', title: 'Insert equation' }, 'Eq'),
           el('button', { type: 'submit', class: 'btn primary small', id: 'tutorSend' }, 'Send')
+        ]),
+        el('div', { id: 'tutorEqPicker', class: 'tutor-eq-picker', hidden: true }, [
+          el('div', { id: 'tutorEqField', class: 'tutor-eq-field', 'aria-label': 'Equation' }),
+          el('div', { class: 'tutor-eq-actions' }, [
+            el('button', { type: 'button', class: 'btn small primary', id: 'tutorEqInsert' }, 'Insert'),
+            el('button', { type: 'button', class: 'btn small', id: 'tutorEqCancel' }, 'Cancel')
+          ])
         ])
       ])
     ]);
     const form = panel.querySelector('#tutorForm');
+    const picker = panel.querySelector('#tutorEqPicker');
     form.addEventListener('submit', event => {
       event.preventDefault();
+      if (eqPickerOpen() && event.submitter && event.submitter.id !== 'tutorSend') return;
       send();
+    });
+    panel.querySelector('#tutorEq').addEventListener('click', () => openEqPicker());
+    panel.querySelector('#tutorEqInsert').addEventListener('click', () => insertEquation());
+    panel.querySelector('#tutorEqCancel').addEventListener('click', () => closeEqPicker({ focus: true }));
+    picker.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeEqPicker({ focus: true });
+    }, true);
+    form.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' || event.shiftKey || !eqPickerOpen()) return;
+      if (!picker.contains(event.target)) return;
+      if (event.target.closest && event.target.closest('button')) return;
+      event.preventDefault();
     });
     const input = panel.querySelector('#tutorInput');
     input.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && eqPickerOpen()) {
+        event.preventDefault();
+        closeEqPicker({ focus: true });
+        return;
+      }
       if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
         event.preventDefault();
+        if (eqPickerOpen()) return;
         send();
       }
     });
-    input.addEventListener('input', fitTutorInput);
+    input.addEventListener('input', () => {
+      fitTutorInput();
+      refreshDraftPreview();
+    });
     document.body.append(panel);
   }
 
@@ -511,13 +702,21 @@
       return;
     }
     log.classList.remove('empty');
-    log.replaceChildren(
-      el('span', { class: 'tutor-who', text: node.role === 'student' ? 'You' : 'Professor Ginkgo' }),
-      document.createTextNode(node.text)
-    );
+    const path = core.discussionPath(state.tree, node.id);
+    const list = path && path.length ? path : [node];
+    log.replaceChildren();
+    list.forEach(item => {
+      const bubble = el('div', { class: 'tutor-bubble' + (item.id === node.id ? ' is-selected' : '') });
+      bubble.append(el('span', { class: 'tutor-who', text: item.role === 'student' ? 'You' : 'Professor Ginkgo' }));
+      const body = el('div', { class: 'tutor-msg' });
+      renderTutorMessage(body, item.text);
+      bubble.append(body);
+      log.append(bubble);
+    });
   }
 
   function chooseNode(id) {
+    closeEqPicker();
     state.tree = core.discussionSelect(state.tree, id);
     saveTree();
     renderTree();
@@ -778,8 +977,10 @@
         renderPanel();
         return;
       }
+      closeEqPicker();
       if (input) input.value = '';
       fitTutorInput();
+      refreshDraftPreview();
       renderPanel();
       const snap = quizSnapshot() || blankSnapshot();
       await sendProxy(text, snap);
