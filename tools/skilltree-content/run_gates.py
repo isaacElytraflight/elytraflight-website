@@ -426,7 +426,7 @@ def main(argv=None):
     # on a cold headless Chrome. 300s was killing a run that then passed on its own.
     if run_browser:
         ensure_server()
-        steps.append(("puppeteer", ["node", "public/skilltree/tests/test.js"], 480))
+        steps.append(("puppeteer", ["node", "public/skilltree/tests/test.js"], 1200))
 
     results = []
     failed = 0

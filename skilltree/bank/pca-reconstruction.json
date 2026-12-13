@@ -1,0 +1,210 @@
+{
+  "skill_id": "pca-reconstruction",
+  "version": 1,
+  "questions": [
+    {
+      "id": "pca-reconstruction-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "A sample has already been centered. One unit principal direction is kept. What is the reconstruction of a centered row?",
+      "explanation": "For a unit vector \\(v\\), the projection of a centered row \\(z\\) onto the line of \\(v\\) is \\((z^T v)\\, v\\). The mean was already removed. A trailing direction is the one this reconstruction throws away. A left singular vector has one entry per row. It is not a feature-space direction.",
+      "options": [
+        "Its orthogonal projection onto the line of that unit direction.",
+        "The same row with the mean added back before any projection.",
+        "Its orthogonal projection onto a trailing direction, the one with the smallest variance.",
+        "The left singular vector that belongs to that row."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "pca-reconstruction-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "A centered row is \\((2,-2)\\). The kept unit direction is \\((0,1)\\). The discarded vector is the centered row minus its projection onto that direction. What is the squared length of the discarded vector?",
+      "explanation": "The inner product with \\((0,1)\\) is \\(-2\\), so the projection is \\((0,-2)\\). The discarded vector is \\((2,0)\\), and its squared length is 4. The squared length of the projection is also 4. That is the kept part, not the discarded part. The inner product \\(-2\\) is not a squared length.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 280 210\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>centered z and unit v</title><line x1=\"46\" y1=\"82.1\" x2=\"250\" y2=\"82.1\"/><polygon points=\"250,82.1 243.6,84.8 243.6,79.4\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"60.1\" y1=\"176\" x2=\"60.1\" y2=\"28\"/><polygon points=\"60.1,28 62.8,34.4 57.3,34.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"248\" y=\"96.1\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x1</text><text x=\"66.1\" y=\"30\" text-anchor=\"start\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x2</text><line x1=\"60.1\" y1=\"82.1\" x2=\"235.9\" y2=\"161.7\"/><polygon points=\"235.9,161.7 228.9,161.5 231.2,156.5\" fill=\"currentColor\" stroke=\"none\"/><text x=\"243.9\" y=\"175.7\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">z</text><line x1=\"60.1\" y1=\"82.1\" x2=\"60.1\" y2=\"42.3\"/><polygon points=\"60.1,42.3 62.8,48.8 57.3,48.8\" fill=\"currentColor\" stroke=\"none\"/><text x=\"68.1\" y=\"34.3\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">v</text></svg>",
+      "figure_alt": "An arrow to the point (2, -2) and a vertical unit arrow. No lengths are printed.",
+      "answer": 4.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "pca-reconstruction-r1-q3",
+      "round": 1,
+      "type": "mc",
+      "prompt": "Let \\(S\\) be the sum of the outer products of the centered rows, and let \\(C = S/n\\) with \\(n\\) the number of rows. The total, over rows, of the squared lengths discarded by a reconstruction equals",
+      "explanation": "The squared length splits into a kept piece and a discarded piece. Summed over rows, the discarded piece equals the sum of the eigenvalues of \\(S\\) in the discarded directions. Eigenvalues of \\(C = S/n\\) are those of \\(S\\) divided by \\(n\\), so the same total is \\(n\\) times the discarded eigenvalues of \\(C\\). Centering makes the mean zero. It does not make this total zero.",
+      "options": [
+        "the smallest entry of the centered matrix",
+        "the sum of the discarded eigenvalues of \\(S\\). If the eigenvalues in hand are those of \\(C\\), multiply their discarded sum by \\(n\\)",
+        "the largest eigenvalue of \\(C\\), with no factor of \\(n\\)",
+        "the square of the sample mean, because the rows were centered"
+      ],
+      "correct_index": 1,
+      "version": 1
+    },
+    {
+      "id": "pca-reconstruction-r2-q1",
+      "round": 2,
+      "type": "order",
+      "prompt": "Put these steps in the order that reconstructs every row from one leading principal direction. The covariance is the average of the outer products of the centered rows.",
+      "explanation": "The outer products are of centered rows, so centering comes first. The leading eigenvector is an eigenvector of that covariance, so the covariance comes before the vector. The replacement uses the vector, so it comes last.",
+      "steps": [
+        "Subtract each column's mean from that column, so every row is centered.",
+        "Average the outer products of the centered rows. Call that average the covariance.",
+        "Take a unit eigenvector of that covariance for its largest eigenvalue. That vector is the kept direction.",
+        "Replace each centered row by its inner product with that direction, times the direction."
+      ],
+      "version": 1
+    },
+    {
+      "id": "pca-reconstruction-r2-q2",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "Three centered rows are \\((2,-2)\\), \\((-2,-2)\\), and \\((0,4)\\). The kept unit direction is \\((0,1)\\), the leading one. What is the sum, over the three rows, of the squared lengths of the discarded vectors?",
+      "explanation": "Each discarded vector keeps the first coordinate only: \\((2,0)\\), \\((-2,0)\\), and \\((0,0)\\). Squared lengths are 4, 4, and 0, and they add to 8. That total is the eigenvalue of the scatter matrix along \\((1,0)\\). The sum of squared lengths of the reconstructions is 24, which is the kept part.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 210\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>three centered rows</title><line x1=\"44\" y1=\"176\" x2=\"276\" y2=\"176\"/><polygon points=\"276,176 269.6,178.7 269.6,173.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"44\" y1=\"176\" x2=\"44\" y2=\"28\"/><polygon points=\"44,28 46.7,34.4 41.3,34.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"274\" y=\"192\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x1</text><text x=\"52\" y=\"16\" text-anchor=\"start\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x2</text><circle cx=\"221.1\" cy=\"140.9\" r=\"2.6\" fill=\"currentColor\"/><text x=\"221.1\" y=\"128.9\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">a</text><circle cx=\"98.9\" cy=\"140.9\" r=\"2.6\" fill=\"currentColor\"/><text x=\"98.9\" y=\"128.9\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">b</text><circle cx=\"160\" cy=\"63.1\" r=\"2.6\" fill=\"currentColor\"/><text x=\"160\" y=\"51.1\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">c</text></svg>",
+      "figure_alt": "Three centered points. No projection and no eigenvalue is marked.",
+      "answer": 8.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "pca-reconstruction-r2-q3",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "Use the same three centered rows \\((2,-2)\\), \\((-2,-2)\\), and \\((0,4)\\), and the same kept unit direction \\((0,1)\\). What is the sum of the squared lengths of the three reconstructed rows?",
+      "explanation": "Reconstructions are \\((0,-2)\\), \\((0,-2)\\), and \\((0,4)\\). Squared lengths are 4, 4, and 16, and they add to 24. The discarded total is 8. Adding those two totals gives \\(8+24 = 32\\), the sum of squared lengths of the centered rows, which is a different quantity.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 210\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>three centered rows</title><line x1=\"44\" y1=\"176\" x2=\"276\" y2=\"176\"/><polygon points=\"276,176 269.6,178.7 269.6,173.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"44\" y1=\"176\" x2=\"44\" y2=\"28\"/><polygon points=\"44,28 46.7,34.4 41.3,34.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"274\" y=\"192\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x1</text><text x=\"52\" y=\"16\" text-anchor=\"start\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x2</text><circle cx=\"221.1\" cy=\"140.9\" r=\"2.6\" fill=\"currentColor\"/><text x=\"221.1\" y=\"128.9\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">a</text><circle cx=\"98.9\" cy=\"140.9\" r=\"2.6\" fill=\"currentColor\"/><text x=\"98.9\" y=\"128.9\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">b</text><circle cx=\"160\" cy=\"63.1\" r=\"2.6\" fill=\"currentColor\"/><text x=\"160\" y=\"51.1\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">c</text></svg>",
+      "figure_alt": "Three centered points. No projection and no eigenvalue is marked.",
+      "answer": 24.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "pca-reconstruction-r3-q1",
+      "round": 3,
+      "type": "symbolic",
+      "prompt": "A centered row is (a, b). The only kept unit direction is (1, 0). Write the squared length of the discarded vector as an expression in a and b. An equivalent simplified form is accepted.",
+      "explanation": "The squared length of the row is \\(a^2+b^2\\). The squared length of the projection onto \\((1,0)\\) is \\(a^2\\). The discarded squared length is the difference, which equals \\(b^2\\).\n• \\(a^2\\) is the kept piece.\n• \\(a^2+b^2\\) still includes the kept piece.\n• \\(a+b\\) adds coordinates instead of squaring the discarded one.",
+      "answer": "a**2 + b**2 - a**2",
+      "variables": [
+        {
+          "name": "a",
+          "min": -2.0,
+          "max": 2.0
+        },
+        {
+          "name": "b",
+          "min": -3.0,
+          "max": 3.0
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "b**2",
+        "(b**2)",
+        "b*b"
+      ],
+      "version": 1
+    },
+    {
+      "id": "pca-reconstruction-r3-q2",
+      "round": 3,
+      "type": "mc",
+      "prompt": "The kept direction \\(v\\) is a unit eigenvector. The reconstruction uses \\(-v\\) instead, with the sign of every score flipped. What happens to the reconstructed rows?",
+      "explanation": "The score of \\(z\\) on \\(-v\\) is \\(-z^T v\\). Multiplying that score by \\(-v\\) returns \\((z^T v)\\, v\\). Eigenvalues of a covariance are variances, so they stay nonnegative. Discarded squared lengths depend on the line, not on which way the unit vector points.",
+      "options": [
+        "Every reconstructed row is multiplied by \\(-1\\).",
+        "The discarded squared lengths double.",
+        "The reconstructed rows stay the same, because each score and the direction flip together.",
+        "The covariance eigenvalues change sign."
+      ],
+      "correct_index": 2,
+      "version": 1
+    },
+    {
+      "id": "pca-reconstruction-r3-q3",
+      "round": 3,
+      "type": "error",
+      "prompt": "One step below is false. Select that step, and the reason it fails. The scatter matrix \\(S\\), the sum of outer products of the centered rows, has eigenvalues 8 and 24. There are 3 rows. The covariance is \\(C = S/3\\).",
+      "explanation": "Dividing by 3 scales both eigenvalues, and 8 is the leading one. The sum of squared discarded lengths equals the discarded eigenvalue of \\(S\\), which is 8, and it equals \\(3\\) times the discarded eigenvalue of \\(C\\). Using the eigenvalue of \\(C\\) without the factor 3 is the false step. The last step states the matching identity for \\(S\\).",
+      "steps": [
+        "The eigenvalues of C are 8/3 and 8.",
+        "The leading direction is the one for eigenvalue 8 of C, so the discarded eigenvalue of C is 8/3.",
+        "The sum of squared discarded lengths equals that discarded eigenvalue of C, so the sum is 8/3.",
+        "The same sum equals the discarded eigenvalue of S."
+      ],
+      "flaw_index": 2,
+      "reasons": [
+        "Eigenvalues of C are eigenvalues of S divided by the sample size, so the discarded sum is 3 times 8/3, which is 8.",
+        "Centering forces every discarded length to 0, so the sum is 0.",
+        "The leading eigenvalue is the discarded one, so the sum is 8 with no further factor."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "pca-reconstruction-r4-q1",
+      "round": 4,
+      "type": "multi",
+      "prompt": "Which statements about reconstruction from principal directions are true? Select every true statement.",
+      "explanation": "The projection formula is the inner product times the unit direction. Summing the discarded squares collects the discarded eigenvalues of the scatter matrix. Dividing that matrix by the sample size divides those eigenvalues, so the sum is recovered by multiplying back. Left singular vectors live in sample space. Projecting before centering keeps the mean in the fit.",
+      "preview": [
+        "principal-components-regression",
+        "low-rank-approximation"
+      ],
+      "options": [
+        "On one unit direction, the reconstruction of a centered row is the inner product times that direction.",
+        "Summed over the sample, the squared discarded lengths equal the discarded eigenvalues of the scatter matrix of centered rows.",
+        "If those eigenvalues were computed from the covariance that divides by the sample size, multiply the discarded ones by the sample size to recover the same sum.",
+        "Left singular vectors are the feature directions used in the reconstruction.",
+        "The rows should be projected before the column means are removed."
+      ],
+      "correct_indices": [
+        0,
+        1,
+        2
+      ],
+      "version": 1
+    },
+    {
+      "id": "pca-reconstruction-r4-q2",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "A covariance of centered rows has eigenvalues 8 and \\(\\tfrac{8}{3}\\). The larger one is the variance along the kept direction. What fraction of the total variance does that kept direction carry?",
+      "explanation": "The total variance is \\(8 + \\tfrac{8}{3} = \\tfrac{32}{3}\\). The kept share is \\(8 / \\tfrac{32}{3} = \\tfrac{3}{4}\\). The discarded share is \\(\\tfrac{1}{4}\\). Multiplying the discarded eigenvalue by the sample size answers the summed squared error, not this fraction.",
+      "preview": [
+        "principal-components-regression",
+        "low-rank-approximation"
+      ],
+      "answer": 0.75,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "pca-reconstruction-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "In two features, a reconstruction keeps both principal directions. What is the sum of squared discarded lengths?",
+      "explanation": "Keeping both directions in a plane spans the whole feature space. The projection of each centered row is the row itself, so nothing is discarded. Either eigenvalue alone is the error of keeping only one direction. The sample size scales eigenvalues when the covariance, rather than the scatter matrix, is used. It is not the error of a full reconstruction.",
+      "preview": [
+        "principal-components-regression",
+        "low-rank-approximation"
+      ],
+      "options": [
+        "The larger eigenvalue of the covariance.",
+        "The sample size.",
+        "Half the sum of the two eigenvalues of the scatter matrix.",
+        "Zero, because every centered coordinate is kept."
+      ],
+      "correct_index": 3,
+      "version": 1
+    }
+  ]
+}

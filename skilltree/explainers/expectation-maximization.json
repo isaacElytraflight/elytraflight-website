@@ -1,0 +1,29 @@
+{
+  "id": "expectation-maximization",
+  "title": "Expectation maximization for a mixture",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "A Gaussian mixture likelihood puts a sum inside a logarithm, so there is no linear formula for the maximizer. Expectation maximization climbs that likelihood by alternating two steps. The E step uses the current weights, means, and variances to compute a responsibility for each point and each component: the probability of that component given the point and the current parameters. The M step refits the parameters by maximum likelihood as if those responsibilities were fixed weights."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "The figure shows the two points in the worked example. The likelihood of an observed sample is the product of the mixture densities, read as a function of the parameters. Maximizing it is maximum likelihood. With responsibilities \\(r_{ik}\\) held fixed, the weighted log likelihood of one Gaussian component separates. The maximizer in the weight, the mean, and the variance of component \\(k\\), with mass \\(m_k = \\sum_i r_{ik}\\) and \\(n\\) points, is\n\n\\[\\pi_k = \\frac{m_k}{n}, \\qquad \\mu_k = \\frac{\\sum_i r_{ik} x_i}{m_k}, \\qquad v_k = \\frac{\\sum_i r_{ik}(x_i-\\mu_k)^2}{m_k}.\\]\n\nThe variance uses the new mean. Dividing by \\(n\\), or by \\(m_k-1\\), is a different formula. This page uses the maximum-likelihood divisor \\(m_k\\). The E step then rebuilds responsibilities from the new parameters. A full pass does not decrease the mixture likelihood, because the E step touches a lower bound and the M step raises that bound. The bound's peak need not be the global peak.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 96\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>worked points at -1 and 5</title><line x1=\"36\" y1=\"48\" x2=\"292\" y2=\"48\"/><polygon points=\"292,48 285.6,50.7 285.6,45.3\" fill=\"currentColor\" stroke=\"none\"/><text x=\"292\" y=\"66\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x</text><line x1=\"72.6\" y1=\"41\" x2=\"72.6\" y2=\"55\"/><circle cx=\"72.6\" cy=\"48\" r=\"2.6\" fill=\"currentColor\"/><text x=\"72.6\" y=\"32\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">-1</text><line x1=\"255.4\" y1=\"41\" x2=\"255.4\" y2=\"55\"/><circle cx=\"255.4\" cy=\"48\" r=\"2.6\" fill=\"currentColor\"/><text x=\"255.4\" y=\"32\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">5</text></svg>",
+      "figure_alt": "A number line with points at -1 and 5. Responsibilities are not drawn."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "Points are \\(-1\\) and \\(5\\), and the responsibilities for component 1 are 0.3 and 0.7. The mass is 1. The new mean is \\(0.3\\cdot(-1) + 0.7\\cdot 5 = 3.2\\). Squared gaps from 3.2 are 17.64 and 3.24. The weighted average is \\(0.3\\cdot 17.64 + 0.7\\cdot 3.24 = 7.56\\), and dividing by the mass 1 leaves the variance 7.56. With two points, the new weight of this component is \\(1/2\\). An unweighted mean of the two points is 2, which ignores the responsibilities."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "Do not divide the weighted sum of the points by the sample size when the mass is not the sample size. Do not form the variance from the old mean after the mean has been updated. Do not turn the E step into a hard assignment unless a limit of shrinking variances is the question. Do not claim that one pass finds the global maximizer. A different initial mean can climb to a different stationary point."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "k-means assigns each point to one center and averages those points. Soft responsibilities become close to that hard assignment when variances shrink and means stay apart. A later model for a binary label maximizes a different likelihood, one that is concave in its weights. The mixture alternation does not inherit that concavity."
+    }
+  ]
+}
