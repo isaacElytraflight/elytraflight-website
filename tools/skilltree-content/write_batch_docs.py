@@ -8,8 +8,9 @@ Do not edit those four outputs by hand.
   python3 tools/skilltree-content/write_batch_docs.py --batch me132-b1
 
 With no --batch, briefs, reports, the changelog, and the version list are
-refreshed from every batch that has a bank. audit-136 is skipped unless named.
-A named batch writes the skills that already have a bank and an explainer.
+refreshed from every batch whose skills all have a bank. A batch that is only
+partly playable is skipped, and audit-136 is skipped unless named. A named
+batch writes the skills that already have a bank and an explainer.
 """
 import glob
 import json
@@ -349,6 +350,16 @@ def main():
         if spec["id"] == "audit-136" and only != "audit-136":
             print("skip", spec["id"])
             continue
+        # An unnamed run only publishes a batch whose every skill has a bank.
+        # A named run still documents the skills that are already playable.
+        ready = all(
+            os.path.isfile(os.path.join(ROOT, "skilltree", "bank", sid + ".json"))
+            and os.path.isfile(os.path.join(ROOT, "skilltree", "explainers", sid + ".json"))
+            for sid in spec["skills"]
+        )
+        if not only and not ready:
+            print("skip", spec["id"])
+            continue
         items, counts = batch_items(spec, skills)
         if not counts:
             if only:
@@ -365,8 +376,9 @@ def main():
         print("wrote", spec["id"])
     if not batches:
         raise SystemExit((only or "batches") + ": no ready batch")
-    # Record version bumps for every batch that has banks. audit-136 is not in
-    # this list unless it was named. Existing version rows stay in place.
+    # Record version bumps for every batch in this run. An unnamed run has
+    # only complete batches. audit-136 is included only when it is named.
+    # Existing version rows stay in place.
     for spec, items, counts in batches:
         upsert_changelog(spec, items, counts)
         upsert_versions(items)
