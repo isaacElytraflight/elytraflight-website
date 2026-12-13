@@ -1693,7 +1693,7 @@ async function test(name, fn) {
       'pole-zero': { tier: 1, lastPracticed: now - 7 * DAY, history: [] }
     }));
     assert.strictEqual(await p.$eval('#qCount', e => e.textContent), '5');
-    await p.click('#btnQueue');
+    await p.evaluate(() => document.getElementById('btnQueue').click());
     await sleep(250);
     const rows = await p.$$eval('.qrow', r => r.map(x => x.dataset.id));
     assert.deepStrictEqual(rows, ['rc-lpf', 'pole-zero', 'lti-def', 'bode', 'cx-exp']);
@@ -4630,7 +4630,7 @@ async function test(name, fn) {
     assert.strictEqual(await p.$eval('#addTodoSkill', e => e.disabled), true);
     assert(/Already on your to-do list/.test(await p.$eval('#addTodoSkill', e => e.textContent)));
 
-    await p.click('#btnQueue');
+    await p.evaluate(() => document.getElementById('btnQueue').click());
     await sleep(200);
     const queueAdd = await p.$$eval('.qrow', rows => rows.map(row => ({
       id: row.dataset.id,
@@ -12054,15 +12054,15 @@ async function test(name, fn) {
     const gone = await p.evaluate(() => document.getElementById('tourRoot').querySelectorAll('.tour-spot').length);
     assert.ok(gone >= 1, 'a visible target still has a spotlight');
     await p.click('#tourNext');
-    assert.strictEqual(await p.$eval('#tourTitle', el => el.textContent), 'Placement');
+    assert.strictEqual(await p.$eval('#tourTitle', el => el.textContent), 'Find my current skill level');
     await p._ctx.close();
   });
 
   const phoneTour = { width: 390, height: 600 };
-  const tourTitles = ['Skill tree', 'Tree scope', 'Placement', 'Profile and to-do', 'Night, music, and help'];
+  const tourTitles = ['Skill tree', 'Tree scope', 'Find my current skill level', 'Profile and to-do', 'Night, music, and help'];
   const tourTargets = {
     'Tree scope': ['#treeScopeBtn'],
-    'Placement': ['#btnPlace'],
+    'Find my current skill level': ['#btnPlace'],
     'Night, music, and help': ['#nightMode', '#musicToggle', '#btnHelp', '#btnFeedback']
   };
 
@@ -12273,7 +12273,7 @@ async function test(name, fn) {
     await p.waitForSelector('#tourCard');
     assert.strictEqual((await chromeSnap(p)).collapsed, false);
     assert.strictEqual((await chromeSnap(p)).pref, true);
-    const titles = ['Skill tree', 'Tree scope', 'Placement', 'Profile and to-do', 'Night, music, and help'];
+    const titles = ['Skill tree', 'Tree scope', 'Find my current skill level', 'Profile and to-do', 'Night, music, and help'];
     for (let i = 0; i < titles.length; i++) {
       const frame = await tourFrame(p);
       assert.strictEqual(frame.title, titles[i], frame.step);
@@ -12912,6 +12912,387 @@ async function test(name, fn) {
     await p.click('#btnSignIn');
     await p.waitForSelector('.auth-legal');
     assert.match(await p.$eval('.auth-legal', e => e.textContent), /Ages 13\+/);
+    await p._ctx.close();
+  });
+
+  await test('toolbar hides mastery challenges and renames placement and tutorial', async () => {
+    const p = await newPage();
+    const bar = await p.evaluate(() => {
+      const q = document.getElementById('btnQueue');
+      const place = document.getElementById('btnPlace');
+      const help = document.getElementById('btnHelp');
+      const contrib = document.getElementById('btnContribute');
+      const fb = document.getElementById('btnFeedback');
+      const qs = getComputedStyle(q);
+      const qr = q.getBoundingClientRect();
+      return {
+        hidden: q.hidden,
+        display: qs.display,
+        w: qr.width,
+        qCount: document.getElementById('qCount').textContent,
+        place: place.textContent,
+        help: help.textContent,
+        helpLabel: help.getAttribute('aria-label'),
+        contrib: contrib.textContent,
+        beside: contrib.previousElementSibling === fb && contrib.parentElement.id === 'banner',
+        sameStyle: fb.className === contrib.className
+      };
+    });
+    assert.strictEqual(bar.hidden, true);
+    assert.strictEqual(bar.display, 'none');
+    assert.strictEqual(bar.w, 0);
+    assert.ok(bar.qCount != null);
+    assert.strictEqual(bar.place, 'Find my current skill level');
+    assert.strictEqual(bar.help, 'Tutorial');
+    assert.strictEqual(bar.helpLabel, 'Tutorial');
+    assert.strictEqual(bar.contrib, 'Please help contribute to skill tree!');
+    assert.strictEqual(bar.beside, true);
+    assert.strictEqual(bar.sameStyle, true);
+    await p._ctx.close();
+  });
+
+  await test('contribute modal opens, links to the repo, and closes from the button, backdrop, and escape', async () => {
+    const p = await newPage();
+    const open = async () => {
+      await p.click('#btnContribute');
+      await p.waitForSelector('#modalBack.open #contribLink');
+    };
+    const read = () => p.evaluate(() => {
+      const back = document.getElementById('modalBack');
+      const modal = document.getElementById('modal');
+      const link = document.getElementById('contribLink');
+      const title = document.getElementById('contribTitle');
+      const mr = modal.getBoundingClientRect();
+      const hit = document.elementFromPoint((mr.left + mr.right) / 2, (mr.top + mr.bottom) / 2);
+      return {
+        open: back.classList.contains('open'),
+        modal: modal.getAttribute('aria-modal'),
+        labelled: modal.getAttribute('aria-labelledby'),
+        title: title && title.textContent,
+        href: link && link.getAttribute('href'),
+        target: link && link.getAttribute('target'),
+        rel: link && link.getAttribute('rel'),
+        focus: document.activeElement && document.activeElement.id,
+        top: mr.top,
+        bottom: mr.bottom,
+        left: mr.left,
+        right: mr.right,
+        vh: innerHeight,
+        vw: innerWidth,
+        front: !!(hit && hit.closest('#modal'))
+      };
+    });
+    await open();
+    let s = await read();
+    assert.strictEqual(s.open, true);
+    assert.strictEqual(s.modal, 'true');
+    assert.strictEqual(s.labelled, 'contribTitle');
+    assert.strictEqual(s.title, 'Please help contribute to skill tree!');
+    assert.strictEqual(s.href, 'https://github.com/isaacElytraflight/elytraflight-website');
+    assert.strictEqual(s.target, '_blank');
+    assert.strictEqual(s.rel, 'noopener noreferrer');
+    assert.strictEqual(s.focus, 'contribClose');
+    assert.strictEqual(s.front, true, JSON.stringify(s));
+    assert.ok(s.top >= -1 && s.bottom <= s.vh + 1 && s.left >= -1 && s.right <= s.vw + 1, JSON.stringify(s));
+    await p.click('#contribClose');
+    await p.waitForFunction(() => !document.getElementById('modalBack').classList.contains('open'));
+    assert.strictEqual(await p.evaluate(() => document.getElementById('modal').getAttribute('aria-labelledby')), null);
+    assert.strictEqual(await p.evaluate(() => document.activeElement && document.activeElement.id), 'btnContribute');
+
+    await open();
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(() => !document.getElementById('modalBack').classList.contains('open'));
+    assert.strictEqual(await p.evaluate(() => document.activeElement && document.activeElement.id), 'btnContribute');
+
+    await open();
+    await p.evaluate(() => {
+      document.getElementById('modal').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    });
+    assert.strictEqual(await p.evaluate(() => document.getElementById('modalBack').classList.contains('open')), true);
+    await p.evaluate(() => {
+      document.getElementById('modalBack').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    });
+    await p.waitForFunction(() => !document.getElementById('modalBack').classList.contains('open'));
+    assert.strictEqual(await p.evaluate(() => document.getElementById('modal').getAttribute('aria-labelledby')), null);
+
+    await p.click('#btnFeedback');
+    await p.waitForSelector('#fbMessage');
+    const stale = await p.evaluate(() => ({
+      labelled: document.getElementById('modal').getAttribute('aria-labelledby'),
+      contrib: !!document.getElementById('contribTitle'),
+      focus: document.activeElement && document.activeElement.id
+    }));
+    assert.strictEqual(stale.labelled, null);
+    assert.strictEqual(stale.contrib, false);
+    assert.strictEqual(stale.focus, 'fbMessage');
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(() => !document.getElementById('modalBack').classList.contains('open'));
+    await p._ctx.close();
+  });
+
+  function panelDetailSnap() {
+    const btn = document.getElementById('panelDetailsToggle');
+    const box = document.getElementById('panelDetails');
+    const start = document.getElementById('startBtn');
+    const read = document.getElementById('explainerBtn');
+    const title = document.getElementById('panelTitle');
+    const panel = document.getElementById('panel');
+    const sr = start.getBoundingClientRect();
+    const pr = panel.getBoundingClientRect();
+    const tr = title.getBoundingClientRect();
+    const br = btn.getBoundingClientRect();
+    const summary = document.getElementById('skillSummary');
+    const boxes = document.getElementById('boxList');
+    const idEl = document.getElementById('panelSkillId');
+    return {
+      expanded: btn.getAttribute('aria-expanded'),
+      label: btn.getAttribute('aria-label'),
+      mark: btn.textContent,
+      controls: btn.getAttribute('aria-controls'),
+      hidden: box.hidden,
+      idText: idEl.textContent,
+      idInside: box.contains(idEl),
+      summaryInside: !summary || box.contains(summary),
+      boxesInside: !boxes || box.contains(boxes),
+      boxes: boxes ? boxes.textContent : '',
+      title: title.textContent,
+      startTop: sr.top,
+      startBottom: sr.bottom,
+      readTop: read ? read.getBoundingClientRect().top : null,
+      startVisible: sr.top >= 0 && sr.bottom <= window.innerHeight + 1,
+      readVisible: !read || (read.getBoundingClientRect().top >= 0 && read.getBoundingClientRect().bottom <= window.innerHeight + 1),
+      beside: br.left >= tr.right - 2 && Math.abs(br.top - tr.top) < 12 && br.right <= pr.right + 1,
+      noH: panel.scrollWidth <= panel.clientWidth + 2,
+      vw: window.innerWidth,
+      vh: window.innerHeight
+    };
+  }
+
+  await test('panel skill details toggle stays collapsed until opened and resets on skill switch', async () => {
+    const p = await newPage();
+    await openSkill(p, 'bode');
+    let s = await p.evaluate(panelDetailSnap);
+    assert.strictEqual(s.expanded, 'false');
+    assert.strictEqual(s.label, 'Show skill details');
+    assert.strictEqual(s.mark, '▸');
+    assert.strictEqual(s.controls, 'panelDetails');
+    assert.strictEqual(s.hidden, true);
+    assert.strictEqual(s.idInside, true);
+    assert.strictEqual(s.summaryInside, true);
+    assert.strictEqual(s.boxesInside, true);
+    assert(/id: bode/.test(s.idText));
+    assert(/Boxes:/.test(s.boxes));
+    assert.strictEqual(s.title, 'Bode plots: magnitude and phase');
+    assert.strictEqual(s.beside, true, JSON.stringify(s));
+    assert.strictEqual(s.startVisible, true, JSON.stringify(s));
+    assert.strictEqual(s.readVisible, true, JSON.stringify(s));
+    assert.strictEqual(s.noH, true, JSON.stringify(s));
+    const collapsedStart = s.startTop;
+
+    await p.click('#panelDetailsToggle');
+    s = await p.evaluate(panelDetailSnap);
+    assert.strictEqual(s.expanded, 'true');
+    assert.strictEqual(s.label, 'Hide skill details');
+    assert.strictEqual(s.mark, '▾');
+    assert.strictEqual(s.hidden, false);
+    assert.ok(s.startTop >= collapsedStart - 1, JSON.stringify(s));
+
+    await p.click('#panelDetailsToggle');
+    s = await p.evaluate(panelDetailSnap);
+    assert.strictEqual(s.expanded, 'false');
+    assert.strictEqual(s.mark, '▸');
+    assert.strictEqual(s.label, 'Show skill details');
+
+    await p.click('#panelDetailsToggle');
+    await openSkill(p, 'tf');
+    s = await p.evaluate(panelDetailSnap);
+    assert(/id: tf/.test(s.idText), s.idText);
+    assert.strictEqual(s.expanded, 'false');
+    assert.strictEqual(s.mark, '▸');
+    assert.strictEqual(s.label, 'Show skill details');
+    assert.strictEqual(s.hidden, true);
+    assert.strictEqual(s.idInside, true);
+
+    await p.click('#panelDetailsToggle');
+    await p.evaluate(() => document.querySelector('#world .tile[data-id="tf"]').click());
+    await sleep(350);
+    s = await p.evaluate(panelDetailSnap);
+    assert.strictEqual(s.expanded, 'false', 're-render resets the disclosure');
+    assert.strictEqual(s.mark, '▸');
+    assert.strictEqual(s.hidden, true);
+    await p._ctx.close();
+  });
+
+  await test('panel skill details and toolbar fit a 390 by 600 phone', async () => {
+    const p = await newPage(null, { viewport: { width: 390, height: 600, isMobile: true, hasTouch: true } });
+    if (await p.evaluate(() => document.documentElement.classList.contains('chrome-collapsed'))) await p.click('#chromeToggle');
+    const bar = await p.evaluate(() => {
+      const ids = ['btnFeedback', 'btnContribute', 'btnPlace', 'btnHelp', 'treeScopeBtn', 'btnProfile'];
+      const nodes = ids.map(id => {
+        const el = document.getElementById(id);
+        const r = el.getBoundingClientRect();
+        return { id, t: el.textContent, left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: r.width, h: r.height };
+      });
+      const header = document.getElementById('appHeader');
+      const queue = document.getElementById('btnQueue').getBoundingClientRect();
+      return {
+        nodes,
+        queueW: queue.width,
+        headerScroll: header.scrollWidth <= header.clientWidth + 2,
+        doc: document.documentElement.scrollWidth <= window.innerWidth + 2,
+        vw: innerWidth,
+        vh: innerHeight
+      };
+    });
+    assert.strictEqual(bar.queueW, 0);
+    assert.strictEqual(bar.headerScroll, true, JSON.stringify(bar));
+    assert.strictEqual(bar.doc, true, JSON.stringify(bar));
+    for (const n of bar.nodes) {
+      assert.ok(n.w > 2 && n.h > 2, JSON.stringify(n));
+      assert.ok(n.left >= -1 && n.right <= bar.vw + 1 && n.top >= -1 && n.bottom <= bar.vh + 1, JSON.stringify(n));
+    }
+    assert.strictEqual(bar.nodes.find(n => n.id === 'btnPlace').t, 'Find my current skill level');
+    assert.strictEqual(bar.nodes.find(n => n.id === 'btnHelp').t, 'Tutorial');
+    assert.strictEqual(bar.nodes.find(n => n.id === 'btnContribute').t, 'Please help contribute to skill tree!');
+
+    await openSkill(p, 'bode');
+    const collapsed = await p.evaluate(panelDetailSnap);
+    assert.strictEqual(collapsed.expanded, 'false');
+    assert.strictEqual(collapsed.vw, 390);
+    assert.strictEqual(collapsed.vh, 600);
+    assert.strictEqual(collapsed.startVisible, true, JSON.stringify(collapsed));
+    assert.strictEqual(collapsed.readVisible, true, JSON.stringify(collapsed));
+    assert.strictEqual(collapsed.beside, true, JSON.stringify(collapsed));
+    assert.strictEqual(collapsed.noH, true, JSON.stringify(collapsed));
+    await p.click('#panelDetailsToggle');
+    const openDetails = await p.evaluate(panelDetailSnap);
+    assert.strictEqual(openDetails.expanded, 'true');
+    assert.strictEqual(openDetails.noH, true, JSON.stringify(openDetails));
+
+    await p.evaluate(() => {
+      const w = document.getElementById('warnbar');
+      w.textContent = 'Storage is unavailable.';
+      w.style.display = 'block';
+      window.dispatchEvent(new Event('resize'));
+    });
+    const warn = await p.evaluate(() => {
+      const w = document.getElementById('warnbar');
+      const panel = document.getElementById('panel');
+      const wr = w.getBoundingClientRect();
+      const pr = panel.getBoundingClientRect();
+      const hit = document.elementFromPoint(Math.min(wr.right - 4, wr.left + 12), wr.top + wr.height / 2);
+      return { shown: wr.height > 8, panelBelow: pr.top >= wr.bottom - 1, hit: !!(hit && (hit === w || w.contains(hit))) };
+    });
+    assert.strictEqual(warn.shown, true, JSON.stringify(warn));
+    assert.strictEqual(warn.panelBelow, true, JSON.stringify(warn));
+    assert.strictEqual(warn.hit, true, JSON.stringify(warn));
+    await p.evaluate(() => {
+      document.getElementById('warnbar').style.display = 'none';
+      window.dispatchEvent(new Event('resize'));
+    });
+
+    await p.evaluate(() => document.getElementById('btnHelp').click());
+    await p.waitForSelector('#tourReplay');
+    await p.click('#tourReplay');
+    await p.waitForSelector('#tourRoot');
+    for (let i = 0; i < 6; i++) {
+      const spot = await p.evaluate(() => {
+        const b = document.getElementById('btnPlace').getBoundingClientRect();
+        const cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+        const covered = [...document.querySelectorAll('.tour-spot')].some(el => {
+          const r = el.getBoundingClientRect();
+          return cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom;
+        });
+        return { covered, title: document.getElementById('tourTitle').textContent, done: document.getElementById('tourNext').textContent };
+      });
+      assert.strictEqual(spot.covered, false, JSON.stringify(spot));
+      if (spot.done === 'Done') break;
+      await p.evaluate(() => document.getElementById('tourNext').click());
+    }
+    await p.evaluate(() => document.getElementById('tourSkip').click());
+    await p.waitForFunction(() => !document.getElementById('tourRoot'));
+
+    await p.evaluate(() => document.getElementById('btnContribute').click());
+    await p.waitForSelector('#modalBack.open #contribLink');
+    const modal = await p.evaluate(() => {
+      const m = document.getElementById('modal').getBoundingClientRect();
+      const hit = document.elementFromPoint((m.left + m.right) / 2, Math.min(m.bottom - 8, (m.top + m.bottom) / 2));
+      return {
+        top: m.top, bottom: m.bottom, left: m.left, right: m.right,
+        vw: innerWidth, vh: innerHeight,
+        front: !!(hit && hit.closest('#modal')),
+        labelled: document.getElementById('modal').getAttribute('aria-labelledby')
+      };
+    });
+    assert.strictEqual(modal.labelled, 'contribTitle');
+    assert.strictEqual(modal.front, true, JSON.stringify(modal));
+    assert.ok(modal.top >= -1 && modal.left >= -1 && modal.right <= modal.vw + 1 && modal.bottom <= modal.vh + 1, JSON.stringify(modal));
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(() => !document.getElementById('modalBack').classList.contains('open'));
+    const after = await p.evaluate(panelDetailSnap);
+    assert.strictEqual(after.expanded, 'true', 'closing the modal does not rebuild the skill panel');
+    assert.strictEqual(after.mark, '▾');
+    await p._ctx.close();
+  });
+
+  await test('short-screen tour skips covered toolbar buttons and keeps the visible ones', async () => {
+    const p = await newPage(null, { viewport: { width: 730, height: 710 }, ui: { chromeCollapsed: false } });
+    await p.waitForSelector('.tile');
+    await p.evaluate(() => document.querySelector('.tile').click());
+    await p.waitForSelector('#panel.open');
+    await p.waitForFunction(() => Math.abs(document.getElementById('panel').getBoundingClientRect().right - window.innerWidth) < 2);
+    await p.evaluate(() => document.getElementById('btnHelp').click());
+    await p.waitForSelector('#tourReplay');
+    await p.click('#tourReplay');
+    await p.waitForSelector('#tourRoot');
+    await p.waitForFunction(() => document.getElementById('tourCard') && document.getElementById('tourCard').style.top !== '');
+    const litVisible = new Set();
+    for (let i = 0; i < 6; i++) {
+      const spot = await p.evaluate(() => {
+        const headerEl = document.querySelector('header');
+        const panel = document.getElementById('panel').getBoundingClientRect();
+        const header = headerEl.getBoundingClientRect();
+        const under = (r) => {
+          const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+          return cx >= panel.left && cx <= panel.right && cy >= panel.top && cy <= panel.bottom;
+        };
+        const spots = [...document.querySelectorAll('.tour-spot')];
+        const rings = spots.filter(el => el.classList.contains('ring'));
+        const inSpot = (b) => {
+          const r = b.getBoundingClientRect();
+          const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+          const hits = (el) => {
+            const s = el.getBoundingClientRect();
+            return cx >= s.left && cx <= s.right && cy >= s.top && cy <= s.bottom;
+          };
+          if (rings.some(hits)) return true;
+          return rings.length === 0 && spots.some(hits);
+        };
+        const buttons = [...headerEl.querySelectorAll('button')].filter(b => !b.hasAttribute('hidden') && b.getBoundingClientRect().width > 2);
+        const covered = buttons.filter(b => under(b.getBoundingClientRect()));
+        const visible = buttons.filter(b => !under(b.getBoundingClientRect()));
+        return {
+          room: window.innerHeight - document.querySelector('main').getBoundingClientRect().top,
+          coversCenter: panel.left < header.left + header.width / 2 && panel.top <= header.top + header.height / 2 && panel.bottom >= header.top + header.height / 2,
+          covered: covered.map(b => b.id),
+          visible: visible.map(b => b.id),
+          litCovered: covered.filter(inSpot).map(b => b.id),
+          litVisible: visible.filter(inSpot).map(b => b.id),
+          step: document.getElementById('tourStep').textContent,
+          done: document.getElementById('tourNext').textContent
+        };
+      });
+      assert.ok(spot.room < 520, JSON.stringify(spot));
+      assert.strictEqual(spot.coversCenter, true, JSON.stringify(spot));
+      assert.ok(spot.covered.length > 0, JSON.stringify(spot));
+      assert.ok(spot.visible.length > 0, JSON.stringify(spot));
+      assert.deepStrictEqual(spot.litCovered, [], JSON.stringify(spot));
+      spot.litVisible.forEach(id => litVisible.add(id));
+      if (spot.done === 'Done') break;
+      await p.evaluate(() => document.getElementById('tourNext').click());
+      await p.waitForFunction(prev => document.getElementById('tourStep').textContent !== prev, {}, spot.step);
+    }
+    assert.ok(litVisible.size > 0, 'a toolbar button beside the panel still has a tour step');
     await p._ctx.close();
   });
 

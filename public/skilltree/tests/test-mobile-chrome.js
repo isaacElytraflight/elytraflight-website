@@ -92,7 +92,7 @@ async function main() {
     assert.strictEqual(open.collapsed, false);
     assert.strictEqual(open.expanded, 'true');
     assert.strictEqual(open.label, 'Hide toolbar');
-    assert.strictEqual(open.queue, true);
+    assert.strictEqual(open.queue, false);
     assert.strictEqual(open.feedback, true);
     assert.ok(open.headerH > 0 && open.scope && open.feedback);
     assert.ok(open.treeH < collapsed.treeH, 'expanding gives the rows their height back');
@@ -234,7 +234,7 @@ async function main() {
     assert.strictEqual(wide.collapsed, false);
     assert.strictEqual(wide.barDisplay, 'none', 'desktop does not show the phone bar');
     assert.ok(wide.headerH > 48 && wide.scope && wide.feedback);
-    assert.strictEqual(wide.queue, true);
+    assert.strictEqual(wide.queue, false);
     assert.strictEqual(wide.toggle, false);
 
     await desk.evaluate(() => localStorage.setItem('skilltree.ui.v1', JSON.stringify({ chromeCollapsed: true, view: 'tree' })));
@@ -243,7 +243,7 @@ async function main() {
     const wideSaved = await desk.evaluate(layoutScript);
     assert.strictEqual(wideSaved.barDisplay, 'none');
     assert.ok(wideSaved.headerH > 48, 'a phone collapse does not hide the desktop toolbar');
-    assert.strictEqual(wideSaved.queue, true);
+    assert.strictEqual(wideSaved.queue, false);
     assert.strictEqual(wideSaved.touch, 'none');
 
     const mouse = await desk.evaluate(() => {
