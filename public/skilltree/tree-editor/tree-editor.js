@@ -19,6 +19,7 @@
   var fileGen = 0;
   var pendingLoad = null;
   var catalogPromise = null;
+  var loadError = '';
   var bootSerial = 0;
   var drag = null;
   var pinch = null;
@@ -462,7 +463,13 @@
     });
   }
 
+  function ensureSky() {
+    if (!svg) return;
+    R.drawSky(svg, svg.clientWidth || 1, svg.clientHeight || 1);
+  }
+
   function paintAll() {
+    ensureSky();
     paintCanvas();
     paintPanel();
   }
@@ -1004,9 +1011,11 @@
     pendingLoad = null;
     var result = validateShape(text, catalog);
     if (!result.ok) {
+      loadError = result.error;
       setStatus(result.error);
       return false;
     }
+    loadError = '';
     // A newer load wins over a boot that is still fetching the seed.
     applyGen++;
     pushUndo();
@@ -1161,7 +1170,12 @@
       fit();
       autosave();
       var lead = fromSave ? 'Restored the saved tree.' : 'Seed tree loaded.';
-      setStatus(note ? lead + ' ' + note : lead);
+      if (loadError) {
+        var fallback = fromSave ? 'Restored the saved tree instead.' : 'Showing the seed tree instead.';
+        setStatus(loadError + ' ' + fallback);
+      } else {
+        setStatus(note ? lead + ' ' + note : lead);
+      }
       markReady();
     } catch (err) {
       if (gen !== applyGen) return;
