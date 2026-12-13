@@ -3298,6 +3298,7 @@ function setupChrome() {
     const next = !document.documentElement.classList.contains('chrome-collapsed');
     applyChrome(next);
     writeUi({ chromeCollapsed: next });
+    if (tourActive) tourChromeRestore = false;
     if (panelOpen()) placePanel();
     refreshEdgeHi();
     scheduleTreeCanvas();
@@ -8810,7 +8811,7 @@ function openFeedback() {
 }
 
 /* ====================== first-visit tour ====================== */
-let tourActive = false, tourIndex = 0, tourStepsNow = [];
+let tourActive = false, tourIndex = 0, tourStepsNow = [], tourChromeRestore = false;
 
 function tourSeen() {
   const v = readUi().tour;
@@ -8954,12 +8955,25 @@ function tourAnchor(rects) {
 function tourPlaceCard(card, avoid, anchor) {
   const margin = 8;
   const vw = window.innerWidth, vh = window.innerHeight;
-  const width = Math.min(300, Math.max(160, vw - margin * 2));
+  const tight = tourTight();
+  const width = tight ? Math.min(160, vw - margin * 2) : Math.min(300, Math.max(160, vw - margin * 2));
+  const stride = tight ? 4 : Math.max(12, Math.round(Math.min(vw, vh) / 30));
   card.style.width = width + 'px';
-  card.style.maxHeight = (vh - margin * 2) + 'px';
+  card.style.maxHeight = 'none';
+  const acts = card.querySelector('.tour-acts');
+  const actsFloor = (acts ? acts.offsetHeight : 36) + 32;
+  let maxH = vh - margin * 2;
+  if (tight) {
+    const shownBottom = node => {
+      if (!node || getComputedStyle(node).display === 'none') return 0;
+      return node.getBoundingClientRect().bottom;
+    };
+    const topLimit = Math.max(margin, shownBottom(document.querySelector('header')), shownBottom($('chromeBar')));
+    maxH = Math.min(220, Math.max(actsFloor, vh - margin - topLimit - stride));
+  }
+  card.style.maxHeight = maxH + 'px';
   const height = card.offsetHeight;
   const gap = 6;
-  const stride = Math.max(12, Math.round(Math.min(vw, vh) / 30));
   let best = null;
   for (let top = margin; top <= vh - margin - height + 0.5; top += stride) {
     for (let left = margin; left <= vw - margin - width + 0.5; left += stride) {
@@ -9004,7 +9018,10 @@ function tourPaint(rects) {
     });
   }
   const avoid = [];
+  const tightTour = tourTight();
   rects.forEach(r => {
+    const wideBackdrop = tightTour && r.width >= window.innerWidth * 0.7 && r.height >= 80;
+    if (wideBackdrop) return;
     if (r.width < window.innerWidth * 0.7 || r.height < window.innerHeight * 0.7) avoid.push(r);
   });
   ['#todoBook', '.zoomctl', '#chLegend', '#chromeBar', 'header', '.hint', '#panel'].forEach(sel => {
@@ -9078,7 +9095,34 @@ function tourKey(e) {
   e.stopImmediatePropagation();
   finishTour('skipped');
 }
+function tourTight() {
+  const w = window.innerWidth, h = window.innerHeight;
+  if (w <= 768 && h <= 700) return true;
+  try { return !!window.matchMedia && matchMedia('(pointer: coarse) and (max-height: 520px)').matches } catch (e) { return false }
+}
+function tourChromeRefresh() {
+  if (panelOpen()) placePanel();
+  refreshEdgeHi();
+  scheduleTreeCanvas();
+  scheduleTreeCull();
+  if (tourActive) tourLayout();
+}
+function tourHoldChrome() {
+  tourChromeRestore = false;
+  if (!document.documentElement.classList.contains('chrome-collapsed')) return;
+  tourChromeRestore = true;
+  applyChrome(false);
+  tourChromeRefresh();
+}
+function tourReleaseChrome() {
+  if (!tourChromeRestore) return;
+  tourChromeRestore = false;
+  applyChrome(true);
+  tourChromeRefresh();
+}
 function teardownTour() {
+  const releaseChrome = tourChromeRestore;
+  tourChromeRestore = false;
   tourActive = false;
   tourStepsNow = [];
   tourIndex = 0;
@@ -9089,6 +9133,10 @@ function teardownTour() {
   if (root) root.remove();
   document.body.style.pointerEvents = '';
   document.documentElement.style.pointerEvents = '';
+  const hadTourClass = document.documentElement.classList.contains('tour-active');
+  if (releaseChrome) applyChrome(true);
+  document.documentElement.classList.remove('tour-active');
+  if (releaseChrome || (hadTourClass && !document.documentElement.classList.contains('chrome-collapsed'))) tourChromeRefresh();
 }
 function finishTour(state) {
   if (state === 'done' || state === 'skipped') writeUi({ tour: state });
@@ -9096,7 +9144,14 @@ function finishTour(state) {
 }
 function startTour() {
   teardownTour();
-  if (!tourCollect().length) return;
+  document.documentElement.classList.add('tour-active');
+  tourHoldChrome();
+  if (!tourChromeRestore && tourTight()) tourChromeRefresh();
+  if (!tourCollect().length) {
+    tourReleaseChrome();
+    document.documentElement.classList.remove('tour-active');
+    return;
+  }
   writeUi({ tour: 'started' });
   tourActive = true;
   tourIndex = 0;
@@ -9122,6 +9177,7 @@ function startTour() {
   tourSync();
   const next = $('tourNext');
   if (next) next.focus({ preventScroll: true });
+  if (tourChromeRestore) tourLayout();
 }
 function maybeAutoTour() {
   if (window.__skillgroveSkipTour) return;
