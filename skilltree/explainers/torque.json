@@ -1,0 +1,29 @@
+{
+  "id": "torque",
+  "title": "Torque",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "Torque measures how a force turns a body about an axis. It is the cross product of the position of the point of application, measured from the axis, with the force. The magnitude is the force times the perpendicular distance from the axis to the line of action, called the lever arm. A force whose line passes through the axis has zero torque. The figure shows the distance and the perpendicular force of the worked example. The torque is not written.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 200\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>the lever arm of the worked torque</title><line x1=\"40\" y1=\"108\" x2=\"320\" y2=\"108\"/><circle cx=\"40\" cy=\"108\" r=\"2.6\" fill=\"currentColor\"/><text x=\"40\" y=\"130\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">pivot</text><line x1=\"210\" y1=\"108\" x2=\"210\" y2=\"52\"/><polygon points=\"210,52 212.7,58.4 207.3,58.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"222\" y=\"72\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">17 N</text><text x=\"120\" y=\"144\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">0.32 m</text></svg>",
+      "figure_alt": "A bar with a pivot at the left, a span labeled 0.32 meters, and an upward arrow labeled 17 newtons. No torque is written."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "\\(\\vec\\tau = \\vec r \\times \\vec F\\), so the magnitude is \\(\\tau = r F \\sin\\phi\\), where \\(\\phi\\) is the angle between \\(\\vec r\\) and \\(\\vec F\\). The lever arm is \\(r \\sin\\phi\\). The torque is largest when the force is perpendicular to \\(\\vec r\\) and zero when the force is parallel to \\(\\vec r\\). The sign follows a right-hand rule. Problems here take counterclockwise as positive when they say so. The units are \\(\\mathrm{N\\,m}\\), the same units as energy, but torque is not energy."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "The force in the figure is \\(17\\,\\mathrm{N}\\), perpendicular to a position of \\(0.32\\,\\mathrm{m}\\), so \\(\\sin\\phi = 1\\). The torque magnitude is \\(0.32\\times 17\\), which equals \\(5.44\\,\\mathrm{N\\,m}\\). If the same force pointed along the bar, the lever arm would be zero and the torque would vanish."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "The position vector starts at the axis, not at the center of the body, unless the axis is there. Using \\(r F \\cos\\phi\\) swaps the lever arm with the parallel component. Two forces of equal magnitude at different distances do not have equal torques. A sign convention has to be stated before a net torque is added. Pushing directly toward the hinge of a door does not open it."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "The net torque about a fixed axis equals the moment of inertia about that axis times the angular acceleration. The lever arm is how a force enters that law."
+    }
+  ]
+}

@@ -1,0 +1,209 @@
+{
+  "skill_id": "rotational-second-law",
+  "version": 1,
+  "questions": [
+    {
+      "id": "rotational-second-law-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "The figure shows a body that can rotate about a fixed axis. Newton's second law for that axis says",
+      "explanation": "\\(\\tau_{\\mathrm{net}} = I\\alpha\\) uses one axis for both quantities. A larger \\(I\\) makes \\(\\alpha\\) smaller. Zero torque means zero angular acceleration, so the angular velocity is constant and may be nonzero.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 230\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a body on a fixed axis</title><circle cx=\"150\" cy=\"108\" r=\"64\"/><circle cx=\"150\" cy=\"108\" r=\"2.6\" fill=\"currentColor\"/><line x1=\"150\" y1=\"108\" x2=\"214\" y2=\"108\"/><text x=\"174\" y=\"96\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">I</text><text x=\"150\" y=\"194\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">τ</text></svg>",
+      "figure_alt": "A disk marked with a moment and a torque. No angular acceleration is written.",
+      "options": [
+        "the net torque equals \\(I\\alpha\\), with \\(I\\) about the same axis.",
+        "the net torque equals \\(I/\\alpha\\).",
+        "a larger moment of inertia produces a larger angular acceleration at the same torque.",
+        "a zero net torque means the angular velocity is zero."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "rotational-second-law-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "A net torque of \\(2.8\\,\\mathrm{N\\,m}\\) acts on a body whose moment about the same fixed axis is \\(0.35\\,\\mathrm{kg\\,m^2}\\). The figure marks both. Enter the angular acceleration.",
+      "explanation": "\\(\\alpha = \\tau/I = 2.8/0.35\\), which equals \\(8\\,\\mathrm{rad/s^2}\\). Multiplying the torque by the moment would not have the units of an angular acceleration.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 230\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>torque and moment on one axis</title><circle cx=\"150\" cy=\"108\" r=\"64\"/><circle cx=\"150\" cy=\"108\" r=\"2.6\" fill=\"currentColor\"/><line x1=\"150\" y1=\"108\" x2=\"214\" y2=\"108\"/><text x=\"174\" y=\"96\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">I = 0.35</text><text x=\"150\" y=\"194\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">τ = 2.8 N·m</text></svg>",
+      "figure_alt": "A disk marked 0.35 kilogram meter squared and 2.8 newton meters. No angular acceleration is written.",
+      "answer": 8.0,
+      "unit": "rad/s^2",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "rotational-second-law-r1-q3",
+      "round": 1,
+      "type": "order",
+      "prompt": "The angular acceleration about a fixed axis is wanted. The figure shows the body. Put the steps in order.",
+      "explanation": "The net torque has to exist before it is divided by \\(I\\). The angular acceleration is that quotient, so it is named last.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 230\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>torques about one axis</title><circle cx=\"150\" cy=\"108\" r=\"64\"/><circle cx=\"150\" cy=\"108\" r=\"2.6\" fill=\"currentColor\"/><line x1=\"150\" y1=\"108\" x2=\"214\" y2=\"108\"/><text x=\"174\" y=\"96\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">axis</text><text x=\"150\" y=\"194\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">torques</text></svg>",
+      "figure_alt": "A disk and an axis. No angular acceleration is written.",
+      "steps": [
+        "Add the signed torques about the axis. Call the sum the net torque.",
+        "Divide that net torque by the moment of inertia about the same axis.",
+        "Assign the quotient to the angular acceleration."
+      ],
+      "version": 1
+    },
+    {
+      "id": "rotational-second-law-r2-q1",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "A string wrapped around a pulley of radius \\(0.10\\,\\mathrm{m}\\) holds a \\(0.50\\,\\mathrm{kg}\\) mass. The pulley's moment about its fixed axle is \\(0.020\\,\\mathrm{kg\\,m^2}\\), and the string does not slip. Use \\(g = 9.80\\,\\mathrm{m/s^2}\\). The figure marks the mass and the radius. Enter the downward acceleration of the mass.",
+      "explanation": "\\(a = mg / (m + I/R^2)\\). Here \\(I/R^2 = 0.020/0.010 = 2.0\\,\\mathrm{kg}\\), so \\(a = (0.50\\times 9.80)/(0.50+2.0)\\), which equals \\(1.96\\,\\mathrm{m/s^2}\\). Leaving the pulley out would give \\(g\\).",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 280 240\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a mass hanging from a pulley</title><circle cx=\"120\" cy=\"64\" r=\"36\"/><circle cx=\"120\" cy=\"64\" r=\"2.6\" fill=\"currentColor\"/><text x=\"120\" y=\"52\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">R = 0.10 m</text><line x1=\"156\" y1=\"64\" x2=\"156\" y2=\"140\"/><rect x=\"132\" y=\"140\" width=\"48\" height=\"40\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"156\" y=\"164\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">0.50 kg</text></svg>",
+      "figure_alt": "A pulley of radius 0.10 meters and a hanging block of 0.50 kilograms. No acceleration is written.",
+      "answer": 1.96,
+      "unit": "m/s^2",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "rotational-second-law-r2-q2",
+      "round": 2,
+      "type": "symbolic",
+      "prompt": "The net torque about a fixed axis is tau, and the moment of inertia about that same axis is Inertia. Enter the angular acceleration using the names tau and Inertia.",
+      "explanation": "The second law is \\(\\alpha = \\tau / I\\). The name Inertia is the moment about the same axis as tau. Multiplying them does not produce an angular acceleration.",
+      "answer": "tau/Inertia",
+      "variables": [
+        {
+          "name": "tau",
+          "min": 0.2,
+          "max": 12.0
+        },
+        {
+          "name": "Inertia",
+          "min": 0.05,
+          "max": 4.0
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "tau*Inertia**(-1)"
+      ],
+      "version": 1
+    },
+    {
+      "id": "rotational-second-law-r2-q3",
+      "round": 2,
+      "type": "mc",
+      "prompt": "The net torque stays the same and the moment of inertia about the axis increases. The angular acceleration",
+      "explanation": "\\(\\alpha = \\tau/I\\), so a larger moment at fixed torque makes a smaller angular acceleration. It does not stay the same, and it reaches zero only in the limit of an infinite moment.",
+      "options": [
+        "increases.",
+        "decreases.",
+        "stays the same.",
+        "becomes zero for any increase of the moment."
+      ],
+      "correct_index": 1,
+      "version": 1
+    },
+    {
+      "id": "rotational-second-law-r3-q1",
+      "round": 3,
+      "type": "numeric",
+      "prompt": "About a fixed axis, the moment is \\(0.45\\,\\mathrm{kg\\,m^2}\\). Two torques about that axis are \\(+6.0\\,\\mathrm{N\\,m}\\) and \\(-1.5\\,\\mathrm{N\\,m}\\). The figure marks the moment. Enter the angular acceleration, with the same sign convention as the torques.",
+      "explanation": "The net torque is \\(6.0 - 1.5 = 4.5\\,\\mathrm{N\\,m}\\). Then \\(\\alpha = 4.5/0.45\\), which equals \\(10\\,\\mathrm{rad/s^2}\\). Using only the larger torque would ignore the opposing one.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 230\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>two torques on one axis</title><circle cx=\"150\" cy=\"108\" r=\"64\"/><circle cx=\"150\" cy=\"108\" r=\"2.6\" fill=\"currentColor\"/><line x1=\"150\" y1=\"108\" x2=\"214\" y2=\"108\"/><text x=\"174\" y=\"96\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">I = 0.45</text><text x=\"150\" y=\"194\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">+6.0 and -1.5</text></svg>",
+      "figure_alt": "A disk marked 0.45 kilogram meter squared, with torques +6.0 and -1.5 newton meters. No angular acceleration is written.",
+      "answer": 10.0,
+      "unit": "rad/s^2",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "rotational-second-law-r3-q2",
+      "round": 3,
+      "type": "error",
+      "prompt": "Someone is applying the rotational second law. Exactly one step is false.",
+      "explanation": "\\(\\alpha = \\tau/I\\), so a larger moment makes a smaller angular acceleration. The first three steps name the shared axis and the quotient.",
+      "steps": [
+        "The net torque is computed about the rotation axis.",
+        "The moment of inertia is about that same axis.",
+        "The angular acceleration is the net torque divided by that moment.",
+        "A larger moment at the same torque produces a larger angular acceleration."
+      ],
+      "flaw_index": 3,
+      "reasons": [
+        "A larger moment at the same torque produces a smaller angular acceleration.",
+        "The angular acceleration is the moment divided by the torque.",
+        "The moment may be taken about a different axis from the torque."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "rotational-second-law-r3-q3",
+      "round": 3,
+      "type": "mc",
+      "prompt": "The net torque on a body about its fixed axis is zero. Then",
+      "explanation": "Zero torque means zero angular acceleration. The angular velocity stays at whatever value it has, including a nonzero spin. The moment is not required to vanish.",
+      "options": [
+        "the angular velocity must be zero.",
+        "the angular acceleration is zero, so the angular velocity is constant.",
+        "the moment of inertia is zero.",
+        "the body cannot be spinning."
+      ],
+      "correct_index": 1,
+      "version": 1
+    },
+    {
+      "id": "rotational-second-law-r4-q1",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "A wheel with moment \\(0.20\\,\\mathrm{kg\\,m^2}\\) is at rest. An applied torque of \\(5.0\\,\\mathrm{N\\,m}\\) and an opposing friction torque of \\(0.8\\,\\mathrm{N\\,m}\\) act about the same fixed axis. The figure marks the duration, \\(1.6\\,\\mathrm{s}\\). Enter the angular speed at the end of that time.",
+      "explanation": "The net torque is \\(4.2\\,\\mathrm{N\\,m}\\), so \\(\\alpha = 4.2/0.20 = 21\\,\\mathrm{rad/s^2}\\). From rest, \\(\\omega = \\alpha t = 21\\times 1.6\\), which equals \\(33.6\\,\\mathrm{rad/s}\\). Using the applied torque alone would ignore the friction.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 230\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a wheel starting from rest</title><circle cx=\"150\" cy=\"108\" r=\"64\"/><circle cx=\"150\" cy=\"108\" r=\"2.6\" fill=\"currentColor\"/><line x1=\"150\" y1=\"108\" x2=\"214\" y2=\"108\"/><text x=\"174\" y=\"96\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">I = 0.20</text><text x=\"150\" y=\"194\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">t = 1.6 s</text></svg>",
+      "figure_alt": "A disk marked 0.20 kilogram meter squared and 1.6 seconds. No angular speed is written.",
+      "preview": [
+        "angular-momentum"
+      ],
+      "answer": 33.6,
+      "unit": "rad/s",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "rotational-second-law-r4-q2",
+      "round": 4,
+      "type": "multi",
+      "prompt": "Select every true statement.",
+      "explanation": "The law is \\(\\tau = I\\alpha\\) on one axis, so \\(\\alpha\\) falls as \\(I\\) rises. Zero torque means zero angular acceleration, not a body that has stopped.",
+      "preview": [
+        "angular-momentum"
+      ],
+      "options": [
+        "The net torque equals \\(I\\alpha\\).",
+        "The torque and the moment must refer to the same axis.",
+        "At a fixed net torque, the angular acceleration is inversely proportional to the moment.",
+        "A zero net torque means the angular velocity is zero."
+      ],
+      "correct_indices": [
+        0,
+        1,
+        2
+      ],
+      "version": 1
+    },
+    {
+      "id": "rotational-second-law-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "In the hanging-mass and pulley problem, leaving out the pulley's moment of inertia",
+      "explanation": "The denominator is \\(m + I/R^2\\). Dropping \\(I\\) leaves \\(a = g\\), which is larger than the true acceleration. A rotating pulley with inertia has tension below the weight, not equal to it.",
+      "preview": [
+        "angular-momentum"
+      ],
+      "options": [
+        "predicts an acceleration larger than the acceleration with the pulley included.",
+        "predicts an acceleration smaller than the acceleration with the pulley included.",
+        "does not change the predicted acceleration.",
+        "correctly sets the string tension equal to the weight whenever the pulley can rotate."
+      ],
+      "correct_index": 0,
+      "version": 1
+    }
+  ]
+}

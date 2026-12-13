@@ -1,0 +1,29 @@
+{
+  "id": "center-of-mass-motion",
+  "title": "Motion of the center of mass",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "The center of mass is the mass-weighted average of the positions. It moves as if the total mass sat there and every external force acted there. Internal forces cancel in pairs, so they do not accelerate the center of mass. A collision with no external force leaves the center-of-mass velocity unchanged even when the bodies bounce or stick. The figure marks the two positions of the worked example. The center of mass is not marked.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 380 140\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>the positions in the worked center of mass</title><line x1=\"36\" y1=\"64\" x2=\"352\" y2=\"64\"/><polygon points=\"352,64 345.6,66.7 345.6,61.3\" fill=\"currentColor\" stroke=\"none\"/><text x=\"352\" y=\"86\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x (m)</text><line x1=\"110.8\" y1=\"56\" x2=\"110.8\" y2=\"72\"/><text x=\"110.8\" y=\"46\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">1.1 kg</text><line x1=\"277.2\" y1=\"56\" x2=\"277.2\" y2=\"72\"/><text x=\"277.2\" y=\"104\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">2.7 kg</text></svg>",
+      "figure_alt": "A line with a mark at 0.40 meters labeled 1.1 kilograms and a mark at 3.80 meters labeled 2.7 kilograms. The center of mass is not marked."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "\\(x_{\\mathrm{cm}} = (\\sum m_i x_i) / M\\) with \\(M = \\sum m_i\\). Differentiating, \\(v_{\\mathrm{cm}} = (\\sum m_i v_i) / M = P / M\\), and \\(a_{\\mathrm{cm}} = F_{\\mathrm{ext}} / M\\). For a uniform rigid body the center of mass is at the geometric center. It can lie outside the material, as it does for a ring. Splitting a body that is at rest can send pieces both ways while the center of mass stays put."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "The marks in the figure are \\(1.1\\,\\mathrm{kg}\\) at \\(0.40\\,\\mathrm{m}\\) and \\(2.7\\,\\mathrm{kg}\\) at \\(3.80\\,\\mathrm{m}\\). The mass total is \\(3.8\\,\\mathrm{kg}\\). The moment sum is \\(1.1\\times 0.40 + 2.7\\times 3.80 = 10.70\\). Dividing by \\(3.8\\) gives \\(2.81579\\,\\mathrm{m}\\). The midpoint of the two positions would ignore the heavier mass."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "The center of mass is not the average of the coordinates unless the masses are equal. Its velocity is the total momentum divided by the total mass, not the average of the speeds. An internal explosion does not move the center of mass. Weight acts at the center of mass for a uniform gravitational field, which is why a later balance of a rigid body draws the weight there."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "Once the center-of-mass translation is separated off, the remaining motion of a rigid body is rotation. Angle, angular velocity, and angular acceleration describe that rotation."
+    }
+  ]
+}
