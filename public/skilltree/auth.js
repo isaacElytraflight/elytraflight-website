@@ -66,6 +66,11 @@ function openSignInModal() {
   const body = document.createElement('div');
   body.className = 'auth-modal-body';
   
+  const legal = document.createElement('p');
+  legal.className = 'auth-legal';
+  legal.innerHTML = 'Ages 13+. By signing in, you agree to the <a href="/terms.html">Terms of Service</a> and <a href="/privacy.html">Privacy Policy</a>.';
+  body.appendChild(legal);
+
   const emailSection = document.createElement('div');
   emailSection.className = 'auth-section';
   emailSection.innerHTML = `

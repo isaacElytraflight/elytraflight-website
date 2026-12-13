@@ -431,6 +431,10 @@ header #btnProfile.ready{--c:var(--accent);--cs:rgba(108,92,231,.5)}
 .sync-status.error{background:#fdecec;color:var(--bad)}
 .sync-status.signed_out{display:none}
 .auth-modal-body{padding:4px 0}
+.auth-legal{margin:0 0 12px;font-size:13px;line-height:1.45;color:var(--ink2);overflow-wrap:anywhere}
+.auth-legal a{color:var(--accent);font-weight:750;text-decoration:underline}
+.site-legal{flex:none;margin:0;padding:7px 12px 8px;text-align:center;font-size:12px;line-height:1.45;color:var(--ink2);background:rgba(255,255,255,.92);border-top:1px solid var(--line);overflow-wrap:anywhere}
+.site-legal a{color:var(--accent);font-weight:750;text-decoration:underline}
 .auth-section{margin:8px 0}
 .auth-section p{margin:0 0 12px;line-height:1.5}
 .auth-input-row{display:flex;gap:10px;flex-wrap:wrap}

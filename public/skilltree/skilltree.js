@@ -7879,8 +7879,25 @@ function profileStorageKey() {
   const user = currentUser();
   return user && user.id ? PROFILE_KEY + '.' + user.id : PROFILE_KEY;
 }
+let profileOmitPublic = false;
+let profileLoadBlocked = false;
+function explicitPublic(value) {
+  return value === true;
+}
+
+function allowProfileVisibility(on) {
+  profileOmitPublic = !on;
+  const box = $('profilePublic');
+  if (box) box.disabled = !on;
+}
+
+function profilePublicFromForm() {
+  const box = $('profilePublic');
+  return !!(box && box.checked);
+}
+
 function readStoredProfile(key) {
-  const blank = { username: '', bio: '', isPublic: true };
+  const blank = { username: '', bio: '', isPublic: false };
   try {
     const raw = JSON.parse(localStorage.getItem(key) || 'null');
     if (!raw || typeof raw !== 'object') return blank;
@@ -7888,7 +7905,7 @@ function readStoredProfile(key) {
     return {
       username: usernameError(username) ? '' : username,
       bio: sanitizeBio(raw.bio),
-      isPublic: raw.isPublic !== false
+      isPublic: explicitPublic(raw.isPublic)
     };
   } catch (e) {
     return blank;
@@ -7905,7 +7922,7 @@ function currentFormDraft() {
   return {
     username: usernameError(username) ? '' : username,
     bio: sanitizeBio($('profileBio') && $('profileBio').value),
-    isPublic: !($('profilePublic') && $('profilePublic').checked === false)
+    isPublic: profilePublicFromForm()
   };
 }
 function writeLocalProfile(profile) {
@@ -7915,7 +7932,7 @@ function writeLocalProfile(profile) {
       v: 1,
       username: profile.username,
       bio: profile.bio,
-      isPublic: profile.isPublic !== false
+      isPublic: explicitPublic(profile.isPublic)
     }));
   } catch (e) { }
 }
@@ -8320,7 +8337,7 @@ async function fillProfileForm(profile, joined) {
   const pub = $('profilePublic');
   if (username) username.value = profile.username || '';
   if (bio) bio.value = profile.bio || '';
-  if (pub) pub.checked = profile.isPublic !== false;
+  if (pub) pub.checked = explicitPublic(profile.isPublic);
   const joinedEl = $('profileJoined');
   if (joinedEl) joinedEl.textContent = formatJoinDate(joined);
   refreshProfileStats();
@@ -8335,17 +8352,22 @@ async function loadOwnProfile() {
     const user = currentUser();
     syncProfileAuthChrome();
     if (!user) {
+      profileLoadBlocked = false;
+      allowProfileVisibility(true);
       await fillProfileForm(readLocalProfile(), null);
       setProfileNote('');
       return;
     }
+    allowProfileVisibility(false);
     const result = await fetchOwnProfile(user.id);
     if (gen !== profileLoadGen) return;
     if (result.ok && result.row) {
+      profileLoadBlocked = false;
+      allowProfileVisibility(true);
       const profile = {
         username: sanitizeUsername(result.row.username),
         bio: sanitizeBio(result.row.bio),
-        isPublic: result.row.is_public !== false
+        isPublic: explicitPublic(result.row.is_public)
       };
       if (usernameError(profile.username)) profile.username = '';
       writeLocalProfile(profile);
@@ -8354,6 +8376,8 @@ async function loadOwnProfile() {
       return;
     }
     if (result.ok || result.missing) {
+      profileLoadBlocked = false;
+      allowProfileVisibility(true);
       const typed = currentFormDraft();
       const guest = readStoredProfile(PROFILE_KEY);
       const draft = profileHasDraft(typed) ? typed : guest;
@@ -8362,11 +8386,11 @@ async function loadOwnProfile() {
       setProfileNote('');
       return;
     }
-    const typed = currentFormDraft();
-    await fillProfileForm(profileHasDraft(typed) ? typed : readLocalProfile(), user.created_at || null);
-    setProfileNote('');
+    profileLoadBlocked = true;
+    allowProfileVisibility(false);
+    setProfileNote("Couldn't load your profile from the server. Saving stays off so a public profile is not changed.");
   } finally {
-    if (gen === profileLoadGen && btn) btn.disabled = false;
+    if (gen === profileLoadGen && btn && !profileLoadBlocked) btn.disabled = false;
     if (gen === profileLoadGen) await loadAgentCode();
   }
 }
@@ -8375,7 +8399,7 @@ async function saveProfile() {
   const btn = $('profileSave');
   const username = sanitizeUsername($('profileUsername') && $('profileUsername').value);
   const bio = sanitizeBio($('profileBio') && $('profileBio').value);
-  const isPublic = !($('profilePublic') && $('profilePublic').checked === false);
+  const isPublic = profilePublicFromForm();
   const err = usernameError(username);
   if ($('profileUsername')) $('profileUsername').value = username;
   if ($('profileBio')) $('profileBio').value = bio;
@@ -8396,6 +8420,13 @@ async function saveProfile() {
   }
   if (btn) btn.disabled = true;
   try {
+    // A failed load does not know whether a row exists. Omitting is_public
+    // would insert as public while the live default is still true, and
+    // sending false would hide an existing public profile.
+    if (profileOmitPublic) {
+      setProfileNote("Couldn't load your profile from the server. Saving stays off so a public profile is not changed.");
+      return;
+    }
     const result = await upsertProfile({ user_id: user.id, username, bio, is_public: isPublic });
     if (gen !== profileLoadGen) return;
     if (result.missing) {
@@ -8419,15 +8450,18 @@ async function saveProfile() {
       setProfileNote("Couldn't save to the server. This copy stays on this device.");
       return;
     }
+    if (result.row && typeof result.row.is_public === 'boolean') profile.isPublic = result.row.is_public === true;
+    profileLoadBlocked = false;
     writeLocalProfile(profile);
     markAccountProfileCreated();
     const joined = result.row && result.row.created_at ? result.row.created_at : (user.created_at || null);
     await fillProfileForm(profile, joined);
-    setProfileNote(isPublic ? 'Public profile saved.' : 'Private profile saved.');
+    allowProfileVisibility(true);
+    setProfileNote(profile.isPublic ? 'Public profile saved.' : 'Private profile saved.');
     toast('Profile saved.');
     loadLeaderboard();
   } finally {
-    if (gen === profileLoadGen && btn) btn.disabled = false;
+    if (gen === profileLoadGen && btn && !profileLoadBlocked) btn.disabled = false;
   }
 }
 function showProfileLayer(mode) {
@@ -8458,6 +8492,8 @@ function clearPublicView() {
 }
 async function openProfileEditor(gen) {
   if (gen != null && gen !== profileRouteGen) return;
+  const save = $('profileSave');
+  if (save) save.disabled = true;
   showProfileLayer('edit');
   syncProfileAuthChrome();
   const user = currentUser();

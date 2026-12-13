@@ -616,7 +616,7 @@ function respondProfile(req, p) {
         user_id: body.user_id,
         username: body.username,
         bio: body.bio || '',
-        is_public: body.is_public !== false,
+        is_public: body.is_public === true,
         created_at: '2024-06-01T00:00:00.000Z',
         skills_completed: 0
       };
@@ -624,7 +624,7 @@ function respondProfile(req, p) {
     } else {
       row.username = body.username;
       row.bio = body.bio || '';
-      row.is_public = body.is_public !== false;
+      if (Object.prototype.hasOwnProperty.call(body, 'is_public')) row.is_public = body.is_public === true;
     }
     send(201, [row]);
     return;
@@ -5968,7 +5968,7 @@ async function test(name, fn) {
     assert.strictEqual(await p.$eval('#btnProfile', e => e.textContent.trim()), 'Profile');
     await openOwnProfile(p);
     await p.waitForSelector('#profilePage:not([hidden]) #profileSignIn');
-    assert.strictEqual(await p.$eval('#profilePublic', e => e.checked), true);
+    assert.strictEqual(await p.$eval('#profilePublic', e => e.checked), false);
     assert.strictEqual(await p.$eval('#profileSkills', e => e.textContent), '2');
     assert.strictEqual(await p.$eval('#profileJoined', e => e.textContent), '—');
     await p.click('#profileSignIn');
@@ -5991,7 +5991,7 @@ async function test(name, fn) {
     await sleep(80);
     const saved = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.profile.v1')));
     assert.strictEqual(saved.username, 'ada');
-    assert.strictEqual(saved.isPublic, true);
+    assert.strictEqual(saved.isPublic, false);
     assert.ok(saved.bio.includes('<img'));
     assert.strictEqual(await p.evaluate(() => window.__xss || null), null);
     assert(/this device/i.test(await p.$eval('#profileNote', e => e.textContent)));
@@ -6203,11 +6203,18 @@ async function test(name, fn) {
       v: 1, username: 'ada_local', bio: 'From this device', isPublic: true
     })));
     await openOwnProfile(p);
-    await p.waitForFunction(() => document.getElementById('profileSave') && !document.getElementById('profileSave').disabled);
+    await p.waitForFunction(() => /Saving stays off/.test(document.getElementById('profileNote').textContent));
     assert.strictEqual(await p.$eval('#profileUsername', e => e.value), '');
     assert.strictEqual(await p.$eval('#profileBio', e => e.value), '');
     const copied = await p.evaluate(id => localStorage.getItem('skilltree.profile.v1.' + id), session.user.id);
     assert.strictEqual(copied, null);
+    assert.strictEqual(await p.$eval('#profilePublic', e => e.disabled), true);
+    assert.strictEqual(await p.$eval('#profileSave', e => e.disabled), true);
+    assert.match(await p.$eval('#profileNote', e => e.textContent), /Saving stays off/);
+    const posts = p._profileCalls.filter(c => c.method === 'POST' && c.url.includes('/rest/v1/profiles'));
+    assert.strictEqual(posts.length, 0);
+    assert.strictEqual(p._profiles.find(r => r.user_id === session.user.id).is_public, true);
+    assert.strictEqual(await p.evaluate(id => localStorage.getItem('skilltree.profile.v1.' + id), session.user.id), null);
     await p._ctx.close();
   });
 
@@ -6240,7 +6247,7 @@ async function test(name, fn) {
     assert.strictEqual(await p.$eval('#profileSignIn', e => e.hidden), true);
     assert.strictEqual(await p.$eval('#profileJoined', e => e.textContent), 'May 2, 2024');
     assert.strictEqual(await p.$eval('#profileSkills', e => e.textContent), '1');
-    assert.strictEqual(await p.$eval('#profilePublic', e => e.checked), true);
+    assert.strictEqual(await p.$eval('#profilePublic', e => e.checked), false);
     await p.type('#profileUsername', 'admin');
     await p.click('#profileSave');
     await sleep(40);
@@ -6261,15 +6268,15 @@ async function test(name, fn) {
     assert.strictEqual(row.user_id, session.user.id);
     assert.strictEqual(row.username, 'ada_1');
     assert.strictEqual(row.bio, 'Learning trees');
-    assert.strictEqual(row.is_public, true);
+    assert.strictEqual(row.is_public, false);
     assert.strictEqual(Object.prototype.hasOwnProperty.call(row, 'skills_completed'), false);
     assert.strictEqual(await p.$eval('#profileJoined', e => e.textContent), 'June 1, 2024');
     await p.click('#profilePublic');
     await p.click('#profileSave');
-    await p.waitForFunction(() => /Private profile saved/.test(document.getElementById('profileNote').textContent));
+    await p.waitForFunction(() => /Public profile saved/.test(document.getElementById('profileNote').textContent));
     const again = p._profileCalls.filter(c => c.method === 'POST' && c.url.includes('/rest/v1/profiles?'));
     assert.strictEqual(again.length, 2);
-    assert.strictEqual(JSON.parse(again[1].body).is_public, false);
+    assert.strictEqual(JSON.parse(again[1].body).is_public, true);
     await p.$eval('#profileUsername', el => { el.value = 'ada'; });
     await p.click('#profileSave');
     await sleep(150);
@@ -12776,6 +12783,86 @@ async function test(name, fn) {
     const emptied = JSON.parse(await p.evaluate(captureExport));
     assert.deepStrictEqual(emptied.scope, { v: 2, boxes: [] }, 'an explicit empty scope still exports empty');
     assert.strictEqual(emptied.playableOnly, false);
+    await p._ctx.close();
+  });
+
+  await test('sign-in modal and footer link to privacy and terms', async () => {
+    const p = await newPage(null, { viewport: { width: 390, height: 600 } });
+    await p.waitForSelector('.site-legal');
+    if (await p.evaluate(() => document.documentElement.classList.contains('chrome-collapsed'))) {
+      await p.click('#chromeToggle');
+    }
+    await p.waitForSelector('#btnSignIn', { visible: true });
+    const hrefs = await p.$$eval('.site-legal a', els => els.map(a => a.getAttribute('href')));
+    assert.ok(hrefs.includes('/privacy.html'), hrefs.join(','));
+    assert.ok(hrefs.includes('/terms.html'), hrefs.join(','));
+    const overflow = await p.evaluate(() => ({
+      scroll: document.documentElement.scrollWidth,
+      client: document.documentElement.clientWidth
+    }));
+    assert.ok(overflow.scroll <= overflow.client + 1, JSON.stringify(overflow));
+    await p.click('#btnSignIn');
+    await p.waitForSelector('.auth-legal');
+    const legal = await p.$eval('.auth-legal', el => ({
+      text: el.textContent.replace(/\s+/g, ' ').trim(),
+      hrefs: Array.from(el.querySelectorAll('a')).map(a => a.getAttribute('href'))
+    }));
+    assert.match(legal.text, /Ages 13\+/);
+    assert.match(legal.text, /Terms of Service/);
+    assert.match(legal.text, /Privacy Policy/);
+    assert.deepStrictEqual(legal.hrefs, ['/terms.html', '/privacy.html']);
+    const fit = await p.evaluate(() => {
+      const modal = document.getElementById('modal');
+      const back = document.getElementById('modalBack');
+      const foot = document.querySelector('.site-legal');
+      const notice = document.querySelector('.auth-legal');
+      const r = modal.getBoundingClientRect();
+      const n = notice.getBoundingClientRect();
+      return {
+        left: r.left,
+        right: r.right,
+        top: r.top,
+        bottom: r.bottom,
+        modalZ: Number(getComputedStyle(back).zIndex),
+        footZ: getComputedStyle(foot).zIndex,
+        inner: modal.scrollWidth <= modal.clientWidth + 1,
+        legalTop: n.top,
+        legalBottom: n.bottom,
+        legalRight: n.right
+      };
+    });
+    assert.ok(fit.left >= -1 && fit.right <= 391, JSON.stringify(fit));
+    assert.ok(fit.top >= -1 && fit.bottom <= 601, JSON.stringify(fit));
+    assert.ok(fit.inner, JSON.stringify(fit));
+    assert.ok(fit.legalTop >= 0 && fit.legalBottom <= 600 && fit.legalRight <= 390, JSON.stringify(fit));
+    assert.ok(fit.modalZ >= 80, JSON.stringify(fit));
+    assert.ok(fit.footZ === 'auto' || Number(fit.footZ) < fit.modalZ, JSON.stringify(fit));
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(() => !document.getElementById('modalBack').classList.contains('open'));
+    await p.click('#btnSignIn');
+    await p.waitForSelector('.auth-legal');
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(() => !document.getElementById('modalBack').classList.contains('open'));
+    const session = {
+      access_token: 'user-access-token',
+      user: {
+        id: '11111111-1111-4111-8111-111111111111',
+        email: 'ada@example.com'
+      }
+    };
+    await p.evaluate(next => {
+      const listeners = window.__authListeners || [];
+      if (!listeners.length) throw new Error('auth listener missing');
+      listeners.forEach(cb => cb('SIGNED_IN', next));
+    }, session);
+    await p.waitForSelector('#btnSignOut');
+    assert.strictEqual(await p.$eval('.site-legal a[href="/privacy.html"]', e => e.textContent.trim()), 'Privacy Policy');
+    await p.click('#btnSignOut');
+    await p.waitForSelector('#btnSignIn');
+    assert.ok(await p.$('.site-legal a[href="/terms.html"]'));
+    await p.click('#btnSignIn');
+    await p.waitForSelector('.auth-legal');
+    assert.match(await p.$eval('.auth-legal', e => e.textContent), /Ages 13\+/);
     await p._ctx.close();
   });
 
