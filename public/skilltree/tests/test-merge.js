@@ -759,5 +759,33 @@ test('mergeTiming: limits to 50 entries per category', () => {
   assert.strictEqual(result.challenge.length, 50);
 });
 
+test('mergeProgress: groupCourses follows the later save and a missing flag does not wipe one', () => {
+  const skills = {};
+  const local = {
+    version: 1, savedAt: 10, skills,
+    groupCourses: true, nightMode: 'dark', musicOn: false, university: 'generic'
+  };
+  const remote = { version: 1, savedAt: 30, skills, nightMode: 'light' };
+  const kept = mergeProgress(local, remote);
+  assert.strictEqual(kept.groupCourses, true);
+  assert.strictEqual(kept.nightMode, 'light');
+  assert.strictEqual(kept.musicOn, false);
+  assert.strictEqual(kept.university, 'generic');
+  const off = mergeProgress(local, { version: 1, savedAt: 40, skills, groupCourses: false, nightMode: 'auto' });
+  assert.strictEqual(off.groupCourses, false);
+  assert.strictEqual(off.nightMode, 'auto');
+  assert.strictEqual(off.musicOn, false);
+  const junk = mergeProgress(local, { version: 1, savedAt: 50, skills, groupCourses: 'yes' });
+  assert.strictEqual(junk.groupCourses, true);
+  assert.strictEqual(junk.nightMode, 'dark');
+  const blank = mergeProgress(
+    { version: 1, savedAt: 1, skills, nightMode: 'dark', musicOn: false },
+    { version: 1, savedAt: 2, skills }
+  );
+  assert.strictEqual(Object.prototype.hasOwnProperty.call(blank, 'groupCourses'), false);
+  assert.strictEqual(blank.nightMode, 'dark');
+  assert.strictEqual(blank.musicOn, false);
+});
+
 console.log(`\n${passed} passed, ${failed} failed\n`);
 process.exit(failed > 0 ? 1 : 0);

@@ -169,6 +169,7 @@ let playable = [];
 
 /* ====================== storage ====================== */
 let storageOK = true, memStore = null, progress = { version: 1, skills: {} };
+let storedProgressAtLoad = false;
 let leaderboardRows = null, leaderboardReady = false, leaderboardOpen = false, profileLoadGen = 0, profileRouteGen = 0, profileRouteInflight = 0, latestProfileRoute = null;
 
 function probeStorage() { try { const k = 'skilltree.__probe'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return true } catch (e) { return false } }
@@ -195,6 +196,7 @@ function normalizeProgress(raw) {
     if (university) out.university = university;
   }
   if (raw.musicOn === true || raw.musicOn === false) out.musicOn = raw.musicOn;
+  if (raw.groupCourses === true || raw.groupCourses === false) out.groupCourses = raw.groupCourses;
   if (knownMusicVolume(raw.musicVolume) != null) out.musicVolume = knownMusicVolume(raw.musicVolume);
   if (raw.savedPlan != null && window.SkillgroveMigrate && window.SkillgroveMigrate.normalizeSavedPlan) {
     const plan = window.SkillgroveMigrate.normalizeSavedPlan(raw.savedPlan);
@@ -225,6 +227,7 @@ function loadProgress() {
   let raw = null;
   try { raw = localStorage.getItem(KEY) } catch (e) { storageOK = false }
   if (!raw) return;
+  storedProgressAtLoad = true;
   try {
     const p = normalizeProgress(JSON.parse(raw));
     if (p) {
@@ -1046,6 +1049,10 @@ function getBoxDescendantSkills(boxId) {
   const childSkills = (box.children || []).flatMap(cid => getBoxDescendantSkills(cid));
   return [...new Set([...direct, ...childSkills])];
 }
+function courseFullyPlayable(boxId) {
+  const ids = getBoxDescendantSkills(boxId);
+  return ids.length > 0 && ids.every(isPlayable);
+}
 
 function skillInBox(skillId, boxId) {
   const boxes = skillToBoxes[skillId] || [];
@@ -1785,9 +1792,41 @@ function applyBoxFilter() {
   document.querySelectorAll('#world .tile').forEach(t => t.classList.toggle('boxdim', !tileInScope(t)));
 }
 
+function knownGroupCourses(raw) {
+  return raw === true || raw === false ? raw : null;
+}
+function readLayoutMirror() {
+  try {
+    const saved = localStorage.getItem(LAYKEY);
+    return saved === 'tree' || saved === 'grouped' ? saved : null;
+  } catch (e) { return null; }
+}
+function writeLayoutMirror(mode) {
+  try {
+    if (localStorage.getItem(LAYKEY) !== mode) localStorage.setItem(LAYKEY, mode);
+  } catch (e) { }
+}
+function resolvedLayoutMode() {
+  // A synced true/false wins. The older layout key applies only when progress
+  // has no flag. A fresh profile stays ungrouped, and that default is not saved.
+  const synced = knownGroupCourses(progress && progress.groupCourses);
+  if (synced === true) return 'grouped';
+  if (synced === false) return 'tree';
+  return readLayoutMirror() || 'tree';
+}
+function applySavedLayout(animated) {
+  const mode = resolvedLayoutMode();
+  if (knownGroupCourses(progress && progress.groupCourses) != null) writeLayoutMirror(mode);
+  showLayout(mode, !!animated);
+}
 function toggleGroup() {
   const mode = layoutMode === 'tree' ? 'grouped' : 'tree';
-  try { localStorage.setItem(LAYKEY, mode) } catch (e) { }
+  const on = mode === 'grouped';
+  if (progress.groupCourses !== on) {
+    progress.groupCourses = on;
+    saveProgress();
+  }
+  writeLayoutMirror(mode);
   showLayout(mode, true);
   if (selected && nodeFor(selected)) focusTile(selected); else goFit();
 }
@@ -2985,6 +3024,7 @@ function applyView(opts) {
   placeGround();
   if (gesturing && canCull) cullZoomed(cameraNow());
   else scheduleTreeCull();
+  if (tourActive) tourLayout();
 }
 function animateView(fn) {
   // Flatten per-card layers before the transform changes. Doing both in one
@@ -3223,6 +3263,7 @@ function applyChrome(collapsed) {
   if (!btn || !label) return;
   btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
   label.textContent = collapsed ? 'Show toolbar' : 'Hide toolbar';
+  if (tourActive) tourLayout();
 }
 function setupChrome() {
   const btn = $('chromeToggle');
@@ -3604,7 +3645,11 @@ function buildControls() {
       parentEl.append(chapters);
     }
   };
-  (COLLECTIONS && COLLECTIONS.boxes || []).filter(b => !childIds.has(b.id)).forEach(b => appendBox(b, 0, list));
+  const scopeTops = (COLLECTIONS && COLLECTIONS.boxes || []).filter(b => !childIds.has(b.id));
+  const scopeDone = [];
+  const scopeOpen = [];
+  scopeTops.forEach(box => (courseFullyPlayable(box.id) ? scopeDone : scopeOpen).push(box));
+  scopeDone.concat(scopeOpen).forEach(b => appendBox(b, 0, list));
   const panel = el('div', { class: 'scope-panel', id: 'scopePanel' });
   panel.hidden = true;
   panel.append(
@@ -3644,6 +3689,7 @@ function buildControls() {
   if (row) row.append(el('span', { class: 'pref-cluster' }, nightModeControl(), musicControls(false)));
   syncScopePicker();
   syncFocusPrompt();
+  if (tourActive) tourLayout();
 }
 
 function unionSkillIds(scope) {
@@ -3727,6 +3773,7 @@ function refreshAll() {
     planResults(planBox);
     scrollPlanCurrent();
   }
+  if (tourActive) tourLayout();
 }
 
 function renderStats() {
@@ -3769,6 +3816,7 @@ function setView(v) {
   scheduleTreeCanvas();
   scheduleTreeCull();
   syncSkyBodies();
+  if (tourActive) tourLayout();
 }
 
 function short(s, n) { return s.length > n ? s.slice(0, n - 1) + '…' : s }
@@ -3786,6 +3834,7 @@ function selectSkill(id, focus) {
     t && t.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
   if (opened) sgEmit('skill_open', { skill_id: id });
+  if (tourActive) tourLayout();
 }
 
 function placePanel() { panel.style.top = quizOpen ? '0px' : document.querySelector('main').getBoundingClientRect().top + 'px' }
@@ -3795,6 +3844,7 @@ function closePanel() {
   panel.classList.remove('open'); panel.setAttribute('aria-hidden', 'true');
   selected = null; document.querySelectorAll('.tile[data-id]').forEach(refreshTile); applyEdgeHighlight();
   if (was && !quizOpen) { const vis = [...document.querySelectorAll(`.tile[data-id="${was}"]`)].find(x => x.offsetParent); vis && vis.focus({ preventScroll: true }) }
+  if (tourActive) tourLayout();
 }
 
 function tierPill(id) {
@@ -6120,12 +6170,19 @@ function openHelp() {
     el('li', {}, el('b', { text: 'Balanced ' }), 'is the default. A skill with follow-ups sits on the row just under the nearest one. Adventurous places each skill just above its deepest prerequisite. Methodical places each skill by its longest follow-up chain, with skills that have none on the top row. The choice is remembered on this device with the other view settings. Calculate and save new plan follows the current rows: a ready skill joins a session only when its row is at most one above the lowest row that still has unfinished skills, and skills due today for the nearest exam still come first.'),
     el('li', {}, el('b', { text: 'Plan ' }), 'opens from the notebook. Exam dates sit at the top. Calculate and save new plan runs a learning plan for every upcoming exam, splits a session longer than an hour into parts at a skill boundary, spreads each exam\'s parts over the days before that exam, then interleaves them by date and locks the result. A skill that two exams need is kept once, on the earliest day. The graphs stay on that saved plan until you calculate again. An existing saved plan is not split later. Highlighted courses are visual only: there is no plan until an exam is added and calculated. The Planner shows sessions or parts behind, left today, all caught up, or ahead. The to-do list shows one block to finish today. Queue up learning session from exam plan adds the earliest saved session you have not finished.'),
     el('li', {}, el('b', { text: 'Courses ' }), 'is select-all-that-apply. The address bar focus parameter is that list (for example ?focus=me132,nlo). A link with focus uses that list, and a visit with no focus parameter restores your last choice. A new profile starts with nothing focused. The learning plan covers the union of the skills in the selected boxes. Skills outside that selection are hidden. Select all to see the whole tree. A hidden prerequisite shows as a small "needs" label on the skill that requires it. The grid lists only the chapters in that selection. With every course selected, or with nothing selected yet, the grid keeps every chapter. A skill can sit in several boxes, and progress is one record per skill. Prerequisites from outside the selection stay in the plan and are marked with a star.'),
-    el('li', {}, el('b', { text: 'Group by course ' }), 'is on when you have not chosen a layout. Each selected course and chapter is its own box and lays out its own skills, with prerequisites below the skills that follow them. A skill in several selected boxes is drawn once in each box. Those copies share mastery, and a small ×N tag lists the other copies. Ungroup returns to one prerequisite tree of the selected skills. A layout you choose is remembered on this device.'),
+    el('li', {}, el('b', { text: 'Group by course ' }), 'starts off until you choose a layout. Each selected course and chapter is its own box and lays out its own skills, with prerequisites below the skills that follow them. A skill in several selected boxes is drawn once in each box. Those copies share mastery, and a small ×N tag lists the other copies. Ungroup returns to one prerequisite tree of the selected skills. A layout you choose is remembered on this device.'),
     el('li', {}, el('b', { text: 'Flag a question ' }), 'if the answer seems wrong, the wording is unclear, there is a typo, or the figure is off. A comment is optional.'),
     el('li', {}, el('b', { text: 'Usage measurement ' }), 'counts which skills and courses you open and how quizzes go. It uses a random id on this device, not a third-party tracker. Turn it off in Profile. A browser Do Not Track signal turns it off too.'),
     el('li', {}, 'Progress autosaves in this browser after every quiz. Open Profile to Export a backup you can Import later, or on another device.'),
     el('li', {}, 'Skills are organized into courses and chapters. Some skills have questions; the rest say "coming soon".'));
-  openModal({ title: "How Elytraflight's Skill Tree works", body: ul, actions: [{ label: 'Got it', kind: 'primary' }] });
+  openModal({
+    title: "How Elytraflight's Skill Tree works",
+    body: ul,
+    actions: [
+      { label: 'Replay tour', id: 'tourReplay', onClick: () => startTour() },
+      { label: 'Got it', kind: 'primary' }
+    ]
+  });
 }
 
 /* ====================== learning plan (course simulation) ====================== */
@@ -6295,7 +6352,7 @@ function reloadProgress() {
   computeLayouts();
   updateBlobsDOM();
   legendBuild();
-  showLayout(layoutMode, false);
+  applySavedLayout(false);
   refreshAll();
   syncFocusPrompt();
   if (selected) { if (byId[selected]) renderPanel(); else closePanel(); }
@@ -6994,6 +7051,7 @@ function exportProgress() {
   if (knownNightMode(progress.nightMode)) out.nightMode = progress.nightMode;
   if (knownSavedUniversity()) out.university = knownSavedUniversity();
   if (knownMusicOn(progress.musicOn) != null) out.musicOn = progress.musicOn;
+  if (knownGroupCourses(progress.groupCourses) != null) out.groupCourses = progress.groupCourses;
   if (knownMusicVolume(progress.musicVolume) != null) out.musicVolume = knownMusicVolume(progress.musicVolume);
   if (progress.savedPlan) out.savedPlan = progress.savedPlan;
   const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
@@ -7049,6 +7107,8 @@ function importFile(file) {
           else delete progress.university;
           if (merged.musicOn === true || merged.musicOn === false) progress.musicOn = merged.musicOn;
           else delete progress.musicOn;
+          if (merged.groupCourses === true || merged.groupCourses === false) progress.groupCourses = merged.groupCourses;
+          else delete progress.groupCourses;
           if (typeof merged.musicVolume === 'number') progress.musicVolume = merged.musicVolume;
           else delete progress.musicVolume;
           if (merged.scope) {
@@ -7079,7 +7139,7 @@ function afterImport(msg) {
     try { localStorage.setItem(PLAN_SCOPE_KEY, JSON.stringify(scopePayloadFromSelection())); } catch (e) { }
     writeFocusUrl();
   }
-  if (world) { computeLayouts(); updateBlobsDOM(); legendBuild(); showLayout(layoutMode, false); }
+  if (world) { computeLayouts(); updateBlobsDOM(); legendBuild(); applySavedLayout(false); }
   refreshAll();
   syncFocusPrompt();
   // The import button's click is still bubbling. Opening the checklist in this
@@ -7105,6 +7165,7 @@ function resetProgress() {
       const university = knownSavedUniversity();
       const musicOn = knownMusicOn(progress.musicOn);
       const musicVol = knownMusicVolume(progress.musicVolume);
+      const groupCourses = knownGroupCourses(progress.groupCourses);
       progress = { version: 1, skills: {}, todo: [] };
       if (scope) progress.scope = scope;
       if (outsidePrereqs) progress.outsidePrereqs = outsidePrereqs;
@@ -7112,6 +7173,7 @@ function resetProgress() {
       if (university) progress.university = university;
       if (musicOn != null) progress.musicOn = musicOn;
       if (musicVol != null) progress.musicVolume = musicVol;
+      if (groupCourses != null) progress.groupCourses = groupCourses;
       saveProgress(); refreshAll(); if (selected) renderPanel(); toast('Progress reset.');
     } }]
   });
@@ -8709,6 +8771,330 @@ function openFeedback() {
   if (box) box.focus();
 }
 
+/* ====================== first-visit tour ====================== */
+let tourActive = false, tourIndex = 0, tourStepsNow = [];
+
+function tourSeen() {
+  const v = readUi().tour;
+  return v === 'done' || v === 'skipped';
+}
+function tourShown(node) {
+  if (!node || !node.isConnected) return false;
+  if (node.closest('[hidden]')) return false;
+  const st = getComputedStyle(node);
+  if (st.display === 'none' || st.visibility === 'hidden') return false;
+  const r = node.getBoundingClientRect();
+  if (r.width < 2 || r.height < 2) return false;
+  if (r.bottom <= 0 || r.right <= 0 || r.top >= window.innerHeight || r.left >= window.innerWidth) return false;
+  return true;
+}
+function tourBox(node) {
+  const r = node.getBoundingClientRect();
+  return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+}
+
+// The skill panel slides in over 280ms. Its transformed rect is still off-screen
+// on the frame the tour lays out, so measure the settled dock instead.
+function tourDockBox(node) {
+  const width = Math.min(node.offsetWidth || 0, window.innerWidth);
+  const left = window.innerWidth - width;
+  return { left, top: 0, right: left + width, bottom: window.innerHeight, width, height: window.innerHeight };
+}
+
+function tourWatchPanel() {
+  if (tourWatchPanel.on || !panel) return;
+  tourWatchPanel.on = true;
+  panel.addEventListener('transitionend', ev => {
+    if (ev.target !== panel || ev.propertyName !== 'transform' || !tourActive) return;
+    tourLayout();
+  });
+}
+function tourHits(a, b) {
+  const iw = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+  const ih = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+  return iw > 4 && ih > 4;
+}
+function tourEls(sels) {
+  const out = [];
+  sels.forEach(sel => {
+    const node = document.querySelector(sel);
+    if (tourShown(node)) out.push(node);
+  });
+  return out;
+}
+function tourPickTile() {
+  const tiles = document.querySelectorAll('#world .tile');
+  let best = null;
+  const ax = window.innerWidth / 2, ay = window.innerHeight / 2;
+  const docks = ['#todoBook', '#chLegend', '#chromeBar', 'header', '.zoomctl'];
+  for (const tile of tiles) {
+    if (!tourShown(tile)) continue;
+    const r = tourBox(tile);
+    let covered = false;
+    for (const sel of docks) {
+      const dock = document.querySelector(sel);
+      if (dock && tourShown(dock) && tourHits(r, tourBox(dock))) { covered = true; break; }
+    }
+    if (covered) continue;
+    const d = (r.left + r.width / 2 - ax) ** 2 + (r.top + r.height / 2 - ay) ** 2;
+    if (!best || d < best.d) best = { d, el: tile };
+  }
+  return best && best.el;
+}
+function tourStepDefs() {
+  return [
+    {
+      id: 'tree',
+      title: 'Skill tree',
+      body: 'Pan and zoom the tree. Click any skill to read its explainer or take its mastery quiz.',
+      els() {
+        const out = [];
+        const tile = tourPickTile();
+        if (tile) out.push(tile);
+        const zoom = document.querySelector('.zoomctl');
+        if (tourShown(zoom)) out.push(zoom);
+        const tree = $('treeView');
+        if (tourShown(tree)) out.push(tree);
+        return out;
+      }
+    },
+    {
+      id: 'scope',
+      title: 'Tree scope',
+      body: 'Choose your university, courses, or filter what is shown on the tree.',
+      els() { return tourEls(['#treeScopeBtn']); }
+    },
+    {
+      id: 'place',
+      title: 'Placement',
+      body: 'Start or continue placement to quickly place out of skills you already know.',
+      els() { return tourEls(['#btnPlace']); }
+    },
+    {
+      id: 'plan',
+      title: 'Profile and to-do',
+      body: 'Plan study sessions for exams, track your daily goal, and sign in to sync progress.',
+      els() { return tourEls(['#todoBook', '#btnProfile', '#todoPlan']); }
+    },
+    {
+      id: 'prefs',
+      title: 'Night, music, and help',
+      body: 'Customize visuals and sound, reopen help or replay this tour anytime, or report an issue.',
+      els() { return tourEls(['#nightMode', '#musicToggle', '#btnHelp', '#btnFeedback']); }
+    }
+  ];
+}
+function tourCollect() {
+  const out = [];
+  tourStepDefs().forEach(step => {
+    const nodes = step.els().filter(tourShown);
+    if (!nodes.length) return;
+    out.push({ id: step.id, title: step.title, body: step.body, rects: nodes.map(tourBox) });
+  });
+  return out;
+}
+function tourSpot(root, card, r, ring) {
+  const pad = ring ? 4 : 6;
+  const m = 2;
+  const left = Math.max(m, r.left - pad);
+  const top = Math.max(m, r.top - pad);
+  const right = Math.min(window.innerWidth - m, r.right + pad);
+  const bottom = Math.min(window.innerHeight - m, r.bottom + pad);
+  const spot = el('div', { class: 'tour-spot' + (ring ? ' ring' : '') });
+  spot.style.left = left + 'px';
+  spot.style.top = top + 'px';
+  spot.style.width = Math.max(8, right - left) + 'px';
+  spot.style.height = Math.max(8, bottom - top) + 'px';
+  root.insertBefore(spot, card);
+}
+function tourAnchor(rects) {
+  const small = rects.find(r => r.width < window.innerWidth * 0.7 && r.height < window.innerHeight * 0.7);
+  const r = small || rects[0];
+  if (!r) return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+  return { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 };
+}
+function tourPlaceCard(card, avoid, anchor) {
+  const margin = 8;
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const width = Math.min(300, Math.max(160, vw - margin * 2));
+  card.style.width = width + 'px';
+  card.style.maxHeight = (vh - margin * 2) + 'px';
+  const height = card.offsetHeight;
+  const gap = 6;
+  const stride = Math.max(12, Math.round(Math.min(vw, vh) / 30));
+  let best = null;
+  for (let top = margin; top <= vh - margin - height + 0.5; top += stride) {
+    for (let left = margin; left <= vw - margin - width + 0.5; left += stride) {
+      const box = { left, top, right: left + width, bottom: top + height };
+      let area = 0;
+      for (const r of avoid) {
+        const iw = Math.min(box.right, r.right + gap) - Math.max(box.left, r.left - gap);
+        const ih = Math.min(box.bottom, r.bottom + gap) - Math.max(box.top, r.top - gap);
+        if (iw > 0 && ih > 0) area += iw * ih;
+      }
+      const dist = (left + width / 2 - anchor.x) ** 2 + (top + height / 2 - anchor.y) ** 2;
+      const score = area * 1000 + dist;
+      if (!best || score < best.score) best = { left, top, score };
+    }
+  }
+  if (!best) {
+    card.style.left = margin + 'px';
+    card.style.top = Math.max(margin, vh - margin - height) + 'px';
+    return;
+  }
+  card.style.left = Math.round(best.left) + 'px';
+  card.style.top = Math.round(best.top) + 'px';
+}
+function tourPaint(rects) {
+  const root = $('tourRoot');
+  const card = $('tourCard');
+  if (!root || !card) return;
+  root.querySelectorAll('.tour-spot').forEach(n => n.remove());
+  if (rects.length) {
+    const union = rects.reduce((u, r) => ({
+      left: Math.min(u.left, r.left),
+      top: Math.min(u.top, r.top),
+      right: Math.max(u.right, r.right),
+      bottom: Math.max(u.bottom, r.bottom)
+    }), { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity });
+    union.width = union.right - union.left;
+    union.height = union.bottom - union.top;
+    tourSpot(root, card, union, false);
+    rects.forEach(r => {
+      if (r.width > union.width * 0.92 && r.height > union.height * 0.92) return;
+      tourSpot(root, card, r, true);
+    });
+  }
+  const avoid = [];
+  rects.forEach(r => {
+    if (r.width < window.innerWidth * 0.7 || r.height < window.innerHeight * 0.7) avoid.push(r);
+  });
+  ['#todoBook', '.zoomctl', '#chLegend', '#chromeBar', 'header', '.hint', '#panel'].forEach(sel => {
+    const node = document.querySelector(sel);
+    if (node && node.id === 'panel' && node.classList.contains('open')) {
+      avoid.push(tourDockBox(node));
+      return;
+    }
+    if (tourShown(node)) avoid.push(tourBox(node));
+  });
+  tourPlaceCard(card, avoid, tourAnchor(rects));
+}
+function tourPaintStep() {
+  const step = tourStepsNow[tourIndex];
+  const card = $('tourCard');
+  if (!step || !card) return;
+  const fresh = tourCollect().find(s => s.id === step.id);
+  const last = tourIndex >= tourStepsNow.length - 1;
+  $('tourStep').textContent = (tourIndex + 1) + ' / ' + tourStepsNow.length;
+  $('tourTitle').textContent = step.title;
+  $('tourBody').textContent = step.body;
+  $('tourBack').disabled = tourIndex === 0;
+  $('tourNext').textContent = last ? 'Done' : 'Next';
+  tourPaint(fresh ? fresh.rects : step.rects);
+}
+function tourSync() {
+  if (!tourActive) return;
+  const steps = tourCollect();
+  if (!steps.length) { teardownTour(); return; }
+  const id = tourStepsNow[tourIndex] && tourStepsNow[tourIndex].id;
+  let idx = id ? steps.findIndex(s => s.id === id) : 0;
+  if (idx < 0) idx = Math.min(Math.max(tourIndex, 0), steps.length - 1);
+  tourStepsNow = steps;
+  tourIndex = idx;
+  tourPaintStep();
+}
+function tourLayout() {
+  if (!tourActive || tourLayout.frame) return;
+  tourLayout.frame = requestAnimationFrame(() => {
+    tourLayout.frame = 0;
+    if (tourActive) tourSync();
+  });
+}
+function tourAdvance() {
+  if (!tourActive) return;
+  if (tourIndex >= tourStepsNow.length - 1) { finishTour('done'); return; }
+  tourIndex += 1;
+  tourPaintStep();
+}
+function tourBack() {
+  if (!tourActive || tourIndex <= 0) return;
+  tourIndex -= 1;
+  tourPaintStep();
+}
+function tourLayerOpen() {
+  if (cloneLayer && cloneLayer.querySelector('.clone-menu')) return true;
+  if (mb && mb.classList.contains('open')) return true;
+  if (treeScopeOpen()) return true;
+  if (document.querySelector('.qflag-form:not([hidden])')) return true;
+  if (window.ElytraTutor && window.ElytraTutor.isOpen && window.ElytraTutor.isOpen()) return true;
+  if (calcState.open) return true;
+  if (quizOpen) return true;
+  if (leaderboardOpen) return true;
+  if (panelOpen()) return true;
+  return false;
+}
+function tourKey(e) {
+  if (!tourActive || e.key !== 'Escape') return;
+  if (tourLayerOpen()) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  finishTour('skipped');
+}
+function teardownTour() {
+  tourActive = false;
+  tourStepsNow = [];
+  tourIndex = 0;
+  if (tourLayout.frame) { cancelAnimationFrame(tourLayout.frame); tourLayout.frame = 0; }
+  document.removeEventListener('keydown', tourKey, true);
+  window.removeEventListener('resize', tourLayout);
+  const root = $('tourRoot');
+  if (root) root.remove();
+  document.body.style.pointerEvents = '';
+  document.documentElement.style.pointerEvents = '';
+}
+function finishTour(state) {
+  if (state === 'done' || state === 'skipped') writeUi({ tour: state });
+  teardownTour();
+}
+function startTour() {
+  teardownTour();
+  if (!tourCollect().length) return;
+  writeUi({ tour: 'started' });
+  tourActive = true;
+  tourIndex = 0;
+  tourStepsNow = [];
+  const root = el('div', { id: 'tourRoot' });
+  const card = el('div', {
+    id: 'tourCard', role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': 'tourTitle'
+  });
+  card.append(
+    el('div', { class: 'tour-scroll' },
+      el('p', { id: 'tourStep' }),
+      el('h2', { id: 'tourTitle' }),
+      el('p', { id: 'tourBody' })),
+    el('div', { class: 'tour-acts' },
+      el('button', { type: 'button', class: 'btn', id: 'tourBack', onclick: tourBack }, 'Back'),
+      el('button', { type: 'button', class: 'btn', id: 'tourSkip', onclick: () => finishTour('skipped') }, 'Skip'),
+      el('button', { type: 'button', class: 'btn primary', id: 'tourNext', onclick: tourAdvance }, 'Next')));
+  root.append(card);
+  document.body.append(root);
+  document.addEventListener('keydown', tourKey, true);
+  window.addEventListener('resize', tourLayout);
+  tourWatchPanel();
+  tourSync();
+  const next = $('tourNext');
+  if (next) next.focus({ preventScroll: true });
+}
+function maybeAutoTour() {
+  if (window.__skillgroveSkipTour) return;
+  if (profileStandalone()) return;
+  if (!storageOK || tourSeen()) return;
+  // A focus link saves scope during boot. An unfinished tour is marked started
+  // so that reload still shows it; any other saved progress stays a returning visit.
+  if (readUi().tour !== 'started' && storedProgressAtLoad) return;
+  startTour();
+}
+
 /* ====================== keyboard ====================== */
 function setupKeyboard() {
   document.addEventListener('keydown', e => {
@@ -8789,12 +9175,7 @@ async function init() {
   if (selectedBoxes.size === 0) scopePanelOpen = true;
   syncScopePicker();
   syncFocusPrompt();
-  let startMode = 'grouped';
-  try {
-    const savedLayout = localStorage.getItem(LAYKEY);
-    if (savedLayout === 'tree' || savedLayout === 'grouped') startMode = savedLayout;
-  } catch (e) { }
-  showLayout(startMode, false);
+  applySavedLayout(false);
   refreshAll(); setView(filter.view);
   goHome(false);
   openSkillFromUrl();
@@ -8947,6 +9328,8 @@ async function init() {
       if (loading.parentNode) loading.remove();
     }
   }
+  maybeAutoTour();
+  if (window.__skillgrove) window.__skillgrove.tourReady = true;
 }
 
 init();
