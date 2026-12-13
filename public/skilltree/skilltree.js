@@ -169,6 +169,7 @@ let playable = [];
 
 /* ====================== storage ====================== */
 let storageOK = true, memStore = null, progress = { version: 1, skills: {} };
+let storedProgressAtLoad = false;
 let leaderboardRows = null, leaderboardReady = false, leaderboardOpen = false, profileLoadGen = 0, profileRouteGen = 0, profileRouteInflight = 0, latestProfileRoute = null;
 
 function probeStorage() { try { const k = 'skilltree.__probe'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return true } catch (e) { return false } }
@@ -225,6 +226,7 @@ function loadProgress() {
   let raw = null;
   try { raw = localStorage.getItem(KEY) } catch (e) { storageOK = false }
   if (!raw) return;
+  storedProgressAtLoad = true;
   try {
     const p = normalizeProgress(JSON.parse(raw));
     if (p) {
@@ -3223,6 +3225,7 @@ function applyChrome(collapsed) {
   if (!btn || !label) return;
   btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
   label.textContent = collapsed ? 'Show toolbar' : 'Hide toolbar';
+  if (tourActive) tourLayout();
 }
 function setupChrome() {
   const btn = $('chromeToggle');
@@ -3644,6 +3647,7 @@ function buildControls() {
   if (row) row.append(el('span', { class: 'pref-cluster' }, nightModeControl(), musicControls(false)));
   syncScopePicker();
   syncFocusPrompt();
+  if (tourActive) tourLayout();
 }
 
 function unionSkillIds(scope) {
@@ -3727,6 +3731,7 @@ function refreshAll() {
     planResults(planBox);
     scrollPlanCurrent();
   }
+  if (tourActive) tourLayout();
 }
 
 function renderStats() {
@@ -6125,7 +6130,14 @@ function openHelp() {
     el('li', {}, el('b', { text: 'Usage measurement ' }), 'counts which skills and courses you open and how quizzes go. It uses a random id on this device, not a third-party tracker. Turn it off in Profile. A browser Do Not Track signal turns it off too.'),
     el('li', {}, 'Progress autosaves in this browser after every quiz. Open Profile to Export a backup you can Import later, or on another device.'),
     el('li', {}, 'Skills are organized into courses and chapters. Some skills have questions; the rest say "coming soon".'));
-  openModal({ title: "How Elytraflight's Skill Tree works", body: ul, actions: [{ label: 'Got it', kind: 'primary' }] });
+  openModal({
+    title: "How Elytraflight's Skill Tree works",
+    body: ul,
+    actions: [
+      { label: 'Replay tour', id: 'tourReplay', onClick: () => startTour() },
+      { label: 'Got it', kind: 'primary' }
+    ]
+  });
 }
 
 /* ====================== learning plan (course simulation) ====================== */
@@ -8709,6 +8721,287 @@ function openFeedback() {
   if (box) box.focus();
 }
 
+/* ====================== first-visit tour ====================== */
+let tourActive = false, tourIndex = 0, tourStepsNow = [];
+
+function tourSeen() {
+  const v = readUi().tour;
+  return v === 'done' || v === 'skipped';
+}
+function tourShown(node) {
+  if (!node || !node.isConnected) return false;
+  if (node.closest('[hidden]')) return false;
+  const st = getComputedStyle(node);
+  if (st.display === 'none' || st.visibility === 'hidden') return false;
+  const r = node.getBoundingClientRect();
+  if (r.width < 2 || r.height < 2) return false;
+  if (r.bottom <= 0 || r.right <= 0 || r.top >= window.innerHeight || r.left >= window.innerWidth) return false;
+  return true;
+}
+function tourBox(node) {
+  const r = node.getBoundingClientRect();
+  return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+}
+function tourHits(a, b) {
+  const iw = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+  const ih = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+  return iw > 4 && ih > 4;
+}
+function tourEls(sels) {
+  const out = [];
+  sels.forEach(sel => {
+    const node = document.querySelector(sel);
+    if (tourShown(node)) out.push(node);
+  });
+  return out;
+}
+function tourPickTile() {
+  const tiles = document.querySelectorAll('#world .tile');
+  let best = null;
+  const ax = window.innerWidth / 2, ay = window.innerHeight / 2;
+  const docks = ['#todoBook', '#chLegend', '#chromeBar', 'header', '.zoomctl'];
+  for (const tile of tiles) {
+    if (!tourShown(tile)) continue;
+    const r = tourBox(tile);
+    let covered = false;
+    for (const sel of docks) {
+      const dock = document.querySelector(sel);
+      if (dock && tourShown(dock) && tourHits(r, tourBox(dock))) { covered = true; break; }
+    }
+    if (covered) continue;
+    const d = (r.left + r.width / 2 - ax) ** 2 + (r.top + r.height / 2 - ay) ** 2;
+    if (!best || d < best.d) best = { d, el: tile };
+  }
+  return best && best.el;
+}
+function tourStepDefs() {
+  return [
+    {
+      id: 'tree',
+      title: 'Skill tree',
+      body: 'Pan and zoom the tree. Click any skill to read its explainer or take its mastery quiz.',
+      els() {
+        const out = [];
+        const tile = tourPickTile();
+        if (tile) out.push(tile);
+        const zoom = document.querySelector('.zoomctl');
+        if (tourShown(zoom)) out.push(zoom);
+        const tree = $('treeView');
+        if (tourShown(tree)) out.push(tree);
+        return out;
+      }
+    },
+    {
+      id: 'scope',
+      title: 'Tree scope',
+      body: 'Choose your university, courses, or filter what is shown on the tree.',
+      els() { return tourEls(['#treeScopeBtn']); }
+    },
+    {
+      id: 'place',
+      title: 'Placement',
+      body: 'Start or continue placement to quickly place out of skills you already know.',
+      els() { return tourEls(['#btnPlace']); }
+    },
+    {
+      id: 'plan',
+      title: 'Profile and to-do',
+      body: 'Plan study sessions for exams, track your daily goal, and sign in to sync progress.',
+      els() { return tourEls(['#todoBook', '#btnProfile', '#todoPlan']); }
+    },
+    {
+      id: 'prefs',
+      title: 'Night, music, and help',
+      body: 'Customize visuals and sound, reopen help or replay this tour anytime, or report an issue.',
+      els() { return tourEls(['#nightMode', '#musicToggle', '#btnHelp', '#btnFeedback']); }
+    }
+  ];
+}
+function tourCollect() {
+  const out = [];
+  tourStepDefs().forEach(step => {
+    const nodes = step.els().filter(tourShown);
+    if (!nodes.length) return;
+    out.push({ id: step.id, title: step.title, body: step.body, rects: nodes.map(tourBox) });
+  });
+  return out;
+}
+function tourSpot(root, card, r, ring) {
+  const pad = ring ? 4 : 6;
+  const m = 2;
+  const left = Math.max(m, r.left - pad);
+  const top = Math.max(m, r.top - pad);
+  const right = Math.min(window.innerWidth - m, r.right + pad);
+  const bottom = Math.min(window.innerHeight - m, r.bottom + pad);
+  const spot = el('div', { class: 'tour-spot' + (ring ? ' ring' : '') });
+  spot.style.left = left + 'px';
+  spot.style.top = top + 'px';
+  spot.style.width = Math.max(8, right - left) + 'px';
+  spot.style.height = Math.max(8, bottom - top) + 'px';
+  root.insertBefore(spot, card);
+}
+function tourAnchor(rects) {
+  const small = rects.find(r => r.width < window.innerWidth * 0.7 && r.height < window.innerHeight * 0.7);
+  const r = small || rects[0];
+  if (!r) return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+  return { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 };
+}
+function tourPlaceCard(card, avoid, anchor) {
+  const margin = 8;
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const width = Math.min(300, Math.max(160, vw - margin * 2));
+  card.style.width = width + 'px';
+  card.style.maxHeight = (vh - margin * 2) + 'px';
+  const height = card.offsetHeight;
+  const gap = 6;
+  const stride = Math.max(12, Math.round(Math.min(vw, vh) / 30));
+  let best = null;
+  for (let top = margin; top <= vh - margin - height + 0.5; top += stride) {
+    for (let left = margin; left <= vw - margin - width + 0.5; left += stride) {
+      const box = { left, top, right: left + width, bottom: top + height };
+      let area = 0;
+      for (const r of avoid) {
+        const iw = Math.min(box.right, r.right + gap) - Math.max(box.left, r.left - gap);
+        const ih = Math.min(box.bottom, r.bottom + gap) - Math.max(box.top, r.top - gap);
+        if (iw > 0 && ih > 0) area += iw * ih;
+      }
+      const dist = (left + width / 2 - anchor.x) ** 2 + (top + height / 2 - anchor.y) ** 2;
+      const score = area * 1000 + dist;
+      if (!best || score < best.score) best = { left, top, score };
+    }
+  }
+  if (!best) {
+    card.style.left = margin + 'px';
+    card.style.top = Math.max(margin, vh - margin - height) + 'px';
+    return;
+  }
+  card.style.left = Math.round(best.left) + 'px';
+  card.style.top = Math.round(best.top) + 'px';
+}
+function tourPaint(rects) {
+  const root = $('tourRoot');
+  const card = $('tourCard');
+  if (!root || !card) return;
+  root.querySelectorAll('.tour-spot').forEach(n => n.remove());
+  if (rects.length) {
+    const union = rects.reduce((u, r) => ({
+      left: Math.min(u.left, r.left),
+      top: Math.min(u.top, r.top),
+      right: Math.max(u.right, r.right),
+      bottom: Math.max(u.bottom, r.bottom)
+    }), { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity });
+    union.width = union.right - union.left;
+    union.height = union.bottom - union.top;
+    tourSpot(root, card, union, false);
+    rects.forEach(r => {
+      if (r.width > union.width * 0.92 && r.height > union.height * 0.92) return;
+      tourSpot(root, card, r, true);
+    });
+  }
+  const avoid = [];
+  rects.forEach(r => {
+    if (r.width < window.innerWidth * 0.7 || r.height < window.innerHeight * 0.7) avoid.push(r);
+  });
+  ['#todoBook', '.zoomctl', '#chLegend', '#chromeBar', 'header', '.hint'].forEach(sel => {
+    const node = document.querySelector(sel);
+    if (tourShown(node)) avoid.push(tourBox(node));
+  });
+  tourPlaceCard(card, avoid, tourAnchor(rects));
+}
+function tourPaintStep() {
+  const step = tourStepsNow[tourIndex];
+  const card = $('tourCard');
+  if (!step || !card) return;
+  const fresh = tourCollect().find(s => s.id === step.id);
+  const last = tourIndex >= tourStepsNow.length - 1;
+  $('tourStep').textContent = (tourIndex + 1) + ' / ' + tourStepsNow.length;
+  $('tourTitle').textContent = step.title;
+  $('tourBody').textContent = step.body;
+  $('tourBack').disabled = tourIndex === 0;
+  $('tourNext').textContent = last ? 'Done' : 'Next';
+  tourPaint(fresh ? fresh.rects : step.rects);
+}
+function tourSync() {
+  if (!tourActive) return;
+  const steps = tourCollect();
+  if (!steps.length) { teardownTour(); return; }
+  const id = tourStepsNow[tourIndex] && tourStepsNow[tourIndex].id;
+  let idx = id ? steps.findIndex(s => s.id === id) : 0;
+  if (idx < 0) idx = Math.min(Math.max(tourIndex, 0), steps.length - 1);
+  tourStepsNow = steps;
+  tourIndex = idx;
+  tourPaintStep();
+}
+function tourLayout() {
+  if (tourActive) tourSync();
+}
+function tourAdvance() {
+  if (!tourActive) return;
+  if (tourIndex >= tourStepsNow.length - 1) { finishTour('done'); return; }
+  tourIndex += 1;
+  tourPaintStep();
+}
+function tourBack() {
+  if (!tourActive || tourIndex <= 0) return;
+  tourIndex -= 1;
+  tourPaintStep();
+}
+function tourKey(e) {
+  if (!tourActive || e.key !== 'Escape') return;
+  if ((mb && mb.classList.contains('open')) || treeScopeOpen() || quizOpen) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  finishTour('skipped');
+}
+function teardownTour() {
+  tourActive = false;
+  tourStepsNow = [];
+  tourIndex = 0;
+  document.removeEventListener('keydown', tourKey, true);
+  window.removeEventListener('resize', tourLayout);
+  const root = $('tourRoot');
+  if (root) root.remove();
+  document.body.style.pointerEvents = '';
+  document.documentElement.style.pointerEvents = '';
+}
+function finishTour(state) {
+  if (state === 'done' || state === 'skipped') writeUi({ tour: state });
+  teardownTour();
+}
+function startTour() {
+  teardownTour();
+  if (!tourCollect().length) return;
+  tourActive = true;
+  tourIndex = 0;
+  tourStepsNow = [];
+  const root = el('div', { id: 'tourRoot' });
+  const card = el('div', {
+    id: 'tourCard', role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': 'tourTitle'
+  });
+  card.append(
+    el('div', { class: 'tour-scroll' },
+      el('p', { id: 'tourStep' }),
+      el('h2', { id: 'tourTitle' }),
+      el('p', { id: 'tourBody' })),
+    el('div', { class: 'tour-acts' },
+      el('button', { type: 'button', class: 'btn', id: 'tourBack', onclick: tourBack }, 'Back'),
+      el('button', { type: 'button', class: 'btn', id: 'tourSkip', onclick: () => finishTour('skipped') }, 'Skip'),
+      el('button', { type: 'button', class: 'btn primary', id: 'tourNext', onclick: tourAdvance }, 'Next')));
+  root.append(card);
+  document.body.append(root);
+  document.addEventListener('keydown', tourKey, true);
+  window.addEventListener('resize', tourLayout);
+  tourSync();
+  const next = $('tourNext');
+  if (next) next.focus({ preventScroll: true });
+}
+function maybeAutoTour() {
+  if (window.__skillgroveSkipTour) return;
+  if (profileStandalone()) return;
+  if (!storageOK || tourSeen() || storedProgressAtLoad) return;
+  startTour();
+}
+
 /* ====================== keyboard ====================== */
 function setupKeyboard() {
   document.addEventListener('keydown', e => {
@@ -8947,6 +9240,8 @@ async function init() {
       if (loading.parentNode) loading.remove();
     }
   }
+  maybeAutoTour();
+  if (window.__skillgrove) window.__skillgrove.tourReady = true;
 }
 
 init();
