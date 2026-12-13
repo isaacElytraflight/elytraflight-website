@@ -6,6 +6,10 @@ files, and docs/gates/<id>.json from run_gates.py. The markdown is generated.
 Do not edit those four outputs by hand.
 
   python3 tools/skilltree-content/write_batch_docs.py --batch me132-b1
+
+With no --batch, briefs, reports, the changelog, and the version list are
+refreshed from every batch that has a bank. audit-136 is skipped unless named.
+A named batch writes the skills that already have a bank and an explainer.
 """
 import glob
 import json
@@ -361,10 +365,8 @@ def main():
         print("wrote", spec["id"])
     if not batches:
         raise SystemExit((only or "batches") + ": no ready batch")
-    # Changelog and version rows change only for a named batch. A run with no
-    # --batch still refreshes briefs and reports, and it leaves history alone.
-    if not only:
-        return
+    # Record version bumps for every batch that has banks. audit-136 is not in
+    # this list unless it was named. Existing version rows stay in place.
     for spec, items, counts in batches:
         upsert_changelog(spec, items, counts)
         upsert_versions(items)
