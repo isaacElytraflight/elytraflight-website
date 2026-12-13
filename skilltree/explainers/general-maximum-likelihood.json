@@ -1,0 +1,29 @@
+{
+  "id": "general-maximum-likelihood",
+  "title": "Maximum likelihood",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 120\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>from a sample to a maximizer</title><rect x=\"16\" y=\"36\" width=\"100\" height=\"48\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"66\" y=\"64\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">sample</text><rect x=\"132\" y=\"36\" width=\"100\" height=\"48\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"182\" y=\"64\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">likelihood</text><rect x=\"248\" y=\"36\" width=\"100\" height=\"48\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"298\" y=\"64\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">max</text></svg>",
+      "figure_alt": "Three blocks in a row, labeled sample, likelihood, and max.",
+      "body_md": "A density or a probability mass describes the observations once the parameter is known. The likelihood reverses the reading: the observations stay fixed, and the parameter varies. For independent draws, the joint mass or density is the product of the individual ones. The figure is that order: start from the sample, form the likelihood, then maximize it. A maximum-likelihood estimate is a parameter value that makes the observed sample as likely as the model allows. It need not be unbiased. Unbiased means the expected estimate equals the true parameter."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "The natural log is increasing on positive numbers, and the log of a product is the sum of the logs. Maximizing \\(\\ln L\\) gives the same parameter as maximizing a positive likelihood \\(L\\). For \\(k\\) successes in \\(n\\) independent trials, \\(L(p) = p^k(1-p)^{n-k}\\), and the maximizer is \\(k/n\\). For the density \\(\\theta e^{-\\theta x}\\) on \\(x > 0\\), the log likelihood of \\(n\\) independent observations is \\(n\\ln\\theta - \\theta\\sum x_i\\), and the maximizer is \\(n/\\sum x_i\\). For the uniform density on \\([0,\\theta]\\), the likelihood is 0 if any observation exceeds \\(\\theta\\), and it is \\(1/\\theta^n\\) otherwise. The maximum is at \\(\\theta\\) equal to the largest observation. For \\(n\\) independent uniform draws on \\([0,\\theta]\\), the expected largest observation is \\(n\\theta/(n+1)\\), which is less than \\(\\theta\\). That is a concrete bias."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "Three independent observations are 1, 2, and 4, from the uniform density on \\([0,\\theta]\\). Any \\(\\theta\\) below 4 gives likelihood 0, because 4 would be impossible. For \\(\\theta \\ge 4\\) the likelihood is \\(1/\\theta^3\\), largest at \\(\\theta = 4\\). The expected value of this maximizer, when the true endpoint is \\(\\theta\\), is \\(3\\theta/4\\), not \\(\\theta\\)."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "Do not maximize the failure count when the likelihood was written for the success count. Do not average the observations in the uniform endpoint model. The average can sit strictly below the largest observation, where the likelihood is 0. A positive constant that does not depend on the parameter does not move the maximizer. The log is a convenience, not a new criterion, but it is only interchangeable with the likelihood where the likelihood is positive."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "Logistic regression maximizes a likelihood whose parameter is a weight vector. A mixture model uses the same idea when the label of the component is hidden, and the maximizer is then found by alternating steps. Next-token prediction maximizes the probability of the observed token. A squared residual fit is the special case of a normal likelihood, and that special case is a later skill."
+    }
+  ]
+}

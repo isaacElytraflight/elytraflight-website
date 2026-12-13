@@ -314,6 +314,12 @@ LEAF_PREVIEW_ALLOWED.update({
     "logistic-regression-gradient": ["stochastic-gradient-descent"],
 })
 LEAF_PREVIEW_ALLOWED.update({
+    # validation-split has no dependents. Round 4 names the later uses of a
+    # held-out choice: a neighbor count, a squared-error decomposition after
+    # the predictor is chosen, and a penalty weight.
+    "validation-split": ["k-nearest-neighbors", "bias-variance-tradeoff", "ridge-regression"],
+})
+LEAF_PREVIEW_ALLOWED.update({
     # CS 189 feedforward batch leaves: nothing in the graph lists these as
     # prerequisites. A class loss is the same negative log probability a later
     # next-token model uses, and training it needs one layer's weight gradient.
@@ -337,6 +343,20 @@ LEAF_PREVIEW_ALLOWED.update({
     "pooling-layer": ["scaled-dot-product-attention"],
     "multi-head-attention": ["positional-encoding"],
     "positional-encoding": ["next-token-prediction"],
+})
+LEAF_PREVIEW_ALLOWED.update({
+    # CS 189 tokens and decisions leaves: nothing in the graph lists these
+    # as prerequisites. Post-training's second objective is the reward a
+    # policy gradient ascends, including a group-relative weight. Several
+    # agents acting for one person hand that person's return to the same
+    # gradient. The centered group weight is what a later loop can use after
+    # the policy has been updated.
+    "pretraining-and-post-training": [
+        "reinforce-policy-gradient",
+        "group-relative-policy",
+    ],
+    "delegated-multi-agent": ["reinforce-policy-gradient"],
+    "group-relative-policy": ["tool-using-agent"],
 })
 LEAF_PREVIEW_ALLOWED = {k: set(v) for k, v in LEAF_PREVIEW_ALLOWED.items()}
 def err(sid, msg): errors.append(f"[{sid}] {msg}")

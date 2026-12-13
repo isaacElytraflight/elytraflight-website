@@ -1,0 +1,29 @@
+{
+  "id": "reinforce-policy-gradient",
+  "title": "The REINFORCE gradient",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "The gradient of an expected return, with respect to the policy parameters, equals the expected value of a product. One factor is the discounted return of a trajectory, held as a number. The other factor is the gradient of the log probability of the action that was taken. A stochastic step replaces that expectation by one sample of the product and steps in that sample's direction, which raises the probability of actions that came with a high return. The figure names the product and marks no number.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 420 108\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>one sample</title><rect x=\"26.9\" y=\"32\" width=\"97\" height=\"40\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"75.3\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">return</text><rect x=\"161.5\" y=\"32\" width=\"97\" height=\"40\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"210\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">times</text><rect x=\"296.2\" y=\"32\" width=\"97\" height=\"40\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"344.7\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">gradient</text><line x1=\"125.8\" y1=\"52\" x2=\"159.5\" y2=\"52\"/><polygon points=\"159.5,52 153.1,54.7 153.1,49.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"260.5\" y1=\"52\" x2=\"294.2\" y2=\"52\"/><polygon points=\"294.2,52 287.7,54.7 287.7,49.3\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+      "figure_alt": "Three boxes in a row, labeled return, times, and gradient. No number is written."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "If \\(G\\) is the return and \\(s\\) is the log-probability gradient of the action taken, one sample is \\(G s\\). The return is not differentiated. A baseline \\(b\\) that does not depend on the action can be subtracted first, giving \\((G-b)s\\). The expected value of that product equals the expected value of \\(G s\\), so the expected gradient is unchanged. A baseline that depends on the action being weighted does not have that guarantee. Summing the log-probability gradients of several actions along one trajectory, and then multiplying by the return, is the sample for the whole trajectory."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "The return is 9 and the log-probability derivative of the action taken is 0.25. The sample with no baseline is \\(9\\cdot 0.25=2.25\\). A baseline of 6 that does not depend on the action centers the return at \\(9-6=3\\), and \\(3\\cdot 0.25=0.75\\). Both samples are valid draws. They need not be equal. Their expectations agree because the baseline ignores the action. Adding 9 to 0.25, instead of multiplying, would not be either sample."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "Do not differentiate through the return. Do not add the return to the log-probability gradient. Do not divide the gradient by the return. Do not claim that every baseline leaves the expected gradient unchanged. Only a baseline that does not depend on the action has that claim. Do not drop a centered return after computing it and multiply by the raw return instead."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "A later group draws several actions for one prompt, subtracts the group's mean reward from each reward, and uses the centered reward as the weight on that action's log probability. That mean depends on the sampled actions, including the action being weighted, so it is not the action-independent baseline above."
+    }
+  ]
+}

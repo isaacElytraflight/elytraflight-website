@@ -1150,12 +1150,29 @@ Added for discrete variables. This entropy is not the thermodynamic entropy. The
 | capacity | the maximum of \(I(X;Y)\) over the input distribution of one use of a memoryless channel | rates below it can be sent with block error going to 0, and rates above it cannot |
 
 
+## continuous-probability
+
+Added for `probability-density`, `normal-distribution`, and `general-maximum-likelihood`. \(x\) here is a continuous quantity, not a state and not a feature, unless the sentence says which.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| \(f\) | a density: nonnegative, and its integral over the whole line is 1 | a single point has probability 0 |
+| \(\int_a^b f\) | probability of the interval from \(a\) to \(b\) | the endpoints do not change the value |
+| uniform on \([a,b]\) | constant density \(1/(b-a)\) on that interval and 0 outside | the mean is the midpoint \((a+b)/2\) |
+| \(\mu,\sigma^2\) | mean and variance of a normal bell | standard deviation \(\sigma>0\) is the positive square root of the variance |
+| \(\frac{1}{\sigma\sqrt{2\pi}}\exp\left(-\frac{(x-\mu)^2}{2\sigma^2}\right)\) | normal density | the standard normal has \(\mu=0\) and \(\sigma=1\) |
+| \((x-\mu)/\sigma\) | standard coordinate | an affine image \(a x+b\) is normal with mean \(a\mu+b\) and variance \(a^2\sigma^2\) |
+
 ## machine-learning
 
 Added for prediction, networks, and generation. \(x\) here is a feature vector, not a state, unless the sentence is about a decision process. The empirical risk is an average on the training sample, not the expected loss on a fresh draw.
 
 | symbol | meaning | aliases |
 |---|---|---|
+| \(\ell(y,\hat{y})\) | loss of one prediction against one label | nonnegative. Zero when the prediction matches in the sense the task chose |
+| training sample | pairs used to fit the predictor | not an untouched estimate of expected loss |
+| test sample | pairs used to estimate the expected loss of a frozen predictor | not used to choose the predictor or a setting |
+| validation slice | pairs held out of training to choose a discrete setting | using the test sample for that choice spends the test sample |
 | empirical risk | the average training loss | its gradient is the average of the per-example gradients |
 | squared-error decomposition | noise variance, plus squared bias, plus predictor variance | this split is for squared error |
 | logistic model | probability is the sigmoid of a linear score | the loss is the negative log likelihood, convex in the weights |
@@ -1177,6 +1194,12 @@ Added for prediction, networks, and generation. \(x\) here is a feature vector, 
 | discount \(\gamma\in[0,1)\) | return \(\sum_t \gamma^t r_t\) | the value is the expected return |
 | REINFORCE | the expected gradient is the expected product of the return and the gradient of the log probability of the action taken | an action-independent baseline does not change that expectation |
 | group mean baseline | the mean reward inside a sampled group | this baseline depends on the sampled actions, so it is not claimed to leave the gradient unbiased |
+| next-token loss | the average of \(-\ln p\) over positions, where \(p\) is the conditional probability of the observed next token | same minimizer as the likelihood, the product of those conditional probabilities. Added for the tokens and decisions batch |
+| post-training | a second objective, such as a preference or a reward, minimized starting from the pretrained weights on a different sample | not the same loss and not the same sample as the corpus stage |
+| preference loss | \(-\ln\sigma(d)\), where \(d\) is the preferred score minus the rejected score and \(\sigma(d)=1/(1+\exp(-d))\) | equals \(\ln(1+\exp(-d))\) |
+| Markov decision process | a reward of the current state and action, and a next-state distribution that depends on the past only through that pair | one action is a Markov chain. The next-state probabilities from one pair sum to 1 |
+| policy value | the expected discounted return from a state under a policy | a discount strictly below 1 keeps an infinite sum finite when rewards are bounded |
+| delegated objective | the discounted return of one person's scores of the joint actions | a sum of separate agent rewards that ignore the person is a different objective |
 | temperature \(\tau>0\) | divide next-token logits by \(\tau\) before the softmax | \(\tau=1\) leaves the distribution unchanged. Dividing normalized log probabilities is a different map |
 | forward diffusion | multiply by a scale in \((0,1)\) and add independent Gaussian noise | after enough steps the law is close to a standard normal when the clean signal is scaled to zero |
 | VC-dimension | size of the largest shattered set of inputs | a set is shattered when every binary labeling is realized by some hypothesis. Infinite when no finite maximum exists. Added for `pac-learning` |

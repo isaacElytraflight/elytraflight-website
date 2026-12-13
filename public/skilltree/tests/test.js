@@ -5281,6 +5281,9 @@ async function test(name, fn) {
     assert.deepStrictEqual(checked.scope, ['ee105-ucb']);
     assert.strictEqual(checked.stillHidden, true);
     assert.strictEqual(checked.focus, 'ee105');
+    // The course list lives in the header scope dialog, which starts closed.
+    // A key cannot reach a chapter button until that dialog is open.
+    await openTreeScope(p);
     await p.focus('button[aria-controls="scopeChapters-ee105-ucb"]');
     await p.keyboard.press('Enter');
     await sleep(50);
@@ -7317,6 +7320,7 @@ async function test(name, fn) {
 
   await test('grid view with one focus shows only that course', async () => {
     const p = await newPage();
+    await p.evaluate(() => localStorage.setItem('skilltree.layout.v1', 'grouped'));
     await allowComingSoon(p);
     await openGrid(p, '?focus=ee105');
     const state = await gridFocusState(p);
@@ -7387,6 +7391,7 @@ async function test(name, fn) {
 
   await test('switching focus updates the grid immediately and switching views keeps it', async () => {
     const p = await newPage();
+    await p.evaluate(() => localStorage.setItem('skilltree.layout.v1', 'grouped'));
     await allowComingSoon(p);
     await openGrid(p, '?focus=ee105');
     const ee = await gridFocusState(p);
@@ -8214,6 +8219,7 @@ async function test(name, fn) {
   await test('canvas lights view culls a pan at 2x and 10x skill count', async () => {
     const p = await newPage();
     await showAll(p);
+    await showGrouped(p);
     await p.evaluate(() => window.__skillgrove.lights.setScale(0.1));
     await sleep(250);
     const live = await p.evaluate(() => window.__skillgrove.canvas.stats());
@@ -11776,7 +11782,22 @@ async function test(name, fn) {
         vh: window.innerHeight,
         todo: dock('#todoBook'),
         zoom: dock('.zoomctl'),
-        chrome: dock('#chromeBar')
+        chrome: dock('#chromeBar'),
+        header: dock('#appHeader')
+      };
+    });
+  }
+
+  async function chromeSnap(p) {
+    return p.evaluate(() => {
+      const ui = JSON.parse(localStorage.getItem('skilltree.ui.v1') || 'null') || {};
+      const btn = document.getElementById('chromeToggle');
+      return {
+        collapsed: document.documentElement.classList.contains('chrome-collapsed'),
+        expanded: btn.getAttribute('aria-expanded'),
+        label: document.getElementById('chromeToggleLabel').textContent,
+        pref: Object.prototype.hasOwnProperty.call(ui, 'chromeCollapsed') ? ui.chromeCollapsed : null,
+        tour: ui.tour == null ? null : ui.tour
       };
     });
   }
@@ -11955,29 +11976,279 @@ async function test(name, fn) {
     await p.waitForSelector('#tourCard');
     let frame = await tourFrame(p);
     assert.strictEqual(frame.title, 'Skill tree');
-    assert.ok(/^1 \/ [1-4]$/.test(frame.step), 'header steps are skipped while the toolbar is collapsed: ' + frame.step);
-    assert.notStrictEqual(frame.step, '1 / 5');
+    assert.strictEqual(frame.step, '1 / 5', 'expanded toolbar keeps every intro step: ' + frame.step);
+    assert.strictEqual(await p.evaluate(() => document.documentElement.classList.contains('chrome-collapsed')), false);
     assertTourInView(frame, 'phone');
     assert.strictEqual(overlapArea(frame.card, frame.todo), 0, 'phone callout overlaps the to-do dock ' + JSON.stringify(frame));
     assert.strictEqual(overlapArea(frame.card, frame.zoom), 0, 'phone callout overlaps zoom');
     if (frame.chrome && frame.chrome.h > 2) assert.strictEqual(overlapArea(frame.card, frame.chrome), 0, 'phone callout overlaps the toolbar toggle');
+    if (frame.header && frame.header.h > 2) assert.strictEqual(overlapArea(frame.card, frame.header), 0, 'phone callout overlaps the toolbar');
     const placeWidth = await p.$eval('#btnPlace', el => el.getBoundingClientRect().width);
-    assert.strictEqual(placeWidth, 0, 'placement stays hidden with the collapsed toolbar');
+    assert.ok(placeWidth > 2, 'placement is visible while the tour expands the toolbar');
 
     await p.evaluate(() => {
       document.getElementById('treeView').style.display = 'none';
       window.dispatchEvent(new Event('resize'));
     });
-    await p.waitForFunction(() => document.getElementById('tourTitle').textContent === 'Profile and to-do');
+    await p.waitForFunction(() => document.getElementById('tourTitle').textContent === 'Tree scope');
     frame = await tourFrame(p);
-    assert.strictEqual(frame.step, '1 / 1', frame.step);
+    assert.strictEqual(frame.step, '1 / 4', frame.step);
     assertTourInView(frame, 'phone after hidden tree');
     assert.strictEqual(overlapArea(frame.card, frame.todo), 0, 'callout still clears the notebook');
     const gone = await p.evaluate(() => document.getElementById('tourRoot').querySelectorAll('.tour-spot').length);
     assert.ok(gone >= 1, 'a visible target still has a spotlight');
     await p.click('#tourNext');
+    assert.strictEqual(await p.$eval('#tourTitle', el => el.textContent), 'Placement');
+    await p._ctx.close();
+  });
+
+  const phoneTour = { width: 390, height: 600 };
+  const tourTitles = ['Skill tree', 'Tree scope', 'Placement', 'Profile and to-do', 'Night, music, and help'];
+  const tourTargets = {
+    'Tree scope': ['#treeScopeBtn'],
+    'Placement': ['#btnPlace'],
+    'Night, music, and help': ['#nightMode', '#musicToggle', '#btnHelp', '#btnFeedback']
+  };
+
+  async function assertPhoneTourStep(p, title) {
+    const frame = await tourFrame(p);
+    assert.strictEqual(frame.title, title);
+    assert.strictEqual(frame.vw, 390);
+    assert.strictEqual(frame.vh, 600);
+    assertTourInView(frame, title);
+    assert.strictEqual(overlapArea(frame.card, frame.todo), 0, title + ' overlaps the to-do dock');
+    assert.strictEqual(overlapArea(frame.card, frame.zoom), 0, title + ' overlaps zoom');
+    if (frame.chrome && frame.chrome.h > 2) assert.strictEqual(overlapArea(frame.card, frame.chrome), 0, title + ' overlaps the toolbar toggle');
+    if (frame.header && frame.header.h > 2) assert.strictEqual(overlapArea(frame.card, frame.header), 0, title + ' overlaps the toolbar');
+    const ids = frame.buttons.map(b => b.id).sort();
+    assert.deepStrictEqual(ids, ['tourBack', 'tourNext', 'tourSkip']);
+    const hit = await p.evaluate(() => {
+      const card = document.getElementById('tourCard').getBoundingClientRect();
+      const x = Math.min(window.innerWidth - 2, Math.max(2, card.left + 12));
+      const y = Math.min(window.innerHeight - 2, Math.max(2, card.top + 12));
+      const el = document.elementFromPoint(x, y);
+      return !!(el && el.closest('#tourCard'));
+    });
+    assert.strictEqual(hit, true, title + ' card is under another layer');
+    const clipped = await p.evaluate(() => {
+      const card = document.getElementById('tourCard');
+      return card.scrollHeight > card.clientHeight + 1;
+    });
+    assert.strictEqual(clipped, false, title + ' card clips its buttons');
+    const sels = tourTargets[title];
+    if (sels) {
+      const lit = await p.evaluate(list => list.every(sel => {
+        const node = document.querySelector(sel);
+        if (!node) return false;
+        const t = node.getBoundingClientRect();
+        if (t.width < 2 || t.height < 2) return false;
+        const cx = t.left + t.width / 2, cy = t.top + t.height / 2;
+        return [...document.querySelectorAll('.tour-spot')].some(el => {
+          const r = el.getBoundingClientRect();
+          return cx >= r.left - 1 && cx <= r.right + 1 && cy >= r.top - 1 && cy <= r.bottom + 1;
+        });
+      }), sels);
+      assert.strictEqual(lit, true, title + ' targets are spotlighted');
+    }
+  }
+
+  await test('guided tour: phone toolbar expands and restores on done, skip, and escape', async () => {
+    const done = await newPage(null, { showTour: true, viewport: phoneTour, ui: { chromeCollapsed: true } });
+    await tourReady(done);
+    await done.waitForSelector('#tourCard');
+    const opened = await chromeSnap(done);
+    assert.strictEqual(opened.collapsed, false);
+    assert.strictEqual(opened.expanded, 'true');
+    assert.strictEqual(opened.label, 'Hide toolbar');
+    assert.strictEqual(opened.pref, true, 'opening the tour does not write chromeCollapsed');
+    const visible = await done.evaluate(() => ['#treeScopeBtn', '#btnPlace', '#nightMode', '#musicToggle', '#btnHelp', '#btnFeedback'].every(sel => {
+      const r = document.querySelector(sel).getBoundingClientRect();
+      return r.width > 2 && r.height > 2 && r.top >= 0 && r.bottom <= window.innerHeight;
+    }));
+    assert.strictEqual(visible, true, 'toolbar intro targets are on screen');
+    for (let i = 0; i < tourTitles.length; i++) {
+      assert.strictEqual(await done.$eval('#tourStep', el => el.textContent), (i + 1) + ' / 5');
+      assert.strictEqual(await done.$eval('#tourNext', el => el.textContent), i === tourTitles.length - 1 ? 'Done' : 'Next');
+      await assertPhoneTourStep(done, tourTitles[i]);
+      if (i < tourTitles.length - 1) await done.click('#tourNext');
+    }
+    await done.click('#tourNext');
+    await done.waitForFunction(() => !document.getElementById('tourRoot'));
+    const afterDone = await chromeSnap(done);
+    assert.strictEqual(afterDone.collapsed, true);
+    assert.strictEqual(afterDone.expanded, 'false');
+    assert.strictEqual(afterDone.label, 'Show toolbar');
+    assert.strictEqual(afterDone.pref, true);
+    assert.strictEqual(afterDone.tour, 'done');
+    assert.strictEqual(await done.evaluate(() => document.body.style.pointerEvents), '');
+    await done._ctx.close();
+
+    const skipped = await newPage(null, { showTour: true, viewport: phoneTour });
+    await tourReady(skipped);
+    await skipped.waitForSelector('#tourSkip');
+    assert.strictEqual((await chromeSnap(skipped)).pref, null, 'a default phone collapse stays unsaved');
+    assert.strictEqual((await chromeSnap(skipped)).collapsed, false);
+    await skipped.click('#tourSkip');
+    await skipped.waitForFunction(() => !document.getElementById('tourRoot'));
+    const afterSkip = await chromeSnap(skipped);
+    assert.strictEqual(afterSkip.collapsed, true);
+    assert.strictEqual(afterSkip.expanded, 'false');
+    assert.strictEqual(afterSkip.pref, null);
+    assert.strictEqual(afterSkip.tour, 'skipped');
+    await skipped._ctx.close();
+
+    const escaped = await newPage(null, { showTour: true, viewport: phoneTour });
+    await tourReady(escaped);
+    await escaped.waitForSelector('#tourRoot');
+    await escaped.keyboard.press('Escape');
+    await escaped.waitForFunction(() => !document.getElementById('tourRoot'));
+    const afterEsc = await chromeSnap(escaped);
+    assert.strictEqual(afterEsc.collapsed, true);
+    assert.strictEqual(afterEsc.expanded, 'false');
+    assert.strictEqual(afterEsc.pref, null);
+    assert.strictEqual(afterEsc.tour, 'skipped');
+    await escaped.keyboard.press('Escape');
+    assert.strictEqual(await escaped.$('#tourRoot'), null, 'a second escape does not reopen the tour');
+    await escaped._ctx.close();
+
+    const openBar = await newPage(null, { showTour: true, viewport: phoneTour, ui: { chromeCollapsed: false } });
+    await tourReady(openBar);
+    await openBar.waitForSelector('#tourCard');
+    assert.strictEqual((await chromeSnap(openBar)).collapsed, false);
+    await openBar.click('#tourSkip');
+    await openBar.waitForFunction(() => !document.getElementById('tourRoot'));
+    const stayedOpen = await chromeSnap(openBar);
+    assert.strictEqual(stayedOpen.collapsed, false, 'an already open toolbar stays open');
+    assert.strictEqual(stayedOpen.expanded, 'true');
+    assert.strictEqual(stayedOpen.pref, false);
+    await openBar._ctx.close();
+  });
+
+  await test('guided tour: phone chrome toggle during the tour is kept', async () => {
+    const p = await newPage(null, { showTour: true, viewport: phoneTour, ui: { chromeCollapsed: true } });
+    await tourReady(p);
+    await p.waitForSelector('#tourCard');
+    assert.strictEqual((await chromeSnap(p)).collapsed, false);
+    await p.click('#chromeToggle');
+    let snap = await chromeSnap(p);
+    assert.strictEqual(snap.collapsed, true);
+    assert.strictEqual(snap.pref, true);
+    await p.click('#chromeToggle');
+    snap = await chromeSnap(p);
+    assert.strictEqual(snap.collapsed, false);
+    assert.strictEqual(snap.expanded, 'true');
+    assert.strictEqual(snap.pref, false);
+    await p.click('#tourSkip');
     await p.waitForFunction(() => !document.getElementById('tourRoot'));
-    assert.strictEqual(await p.evaluate(() => document.body.style.pointerEvents), '');
+    snap = await chromeSnap(p);
+    assert.strictEqual(snap.collapsed, false, 'teardown keeps the manual expand');
+    assert.strictEqual(snap.expanded, 'true');
+    assert.strictEqual(snap.label, 'Hide toolbar');
+    assert.strictEqual(snap.pref, false);
+    assert.strictEqual(snap.tour, 'skipped');
+    await p._ctx.close();
+
+    const collapsed = await newPage(null, { showTour: true, viewport: phoneTour, ui: { chromeCollapsed: false } });
+    await tourReady(collapsed);
+    await collapsed.waitForSelector('#tourCard');
+    await collapsed.click('#chromeToggle');
+    assert.strictEqual((await chromeSnap(collapsed)).collapsed, true);
+    for (;;) {
+      const label = await collapsed.$eval('#tourNext', el => el.textContent);
+      await collapsed.click('#tourNext');
+      if (label === 'Done') break;
+    }
+    await collapsed.waitForFunction(() => !document.getElementById('tourRoot'));
+    const kept = await chromeSnap(collapsed);
+    assert.strictEqual(kept.collapsed, true, 'teardown keeps the manual collapse');
+    assert.strictEqual(kept.expanded, 'false');
+    assert.strictEqual(kept.pref, true);
+    assert.strictEqual(kept.tour, 'done');
+    await collapsed._ctx.close();
+  });
+
+  await test('guided tour: phone second startTour expands cleanly again', async () => {
+    const p = await newPage(null, { showTour: true, viewport: phoneTour, ui: { chromeCollapsed: true } });
+    await tourReady(p);
+    await p.waitForSelector('#tourNext');
+    await p.click('#tourNext');
+    assert.strictEqual(await p.$eval('#tourStep', el => el.textContent), '2 / 5');
+    assert.strictEqual((await chromeSnap(p)).pref, true);
+    await p.click('#btnHelp');
+    await p.waitForSelector('#modalBack.open #tourReplay');
+    await p.click('#tourReplay');
+    await p.waitForFunction(() => document.querySelectorAll('#tourRoot').length === 1 && document.getElementById('tourStep').textContent === '1 / 5' && !document.getElementById('modalBack').classList.contains('open'));
+    let snap = await chromeSnap(p);
+    assert.strictEqual(snap.collapsed, false, 'restart while open expands a collapsed toolbar again');
+    assert.strictEqual(snap.expanded, 'true');
+    assert.strictEqual(snap.pref, true);
+    await assertPhoneTourStep(p, 'Skill tree');
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(() => !document.getElementById('tourRoot'));
+    snap = await chromeSnap(p);
+    assert.strictEqual(snap.collapsed, true);
+    assert.strictEqual(snap.pref, true);
+    assert.strictEqual(snap.tour, 'skipped');
+    await p.keyboard.press('Escape');
+    assert.strictEqual(await p.$('#tourRoot'), null);
+
+    await p.evaluate(() => document.getElementById('btnHelp').click());
+    await p.waitForSelector('#tourReplay');
+    await p.click('#tourReplay');
+    await p.waitForSelector('#tourRoot');
+    await p.waitForFunction(() => document.getElementById('tourStep').textContent === '1 / 5' && !document.getElementById('modalBack').classList.contains('open'));
+    snap = await chromeSnap(p);
+    assert.strictEqual(snap.collapsed, false, 'replay after finish expands the toolbar again');
+    assert.strictEqual(snap.pref, true);
+    assert.strictEqual(await p.$$eval('#tourRoot', els => els.length), 1);
+    await p.click('#tourSkip');
+    await p.waitForFunction(() => !document.getElementById('tourRoot'));
+    snap = await chromeSnap(p);
+    assert.strictEqual(snap.collapsed, true);
+    assert.strictEqual(snap.expanded, 'false');
+    assert.strictEqual(snap.pref, true);
+    assert.strictEqual(snap.tour, 'skipped');
+    await p._ctx.close();
+  });
+
+  await test('guided tour: short landscape phone keeps toolbar steps on screen', async () => {
+    const p = await newPage(null, { showTour: true, viewport: { width: 700, height: 400 }, ui: { chromeCollapsed: true } });
+    await tourReady(p);
+    await p.waitForSelector('#tourCard');
+    assert.strictEqual((await chromeSnap(p)).collapsed, false);
+    assert.strictEqual((await chromeSnap(p)).pref, true);
+    const titles = ['Skill tree', 'Tree scope', 'Placement', 'Profile and to-do', 'Night, music, and help'];
+    for (let i = 0; i < titles.length; i++) {
+      const frame = await tourFrame(p);
+      assert.strictEqual(frame.title, titles[i], frame.step);
+      assert.strictEqual(frame.vw, 700);
+      assert.strictEqual(frame.vh, 400);
+      assertTourInView(frame, titles[i]);
+      assert.strictEqual(overlapArea(frame.card, frame.header), 0, titles[i] + ' overlaps the toolbar');
+      assert.strictEqual(overlapArea(frame.card, frame.todo), 0, titles[i] + ' overlaps the to-do dock');
+      assert.strictEqual(overlapArea(frame.card, frame.zoom), 0, titles[i] + ' overlaps zoom');
+      if (frame.chrome && frame.chrome.h > 2) assert.strictEqual(overlapArea(frame.card, frame.chrome), 0, titles[i] + ' overlaps the toolbar toggle');
+      const clipped = await p.evaluate(() => {
+        const card = document.getElementById('tourCard');
+        const buttons = [...card.querySelectorAll('button')];
+        const fits = card.scrollHeight <= card.clientHeight + 1;
+        const shown = buttons.every(el => el.getBoundingClientRect().bottom <= card.getBoundingClientRect().bottom + 1);
+        return fits && shown;
+      });
+      assert.strictEqual(clipped, true, titles[i] + ' card clips its buttons');
+      if (i < titles.length - 1) await p.click('#tourNext');
+    }
+    const visible = await p.evaluate(() => ['#treeScopeBtn', '#btnPlace', '#nightMode', '#musicToggle', '#btnHelp', '#btnFeedback'].every(sel => {
+      const r = document.querySelector(sel).getBoundingClientRect();
+      return r.width > 2 && r.height > 2 && r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth;
+    }));
+    assert.strictEqual(visible, true, 'toolbar targets stay inside the landscape screen');
+    await p.click('#tourNext');
+    await p.waitForFunction(() => !document.getElementById('tourRoot'));
+    const after = await chromeSnap(p);
+    assert.strictEqual(after.collapsed, true);
+    assert.strictEqual(after.pref, true);
+    assert.strictEqual(after.tour, 'done');
     await p._ctx.close();
   });
 

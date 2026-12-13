@@ -48,6 +48,8 @@ The Gaussian-residual maximizer and the Gaussian-prior ridge fit stay the optimi
 
 ### B1
 
+The foundations slice is seven skills: `probability-density`, `normal-distribution`, `general-maximum-likelihood`, `supervised-learning-problem`, `prediction-loss`, `train-and-test-split`, and `validation-split`. Neighbors, clustering, and reconstruction shipped in the following batch.
+
 | id | title | prereqs |
 |---|---|---|
 | `supervised-learning-problem` | A supervised prediction problem | `probability-spaces` |

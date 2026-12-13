@@ -1,6 +1,6 @@
 {
   "batch": "cs189-b4s",
-  "ok": false,
+  "ok": true,
   "steps": [
     {
       "name": "snapshot",
@@ -15,12 +15,12 @@
     {
       "name": "schema",
       "ok": true,
-      "summary": "OK: all checks passed (401 warning(s))"
+      "summary": "OK: all checks passed (422 warning(s))"
     },
     {
       "name": "video",
       "ok": true,
-      "summary": "video ok: 1044 skills, 323 with a video"
+      "summary": "video ok: 1044 skills, 330 with a video"
     },
     {
       "name": "reference",
@@ -79,8 +79,8 @@
     },
     {
       "name": "puppeteer",
-      "ok": false,
-      "summary": "152 passed, 4 failed"
+      "ok": true,
+      "summary": "160 passed, 0 failed"
     }
   ]
 }

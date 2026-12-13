@@ -1,0 +1,29 @@
+{
+  "id": "prediction-loss",
+  "title": "A prediction loss",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 176\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>squared loss against one label</title><line x1=\"46\" y1=\"146\" x2=\"318\" y2=\"146\"/><polygon points=\"318,146 311.6,148.7 311.6,143.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"46\" y1=\"146\" x2=\"46\" y2=\"24\"/><polygon points=\"46,24 48.7,30.4 43.3,30.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"318\" y=\"162\" text-anchor=\"end\" fill=\"currentColor\" stroke=\"none\">prediction</text><text x=\"50\" y=\"20\" text-anchor=\"start\" fill=\"currentColor\" stroke=\"none\">squared loss</text><polyline points=\"46,39 49,43.1 52,47.2 55.1,51.1 58.1,55 61.1,58.7 64.1,62.4 67.2,65.9 70.2,69.4 73.2,72.8 76.2,76.1 79.2,79.3 82.3,82.4 85.3,85.4 88.3,88.3 91.3,91.2 94.4,93.9 97.4,96.5 100.4,99.1 103.4,101.5 106.4,103.9 109.5,106.2 112.5,108.3 115.5,110.4 118.5,112.4 121.6,114.3 124.6,116.1 127.6,117.8 130.6,119.5 133.6,121 136.7,122.4 139.7,123.8 142.7,125 145.7,126.2 148.8,127.3 151.8,128.2 154.8,129.1 157.8,129.9 160.8,130.6 163.9,131.2 166.9,131.7 169.9,132.1 172.9,132.4 176,132.7 179,132.8 182,132.9 185,132.8 188,132.7 191.1,132.4 194.1,132.1 197.1,131.7 200.1,131.2 203.2,130.6 206.2,129.9 209.2,129.1 212.2,128.2 215.2,127.3 218.3,126.2 221.3,125 224.3,123.8 227.3,122.4 230.4,121 233.4,119.5 236.4,117.8 239.4,116.1 242.4,114.3 245.5,112.4 248.5,110.4 251.5,108.3 254.5,106.2 257.6,103.9 260.6,101.5 263.6,99.1 266.6,96.5 269.6,93.9 272.7,91.2 275.7,88.3 278.7,85.4 281.7,82.4 284.8,79.3 287.8,76.1 290.8,72.8 293.8,69.4 296.8,65.9 299.9,62.4 302.9,58.7 305.9,55 308.9,51.1 312,47.2 315,43.1 318,39\" stroke-width=\"2.2\"/></svg>",
+      "figure_alt": "A curve of squared loss against the prediction, touching zero at one prediction and rising on both sides.",
+      "body_md": "The supervised problem asks for a small expected loss. This skill is the score inside that expectation. A loss \\(\\ell(y,\\hat{y})\\) compares one label \\(y\\) with one prediction \\(\\hat{y}\\). It is nonnegative. The figure is squared error against a numeric label: the curve touches 0 at the matching prediction and rises on both sides. The task chooses what a match means. Equal labels are a match for squared error, absolute error, and zero-one loss. A probability prediction matches when it puts mass 1 on the observed label."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "Squared error is \\((y-\\hat{y})^2\\). Absolute error is \\(|y-\\hat{y}|\\), the nonnegative size of the difference. Zero-one loss is 0 when the labels agree and 1 when they differ. If the predictor puts probability \\(p\\) on the observed label, the negative-log loss is \\(-\\ln p\\). The natural log satisfies \\(\\ln 1 = 0\\) and is negative for \\(p\\) in \\((0,1)\\), so \\(-\\ln p\\) is positive there and 0 at \\(p = 1\\). The expected loss is the probability-weighted average of these scores, the same average as in the supervised problem."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "The label is 6 and the prediction is 1. Squared error is \\(5^2 = 25\\). Absolute error is 5. Zero-one loss is 1, because the values differ. Separately, a probability prediction that puts mass \\(4/5\\) on the observed label has negative-log loss \\(-\\ln(4/5)\\)."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "Absolute error is not the signed difference. A loss here does not go negative. Squared error and absolute error agree at error sizes 0 and 1, and they disagree elsewhere. Zero-one loss does not care how far two numeric labels are. Labels 0 and 100 are one miss, the same as labels 0 and 1. Do not average the probabilities and then take the log. The log is inside each pair's score, and the average comes after."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "A training sample is used to build a predictor, and a test sample estimates the expected value of the loss you chose. Empirical risk is the average of this loss on the training pairs. Logistic regression and next-token prediction use the negative-log case, where the prediction is a probability."
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "pretraining-and-post-training",
+  "title": "Pre-training and post-training",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "Pretraining minimizes a loss on a large corpus. The usual loss is the average negative natural log of the observed next token. Post-training starts from the weights that stage produced. It does not draw a fresh set, and it does not throw the corpus weights away. It minimizes a second objective on a different sample. A preference between two answers, or a reward, is an example of that second objective. The figure shows the two stages and marks no loss.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 420 108\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>two stages</title><rect x=\"26.9\" y=\"32\" width=\"97\" height=\"40\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"75.3\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">corpus</text><rect x=\"161.5\" y=\"32\" width=\"97\" height=\"40\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"210\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">weights</text><rect x=\"296.2\" y=\"32\" width=\"97\" height=\"40\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"344.7\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">second</text><line x1=\"125.8\" y1=\"52\" x2=\"159.5\" y2=\"52\"/><polygon points=\"159.5,52 153.1,54.7 153.1,49.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"260.5\" y1=\"52\" x2=\"294.2\" y2=\"52\"/><polygon points=\"294.2,52 287.7,54.7 287.7,49.3\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+      "figure_alt": "Three boxes in a row, labeled corpus, weights, and second. No loss is written."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "On a corpus sample, the pretraining objective is the average of the per-position next-token losses. On a comparison, let \\(d\\) be the preferred score minus the rejected score. The sigmoid of \\(d\\) is \\(1/(1+\\exp(-d))\\). The preference loss on that comparison is the negative natural log of the sigmoid, which simplifies to\n\n\\[\\ln(1+\\exp(-d)).\\]\n\nThe post-training objective on a comparison sample is the average of those preference losses. It is not the average of the preference losses mixed with the corpus loss. The samples differ, and the losses differ."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "Three corpus losses are 0.5, 1.5, and 1.0. Their average is 1, so that would be a pretraining objective on that tiny corpus. Separately, a comparison has preferred score 6 and rejected score 3. The gap is 3. The preference loss is \\(\\ln(1+\\exp(-3))\\), which equals 0.0485874. That comparison loss is not 1, and it is not averaged with the corpus losses. It belongs to the second sample."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "Do not discard the pretrained weights at the start of the second stage. Do not keep the corpus and the next-token loss and still call the result post-training. Do not average the two losses into one blend and call the blend the second objective. Do not report the sigmoid when the preference loss asks for the negative natural log of the sigmoid. A gap of 0 has loss \\(\\ln 2\\), not loss 0, because the sigmoid of 0 is \\(1/2\\)."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "A reward objective can be ascended by a policy gradient. The sample in that gradient is a return times a log-probability gradient, with the return held as a number. A later group method centers several sampled rewards by their mean and uses the centered rewards as weights. Neither of those steps is the corpus next-token loss."
+    }
+  ]
+}

@@ -671,7 +671,7 @@ header #btnProfile.ready{--c:var(--accent);--cs:rgba(108,92,231,.5)}
 .menu-check{display:flex;gap:8px;align-items:flex-start;font-size:13px;font-weight:650;padding:8px 0 0;cursor:pointer}
 .menu-check input{margin-top:2px;flex:none}
 .menu-note{margin:4px 0 0;font-size:11.5px;line-height:1.35;color:var(--ink2);font-weight:600}
-#lbDock{position:relative;height:0;flex:none;min-height:0;z-index:32;pointer-events:none}
+#lbDock{position:relative;height:0;flex:none;min-height:0;z-index:40;pointer-events:none}
 .lb-pop{position:absolute;top:8px;right:14px;display:flex;flex-direction:column;align-items:flex-end;pointer-events:auto;max-width:calc(100vw - 28px)}
 .lb-toggle{background:#6495ED;color:#1d2433;border:2px solid #1d2433;border-radius:10px;padding:5px 12px;font-weight:800;box-shadow:var(--shadow)}
 .lb-toggle:hover{background:#8eb0f2}
@@ -717,7 +717,11 @@ header #btnProfile.ready{--c:var(--accent);--cs:rgba(108,92,231,.5)}
   #todoBook{left:8px;right:8px;width:auto;top:8px;max-height:48vh}
   #todoBook.collapsed{right:auto;width:180px;min-width:0;max-height:none}
   .lb-pop{top:58px;right:8px;max-width:calc(100vw - 210px)}
-  .todo-board{width:min(220px,calc(100vw - 210px));max-height:min(200px,calc(100dvh - 300px))}
+  /* The topic legend keeps the bottom-right corner. The open board uses the
+     strip under that legend, to the right of the zoom row. */
+  .todo-board{position:fixed;right:8px;top:calc(100dvh - 50px);margin:0;width:min(180px,calc(100vw - 210px));max-height:46px;padding:2px 6px;overflow:auto}
+  .todo-board-title{margin:0;font-size:11px;line-height:1.1}
+  .todo-board-link{padding:0 2px}
   .todo-hit{font-size:14px}
   .profile-card{padding:16px 14px 18px}
   .profile-facts{flex-direction:column;gap:4px}
@@ -933,6 +937,20 @@ html.sky-bodies .sky-body.on{opacity:1}
 @media (max-width:420px){
   #tourCard{padding:10px 12px}
   #tourBody{font-size:13px}
+}
+/* A phone with the toolbar open can leave no room for the callout, including
+   a short landscape screen wider than 420px. During the tour, drop the
+   progress chips and the tagline so the card clears the toolbar, notebook,
+   and zoom. Keep the query in the same range as phone chrome. */
+@media (max-width:768px) and (max-height:700px), ((pointer: coarse) and (max-height:520px)){
+  html.tour-active header{padding:6px 10px 4px}
+  html.tour-active .hrow{gap:6px}
+  html.tour-active .brand .sub{display:none}
+  html.tour-active #stats{display:none}
+  html.tour-active header .btn{padding:4px 8px}
+  html.tour-active #tourCard{padding:8px 10px;gap:6px}
+  html.tour-active #tourCard .tour-acts{flex-wrap:nowrap;gap:4px}
+  html.tour-active #tourCard .tour-acts .btn{flex:1 1 0;min-width:0;padding:4px 2px}
 }
 @media (prefers-reduced-motion:reduce){
   #skyClouds .cloud{animation:none}

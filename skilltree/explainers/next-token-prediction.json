@@ -1,0 +1,29 @@
+{
+  "id": "next-token-prediction",
+  "title": "Next-token prediction",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "A next-token model assigns a conditional probability to the token that comes next, given the tokens already seen. The loss on one position is the negative natural log of the probability on the observed token. That score is 0 when the probability is 1, and it is positive when the probability is smaller. The training loss is the average of those scores over positions. Averaging the probabilities first, and only then taking a log, is a different number. The figure shows three exponentiated scores and marks no loss.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 200\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>three exponentiated scores</title><line x1=\"52\" y1=\"164\" x2=\"318\" y2=\"164\"/><polygon points=\"318,164 311.6,166.7 311.6,161.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"52\" y1=\"164\" x2=\"52\" y2=\"32\"/><polygon points=\"52,32 54.7,38.4 49.3,38.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"316\" y=\"180\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">token</text><text x=\"60\" y=\"18\" text-anchor=\"start\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">weight</text><rect x=\"78.3\" y=\"126\" width=\"36\" height=\"38\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"96.3\" y=\"118\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">a</text><rect x=\"167\" y=\"50\" width=\"36\" height=\"114\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"185\" y=\"42\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">b</text><rect x=\"255.7\" y=\"88\" width=\"36\" height=\"76\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"273.7\" y=\"80\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">c</text></svg>",
+      "figure_alt": "Three bars of different heights labeled a, b, and c. No probability and no loss are written."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "Write \\(p\\) for the conditional probability of the observed token. The loss on that position is \\(-\\ln p\\). The natural log of a product equals the sum of the natural logs, so the negative log of a product of position probabilities equals the sum of the per-position losses. Dividing by the number of positions gives the training loss. That average has the same minimizer as the likelihood, the product of the conditional probabilities of the observed tokens. If the model emits a score \\(s_k\\) for token \\(k\\), the conditional probability is\n\n\\[p_k=\\frac{\\exp(s_k)}{\\sum_j\\exp(s_j)}.\\]\n\nAdding the same constant to every score multiplies every exponential by the same positive factor, which cancels in the ratio."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "The scores are \\(\\ln 9\\) and \\(\\ln 16\\). The exponentials are 9 and 16, and they sum to 25. The observed token is the first, so its probability is \\(9/25\\). The loss is \\(-\\ln(9/25)=\\ln(25/9)\\), which equals 1.02165. The probability \\(9/25\\) is not the loss. One position averaged with itself is still this same loss, because a one-term average does not change the term."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "Do not report the probability when the question asks for the loss. Do not drop the minus sign: the natural log of a probability below 1 is negative, and the loss is the negation of that log. Do not average the probabilities and then take the log. The log is inside each position, and the average comes after. Do not score the token with the largest score when a different token was observed. A constant shift of every score does not change the probabilities."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "Pretraining minimizes this average on a large corpus. A later stage can start from those weights and minimize a different objective, such as a preference or a reward, on a different sample. Dividing the scores by a positive temperature before the normalizing step is a later choice used when drawing tokens. It is not part of the training loss defined here."
+    }
+  ]
+}

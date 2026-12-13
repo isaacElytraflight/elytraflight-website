@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "generated": "2026-12-13T07:06:15.993737Z",
+  "generated": "2026-12-13T07:34:10.521640Z",
   "skills": {
-    "file": "skills.02770a5f.json",
-    "hash": "02770a5f"
+    "file": "skills.f4fee712.json",
+    "hash": "f4fee712"
   },
   "collections": {
     "file": "collections.201a6d09.json",
@@ -815,6 +815,18 @@
       "hash": "31ae749b",
       "file": "banks/degeneration.31ae749b.json"
     },
+    "delegated-multi-agent": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "b9fabc9d",
+      "file": "banks/delegated-multi-agent.b9fabc9d.json"
+    },
     "depl-approx": {
       "version": 3,
       "questionCount": 12,
@@ -1559,6 +1571,18 @@
       "hash": "d49cb467",
       "file": "banks/gen-gain-phase.d49cb467.json"
     },
+    "general-maximum-likelihood": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "ad31ee78",
+      "file": "banks/general-maximum-likelihood.ad31ee78.json"
+    },
     "gm": {
       "version": 3,
       "questionCount": 12,
@@ -1654,6 +1678,18 @@
       },
       "hash": "818a3a52",
       "file": "banks/graphical-2d-optimization.818a3a52.json"
+    },
+    "group-relative-policy": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "f3626472",
+      "file": "banks/group-relative-policy.f3626472.json"
     },
     "half-circuit": {
       "version": 3,
@@ -2363,6 +2399,18 @@
       "hash": "5387ee54",
       "file": "banks/lyapunov.5387ee54.json"
     },
+    "markov-decision-process": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "18a82fb9",
+      "file": "banks/markov-decision-process.18a82fb9.json"
+    },
     "matrix-calculus-gradients": {
       "version": 2,
       "questionCount": 12,
@@ -2639,6 +2687,18 @@
       "hash": "488fbb8e",
       "file": "banks/newton-root-finding.488fbb8e.json"
     },
+    "next-token-prediction": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "128f1502",
+      "file": "banks/next-token-prediction.128f1502.json"
+    },
     "nl-cap": {
       "version": 3,
       "questionCount": 12,
@@ -2686,6 +2746,18 @@
       },
       "hash": "e36b5915",
       "file": "banks/nonlinear-least-squares.e36b5915.json"
+    },
+    "normal-distribution": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "8ed49a0a",
+      "file": "banks/normal-distribution.8ed49a0a.json"
     },
     "nyquist": {
       "version": 2,
@@ -2963,6 +3035,18 @@
       "hash": "d1e3f109",
       "file": "banks/pole-zero.d1e3f109.json"
     },
+    "policy-return": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "8662afee",
+      "file": "banks/policy-return.8662afee.json"
+    },
     "polyhedra-extreme-points": {
       "version": 3,
       "questionCount": 12,
@@ -3023,6 +3107,30 @@
       "hash": "e5af4ac2",
       "file": "banks/power-method-eigenvector.e5af4ac2.json"
     },
+    "prediction-loss": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "75f44c3c",
+      "file": "banks/prediction-loss.75f44c3c.json"
+    },
+    "pretraining-and-post-training": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "eabf6c6e",
+      "file": "banks/pretraining-and-post-training.eabf6c6e.json"
+    },
     "primal-dual-interior-point": {
       "version": 2,
       "questionCount": 12,
@@ -3058,6 +3166,18 @@
       },
       "hash": "b7fbfc96",
       "file": "banks/principal-components-regression.b7fbfc96.json"
+    },
+    "probability-density": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "2eb14f6d",
+      "file": "banks/probability-density.2eb14f6d.json"
     },
     "projection-affine-halfspace-kkt": {
       "version": 3,
@@ -3214,6 +3334,18 @@
       },
       "hash": "1c6b28f4",
       "file": "banks/ref-gen.1c6b28f4.json"
+    },
+    "reinforce-policy-gradient": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "e03017bf",
+      "file": "banks/reinforce-policy-gradient.e03017bf.json"
     },
     "rev-bias": {
       "version": 3,
@@ -3695,6 +3827,18 @@
       "hash": "9e8e2f26",
       "file": "banks/sufficient-decrease-lemma.9e8e2f26.json"
     },
+    "supervised-learning-problem": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "9880826e",
+      "file": "banks/supervised-learning-problem.9880826e.json"
+    },
     "svm-quadratic-program": {
       "version": 2,
       "questionCount": 12,
@@ -3779,6 +3923,18 @@
       "hash": "b066318a",
       "file": "banks/total-current.b066318a.json"
     },
+    "train-and-test-split": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "589f0c10",
+      "file": "banks/train-and-test-split.589f0c10.json"
+    },
     "trajectory-optimization": {
       "version": 3,
       "questionCount": 12,
@@ -3826,6 +3982,18 @@
       },
       "hash": "629fdff9",
       "file": "banks/uncertainty.629fdff9.json"
+    },
+    "validation-split": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "d74c8a3d",
+      "file": "banks/validation-split.d74c8a3d.json"
     },
     "vector-norms-lp": {
       "version": 4,
@@ -4279,6 +4447,12 @@
       "file": "explainers/degeneration.3d9e655c.json",
       "sectionCount": 5
     },
+    "delegated-multi-agent": {
+      "hash": "dd5ef0b2",
+      "file": "explainers/delegated-multi-agent.dd5ef0b2.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "depl-approx": {
       "hash": "9f90eaf1",
       "file": "explainers/depl-approx.9f90eaf1.json",
@@ -4629,6 +4803,12 @@
       "sectionCount": 5,
       "version": 2
     },
+    "general-maximum-likelihood": {
+      "hash": "88112656",
+      "file": "explainers/general-maximum-likelihood.88112656.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "gm": {
       "hash": "85315815",
       "file": "explainers/gm.85315815.json",
@@ -4675,6 +4855,12 @@
       "file": "explainers/graphical-2d-optimization.af0fed12.json",
       "sectionCount": 5,
       "version": 2
+    },
+    "group-relative-policy": {
+      "hash": "69d8b8be",
+      "file": "explainers/group-relative-policy.69d8b8be.json",
+      "sectionCount": 5,
+      "version": 1
     },
     "half-circuit": {
       "hash": "8239d389",
@@ -5020,6 +5206,12 @@
       "sectionCount": 5,
       "version": 1
     },
+    "markov-decision-process": {
+      "hash": "f3033d92",
+      "file": "explainers/markov-decision-process.f3033d92.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "matrix-calculus-gradients": {
       "hash": "7b046901",
       "file": "explainers/matrix-calculus-gradients.7b046901.json",
@@ -5149,6 +5341,12 @@
       "sectionCount": 5,
       "version": 2
     },
+    "next-token-prediction": {
+      "hash": "70f46248",
+      "file": "explainers/next-token-prediction.70f46248.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "nl-cap": {
       "hash": "c300ad8e",
       "file": "explainers/nl-cap.c300ad8e.json",
@@ -5170,6 +5368,12 @@
       "file": "explainers/nonlinear-least-squares.7d35f90b.json",
       "sectionCount": 5,
       "version": 2
+    },
+    "normal-distribution": {
+      "hash": "cf01095c",
+      "file": "explainers/normal-distribution.cf01095c.json",
+      "sectionCount": 5,
+      "version": 1
     },
     "nyquist": {
       "hash": "79c90f67",
@@ -5303,6 +5507,12 @@
       "sectionCount": 5,
       "version": 2
     },
+    "policy-return": {
+      "hash": "f1bfaf54",
+      "file": "explainers/policy-return.f1bfaf54.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "polyhedra-extreme-points": {
       "hash": "d242b4ba",
       "file": "explainers/polyhedra-extreme-points.d242b4ba.json",
@@ -5333,6 +5543,18 @@
       "sectionCount": 5,
       "version": 2
     },
+    "prediction-loss": {
+      "hash": "63fa7c85",
+      "file": "explainers/prediction-loss.63fa7c85.json",
+      "sectionCount": 5,
+      "version": 1
+    },
+    "pretraining-and-post-training": {
+      "hash": "41c46bec",
+      "file": "explainers/pretraining-and-post-training.41c46bec.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "primal-dual-interior-point": {
       "hash": "dc6bf80a",
       "file": "explainers/primal-dual-interior-point.dc6bf80a.json",
@@ -5348,6 +5570,12 @@
     "principal-components-regression": {
       "hash": "42e71a9a",
       "file": "explainers/principal-components-regression.42e71a9a.json",
+      "sectionCount": 5,
+      "version": 1
+    },
+    "probability-density": {
+      "hash": "8858838b",
+      "file": "explainers/probability-density.8858838b.json",
       "sectionCount": 5,
       "version": 1
     },
@@ -5427,6 +5655,12 @@
       "hash": "9ad542f1",
       "file": "explainers/ref-gen.9ad542f1.json",
       "sectionCount": 5
+    },
+    "reinforce-policy-gradient": {
+      "hash": "6dc424fd",
+      "file": "explainers/reinforce-policy-gradient.6dc424fd.json",
+      "sectionCount": 5,
+      "version": 1
     },
     "rev-bias": {
       "hash": "1c78766e",
@@ -5661,6 +5895,12 @@
       "sectionCount": 5,
       "version": 2
     },
+    "supervised-learning-problem": {
+      "hash": "f4c34325",
+      "file": "explainers/supervised-learning-problem.f4c34325.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "svm-quadratic-program": {
       "hash": "7bebc0b0",
       "file": "explainers/svm-quadratic-program.7bebc0b0.json",
@@ -5702,6 +5942,12 @@
       "file": "explainers/total-current.efca8743.json",
       "sectionCount": 5
     },
+    "train-and-test-split": {
+      "hash": "6482e51d",
+      "file": "explainers/train-and-test-split.6482e51d.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "trajectory-optimization": {
       "hash": "b4a07184",
       "file": "explainers/trajectory-optimization.b4a07184.json",
@@ -5723,6 +5969,12 @@
       "file": "explainers/uncertainty.60c939f2.json",
       "sectionCount": 5,
       "version": 2
+    },
+    "validation-split": {
+      "hash": "7de7711d",
+      "file": "explainers/validation-split.7de7711d.json",
+      "sectionCount": 5,
+      "version": 1
     },
     "vector-norms-lp": {
       "hash": "eac85927",

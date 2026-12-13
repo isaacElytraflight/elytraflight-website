@@ -1,14 +1,26 @@
 {
   "id": "cs189-b1",
-  "label": "Prediction and held-out samples",
+  "label": "Foundations: densities, likelihood, and prediction",
   "box": "Introduction to machine learning",
   "skills": [
+    "probability-density",
+    "normal-distribution",
+    "general-maximum-likelihood",
     "supervised-learning-problem",
     "prediction-loss",
     "train-and-test-split",
     "validation-split"
   ],
   "areas": {
+    "probability-density": [
+      "probability"
+    ],
+    "normal-distribution": [
+      "probability"
+    ],
+    "general-maximum-likelihood": [
+      "estimation"
+    ],
     "supervised-learning-problem": [
       "machine-learning"
     ],
