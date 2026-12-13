@@ -1287,3 +1287,13 @@ Items above version 1:
 - `output-layer-and-loss-r1-q2` version 2
 
 The shingle gate and the manual spot audit are deferred. They are not part of this batch.
+
+## Tokens, post-training, and decisions — cs189-b5
+
+Box: Introduction to machine learning.
+
+Skills: `next-token-prediction`, `pretraining-and-post-training`, `markov-decision-process`, `policy-return`, `delegated-multi-agent`, `reinforce-policy-gradient`, `group-relative-policy`.
+
+Every item is version 1.
+
+The shingle gate and the manual spot audit are deferred. They are not part of this batch.

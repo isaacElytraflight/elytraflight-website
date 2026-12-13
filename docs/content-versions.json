@@ -21189,6 +21189,370 @@
     {
       "id": "batch-normalization#explainer",
       "version": 1
+    },
+    {
+      "id": "next-token-prediction-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "next-token-prediction-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "next-token-prediction-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "next-token-prediction-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "next-token-prediction-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "next-token-prediction-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "next-token-prediction-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "next-token-prediction-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "next-token-prediction-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "next-token-prediction-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "next-token-prediction-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "next-token-prediction-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "next-token-prediction#explainer",
+      "version": 1
+    },
+    {
+      "id": "pretraining-and-post-training-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "pretraining-and-post-training-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "pretraining-and-post-training-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "pretraining-and-post-training-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "pretraining-and-post-training-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "pretraining-and-post-training-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "pretraining-and-post-training-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "pretraining-and-post-training-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "pretraining-and-post-training-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "pretraining-and-post-training-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "pretraining-and-post-training-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "pretraining-and-post-training-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "pretraining-and-post-training#explainer",
+      "version": 1
+    },
+    {
+      "id": "markov-decision-process-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "markov-decision-process-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "markov-decision-process-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "markov-decision-process-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "markov-decision-process-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "markov-decision-process-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "markov-decision-process-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "markov-decision-process-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "markov-decision-process-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "markov-decision-process-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "markov-decision-process-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "markov-decision-process-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "markov-decision-process#explainer",
+      "version": 1
+    },
+    {
+      "id": "policy-return-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "policy-return-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "policy-return-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "policy-return-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "policy-return-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "policy-return-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "policy-return-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "policy-return-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "policy-return-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "policy-return-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "policy-return-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "policy-return-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "policy-return#explainer",
+      "version": 1
+    },
+    {
+      "id": "delegated-multi-agent-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "delegated-multi-agent-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "delegated-multi-agent-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "delegated-multi-agent-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "delegated-multi-agent-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "delegated-multi-agent-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "delegated-multi-agent-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "delegated-multi-agent-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "delegated-multi-agent-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "delegated-multi-agent-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "delegated-multi-agent-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "delegated-multi-agent-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "delegated-multi-agent#explainer",
+      "version": 1
+    },
+    {
+      "id": "reinforce-policy-gradient-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "reinforce-policy-gradient-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "reinforce-policy-gradient-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "reinforce-policy-gradient-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "reinforce-policy-gradient-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "reinforce-policy-gradient-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "reinforce-policy-gradient-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "reinforce-policy-gradient-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "reinforce-policy-gradient-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "reinforce-policy-gradient-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "reinforce-policy-gradient-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "reinforce-policy-gradient-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "reinforce-policy-gradient#explainer",
+      "version": 1
+    },
+    {
+      "id": "group-relative-policy-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "group-relative-policy-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "group-relative-policy-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "group-relative-policy-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "group-relative-policy-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "group-relative-policy-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "group-relative-policy-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "group-relative-policy-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "group-relative-policy-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "group-relative-policy-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "group-relative-policy-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "group-relative-policy-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "group-relative-policy#explainer",
+      "version": 1
     }
   ]
 }

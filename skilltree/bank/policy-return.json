@@ -1,0 +1,213 @@
+{
+  "skill_id": "policy-return",
+  "version": 1,
+  "questions": [
+    {
+      "id": "policy-return-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "The discount \\(\\gamma\\) is in \\([0,1)\\). The return of a trajectory is which sum?",
+      "explanation": "The return multiplies the reward at step \\(t\\) by \\(\\gamma^t\\) and adds those terms. The product of the rewards, the last reward alone, and the discount by itself are different numbers. The power on the first reward is \\(\\gamma^0=1\\).",
+      "options": [
+        "The product of the rewards, with \\(\\gamma\\) unused.",
+        "The sum over steps of \\(\\gamma\\) to the power \\(t\\), times the reward at step \\(t\\).",
+        "The reward at the last step only.",
+        "The discount \\(\\gamma\\) itself."
+      ],
+      "correct_index": 1,
+      "version": 1
+    },
+    {
+      "id": "policy-return-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "The figure marks rewards 2, 4, and 8 at steps 0, 1, and 2. The discount is \\(1/2\\). The return is the reward at step \\(t\\) times \\((1/2)^t\\), summed over the three steps. Enter the return.",
+      "explanation": "The terms are \\(2\\), \\((1/2)\\cdot 4=2\\), and \\((1/4)\\cdot 8=2\\). They sum to 6, which equals 6. Adding the raw rewards \\(2+4+8\\) would drop the powers of the discount.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 282 110\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>three rewards</title><line x1=\"28\" y1=\"52\" x2=\"258\" y2=\"52\"/><polygon points=\"258,52 251.6,54.7 251.6,49.3\" fill=\"currentColor\" stroke=\"none\"/><text x=\"258\" y=\"74\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">step</text><line x1=\"75.7\" y1=\"44\" x2=\"75.7\" y2=\"60\"/><text x=\"75.7\" y=\"36\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">2</text><line x1=\"147\" y1=\"44\" x2=\"147\" y2=\"60\"/><text x=\"147\" y=\"36\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">4</text><line x1=\"218.3\" y1=\"44\" x2=\"218.3\" y2=\"60\"/><text x=\"218.3\" y=\"36\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">8</text></svg>",
+      "figure_alt": "Three rewards labeled 2, 4, and 8 on a timeline. The discounted return is not written.",
+      "answer": 6.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "policy-return-r1-q3",
+      "round": 1,
+      "type": "mc",
+      "prompt": "The value of a state under a policy is which quantity?",
+      "explanation": "A policy assigns a distribution over actions in each state. The value of a state under that policy is the expected return from the state. The expectation is the sum of each possible return times its probability. One action's reward, the action count, and the discount alone are not that expectation.",
+      "options": [
+        "The reward of one fixed action, with no expectation and no later rewards.",
+        "The number of actions available in the state.",
+        "The expected return from that state when actions are drawn from the policy.",
+        "The discount, which does not depend on the state."
+      ],
+      "correct_index": 2,
+      "version": 1
+    },
+    {
+      "id": "policy-return-r2-q1",
+      "round": 2,
+      "type": "order",
+      "prompt": "Put these steps in the order that produces the value of a state under a policy.",
+      "explanation": "Each discounted term has to exist before the trajectory sum can add them. That sum is one return. The expectation weights those returns by their probabilities, so it cannot be formed before the returns exist. The value is the name of that expected return.",
+      "steps": [
+        "Multiply the reward at step \\(t\\) by the discount raised to \\(t\\).",
+        "Add those discounted rewards along one trajectory. The sum is that trajectory's return.",
+        "Weight each possible return by its probability and add. The sum is the expected return.",
+        "Call the expected return from the state the value of that state under the policy."
+      ],
+      "version": 1
+    },
+    {
+      "id": "policy-return-r2-q2",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "The figure marks a state whose reward is 4 at every step, including step 0. The discount is \\(1/2\\). Rewards stay bounded, and the discount is strictly below 1, so the infinite sum is finite. The value is that sum. Enter the value.",
+      "explanation": "A constant reward \\(c\\) and a discount \\(\\gamma\\) in \\([0,1)\\) give the value \\(c/(1-\\gamma)\\). Here that is \\(4/(1-1/2)=8\\), which equals 8. Stopping after the first reward would leave only 4.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 220 140\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a repeated reward</title><rect x=\"70\" y=\"48\" width=\"80\" height=\"40\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"110\" y=\"72\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">state</text><line x1=\"150\" y1=\"68\" x2=\"190\" y2=\"68\"/><polygon points=\"190,68 183.6,70.7 183.6,65.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"190\" y1=\"68\" x2=\"190\" y2=\"28\"/><polygon points=\"190,28 192.7,34.4 187.3,34.4\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"190\" y1=\"28\" x2=\"70\" y2=\"28\"/><polygon points=\"70,28 76.4,25.3 76.4,30.7\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"70\" y1=\"28\" x2=\"70\" y2=\"48\"/><polygon points=\"70,48 67.3,41.6 72.7,41.6\" fill=\"currentColor\" stroke=\"none\"/><text x=\"130\" y=\"20\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">reward 4</text></svg>",
+      "figure_alt": "A loop around one state, marked reward 4. The value is not written.",
+      "answer": 8.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "policy-return-r2-q3",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "From one state, the policy produces return 15 with probability 0.2 and return 5 with probability 0.8. The value is the expected return. The expectation is the sum of each return times its probability. Enter the value.",
+      "explanation": "The expectation is \\(0.2\\cdot 15+0.8\\cdot 5=3+4=7\\), which equals 7. The number 7 is not one of the two returns. An expectation need not be a value the return actually takes.",
+      "answer": 7.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "policy-return-r3-q1",
+      "round": 3,
+      "type": "symbolic",
+      "prompt": "A trajectory has first reward \\(r0\\), second reward \\(r1\\), and discount \\(g\\). The return is the first reward, plus \\(g\\) times the second reward. Write that return in \\(r0\\), \\(r1\\), and \\(g\\).",
+      "explanation": "Step 0 is multiplied by \\(g^0=1\\), so it contributes \\(r0\\). Step 1 is multiplied by \\(g\\), so it contributes \\(g\\cdot r1\\). The return adds those contributions. Multiplying \\(r0\\) by \\(r1\\) would not be the discounted sum.",
+      "answer": "r0+g*r1",
+      "variables": [
+        {
+          "name": "r0",
+          "min": -2.0,
+          "max": 5.0
+        },
+        {
+          "name": "r1",
+          "min": -2.0,
+          "max": 5.0
+        },
+        {
+          "name": "g",
+          "min": 0.1,
+          "max": 0.9
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "r0+r1*g",
+        "g*r1+r0"
+      ],
+      "version": 1
+    },
+    {
+      "id": "policy-return-r3-q2",
+      "round": 3,
+      "type": "mc",
+      "prompt": "Rewards are bounded, and the sum of discounted rewards may run forever. Why is the discount required to be strictly below 1?",
+      "explanation": "If every reward is at most some bound \\(M\\), the absolute value of the return is at most \\(M\\) times the sum of \\(\\gamma^t\\). That geometric sum equals \\(1/(1-\\gamma)\\) when \\(\\gamma\\) is in \\([0,1)\\), and it diverges when \\(\\gamma\\) is 1 or more. The discount does not zero the rewards and does not force a deterministic policy.",
+      "options": [
+        "A discount of 1 or more keeps that infinite sum finite.",
+        "The discount makes every reward zero.",
+        "The discount forces the policy to pick one action with probability 1.",
+        "A discount strictly below 1 keeps the infinite sum finite."
+      ],
+      "correct_index": 3,
+      "version": 1
+    },
+    {
+      "id": "policy-return-r3-q3",
+      "round": 3,
+      "type": "error",
+      "prompt": "One step below is false. Select that step, and the reason it fails. The discount is \\(1/2\\). The rewards are 4 at step 0 and 6 at step 1.",
+      "explanation": "The powers are right: the first term is 4 and the second term is 3. The return adds the discounted rewards, so it is \\(4+3=7\\). Multiplying the two terms is not the sum.",
+      "steps": [
+        "The discount is 1/2.",
+        "The first reward enters with factor (1/2) to the power 0, which equals 1, so the first term is 4.",
+        "The second term is (1/2) times 6, which equals 3.",
+        "The return is 4 times 3."
+      ],
+      "flaw_index": 3,
+      "reasons": [
+        "The discounted terms are added, not multiplied.",
+        "The power on the first reward is 0, so that term should have been 0.",
+        "The second reward should have been multiplied by (1/2) squared."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "policy-return-r4-q1",
+      "round": 4,
+      "type": "multi",
+      "prompt": "Which statements about policies and returns are true? Select every true statement.",
+      "explanation": "The policy is a distribution over actions. The return is the discounted sum of rewards, and the value is the expected return. A discount strictly below 1 is what keeps the infinite sum finite when rewards are bounded. A discount of 1 or larger does the opposite.",
+      "preview": [
+        "delegated-multi-agent",
+        "reinforce-policy-gradient"
+      ],
+      "options": [
+        "A policy assigns a distribution over actions in each state.",
+        "The return is the sum of the discount to the power \\(t\\), times the reward at step \\(t\\).",
+        "The value of a state under the policy is the expected return from that state.",
+        "A discount of 1 or larger is what keeps an infinite sum of bounded rewards finite."
+      ],
+      "correct_indices": [
+        0,
+        1,
+        2
+      ],
+      "version": 1
+    },
+    {
+      "id": "policy-return-r4-q2",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "The figure marks rewards 1, 2, 4, and 8 at steps 0, 1, 2, and 3. The discount is \\(1/2\\). Enter the return, the sum of each reward times \\((1/2)\\) raised to the step index.",
+      "explanation": "The four terms are \\(1\\), \\((1/2)\\cdot 2=1\\), \\((1/4)\\cdot 4=1\\), and \\((1/8)\\cdot 8=1\\). They sum to 4, which equals 4. The undiscounted sum of the rewards is 15, which is not the return.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 110\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>four rewards</title><line x1=\"28\" y1=\"52\" x2=\"376\" y2=\"52\"/><polygon points=\"376,52 369.6,54.7 369.6,49.3\" fill=\"currentColor\" stroke=\"none\"/><text x=\"376\" y=\"74\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">step</text><line x1=\"81.5\" y1=\"44\" x2=\"81.5\" y2=\"60\"/><text x=\"81.5\" y=\"36\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">1</text><line x1=\"164.5\" y1=\"44\" x2=\"164.5\" y2=\"60\"/><text x=\"164.5\" y=\"36\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">2</text><line x1=\"247.5\" y1=\"44\" x2=\"247.5\" y2=\"60\"/><text x=\"247.5\" y=\"36\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">4</text><line x1=\"330.5\" y1=\"44\" x2=\"330.5\" y2=\"60\"/><text x=\"330.5\" y=\"36\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">8</text></svg>",
+      "figure_alt": "Four rewards labeled 1, 2, 4, and 8 on a timeline. The discounted return is not written.",
+      "preview": [
+        "delegated-multi-agent",
+        "reinforce-policy-gradient"
+      ],
+      "answer": 4.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "policy-return-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "A later gradient multiplies a trajectory's return by a log-probability gradient. Which quantity from this skill is the one being multiplied?",
+      "explanation": "The object this skill hands to a later gradient is the discounted return, or the expected return of a state. A state count, a reward-free transition, and a next-token probability are not that return.",
+      "preview": [
+        "delegated-multi-agent",
+        "reinforce-policy-gradient"
+      ],
+      "options": [
+        "The count of states, with the rewards ignored.",
+        "The discounted return of the trajectory.",
+        "The transition probability of a chain that has no reward.",
+        "A next-token probability, with no trajectory."
+      ],
+      "correct_index": 1,
+      "version": 1
+    }
+  ]
+}

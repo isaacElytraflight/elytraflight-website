@@ -1,0 +1,215 @@
+{
+  "skill_id": "delegated-multi-agent",
+  "version": 1,
+  "questions": [
+    {
+      "id": "delegated-multi-agent-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "Several agents act together for one person. The objective scores the joint action by which quantity?",
+      "explanation": "The objective is a return whose reward is the person's score of the joint action. Separate rewards that ignore the person are a different problem. Counting the agents does not score the joint action.",
+      "options": [
+        "A return built from that person's score of the joint action.",
+        "The sum of separate rewards that ignore the person.",
+        "Each agent's own reward, maximized separately, with the joint action left unscored.",
+        "The number of agents."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "delegated-multi-agent-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "The figure shows two agents who both take action 1. The person scores a joint action \\((u,v)\\) by \\(u+v-4uv\\). Enter the person's score of \\((1,1)\\).",
+      "explanation": "Substitute \\(u=1\\) and \\(v=1\\): \\(1+1-4\\cdot 1\\cdot 1=-2\\), which equals -2. The sum of the two actions, without the product term, would be 2, and that is not the person's score.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 420 120\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>two agents and one person</title><rect x=\"16\" y=\"36\" width=\"100\" height=\"40\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"66\" y=\"60\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">agent 1</text><rect x=\"150\" y=\"36\" width=\"100\" height=\"40\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"200\" y=\"60\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">agent 2</text><rect x=\"300\" y=\"36\" width=\"100\" height=\"40\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"350\" y=\"60\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">person</text><line x1=\"116\" y1=\"56\" x2=\"148\" y2=\"56\"/><polygon points=\"148,56 141.6,58.7 141.6,53.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"250\" y1=\"56\" x2=\"298\" y2=\"56\"/><polygon points=\"298,56 291.6,58.7 291.6,53.3\" fill=\"currentColor\" stroke=\"none\"/><text x=\"66\" y=\"96\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">action 1</text><text x=\"200\" y=\"96\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">action 1</text><text x=\"350\" y=\"96\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">goal</text></svg>",
+      "figure_alt": "Two agent boxes and a person box. Both agents are marked with action 1. The person's score is not written.",
+      "answer": -2.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "delegated-multi-agent-r1-q3",
+      "round": 1,
+      "type": "mc",
+      "prompt": "A joint action can receive high separate agent scores and still be bad for the person. What does that show?",
+      "explanation": "If a joint action can win the separate scores and still score poorly for the person, those separate scores are not the person's objective. The agents did take a joint action. The person's return is not defined to be the sum of rewards that ignore the person.",
+      "options": [
+        "The separate scores are the same problem as the person's return.",
+        "The person's return is always the sum of the separate scores.",
+        "Scoring each agent by a reward that ignores the person is a different problem.",
+        "Agents cannot take a joint action."
+      ],
+      "correct_index": 2,
+      "version": 1
+    },
+    {
+      "id": "delegated-multi-agent-r2-q1",
+      "round": 2,
+      "type": "order",
+      "prompt": "Put these steps in the order that scores a trajectory by one person's goal.",
+      "explanation": "The joint action has to be known before the person can score it. That score is the reward inside the return, so the discounted sum comes after the scores. Refusing the private-sum substitute is a check on the return that was just formed.",
+      "steps": [
+        "Read the joint action the agents produced.",
+        "Score that joint action by the person's goal. That number is the reward the objective uses.",
+        "Form the discounted return of those person-rewards along the trajectory.",
+        "Keep that return. Do not replace it by a sum of private scores that ignore the person."
+      ],
+      "version": 1
+    },
+    {
+      "id": "delegated-multi-agent-r2-q2",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "The figure shows three joint actions whose person-scores are 10, \\(-2\\), and 4. The joint policy picks them with probabilities \\(1/2\\), \\(1/4\\), and \\(1/4\\). The value is the expected person-score. The expectation is the sum of each score times its probability. Enter the expected score.",
+      "explanation": "The expectation is \\((1/2)\\cdot 10+(1/4)\\cdot(-2)+(1/4)\\cdot 4=5-0.5+1=5.5\\), which equals 5.5. The middle score \\(-2\\) is one possible person-score, not the expectation.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 352 108\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>three person scores</title><rect x=\"23.7\" y=\"34\" width=\"80.6\" height=\"36\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"64\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">10</text><rect x=\"135.7\" y=\"34\" width=\"80.6\" height=\"36\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"176\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">-2</text><rect x=\"247.7\" y=\"34\" width=\"80.6\" height=\"36\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"288\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">4</text></svg>",
+      "figure_alt": "Three boxes labeled 10, -2, and 4. The expected score is not written.",
+      "answer": 5.5,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "delegated-multi-agent-r2-q3",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "On one joint action the person's score is 2. The two agents' private scores, which ignore the person, are 9 and 3. Enter the person's score minus the sum of the private scores.",
+      "explanation": "The private scores sum to \\(9+3=12\\). The person's score minus that sum is \\(2-12=-10\\), which equals -10. The difference is not zero, so the private sum is not the person's score.",
+      "answer": -10.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "delegated-multi-agent-r3-q1",
+      "round": 3,
+      "type": "symbolic",
+      "prompt": "The person's score of one joint action is \\(a\\) times the first agent's action \\(u\\), plus \\(b\\) times the second agent's action \\(v\\). Write that score in \\(a\\), \\(u\\), \\(b\\), and \\(v\\).",
+      "explanation": "The person's score is the stated linear function \\(a u+b v\\). It is not \\(u+v\\), and it is not a product of private rewards. Every symbol in the expression is one of the four names in the score.",
+      "answer": "a*u+b*v",
+      "variables": [
+        {
+          "name": "a",
+          "min": -2.0,
+          "max": 3.0
+        },
+        {
+          "name": "u",
+          "min": -2.0,
+          "max": 3.0
+        },
+        {
+          "name": "b",
+          "min": -2.0,
+          "max": 3.0
+        },
+        {
+          "name": "v",
+          "min": -2.0,
+          "max": 3.0
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "u*a+v*b",
+        "b*v+a*u"
+      ],
+      "version": 1
+    },
+    {
+      "id": "delegated-multi-agent-r3-q2",
+      "round": 3,
+      "type": "mc",
+      "prompt": "Optimizing each agent's private reward separately can do which of the following?",
+      "explanation": "Private rewards that ignore the person can prefer a joint action the person scores as bad. That is why the objective has to use the person's score. The private rewards are not the definition of the person's return, and the agents still produce a joint action.",
+      "options": [
+        "Never disagree with the person's goal, because a private reward is defined to be that goal.",
+        "Select a joint action that scores well privately and poorly for the person.",
+        "Be the definition of the person's return.",
+        "Remove the need to name a joint action."
+      ],
+      "correct_index": 1,
+      "version": 1
+    },
+    {
+      "id": "delegated-multi-agent-r3-q3",
+      "round": 3,
+      "type": "error",
+      "prompt": "One step below is false. Select that step, and the reason it fails. The person's rewards are 2 at step 0 and 6 at step 1. The discount is \\(1/2\\). The private scores sum to 4 and 10 at those two steps.",
+      "explanation": "The person's return is \\(2+(1/2)\\cdot 6=5\\). The private sums 4 and 10 ignore the person, so they are not the rewards inside the objective. The discounted sum of those private sums is a different problem.",
+      "steps": [
+        "The person's reward at step 0 is 2, and at step 1 is 6.",
+        "The person's return is 2 plus (1/2) times 6, which equals 5.",
+        "The objective return is 4 plus (1/2) times 10, because those are the private sums.",
+        "The objective uses the person's rewards, so the private sums are not substituted for them."
+      ],
+      "flaw_index": 2,
+      "reasons": [
+        "The objective scores the joint action by the person's goal, not by the private sums.",
+        "The discount on the second person-reward should have been 1.",
+        "The private sums are the person's rewards, so the substitution is required."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "delegated-multi-agent-r4-q1",
+      "round": 4,
+      "type": "multi",
+      "prompt": "Which statements about several agents acting for one person are true? Select every true statement.",
+      "explanation": "The person's goal scores the joint action, and the return is built from those scores. Separate rewards that ignore the person can prefer a different joint action, so they are a different objective. They are not the definition of the person's return.",
+      "preview": [
+        "reinforce-policy-gradient"
+      ],
+      "options": [
+        "The objective scores the joint action by the person's goal.",
+        "A sum of separate rewards that ignore the person is a different objective.",
+        "A joint action can look good under those separate rewards and bad for the person.",
+        "The person's return is defined to be the sum of the separate rewards."
+      ],
+      "correct_indices": [
+        0,
+        1,
+        2
+      ],
+      "version": 1
+    },
+    {
+      "id": "delegated-multi-agent-r4-q2",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "The figure marks the person's rewards 4, 8, and 4 at steps 0, 1, and 2. The discount is \\(1/2\\). Enter the person's return, the sum of each person-reward times \\((1/2)\\) raised to the step index.",
+      "explanation": "The terms are \\(4\\), \\((1/2)\\cdot 8=4\\), and \\((1/4)\\cdot 4=1\\). They sum to 9, which equals 9. This return uses the person's rewards. A sum of private agent scores would be a different objective.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 282 110\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>person rewards</title><line x1=\"28\" y1=\"52\" x2=\"258\" y2=\"52\"/><polygon points=\"258,52 251.6,54.7 251.6,49.3\" fill=\"currentColor\" stroke=\"none\"/><text x=\"258\" y=\"74\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">step</text><line x1=\"75.7\" y1=\"44\" x2=\"75.7\" y2=\"60\"/><text x=\"75.7\" y=\"36\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">4</text><line x1=\"147\" y1=\"44\" x2=\"147\" y2=\"60\"/><text x=\"147\" y=\"36\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">8</text><line x1=\"218.3\" y1=\"44\" x2=\"218.3\" y2=\"60\"/><text x=\"218.3\" y=\"36\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">4</text></svg>",
+      "figure_alt": "Three person-rewards labeled 4, 8, and 4. The discounted return is not written.",
+      "preview": [
+        "reinforce-policy-gradient"
+      ],
+      "answer": 9.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "delegated-multi-agent-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "A later gradient can ascend an expected return. When the agents act for one person, which return should that gradient use?",
+      "explanation": "The objective defined here is the person's return. A later ascent should use that expected return. Separate rewards that ignore the person, a corpus next-token loss, and a fan-in count are different quantities.",
+      "preview": [
+        "reinforce-policy-gradient"
+      ],
+      "options": [
+        "The sum of separate agent rewards that ignore the person.",
+        "The next-token loss on a corpus.",
+        "The expected return of the person's scores of the joint actions.",
+        "The count of incoming weights on one unit."
+      ],
+      "correct_index": 2,
+      "version": 1
+    }
+  ]
+}

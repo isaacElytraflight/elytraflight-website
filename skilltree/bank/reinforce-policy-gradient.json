@@ -1,0 +1,210 @@
+{
+  "skill_id": "reinforce-policy-gradient",
+  "version": 1,
+  "questions": [
+    {
+      "id": "reinforce-policy-gradient-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "One trajectory has a discounted return, and the action that was taken has a log-probability gradient. The REINFORCE sample is which product?",
+      "explanation": "The sample is the product of the return and the gradient of the log probability of the action that was taken. The return is held as a number and is not differentiated. The return alone, and the gradient divided by the return, drop that product.",
+      "options": [
+        "The return, differentiated with respect to the reward, with the log probability ignored.",
+        "The return times the gradient of the log probability of the action taken, with the return held as a number.",
+        "The return alone.",
+        "The log-probability gradient divided by the return."
+      ],
+      "correct_index": 1,
+      "version": 1
+    },
+    {
+      "id": "reinforce-policy-gradient-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "The figure marks a return of 4 and a log-probability gradient whose two entries are 3 and \\(-1\\). The return is held as a number. The sample is the return times that gradient. Enter the sum of the two entries of the sample.",
+      "explanation": "The sample entries are \\(4\\cdot 3=12\\) and \\(4\\cdot(-1)=-4\\). Their sum is \\(12-4=8\\), which equals 8. Adding the return to the gradient entries, instead of multiplying, would not be the sample.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 420 108\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>return and gradient entries</title><rect x=\"31.3\" y=\"34\" width=\"88\" height=\"36\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"75.3\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">return 4</text><rect x=\"166\" y=\"34\" width=\"88\" height=\"36\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"210\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">entry 3</text><rect x=\"300.7\" y=\"34\" width=\"88\" height=\"36\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"344.7\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">entry -1</text></svg>",
+      "figure_alt": "Three boxes labeled return 4, entry 3, and entry -1. The sum of the sample entries is not written.",
+      "answer": 8.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "reinforce-policy-gradient-r1-q3",
+      "round": 1,
+      "type": "mc",
+      "prompt": "Holding the return as a number, inside the REINFORCE product, means which of these?",
+      "explanation": "The score-function sample differentiates the log probability of the action and multiplies by the return. The return is a coefficient. Differentiating through the return, or replacing the return by the discount, is a different calculation.",
+      "options": [
+        "The return is differentiated with respect to the policy parameters.",
+        "The log probability is held fixed, and the return is the quantity that is differentiated.",
+        "The return multiplies the log-probability gradient and is not itself differentiated.",
+        "The return is replaced by the discount before any product is formed."
+      ],
+      "correct_index": 2,
+      "version": 1
+    },
+    {
+      "id": "reinforce-policy-gradient-r2-q1",
+      "round": 2,
+      "type": "order",
+      "prompt": "Put these steps in the order that produces one REINFORCE sample and steps on it.",
+      "explanation": "The return has to be computed before it can multiply a gradient. The log-probability gradient is the other factor. The product is the sample, and the stochastic step uses the sample that was just formed. Ascending before the product exists would not be using this sample.",
+      "steps": [
+        "Draw a trajectory from the policy and compute its discounted return. Hold that return as a number.",
+        "Compute the gradient of the log probability of each action that was taken.",
+        "Multiply the return by that gradient. The product is one sample of the policy gradient.",
+        "Take a stochastic step that ascends using that sample."
+      ],
+      "version": 1
+    },
+    {
+      "id": "reinforce-policy-gradient-r2-q2",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "The figure marks a return of 10, a baseline of 4, and a log-probability derivative of 0.5. The baseline does not depend on the action. The sample is the return minus the baseline, times the derivative. Enter the sample.",
+      "explanation": "The centered return is \\(10-4=6\\). Times the derivative, the sample is \\(6\\cdot 0.5=3\\), which equals 3. An action-independent baseline may be subtracted without changing the expected gradient. Dropping it and computing \\(10\\cdot 0.5\\) is a different sample, with the same expectation.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 440 108\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>return, baseline, and derivative</title><rect x=\"34.7\" y=\"34\" width=\"88\" height=\"36\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"78.7\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">return 10</text><rect x=\"176\" y=\"34\" width=\"88\" height=\"36\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"220\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">baseline 4</text><rect x=\"317.3\" y=\"34\" width=\"88\" height=\"36\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"361.3\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">deriv 0.5</text></svg>",
+      "figure_alt": "Three boxes labeled return 10, baseline 4, and deriv 0.5. The sample is not written.",
+      "answer": 3.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "reinforce-policy-gradient-r2-q3",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "A trajectory's return is 4, held as a number. The log-probability derivatives of the two actions that were taken are 2 and \\(-5\\). The trajectory's log-probability gradient is the sum of those derivatives. The sample is the return times that sum. Enter the sample.",
+      "explanation": "The derivatives sum to \\(2+(-5)=-3\\). The sample is \\(4\\cdot(-3)=-12\\), which equals -12. The return is not added to \\(-3\\).",
+      "answer": -12.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "reinforce-policy-gradient-r3-q1",
+      "round": 3,
+      "type": "symbolic",
+      "prompt": "The return is \\(G\\), held as a number. The baseline \\(b\\) does not depend on the action. The log-probability derivative of the action taken is \\(s\\). The sample is \\((G-b)\\) times \\(s\\). Write that sample in \\(G\\), \\(b\\), and \\(s\\).",
+      "explanation": "Subtracting the baseline centers the return, and the sample multiplies that centered return by the log-probability derivative. The same product is \\(G s-b s\\). The baseline is not added to the derivative.",
+      "answer": "(G-b)*s",
+      "variables": [
+        {
+          "name": "G",
+          "min": -1.0,
+          "max": 5.0
+        },
+        {
+          "name": "b",
+          "min": -1.0,
+          "max": 5.0
+        },
+        {
+          "name": "s",
+          "min": 0.2,
+          "max": 2.0
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "G*s-b*s",
+        "s*(G-b)"
+      ],
+      "version": 1
+    },
+    {
+      "id": "reinforce-policy-gradient-r3-q2",
+      "round": 3,
+      "type": "mc",
+      "prompt": "A baseline is subtracted from the return before the log-probability gradient multiplies it. The baseline does not depend on the action. What does that subtraction do to the expected gradient?",
+      "explanation": "A baseline that does not depend on the action can be subtracted from the return without changing the expected gradient. A baseline that uses the action being weighted is a different object. The subtraction does not set the log-probability gradient to zero.",
+      "options": [
+        "It changes the expected gradient, because every baseline changes it.",
+        "It leaves the expected gradient unchanged.",
+        "It forces the log-probability gradient to be the zero vector.",
+        "It is allowed only when the baseline equals the action's own reward."
+      ],
+      "correct_index": 1,
+      "version": 1
+    },
+    {
+      "id": "reinforce-policy-gradient-r3-q3",
+      "round": 3,
+      "type": "error",
+      "prompt": "One step below is false. Select that step, and the reason it fails. The return is 8, the baseline is 3, and the baseline does not depend on the action. The log-probability derivative is 2.",
+      "explanation": "The baseline is action-independent, and the centered return is 5. The sample multiplies that centered return by the derivative, so it is \\(5\\cdot 2=10\\). Using \\(8\\cdot 2\\) drops the baseline after it was computed.",
+      "steps": [
+        "The baseline does not depend on the action.",
+        "Subtracting this baseline from the return leaves the expected gradient unchanged.",
+        "The centered return is 8 minus 3, which equals 5.",
+        "The sampled gradient is 8 times 2, with the centered return ignored."
+      ],
+      "flaw_index": 3,
+      "reasons": [
+        "The sample multiplies the centered return by the log-probability derivative.",
+        "The baseline depends on the action, so it cannot be subtracted.",
+        "The centered return should have been 8 plus 3."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "reinforce-policy-gradient-r4-q1",
+      "round": 4,
+      "type": "multi",
+      "prompt": "Which statements about this gradient estimate are true? Select every true statement.",
+      "explanation": "The expectation of the product is the policy gradient, with the return held as a number. A high return makes that product point toward increasing the log probability of the action that was taken. An action-independent baseline does not change the expected gradient.",
+      "preview": [
+        "group-relative-policy"
+      ],
+      "options": [
+        "The expected gradient equals the expected product of the return and the log-probability gradient of the action taken.",
+        "In that product, the return is held as a number.",
+        "An action-independent baseline changes the expected gradient.",
+        "A sample of the product is an estimate that raises the probability of actions that produced a high return."
+      ],
+      "correct_indices": [
+        0,
+        1,
+        3
+      ],
+      "version": 1
+    },
+    {
+      "id": "reinforce-policy-gradient-r4-q2",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "The figure marks a return of 3 and a log-probability derivative of \\(-2\\). The return is held as a number. There is no baseline. Enter the sample, the return times the derivative.",
+      "explanation": "The sample is \\(3\\cdot(-2)=-6\\), which equals -6. The negative derivative means this parameter currently pushes the log probability of the taken action down. The return still multiplies that derivative. It is not added to it.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 244 108\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>return and one derivative</title><rect x=\"24\" y=\"34\" width=\"82.1\" height=\"36\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"65\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">return 3</text><rect x=\"138\" y=\"34\" width=\"82.1\" height=\"36\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"179\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">deriv -2</text></svg>",
+      "figure_alt": "Two boxes labeled return 3 and deriv -2. The product is not written.",
+      "preview": [
+        "group-relative-policy"
+      ],
+      "answer": -6.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "reinforce-policy-gradient-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "A later method subtracts a mean computed from a group of sampled rewards, including the reward of the action being weighted. Which baseline, from this skill, is the one that leaves the expected gradient unchanged?",
+      "explanation": "The unchanged-expectation claim is for a baseline that does not depend on the action. A group mean that includes the action being weighted depends on that action, so it is not this baseline. Replacing the return by the log probability drops the return.",
+      "preview": [
+        "group-relative-policy"
+      ],
+      "options": [
+        "A baseline that does not depend on the action.",
+        "A baseline that uses the reward of the action being weighted, together with the other samples.",
+        "A baseline equal to the action's own reward and to nothing else.",
+        "A baseline that replaces the return by the log probability."
+      ],
+      "correct_index": 0,
+      "version": 1
+    }
+  ]
+}

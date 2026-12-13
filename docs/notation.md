@@ -1190,6 +1190,12 @@ Added for prediction, networks, and generation. \(x\) here is a feature vector, 
 | discount \(\gamma\in[0,1)\) | return \(\sum_t \gamma^t r_t\) | the value is the expected return |
 | REINFORCE | the expected gradient is the expected product of the return and the gradient of the log probability of the action taken | an action-independent baseline does not change that expectation |
 | group mean baseline | the mean reward inside a sampled group | this baseline depends on the sampled actions, so it is not claimed to leave the gradient unbiased |
+| next-token loss | the average of \(-\ln p\) over positions, where \(p\) is the conditional probability of the observed next token | same minimizer as the likelihood, the product of those conditional probabilities. Added for the tokens and decisions batch |
+| post-training | a second objective, such as a preference or a reward, minimized starting from the pretrained weights on a different sample | not the same loss and not the same sample as the corpus stage |
+| preference loss | \(-\ln\sigma(d)\), where \(d\) is the preferred score minus the rejected score and \(\sigma(d)=1/(1+\exp(-d))\) | equals \(\ln(1+\exp(-d))\) |
+| Markov decision process | a reward of the current state and action, and a next-state distribution that depends on the past only through that pair | one action is a Markov chain. The next-state probabilities from one pair sum to 1 |
+| policy value | the expected discounted return from a state under a policy | a discount strictly below 1 keeps an infinite sum finite when rewards are bounded |
+| delegated objective | the discounted return of one person's scores of the joint actions | a sum of separate agent rewards that ignore the person is a different objective |
 | temperature \(\tau>0\) | divide next-token logits by \(\tau\) before the softmax | \(\tau=1\) leaves the distribution unchanged. Dividing normalized log probabilities is a different map |
 | forward diffusion | multiply by a scale in \((0,1)\) and add independent Gaussian noise | after enough steps the law is close to a standard normal when the clean signal is scaled to zero |
 | VC-dimension | size of the largest shattered set of inputs | a set is shattered when every binary labeling is realized by some hypothesis. Infinite when no finite maximum exists. Added for `pac-learning` |

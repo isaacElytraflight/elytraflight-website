@@ -331,6 +331,20 @@ LEAF_PREVIEW_ALLOWED.update({
     "weight-initialization": ["batch-normalization"],
     "batch-normalization": ["dropout"],
 })
+LEAF_PREVIEW_ALLOWED.update({
+    # CS 189 tokens and decisions leaves: nothing in the graph lists these
+    # as prerequisites. Post-training's second objective is the reward a
+    # policy gradient ascends, including a group-relative weight. Several
+    # agents acting for one person hand that person's return to the same
+    # gradient. The centered group weight is what a later loop can use after
+    # the policy has been updated.
+    "pretraining-and-post-training": [
+        "reinforce-policy-gradient",
+        "group-relative-policy",
+    ],
+    "delegated-multi-agent": ["reinforce-policy-gradient"],
+    "group-relative-policy": ["tool-using-agent"],
+})
 LEAF_PREVIEW_ALLOWED = {k: set(v) for k, v in LEAF_PREVIEW_ALLOWED.items()}
 def err(sid, msg): errors.append(f"[{sid}] {msg}")
 def warn(sid, msg): warns.append(f"[{sid}] {msg}")
