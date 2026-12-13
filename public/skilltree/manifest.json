@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "generated": "2026-12-13T18:02:56.362421Z",
+  "generated": "2026-12-13T18:11:14.481639Z",
   "skills": {
-    "file": "skills.85b59a49.json",
-    "hash": "85b59a49"
+    "file": "skills.3a431f03.json",
+    "hash": "3a431f03"
   },
   "collections": {
     "file": "collections.201a6d09.json",
@@ -524,8 +524,8 @@
         "3": 3,
         "4": 3
       },
-      "hash": "1c39d6b3",
-      "file": "banks/circular-orbits.1c39d6b3.json"
+      "hash": "adf4cd38",
+      "file": "banks/circular-orbits.adf4cd38.json"
     },
     "cmrr": {
       "version": 4,
@@ -1820,8 +1820,8 @@
         "3": 3,
         "4": 3
       },
-      "hash": "c885a1ea",
-      "file": "banks/gravitational-potential.c885a1ea.json"
+      "hash": "eb9f699a",
+      "file": "banks/gravitational-potential.eb9f699a.json"
     },
     "group-relative-policy": {
       "version": 1,
@@ -2732,8 +2732,8 @@
         "3": 3,
         "4": 3
       },
-      "hash": "adad194e",
-      "file": "banks/moment-of-inertia.adad194e.json"
+      "hash": "e7c991e1",
+      "file": "banks/moment-of-inertia.e7c991e1.json"
     },
     "momentum-conservation": {
       "version": 1,
@@ -2852,8 +2852,8 @@
         "3": 3,
         "4": 3
       },
-      "hash": "913417ab",
-      "file": "banks/near-earth-gravity.913417ab.json"
+      "hash": "4d0d6935",
+      "file": "banks/near-earth-gravity.4d0d6935.json"
     },
     "nesterov-accelerated-gradient": {
       "version": 2,
@@ -5833,8 +5833,8 @@
       "version": 1
     },
     "moment-of-inertia": {
-      "hash": "dddd5510",
-      "file": "explainers/moment-of-inertia.dddd5510.json",
+      "hash": "e111d880",
+      "file": "explainers/moment-of-inertia.e111d880.json",
       "sectionCount": 5,
       "version": 1
     },

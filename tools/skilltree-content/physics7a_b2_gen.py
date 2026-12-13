@@ -320,6 +320,7 @@ def bar_two(near, far, title):
 
 
 def axis_masses(labels, title):
+    """labels run nearest the axis to farthest. The first label is the closest."""
     w, h = 440, 176
     body = b2b_line(28, 28, 28, 148)
     body += b2b_text(28, 18, "axis", size=11)
@@ -735,7 +736,7 @@ def explainers(tok):
         ),
     ]
 
-    fig = axis_masses(["0.45 kg at 0.55 m", "0.28 kg at 0.36 m"], "the two particles of the worked moment of inertia")
+    fig = axis_masses(["0.28 kg at 0.36 m", "0.45 kg at 0.55 m"], "the two particles of the worked moment of inertia")
     out["moment-of-inertia"] = [
         sec(
             "The idea",
@@ -1008,7 +1009,7 @@ def bank_potential(token):
             "Multiply the result by the product of the two masses.",
         ],
         r"The difference of reciprocals is \(1/r_i - 1/r_f\). Multiplying by \(G\) and then by \(Mm\) builds \(\Delta U = GMm(1/r_i - 1/r_f)\). The product of the masses is not known as an energy until that difference exists.",
-        height_fig("near", "far", "two separations"),
+        height_fig("far", "near", "two separations"),
         "A vertical axis with a near mark and a far mark. No energy change is written.",
     )
     ans = math.sqrt(2 * GG * 6.0e24 / 7.0e6)
@@ -1050,7 +1051,7 @@ def bank_potential(token):
         ans,
         "J",
         f"\\(\\Delta U = GMm(1/r_i - 1/r_f)\\). The reciprocal difference is \\(2.5\\times 10^{{-8}}\\,\\mathrm{{m^{{-1}}}}\\). Multiplying by \\(G(5.0\\times 10^{{24}})(800)\\) equals \\({show(ans)}\\,\\mathrm{{J}}\\). The positive sign means the energy rose toward zero. Reversing the reciprocals would make the craft's energy fall while it moved outward.",
-        height_fig("r = 2.0e7 m", "r = 4.0e7 m", "two distances from the center"),
+        height_fig("r = 4.0e7 m", "r = 2.0e7 m", "two distances from the center"),
         "A vertical axis marked at 2.0e7 meters and at 4.0e7 meters. No energy change is written.",
     )
     b.find_error(
@@ -1090,7 +1091,7 @@ def bank_potential(token):
         ans,
         "m/s",
         f"Mechanical energy per mass is \\(\\frac12 v^2 - GM/r\\). So \\(v_2^2 = 6000^2 + 2GM(1/r_2 - 1/r_1)\\). The speed equals \\({show(ans)}\\,\\mathrm{{m/s}}\\). Dropping the initial kinetic energy would ask whether the craft can reach that distance from rest, which is a different problem.",
-        height_fig("r = 2.0e7 m", "r = 5.0e7 m", "the inner and outer distances"),
+        height_fig("r = 5.0e7 m", "r = 2.0e7 m", "the inner and outer distances"),
         "A vertical axis marked at 2.0e7 meters and at 5.0e7 meters. No later speed is written.",
         preview=p,
     )
@@ -1242,8 +1243,8 @@ def bank_near(token):
         ans,
         "m/s^2",
         f"The distance from the center is \\(6.60\\times 10^6\\,\\mathrm{{m}}\\). Then \\(g(h) = 9.80\\,(6.40/6.60)^2\\), which equals \\({show(ans)}\\,\\mathrm{{m/s^2}}\\). Reporting \\(9.80\\) ignores the change in distance from the center.",
-        height_fig("h = 2.00e5 m", "R = 6.40e6 m", "a height above the surface"),
-        "A vertical axis with radius 6.40 million meters and a height of 2.00e5 meters. No acceleration is written.",
+        height_fig("h = 2.00e5 m", "surface", "a height above the surface"),
+        "A vertical axis with the surface below a mark at h = 2.00e5 meters. No acceleration is written.",
         preview=p,
     )
     b.multi(
@@ -1344,7 +1345,7 @@ def bank_orbit(token):
         ],
         1,
         r"\(v = \sqrt{GM/r}\) decreases as \(r\) increases. The same central mass does not freeze the speed. The speed is not proportional to \(r\).",
-        orbit_fig("larger r", "slower", "a higher circular orbit"),
+        orbit_fig("larger r", "v", "a higher circular orbit"),
         "A circle labeled as a larger radius, with a tangent arrow. No speed is written.",
     )
     ans = GG * 4.0e24 / (5000 ** 2)
@@ -2659,7 +2660,7 @@ def bank_inertia(token):
         ans,
         "kg m^2",
         f"\\(I = 0.20(0.40)^2 + 0.50(0.30)^2 + 0.10(0.80)^2 = 0.032 + 0.045 + 0.064\\), which equals \\({show(ans)}\\,\\mathrm{{kg\\,m^2}}\\). Adding the distances before squaring is not this sum.",
-        axis_masses(["0.20 kg, 0.40 m", "0.50 kg, 0.30 m", "0.10 kg, 0.80 m"], "three particles and an axis"),
+        axis_masses(["0.50 kg, 0.30 m", "0.20 kg, 0.40 m", "0.10 kg, 0.80 m"], "three particles and an axis"),
         "An axis and three particles labeled with their masses and distances. No moment is written.",
     )
     b.order(
