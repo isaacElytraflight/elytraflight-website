@@ -17,6 +17,8 @@
   var listenerCount = 0;
   var applyGen = 0;
   var fileGen = 0;
+  var pendingLoad = null;
+  var catalogPromise = null;
   var bootSerial = 0;
   var drag = null;
   var pinch = null;
@@ -271,6 +273,10 @@
   }
 
   function relayout() {
+    if (!shape) {
+      model = null;
+      return;
+    }
     model = R.layout(shape, chaptersByCourse());
   }
 
@@ -289,7 +295,7 @@
   }
 
   function fit() {
-    if (!model) return;
+    if (!shape || !model) return;
     var b = model.bounds;
     var pad = 56;
     var w = svg.clientWidth || 800;
@@ -318,7 +324,9 @@
   }
 
   function paintCanvas() {
+    if (!shape) return;
     relayout();
+    if (!model) return;
     R.draw(svg, model, drawOptions());
     drawHandles();
   }
@@ -363,6 +371,7 @@
   }
 
   function paintPanel() {
+    if (!shape) return;
     var title = document.getElementById('selTitle');
     var body = document.getElementById('selBody');
     var hint = document.getElementById('armHint');
@@ -562,7 +571,19 @@
     return best;
   }
 
+  function shootGrab(shootId, world) {
+    var shoot = findShoot(shootId);
+    if (!shoot || !model) return null;
+    var limbModel = model.limbs.find(function (item) { return item.id === shoot.limb; });
+    if (!limbModel) return null;
+    return {
+      grabT: shoot.t,
+      pointerT: R.closestT(limbModel.samples, world.x, world.y)
+    };
+  }
+
   function onPointerDown(event) {
+    if (!shape) return;
     if (event.button != null && event.button !== 0) return;
     svg.setPointerCapture(event.pointerId);
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
@@ -584,17 +605,27 @@
         x: event.clientX,
         y: event.clientY
       };
+      if (selected.kind === 'shoot' && handle === 'base') {
+        var baseGrab = shootGrab(selected.id, world);
+        if (baseGrab) {
+          drag.grabT = baseGrab.grabT;
+          drag.pointerT = baseGrab.pointerT;
+        }
+      }
       return;
     }
     var shoot = hitShoot(world);
     if (shoot) {
+      var bodyGrab = shootGrab(shoot.id, world);
       drag = {
         kind: 'shoot',
         id: shoot.id,
         moved: false,
         undoPushed: false,
         x: event.clientX,
-        y: event.clientY
+        y: event.clientY,
+        grabT: bodyGrab ? bodyGrab.grabT : shoot.t,
+        pointerT: bodyGrab ? bodyGrab.pointerT : shoot.t
       };
       return;
     }
@@ -711,7 +742,10 @@
     var limbModel = model.limbs.find(function (item) { return item.id === shoot.limb; });
     if (!limbModel) return;
     if (part === 'base' || part === 'body') {
-      shoot.t = clamp(R.closestT(limbModel.samples, world.x, world.y), 0.03, 0.97);
+      var nowT = R.closestT(limbModel.samples, world.x, world.y);
+      var originT = drag && drag.grabT != null ? drag.grabT : shoot.t;
+      var startT = drag && drag.pointerT != null ? drag.pointerT : nowT;
+      shoot.t = clamp(originT + (nowT - startT), 0.03, 0.97);
       return;
     }
     var origin = R.pointOnCurve(limbModel.curve, shoot.t);
@@ -745,7 +779,7 @@
       }
       return;
     }
-    if (!ended.moved && ended.kind === 'limb') {
+    if (ended.kind === 'limb') {
       selected = { kind: 'limb', id: ended.id };
       arm = { limbId: ended.id, t: clamp(ended.t, 0.05, 0.95) };
       paintAll();
@@ -767,6 +801,7 @@
   }
 
   function onWheel(event) {
+    if (!shape) return;
     event.preventDefault();
     var dy = event.deltaY;
     if (event.deltaMode === 1) dy *= 16;
@@ -789,6 +824,7 @@
 
   function onKeyDown(event) {
     if (typingTarget(event)) return;
+    if (!shape) return;
     var key = event.key;
     if (key === 'Delete' || key === 'Backspace') {
       if (!selected) return;
@@ -798,6 +834,9 @@
     }
     if ((event.ctrlKey || event.metaKey) && !event.shiftKey && key.toLowerCase() === 'z') {
       event.preventDefault();
+      // End the gesture first so later pointer moves do not edit the restored tree.
+      drag = null;
+      pinch = null;
       undoOnce();
     }
   }
@@ -923,12 +962,46 @@
     return ++fileGen;
   }
 
+  function loadCatalog() {
+    if (catalog && Object.keys(catalog).length) return Promise.resolve(catalog);
+    if (!catalogPromise) {
+      catalogPromise = fetchJson('../manifest.json').then(function (manifest) {
+        return fetchJson('../' + manifest.collections.file);
+      }).then(function (collections) {
+        var indexed = indexCatalog(collections);
+        if (Object.keys(indexed).length) catalog = indexed;
+        return catalog;
+      }).catch(function (err) {
+        catalogPromise = null;
+        throw err;
+      });
+    }
+    return catalogPromise;
+  }
+
+  function drainPendingLoad() {
+    if (!pendingLoad || pendingLoad.gen !== fileGen) return false;
+    if (!catalog || !Object.keys(catalog).length) return false;
+    var pending = pendingLoad;
+    pendingLoad = null;
+    return finishLoad(pending.gen, pending.text);
+  }
+
   function finishLoad(gen, text) {
     if (gen !== fileGen) return false;
     if (!catalog || !Object.keys(catalog).length) {
-      setStatus('The course list is still loading.');
+      pendingLoad = { gen: gen, text: text };
+      setStatus('The course list is still loading. The file will apply when it is ready.');
+      loadCatalog().then(function () {
+        drainPendingLoad();
+      }).catch(function () {
+        if (pendingLoad && pendingLoad.gen === fileGen && (!catalog || !Object.keys(catalog).length)) {
+          setStatus('Could not load the course list, so that file was not applied.');
+        }
+      });
       return false;
     }
+    pendingLoad = null;
     var result = validateShape(text, catalog);
     if (!result.ok) {
       setStatus(result.error);
@@ -1044,9 +1117,16 @@
       if (gen !== applyGen) return;
       var collections = await fetchJson('../' + manifest.collections.file);
       if (gen !== applyGen) return;
+      catalog = indexCatalog(collections);
+      catalogPromise = Promise.resolve(catalog);
+      R.drawSky(svg, svg.clientWidth, svg.clientHeight);
+      if (drainPendingLoad()) {
+        markReady();
+        return;
+      }
+      if (gen !== applyGen) return;
       var seed = await fetchJson('../tree-shape.json');
       if (gen !== applyGen) return;
-      catalog = indexCatalog(collections);
       var savedText = readSaved();
       var loaded = null;
       var note = '';
