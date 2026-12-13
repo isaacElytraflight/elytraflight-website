@@ -371,6 +371,13 @@ LEAF_PREVIEW_ALLOWED.update({
     "diffusion-reverse-step": ["self-supervised-pretext"],
     "contrastive-loss": ["pretraining-and-post-training"],
 })
+LEAF_PREVIEW_ALLOWED.update({
+    # Physics 7A batch 1 leaves: nothing in the graph lists these as prerequisites.
+    # Speed after a height change is the energy question a projectile sets up.
+    # Kinetic friction does non-conservative work, so the energy change is next.
+    "projectile-motion": ["mechanical-energy"],
+    "kinetic-friction": ["work-energy-theorem"],
+})
 LEAF_PREVIEW_ALLOWED = {k: set(v) for k, v in LEAF_PREVIEW_ALLOWED.items()}
 def err(sid, msg): errors.append(f"[{sid}] {msg}")
 def warn(sid, msg): warns.append(f"[{sid}] {msg}")

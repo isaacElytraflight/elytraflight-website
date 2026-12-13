@@ -1317,3 +1317,13 @@ Skills: `dropout`, `weight-decay`, `convolutional-layer`, `pooling-layer`, `scal
 Every item is version 1.
 
 The shingle gate and the manual spot audit are deferred. They are not part of this batch.
+
+## Mechanics: kinematics, forces, and energy — physics7a-b1
+
+Box: Mechanics and waves.
+
+Skills: `one-dimensional-motion`, `constant-acceleration`, `planar-components`, `projectile-motion`, `centripetal-acceleration`, `free-body-diagram`, `newton-first-law`, `newton-second-law`, `newton-third-law`, `static-friction`, `kinetic-friction`, `centripetal-force`, `constant-force-work`, `variable-force-work`, `work-energy-theorem`, `potential-energy`, `mechanical-energy`.
+
+Every item is version 1.
+
+The shingle gate and the manual spot audit are deferred. They are not part of this batch.

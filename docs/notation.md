@@ -729,6 +729,15 @@ Added for the mechanics skills. \(m\), \(F\), and \(t\) stay as in physical mode
 | \(p\) | linear momentum | not a pole |
 | \(\tau, I, \omega, L\) | torque, moment of inertia, angular velocity, angular momentum | \(L\) is not a loop transfer in this area. \(\omega\) is angular speed, not a driving frequency, unless the sentence is about an oscillator |
 | \(P, \rho, v\) | fluid pressure, density, and flow speed | \(P\) is not a covariance |
+| \(g\) | gravitational acceleration near the ground, \(9.80\,\mathrm{m/s^2}\) downward when a problem states that value | added for physics7a-b1. Upward positive means \(a_y=-g\) |
+| \(\mu_s,\mu_k\) | static and kinetic friction coefficients | static friction adjusts up to \(\mu_s N\); kinetic friction has magnitude \(\mu_k N\) |
+| \(N\) | normal force, perpendicular to the surface and away from it | |
+| \(a_c=v^2/r\) | centripetal acceleration, toward the center | also \(\omega^2 r\) with \(\omega=v/r\) |
+| \(K=\frac12 mv^2\) | kinetic energy | |
+| \(U=mgy\) | gravitational potential, zero at the stated height, \(y\) upward | |
+| \(U=\frac12 kx^2\) | spring potential, zero at the unstretched position | |
+| \(W=\int F_x\,dx\) | work of a force along a line | constant force: \(W=\vec F\cdot\Delta\vec r\) |
+| \(E=K+U\) | mechanical energy | conserved when every force that does work is conservative, or does no work |
 
 ## thermodynamics
 

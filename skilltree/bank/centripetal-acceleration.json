@@ -1,0 +1,210 @@
+{
+  "skill_id": "centripetal-acceleration",
+  "version": 1,
+  "questions": [
+    {
+      "id": "centripetal-acceleration-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "For motion in a circle at constant speed, the acceleration",
+      "explanation": "The velocity vector changes direction toward the inside of the turn, so the acceleration points toward the center. It is perpendicular to the velocity, not along it. Constant speed does not mean zero acceleration on a curve. An outward arrow is the opposite direction.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 250\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>constant-speed circular motion</title><circle cx=\"140\" cy=\"128\" r=\"70\"/><circle cx=\"140\" cy=\"128\" r=\"2.6\" fill=\"currentColor\"/><line x1=\"140\" y1=\"128\" x2=\"210\" y2=\"128\"/><text x=\"175\" y=\"144\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">r</text><line x1=\"210\" y1=\"128\" x2=\"210\" y2=\"72\"/><polygon points=\"210,72 212.7,78.4 207.3,78.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"218\" y=\"94\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">v</text><line x1=\"206\" y1=\"128\" x2=\"168\" y2=\"128\"/><polygon points=\"168,128 174.4,125.3 174.4,130.7\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+      "figure_alt": "A circle, a tangent speed arrow, and an inward arrow. No acceleration value is written.",
+      "options": [
+        "points toward the center.",
+        "points along the velocity.",
+        "is zero, because the speed is constant.",
+        "points away from the center."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "centripetal-acceleration-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "A particle moves in a circle of radius \\(2.5\\,\\mathrm{m}\\) at a constant speed of \\(5\\,\\mathrm{m/s}\\). The figure marks the radius and the speed. Enter the magnitude of the acceleration.",
+      "explanation": "The magnitude is \\(v^2/r = 25/2.5\\), which equals \\(10\\,\\mathrm{m/s^2}\\), toward the center. Using \\(v/r\\) gives an angular speed in radians per second, not this acceleration.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 250\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>radius and speed on a circle</title><circle cx=\"140\" cy=\"128\" r=\"70\"/><circle cx=\"140\" cy=\"128\" r=\"2.6\" fill=\"currentColor\"/><line x1=\"140\" y1=\"128\" x2=\"210\" y2=\"128\"/><text x=\"175\" y=\"144\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">r = 2.5 m</text><line x1=\"210\" y1=\"128\" x2=\"210\" y2=\"72\"/><polygon points=\"210,72 212.7,78.4 207.3,78.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"218\" y=\"94\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">v = 5 m/s</text><line x1=\"206\" y1=\"128\" x2=\"168\" y2=\"128\"/><polygon points=\"168,128 174.4,125.3 174.4,130.7\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+      "figure_alt": "A circle of radius 2.5 meters with tangent speed 5 meters per second and an inward arrow. The acceleration value is not written.",
+      "answer": 10.0,
+      "unit": "m/s^2",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "centripetal-acceleration-r1-q3",
+      "round": 1,
+      "type": "order",
+      "prompt": "The period and the radius of uniform circular motion are known, and the centripetal acceleration is wanted. The figure marks a radius and a tangent velocity. Put the steps in order.",
+      "explanation": "The angular speed comes from the period, the linear speed is that angular speed times the radius, and the acceleration divides the square of the speed just obtained by the radius. Squaring the radius instead of the speed answers a different expression.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 250\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>radius and tangent velocity</title><circle cx=\"140\" cy=\"128\" r=\"70\"/><circle cx=\"140\" cy=\"128\" r=\"2.6\" fill=\"currentColor\"/><line x1=\"140\" y1=\"128\" x2=\"210\" y2=\"128\"/><text x=\"175\" y=\"144\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">r</text><line x1=\"210\" y1=\"128\" x2=\"210\" y2=\"72\"/><polygon points=\"210,72 212.7,78.4 207.3,78.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"218\" y=\"94\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">v</text><line x1=\"206\" y1=\"128\" x2=\"168\" y2=\"128\"/><polygon points=\"168,128 174.4,125.3 174.4,130.7\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+      "figure_alt": "A circle with a radius and a tangent velocity. The acceleration is not written.",
+      "steps": [
+        "Divide \\(2\\pi\\) by the period. Call the quotient the angular speed.",
+        "Multiply that angular speed by the radius. Call the product the speed.",
+        "Square that speed.",
+        "Divide that square by the radius."
+      ],
+      "version": 1
+    },
+    {
+      "id": "centripetal-acceleration-r2-q1",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "The centripetal acceleration has magnitude \\(7.2\\,\\mathrm{m/s^2}\\) on a circle of radius \\(0.8\\,\\mathrm{m}\\). The figure marks the radius and the inward acceleration and does not mark the speed. Enter the speed.",
+      "explanation": "From \\(a = v^2/r\\), \\(v = \\sqrt{a r} = \\sqrt{7.2 \\cdot 0.8} = \\sqrt{5.76}\\), which equals \\(2.4\\,\\mathrm{m/s}\\). Dividing the acceleration by the radius leaves an inverse time, not a speed.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 250\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>radius and inward acceleration</title><circle cx=\"140\" cy=\"128\" r=\"70\"/><circle cx=\"140\" cy=\"128\" r=\"2.6\" fill=\"currentColor\"/><line x1=\"140\" y1=\"128\" x2=\"210\" y2=\"128\"/><text x=\"175\" y=\"144\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">r = 0.8 m</text><line x1=\"206\" y1=\"128\" x2=\"168\" y2=\"128\"/><polygon points=\"168,128 174.4,125.3 174.4,130.7\" fill=\"currentColor\" stroke=\"none\"/><text x=\"188\" y=\"116\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">7.2 m/s^2</text></svg>",
+      "figure_alt": "A circle of radius 0.8 meters with an inward arrow labeled 7.2 meters per second squared. The speed is not written.",
+      "answer": 2.4,
+      "unit": "m/s",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "centripetal-acceleration-r2-q2",
+      "round": 2,
+      "type": "symbolic",
+      "prompt": "A particle moves at speed \\(v\\) on a circle of radius \\(r\\). Enter the magnitude of the centripetal acceleration using the names v and r.",
+      "explanation": "The magnitude is \\(v^2/r\\), directed toward the center. Using \\(v/r\\) gives the angular speed. Using \\(r/v^2\\) inverts the acceleration.",
+      "answer": "v^2/r",
+      "variables": [
+        {
+          "name": "v",
+          "min": 0.5,
+          "max": 12.0
+        },
+        {
+          "name": "r",
+          "min": 0.3,
+          "max": 8.0
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "(v^2)/r",
+        "v**2/r"
+      ],
+      "version": 1
+    },
+    {
+      "id": "centripetal-acceleration-r2-q3",
+      "round": 2,
+      "type": "mc",
+      "prompt": "If the speed doubles and the radius stays the same, the centripetal acceleration",
+      "explanation": "The acceleration magnitude is \\(v^2/r\\). Doubling \\(v\\) multiplies \\(v^2\\) by four, and the radius did not change. A single factor of two would be right for \\(v\\), not for \\(v^2\\).",
+      "options": [
+        "doubles.",
+        "stays the same, because the radius is fixed.",
+        "becomes four times as large.",
+        "is cut in half."
+      ],
+      "correct_index": 2,
+      "version": 1
+    },
+    {
+      "id": "centripetal-acceleration-r3-q1",
+      "round": 3,
+      "type": "numeric",
+      "prompt": "A particle goes once around a circle of radius \\(0.4\\,\\mathrm{m}\\) in a period of \\(0.5\\,\\mathrm{s}\\), at constant speed. The figure marks the radius. Enter the speed.",
+      "explanation": "The speed is the circumference divided by the period, \\(2\\pi r/T = 2\\pi(0.4)/0.5\\), which equals \\(5.02655\\,\\mathrm{m/s}\\). The angular speed \\(2\\pi/T\\) is in radians per second and is not the linear speed until it is multiplied by the radius.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 250\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a circle with a marked radius</title><circle cx=\"140\" cy=\"128\" r=\"70\"/><circle cx=\"140\" cy=\"128\" r=\"2.6\" fill=\"currentColor\"/><line x1=\"140\" y1=\"128\" x2=\"210\" y2=\"128\"/><text x=\"175\" y=\"144\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">r = 0.4 m</text></svg>",
+      "figure_alt": "A circle labeled with radius 0.4 meters. The speed is not written.",
+      "answer": 5.02655,
+      "unit": "m/s",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "centripetal-acceleration-r3-q2",
+      "round": 3,
+      "type": "error",
+      "prompt": "A particle moves at constant speed \\(v\\) on a circle of radius \\(r\\). Exactly one step is false.",
+      "explanation": "Direction change means the acceleration is not zero, it points toward the center, and it is perpendicular to the velocity because the speed is constant. The magnitude is \\(v^2/r\\), not \\(v/r\\). The ratio \\(v/r\\) is the angular speed.",
+      "steps": [
+        "The velocity vector changes direction.",
+        "The acceleration points toward the center.",
+        "The magnitude of the acceleration is \\(v/r\\).",
+        "The acceleration is perpendicular to the velocity."
+      ],
+      "flaw_index": 2,
+      "reasons": [
+        "The magnitude is \\(v^2/r\\). The ratio \\(v/r\\) is the angular speed.",
+        "The acceleration is along the velocity.",
+        "Constant speed means the acceleration is zero."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "centripetal-acceleration-r3-q3",
+      "round": 3,
+      "type": "mc",
+      "prompt": "With \\(\\omega\\) the angular speed in radians per second, the centripetal acceleration magnitude \\(v^2/r\\) is also",
+      "explanation": "The angular speed is defined by \\(\\omega = v/r\\), so \\(v = \\omega r\\) and \\(v^2/r = \\omega^2 r\\). Dividing by an extra factor of \\(r\\), or forgetting one factor of \\(\\omega\\), changes the units and the value.",
+      "options": [
+        "\\(\\omega / r\\).",
+        "\\(v / r\\).",
+        "\\(\\omega^2 / r\\).",
+        "\\(\\omega^2 r\\)."
+      ],
+      "correct_index": 3,
+      "version": 1
+    },
+    {
+      "id": "centripetal-acceleration-r4-q1",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "A wheel rim moves at constant angular speed \\(3.5\\,\\mathrm{rad/s}\\) on a circle of radius \\(1.2\\,\\mathrm{m}\\). The figure marks the radius and the angular speed. Enter the magnitude of the centripetal acceleration.",
+      "explanation": "With \\(\\omega = v/r\\), the acceleration magnitude is \\(\\omega^2 r = (3.5)^2(1.2)\\), which equals \\(14.7\\,\\mathrm{m/s^2}\\), toward the center. Using \\(\\omega r\\) without the square gives the linear speed, not the acceleration.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 250\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>angular speed on a circle</title><circle cx=\"140\" cy=\"128\" r=\"70\"/><circle cx=\"140\" cy=\"128\" r=\"2.6\" fill=\"currentColor\"/><line x1=\"140\" y1=\"128\" x2=\"210\" y2=\"128\"/><text x=\"175\" y=\"144\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">r = 1.2 m</text><line x1=\"210\" y1=\"128\" x2=\"210\" y2=\"72\"/><polygon points=\"210,72 212.7,78.4 207.3,78.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"218\" y=\"94\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">3.5 rad/s</text><line x1=\"206\" y1=\"128\" x2=\"168\" y2=\"128\"/><polygon points=\"168,128 174.4,125.3 174.4,130.7\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+      "figure_alt": "A circle of radius 1.2 meters with the angular speed 3.5 radians per second marked on the tangent. The acceleration value is not written.",
+      "preview": [
+        "centripetal-force"
+      ],
+      "answer": 14.7,
+      "unit": "m/s^2",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "centripetal-acceleration-r4-q2",
+      "round": 4,
+      "type": "multi",
+      "prompt": "A particle moves in a circle at constant speed. Select every true statement.",
+      "explanation": "A changing direction means the velocity vector is changing, so the acceleration is not zero. Its magnitude is \\(v^2/r\\) and its direction is toward the center, perpendicular to the tangent velocity.",
+      "preview": [
+        "centripetal-force"
+      ],
+      "options": [
+        "The velocity vector changes direction.",
+        "The acceleration magnitude is \\(v^2/r\\).",
+        "The acceleration is zero.",
+        "The acceleration is tangent to the circle."
+      ],
+      "correct_indices": [
+        0,
+        1
+      ],
+      "version": 1
+    },
+    {
+      "id": "centripetal-acceleration-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "At the same speed, a larger radius means",
+      "explanation": "The magnitude \\(v^2/r\\) gets smaller as \\(r\\) grows, at fixed \\(v\\). The acceleration stays toward the center. It is not zero on a finite radius, and it is not tangent while the speed is constant.",
+      "preview": [
+        "centripetal-force"
+      ],
+      "options": [
+        "a larger centripetal acceleration.",
+        "zero acceleration, because the curve is gentler.",
+        "an acceleration along the tangent.",
+        "a smaller centripetal acceleration."
+      ],
+      "correct_index": 3,
+      "version": 1
+    }
+  ]
+}

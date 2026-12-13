@@ -1,0 +1,29 @@
+{
+  "id": "constant-force-work",
+  "title": "Work of a constant force",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "The work of a constant force is the dot product of the force with the displacement of the point of application. The dot product of two vectors is the product of their magnitudes and the cosine of the angle between them. It is also the sum of the products of matching components. Work is a scalar. It is positive when the force has a component along the displacement, negative when the component is against the displacement, and zero when the force is perpendicular to the displacement. The figure shows the \\(6.4\\,\\mathrm{{N}}\\) force of the worked example, along the displacement.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 250\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a force along a displacement in the worked example</title><rect x=\"126\" y=\"96\" width=\"68\" height=\"56\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"160\" y=\"129\" text-anchor=\"middle\" font-size=\"13\" fill=\"currentColor\" stroke=\"none\">body</text><line x1=\"194\" y1=\"124\" x2=\"268\" y2=\"124\"/><polygon points=\"268,124 261.6,126.7 261.6,121.3\" fill=\"currentColor\" stroke=\"none\"/><text x=\"274\" y=\"128\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">6.4 N</text></svg>",
+      "figure_alt": "A body with one force arrow of 6.4 newtons to the right. The displacement length is not written."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "\\(W = F \\Delta r \\cos\\theta = F_x \\Delta x + F_y \\Delta y\\). Here \\(\\theta\\) is the angle between the force and the displacement. A normal force on a block that slides along a fixed surface is perpendicular to the displacement, so that normal force does no work. Gravity, with upward positive, does work \\(-mg\\,\\Delta y\\). Lifting a body straight up at constant velocity, the lifting force equals the weight, and its work is \\(+mgh\\) over a rise \\(h\\). That is the work of one force. The net work is a different sum."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "A constant \\(6.4\\,\\mathrm{N}\\) force points the same way as a \\(2.75\\,\\mathrm{m}\\) displacement. The angle is \\(0\\), so \\(\\cos 0 = 1\\) and the work is \\(6.4 \\cdot 2.75\\), which equals \\(17.6\\,\\mathrm{J}\\). At \\(90^\\circ\\) the same magnitudes would give zero work. At \\(180^\\circ\\) the cosine is \\(-1\\) and the work would be negative."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "Work is not force times time. A large perpendicular force does no work. Constant velocity does not make every force's work zero: the net work is zero if the kinetic energy is not changing, while one force can do positive work and another negative work. Keep the sign of \\(\\cos\\theta\\). Component form uses only matching axes."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "When the force changes along the path, the same dot product is applied to each small step and the results are added. That sum is the integral of the parallel component."
+    }
+  ]
+}

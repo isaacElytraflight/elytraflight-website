@@ -1,0 +1,215 @@
+{
+  "skill_id": "centripetal-force",
+  "version": 1,
+  "questions": [
+    {
+      "id": "centripetal-force-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "In uniform circular motion, the centripetal force is",
+      "explanation": "The second law needs a net force \\(mv^2/r\\) toward the center. That net force is supplied by the real forces already on the diagram. Adding another arrow double-counts. Constant speed makes the tangential net force zero, not the radial one.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 250\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>uniform circular motion</title><circle cx=\"140\" cy=\"128\" r=\"70\"/><circle cx=\"140\" cy=\"128\" r=\"2.6\" fill=\"currentColor\"/><line x1=\"140\" y1=\"128\" x2=\"210\" y2=\"128\"/><text x=\"175\" y=\"144\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">r</text><line x1=\"210\" y1=\"128\" x2=\"210\" y2=\"72\"/><polygon points=\"210,72 212.7,78.4 207.3,78.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"218\" y=\"94\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">v</text><line x1=\"206\" y1=\"128\" x2=\"168\" y2=\"128\"/><polygon points=\"168,128 174.4,125.3 174.4,130.7\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+      "figure_alt": "A circle with a tangent speed and an inward arrow. No force value is written.",
+      "options": [
+        "the name for the net force toward the center, not an extra force to add.",
+        "an extra force drawn in addition to tension, weight, and the normal force.",
+        "always a tension, whatever else is touching the body.",
+        "zero, because the speed is constant."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "centripetal-force-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "A \\(0.40\\,\\mathrm{kg}\\) mass moves in a horizontal circle of radius \\(1.2\\,\\mathrm{m}\\) at \\(6\\,\\mathrm{m/s}\\). A string supplies the only horizontal force. The figure marks the radius and the speed. Enter the tension.",
+      "explanation": "The tension is the net horizontal force, \\(m v^2/r = 0.40\\cdot 36/1.2\\), which equals \\(12\\,\\mathrm{N}\\). Leaving off the square on the speed, or multiplying by the radius, answers a different expression.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 250\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a mass on a horizontal string</title><circle cx=\"140\" cy=\"128\" r=\"70\"/><circle cx=\"140\" cy=\"128\" r=\"2.6\" fill=\"currentColor\"/><line x1=\"140\" y1=\"128\" x2=\"210\" y2=\"128\"/><text x=\"175\" y=\"144\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">r = 1.2 m</text><line x1=\"210\" y1=\"128\" x2=\"210\" y2=\"72\"/><polygon points=\"210,72 212.7,78.4 207.3,78.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"218\" y=\"94\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">v = 6 m/s</text><line x1=\"206\" y1=\"128\" x2=\"168\" y2=\"128\"/><polygon points=\"168,128 174.4,125.3 174.4,130.7\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+      "figure_alt": "A circle of radius 1.2 meters with speed 6 meters per second. The tension is not written.",
+      "answer": 12.0,
+      "unit": "N",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "centripetal-force-r1-q3",
+      "round": 1,
+      "type": "order",
+      "prompt": "A mass is at the bottom of a vertical circle on a string, and the tension is wanted. The figure marks the circle and a tangent velocity. Put the steps in order.",
+      "explanation": "The positive direction is chosen before the net force is written. The second law uses that net force. The tension is isolated only after \\(mv^2/r\\) is on the right-hand side. Adding the weight before the equation exists has nothing to add it to.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 250\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>the bottom of a vertical circle</title><circle cx=\"140\" cy=\"128\" r=\"70\"/><circle cx=\"140\" cy=\"128\" r=\"2.6\" fill=\"currentColor\"/><line x1=\"140\" y1=\"128\" x2=\"210\" y2=\"128\"/><text x=\"175\" y=\"144\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">r</text><line x1=\"210\" y1=\"128\" x2=\"210\" y2=\"72\"/><polygon points=\"210,72 212.7,78.4 207.3,78.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"218\" y=\"94\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">v</text><line x1=\"206\" y1=\"128\" x2=\"168\" y2=\"128\"/><polygon points=\"168,128 174.4,125.3 174.4,130.7\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+      "figure_alt": "A circle with a radius and a tangent velocity. The tension is not written.",
+      "steps": [
+        "Take upward as positive, which is toward the center at the bottom.",
+        "Write the net force upward as tension minus weight.",
+        "Set that net force equal to \\(m v^2/r\\).",
+        "Solve for the tension by adding the weight to \\(m v^2/r\\)."
+      ],
+      "version": 1
+    },
+    {
+      "id": "centripetal-force-r2-q1",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "A \\(1.5\\,\\mathrm{kg}\\) mass is at the bottom of a vertical circle of radius \\(2\\,\\mathrm{m}\\), moving at \\(5\\,\\mathrm{m/s}\\). Use \\(g = 9.80\\,\\mathrm{m/s^2}\\). The figure marks the radius and the speed. Enter the tension in the string.",
+      "explanation": "Toward the center is upward, so \\(T - mg = mv^2/r\\). Here \\(mv^2/r = 1.5\\cdot 25/2 = 18.75\\,\\mathrm{N}\\) and \\(mg = 14.7\\,\\mathrm{N}\\). The tension is \\(18.75 + 14.7\\), which equals \\(33.45\\,\\mathrm{N}\\). Setting the tension equal to the weight leaves no net force toward the center.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 250\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>the bottom of a vertical circle</title><circle cx=\"140\" cy=\"128\" r=\"70\"/><circle cx=\"140\" cy=\"128\" r=\"2.6\" fill=\"currentColor\"/><line x1=\"140\" y1=\"128\" x2=\"210\" y2=\"128\"/><text x=\"175\" y=\"144\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">r = 2 m</text><line x1=\"210\" y1=\"128\" x2=\"210\" y2=\"72\"/><polygon points=\"210,72 212.7,78.4 207.3,78.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"218\" y=\"94\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">v = 5 m/s</text><line x1=\"206\" y1=\"128\" x2=\"168\" y2=\"128\"/><polygon points=\"168,128 174.4,125.3 174.4,130.7\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+      "figure_alt": "A circle of radius 2 meters with speed 5 meters per second. The tension is not written.",
+      "answer": 33.45,
+      "unit": "N",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "centripetal-force-r2-q2",
+      "round": 2,
+      "type": "symbolic",
+      "prompt": "A mass \\(m\\) moves at speed \\(v\\) on a circle of radius \\(r\\). Enter the magnitude of the net force toward the center using the names m, v, and r.",
+      "explanation": "Newton's second law multiplies the centripetal acceleration \\(v^2/r\\) by the mass. The product \\(m v r\\) is not that force. Leaving out the mass leaves an acceleration.",
+      "answer": "m*v^2/r",
+      "variables": [
+        {
+          "name": "m",
+          "min": 0.2,
+          "max": 8.0
+        },
+        {
+          "name": "v",
+          "min": 0.5,
+          "max": 12.0
+        },
+        {
+          "name": "r",
+          "min": 0.3,
+          "max": 6.0
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "(m*v^2)/r",
+        "m*v**2/r"
+      ],
+      "version": 1
+    },
+    {
+      "id": "centripetal-force-r2-q3",
+      "round": 2,
+      "type": "mc",
+      "prompt": "At the bottom of a vertical circle, the tension in the string is",
+      "explanation": "The center is above the mass, so the net force is upward. Tension upward and weight downward can leave an upward net force only if the tension is larger. Equality would mean zero net force. At the bottom the string is vertical, not horizontal.",
+      "options": [
+        "equal to the weight.",
+        "smaller than the weight.",
+        "larger than the weight, because the net force is upward toward the center.",
+        "horizontal."
+      ],
+      "correct_index": 2,
+      "version": 1
+    },
+    {
+      "id": "centripetal-force-r3-q1",
+      "round": 3,
+      "type": "numeric",
+      "prompt": "A \\(0.50\\,\\mathrm{kg}\\) mass moves in a horizontal circle of radius \\(0.80\\,\\mathrm{m}\\). The string tension is \\(15\\,\\mathrm{N}\\), and it is the only horizontal force. The figure marks the radius and the tension. Enter the speed.",
+      "explanation": "\\(T = mv^2/r\\), so \\(v = \\sqrt{T r/m} = \\sqrt{15\\cdot 0.80/0.50} = \\sqrt{24}\\), which equals \\(4.89898\\,\\mathrm{m/s}\\). Dividing the tension by the mass gives an acceleration, not the speed.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 250\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a string tension toward the center</title><circle cx=\"140\" cy=\"128\" r=\"70\"/><circle cx=\"140\" cy=\"128\" r=\"2.6\" fill=\"currentColor\"/><line x1=\"140\" y1=\"128\" x2=\"210\" y2=\"128\"/><text x=\"175\" y=\"144\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">r = 0.80 m</text><line x1=\"206\" y1=\"128\" x2=\"168\" y2=\"128\"/><polygon points=\"168,128 174.4,125.3 174.4,130.7\" fill=\"currentColor\" stroke=\"none\"/><text x=\"188\" y=\"116\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">15 N</text></svg>",
+      "figure_alt": "A circle of radius 0.80 meters with an inward arrow labeled 15 newtons. The speed is not written.",
+      "answer": 4.89898,
+      "unit": "m/s",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "centripetal-force-r3-q2",
+      "round": 3,
+      "type": "error",
+      "prompt": "A mass moves in a horizontal circle at constant speed on a string. Exactly one step is false.",
+      "explanation": "Constant speed removes the tangential net force. The tension already supplies \\(mv^2/r\\) toward the center. An extra outward force is not part of the ground-frame equation and would change the net force.",
+      "steps": [
+        "The speed is constant, so the tangential net force is zero.",
+        "The tension is the net horizontal force toward the center.",
+        "An extra outward force must be added on the diagram.",
+        "The tension has magnitude \\(mv^2/r\\)."
+      ],
+      "flaw_index": 2,
+      "reasons": [
+        "No extra outward force is drawn. The tension is already the net inward force.",
+        "The tangential net force is not zero.",
+        "The tension has magnitude \\(mv/r\\)."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "centripetal-force-r3-q3",
+      "round": 3,
+      "type": "mc",
+      "prompt": "In uniform circular motion the net tangential force is",
+      "explanation": "A constant speed means the component of acceleration along the velocity is zero, so the tangential net force is zero. The value \\(mv^2/r\\) is the inward net force. The weight is vertical and is not, by itself, the tangential force.",
+      "options": [
+        "\\(mv^2/r\\).",
+        "the weight.",
+        "directed outward.",
+        "zero, because the speed is constant."
+      ],
+      "correct_index": 3,
+      "version": 1
+    },
+    {
+      "id": "centripetal-force-r4-q1",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "A \\(0.50\\,\\mathrm{kg}\\) mass is at the top of a vertical circle of radius \\(0.60\\,\\mathrm{m}\\), moving at \\(4\\,\\mathrm{m/s}\\). Use \\(g = 9.80\\,\\mathrm{m/s^2}\\). The figure marks the radius and the speed. Enter the tension in the string.",
+      "explanation": "At the top, toward the center is downward, so \\(T + mg = mv^2/r\\). Here \\(mv^2/r = 0.50\\cdot 16/0.60\\) and \\(mg = 4.90\\,\\mathrm{N}\\). The tension is the difference, which equals \\(8.43333\\,\\mathrm{N}\\). Adding the weight instead of subtracting it is the bottom-of-the-circle equation.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 250\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>the top of a vertical circle</title><circle cx=\"140\" cy=\"128\" r=\"70\"/><circle cx=\"140\" cy=\"128\" r=\"2.6\" fill=\"currentColor\"/><line x1=\"140\" y1=\"128\" x2=\"210\" y2=\"128\"/><text x=\"175\" y=\"144\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">r = 0.60 m</text><line x1=\"210\" y1=\"128\" x2=\"210\" y2=\"72\"/><polygon points=\"210,72 212.7,78.4 207.3,78.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"218\" y=\"94\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">v = 4 m/s</text><line x1=\"206\" y1=\"128\" x2=\"168\" y2=\"128\"/><polygon points=\"168,128 174.4,125.3 174.4,130.7\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+      "figure_alt": "A circle of radius 0.60 meters with speed 4 meters per second. The tension is not written.",
+      "preview": [
+        "circular-orbits"
+      ],
+      "answer": 8.43333,
+      "unit": "N",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "centripetal-force-r4-q2",
+      "round": 4,
+      "type": "multi",
+      "prompt": "A mass whirls on a string in a horizontal circle at constant speed. Select every true statement.",
+      "explanation": "The string is the only horizontal force, so it is the net inward force and its magnitude is \\(mv^2/r\\). Constant speed does not make that force zero. An extra outward arrow would double-count.",
+      "preview": [
+        "circular-orbits"
+      ],
+      "options": [
+        "The tension is the net horizontal force toward the center.",
+        "The tension has magnitude \\(mv^2/r\\).",
+        "The tension is zero because the speed is constant.",
+        "An extra outward force must be added before using the second law."
+      ],
+      "correct_indices": [
+        0,
+        1
+      ],
+      "version": 1
+    },
+    {
+      "id": "centripetal-force-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "The radius is fixed and the speed increases. The center-directed net force",
+      "explanation": "The required magnitude is \\(mv^2/r\\). At fixed mass and radius it grows with \\(v^2\\). It does not stay constant, decrease, or swing to the tangent. The tangent direction is where a force would change the speed.",
+      "preview": [
+        "circular-orbits"
+      ],
+      "options": [
+        "stays the same.",
+        "decreases.",
+        "becomes tangent to the circle.",
+        "increases with the square of the speed."
+      ],
+      "correct_index": 3,
+      "version": 1
+    }
+  ]
+}
