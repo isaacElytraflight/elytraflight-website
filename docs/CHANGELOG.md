@@ -1297,3 +1297,13 @@ Skills: `next-token-prediction`, `pretraining-and-post-training`, `markov-decisi
 Every item is version 1.
 
 The shingle gate and the manual spot audit are deferred. They are not part of this batch.
+
+## Sampling, diffusion, and self-supervision — cs189-b6
+
+Box: Introduction to machine learning.
+
+Skills: `temperature-sampling`, `test-time-compute`, `tool-using-agent`, `diffusion-forward-process`, `diffusion-reverse-step`, `self-supervised-pretext`, `contrastive-loss`.
+
+Every item is version 1.
+
+The shingle gate and the manual spot audit are deferred. They are not part of this batch.

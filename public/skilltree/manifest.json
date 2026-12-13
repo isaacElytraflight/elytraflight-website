@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "generated": "2026-12-13T06:50:27.228449Z",
+  "generated": "2026-12-13T07:21:16.329360Z",
   "skills": {
-    "file": "skills.34ed55cb.json",
-    "hash": "34ed55cb"
+    "file": "skills.4ed18d07.json",
+    "hash": "4ed18d07"
   },
   "collections": {
     "file": "collections.201a6d09.json",
@@ -575,6 +575,18 @@
       "hash": "f9960d72",
       "file": "banks/continuity.f9960d72.json"
     },
+    "contrastive-loss": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "f2fb3390",
+      "file": "banks/contrastive-loss.f2fb3390.json"
+    },
     "convergence-rates": {
       "version": 2,
       "questionCount": 12,
@@ -898,6 +910,30 @@
       },
       "hash": "c5ba02b8",
       "file": "banks/differentiability-multivariable.c5ba02b8.json"
+    },
+    "diffusion-forward-process": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "c773525d",
+      "file": "banks/diffusion-forward-process.c773525d.json"
+    },
+    "diffusion-reverse-step": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "b8e4db85",
+      "file": "banks/diffusion-reverse-step.b8e4db85.json"
     },
     "diffusion": {
       "version": 4,
@@ -3431,6 +3467,18 @@
       "hash": "cd3bc551",
       "file": "banks/second-order-sys.cd3bc551.json"
     },
+    "self-supervised-pretext": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "cf29c9d0",
+      "file": "banks/self-supervised-pretext.cf29c9d0.json"
+    },
     "semidefinite-program": {
       "version": 1,
       "questionCount": 12,
@@ -3815,6 +3863,30 @@
       "hash": "b9fef5f7",
       "file": "banks/taylor-exact-mean-value.b9fef5f7.json"
     },
+    "temperature-sampling": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "073fe6ff",
+      "file": "banks/temperature-sampling.073fe6ff.json"
+    },
+    "test-time-compute": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "4759dee7",
+      "file": "banks/test-time-compute.4759dee7.json"
+    },
     "tf": {
       "version": 5,
       "questionCount": 12,
@@ -3838,6 +3910,18 @@
       },
       "hash": "c856d4a0",
       "file": "banks/time-delay.c856d4a0.json"
+    },
+    "tool-using-agent": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "bc634d36",
+      "file": "banks/tool-using-agent.bc634d36.json"
     },
     "total-current": {
       "version": 3,
@@ -4249,6 +4333,12 @@
       "file": "explainers/continuity.7746acf7.json",
       "sectionCount": 5
     },
+    "contrastive-loss": {
+      "hash": "0aa0e5c0",
+      "file": "explainers/contrastive-loss.0aa0e5c0.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "convergence-rates": {
       "hash": "cb7035d4",
       "file": "explainers/convergence-rates.cb7035d4.json",
@@ -4401,6 +4491,18 @@
       "file": "explainers/differentiability-multivariable.95c61011.json",
       "sectionCount": 5,
       "version": 2
+    },
+    "diffusion-forward-process": {
+      "hash": "9eede335",
+      "file": "explainers/diffusion-forward-process.9eede335.json",
+      "sectionCount": 5,
+      "version": 1
+    },
+    "diffusion-reverse-step": {
+      "hash": "852ec467",
+      "file": "explainers/diffusion-reverse-step.852ec467.json",
+      "sectionCount": 5,
+      "version": 1
     },
     "diffusion": {
       "hash": "5c7c0cac",
@@ -5618,6 +5720,12 @@
       "sectionCount": 5,
       "version": 3
     },
+    "self-supervised-pretext": {
+      "hash": "d2a6eb95",
+      "file": "explainers/self-supervised-pretext.d2a6eb95.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "semidefinite-program": {
       "hash": "fd24e09e",
       "file": "explainers/semidefinite-program.fd24e09e.json",
@@ -5805,6 +5913,18 @@
       "sectionCount": 5,
       "version": 2
     },
+    "temperature-sampling": {
+      "hash": "1283a88d",
+      "file": "explainers/temperature-sampling.1283a88d.json",
+      "sectionCount": 5,
+      "version": 1
+    },
+    "test-time-compute": {
+      "hash": "8c638e3e",
+      "file": "explainers/test-time-compute.8c638e3e.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "tf": {
       "hash": "e86d962f",
       "file": "explainers/tf.e86d962f.json",
@@ -5814,6 +5934,12 @@
     "time-delay": {
       "hash": "5fd7bc04",
       "file": "explainers/time-delay.5fd7bc04.json",
+      "sectionCount": 5,
+      "version": 1
+    },
+    "tool-using-agent": {
+      "hash": "ebe50149",
+      "file": "explainers/tool-using-agent.ebe50149.json",
       "sectionCount": 5,
       "version": 1
     },
