@@ -47,8 +47,13 @@ def batch_items(spec, skills):
     items = []
     counts = []
     for sid in spec["skills"]:
-        bank = load_json(os.path.join(ROOT, "skilltree", "bank", sid + ".json"))
-        expl = load_json(os.path.join(ROOT, "skilltree", "explainers", sid + ".json"))
+        bank_path = os.path.join(ROOT, "skilltree", "bank", sid + ".json")
+        expl_path = os.path.join(ROOT, "skilltree", "explainers", sid + ".json")
+        # Coming-soon batch files list skills that do not have banks yet.
+        if not (os.path.exists(bank_path) and os.path.exists(expl_path)):
+            continue
+        bank = load_json(bank_path)
+        expl = load_json(expl_path)
         qs = bank["questions"]
         n_mc = sum(1 for q in qs if q.get("type") == "mc")
         n_num = sum(1 for q in qs if q.get("type") == "numeric")
@@ -340,6 +345,8 @@ def main():
             print("skip", spec["id"])
             continue
         items, counts = batch_items(spec, skills)
+        if not counts:
+            continue
         boxes = {c["id"]: skill_boxes(collections, c["id"]) for c in counts}
         gate_path = os.path.join(ROOT, "docs", "gates", spec["id"] + ".json")
         gate = load_json(gate_path) if os.path.exists(gate_path) else None

@@ -1,8 +1,8 @@
 {
   "counts": {
     "skills": 1044,
-    "playable": 314,
-    "comingSoon": 730,
+    "playable": 318,
+    "comingSoon": 726,
     "retired": 21,
     "boxes": 232,
     "courses": 20,
@@ -449,7 +449,7 @@
       "id": "cs189/density",
       "kind": "chapter",
       "parent": "cs189",
-      "skills": 7
+      "skills": 8
     },
     {
       "id": "cs189/framing",
@@ -467,7 +467,7 @@
       "id": "cs189/gradients",
       "kind": "chapter",
       "parent": "cs189",
-      "skills": 5
+      "skills": 6
     },
     {
       "id": "cs189/networks",
@@ -479,7 +479,7 @@
       "id": "cs189/prediction",
       "kind": "chapter",
       "parent": "cs189",
-      "skills": 7
+      "skills": 8
     },
     {
       "id": "cs189/sequences",

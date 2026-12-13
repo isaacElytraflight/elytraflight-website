@@ -1,36 +1,24 @@
 {
   "id": "cs189-b3",
-  "label": "Empirical risk and feedforward networks",
+  "label": "Logistic models and empirical risk",
   "box": "Introduction to machine learning",
   "skills": [
-    "empirical-risk",
-    "activation-functions",
-    "feedforward-network",
-    "output-layer-and-loss",
-    "layer-gradient",
-    "weight-initialization",
-    "batch-normalization"
+    "logistic-regression",
+    "logistic-decision-boundary",
+    "logistic-regression-gradient",
+    "empirical-risk"
   ],
   "areas": {
+    "logistic-regression": [
+      "machine-learning"
+    ],
+    "logistic-decision-boundary": [
+      "machine-learning"
+    ],
+    "logistic-regression-gradient": [
+      "machine-learning"
+    ],
     "empirical-risk": [
-      "machine-learning"
-    ],
-    "activation-functions": [
-      "machine-learning"
-    ],
-    "feedforward-network": [
-      "machine-learning"
-    ],
-    "output-layer-and-loss": [
-      "machine-learning"
-    ],
-    "layer-gradient": [
-      "machine-learning"
-    ],
-    "weight-initialization": [
-      "machine-learning"
-    ],
-    "batch-normalization": [
       "machine-learning"
     ]
   },

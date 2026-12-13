@@ -1,0 +1,29 @@
+{
+  "id": "logistic-decision-boundary",
+  "title": "The logistic decision boundary",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "The logistic probability of label 1 exceeds \\(1/2\\) exactly when the linear score is positive, and it is below \\(1/2\\) exactly when the score is negative. The predicted label therefore flips where the score is zero. For a weight vector that is not zero, that set is a hyperplane in the features: a line in two dimensions, a plane in three, and the same kind of flat set in higher dimensions."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "Write the score as \\(w\\cdot x + b\\). The Euclidean norm \\(\\lVert w\\rVert\\) is the square root of the sum of the squares of the entries of \\(w\\). If \\(w\\cdot x_1 + b = 0\\) and \\(w\\cdot x_2 + b = 0\\), then \\(w\\cdot(x_2-x_1) = 0\\), so \\(w\\) is perpendicular to every direction that stays inside the hyperplane. The unit vector \\(w/\\lVert w\\rVert\\) is a unit normal. Moving from a point on the hyperplane along that unit normal by the signed amount \\((w\\cdot x+b)/\\lVert w\\rVert\\) reaches \\(x\\). The Euclidean distance is the absolute value\n\n\\[\\frac{|w\\cdot x+b|}{\\lVert w\\rVert},\\]\n\nprovided \\(\\lVert w\\rVert > 0\\). The figure uses the worked numbers below and does not print this quotient. Multiplying \\(w\\) and \\(b\\) by a positive constant multiplies the score and the norm by the same constant, so the hyperplane and the distances stay the same. The probabilities change, because the sigmoid is not linear.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 210\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>worked boundary and point</title><line x1=\"44\" y1=\"176\" x2=\"276\" y2=\"176\"/><polygon points=\"276,176 269.6,178.7 269.6,173.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"44\" y1=\"176\" x2=\"44\" y2=\"28\"/><polygon points=\"44,28 46.7,34.4 41.3,34.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"274\" y=\"192\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x1</text><text x=\"52\" y=\"16\" text-anchor=\"start\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x2</text><line x1=\"44\" y1=\"116\" x2=\"269.7\" y2=\"176\" stroke-width=\"2.2\"/><circle cx=\"160\" cy=\"102\" r=\"2.6\" fill=\"currentColor\"/><text x=\"160\" y=\"88\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">p</text></svg>",
+      "figure_alt": "A straight line and one filled point. No length is marked."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "Weights are \\((5,12)\\), the bias is \\(-1\\), and the point is \\((1,1)\\). The score is \\(5+12-1 = 16\\). The norm is \\(\\sqrt{25+144} = 13\\). The distance is \\(16/13\\), which equals 1.23077. The score is positive, so the predicted label is 1 and the probability of label 1 is the sigmoid of 16, which is close to 1 and is not equal to the distance. Dividing 16 by \\(13^2\\) would use the squared norm."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "A negative score still has a positive distance. Dropping the absolute value can return a negative number, and a Euclidean distance is not negative. Dividing by \\(\\lVert w\\rVert^2\\), or by the sum of absolute values of the weights, is a different formula. If the weight vector is zero, the score is the constant bias and there is no hyperplane to measure unless that constant is zero, in which case every point is a zero of the score. Multiplying the weights and the bias by \\(-1\\) flips every label and leaves the distances unchanged."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "Knowing the side of the hyperplane does not by itself produce the weights. The average negative log likelihood is convex in the weights, and its gradient is the average of (predicted probability minus label) times the feature vector. A descent step subtracts a positive multiple of that gradient. The distance above is a geometric reading of the score. It is not that gradient."
+    }
+  ]
+}

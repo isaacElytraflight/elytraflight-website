@@ -3508,6 +3508,7 @@
         "normal-distribution",
         "gaussian-random-vectors",
         "general-maximum-likelihood",
+        "maximum-a-posteriori-estimation",
         "gaussian-mixture-model",
         "expectation-maximization"
       ]
@@ -3523,6 +3524,7 @@
         "least-squares-data-fitting",
         "bias-variance-tradeoff",
         "ridge-regression",
+        "lasso-regression",
         "logistic-regression",
         "logistic-decision-boundary",
         "logistic-regression-gradient"
@@ -3537,6 +3539,7 @@
       "skills": [
         "empirical-risk",
         "gradient-descent",
+        "heavy-ball-method",
         "stochastic-gradient-descent",
         "incremental-gradient-methods",
         "backprop-neural-network"

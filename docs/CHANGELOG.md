@@ -1262,3 +1262,15 @@ Skills: `probability-density`, `normal-distribution`, `general-maximum-likelihoo
 Every item is version 1.
 
 The shingle gate and the manual spot audit are deferred. They are not part of this batch.
+
+## Logistic models and empirical risk — cs189-b3
+
+Box: Introduction to machine learning.
+
+Skills: `logistic-regression`, `logistic-decision-boundary`, `logistic-regression-gradient`, `empirical-risk`.
+
+Items above version 1:
+
+- `empirical-risk-r4-q2` version 2
+
+The shingle gate and the manual spot audit are deferred. They are not part of this batch.

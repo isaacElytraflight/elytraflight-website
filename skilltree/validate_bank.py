@@ -306,6 +306,14 @@ LEAF_PREVIEW_ALLOWED.update({
     "bias-variance-tradeoff": ["ridge-regression", "weight-decay"],
 })
 LEAF_PREVIEW_ALLOWED.update({
+    # CS 189 batch 3 leaves: nothing in the graph lists these as prerequisites.
+    # After the zero-score hyperplane is known, the next calculation is the
+    # gradient of the logistic loss. That full gradient is what a later
+    # stochastic step estimates with one training row.
+    "logistic-decision-boundary": ["logistic-regression-gradient"],
+    "logistic-regression-gradient": ["stochastic-gradient-descent"],
+})
+LEAF_PREVIEW_ALLOWED.update({
     # validation-split has no dependents. Round 4 names the later uses of a
     # held-out choice: a neighbor count, a squared-error decomposition after
     # the predictor is chosen, and a penalty weight.
