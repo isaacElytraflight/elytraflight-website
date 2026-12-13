@@ -252,7 +252,12 @@ function saveProgress() {
   return false;
 }
 
-function showWarn(msg) { const w = document.getElementById('warnbar'); w.textContent = '⚠ ' + msg; w.style.display = 'block' }
+function showWarn(msg) {
+  const w = document.getElementById('warnbar');
+  w.textContent = '⚠ ' + msg;
+  w.style.display = 'block';
+  if (panelOpen()) placePanel();
+}
 function flashSaved() { const s = document.getElementById('saveInd'); s.classList.add('on'); clearTimeout(flashSaved.t); flashSaved.t = setTimeout(() => s.classList.remove('on'), 1600) }
 const sk = id => progress.skills[id] || (progress.skills[id] = { tier: 0, lastPracticed: null, history: [] });
 const tierOf = id => progress.skills[id] ? progress.skills[id].tier : 0;
@@ -3868,9 +3873,11 @@ function selectSkill(id, focus) {
 }
 
 function placePanel() {
+  const bar = document.getElementById('warnbar');
+  const barH = bar && getComputedStyle(bar).display !== 'none' ? bar.getBoundingClientRect().height : 0;
   const mainTop = document.querySelector('main').getBoundingClientRect().top;
   const room = window.innerHeight - mainTop;
-  panel.style.top = (quizOpen || room < 520) ? '0px' : mainTop + 'px';
+  panel.style.top = (quizOpen || room < 520) ? barH + 'px' : Math.max(mainTop, barH) + 'px';
 }
 
 function closePanel() {
@@ -8908,7 +8915,14 @@ function tourShown(node) {
   const r = node.getBoundingClientRect();
   if (r.width < 2 || r.height < 2) return false;
   if (r.bottom <= 0 || r.right <= 0 || r.top >= window.innerHeight || r.left >= window.innerWidth) return false;
+  if (panelCoversTarget(node, r)) return false;
   return true;
+}
+function panelCoversTarget(node, r) {
+  if (!panelOpen() || !panel || !node.closest('header, #chromeBar')) return false;
+  const p = panel.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  return cx >= p.left && cx <= p.right && cy >= p.top && cy <= p.bottom;
 }
 function tourBox(node) {
   const r = node.getBoundingClientRect();

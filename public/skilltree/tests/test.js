@@ -13169,6 +13169,49 @@ async function test(name, fn) {
     assert.strictEqual(openDetails.expanded, 'true');
     assert.strictEqual(openDetails.noH, true, JSON.stringify(openDetails));
 
+    await p.evaluate(() => {
+      const w = document.getElementById('warnbar');
+      w.textContent = 'Storage is unavailable.';
+      w.style.display = 'block';
+      window.dispatchEvent(new Event('resize'));
+    });
+    const warn = await p.evaluate(() => {
+      const w = document.getElementById('warnbar');
+      const panel = document.getElementById('panel');
+      const wr = w.getBoundingClientRect();
+      const pr = panel.getBoundingClientRect();
+      const hit = document.elementFromPoint(Math.min(wr.right - 4, wr.left + 12), wr.top + wr.height / 2);
+      return { shown: wr.height > 8, panelBelow: pr.top >= wr.bottom - 1, hit: !!(hit && (hit === w || w.contains(hit))) };
+    });
+    assert.strictEqual(warn.shown, true, JSON.stringify(warn));
+    assert.strictEqual(warn.panelBelow, true, JSON.stringify(warn));
+    assert.strictEqual(warn.hit, true, JSON.stringify(warn));
+    await p.evaluate(() => {
+      document.getElementById('warnbar').style.display = 'none';
+      window.dispatchEvent(new Event('resize'));
+    });
+
+    await p.evaluate(() => document.getElementById('btnHelp').click());
+    await p.waitForSelector('#tourReplay');
+    await p.click('#tourReplay');
+    await p.waitForSelector('#tourRoot');
+    for (let i = 0; i < 6; i++) {
+      const spot = await p.evaluate(() => {
+        const b = document.getElementById('btnPlace').getBoundingClientRect();
+        const cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+        const covered = [...document.querySelectorAll('.tour-spot')].some(el => {
+          const r = el.getBoundingClientRect();
+          return cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom;
+        });
+        return { covered, title: document.getElementById('tourTitle').textContent, done: document.getElementById('tourNext').textContent };
+      });
+      assert.strictEqual(spot.covered, false, JSON.stringify(spot));
+      if (spot.done === 'Done') break;
+      await p.evaluate(() => document.getElementById('tourNext').click());
+    }
+    await p.evaluate(() => document.getElementById('tourSkip').click());
+    await p.waitForFunction(() => !document.getElementById('tourRoot'));
+
     await p.evaluate(() => document.getElementById('btnContribute').click());
     await p.waitForSelector('#modalBack.open #contribLink');
     const modal = await p.evaluate(() => {
