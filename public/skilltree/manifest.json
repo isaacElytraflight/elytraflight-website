@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "generated": "2026-12-13T18:11:14.481639Z",
+  "generated": "2026-12-13T18:16:52.231008Z",
   "skills": {
-    "file": "skills.3a431f03.json",
-    "hash": "3a431f03"
+    "file": "skills.cdb3bf8c.json",
+    "hash": "cdb3bf8c"
   },
   "collections": {
     "file": "collections.201a6d09.json",
@@ -2732,8 +2732,8 @@
         "3": 3,
         "4": 3
       },
-      "hash": "e7c991e1",
-      "file": "banks/moment-of-inertia.e7c991e1.json"
+      "hash": "b550870e",
+      "file": "banks/moment-of-inertia.b550870e.json"
     },
     "momentum-conservation": {
       "version": 1,
@@ -5833,8 +5833,8 @@
       "version": 1
     },
     "moment-of-inertia": {
-      "hash": "e111d880",
-      "file": "explainers/moment-of-inertia.e111d880.json",
+      "hash": "427c7599",
+      "file": "explainers/moment-of-inertia.427c7599.json",
       "sectionCount": 5,
       "version": 1
     },

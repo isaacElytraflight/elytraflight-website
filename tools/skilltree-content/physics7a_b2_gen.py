@@ -23,6 +23,7 @@ The parallel-axis shift is I = I_cm + M d^2 for a parallel axis.
 import json
 import math
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -320,11 +321,23 @@ def bar_two(near, far, title):
 
 
 def axis_masses(labels, title):
-    """labels run nearest the axis to farthest. The first label is the closest."""
+    """Place each label by the distance written in it, when every label has one.
+
+    The distance is the number of meters, not a speed. Labels without a
+    distance stay in the order given, nearest first.
+    """
     w, h = 440, 176
     body = b2b_line(28, 28, 28, 148)
     body += b2b_text(28, 18, "axis", size=11)
-    xs = {1: [210], 2: [150, 330], 3: [120, 240, 370]}[len(labels)]
+    dists = []
+    for lab in labels:
+        match = re.search(r"([0-9]+(?:\.[0-9]+)?)\s*m(?!/)", lab)
+        dists.append(float(match.group(1)) if match else None)
+    if dists and all(d is not None for d in dists):
+        scale = 330.0 / max(dists)
+        xs = [40 + scale * d for d in dists]
+    else:
+        xs = {1: [210], 2: [150, 330], 3: [120, 240, 370]}[len(labels)]
     for i, (x, lab) in enumerate(zip(xs, labels)):
         body += b2b_line(28, 86, x, 86, dash=True)
         body += b2b_dot(x, 86)
