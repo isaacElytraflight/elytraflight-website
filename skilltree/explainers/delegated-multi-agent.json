@@ -1,0 +1,29 @@
+{
+  "id": "delegated-multi-agent",
+  "title": "Several agents acting for one person",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "Several agents can act at once. The joint action is the tuple of what they did. When they act for one person, the reward is that person's score of the joint action, and the objective is the discounted return of those scores. The expectation of that return is the sum of each possible return times its probability. A separate reward for each agent, which ignores the person, can prefer a joint action the person scores as bad. The figure shows the two agents and the person and marks no score.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 420 120\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>two agents and one person</title><rect x=\"16\" y=\"36\" width=\"100\" height=\"40\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"66\" y=\"60\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">agent 1</text><rect x=\"150\" y=\"36\" width=\"100\" height=\"40\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"200\" y=\"60\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">agent 2</text><rect x=\"300\" y=\"36\" width=\"100\" height=\"40\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"350\" y=\"60\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">person</text><line x1=\"116\" y1=\"56\" x2=\"148\" y2=\"56\"/><polygon points=\"148,56 141.6,58.7 141.6,53.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"250\" y1=\"56\" x2=\"298\" y2=\"56\"/><polygon points=\"298,56 291.6,58.7 291.6,53.3\" fill=\"currentColor\" stroke=\"none\"/><text x=\"66\" y=\"96\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">action 1</text><text x=\"200\" y=\"96\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">action 1</text><text x=\"350\" y=\"96\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">goal</text></svg>",
+      "figure_alt": "Two agent boxes and a person box. Actions are marked 1. No score is written."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "If the person scores a joint action \\((u,v)\\) by a function \\(s(u,v)\\), the reward at that step is \\(s(u,v)\\), not a private score of \\(u\\) alone or of \\(v\\) alone. With discount \\(\\gamma\\), the person's return is \\(\\sum_t \\gamma^t s_t\\), where \\(s_t\\) is the person's score at step \\(t\\). The value is the expected value of that return. A gap between the person's score and the sum of the private scores is evidence that the two objectives differ. The gap is zero only when those numbers happen to agree."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "Three joint actions have person-scores 7, 11, and \\(-6\\), with probabilities 0.1, 0.2, and 0.7. The expected person-score is \\(0.1\\cdot 7+0.2\\cdot 11+0.7\\cdot(-6)=-1.3\\). On the action whose person-score is \\(-6\\), suppose the private scores are 12 and 12. Their sum is 24, which is not \\(-6\\). The objective uses \\(-6\\). A discounted return of person-rewards would start from scores like these, not from 24."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "Do not replace the person's score by the sum of private rewards that ignore the person. Do not conclude that a high private sum means the person was well served. Do not drop the discount when the return is a discounted sum. Do not score each agent on its own and call that collection the one person's return. The joint action is still one tuple, even when the private scores disagree with the person."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "A policy gradient can ascend the expected return. For agents who act for one person, the return in that product is the person's return. Using a sum of private rewards there would ascend a different objective, the one this skill separates from the person's goal."
+    }
+  ]
+}

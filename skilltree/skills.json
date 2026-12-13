@@ -22207,7 +22207,6 @@
         "prediction-loss"
       ],
       "owns": "next-token prediction",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -22219,7 +22218,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=r5RbHv3CIxw",
+        "title": "The training loss is the negative log probability of the observed next token"
+      }
     },
     {
       "id": "pretraining-and-post-training",
@@ -22229,7 +22232,6 @@
         "next-token-prediction"
       ],
       "owns": "pre-training and post-training",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -22241,7 +22243,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=PWDhTBd3cZI",
+        "title": "A corpus stage, then a second objective that starts from those weights"
+      }
     },
     {
       "id": "markov-decision-process",
@@ -22252,7 +22258,6 @@
         "conditional-probability"
       ],
       "owns": "Markov decision process",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -22264,7 +22269,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=2iF9PRriA7w",
+        "title": "States, actions, rewards, and transitions that depend only on the current pair"
+      }
     },
     {
       "id": "policy-return",
@@ -22275,7 +22284,6 @@
         "random-variable-expectation"
       ],
       "owns": "policy and discounted return",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -22287,7 +22295,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=kJ2O3wAhBt8",
+        "title": "Discounted return and the expected return of a policy"
+      }
     },
     {
       "id": "delegated-multi-agent",
@@ -22297,7 +22309,6 @@
         "policy-return"
       ],
       "owns": "delegated multi-agent objective",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -22309,7 +22320,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=qgb0gyrpiGk",
+        "title": "Parent concept: several agents whose joint action is scored by one shared objective"
+      }
     },
     {
       "id": "reinforce-policy-gradient",
@@ -22320,7 +22335,6 @@
         "stochastic-gradient-descent"
       ],
       "owns": "REINFORCE policy gradient",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -22332,7 +22346,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=boEO7tN7uoY",
+        "title": "The return multiplies the gradient of the log probability of the action taken"
+      }
     },
     {
       "id": "group-relative-policy",
@@ -22342,7 +22360,6 @@
         "reinforce-policy-gradient"
       ],
       "owns": "group-relative policy baseline",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -22354,7 +22371,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=EX8-ucKOBbA",
+        "title": "Center each sampled reward by the group mean, then weight that action"
+      }
     },
     {
       "id": "temperature-sampling",
