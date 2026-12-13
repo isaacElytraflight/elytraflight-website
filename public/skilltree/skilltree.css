@@ -21,7 +21,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 header{padding:10px 18px 8px;background:rgba(255,255,255,.82);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);flex:none;z-index:20}
 .hrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .hcluster{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
-.hleft{flex:1 1 280px}
+.hleft{flex:1 1 auto}
 .hright{flex:1 1 auto;justify-content:flex-end}
 .brand{display:flex;align-items:center;gap:10px}
 .brand h1{font-size:22px;margin:0;letter-spacing:-.02em;font-weight:800}
@@ -76,8 +76,9 @@ select{font:inherit;border:2px solid var(--line);background:#fff;border-radius:1
 .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
 label.chk{display:inline-flex;gap:5px;align-items:center;font-size:12.5px;font-weight:600}
 #warnbar{display:none;background:#fff3cd;border-bottom:1px solid #f1d27a;color:#6b4e00;padding:6px 18px;font-size:13px;flex:none;z-index:19}
-#banner{display:flex;align-items:flex-start;gap:6px;flex-wrap:wrap;min-width:0;flex:1 1 160px;max-width:280px}
-#btnFeedback,#btnContribute{white-space:normal;text-align:left;line-height:1.25;max-width:100%;min-width:0;flex:1 1 140px}
+/* One row beside the title. A 280px cap stacked these two buttons and stretched the header. */
+#banner{display:flex;flex-direction:row;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;flex:1 1 auto;max-width:none}
+#btnFeedback,#btnContribute{white-space:nowrap;text-align:left;line-height:1.25;max-width:100%;min-width:0;flex:0 0 auto}
 #btnPlace,#btnHelp{white-space:normal;line-height:1.25;text-align:center;max-width:100%;min-width:0}
 #treeScopeBtn{flex:none}
 .menu{position:relative}
@@ -719,7 +720,8 @@ header #btnProfile.ready{--c:var(--accent);--cs:rgba(108,92,231,.5)}
   #todoBook .todo-daily{max-width:calc(100% - 168px)}
   header{padding:10px 12px 8px}
   .hleft,.hright{flex:1 1 100%;justify-content:flex-start}
-  #banner{flex:1 1 100%;max-width:none}
+  #banner{flex:1 1 100%;max-width:none;flex-wrap:wrap;align-items:flex-start}
+  #btnFeedback,#btnContribute{white-space:normal;flex:1 1 140px}
   .hctl{margin-left:0;flex:1 1 100%}
   .scope-toggle{min-width:0;max-width:100%}
   #modalBack{padding:12px}

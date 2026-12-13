@@ -13296,6 +13296,206 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
+  await test('banner feedback and contribute sit side by side on desktop and wrap on a phone', async () => {
+    const readPair = page => page.evaluate(() => {
+      const fb = document.getElementById('btnFeedback');
+      const contrib = document.getElementById('btnContribute');
+      const banner = document.getElementById('banner');
+      const header = document.getElementById('appHeader');
+      const fr = fb.getBoundingClientRect();
+      const cr = contrib.getBoundingClientRect();
+      const br = banner.getBoundingClientRect();
+      const overlapY = Math.min(fr.bottom, cr.bottom) - Math.max(fr.top, cr.top);
+      const overlapX = Math.min(fr.right, cr.right) - Math.max(fr.left, cr.left);
+      const hitId = (r) => {
+        if (r.width < 2 || r.height < 2) return '';
+        const hit = document.elementFromPoint(r.left + r.width / 2, Math.min(r.top + r.height / 2, window.innerHeight - 1));
+        const el = hit && hit.closest ? hit.closest('button, a') : null;
+        return el ? el.id : '';
+      };
+      const inside = (r) => r.left >= -1 && r.top >= -1 && r.right <= window.innerWidth + 1 && r.bottom <= window.innerHeight + 1;
+      return {
+        sameRow: overlapY > Math.min(fr.height, cr.height) * 0.5 && cr.left >= fr.right - 1,
+        stacked: cr.top >= fr.bottom - 2 && Math.abs(cr.left - fr.left) <= 8,
+        overlapX,
+        gap: cr.left - fr.right,
+        fb: { l: fr.left, r: fr.right, t: fr.top, b: fr.bottom, w: fr.width, h: fr.height, text: fb.textContent, cls: fb.className, type: fb.getAttribute('type') },
+        contrib: { l: cr.left, r: cr.right, t: cr.top, b: cr.bottom, w: cr.width, h: cr.height, text: contrib.textContent, cls: contrib.className, type: contrib.getAttribute('type') },
+        bannerH: br.height,
+        inside: inside(fr) && inside(cr),
+        collapsed: document.documentElement.classList.contains('chrome-collapsed'),
+        docOK: document.documentElement.scrollWidth <= window.innerWidth + 1,
+        headerOK: header.scrollWidth <= header.clientWidth + 2,
+        hitFb: hitId(fr),
+        hitContrib: hitId(cr),
+        vw: innerWidth,
+        vh: innerHeight
+      };
+    });
+    const spotlight = page => page.evaluate(() => {
+      const fb = document.getElementById('btnFeedback').getBoundingClientRect();
+      const contrib = document.getElementById('btnContribute').getBoundingClientRect();
+      const cx = fb.left + fb.width / 2;
+      const cy = fb.top + fb.height / 2;
+      const ccx = contrib.left + contrib.width / 2;
+      const ccy = contrib.top + contrib.height / 2;
+      const rings = [...document.querySelectorAll('.tour-spot.ring')].map(el => el.getBoundingClientRect());
+      const hit = rings.find(s => cx >= s.left && cx <= s.right && cy >= s.top && cy <= s.bottom) || null;
+      const cardEl = document.getElementById('tourCard');
+      const card = cardEl ? cardEl.getBoundingClientRect() : null;
+      const onScreen = (r) => r.left >= -1 && r.top >= -1 && r.right <= window.innerWidth + 1 && r.bottom <= window.innerHeight + 1;
+      return {
+        hit: hit && { l: hit.left, r: hit.right, t: hit.top, b: hit.bottom },
+        covers: !!(hit && hit.left <= fb.left + 1 && hit.right >= fb.right - 1 && hit.top <= fb.top + 1 && hit.bottom >= fb.bottom - 1),
+        tight: !!(hit && hit.left >= fb.left - 14 && hit.right <= fb.right + 14 && hit.top >= fb.top - 14 && hit.bottom <= fb.bottom + 14),
+        contribCenterInRing: rings.some(s => ccx >= s.left && ccx <= s.right && ccy >= s.top && ccy <= s.bottom),
+        card: card && { l: card.left, r: card.right, t: card.top, b: card.bottom },
+        cardOnScreen: !!(card && onScreen(card)),
+        shown: fb.width > 2 && onScreen(fb) && onScreen(contrib),
+        done: document.getElementById('tourNext').textContent,
+        step: document.getElementById('tourStep').textContent,
+        vw: innerWidth,
+        vh: innerHeight
+      };
+    });
+
+    const p = await newPage();
+    const desk = await readPair(p);
+    assert.strictEqual(desk.sameRow, true, JSON.stringify(desk));
+    assert.ok(desk.gap >= 4 && desk.gap <= 12, JSON.stringify(desk));
+    assert.ok(desk.bannerH <= Math.max(desk.fb.h, desk.contrib.h) + 4, JSON.stringify(desk));
+    assert.ok(desk.fb.h < 40 && desk.contrib.h < 40, JSON.stringify(desk));
+    assert.ok(desk.overlapX <= 0, JSON.stringify(desk));
+    assert.strictEqual(desk.inside, true, JSON.stringify(desk));
+    assert.strictEqual(desk.docOK, true, JSON.stringify(desk));
+    assert.strictEqual(desk.headerOK, true, JSON.stringify(desk));
+    assert.strictEqual(desk.hitFb, 'btnFeedback', JSON.stringify(desk));
+    assert.strictEqual(desk.hitContrib, 'btnContribute', JSON.stringify(desk));
+    assert.strictEqual(desk.fb.text, "Report a bug / give feedback for Elytraflight's Skill Tree");
+    assert.strictEqual(desk.contrib.text, 'Please help contribute to skill tree!');
+    assert.strictEqual(desk.fb.cls, 'btn small');
+    assert.strictEqual(desk.contrib.cls, 'btn small');
+    assert.strictEqual(desk.fb.type, 'button');
+    assert.strictEqual(desk.contrib.type, 'button');
+
+    await p.evaluate(() => window.dispatchEvent(new Event('resize')));
+    await sleep(50);
+    const resized = await readPair(p);
+    assert.strictEqual(resized.sameRow, true, JSON.stringify(resized));
+    assert.strictEqual(resized.docOK, true, JSON.stringify(resized));
+
+    await p.click('#btnHelp');
+    await p.waitForSelector('#tourReplay');
+    await p.click('#tourReplay');
+    await p.waitForSelector('#tourRoot');
+    await p.waitForFunction(() => document.getElementById('tourCard') && document.getElementById('tourCard').style.top !== '');
+    let lit = null;
+    for (let i = 0; i < 6; i++) {
+      lit = await spotlight(p);
+      if (lit.hit) break;
+      assert.notStrictEqual(lit.done, 'Done', JSON.stringify(lit));
+      const step = lit.step;
+      await p.evaluate(() => document.getElementById('tourNext').click());
+      await p.waitForFunction(prev => document.getElementById('tourStep').textContent !== prev, {}, step);
+    }
+    assert.ok(lit && lit.hit, JSON.stringify(lit));
+    assert.strictEqual(lit.covers, true, JSON.stringify(lit));
+    assert.strictEqual(lit.tight, true, JSON.stringify(lit));
+    assert.strictEqual(lit.contribCenterInRing, false, JSON.stringify(lit));
+    assert.strictEqual(lit.shown, true, JSON.stringify(lit));
+    assert.strictEqual(lit.cardOnScreen, true, JSON.stringify(lit));
+    await p.evaluate(() => document.getElementById('tourSkip').click());
+    await p.waitForFunction(() => !document.getElementById('tourRoot'));
+    const afterTour = await readPair(p);
+    assert.strictEqual(afterTour.sameRow, true, JSON.stringify(afterTour));
+    assert.strictEqual(afterTour.hitFb, 'btnFeedback', JSON.stringify(afterTour));
+    assert.strictEqual(afterTour.hitContrib, 'btnContribute', JSON.stringify(afterTour));
+
+    await p.click('#btnContribute');
+    await p.waitForSelector('#modalBack.open #contribLink');
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(() => !document.getElementById('modalBack').classList.contains('open'));
+    await p.click('#btnFeedback');
+    await p.waitForSelector('#fbMessage');
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(() => !document.getElementById('modalBack').classList.contains('open'));
+    await p._ctx.close();
+
+    const phone = await newPage(null, { viewport: { width: 390, height: 600, isMobile: true, hasTouch: true } });
+    const collapsed = await phone.evaluate(() => ({
+      collapsed: document.documentElement.classList.contains('chrome-collapsed'),
+      headerDisplay: getComputedStyle(document.getElementById('appHeader')).display,
+      docOK: document.documentElement.scrollWidth <= window.innerWidth + 1,
+      toggle: document.getElementById('chromeToggle').getAttribute('aria-expanded'),
+      label: document.getElementById('chromeToggleLabel').textContent
+    }));
+    assert.strictEqual(collapsed.collapsed, true, JSON.stringify(collapsed));
+    assert.strictEqual(collapsed.headerDisplay, 'none', JSON.stringify(collapsed));
+    assert.strictEqual(collapsed.docOK, true, JSON.stringify(collapsed));
+    assert.strictEqual(collapsed.toggle, 'false', JSON.stringify(collapsed));
+    assert.strictEqual(collapsed.label, 'Show toolbar');
+
+    await phone.click('#chromeToggle');
+    await sleep(120);
+    const open = await readPair(phone);
+    assert.strictEqual(open.collapsed, false, JSON.stringify(open));
+    assert.strictEqual(open.docOK, true, JSON.stringify(open));
+    assert.strictEqual(open.headerOK, true, JSON.stringify(open));
+    assert.strictEqual(open.inside, true, JSON.stringify(open));
+    assert.ok(open.overlapX <= 0, JSON.stringify(open));
+    assert.ok(open.sameRow || open.stacked, JSON.stringify(open));
+    if (open.sameRow) assert.ok(open.gap >= 4 && open.gap <= 16, JSON.stringify(open));
+    assert.strictEqual(open.hitFb, 'btnFeedback', JSON.stringify(open));
+    assert.strictEqual(open.hitContrib, 'btnContribute', JSON.stringify(open));
+    assert.strictEqual(open.fb.text, "Report a bug / give feedback for Elytraflight's Skill Tree");
+    assert.strictEqual(open.contrib.text, 'Please help contribute to skill tree!');
+    assert.strictEqual(await phone.$eval('#chromeToggle', el => el.getAttribute('aria-expanded')), 'true');
+
+    await phone.click('#chromeToggle');
+    await sleep(80);
+    assert.strictEqual(await phone.evaluate(() => document.documentElement.classList.contains('chrome-collapsed')), true);
+    assert.strictEqual(await phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
+    await phone.click('#chromeToggle');
+    await sleep(120);
+    const reopened = await readPair(phone);
+    assert.strictEqual(reopened.sameRow, open.sameRow, JSON.stringify(reopened));
+    assert.strictEqual(reopened.stacked, open.stacked, JSON.stringify(reopened));
+    assert.strictEqual(reopened.docOK, true, JSON.stringify(reopened));
+    assert.strictEqual(reopened.headerOK, true, JSON.stringify(reopened));
+    assert.strictEqual(reopened.inside, true, JSON.stringify(reopened));
+    assert.strictEqual(reopened.hitFb, 'btnFeedback', JSON.stringify(reopened));
+    assert.strictEqual(reopened.hitContrib, 'btnContribute', JSON.stringify(reopened));
+
+    await phone.click('#btnHelp');
+    await phone.waitForSelector('#tourReplay');
+    await phone.click('#tourReplay');
+    await phone.waitForSelector('#tourRoot');
+    await phone.waitForFunction(() => document.getElementById('tourCard') && document.getElementById('tourCard').style.top !== '');
+    let phoneLit = null;
+    for (let i = 0; i < 6; i++) {
+      phoneLit = await spotlight(phone);
+      if (phoneLit.hit) break;
+      assert.notStrictEqual(phoneLit.done, 'Done', JSON.stringify(phoneLit));
+      const step = phoneLit.step;
+      await phone.evaluate(() => document.getElementById('tourNext').click());
+      await phone.waitForFunction(prev => document.getElementById('tourStep').textContent !== prev, {}, step);
+    }
+    assert.ok(phoneLit && phoneLit.hit, JSON.stringify(phoneLit));
+    assert.strictEqual(phoneLit.covers, true, JSON.stringify(phoneLit));
+    assert.strictEqual(phoneLit.tight, true, JSON.stringify(phoneLit));
+    assert.strictEqual(phoneLit.contribCenterInRing, false, JSON.stringify(phoneLit));
+    assert.strictEqual(phoneLit.shown, true, JSON.stringify(phoneLit));
+    assert.strictEqual(phoneLit.cardOnScreen, true, JSON.stringify(phoneLit));
+    await phone.evaluate(() => document.getElementById('tourSkip').click());
+    await phone.waitForFunction(() => !document.getElementById('tourRoot'));
+    const afterPhoneTour = await readPair(phone);
+    assert.strictEqual(afterPhoneTour.docOK, true, JSON.stringify(afterPhoneTour));
+    assert.strictEqual(afterPhoneTour.headerOK, true, JSON.stringify(afterPhoneTour));
+    assert.strictEqual(afterPhoneTour.inside, true, JSON.stringify(afterPhoneTour));
+    assert.ok(afterPhoneTour.sameRow || afterPhoneTour.stacked, JSON.stringify(afterPhoneTour));
+    await phone._ctx.close();
+  });
+
   await browser.close();
 
   console.log('\n=== Test Results ===\n');
