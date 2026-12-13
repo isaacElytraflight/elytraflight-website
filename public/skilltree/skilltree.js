@@ -31,6 +31,7 @@ let skillToBoxes = {}; // skill_id -> [box_ids] (all boxes containing this skill
 let parentOfBox = {};  // box_id -> parent box_id
 let dataReady = false;
 let loadError = null;
+let courseOverlap = { courses: [], pairs: {} };
 
 async function loadManifest() {
   try {
@@ -48,6 +49,10 @@ async function loadManifest() {
         COLLECTIONS = await cRes.json();
         initCollections();
       }
+    }
+    if (manifest.courseOverlap && manifest.courseOverlap.file) {
+      const oRes = await fetch(BASE_URL + manifest.courseOverlap.file);
+      if (oRes.ok) courseOverlap = await oRes.json();
     }
     
     bankMeta = DATA.banks || {};
@@ -143,10 +148,21 @@ function initData() {
   skills = DATA.skills;
   byId = {};
   skills.forEach(s => byId[s.id] = s);
+  skills.forEach(s => { if (!s.prereqs) s.prereqs = []; });
+  linkStartHere();
   dependents = {};
-  skills.forEach(s => { if (!s.prereqs) s.prereqs = []; dependents[s.id] = []; });
+  skills.forEach(s => { dependents[s.id] = []; });
   skills.forEach(s => s.prereqs.forEach(p => { if (dependents[p]) dependents[p].push(s.id); }));
   chNums = Object.keys(DATA.chapters).map(Number).sort((a, b) => a - b);
+}
+/* Default prerequisite for every stored root. In memory only: the catalog
+   file and saved progress stay unchanged. A second call does not add it twice. */
+function linkStartHere() {
+  if (!byId['start-here']) return;
+  skills.forEach(s => {
+    if (s.id === 'start-here') return;
+    if (!s.prereqs.length) s.prereqs = ['start-here'];
+  });
 }
 
 const chColor = n => PALETTE[(n - 1) % PALETTE.length];
@@ -358,7 +374,8 @@ function colorVars(ch) { const c = chColor(ch || 1); return `--c:${c};--cs:${rgb
 function colorOf(id) { return colorVars(getSkillColorIndex(id)); }
 
 const READY_TIER = 3;
-const prereqGaps = id => byId[id].prereqs.filter(p => isPlayable(p) && tierOf(p) < READY_TIER);
+const prereqGaps = id => Sim.prereqGapIds(byId[id].prereqs, { playable: isPlayable, tier: tierOf, readyTier: READY_TIER });
+function inTotals(id) { return id !== 'start-here'; }
 function isReady(id) { return isPlayable(id) && tierOf(id) === 0 && prereqGaps(id).length === 0 }
 function examDueSkillIds() {
   const plan = savedPlanNow();
@@ -418,8 +435,82 @@ function assignRowLayers(ids, edges, mode) {
   return Sim.assignRowLayers(ids, edges, mode);
 }
 
+/* Pair counts come from the build-time file. Missing pairs are zero.
+   This never walks skills to count a shared membership. */
+function sharedCourseCount(a, b) {
+  if (!a || !b || a === b || !courseOverlap || !courseOverlap.pairs) return 0;
+  const key = a < b ? a + '|' + b : b + '|' + a;
+  const n = courseOverlap.pairs[key];
+  return typeof n === 'number' && isFinite(n) ? n : 0;
+}
+
+function selectedCourseIds() {
+  const seen = new Set();
+  const ids = [];
+  const add = id => {
+    const box = boxById[id];
+    if (!box || !isCourseLike(box) || seen.has(id)) return;
+    seen.add(id);
+    ids.push(id);
+  };
+  selectedBoxes.forEach(id => {
+    const box = boxById[id];
+    if (!box) return;
+    if (isCourseLike(box)) { add(id); return; }
+    let cur = id;
+    const walk = new Set();
+    while (cur && !walk.has(cur)) {
+      walk.add(cur);
+      if (isCourseLike(boxById[cur])) { add(cur); break; }
+      cur = parentOfBox[cur];
+    }
+  });
+  ids.sort();
+  return ids;
+}
+
+function methodicalLayout(ids, edges, layerOf0) {
+  const layerOf = Sim.pinStartHereBottom(ids, layerOf0, 'start-here');
+  const ordered = Sim.orderCourses(selectedCourseIds(), sharedCourseCount);
+  const center = {};
+  ordered.forEach((id, i) => { center[id] = i; });
+  const bandOf = id => {
+    const hits = ordered.filter(cid => skillInBox(id, cid));
+    if (!hits.length) return null;
+    let sum = 0;
+    hits.forEach(cid => { sum += center[cid]; });
+    return sum / hits.length;
+  };
+  const cx = Sim.placeMethodicalRows(ids, edges, layerOf, bandOf, TW + GX);
+  const nl = ids.reduce((m, id) => Math.max(m, (layerOf[id] || 0) + 1), 1);
+  let minX = Infinity, maxX = -Infinity;
+  ids.forEach(id => {
+    const x = cx[id] || 0;
+    minX = Math.min(minX, x - TW / 2);
+    maxX = Math.max(maxX, x + TW / 2);
+  });
+  if (!isFinite(minX)) { minX = 0; maxX = TW; }
+  const rowY = l => l * (TH + GYR);
+  const pp = {}, mids = {};
+  ids.forEach(id => { pp[id] = { x: (cx[id] || 0) - TW / 2 - minX, y: rowY(layerOf[id] || 0) }; });
+  edges.forEach(([p, c]) => {
+    const lp = layerOf[p], lc = layerOf[c];
+    if (lp == null || lc == null || lc <= lp + 1) return;
+    const pts = [];
+    for (let l = lp + 1; l < lc; l++) {
+      const t = (l - lp) / (lc - lp);
+      const x = (cx[p] || 0) + ((cx[c] || 0) - (cx[p] || 0)) * t - minX;
+      pts.push([x, rowY(l) + TH / 2]);
+    }
+    if (pts.length) mids[p + '>' + c] = pts;
+  });
+  return { pos: pp, mids, w: Math.max(maxX - minX, TW), h: nl * TH + (nl - 1) * GYR, nl, crossings: 0, layerOf };
+}
+
 function layeredLayout(ids, edges) {
-  const layerOf = assignRowLayers(ids, edges, rowMode);
+  const layerOf0 = assignRowLayers(ids, edges, rowMode);
+  if (rowMode === 'methodical') return methodicalLayout(ids, edges, layerOf0);
+  const layerOf = layerOf0;
   const nl = Math.max(0, ...ids.map(i => layerOf[i] || 0)) + 1;
   const nodes = [], nid = {};
   const link = (a, b) => { nodes[a].down.push(b); nodes[b].up.push(a) };
@@ -1110,6 +1201,7 @@ function selectionIsAll() {
   return ids.length > 0 && ids.every(id => selectedBoxes.has(id));
 }
 function skillInSelection(id) {
+  if (id === 'start-here' && byId[id] && selectedBoxes.size > 0) return true;
   if (selectionIsAll()) return true;
   for (const boxId of selectedBoxes) if (skillInBox(id, boxId)) return true;
   return false;
@@ -3748,9 +3840,13 @@ function scopeName(scope) {
 function scopeNoteText() {
   const scope = scopeForPlan();
   if (Array.isArray(scope) && scope.length === 0) return 'No boxes selected. Choose one or more courses or chapters to build a learning plan.';
-  if (scope == null) return `Planning for Everything: ${playable.length} playable skills. Coming-soon skills (${skills.length - playable.length}) are excluded.`;
+  if (scope == null) {
+    const shown = skills.filter(s => inTotals(s.id));
+    const shownPlay = playable.filter(s => inTotals(s.id));
+    return `Planning for Everything: ${shownPlay.length} playable skills. Coming-soon skills (${shown.length - shownPlay.length}) are excluded.`;
+  }
   const ids = unionSkillIds(scope);
-  const n = playable.filter(s => ids.has(s.id)).length;
+  const n = playable.filter(s => inTotals(s.id) && ids.has(s.id)).length;
   const name = scopeName(scope);
   const quoted = scope.length === 1 ? '"' + name + '"' : name;
   return `Planning for ${n} playable skill${n === 1 ? '' : 's'} in ${quoted}. Prerequisites outside this scope will be included to Level 2.`;
@@ -3812,18 +3908,20 @@ function refreshAll() {
 }
 
 function renderStats() {
+  const counted = skills.filter(s => inTotals(s.id));
+  const countedPlayable = playable.filter(s => inTotals(s.id));
   const counts = [0, 0, 0, 0, 0];
-  skills.forEach(s => {
+  counted.forEach(s => {
     const t = tierOf(s.id);
     if (t === 0 && !isPlayable(s.id)) return;
     counts[t]++;
   });
-  const pct = skills.reduce((a, s) => a + tierOf(s.id), 0) / (4 * skills.length) * 100;
-  const pp = playable.length ? playable.reduce((a, s) => a + tierOf(s.id), 0) / (4 * playable.length) * 100 : 0;
+  const pct = counted.length ? counted.reduce((a, s) => a + tierOf(s.id), 0) / (4 * counted.length) * 100 : 0;
+  const pp = countedPlayable.length ? countedPlayable.reduce((a, s) => a + tierOf(s.id), 0) / (4 * countedPlayable.length) * 100 : 0;
   const f = v => v < 10 ? v.toFixed(1) : String(Math.round(v));
   const st = $('stats'); st.innerHTML = '';
-  const nReady = skills.filter(s => isReady(s.id)).length;
-  const nSoon = skills.length - playable.length;
+  const nReady = counted.filter(s => isReady(s.id)).length;
+  const nSoon = counted.length - countedPlayable.length;
   st.append(el('div', { class: 'meter', title: 'Weighted by tier: Practiced = ¼, Level 1 = ½, Level 2 = ¾, Mastered = 1 per skill' },
     el('span', { text: 'Colored in' }), el('b', { id: 'pctTxt', text: f(pct) + '%' }),
     el('span', { class: 'bar' }, el('i', { style: `width:${pct}%` })), el('span', { style: 'font-size:12px;color:var(--ink2);white-space:nowrap', text: `${f(pp)}% of playable` })));
@@ -3979,8 +4077,9 @@ function renderPanel() {
     }
     const videoCard = recommendedVideoCard(s.video);
     if (videoCard) kids.push(videoCard);
-    const gaps = prereqGaps(id), soonP = s.prereqs.filter(p => !isPlayable(p));
-    if (t === 0 && ready) kids.push(el('div', { class: 'note ok', id: 'readyNote' }, el('b', { text: 'Ready to learn: ' }), s.prereqs.length && s.prereqs.some(isPlayable) ? 'all its prerequisites are at Level 2 or Mastered.' : 'it has no prerequisites you can practice yet, so you can start right away.'));
+    const gaps = prereqGaps(id), soonP = s.prereqs.filter(p => p !== 'start-here' && !isPlayable(p));
+    const practicePrereqs = s.prereqs.filter(p => p !== 'start-here' && isPlayable(p));
+    if (t === 0 && ready) kids.push(el('div', { class: 'note ok', id: 'readyNote' }, el('b', { text: 'Ready to learn: ' }), practicePrereqs.length ? 'all its prerequisites are at Level 2 or Mastered.' : 'it has no prerequisites you can practice yet, so you can start right away.'));
     if (gaps.length && t === 0) kids.push(el('div', { class: 'note warn', id: 'prereqNote' }, el('b', { text: 'Gentle heads-up: ' }), `this skill is recommended once its prerequisites reach Level 2. Still to go: ${gaps.map(p => `${byId[p].name} (${TIERS[tierOf(p)]})`).join('; ')}. Nothing is locked, so start whenever you like.`));
     if (soonP.length) kids.push(el('div', { class: 'note info', id: 'soonNote' }, `${soonP.length} prerequisite${soonP.length > 1 ? 's are' : ' is'} coming soon (${soonP.map(p => byId[p].name).join('; ')}). ${soonP.length > 1 ? 'They have' : 'It has'} no questions yet, so ${soonP.length > 1 ? 'they are' : 'it is'} ignored when deciding whether this skill is ready.`));
     if (quizOpen) kids.push(el('div', { class: 'note info', text: 'Finish or leave the current quiz to start something new.' }));
@@ -4938,8 +5037,9 @@ function mountQuestionTools(flagNode) {
 }
 
 function tutorDashboard() {
-  const total = Array.isArray(skills) ? skills.length : 0;
-  const mastered = total ? skills.filter(s => tierOf(s.id) >= 4).length : 0;
+  const counted = Array.isArray(skills) ? skills.filter(s => inTotals(s.id)) : [];
+  const total = counted.length;
+  const mastered = total ? counted.filter(s => tierOf(s.id) >= 4).length : 0;
   const scope = scopeForPlan();
   const goals = [];
   if (Array.isArray(scope) && scope.length) goals.push(scopeName(scope));
@@ -9357,7 +9457,7 @@ async function init() {
   syncPlaceButton();
   if (profileStandalone()) cleanProfileUrl();
   else bootFocus();
-  $('playableNote').textContent = `${playable.length} of ${skills.length} skills ready`;
+  $('playableNote').textContent = `${playable.filter(s => inTotals(s.id)).length} of ${skills.filter(s => inTotals(s.id)).length} skills ready`;
   const savedUi = readUi();
   if (savedUi.view === 'grid') filter.view = 'grid';
   if (Object.prototype.hasOwnProperty.call(savedUi, 'rows')) {

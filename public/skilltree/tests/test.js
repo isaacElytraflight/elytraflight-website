@@ -13811,6 +13811,182 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
+  await test('methodical layout clusters ME132 and EE105 with start-here at the bottom', async () => {
+    const p = await newPage(null, { realTree: true, viewport: { width: 1280, height: 800 } });
+    await pickBoxes(p, ['ee105-ucb', 'me132']);
+    await p.evaluate(() => window.__skillgrove.setRows('methodical'));
+    await sleep(300);
+    const layout = await p.evaluate(() => {
+      const sg = window.__skillgrove;
+      const tree = sg.layout().tree;
+      const layer = tree.layerOf || {};
+      const nodes = tree.nodes || {};
+      const ids = Object.keys(nodes);
+      const top = Math.max.apply(null, ids.map(id => layer[id] || 0));
+      const mean = xs => xs.reduce((s, v) => s + v, 0) / xs.length;
+      const bucket = (pred) => ids.filter(pred).map(id => nodes[id].x);
+      const onTop = id => layer[id] === top && id !== 'start-here';
+      const inMe = id => sg.collections.skillInBox(id, 'me132');
+      const inEe = id => sg.collections.skillInBox(id, 'ee105-ucb');
+      const ee = bucket(id => id !== 'start-here' && inEe(id) && !inMe(id));
+      const me = bucket(id => id !== 'start-here' && inMe(id) && !inEe(id));
+      const both = bucket(id => id !== 'start-here' && inMe(id) && inEe(id));
+      const topEe = bucket(id => onTop(id) && inEe(id) && !inMe(id));
+      const topMe = bucket(id => onTop(id) && inMe(id) && !inEe(id));
+      const ys = ids.map(id => nodes[id].y);
+      const finite = ids.every(id => isFinite(nodes[id].x) && isFinite(nodes[id].y));
+      const start = nodes['start-here'];
+      const edges = (tree.edges || []).filter(e => e.from === 'start-here').map(e => e.to);
+      const tile = document.querySelector('#world .tile[data-id="lti-def"]');
+      const startTile = document.querySelector('#world .tile[data-id="start-here"]');
+      const chip = [...document.querySelectorAll('#stats .chip')].find(el => el.textContent.includes('Ready to learn'));
+      const readyN = chip ? Number(chip.querySelector('b').textContent) : -1;
+      const readyIds = sg.ready();
+      const boxes = sg.collections.skillToBoxes()['start-here'] || [];
+      const stored = JSON.parse(localStorage.getItem('skilltree.progress.v1') || '{"skills":{}}');
+      return {
+        finite,
+        ee: mean(ee), me: mean(me), both: mean(both),
+        topEe: mean(topEe), topMe: mean(topMe),
+        eeN: ee.length, meN: me.length, bothN: both.length,
+        startY: start && start.y,
+        maxY: Math.max.apply(null, ys),
+        startLayer: layer['start-here'],
+        minLayer: Math.min.apply(null, ids.map(id => layer[id] || 0)),
+        linked: edges.includes('lti-def'),
+        rootReady: !!(tile && tile.classList.contains('ready')),
+        startReady: !!(startTile && startTile.classList.contains('ready')),
+        readyN,
+        readyExpected: readyIds.filter(id => id !== 'start-here').length,
+        boxes,
+        storedStart: !!(stored.skills && stored.skills['start-here']),
+        storedRoot: !!(stored.skills && stored.skills['lti-def'])
+      };
+    });
+    assert.strictEqual(layout.finite, true, 'positions are finite');
+    assert.ok(layout.eeN > 0 && layout.meN > 0 && layout.bothN > 0, JSON.stringify(layout));
+    assert.ok(layout.ee < layout.both && layout.both < layout.me, 'EE105, shared, then ME132: ' + JSON.stringify(layout));
+    assert.ok(layout.topEe < layout.topMe, 'top row keeps EE105 left of ME132');
+    assert.strictEqual(layout.startY, layout.maxY, 'start-here is the bottom node');
+    assert.strictEqual(layout.startLayer, layout.minLayer, 'start-here is on the bottom row');
+    assert.strictEqual(layout.linked, true, 'start-here links under a no-prereq skill');
+    assert.strictEqual(layout.rootReady, true, 'a root skill stays Ready');
+    assert.strictEqual(layout.startReady, true, 'start-here itself is Ready before its quiz');
+    assert.strictEqual(layout.readyN, layout.readyExpected, 'Ready count excludes start-here');
+    assert.deepStrictEqual(layout.boxes, [], 'start-here is not in a course box');
+    assert.strictEqual(layout.storedStart, false, 'gating does not write a start-here tier');
+    assert.strictEqual(layout.storedRoot, false, 'a root skill does not get a fake tier');
+    await p.evaluate(() => {
+      const tile = document.querySelector('#world .tile[data-id="lti-def"]');
+      tile.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+    });
+    await sleep(50);
+    const hi = await p.evaluate(() => {
+      const g = document.querySelector('#edgeHi g');
+      return g ? g.querySelectorAll('path').length : 0;
+    });
+    assert.ok(hi > 0, 'hover draws the edge chain');
+    await p.setViewport({ width: 390, height: 600 });
+    await sleep(200);
+    await p.evaluate(() => {
+      window.__skillgrove.setRows('balanced');
+      window.__skillgrove.setRows('methodical');
+    });
+    const phone = await p.evaluate(() => {
+      const nodes = window.__skillgrove.layout().tree.nodes;
+      const ids = Object.keys(nodes);
+      const start = nodes['start-here'];
+      const maxY = Math.max.apply(null, ids.map(id => nodes[id].y));
+      return {
+        finite: ids.every(id => isFinite(nodes[id].x) && isFinite(nodes[id].y)),
+        bottom: start && start.y === maxY,
+        rows: document.getElementById('rowMethodical').getAttribute('aria-pressed')
+      };
+    });
+    assert.strictEqual(phone.finite, true, '390x600 positions stay finite');
+    assert.strictEqual(phone.bottom, true, 'start-here stays on the bottom at 390x600');
+    assert.strictEqual(phone.rows, 'true');
+    await p._ctx.close();
+  });
+
+  await test('methodical layout second call after a scope change matches the first', async () => {
+    const p = await newPage(null, { realTree: true, viewport: { width: 1280, height: 800 } });
+    await pickBoxes(p, ['ee105-ucb', 'me132']);
+    await p.evaluate(() => window.__skillgrove.setRows('methodical'));
+    await sleep(200);
+    const snap = () => p.evaluate(() => {
+      const nodes = window.__skillgrove.layout().tree.nodes;
+      const out = {};
+      Object.keys(nodes).sort().forEach(id => {
+        const n = nodes[id];
+        const tile = document.querySelector('#world .tile[data-id="' + id + '"]');
+        out[id] = [Math.round(n.x * 1000) / 1000, Math.round(n.y * 1000) / 1000, tile ? tile.style.left : '', tile ? tile.style.top : ''];
+      });
+      return out;
+    });
+    const first = await snap();
+    await p.evaluate(() => window.__skillgrove.collections.setSelected(['me132', 'physics7a']));
+    await sleep(250);
+    const mid = await snap();
+    const moved = Object.keys(first).filter(id => mid[id] && (mid[id][0] !== first[id][0] || mid[id][1] !== first[id][1]));
+    assert.ok(moved.length > 0, 'a scope change left every shared skill in place');
+    await p.evaluate(() => window.__skillgrove.collections.setSelected(['ee105-ucb', 'me132']));
+    await sleep(250);
+    const second = await snap();
+    assert.deepStrictEqual(second, first, 'returning to the first scope restored positions');
+    await p.evaluate(() => {
+      window.__skillgrove.setRows('balanced');
+      window.__skillgrove.setRows('methodical');
+    });
+    const third = await snap();
+    assert.deepStrictEqual(third, first, 'a second methodical layout matches the first');
+    await p._ctx.close();
+  });
+
+  await test('start-here quiz saves a normal tier and shows the endorsed video', async () => {
+    if (!BANK['start-here']) {
+      BANK['start-here'] = JSON.parse(fs.readFileSync(path.join(REPO, 'skilltree/bank/start-here.json'), 'utf8')).questions;
+    }
+    const p = await newPage(null, { realTree: true, viewport: { width: 1280, height: 800 } });
+    await pickBoxes(p, ['me132']);
+    await sleep(200);
+    await openSkill(p, 'start-here');
+    assert.strictEqual(await p.$eval('#panelTitle', el => el.textContent), 'Start here!');
+    assert.strictEqual(await p.$eval('#videoCard .video-kicker', el => el.textContent), 'Recommended 3rd party video');
+    assert.ok((await p.$eval('#videoCard', el => el.href)).includes('JC82Il2cjqA'));
+    assert.strictEqual((await p.$eval('#readyNote', el => el.textContent)).includes('start right away'), true);
+    await p.click('#explainerBtn');
+    await p.waitForSelector('#explainerContent');
+    const reader = await p.$eval('#explainerContent', el => el.textContent);
+    assert.ok(reader.includes('Anyone can learn anything'), reader.slice(0, 180));
+    assert.ok(reader.includes('You Can Learn Anything'));
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(() => !document.getElementById('modalBack').classList.contains('open'));
+    const before = await p.evaluate(() => {
+      const saved = JSON.parse(localStorage.getItem('skilltree.progress.v1') || '{"skills":{}}');
+      return saved.skills['start-here'] || null;
+    });
+    assert.strictEqual(before, null);
+    await p.click('#startBtn');
+    await p.waitForSelector('#qPrompt');
+    await answerQuiz(p, 'start-here', [true, true, true]);
+    const after = await p.evaluate(() => {
+      const saved = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
+      const rec = saved.skills['start-here'];
+      return {
+        keys: Object.keys(saved).sort(),
+        recKeys: Object.keys(rec).sort(),
+        tier: rec.tier,
+        rounds: rec.history.map(h => h.round)
+      };
+    });
+    assert.deepStrictEqual(after.recKeys, ['history', 'lastPracticed', 'tier']);
+    assert.strictEqual(after.tier, 1);
+    assert.deepStrictEqual(after.rounds, [1]);
+    assert.ok(!after.keys.includes('prereqs'));
+    await p._ctx.close();
+  });
+
   await browser.close();
 
   console.log('\n=== Test Results ===\n');

@@ -34,6 +34,34 @@ EXPLAINERS_OUT = OUT / "explainers"
 def sha256_short(data: bytes, length: int = 8) -> str:
     return hashlib.sha256(data).hexdigest()[:length]
 
+def course_overlap_payload(collections_data: dict) -> dict:
+    """Pairwise shared-skill counts for top-level courses and textbooks.
+    The browser reads this file and does not count memberships itself."""
+    boxes = collections_data.get("boxes") or []
+    by_id = {b["id"]: b for b in boxes if isinstance(b, dict) and b.get("id")}
+    child_ids = {c for b in by_id.values() for c in (b.get("children") or [])}
+
+    def members(box):
+        out = set(box.get("skills") or [])
+        for child in box.get("children") or []:
+            nested = by_id.get(child)
+            if nested:
+                out |= members(nested)
+        return out
+
+    tops = [
+        b for b in by_id.values()
+        if b["id"] not in child_ids and b.get("kind") in ("course", "textbook")
+    ]
+    tops.sort(key=lambda b: b["id"])
+    sets = {b["id"]: members(b) for b in tops}
+    ids = [b["id"] for b in tops]
+    pairs = {}
+    for i, a in enumerate(ids):
+        for b in ids[i + 1:]:
+            pairs[f"{a}|{b}"] = len(sets[a] & sets[b])
+    return {"courses": ids, "pairs": pairs}
+
 def stamp_ui_assets() -> int:
     """Cache-bust the served tree script and stylesheet. Browsers keep
     unhashed copies of skilltree.js and skilltree.css after a deploy."""
@@ -94,7 +122,7 @@ def clear_stale_outputs():
     for folder in (BANKS_OUT, EXPLAINERS_OUT):
         for path in folder.glob("*.json"):
             path.unlink()
-    for pattern in ("skills.*.json", "collections.*.json"):
+    for pattern in ("skills.*.json", "collections.*.json", "course-overlap.*.json"):
         for path in OUT.glob(pattern):
             path.unlink()
 
@@ -242,6 +270,9 @@ def main():
             "hash": collections_hash,
             "boxCount": len(collections_data["boxes"])
         }
+        overlap_source = collections_data
+    else:
+        overlap_source = {"boxes": []}
     
     video_errors = []
 
@@ -280,6 +311,14 @@ def main():
     skills_filename = f"skills.{skills_hash}.json"
     (OUT / skills_filename).write_bytes(skills_bytes)
     
+    overlap_payload = course_overlap_payload(overlap_source)
+    overlap_json = json.dumps(overlap_payload, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+    overlap_bytes = overlap_json.encode("utf-8")
+    overlap_hash = sha256_short(overlap_bytes)
+    overlap_filename = f"course-overlap.{overlap_hash}.json"
+    (OUT / overlap_filename).write_bytes(overlap_bytes)
+    overlap_meta = {"file": overlap_filename, "hash": overlap_hash}
+
     manifest = {
         "version": 1,
         "generated": __import__("datetime").datetime.utcnow().isoformat() + "Z",
@@ -288,6 +327,7 @@ def main():
             "hash": skills_hash,
         },
         "collections": collections_meta,
+        "courseOverlap": overlap_meta,
         "banks": banks_meta,
         "explainers": explainers_meta,
     }
@@ -302,6 +342,7 @@ def main():
     print(f"  - {skills_filename}: {len(skills_bytes):,} bytes ({len(skills)} skills, {len(playable_ids)} playable)")
     if collections_meta:
         print(f"  - {collections_filename}: {len(collections_bytes):,} bytes ({collections_meta['boxCount']} boxes)")
+    print(f"  - {overlap_filename}: {len(overlap_bytes):,} bytes ({len(overlap_payload['courses'])} courses)")
     print(f"  - {len(banks_meta)} bank files: {total_bank_size:,} bytes total")
     print(f"  - {len(explainers_meta)} explainer files: {total_explainer_size:,} bytes total")
     print(f"  - manifest.json")

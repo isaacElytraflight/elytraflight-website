@@ -59,7 +59,10 @@ function assertCatalog(graphDoc, collectionsDoc) {
       assert.strictEqual(nested.kind, 'chapter', child + ' is nested but is not a chapter');
     }
   }
-  for (const id of ids) assert(seen.has(id), 'skill missing from every box: ' + id);
+  for (const id of ids) {
+    if (id === 'start-here') continue;
+    assert(seen.has(id), 'skill missing from every box: ' + id);
+  }
   const visiting = new Set();
   const visited = new Set();
   const bySkill = Object.fromEntries(rows.map(skill => [skill.id, skill]));
@@ -246,7 +249,10 @@ test('collections reference no retired ids and every skill sits in a top-level b
       assert(!retiredIds.has(child), box.id + ' child ' + child + ' is a retired skill id');
     }
   }
-  for (const id of skillIds) assert(seen.has(id), 'live skill missing from collections: ' + id);
+  for (const id of skillIds) {
+    if (id === 'start-here') continue;
+    assert(seen.has(id), 'live skill missing from collections: ' + id);
+  }
 
   assertCatalog(graph, collections);
   const byBox = Object.fromEntries(collections.boxes.map(box => [box.id, box]));
@@ -343,7 +349,10 @@ test('no retired id is referenced by the built app payload', () => {
   assert.deepStrictEqual(builtTops, topLevelBoxes(collections.boxes).map(box => box.id));
   const covered = new Set();
   for (const topId of builtTops) for (const sid of skillsInBox(builtById[topId], builtById)) covered.add(sid);
-  for (const id of builtIds) assert(covered.has(id), 'built skill missing from top-level boxes: ' + id);
+  for (const id of builtIds) {
+    if (id === 'start-here') continue;
+    assert(covered.has(id), 'built skill missing from top-level boxes: ' + id);
+  }
   for (const box of builtCollections.boxes) {
     for (const sid of box.skills || []) {
       assert(builtIds.includes(sid), 'built collection lists unknown ' + sid);

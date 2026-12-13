@@ -1,14 +1,18 @@
 {
   "version": 1,
-  "generated": "2026-12-13T18:56:26.811922Z",
+  "generated": "2026-12-13T20:09:06.964303Z",
   "skills": {
-    "file": "skills.01437f35.json",
-    "hash": "01437f35"
+    "file": "skills.af6691a2.json",
+    "hash": "af6691a2"
   },
   "collections": {
     "file": "collections.201a6d09.json",
     "hash": "201a6d09",
     "boxCount": 232
+  },
+  "courseOverlap": {
+    "file": "course-overlap.5e77e9c2.json",
+    "hash": "5e77e9c2"
   },
   "banks": {
     "ac-power": {
@@ -4235,6 +4239,18 @@
       "hash": "a93d4523",
       "file": "banks/standing-waves.a93d4523.json"
     },
+    "start-here": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "9bb66d35",
+      "file": "banks/start-here.9bb66d35.json"
+    },
     "state-feedback": {
       "version": 1,
       "questionCount": 12,
@@ -6780,6 +6796,12 @@
     "standing-waves": {
       "hash": "867162d9",
       "file": "explainers/standing-waves.867162d9.json",
+      "sectionCount": 5,
+      "version": 1
+    },
+    "start-here": {
+      "hash": "171d0da6",
+      "file": "explainers/start-here.171d0da6.json",
       "sectionCount": 5,
       "version": 1
     },

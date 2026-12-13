@@ -504,8 +504,255 @@ function assignRowLayers(ids, edges, mode) {
   return layerOf;
 }
 
+/* Course order minimizes overlap(a,b) * |pos(a)-pos(b)|.
+   Eight courses or fewer: every permutation, lex-smallest on a tie.
+   More than eight: greedy insertion, then best-improvement 2-opt. */
+function arrangementCost(order, overlap) {
+  var cost = 0, i, j, w;
+  for (i = 0; i < order.length; i++) {
+    for (j = i + 1; j < order.length; j++) {
+      w = Number(overlap(order[i], order[j])) || 0;
+      if (w) cost += w * (j - i);
+    }
+  }
+  return cost;
+}
+function lexLess(a, b) {
+  var i;
+  for (i = 0; i < a.length; i++) {
+    if (a[i] < b[i]) return true;
+    if (a[i] > b[i]) return false;
+  }
+  return false;
+}
+function reverseRange(arr, i, j) {
+  var t;
+  while (i < j) {
+    t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    i++; j--;
+  }
+}
+function bruteCourseOrder(courses, overlap) {
+  var best = null, bestCost = Infinity, used = {}, cur = [];
+  function rec() {
+    var c, i, id;
+    if (cur.length === courses.length) {
+      c = arrangementCost(cur, overlap);
+      if (best == null || c < bestCost || (c === bestCost && lexLess(cur, best))) {
+        bestCost = c;
+        best = cur.slice();
+      }
+      return;
+    }
+    for (i = 0; i < courses.length; i++) {
+      id = courses[i];
+      if (used[id]) continue;
+      used[id] = 1;
+      cur.push(id);
+      rec();
+      cur.pop();
+      used[id] = 0;
+    }
+  }
+  rec();
+  return best;
+}
+function greedyCourseOrder(courses, overlap) {
+  var i, j, ov, bestOv = -1, bestPair = null, order, used, id, score, pick, pickScore, slot, trial, c, best;
+  for (i = 0; i < courses.length; i++) {
+    for (j = i + 1; j < courses.length; j++) {
+      ov = Number(overlap(courses[i], courses[j])) || 0;
+      if (ov > bestOv) { bestOv = ov; bestPair = [courses[i], courses[j]]; }
+    }
+  }
+  order = bestPair ? bestPair.slice() : [courses[0]];
+  used = {};
+  order.forEach(function(cid) { used[cid] = 1; });
+  while (order.length < courses.length) {
+    pick = null;
+    pickScore = -1;
+    for (i = 0; i < courses.length; i++) {
+      id = courses[i];
+      if (used[id]) continue;
+      score = 0;
+      for (j = 0; j < order.length; j++) score += Number(overlap(id, order[j])) || 0;
+      if (!pick || score > pickScore || (score === pickScore && id < pick)) {
+        pick = id;
+        pickScore = score;
+      }
+    }
+    best = null;
+    for (slot = 0; slot <= order.length; slot++) {
+      trial = order.slice();
+      trial.splice(slot, 0, pick);
+      c = arrangementCost(trial, overlap);
+      if (!best || c < best.cost || (c === best.cost && slot < best.slot)) best = { slot: slot, cost: c };
+    }
+    order.splice(best.slot, 0, pick);
+    used[pick] = 1;
+  }
+  return order;
+}
+function twoOptCourseOrder(order, overlap) {
+  var guard = 0, base, best, i, j, trial, c;
+  order = order.slice();
+  while (guard++ < order.length * 2) {
+    base = arrangementCost(order, overlap);
+    best = null;
+    for (i = 0; i < order.length; i++) {
+      for (j = i + 1; j < order.length; j++) {
+        trial = order.slice();
+        reverseRange(trial, i, j);
+        c = arrangementCost(trial, overlap);
+        if (c < base && (!best || c < best.cost || (c === best.cost && (i < best.i || (i === best.i && j < best.j))))) {
+          best = { i: i, j: j, cost: c, order: trial };
+        }
+      }
+    }
+    if (!best) break;
+    order = best.order;
+  }
+  return order;
+}
+function orderCourses(ids, overlap) {
+  var courses = [], seen = {}, i, id;
+  if (typeof overlap !== 'function') overlap = function() { return 0; };
+  ids = Array.isArray(ids) ? ids : [];
+  for (i = 0; i < ids.length; i++) {
+    id = ids[i];
+    if (typeof id !== 'string' || !id || seen[id]) continue;
+    seen[id] = 1;
+    courses.push(id);
+  }
+  courses.sort();
+  if (courses.length <= 1) return courses;
+  if (courses.length <= 8) return bruteCourseOrder(courses, overlap);
+  return twoOptCourseOrder(greedyCourseOrder(courses, overlap), overlap);
+}
+
+/* Pool-adjacent violators: keep order, honor minimum gaps, stay near targets. */
+function pavPositions(targets, seps, weights) {
+  var n = targets.length, off = [0], i, bl = [], b, a, out = [], m, k;
+  for (i = 1; i < n; i++) off[i] = off[i - 1] + seps[i - 1];
+  for (i = 0; i < n; i++) {
+    bl.push({ s: weights[i] * (targets[i] - off[i]), W: weights[i], n: 1 });
+    while (bl.length > 1 && bl[bl.length - 2].s / bl[bl.length - 2].W > bl[bl.length - 1].s / bl[bl.length - 1].W) {
+      b = bl.pop(); a = bl[bl.length - 1]; a.s += b.s; a.W += b.W; a.n += b.n;
+    }
+  }
+  bl.forEach(function(block) {
+    m = block.s / block.W;
+    for (k = 0; k < block.n; k++) out.push(m + off[out.length]);
+  });
+  return out;
+}
+function meanOf(arr) {
+  var s = 0, i;
+  for (i = 0; i < arr.length; i++) s += arr[i];
+  return arr.length ? s / arr.length : 0;
+}
+/* Horizontal positions for Methodical rows. layerOf uses the same numbers as
+   assignRowLayers: a smaller layer is lower on the page. The top row is the
+   skills with no follow-up above them, pulled toward bandOf. Each lower skill
+   sits at the mean x of the follow-ups on the lowest of its follow-up rows. */
+function placeMethodicalRows(ids, edges, layerOf, bandOf, sep) {
+  var kids = {}, i, e, layers = [], seenL = {}, L, x = {};
+  ids = Array.isArray(ids) ? ids.slice() : [];
+  edges = Array.isArray(edges) ? edges : [];
+  layerOf = layerOf || {};
+  if (typeof bandOf !== 'function') bandOf = function() { return null; };
+  if (!(sep > 0)) sep = 1;
+  ids.forEach(function(id) { kids[id] = []; });
+  for (i = 0; i < edges.length; i++) {
+    e = edges[i];
+    if (!e || kids[e[0]] == null) continue;
+    if (kids[e[0]].indexOf(e[1]) < 0) kids[e[0]].push(e[1]);
+  }
+  ids.forEach(function(id) {
+    L = layerOf[id] || 0;
+    if (!seenL[L]) { seenL[L] = []; layers.push(L); }
+    seenL[L].push(id);
+  });
+  layers.sort(function(a, b) { return b - a; });
+  function targetOf(id) {
+    var here = layerOf[id] || 0, above = [], closest, xs = [], b, placed = [], k;
+    kids[id].forEach(function(c) {
+      if ((layerOf[c] || 0) > here && x[c] != null) above.push(c);
+    });
+    if (!above.length) {
+      b = bandOf(id);
+      if (typeof b === 'number' && isFinite(b)) return b;
+      for (k in x) placed.push(x[k]);
+      return placed.length ? meanOf(placed) : 0;
+    }
+    closest = Infinity;
+    above.forEach(function(c) { if (layerOf[c] < closest) closest = layerOf[c]; });
+    above.forEach(function(c) { if (layerOf[c] === closest) xs.push(x[c]); });
+    return meanOf(xs);
+  }
+  function spread(idsInRow) {
+    var keyed, targets, seps, weights, out, n;
+    if (!idsInRow.length) return;
+    keyed = idsInRow.map(function(id) { return { id: id, t: targetOf(id) }; });
+    keyed.sort(function(a, b) {
+      if (a.t !== b.t) return a.t - b.t;
+      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+    });
+    targets = keyed.map(function(k) { return k.t; });
+    seps = [];
+    for (n = 1; n < keyed.length; n++) seps.push(sep);
+    weights = keyed.map(function() { return 1; });
+    out = pavPositions(targets, seps, weights);
+    keyed.forEach(function(k, idx) { x[k.id] = out[idx]; });
+  }
+  for (i = 0; i < layers.length; i++) spread(seenL[layers[i]]);
+  return x;
+}
+
+/* start-here always occupies the bottom row. Relative order of every other
+   skill stays as assignRowLayers set it. */
+function pinStartHereBottom(ids, layerOf, rootId) {
+  var next = {}, list, minOther, any, minL, id;
+  rootId = rootId || 'start-here';
+  list = Array.isArray(ids) ? ids : [];
+  layerOf = layerOf || {};
+  list.forEach(function(sid) { next[sid] = layerOf[sid] != null ? layerOf[sid] : 0; });
+  if (next[rootId] == null) return next;
+  minOther = Infinity;
+  any = false;
+  list.forEach(function(sid) {
+    if (sid === rootId) return;
+    any = true;
+    if (next[sid] < minOther) minOther = next[sid];
+  });
+  if (any && !(next[rootId] < minOther)) next[rootId] = minOther - 1;
+  minL = Infinity;
+  list.forEach(function(sid) { if (next[sid] < minL) minL = next[sid]; });
+  if (minL !== 0 && minL !== Infinity) {
+    list.forEach(function(sid) { next[sid] -= minL; });
+  }
+  return next;
+}
+
+/* start-here always counts as satisfied. No other prerequisite is special. */
+function prereqGapIds(prereqs, lookup) {
+  var playable, tier, ready, out, i, p;
+  prereqs = Array.isArray(prereqs) ? prereqs : [];
+  lookup = lookup || {};
+  playable = typeof lookup.playable === 'function' ? lookup.playable : function() { return true; };
+  tier = typeof lookup.tier === 'function' ? lookup.tier : function() { return 0; };
+  ready = lookup.readyTier == null ? READY_TIER : lookup.readyTier;
+  out = [];
+  for (i = 0; i < prereqs.length; i++) {
+    p = prereqs[i];
+    if (p === 'start-here') continue;
+    if (playable(p) && tier(p) < ready) out.push(p);
+  }
+  return out;
+}
+
 var api={simulate:simulate,addSample:addSample,estimate:estimate,normalizeTiming:normalizeTiming,mergeSamples:mergeSamples,sampleList:sampleList,fmtDuration:fmtDuration,
-  assignRowLayers:assignRowLayers,
+  assignRowLayers:assignRowLayers,orderCourses:orderCourses,placeMethodicalRows:placeMethodicalRows,pinStartHereBottom:pinStartHereBottom,prereqGapIds:prereqGapIds,
   localISODate:localISODate,parseISODate:parseISODate,addISODays:addISODays,daysBetween:daysBetween,
   studyDayCount:studyDayCount,studyDates:studyDates,examCountdown:examCountdown,
   sessionDayIndex:sessionDayIndex,sessionsOnDay:sessionsOnDay,nextSessionDay:nextSessionDay,

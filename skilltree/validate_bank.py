@@ -406,6 +406,10 @@ LEAF_PREVIEW_ALLOWED.update({
     "string-harmonics": ["sound-waves"],
     "sound-intensity": ["doppler-effect"],
 })
+LEAF_PREVIEW_ALLOWED.update({
+    # start-here is a stored leaf. Round 4 names skills a learner can open next.
+    "start-here": ["lti-def", "function-families", "set-membership"],
+})
 LEAF_PREVIEW_ALLOWED = {k: set(v) for k, v in LEAF_PREVIEW_ALLOWED.items()}
 def err(sid, msg): errors.append(f"[{sid}] {msg}")
 def warn(sid, msg): warns.append(f"[{sid}] {msg}")
