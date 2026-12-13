@@ -115,6 +115,25 @@ test('prerequisite gating treats start-here as satisfied and leaves every other 
   assert.deepStrictEqual(mastered, []);
 });
 
+test('a study plan does not schedule start-here or hold roots for it', () => {
+  const lookup = {
+    prereqs: id => id === 'root' ? ['start-here'] : id === 'next' ? ['root'] : [],
+    playable: () => true,
+    top: () => 4
+  };
+  const graph = Sim.planSkillGraph(['next'], lookup, 'level2');
+  assert.ok(!graph.ids.includes('start-here'));
+  assert.deepStrictEqual(graph.extras, ['root']);
+  assert.deepStrictEqual(graph.prereqs.root, []);
+  assert.deepStrictEqual(graph.prereqs.next, ['root']);
+  const sim = Sim.simulate(graph, {}, { practiceMin: 10, challengeMin: 10 });
+  assert.strictEqual(sim.ok, true);
+  assert.ok(sim.rows[0].practiced.includes('root'));
+  const chosen = Sim.planSkillGraph(['start-here', 'root'], lookup, 'level2');
+  assert.ok(chosen.ids.includes('start-here'));
+  assert.deepStrictEqual(chosen.prereqs.root, []);
+});
+
 test('the built overlap file is a symmetric lookup and is not a skill scan', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(REPO, 'public/skilltree/manifest.json'), 'utf8'));
   assert.ok(manifest.courseOverlap && manifest.courseOverlap.file, 'manifest lists courseOverlap');
