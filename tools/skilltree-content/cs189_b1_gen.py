@@ -622,7 +622,7 @@ def bank_supervised():
         ],
         1,
         r"The model is a distribution on pairs \((x,y)\). A predictor maps an input to a label, or to a distribution over labels. The goal is a small expected loss on a pair drawn from that distribution. One memorized pair is not the distribution. Clustering uses no labels.",
-        SPLIT2, SPLIT2_ALT,
+        PREDICT, PREDICT_ALT,
     )
     b.num(
         1,
@@ -630,7 +630,7 @@ def bank_supervised():
         1 / 5,
         "(unitless)",
         r"Each pair has probability \(1/5\). The loss is 1 on one pair and 0 on the other four, so the expected loss is \(1/5\). The match count 4 would be the expected loss of a score that rewards matches. The expected loss is not 1, because most of the probability sits on matches.",
-        SPLIT2, SPLIT2_ALT,
+        PREDICT, PREDICT_ALT,
     )
     b.mc(
         1,
@@ -665,7 +665,7 @@ def bank_supervised():
     )
     b.num(
         2,
-        r"The pairs \((1,2)\), \((2,4)\), and \((3,8)\) are equally likely. The predictor is \(h(x) = 2x\). Squared loss is the square of the label minus the prediction. What is the expected squared loss?",
+        r"The pairs \((1,2)\), \((2,4)\), and \((3,8)\) are equally likely. The predictor is \(h(x) = 2x\). Squared loss is the square of the difference between the label and the prediction. What is the expected squared loss?",
         4 / 3,
         "(unitless)",
         r"The errors are 0, 0, and \(8-6 = 2\). The squared losses are 0, 0, and 4. The expected value is \(4/3\). The absolute loss \(2/3\) forgets the square. The unsquared error 2 is not the expected squared loss.",
