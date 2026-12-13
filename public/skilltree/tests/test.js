@@ -81,6 +81,13 @@ async function showTree(p) {
   await sleep(500);
 }
 
+async function allowComingSoon(p) {
+  await p.evaluate(() => {
+    const chk = document.getElementById('onlyPlay');
+    if (chk && chk.checked) chk.click();
+  });
+}
+
 async function pickBoxes(p, ids) {
   await p.evaluate(ids => {
     const panel = document.getElementById('scopePanel');
@@ -768,6 +775,16 @@ function routeRequest(req, p, opts) {
       });
       return;
     }
+    // python http.server does not apply public/serve.json. The profile shell is the skilltree page.
+    const docPath = (() => { try { return new URL(url).pathname; } catch (e) { return ''; } })();
+    if (req.resourceType() === 'document' && /^\/(?:skilltree\/)?profile(?:\/[^/]*)?\/?$/.test(docPath)) {
+      req.respond({
+        status: 200,
+        contentType: 'text/html; charset=utf-8',
+        body: fs.readFileSync(path.join(__dirname, '..', 'index.html'))
+      });
+      return;
+    }
     req.continue();
   } catch (err) {
     errs.push('route ' + err.message);
@@ -1350,25 +1367,33 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
-  await test(`initial render: hidden tree until a course is picked, grid lists ${GRID} slots`, async () => {
+  await test(`initial render: everything is selected, playable only starts on, grid lists ${GRID} slots`, async () => {
     const p = await newPage();
     const r = await p.evaluate(() => ({
       tree: document.querySelectorAll('#world .tile').length,
       grid: document.querySelectorAll('#gridView .tile').length,
       soon: document.querySelectorAll('#world .tile.soon').length,
+      soonDim: document.querySelectorAll('#world .tile.soon.dim').length,
       ready: [...document.querySelectorAll('#world .tile.ready')].map(t => t.dataset.id).sort(),
       blobs: document.querySelectorAll('.blob').length,
-      courseBlobs: document.querySelectorAll('.blob.course').length,
-      textbookBlobs: document.querySelectorAll('.blob.textbook').length,
-      chapterBlobs: document.querySelectorAll('.blob.chapter').length,
       paths: document.querySelectorAll('#edges path').length,
-      title: document.querySelector('h1').textContent
+      title: document.querySelector('h1').textContent,
+      play: document.getElementById('onlyPlay').checked,
+      focus: new URLSearchParams(location.search).get('focus'),
+      button: document.getElementById('scopeToggle').textContent,
+      scope: window.__skillgrove.collections.scope()
     }));
-    assert.deepStrictEqual([r.tree, r.grid, r.soon, r.blobs, r.paths], [0, GRID, 0, 0, 0]);
-    assert.strictEqual(r.courseBlobs, 0, 'a new profile focuses nothing, so no course regions are drawn');
-    assert.strictEqual(r.textbookBlobs, 0, 'a new profile focuses nothing, so no textbook regions are drawn');
-    assert.strictEqual(r.chapterBlobs, 0, 'a new profile focuses nothing, so no chapter regions are drawn');
-    assert.deepStrictEqual(r.ready, []);
+    assert.strictEqual(r.tree, NSKILL, 'a new profile draws every skill');
+    assert.strictEqual(r.grid, GRID);
+    assert.strictEqual(r.soon, NSOON);
+    assert.strictEqual(r.soonDim, NSOON, 'playable only dims coming-soon skills on the tree');
+    assert.ok(r.ready.length > 0, 'ready skills are on the tree');
+    assert.ok(r.blobs > 0, 'selecting every course draws course regions');
+    assert.strictEqual(r.paths, EDGES);
+    assert.strictEqual(r.play, true);
+    assert.strictEqual(r.focus, null, 'a new profile does not invent a focus parameter');
+    assert.strictEqual(r.scope, null);
+    assert.strictEqual(r.button, 'All boxes');
     assert.strictEqual(r.title, "Elytraflight's Skill Tree");
     await p.screenshot({ path: path.join(SHOTS_DIR, '01_tree_home.png') });
     await p._ctx.close();
@@ -2056,7 +2081,7 @@ async function test(name, fn) {
     assert(loadingGone, 'loading overlay should be removed after data loads');
     
     const tiles = await p.evaluate(() => document.querySelectorAll('#world .tile').length);
-    assert.strictEqual(tiles, 0, 'a new profile draws no skill tiles until a course is picked');
+    assert.strictEqual(tiles, NSKILL, 'a new profile draws every skill');
     
     const title = await p.$eval('h1', e => e.textContent);
     assert.strictEqual(title, "Elytraflight's Skill Tree");
@@ -3734,7 +3759,10 @@ async function test(name, fn) {
     assert.strictEqual(berkeley.meChapterHidden, false);
     await p.screenshot({ path: '/opt/cursor/artifacts/university-desktop-berkeley.png' });
 
-    await p.evaluate(() => document.querySelector('#scopePicker input[value="me132"]').click());
+    await p.evaluate(() => {
+      document.getElementById('scopeNone').click();
+      document.querySelector('#scopePicker input[value="me132"]').click();
+    });
     await sleep(100);
     assert.deepStrictEqual(await p.evaluate(() => window.__skillgrove.collections.scope()), ['me132']);
     await p.select('#universitySelect', 'generic');
@@ -4118,7 +4146,7 @@ async function test(name, fn) {
 
   await test('each skill renders once in the full tree and clones when grouped', async () => {
     const p = await newPage();
-    assert.strictEqual(await p.evaluate(() => document.querySelectorAll('#world .tile').length), 0);
+    assert.strictEqual(await p.evaluate(() => document.querySelectorAll('#world .tile').length), NSKILL);
     assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'tree');
     await showAll(p);
     await showTree(p);
@@ -5087,25 +5115,35 @@ async function test(name, fn) {
     const empty = await fresh.evaluate(() => {
       const prompt = document.getElementById('focusPrompt');
       const panel = document.getElementById('scopePanel');
+      const raw = localStorage.getItem('skilltree.progress.v1');
+      const parsed = raw ? JSON.parse(raw) : null;
       return {
         focus: new URLSearchParams(location.search).get('focus'),
         scope: window.__skillgrove.collections.scope(),
         dimmed: document.querySelectorAll('#world .tile.boxdim').length,
         tiles: document.querySelectorAll('#world .tile').length,
-        prompt: prompt && !prompt.hidden && prompt.textContent,
+        promptHidden: !!(prompt && prompt.hidden),
         open: panel && !panel.hidden,
         button: document.getElementById('scopeToggle').textContent,
-        saved: localStorage.getItem('skilltree.progress.v1')
+        saved: raw,
+        hasScope: !!(parsed && Object.prototype.hasOwnProperty.call(parsed, 'scope')),
+        mirror: localStorage.getItem('skilltree.planscope.v1'),
+        checked: document.querySelectorAll('#scopePicker input:checked').length,
+        boxes: document.querySelectorAll('#scopePicker input').length
       };
     });
     assert.strictEqual(empty.focus, null, 'a new profile does not invent a focus parameter');
-    assert.deepStrictEqual(empty.scope, []);
-    assert.strictEqual(empty.tiles, 0, 'a new profile draws no tree skills');
+    assert.strictEqual(empty.scope, null, 'a new profile selects every course');
+    assert.strictEqual(empty.tiles, NSKILL, 'a new profile draws every skill');
     assert.strictEqual(empty.dimmed, 0);
-    assert(empty.open, 'the course checklist opens when nothing is focused');
-    assert(/pick the courses/i.test(empty.prompt), empty.prompt);
-    assert.strictEqual(empty.button, 'Pick courses');
-    assert.strictEqual(empty.saved, null, 'nothing focused is not written as "show everything"');
+    assert.strictEqual(empty.open, false, 'the course checklist stays closed when everything is selected');
+    assert.strictEqual(empty.promptHidden, true);
+    assert.strictEqual(empty.button, 'All boxes');
+    assert.strictEqual(empty.saved, null, 'the everything default is not written as a saved scope');
+    assert.strictEqual(empty.hasScope, false);
+    assert.strictEqual(empty.mirror, null);
+    assert.strictEqual(empty.checked, empty.boxes);
+    assert.ok(empty.boxes > 0);
     await fresh._ctx.close();
     await p._ctx.close();
   });
@@ -5116,7 +5154,10 @@ async function test(name, fn) {
       window.__navStamp = 'stay';
       return history.length;
     });
-    await p.evaluate(() => document.querySelector('#scopePicker input[value="ee105-ucb"]').click());
+    await p.evaluate(() => {
+      document.getElementById('scopeNone').click();
+      document.querySelector('#scopePicker input[value="ee105-ucb"]').click();
+    });
     await sleep(150);
     const after = await p.evaluate(() => ({
       stamp: window.__navStamp,
@@ -5224,7 +5265,13 @@ async function test(name, fn) {
       assert.strictEqual(row.expanded, 'false', row.id);
       assert(/show chapters/i.test(row.label), row.label);
     });
-    await p.evaluate(() => document.querySelector('#scopePicker input[value="ee105-ucb"]').click());
+    if (await p.$eval('#treeScopeBack', el => el.hidden)) await p.click('#treeScopeBtn');
+    await p.evaluate(() => {
+      document.getElementById('scopeNone').click();
+      document.querySelector('#scopePicker input[value="ee105-ucb"]').click();
+      const panel = document.getElementById('scopePanel');
+      if (panel.hidden) document.getElementById('scopeToggle').click();
+    });
     await sleep(100);
     const checked = await p.evaluate(() => ({
       scope: window.__skillgrove.collections.scope(),
@@ -7270,6 +7317,7 @@ async function test(name, fn) {
 
   await test('grid view with one focus shows only that course', async () => {
     const p = await newPage();
+    await allowComingSoon(p);
     await openGrid(p, '?focus=ee105');
     const state = await gridFocusState(p);
     assert.strictEqual(state.focus, 'ee105');
@@ -7283,6 +7331,7 @@ async function test(name, fn) {
 
   await test('grid view with several focuses shows only those courses', async () => {
     const p = await newPage();
+    await allowComingSoon(p);
     await openGrid(p, '?focus=ee105,me132');
     const state = await gridFocusState(p);
     assert.strictEqual(state.focus, 'ee105,me132');
@@ -7296,8 +7345,9 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
-  await test('grid view with focus=all shows every course, and no focus keeps every chapter dimmed', async () => {
+  await test('grid view with focus=all shows every course, and no focus selects everything without saving it', async () => {
     const p = await newPage();
+    await allowComingSoon(p);
     await openGrid(p, '?focus=all');
     const all = await gridFocusState(p);
     assert.strictEqual(all.focus, 'all');
@@ -7317,17 +7367,27 @@ async function test(name, fn) {
     await sleep(400);
     const none = await gridFocusState(p);
     assert.strictEqual(none.focus, null, 'a new profile does not invent a focus parameter');
-    assert.deepStrictEqual(none.scope, []);
+    assert.strictEqual(none.scope, null, 'a new profile selects every course');
     assert.strictEqual(none.gridOn, true);
-    assert.strictEqual(none.visibleTiles, none.totalTiles, 'no focus still lists every grid chapter');
-    assert.strictEqual(none.gridVisibleDimmed, none.totalTiles, 'no focus dims every grid tile');
-    assert.strictEqual(none.treeTiles, 0, 'no focus hides every tree skill');
-    assert.strictEqual(none.treeDimmed, 0, 'hidden skills are not left on the tree dimmed');
+    assert.ok(none.treeTiles > 0, 'a new profile draws the tree');
+    assert.strictEqual(none.treeDimmed, 0, 'everything stays undimmed on the tree');
+    assert.strictEqual(none.gridVisibleDimmed, 0, 'in-focus grid tiles stay undimmed');
+    const stamped = await p.evaluate(() => {
+      const raw = localStorage.getItem('skilltree.progress.v1');
+      const parsed = raw ? JSON.parse(raw) : null;
+      return {
+        scope: !!(parsed && Object.prototype.hasOwnProperty.call(parsed, 'scope')),
+        mirror: localStorage.getItem('skilltree.planscope.v1')
+      };
+    });
+    assert.strictEqual(stamped.scope, false, 'the everything default is not stored as a scope');
+    assert.strictEqual(stamped.mirror, null, 'the everything default is not written to the planscope mirror');
     await p._ctx.close();
   });
 
   await test('switching focus updates the grid immediately and switching views keeps it', async () => {
     const p = await newPage();
+    await allowComingSoon(p);
     await openGrid(p, '?focus=ee105');
     const ee = await gridFocusState(p);
     assertPartialGrid(ee, 'start ee105');
@@ -9133,7 +9193,7 @@ async function test(name, fn) {
     assert.strictEqual(grid.view, 'grid');
     await p.click('#onlyPlay');
     await p.click('#onlyPlay');
-    assert.strictEqual(await p.$eval('#onlyPlay', el => el.checked), false, 'playable toggles back off');
+    assert.strictEqual(await p.$eval('#onlyPlay', el => el.checked), true, 'playable toggles back on');
     await p.keyboard.press('Escape');
     assert.strictEqual(await p.$eval('#treeScopeBack', el => el.hidden), true, 'Escape closes the popup');
 
@@ -9177,7 +9237,7 @@ async function test(name, fn) {
     assert.strictEqual(again.saved, 'grouped');
     assert.strictEqual(again.view, 'grid');
     assert.strictEqual(again.gridPressed, 'true');
-    assert.strictEqual(again.play, false, 'playable only still resets on reload');
+    assert.strictEqual(again.play, true, 'playable only stays on after toggling back');
     await p._ctx.close();
   });
 
@@ -10759,7 +10819,14 @@ async function test(name, fn) {
 
     await p.evaluate(addChapter, 'me132/soon-only', 'me132', 'soon-skill', 'Soon only topic');
     await p.evaluate(() => window.__skillgrove.collections.setSelected(['me132', 'me132/soon-only']));
-    await p.evaluate(() => { document.getElementById('chLegend').open = true; });
+    await p.evaluate(() => {
+      const chk = document.getElementById('onlyPlay');
+      if (chk.checked) {
+        chk.checked = false;
+        chk.dispatchEvent(new Event('change'));
+      }
+      document.getElementById('chLegend').open = true;
+    });
     const withSoon = await p.evaluate(() => window.__legendProbe());
     assert.strictEqual(withSoon.open, true);
     assert.ok(withSoon.ids.includes('me132/soon-only'), withSoon.ids.join(','));
@@ -12233,6 +12300,211 @@ async function test(name, fn) {
     assert.strictEqual(synced.blankFlag, false, 'legacy shapes are not given a default flag');
     assert.strictEqual(synced.blankNight, 'dark');
     assert.strictEqual(synced.blankMusic, false);
+    await p._ctx.close();
+  });
+
+  await test('new profile defaults to everything with playable only on', async () => {
+    const surfaces = p => p.evaluate(() => {
+      const sg = window.__skillgrove;
+      const playable = new Set(sg.playableIds());
+      const legend = new Set([...document.querySelectorAll('#chLegend .lg')].map(b => b.dataset.box));
+      const legendWithoutPlayable = [...legend].filter(id => {
+        const box = sg.collections.boxById()[id];
+        const skills = (box && box.skills) || [];
+        return !skills.some(sid => playable.has(sid));
+      });
+      const treeSoon = [...document.querySelectorAll('#world .tile.soon')];
+      const gridSoon = [...document.querySelectorAll('#gridView .tile.soon')];
+      const raw = localStorage.getItem('skilltree.progress.v1');
+      const parsed = raw ? JSON.parse(raw) : null;
+      return {
+        play: document.getElementById('onlyPlay').checked,
+        button: document.getElementById('scopeToggle').textContent,
+        scope: sg.collections.scope(),
+        focus: new URLSearchParams(location.search).get('focus'),
+        tree: document.querySelectorAll('#world .tile').length,
+        treeBoxdim: document.querySelectorAll('#world .tile.boxdim').length,
+        treeSoon: treeSoon.length,
+        treeSoonDim: treeSoon.filter(t => t.classList.contains('dim')).length,
+        gridSoon: gridSoon.length,
+        gridSoonHidden: gridSoon.filter(t => t.style.display === 'none').length,
+        legendCount: legend.size,
+        legendWithoutPlayable: legendWithoutPlayable.length,
+        hasScope: !!(parsed && Object.prototype.hasOwnProperty.call(parsed, 'scope')),
+        playableOnly: parsed ? parsed.playableOnly : undefined,
+        hasPlayable: !!(parsed && Object.prototype.hasOwnProperty.call(parsed, 'playableOnly')),
+        mirror: localStorage.getItem('skilltree.planscope.v1'),
+        promptHidden: document.getElementById('focusPrompt').hidden,
+        gridOn: document.getElementById('gridView').hidden === false,
+        treeOn: document.getElementById('treeView').hidden === false
+      };
+    });
+    const agree = (view, on) => {
+      assert.strictEqual(view.play, on);
+      assert.strictEqual(view.scope, null);
+      assert.strictEqual(view.button, 'All boxes');
+      assert.strictEqual(view.focus, null);
+      assert.strictEqual(view.promptHidden, true);
+      assert.strictEqual(view.tree, NSKILL);
+      assert.strictEqual(view.treeBoxdim, 0);
+      assert.ok(view.treeSoon > 0);
+      assert.ok(view.gridSoon > 0);
+      assert.ok(view.legendCount > 0, 'the legend lists topics');
+      if (on) {
+        assert.strictEqual(view.treeSoonDim, view.treeSoon, 'tree dims every coming-soon skill');
+        assert.strictEqual(view.gridSoonHidden, view.gridSoon, 'grid hides every coming-soon skill');
+        assert.strictEqual(view.legendWithoutPlayable, 0, 'legend drops chapters with no playable skill');
+      } else {
+        assert.strictEqual(view.treeSoonDim, 0, 'tree shows coming-soon skills');
+        assert.strictEqual(view.gridSoonHidden, 0, 'grid shows coming-soon skills');
+        assert.ok(view.legendCount >= view.legendCount, 'legend stays populated with playable only off');
+      }
+    };
+
+    const p = await newPage(null, { viewport: { width: 1280, height: 800 } });
+    const fresh = await surfaces(p);
+    agree(fresh, true);
+    assert.strictEqual(fresh.hasScope, false, 'boot does not store a scope');
+    assert.strictEqual(fresh.hasPlayable, false, 'boot does not store playable only');
+    assert.strictEqual(fresh.mirror, null);
+    assert.strictEqual(fresh.treeOn, true);
+    await openTreeScope(p);
+    await p.screenshot({ path: '/opt/cursor/artifacts/fresh-everything-playable.png' });
+
+    await p.evaluate(() => document.getElementById('onlyPlay').click());
+    const off = await surfaces(p);
+    agree(off, false);
+    assert.ok(off.legendCount >= fresh.legendCount, 'turning playable off keeps the legend topics');
+    assert.strictEqual(off.playableOnly, false);
+    assert.strictEqual(off.hasScope, false, 'turning playable off does not stamp a scope');
+    assert.strictEqual(off.mirror, null);
+    await p.screenshot({ path: '/opt/cursor/artifacts/playable-unchecked.png' });
+
+    await p.evaluate(() => document.getElementById('onlyPlay').click());
+    await p.evaluate(() => document.getElementById('onlyPlay').click());
+    const toggled = await surfaces(p);
+    agree(toggled, false);
+    assert.strictEqual(toggled.playableOnly, false, 'a second toggle back to off stays off');
+
+    await p.reload({ waitUntil: 'networkidle0' });
+    await sleep(400);
+    const reloaded = await surfaces(p);
+    agree(reloaded, false);
+    assert.strictEqual(reloaded.playableOnly, false, 'playable only false survives reload');
+    assert.strictEqual(reloaded.hasScope, false);
+
+    await p.evaluate(() => {
+      window.__skillgrove.reloadProgress();
+      window.__skillgrove.reloadProgress();
+    });
+    const synced = await surfaces(p);
+    agree(synced, false);
+    assert.strictEqual(synced.playableOnly, false, 'a second reload keeps playable only off');
+    assert.strictEqual(synced.hasScope, false, 'reloading does not invent a scope');
+
+    await p.evaluate(() => document.getElementById('btnReset').click());
+    await p.waitForSelector('#confirmReset');
+    await p.click('#confirmReset');
+    await sleep(100);
+    const reset = await surfaces(p);
+    agree(reset, false);
+    assert.strictEqual(reset.playableOnly, false, 'reset keeps an explicit playable only choice');
+    assert.strictEqual(reset.hasScope, false);
+
+    await p.evaluate(() => document.getElementById('vGrid').click());
+    const grid = await surfaces(p);
+    agree(grid, false);
+    assert.strictEqual(grid.gridOn, true, 'grid view follows the saved playable only choice');
+    await p.evaluate(() => document.getElementById('vTree').click());
+
+    const remoteOn = await p.evaluate(() => {
+      const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
+      const remote = {
+        version: 1, savedAt: (cur.savedAt || 0) + 1000, skills: cur.skills || {},
+        scope: { v: 2, boxes: ['me132'] }, playableOnly: true, nightMode: 'dark'
+      };
+      const merged = window.SkillgroveMigrate.mergeProgress(cur, remote);
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify(merged));
+      window.__skillgrove.reloadProgress();
+      const saved = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
+      const soon = [...document.querySelectorAll('#world .tile.soon')];
+      return {
+        scope: window.__skillgrove.collections.scope(),
+        play: document.getElementById('onlyPlay').checked,
+        night: saved.nightMode,
+        playableOnly: saved.playableOnly,
+        dim: soon.filter(t => t.classList.contains('dim')).length,
+        soon: soon.length,
+        gridSoonHidden: [...document.querySelectorAll('#gridView .tile.soon')].filter(t => t.style.display === 'none').length,
+        gridSoon: document.querySelectorAll('#gridView .tile.soon').length
+      };
+    });
+    assert.deepStrictEqual(remoteOn.scope, ['me132']);
+    assert.strictEqual(remoteOn.play, true, 'a later explicit playable only wins on sign-in');
+    assert.strictEqual(remoteOn.playableOnly, true);
+    assert.strictEqual(remoteOn.night, 'dark');
+    assert.strictEqual(remoteOn.dim, remoteOn.soon, 'tree dims coming-soon skills after the merge');
+    assert.strictEqual(remoteOn.gridSoonHidden, remoteOn.gridSoon, 'grid hides coming-soon skills after the merge');
+    await p._ctx.close();
+
+    const other = await newPage();
+    assert.strictEqual(await other.evaluate(() => localStorage.getItem('skilltree.progress.v1')), null);
+    const kept = await other.evaluate(() => {
+      const local = { version: 1, skills: {} };
+      const remote = {
+        version: 1, savedAt: 80, skills: {},
+        scope: { v: 2, boxes: ['ee105-ucb'] }, playableOnly: false, nightMode: 'dark'
+      };
+      const merged = window.SkillgroveMigrate.mergeProgress(local, remote);
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify(merged));
+      window.__skillgrove.reloadProgress();
+      window.__skillgrove.reloadProgress();
+      const saved = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
+      const soon = [...document.querySelectorAll('#world .tile.soon')];
+      return {
+        scope: window.__skillgrove.collections.scope(),
+        play: document.getElementById('onlyPlay').checked,
+        night: saved.nightMode,
+        playableOnly: saved.playableOnly,
+        dim: soon.filter(t => t.classList.contains('dim')).length,
+        focus: new URLSearchParams(location.search).get('focus')
+      };
+    });
+    assert.deepStrictEqual(kept.scope, ['ee105-ucb'], 'a fresh profile does not clobber a remote scope');
+    assert.strictEqual(kept.play, false, 'a fresh profile does not clobber a remote playable only choice');
+    assert.strictEqual(kept.playableOnly, false);
+    assert.strictEqual(kept.night, 'dark');
+    assert.strictEqual(kept.dim, 0, 'the merged playable only off leaves coming-soon skills undimmed');
+    assert.strictEqual(kept.focus, 'ee105');
+    await other._ctx.close();
+  });
+
+  await test('profile export keeps the unsaved everything default', async () => {
+    const captureExport = () => new Promise(resolve => {
+      const orig = URL.createObjectURL;
+      URL.createObjectURL = blob => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.readAsText(blob);
+        return 'blob:fake';
+      };
+      document.getElementById('btnExport').click();
+      URL.createObjectURL = orig;
+    });
+    const p = await newPage();
+    await openOwnProfile(p);
+    const fresh = JSON.parse(await p.evaluate(captureExport));
+    assert.deepStrictEqual(fresh.scope, { v: 2, all: true }, 'an unsaved everything default exports as everything');
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(fresh, 'playableOnly'), false);
+    await p.evaluate(() => {
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify({
+        version: 1, skills: {}, scope: { v: 2, boxes: [] }, playableOnly: false
+      }));
+      window.__skillgrove.reloadProgress();
+    });
+    const emptied = JSON.parse(await p.evaluate(captureExport));
+    assert.deepStrictEqual(emptied.scope, { v: 2, boxes: [] }, 'an explicit empty scope still exports empty');
+    assert.strictEqual(emptied.playableOnly, false);
     await p._ctx.close();
   });
 
