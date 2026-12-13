@@ -3,6 +3,11 @@
   "ok": true,
   "steps": [
     {
+      "name": "snapshot",
+      "ok": true,
+      "summary": "catalog snapshot: 1044 skills, 20 courses, 232 boxes"
+    },
+    {
       "name": "build",
       "ok": true,
       "summary": "content files written"
@@ -10,12 +15,12 @@
     {
       "name": "schema",
       "ok": true,
-      "summary": "OK: all checks passed (341 warning(s))"
+      "summary": "OK: all checks passed (443 warning(s))"
     },
     {
       "name": "video",
       "ok": true,
-      "summary": "video ok: 596 skills, 299 with a video"
+      "summary": "video ok: 1044 skills, 354 with a video"
     },
     {
       "name": "reference",
@@ -25,7 +30,7 @@
     {
       "name": "graph",
       "ok": true,
-      "summary": "graph ok: 596 skills, acyclic, every skill in a top-level box"
+      "summary": "graph ok: 1044 skills, acyclic, every skill in a top-level box"
     },
     {
       "name": "domain",
@@ -55,17 +60,17 @@
     {
       "name": "katex",
       "ok": true,
-      "summary": "KaTeX: rendered 0 math chunks, 0 errors"
+      "summary": "KaTeX: rendered 1227 math chunks, 0 errors"
     },
     {
       "name": "test-content",
       "ok": true,
-      "summary": "17 passed, 0 failed"
+      "summary": "19 passed, 0 failed"
     },
     {
       "name": "test-merge",
       "ok": true,
-      "summary": "26 passed, 0 failed"
+      "summary": "37 passed, 0 failed"
     },
     {
       "name": "test-migrate",

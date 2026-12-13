@@ -22281,6 +22281,890 @@
     {
       "id": "positional-encoding#explainer",
       "version": 1
+    },
+    {
+      "id": "one-dimensional-motion-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "one-dimensional-motion-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "one-dimensional-motion-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "one-dimensional-motion-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "one-dimensional-motion-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "one-dimensional-motion-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "one-dimensional-motion-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "one-dimensional-motion-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "one-dimensional-motion-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "one-dimensional-motion-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "one-dimensional-motion-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "one-dimensional-motion-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "one-dimensional-motion#explainer",
+      "version": 1
+    },
+    {
+      "id": "constant-acceleration-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "constant-acceleration-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "constant-acceleration-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "constant-acceleration-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "constant-acceleration-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "constant-acceleration-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "constant-acceleration-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "constant-acceleration-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "constant-acceleration-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "constant-acceleration-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "constant-acceleration-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "constant-acceleration-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "constant-acceleration#explainer",
+      "version": 1
+    },
+    {
+      "id": "planar-components-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "planar-components-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "planar-components-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "planar-components-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "planar-components-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "planar-components-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "planar-components-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "planar-components-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "planar-components-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "planar-components-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "planar-components-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "planar-components-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "planar-components#explainer",
+      "version": 1
+    },
+    {
+      "id": "projectile-motion-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "projectile-motion-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "projectile-motion-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "projectile-motion-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "projectile-motion-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "projectile-motion-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "projectile-motion-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "projectile-motion-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "projectile-motion-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "projectile-motion-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "projectile-motion-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "projectile-motion-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "projectile-motion#explainer",
+      "version": 1
+    },
+    {
+      "id": "centripetal-acceleration-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "centripetal-acceleration-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "centripetal-acceleration-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "centripetal-acceleration-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "centripetal-acceleration-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "centripetal-acceleration-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "centripetal-acceleration-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "centripetal-acceleration-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "centripetal-acceleration-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "centripetal-acceleration-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "centripetal-acceleration-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "centripetal-acceleration-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "centripetal-acceleration#explainer",
+      "version": 1
+    },
+    {
+      "id": "free-body-diagram-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "free-body-diagram-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "free-body-diagram-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "free-body-diagram-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "free-body-diagram-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "free-body-diagram-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "free-body-diagram-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "free-body-diagram-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "free-body-diagram-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "free-body-diagram-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "free-body-diagram-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "free-body-diagram-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "free-body-diagram#explainer",
+      "version": 1
+    },
+    {
+      "id": "newton-first-law-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "newton-first-law-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "newton-first-law-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "newton-first-law-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "newton-first-law-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "newton-first-law-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "newton-first-law-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "newton-first-law-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "newton-first-law-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "newton-first-law-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "newton-first-law-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "newton-first-law-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "newton-first-law#explainer",
+      "version": 1
+    },
+    {
+      "id": "newton-second-law-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "newton-second-law-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "newton-second-law-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "newton-second-law-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "newton-second-law-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "newton-second-law-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "newton-second-law-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "newton-second-law-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "newton-second-law-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "newton-second-law-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "newton-second-law-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "newton-second-law-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "newton-second-law#explainer",
+      "version": 1
+    },
+    {
+      "id": "newton-third-law-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "newton-third-law-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "newton-third-law-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "newton-third-law-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "newton-third-law-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "newton-third-law-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "newton-third-law-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "newton-third-law-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "newton-third-law-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "newton-third-law-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "newton-third-law-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "newton-third-law-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "newton-third-law#explainer",
+      "version": 1
+    },
+    {
+      "id": "static-friction-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "static-friction-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "static-friction-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "static-friction-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "static-friction-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "static-friction-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "static-friction-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "static-friction-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "static-friction-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "static-friction-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "static-friction-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "static-friction-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "static-friction#explainer",
+      "version": 1
+    },
+    {
+      "id": "kinetic-friction-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "kinetic-friction-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "kinetic-friction-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "kinetic-friction-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "kinetic-friction-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "kinetic-friction-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "kinetic-friction-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "kinetic-friction-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "kinetic-friction-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "kinetic-friction-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "kinetic-friction-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "kinetic-friction-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "kinetic-friction#explainer",
+      "version": 1
+    },
+    {
+      "id": "centripetal-force-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "centripetal-force-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "centripetal-force-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "centripetal-force-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "centripetal-force-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "centripetal-force-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "centripetal-force-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "centripetal-force-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "centripetal-force-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "centripetal-force-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "centripetal-force-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "centripetal-force-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "centripetal-force#explainer",
+      "version": 1
+    },
+    {
+      "id": "constant-force-work-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "constant-force-work-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "constant-force-work-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "constant-force-work-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "constant-force-work-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "constant-force-work-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "constant-force-work-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "constant-force-work-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "constant-force-work-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "constant-force-work-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "constant-force-work-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "constant-force-work-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "constant-force-work#explainer",
+      "version": 1
+    },
+    {
+      "id": "variable-force-work-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "variable-force-work-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "variable-force-work-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "variable-force-work-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "variable-force-work-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "variable-force-work-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "variable-force-work-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "variable-force-work-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "variable-force-work-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "variable-force-work-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "variable-force-work-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "variable-force-work-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "variable-force-work#explainer",
+      "version": 1
+    },
+    {
+      "id": "work-energy-theorem-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "work-energy-theorem-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "work-energy-theorem-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "work-energy-theorem-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "work-energy-theorem-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "work-energy-theorem-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "work-energy-theorem-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "work-energy-theorem-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "work-energy-theorem-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "work-energy-theorem-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "work-energy-theorem-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "work-energy-theorem-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "work-energy-theorem#explainer",
+      "version": 1
+    },
+    {
+      "id": "potential-energy-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "potential-energy-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "potential-energy-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "potential-energy-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "potential-energy-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "potential-energy-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "potential-energy-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "potential-energy-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "potential-energy-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "potential-energy-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "potential-energy-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "potential-energy-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "potential-energy#explainer",
+      "version": 1
+    },
+    {
+      "id": "mechanical-energy-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "mechanical-energy-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "mechanical-energy-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "mechanical-energy-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "mechanical-energy-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "mechanical-energy-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "mechanical-energy-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "mechanical-energy-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "mechanical-energy-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "mechanical-energy-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "mechanical-energy-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "mechanical-energy-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "mechanical-energy#explainer",
+      "version": 1
     }
   ]
 }

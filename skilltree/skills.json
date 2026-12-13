@@ -9569,7 +9569,6 @@
         "unit-vectors"
       ],
       "owns": "one-dimensional kinematics",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -9581,7 +9580,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=4dCrkp8qgLU",
+        "title": "Position, velocity, and acceleration along a line"
+      }
     },
     {
       "id": "constant-acceleration",
@@ -9591,7 +9594,6 @@
         "one-dimensional-motion"
       ],
       "owns": "constant acceleration",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -9603,7 +9605,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=85w_6DI10vQ",
+        "title": "Equations for motion at a constant acceleration"
+      }
     },
     {
       "id": "planar-components",
@@ -9614,7 +9620,6 @@
         "vectors-in-space"
       ],
       "owns": "independent components",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -9626,7 +9631,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=w3BhzYI6zXU",
+        "title": "Splitting planar motion into perpendicular components"
+      }
     },
     {
       "id": "projectile-motion",
@@ -9637,7 +9646,6 @@
         "constant-acceleration"
       ],
       "owns": "projectile motion",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -9649,7 +9657,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=8NLzuURxFwY",
+        "title": "Horizontal motion with no acceleration and vertical motion under gravity"
+      }
     },
     {
       "id": "centripetal-acceleration",
@@ -9659,7 +9671,6 @@
         "planar-components"
       ],
       "owns": "centripetal acceleration",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -9671,7 +9682,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=ZbLirQuT9uU",
+        "title": "Acceleration of constant-speed circular motion, toward the center"
+      }
     },
     {
       "id": "free-body-diagram",
@@ -9681,7 +9696,6 @@
         "vectors-in-space"
       ],
       "owns": "free-body diagram",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -9693,7 +9707,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=i447NWNpScM",
+        "title": "Isolating one body and drawing the forces on it"
+      }
     },
     {
       "id": "newton-first-law",
@@ -9703,7 +9721,6 @@
         "free-body-diagram"
       ],
       "owns": "Newton's first law",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -9715,7 +9732,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=1XSyyjcEHo0",
+        "title": "Constant velocity when the net force is zero"
+      }
     },
     {
       "id": "newton-second-law",
@@ -9726,7 +9747,6 @@
         "one-dimensional-motion"
       ],
       "owns": "Newton's second law",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -9738,7 +9758,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=xzA6IBWUEDE",
+        "title": "Net force equals mass times acceleration"
+      }
     },
     {
       "id": "newton-third-law",
@@ -9748,7 +9772,6 @@
         "newton-second-law"
       ],
       "owns": "Newton's third law",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -9760,7 +9783,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=y61_VPKH2B4",
+        "title": "Interaction forces are equal, opposite, and on different bodies"
+      }
     },
     {
       "id": "static-friction",
@@ -9770,7 +9797,6 @@
         "newton-second-law"
       ],
       "owns": "static friction",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -9782,7 +9808,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=3EbUa5ZDybg",
+        "title": "Friction on a body at rest, up to a maximum"
+      }
     },
     {
       "id": "kinetic-friction",
@@ -9792,7 +9822,6 @@
         "static-friction"
       ],
       "owns": "kinetic friction",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -9804,7 +9833,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=eUpZ0yyFNyc",
+        "title": "Friction on a sliding body, opposite the velocity"
+      }
     },
     {
       "id": "centripetal-force",
@@ -9815,7 +9848,6 @@
         "centripetal-acceleration"
       ],
       "owns": "centripetal force",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -9827,7 +9859,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=SZj6DuB0vvo",
+        "title": "Net force toward the center in uniform circular motion"
+      }
     },
     {
       "id": "constant-force-work",
@@ -9838,7 +9874,6 @@
         "newton-second-law"
       ],
       "owns": "work of a constant force",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -9850,7 +9885,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=p9938IIEhXU",
+        "title": "Work of a constant force as a dot product with displacement"
+      }
     },
     {
       "id": "variable-force-work",
@@ -9861,7 +9900,6 @@
         "definite-integral"
       ],
       "owns": "work of a varying force",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -9873,7 +9911,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=y2gItciXGk0",
+        "title": "Work along a line as an integral of the parallel component"
+      }
     },
     {
       "id": "work-energy-theorem",
@@ -9883,7 +9925,6 @@
         "variable-force-work"
       ],
       "owns": "work-energy theorem",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -9895,7 +9936,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=nnMirzeTepQ",
+        "title": "Net work equals the change in kinetic energy"
+      }
     },
     {
       "id": "potential-energy",
@@ -9906,7 +9951,6 @@
         "antiderivatives"
       ],
       "owns": "potential energy",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -9918,7 +9962,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=wtwIEKZZBYA",
+        "title": "Potential energy for a uniform weight and for a spring"
+      }
     },
     {
       "id": "mechanical-energy",
@@ -9928,7 +9976,6 @@
         "potential-energy"
       ],
       "owns": "mechanical energy",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -9940,7 +9987,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=OTK9JrKC6EY",
+        "title": "Kinetic plus potential energy when only conservative forces do work"
+      }
     },
     {
       "id": "newton-gravitation",

@@ -1,0 +1,29 @@
+{
+  "id": "newton-first-law",
+  "title": "Newton's first law",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "Newton's first law: if the net force on a body is zero, its velocity is constant. That constant can be zero, which is rest, or a nonzero velocity in a straight line. A continuing force in the direction of motion is not required. The weight of a body has magnitude \\(mg\\), with \\(g = 9.80\\,\\mathrm{m/s^2}\\) when stated, and points down. The figure shows a balanced set used in the worked example: equal horizontal forces, weight down, and one upward force.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 250\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>balanced forces in the worked example</title><rect x=\"126\" y=\"96\" width=\"68\" height=\"56\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"160\" y=\"129\" text-anchor=\"middle\" font-size=\"13\" fill=\"currentColor\" stroke=\"none\">body</text><line x1=\"194\" y1=\"124\" x2=\"268\" y2=\"124\"/><polygon points=\"268,124 261.6,126.7 261.6,121.3\" fill=\"currentColor\" stroke=\"none\"/><text x=\"274\" y=\"128\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">8.4 N</text><line x1=\"126\" y1=\"124\" x2=\"52\" y2=\"124\"/><polygon points=\"52,124 58.4,121.3 58.4,126.7\" fill=\"currentColor\" stroke=\"none\"/><text x=\"46\" y=\"128\" text-anchor=\"end\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">8.4 N</text><line x1=\"160\" y1=\"96\" x2=\"160\" y2=\"42\"/><polygon points=\"160,42 162.7,48.4 157.3,48.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"160\" y=\"32\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">13.7 N</text><line x1=\"160\" y1=\"152\" x2=\"160\" y2=\"206\"/><polygon points=\"160,206 157.3,199.6 162.7,199.6\" fill=\"currentColor\" stroke=\"none\"/><text x=\"160\" y=\"222\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">mg</text></svg>",
+      "figure_alt": "A body with 8.4 newtons east, 8.4 newtons west, weight down, and 13.7 newtons up. No extra unknown force is drawn."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "Vector sum of the forces \\(= 0\\), which means each component sums to zero. In one dimension, the unknown force that keeps the velocity constant is the negative of the sum of the known forces. On a horizontal surface with no other vertical forces, the normal force balances the weight, so its magnitude is \\(mg\\). An elevator at constant velocity, upward or downward, has the same balance: the upward force equals the weight."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "Horizontally the figure already balances, \\(8.4\\,\\mathrm{N}\\) against \\(8.4\\,\\mathrm{N}\\). Vertically the worked case asks for the upward force when the weight is \\(13.7\\,\\mathrm{N}\\) and nothing else acts vertically, at constant velocity. That upward force is \\(13.7\\,\\mathrm{N}\\). A larger upward force would accelerate the body upward, which is the second law, not this constant-velocity case."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "Zero net force does not mean every force is zero. It also does not mean the velocity is zero. Constant speed in a straight line is enough. If the body speeds up, slows down, or turns, the net force is not zero. The upward force in a constant-velocity elevator equals the weight. It is larger only when the elevator accelerates upward."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "Newton's second law replaces the zero with \\(ma\\). The first law is the special case \\(a = 0\\). The free-body diagram still supplies the forces that are summed."
+    }
+  ]
+}

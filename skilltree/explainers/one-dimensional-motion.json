@@ -1,0 +1,29 @@
+{
+  "id": "one-dimensional-motion",
+  "title": "Motion on a line",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "Position on a line is one coordinate \\(x\\), measured from an origin you choose. The positive direction is the direction of a unit vector of length 1. A positive component points with that unit vector, and a negative component points against it. Velocity tells how fast the coordinate is changing. Acceleration tells how fast the velocity is changing. Speed is the size of the velocity, so speed is never negative. The figure is the time axis used in the worked example, with the instant of interest marked and no velocity written on it.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 128\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>coordinate line for the worked motion</title><line x1=\"40\" y1=\"58\" x2=\"332\" y2=\"58\"/><polygon points=\"332,58 325.6,60.7 325.6,55.3\" fill=\"currentColor\" stroke=\"none\"/><text x=\"332\" y=\"78\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">t (s)</text><line x1=\"116.5\" y1=\"50\" x2=\"116.5\" y2=\"66\"/><text x=\"116.5\" y=\"40\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">0</text><line x1=\"255.5\" y1=\"50\" x2=\"255.5\" y2=\"66\"/><text x=\"255.5\" y=\"94\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">t = 2.4 s</text></svg>",
+      "figure_alt": "A horizontal time axis with marks at 0 and at 2.4 seconds. No velocity is written."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "A derivative is an instantaneous rate. On this line, \\(v = dx/dt\\) and \\(a = dv/dt\\). A definite integral adds a rate over an interval: it is the limit of sums of the rate times a small step. The change in position is \\(\\Delta x = \\int_{t_1}^{t_2} v\\,dt\\). For a polynomial that integral equals the antiderivative at the later time minus the antiderivative at the earlier time. Average velocity uses displacement, not distance traveled: \\((x_2 - x_1)/(t_2 - t_1)\\)."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "Take \\(x = 0.35 t^3 - 1.1 t\\), with \\(x\\) in meters when \\(t\\) is in seconds. Differentiating term by term, the derivative of \\(t^3\\) is \\(3t^2\\), so \\(v = 1.05 t^2 - 1.1\\). At the marked instant \\(t = 2.4\\,\\mathrm{s}\\), the velocity is \\(4.948\\,\\mathrm{m/s}\\). The positive sign means the body is moving in the positive direction then. Differentiating once more gives \\(a = 2.10 t\\), so the velocity is still changing at that instant."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "A negative velocity is motion in the negative direction, not a negative speed. If velocity and acceleration have opposite signs, the speed is decreasing. If they have the same sign, the speed is increasing. Average velocity divides displacement by elapsed time. Dividing the distance traveled by time gives average speed, a different number whenever the body reverses."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "When the acceleration is the same at every time, the velocity is linear in time and the position is quadratic. That special case is constant acceleration. The same two rates, kept separate for each perpendicular direction, become planar components."
+    }
+  ]
+}

@@ -692,14 +692,15 @@ test('outside prerequisites: ignore, Level 2, and master on EE105 + ME132', () =
   assert.deepStrictEqual(ignore.extras, []);
   assert.deepStrictEqual(ignore.counts, [0, 0, 0, 0, 161]);
   const level2 = finish('level2');
-  assert.deepStrictEqual(level2.counts, [0, 0, 0, 4, 161]);
+  assert.deepStrictEqual(level2.counts, [0, 0, 0, 8, 161]);
   assert.deepStrictEqual(level2.extras.slice().sort(), [
-    'discrete-time', 'gaussian-random-vectors', 'optimization-problem-formulation', 'rn-important-subsets'
+    'discrete-time', 'free-body-diagram', 'gaussian-random-vectors', 'newton-first-law',
+    'newton-second-law', 'one-dimensional-motion', 'optimization-problem-formulation', 'rn-important-subsets'
   ]);
   const master = finish('master');
   assert.strictEqual(master.counts[3], 0, 'Level 2');
-  assert.strictEqual(master.counts[4], 165);
-  assert.deepStrictEqual(master.counts, [0, 0, 0, 0, 165]);
+  assert.strictEqual(master.counts[4], 169);
+  assert.deepStrictEqual(master.counts, [0, 0, 0, 0, 169]);
   const targets = desc('me132').filter(playable);
   assert.deepStrictEqual(Sim.planSkillGraph(targets, lookup, 'nope').extras, Sim.planSkillGraph(targets, lookup, 'level2').extras);
 });

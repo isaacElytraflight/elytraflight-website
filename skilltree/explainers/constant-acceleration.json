@@ -1,0 +1,29 @@
+{
+  "id": "constant-acceleration",
+  "title": "Constant acceleration",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "Constant acceleration means \\(a\\) does not change with time. The velocity graph is then a straight line whose slope is \\(a\\), and the position graph is a parabola. This is the line motion from the derivative and the integral, specialized to one fixed rate of change of velocity. The figure marks the initial velocity and the duration used in the worked example. It does not mark the displacement.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 128\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>time axis for a constant acceleration</title><line x1=\"40\" y1=\"58\" x2=\"332\" y2=\"58\"/><polygon points=\"332,58 325.6,60.7 325.6,55.3\" fill=\"currentColor\" stroke=\"none\"/><text x=\"332\" y=\"78\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">t (s)</text><line x1=\"116.5\" y1=\"50\" x2=\"116.5\" y2=\"66\"/><text x=\"116.5\" y=\"40\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">v0 = 2.3</text><line x1=\"255.5\" y1=\"50\" x2=\"255.5\" y2=\"66\"/><text x=\"255.5\" y=\"94\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">t = 3 s</text></svg>",
+      "figure_alt": "A time axis marked with initial velocity 2.3 meters per second and a duration of 3 seconds. The displacement is not written."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "Integrate \\(a\\) once: \\(v = v_0 + a t\\). Integrate again: \\(x = x_0 + v_0 t + \\frac12 a t^2\\). Eliminating \\(t\\) between those two relations gives \\(v^2 = v_0^2 + 2 a (x - x_0)\\). Each formula needs the acceleration to be constant. Average velocity on the interval is the average of the initial and final velocities only in this constant-\\(a\\) case, because the velocity graph is a straight line."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "A cart starts at \\(v_0 = 2.3\\,\\mathrm{m/s}\\) with \\(a = 1.7\\,\\mathrm{m/s^2}\\) for \\(3\\,\\mathrm{s}\\), from \\(x_0 = 0\\). The displacement is \\(v_0 t + \\frac12 a t^2 = 2.3\\cdot 3 + \\frac12\\cdot 1.7\\cdot 9\\), which equals \\(14.55\\,\\mathrm{m}\\). The final velocity \\(2.3 + 1.7\\cdot 3\\) is a different question. Using \\(a t\\) alone would drop the initial-velocity term."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "The squared-speed relation uses displacement from the initial position, and \\(a\\) keeps its sign. Stopping means the final velocity is zero, not that the acceleration is zero. From rest, \\(v_0 = 0\\), so the displacement is \\(\\frac12 a t^2\\), not \\(a t^2\\). These shortcuts are false as soon as \\(a\\) changes with time."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "A projectile near the ground has constant acceleration in each component: zero horizontally, and the gravitational acceleration vertically. The same three equations are applied once to each component."
+    }
+  ]
+}

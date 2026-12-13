@@ -1,0 +1,29 @@
+{
+  "id": "static-friction",
+  "title": "Static friction",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "Static friction acts on a body that is not sliding. It points along the surface, against the would-be slip, and it adjusts. Its magnitude is whatever the first or second law needs, up to a maximum \\(\\mu_s N\\). Here \\(N\\) is the normal force. On a horizontal surface with no other vertical forces, \\(N = mg\\), with \\(g = 9.80\\,\\mathrm{m/s^2}\\) when stated. The figure shows the worked crate, still at rest, with a rope and a rough surface. The friction arrow is not drawn.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 168\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>worked crate at rest</title><line x1=\"24\" y1=\"118\" x2=\"316\" y2=\"118\"/><line x1=\"36\" y1=\"118\" x2=\"28\" y2=\"132\"/><line x1=\"52\" y1=\"118\" x2=\"44\" y2=\"132\"/><line x1=\"68\" y1=\"118\" x2=\"60\" y2=\"132\"/><line x1=\"84\" y1=\"118\" x2=\"76\" y2=\"132\"/><line x1=\"100\" y1=\"118\" x2=\"92\" y2=\"132\"/><line x1=\"116\" y1=\"118\" x2=\"108\" y2=\"132\"/><line x1=\"132\" y1=\"118\" x2=\"124\" y2=\"132\"/><line x1=\"148\" y1=\"118\" x2=\"140\" y2=\"132\"/><line x1=\"164\" y1=\"118\" x2=\"156\" y2=\"132\"/><line x1=\"180\" y1=\"118\" x2=\"172\" y2=\"132\"/><line x1=\"196\" y1=\"118\" x2=\"188\" y2=\"132\"/><line x1=\"212\" y1=\"118\" x2=\"204\" y2=\"132\"/><line x1=\"228\" y1=\"118\" x2=\"220\" y2=\"132\"/><line x1=\"244\" y1=\"118\" x2=\"236\" y2=\"132\"/><line x1=\"260\" y1=\"118\" x2=\"252\" y2=\"132\"/><line x1=\"276\" y1=\"118\" x2=\"268\" y2=\"132\"/><line x1=\"292\" y1=\"118\" x2=\"284\" y2=\"132\"/><rect x=\"130\" y=\"70\" width=\"76\" height=\"48\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"168\" y=\"98\" text-anchor=\"middle\" font-size=\"13\" fill=\"currentColor\" stroke=\"none\">3.5 kg</text><line x1=\"206\" y1=\"94\" x2=\"270\" y2=\"94\"/><text x=\"276\" y=\"98\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">rope</text></svg>",
+      "figure_alt": "A 3.5 kilogram crate on a hatched horizontal surface with a rope to the right. No friction value is written."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "\\(f_s \\le \\mu_s N\\), and \\(f_s = \\mu_s N\\) only on the verge of slipping. Below that maximum, a horizontal push \\(P\\) at rest is balanced by \\(f_s = P\\). On an incline of angle \\(\\theta\\), the downhill component is \\(mg\\sin\\theta\\) and \\(N = mg\\cos\\theta\\). The block can stay at rest when \\(\\tan\\theta \\le \\mu_s\\). The minimum coefficient that holds it is \\(\\mu_s = \\tan\\theta\\)."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "The crate has mass \\(3.5\\,\\mathrm{kg}\\) and \\(\\mu_s = 0.28\\). The maximum is \\(0.28 \\cdot 3.5 \\cdot 9.80\\), which equals \\(9.604\\,\\mathrm{N}\\). A gentler push, still below that maximum, gets a smaller friction force, equal to the push, not the maximum. Reporting \\(\\mu_s mg\\) for a light push overstates the friction that is actually present."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "Static friction is not always \\(\\mu_s N\\). That product is the ceiling. It is not \\(\\mu_k N\\) either. The direction is against the would-be slip, which on an incline at rest is up the incline. Raising \\(\\mu_s\\) does not raise the friction if the driving force was already below the old maximum. The body stays at rest and the friction stays equal to that driving force."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "Once the body slides, the friction stops adjusting and takes the kinetic value \\(\\mu_k N\\), opposite the velocity. The static maximum is what must be exceeded before that happens."
+    }
+  ]
+}

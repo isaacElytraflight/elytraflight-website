@@ -1,0 +1,29 @@
+{
+  "id": "centripetal-force",
+  "title": "Force in uniform circular motion",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "Uniform circular motion needs a net force toward the center. Newton's second law says that net force has magnitude \\(m a_c\\), and the centripetal acceleration is \\(v^2 / r\\). The name centripetal force means that net force. It is not an extra arrow beside tension, weight, the normal force, or friction. The figure marks \\(r\\) and \\(v\\) for the worked example. The force magnitude is not written.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 250\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>worked circular motion and its center-directed force</title><circle cx=\"140\" cy=\"128\" r=\"70\"/><circle cx=\"140\" cy=\"128\" r=\"2.6\" fill=\"currentColor\"/><line x1=\"140\" y1=\"128\" x2=\"210\" y2=\"128\"/><text x=\"175\" y=\"144\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">r = 0.50 m</text><line x1=\"210\" y1=\"128\" x2=\"210\" y2=\"72\"/><polygon points=\"210,72 212.7,78.4 207.3,78.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"218\" y=\"94\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">v = 3.2 m/s</text><line x1=\"206\" y1=\"128\" x2=\"168\" y2=\"128\"/><polygon points=\"168,128 174.4,125.3 174.4,130.7\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+      "figure_alt": "A circle of radius 0.50 meters with tangent speed 3.2 meters per second and an inward arrow. No force value is written."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "\\(F_{\\mathrm{net,\\,toward\\,center}} = m v^2 / r\\). At the bottom of a vertical circle, toward the center is upward, so \\(T - mg = m v^2 / r\\) and the tension is larger than the weight. At the top, toward the center is downward, so \\(T + mg = m v^2 / r\\), provided the speed is large enough that \\(T\\) is positive. A horizontal string with no other horizontal force has tension \\(m v^2 / r\\). The tangential net force is zero while the speed is constant."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "Mass \\(0.25\\,\\mathrm{kg}\\), speed \\(3.2\\,\\mathrm{m/s}\\), radius \\(0.50\\,\\mathrm{m}\\). The center-directed net force has magnitude \\(0.25 \\cdot (3.2)^2 / 0.50\\), which equals \\(5.12\\,\\mathrm{N}\\). Leaving out the square on the speed, or multiplying by \\(r\\) instead of dividing, answers a different expression. Adding an extra outward force on top of this net force double-counts."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "Do not draw a separate outward force in the ground frame and also set the net force equal to \\(m v^2 / r\\) inward. Pick one description. At constant speed the tangential net force is zero, but the radial net force is not. At the bottom of a vertical circle the tension exceeds the weight. Setting them equal leaves no net force toward the center."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "A circular orbit is the same requirement, with gravity supplying the center-directed force. Banked curves and strings are other ways to supply it."
+    }
+  ]
+}
