@@ -1,0 +1,29 @@
+{
+  "id": "scaled-dot-product-attention",
+  "title": "Scaled dot-product attention",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "A query vector asks how much each key should contribute. The comparison is a dot product: the sum of the coordinate-wise products of the two vectors. The natural exponential \\(\\exp\\) is positive for every real input, and the natural logarithm \\(\\ln\\) undoes it, so \\(\\exp(\\ln u) = u\\) whenever \\(u > 0\\). The scores become positive weights that add to 1 by a softmax. The output is the matching weighted sum of value vectors."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "If the query and a key have \\(d\\) coordinates, their dot product is the sum of the \\(d\\) products. The scaled score is that dot product divided by \\(\\sqrt{d}\\). The division keeps a typical dot product from growing like \\(\\sqrt{d}\\) when the coordinates are order one. For scores \\(s_i\\), the softmax weight on score \\(i\\) is \\(\\exp(s_i)\\) divided by the sum of \\(\\exp(s_j)\\) over every score. The output is the sum of weight \\(i\\) times value vector \\(i\\). The drawing names the query, the score, and the values, and it does not write a number.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 420 108\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a query, a score, and the values</title><rect x=\"40.3\" y=\"34\" width=\"78\" height=\"36\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"79.3\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">query</text><rect x=\"171\" y=\"34\" width=\"78\" height=\"36\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"210\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">score</text><rect x=\"301.7\" y=\"34\" width=\"78\" height=\"36\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"340.7\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">values</text><line x1=\"119.3\" y1=\"52\" x2=\"170\" y2=\"52\"/><polygon points=\"170,52 163.6,54.7 163.6,49.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"250\" y1=\"52\" x2=\"300.7\" y2=\"52\"/><polygon points=\"300.7,52 294.2,54.7 294.2,49.3\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+      "figure_alt": "Three boxes in a row: query, score, and values. No score value is written."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "Two scaled scores are 0 and \\(\\ln 5\\). The exponentials are 1 and 5, so the weights are \\(1/6\\) and \\(5/6\\). Values 6 and 3 then give \\((1/6) \\cdot 6 + (5/6) \\cdot 3 = 3.5\\). Separately, a query and a key of length 25 whose only nonzero coordinates are 15 and 5 have dot product 75. Dividing by \\(\\sqrt{25} = 5\\) gives the scaled score 15. Skipping that square root would leave the score at 75."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "Do not skip the division by \\(\\sqrt{d}\\). Dividing by \\(d\\) instead of by \\(\\sqrt{d}\\) is a different score. Do not average the values when the question asks for the softmax weighted sum. Do not forget that \\(\\exp(\\ln u) = u\\). The softmax weights are positive and add to 1, and a larger score gets a larger weight. Dividing the values by \\(\\sqrt{d}\\), instead of dividing the dot product, is a different map."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "One query map, one key map, and one value map make a single attention output. A later layer can run several of these maps from different linear projections of the same input and mix them. The dot product also does not know the index of a token unless a position vector, or a bias that depends on the offset between indices, was added first."
+    }
+  ]
+}

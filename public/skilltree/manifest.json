@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "generated": "2026-12-13T05:40:54.008270Z",
+  "generated": "2026-12-13T06:18:42.683176Z",
   "skills": {
-    "file": "skills.f6405cf3.json",
-    "hash": "f6405cf3"
+    "file": "skills.97b000bb.json",
+    "hash": "97b000bb"
   },
   "collections": {
     "file": "collections.201a6d09.json",
@@ -671,6 +671,18 @@
       "hash": "bb05b8e8",
       "file": "banks/convexity-second-order.bb05b8e8.json"
     },
+    "convolutional-layer": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "fc76b7af",
+      "file": "banks/convolutional-layer.fc76b7af.json"
+    },
     "coordinate-descent": {
       "version": 1,
       "questionCount": 12,
@@ -1006,6 +1018,18 @@
       },
       "hash": "f0e3dea9",
       "file": "banks/drift.f0e3dea9.json"
+    },
+    "dropout": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "d61a97ff",
+      "file": "banks/dropout.d61a97ff.json"
     },
     "drude": {
       "version": 3,
@@ -2543,6 +2567,18 @@
       "hash": "94fa0b62",
       "file": "banks/mpc.94fa0b62.json"
     },
+    "multi-head-attention": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "060ef6ad",
+      "file": "banks/multi-head-attention.060ef6ad.json"
+    },
     "nesterov-accelerated-gradient": {
       "version": 2,
       "questionCount": 12,
@@ -2939,6 +2975,30 @@
       "hash": "57ee96ab",
       "file": "banks/polyhedra-extreme-points.57ee96ab.json"
     },
+    "pooling-layer": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "02e6cfa4",
+      "file": "banks/pooling-layer.02e6cfa4.json"
+    },
+    "positional-encoding": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "86ae9970",
+      "file": "banks/positional-encoding.86ae9970.json"
+    },
     "positive-definite-matrices": {
       "version": 3,
       "questionCount": 12,
@@ -3250,6 +3310,18 @@
       },
       "hash": "baad27fe",
       "file": "banks/root-locus.baad27fe.json"
+    },
+    "scaled-dot-product-attention": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "e1f08c4e",
+      "file": "banks/scaled-dot-product-attention.e1f08c4e.json"
     },
     "scaled-gradient-projection": {
       "version": 2,
@@ -3779,6 +3851,18 @@
       "hash": "5fde0af1",
       "file": "banks/vt.5fde0af1.json"
     },
+    "weight-decay": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "84752c4b",
+      "file": "banks/weight-decay.84752c4b.json"
+    },
     "weight-initialization": {
       "version": 1,
       "questionCount": 12,
@@ -4129,6 +4213,12 @@
       "sectionCount": 5,
       "version": 1
     },
+    "convolutional-layer": {
+      "hash": "b3068fe0",
+      "file": "explainers/convolutional-layer.b3068fe0.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "coordinate-descent": {
       "hash": "49851d64",
       "file": "explainers/coordinate-descent.49851d64.json",
@@ -4280,6 +4370,12 @@
       "hash": "e80b4dc0",
       "file": "explainers/drift.e80b4dc0.json",
       "sectionCount": 5
+    },
+    "dropout": {
+      "hash": "a0c15fb9",
+      "file": "explainers/dropout.a0c15fb9.json",
+      "sectionCount": 5,
+      "version": 1
     },
     "drude": {
       "hash": "38c348c1",
@@ -5017,6 +5113,12 @@
       "sectionCount": 5,
       "version": 2
     },
+    "multi-head-attention": {
+      "hash": "1bf6cca3",
+      "file": "explainers/multi-head-attention.1bf6cca3.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "nesterov-accelerated-gradient": {
       "hash": "a2d1900e",
       "file": "explainers/nesterov-accelerated-gradient.a2d1900e.json",
@@ -5207,6 +5309,18 @@
       "sectionCount": 5,
       "version": 2
     },
+    "pooling-layer": {
+      "hash": "dd0edce7",
+      "file": "explainers/pooling-layer.dd0edce7.json",
+      "sectionCount": 5,
+      "version": 1
+    },
+    "positional-encoding": {
+      "hash": "ff0a9c9d",
+      "file": "explainers/positional-encoding.ff0a9c9d.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "positive-definite-matrices": {
       "hash": "1e9c5447",
       "file": "explainers/positive-definite-matrices.1e9c5447.json",
@@ -5357,6 +5471,12 @@
     "root-locus": {
       "hash": "dbf278c4",
       "file": "explainers/root-locus.dbf278c4.json",
+      "sectionCount": 5,
+      "version": 1
+    },
+    "scaled-dot-product-attention": {
+      "hash": "b5d3f3a8",
+      "file": "explainers/scaled-dot-product-attention.b5d3f3a8.json",
       "sectionCount": 5,
       "version": 1
     },
@@ -5614,6 +5734,12 @@
       "hash": "b85a8032",
       "file": "explainers/vt.b85a8032.json",
       "sectionCount": 5
+    },
+    "weight-decay": {
+      "hash": "b6419f3e",
+      "file": "explainers/weight-decay.b6419f3e.json",
+      "sectionCount": 5,
+      "version": 1
     },
     "weight-initialization": {
       "hash": "a925230a",

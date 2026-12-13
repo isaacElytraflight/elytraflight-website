@@ -1,0 +1,29 @@
+{
+  "id": "dropout",
+  "title": "Dropout",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "A feedforward layer emits one number per hidden unit, and the next layer reads that vector. During training, dropout randomly hides some units so the next layer cannot rely on any single one. Each unit is kept independently with probability \\(p\\) and set to zero otherwise. The expectation of a random variable is the sum of each possible value times its probability. A keep mask equals 1 with probability \\(p\\) and equals 0 with probability \\(1-p\\), so its expectation is \\(p\\). When two keep decisions are independent, the probability both happen is the product of the two probabilities."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "Inverted dropout multiplies a kept unit by \\(1/p\\) and leaves a dropped unit at 0. If the unmasked value is \\(h\\) and the mask is \\(m\\), the training output is \\((m/p) h\\). Because the expectation of \\(m\\) is \\(p\\), the expectation of that output is \\(h\\). The scale is what makes the expectation match the unmasked value. At prediction time every unit is kept and the extra scale is not applied, so the prediction output is \\(h\\). A different convention multiplies by \\(p\\) only at prediction and does not scale during training. These questions use the inverted convention. The drawing shows the unit, the mask, and the scale, and it does not mark a number.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 420 108\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a unit, then a mask, then a scale</title><rect x=\"40.3\" y=\"34\" width=\"78\" height=\"36\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"79.3\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">unit</text><rect x=\"171\" y=\"34\" width=\"78\" height=\"36\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"210\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">mask</text><rect x=\"301.7\" y=\"34\" width=\"78\" height=\"36\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"340.7\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">scale</text><line x1=\"119.3\" y1=\"52\" x2=\"170\" y2=\"52\"/><polygon points=\"170,52 163.6,54.7 163.6,49.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"250\" y1=\"52\" x2=\"300.7\" y2=\"52\"/><polygon points=\"300.7,52 294.2,54.7 294.2,49.3\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+      "figure_alt": "Three boxes in a row: unit, mask, and scale. No numeric output is written."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "The keep probability is 0.4 and the hidden value is 13. On a training step that keeps the unit, the output is \\(13/0.4 = 32.5\\). A second unit whose value is 11 and whose mask is 0 contributes 0 on that step. The expected training output of the first unit, averaging over the mask, is still 13, not 32.5. At prediction time the first unit contributes 13, with no division by 0.4."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "Do not apply \\(1/p\\) at prediction time when the training step already scaled by \\(1/p\\). Do not forget the scale during training and still call the procedure inverted dropout. Do not replace the expectation by one realized scaled value: 32.5 is one keep, and the expectation is 13. Do not add the keep probabilities when the question asks for the probability that two independent units are both kept. That probability is the product. A dropped unit contributes 0 even when its unmasked value is large."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "The mask is a training-time change to the hidden vector. A later penalty on the weights is a different control: it adds a multiple of the sum of squares of the weights to the loss. That penalty does not randomly zero a unit. Both controls can be present. Neither one replaces the other."
+    }
+  ]
+}

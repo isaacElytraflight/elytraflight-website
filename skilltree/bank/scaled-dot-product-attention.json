@@ -1,0 +1,219 @@
+{
+  "skill_id": "scaled-dot-product-attention",
+  "version": 1,
+  "questions": [
+    {
+      "id": "scaled-dot-product-attention-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "A query vector is compared with a key vector. Which quantity is the scaled score?",
+      "explanation": "The score is the dot product divided by \\(\\sqrt{d}\\), where \\(d\\) is the number of coordinates in the key. The bare dot product skips that division. The square root of the dot product is a different function. The softmax weight is computed from the scores. It is not the score itself.",
+      "options": [
+        "The dot product, with no division.",
+        "The dot product divided by the square root of the key dimension.",
+        "The square root of the dot product.",
+        "The softmax weight, before any dot product is formed."
+      ],
+      "correct_index": 1,
+      "version": 1
+    },
+    {
+      "id": "scaled-dot-product-attention-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "The dot product of two vectors is the sum of the coordinate-wise products. The scaled score divides that dot product by the square root of the key dimension. The drawing shows a query and a key, each equal to (1, 1, 1, 1), so the key dimension is 4. What is the scaled score?",
+      "explanation": "The dot product is \\(1+1+1+1 = 4\\). The square root of 4 is 2, so the scaled score is \\(4/2 = 2\\). Reporting the dot product alone gives 4. Dividing by the dimension 4, instead of by its square root, gives 1.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 118\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a query and a key with four coordinates</title><text x=\"10\" y=\"38\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">query</text><rect x=\"62\" y=\"16\" width=\"36\" height=\"34\"/><text x=\"80\" y=\"38\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">1</text><rect x=\"106\" y=\"16\" width=\"36\" height=\"34\"/><text x=\"124\" y=\"38\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">1</text><rect x=\"150\" y=\"16\" width=\"36\" height=\"34\"/><text x=\"168\" y=\"38\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">1</text><rect x=\"194\" y=\"16\" width=\"36\" height=\"34\"/><text x=\"212\" y=\"38\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">1</text><text x=\"10\" y=\"84\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">key</text><rect x=\"62\" y=\"62\" width=\"36\" height=\"34\"/><text x=\"80\" y=\"84\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">1</text><rect x=\"106\" y=\"62\" width=\"36\" height=\"34\"/><text x=\"124\" y=\"84\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">1</text><rect x=\"150\" y=\"62\" width=\"36\" height=\"34\"/><text x=\"168\" y=\"84\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">1</text><rect x=\"194\" y=\"62\" width=\"36\" height=\"34\"/><text x=\"212\" y=\"84\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">1</text></svg>",
+      "figure_alt": "A query row and a key row, each with four cells labeled 1. The scaled score is not written.",
+      "answer": 2.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "scaled-dot-product-attention-r1-q3",
+      "round": 1,
+      "type": "mc",
+      "prompt": "The scaled scores have been turned into softmax weights. Those weights are positive and add to 1. What is the attention output?",
+      "explanation": "The output is the sum of softmax weight times value vector. The keys were used to form the scores. They are not summed in place of the values. A max over values is a pooling rule. Dividing the query by \\(\\sqrt{d}\\) never uses the values.",
+      "options": [
+        "The weighted sum of the value vectors, using those softmax weights.",
+        "The unweighted sum of the keys.",
+        "The value vector with the largest coordinate sum, and no other value.",
+        "The query divided by the square root of the key dimension, with the values unused."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "scaled-dot-product-attention-r2-q1",
+      "round": 2,
+      "type": "order",
+      "prompt": "Put these steps in the order that computes scaled dot-product attention for one query and several keys.",
+      "explanation": "The scaled score divides a dot product, so the dot products come first. The softmax reads those scaled scores, so it cannot precede the division. The weighted sum reads the weights just produced, so it is last. A softmax of the unscaled dot products is a different map: dividing after the softmax does not undo the missing scale.",
+      "steps": [
+        "Form the dot product of the query with each key.",
+        "Divide each of those dot products by the square root of the key dimension.",
+        "Exponentiate each scaled score and divide by the sum of those exponentials, producing one weight per key.",
+        "Multiply each value vector by its weight and add those products."
+      ],
+      "version": 1
+    },
+    {
+      "id": "scaled-dot-product-attention-r2-q2",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "Two scaled scores are 0 and \\(\\ln 4\\). The natural exponential undoes the natural logarithm, so \\(\\exp(\\ln 4) = 4\\) and \\(\\exp(0) = 1\\). The softmax weight on a score is its exponential divided by the sum of the exponentials. The value vectors are the scalars 5 and 10, in that order. What is the attention output?",
+      "explanation": "The exponentials are 1 and 4, and their sum is 5. The weights are \\(1/5\\) and \\(4/5\\). The output is \\((1/5) \\cdot 5 + (4/5) \\cdot 10 = 1 + 8 = 9\\). Swapping the weights gives \\((4/5) \\cdot 5 + (1/5) \\cdot 10 = 6\\). The unweighted sum of the values is 15.",
+      "answer": 9.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "scaled-dot-product-attention-r2-q3",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "Three scaled scores are \\(\\ln 2\\), 0, and \\(\\ln 2\\). Use \\(\\exp(\\ln 2) = 2\\) and \\(\\exp(0) = 1\\). The softmax weight on a score is its exponential divided by the sum of the exponentials. The value vectors are the scalars 10, 0, and 0, in that order. What is the attention output?",
+      "explanation": "The exponentials are 2, 1, and 2, and their sum is 5. The weights are \\(2/5\\), \\(1/5\\), and \\(2/5\\). The output is \\((2/5) \\cdot 10 + (1/5) \\cdot 0 + (2/5) \\cdot 0 = 4\\). An equal weight of \\(1/3\\) on each value gives \\(10/3\\), which is not 4. The sum of the exponentials is 5, and that sum is not the output.",
+      "answer": 4.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "scaled-dot-product-attention-r3-q1",
+      "round": 3,
+      "type": "symbolic",
+      "prompt": "The query coordinates are named q1 and q2. The key coordinates are named k1 and k2. The key dimension is named d. The dot product is q1 times k1 plus q2 times k2. The scaled score divides that dot product by the square root of d. Write the scaled score in q1, k1, q2, k2, and d.",
+      "explanation": "The scaled score is \\((q_1 k_1 + q_2 k_2) / \\sqrt{d}\\).\n• q1*k1+q2*k2 drops the square root.\n• (q1*k1+q2*k2)/d divides by the dimension instead of by its square root.\n• (q1*k2+q2*k1)/sqrt(d) pairs each query coordinate with the other key coordinate.",
+      "answer": "(q1*k1+q2*k2)/sqrt(d)",
+      "variables": [
+        {
+          "name": "q1",
+          "min": -2.0,
+          "max": 2.0
+        },
+        {
+          "name": "k1",
+          "min": -2.0,
+          "max": 2.0
+        },
+        {
+          "name": "q2",
+          "min": -2.0,
+          "max": 2.0
+        },
+        {
+          "name": "k2",
+          "min": -2.0,
+          "max": 2.0
+        },
+        {
+          "name": "d",
+          "min": 1.0,
+          "max": 9.0
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "q1*k1/sqrt(d)+q2*k2/sqrt(d)",
+        "(k1*q1+k2*q2)/sqrt(d)"
+      ],
+      "version": 1
+    },
+    {
+      "id": "scaled-dot-product-attention-r3-q2",
+      "round": 3,
+      "type": "mc",
+      "prompt": "The key coordinates are order one, and there are many of them. Why divide the dot product by the square root of the key dimension?",
+      "explanation": "A sum of \\(d\\) order-one products has size on the order of \\(\\sqrt{d}\\). Dividing by \\(\\sqrt{d}\\) keeps a typical score from growing with that factor. The softmax weights still add to 1, not to \\(d\\). The division is not a maximum, and it does not force every score to equal 1.",
+      "options": [
+        "So the softmax weights add up to the key dimension.",
+        "So the dot product is replaced by a maximum.",
+        "So every scaled score equals 1.",
+        "So a typical dot product does not grow like the square root of the dimension."
+      ],
+      "correct_index": 3,
+      "version": 1
+    },
+    {
+      "id": "scaled-dot-product-attention-r3-q3",
+      "round": 3,
+      "type": "error",
+      "prompt": "One step below is false. Select that step, and the reason it fails. The query is (2, 2) and the key is (2, 2).",
+      "explanation": "The dot product is 8, the dimension is 2, and the score divides by the square root of that dimension. The square root of 2 is not 2. The scaled score is \\(8 / \\sqrt{2}\\), not 4. Dividing by the dimension instead of by its square root is the false step.",
+      "steps": [
+        "The dot product is \\(2 \\cdot 2 + 2 \\cdot 2 = 8\\).",
+        "The key dimension is 2, the number of coordinates.",
+        "The scaled score divides the dot product by the square root of the key dimension.",
+        "The square root of the key dimension 2 equals 2, so the scaled score equals \\(8/2 = 4\\)."
+      ],
+      "flaw_index": 3,
+      "reasons": [
+        "The square root of 2 is not 2, so the score is 8 divided by the square root of 2.",
+        "The dot product of (2, 2) with itself is 4, so the first step already failed.",
+        "The key dimension is 4, because the two vectors were added."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "scaled-dot-product-attention-r4-q1",
+      "round": 4,
+      "type": "multi",
+      "prompt": "Which statements about scaled dot-product attention are true? Select every true statement. The softmax weight on score \\(s_i\\) is \\(\\exp(s_i)\\) divided by the sum of \\(\\exp(s_j)\\) over every score.",
+      "explanation": "The score is the scaled dot product, the softmax weights are positive and add to 1, and the output mixes the values. Mixing the keys instead of the values drops the value vectors.",
+      "preview": [
+        "multi-head-attention",
+        "positional-encoding"
+      ],
+      "options": [
+        "The score of a query against a key is their dot product divided by the square root of the key dimension.",
+        "The softmax weights are positive and add to 1.",
+        "The output is the weighted sum of the value vectors.",
+        "The output is the weighted sum of the key vectors, and the values are unused."
+      ],
+      "correct_indices": [
+        0,
+        1,
+        2
+      ],
+      "version": 1
+    },
+    {
+      "id": "scaled-dot-product-attention-r4-q2",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "Two scaled scores are \\(\\ln 3\\) and 0. Use \\(\\exp(\\ln 3) = 3\\) and \\(\\exp(0) = 1\\). The softmax weight on a score is its exponential divided by the sum of the exponentials. The value vectors are the scalars 8 and 4, in that order. What is the attention output?",
+      "explanation": "The exponentials are 3 and 1, and their sum is 4. The weights are \\(3/4\\) and \\(1/4\\). The output is \\((3/4) \\cdot 8 + (1/4) \\cdot 4 = 6 + 1 = 7\\). Swapping the weights gives \\((1/4) \\cdot 8 + (3/4) \\cdot 4 = 5\\). The sum of the values is 12.",
+      "preview": [
+        "multi-head-attention",
+        "positional-encoding"
+      ],
+      "answer": 7.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "scaled-dot-product-attention-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "The natural exponential undoes the natural logarithm. For a positive number \\(u\\), which identity is the one used to turn a score \\(\\ln u\\) into a softmax numerator?",
+      "explanation": "By the definition used here, \\(\\exp(\\ln u) = u\\) for \\(u > 0\\). That is why a score of \\(\\ln 4\\) has exponential 4, and a score of \\(\\ln 3\\) has exponential 3. The exponential is not 0, not the logarithm itself, and not the square.",
+      "preview": [
+        "multi-head-attention",
+        "positional-encoding"
+      ],
+      "options": [
+        "\\(\\exp(\\ln u) = 0\\).",
+        "\\(\\exp(\\ln u) = \\ln u\\).",
+        "\\(\\exp(\\ln u) = u\\).",
+        "\\(\\exp(\\ln u) = u^2\\)."
+      ],
+      "correct_index": 2,
+      "version": 1
+    }
+  ]
+}

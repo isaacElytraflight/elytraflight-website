@@ -1,0 +1,211 @@
+{
+  "skill_id": "dropout",
+  "version": 1,
+  "questions": [
+    {
+      "id": "dropout-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "Inverted dropout keeps a hidden unit with probability \\(p\\) during training and scales a kept unit by \\(1/p\\). What does the same layer do at prediction time?",
+      "explanation": "Inverted dropout puts the \\(1/p\\) scale on the training step. At prediction time every unit is kept and that scale is not applied, so the output is the unmasked value. Scaling by \\(p\\) only at prediction is the other convention. Dropping units at prediction, or scaling by \\(1/p\\) there, would change the expectation the training scale was built to match.",
+      "options": [
+        "It drops each unit with probability \\(p\\) and scales the kept units by \\(1/p\\).",
+        "It multiplies every unit by \\(p\\) and drops none.",
+        "It keeps every unit and applies no extra scale.",
+        "It multiplies every unit by \\(1/p\\) and drops none."
+      ],
+      "correct_index": 2,
+      "version": 1
+    },
+    {
+      "id": "dropout-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "Inverted dropout multiplies a kept unit by \\(1/p\\) and replaces a dropped unit by 0. Here \\(p = 1/2\\). The drawing shows values 4 and 10, with the first unit kept and the second dropped. What is the sum of the two training outputs?",
+      "explanation": "The scale is \\(1/(1/2) = 2\\). The kept output is \\(4 \\cdot 2 = 8\\) and the dropped output is 0. The sum is 8. Adding the raw values gives 14, which ignores the mask. Scaling the dropped unit as well gives \\(8 + 20 = 28\\), which treats a drop as a keep.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 168 118\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>two hidden units, one kept and one dropped</title><text x=\"10\" y=\"38\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">value</text><rect x=\"62\" y=\"16\" width=\"36\" height=\"34\"/><text x=\"80\" y=\"38\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">4</text><rect x=\"106\" y=\"16\" width=\"36\" height=\"34\"/><text x=\"124\" y=\"38\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">10</text><text x=\"10\" y=\"84\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">mask</text><rect x=\"62\" y=\"62\" width=\"36\" height=\"34\"/><text x=\"80\" y=\"84\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">keep</text><rect x=\"106\" y=\"62\" width=\"36\" height=\"34\"/><text x=\"124\" y=\"84\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">drop</text></svg>",
+      "figure_alt": "Two cells labeled 4 and 10. The first mask says keep and the second says drop. The scaled sum is not written.",
+      "answer": 8.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "dropout-r1-q3",
+      "round": 1,
+      "type": "mc",
+      "prompt": "A keep mask equals 1 with probability \\(p\\) and equals 0 otherwise. The training output is the mask times the hidden value, divided by \\(p\\). Why is the divisor \\(p\\)?",
+      "explanation": "The expectation of a random variable is the sum of each value times its probability. The mask has expectation \\(1 \\cdot p + 0 \\cdot (1-p) = p\\). Dividing by \\(p\\) therefore leaves the expected output equal to the hidden value. Leaving the divisor out makes the expectation \\(p\\) times the hidden value. The mask expectation stays \\(p\\). It does not become \\(1/p\\). Prediction does not replay the training drops.",
+      "options": [
+        "So the expected training output equals the unmasked hidden value.",
+        "So the expected training output equals the unmasked value divided by \\(p\\).",
+        "So prediction can drop the same units the training step dropped.",
+        "So the expectation of the mask itself becomes \\(1/p\\)."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "dropout-r2-q1",
+      "round": 2,
+      "type": "order",
+      "prompt": "Put these steps in the order that applies inverted dropout to one hidden unit. The hidden value is 6 and the keep probability is \\(1/2\\). On this step the unit is kept.",
+      "explanation": "The keep draw happens only because the step is training, so the mode comes first. The scale is applied to the draw just obtained, so the product cannot precede the draw. The forwarded value is that product, so it is last. Drawing before the mode is known would also draw at prediction time, which this procedure does not do. Multiplying by the scale and by the mask commute when the mask is 1, which is why those two factors are one step rather than an order.",
+      "steps": [
+        "Identify the current step as a training step rather than a prediction step.",
+        "Because the step is training, draw the keep decision. The draw on this step is keep.",
+        "Because the draw is keep, multiply the hidden value 6 by \\(1/(1/2)\\), producing 12.",
+        "Forward that product 12. Prediction will not reuse 12, because prediction applies no extra scale."
+      ],
+      "version": 1
+    },
+    {
+      "id": "dropout-r2-q2",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "Inverted dropout uses \\(p = 1/2\\). The drawing shows values 2, 5, and 8 with masks keep, drop, and keep. A kept unit is multiplied by \\(1/p\\) and a dropped unit becomes 0. What is the sum of the three training outputs?",
+      "explanation": "The scale is 2. The outputs are \\(2 \\cdot 2 = 4\\), 0, and \\(8 \\cdot 2 = 16\\). The sum is 20. Summing the raw values gives 15. Treating the middle unit as kept gives \\(4 + 10 + 16 = 30\\).",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 212 118\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>three hidden units and their keep decisions</title><text x=\"10\" y=\"38\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">value</text><rect x=\"62\" y=\"16\" width=\"36\" height=\"34\"/><text x=\"80\" y=\"38\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">2</text><rect x=\"106\" y=\"16\" width=\"36\" height=\"34\"/><text x=\"124\" y=\"38\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">5</text><rect x=\"150\" y=\"16\" width=\"36\" height=\"34\"/><text x=\"168\" y=\"38\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">8</text><text x=\"10\" y=\"84\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">mask</text><rect x=\"62\" y=\"62\" width=\"36\" height=\"34\"/><text x=\"80\" y=\"84\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">keep</text><rect x=\"106\" y=\"62\" width=\"36\" height=\"34\"/><text x=\"124\" y=\"84\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">drop</text><rect x=\"150\" y=\"62\" width=\"36\" height=\"34\"/><text x=\"168\" y=\"84\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">keep</text></svg>",
+      "figure_alt": "Three cells labeled 2, 5, and 8, with masks keep, drop, and keep. The scaled sum is not written.",
+      "answer": 20.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "dropout-r2-q3",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "Two hidden units are each kept with probability \\(1/2\\), and the two keep decisions are independent. For independent decisions, the probability both occur is the product of the two probabilities. What is the probability that both units are kept?",
+      "explanation": "The product is \\((1/2) \\cdot (1/2) = 1/4\\), which equals 0.25. Adding the probabilities gives 1, and that sum is not the probability both are kept. The probability that one particular unit is kept is 0.5, which stops after a single factor.",
+      "answer": 0.25,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "dropout-r3-q1",
+      "round": 3,
+      "type": "symbolic",
+      "prompt": "The hidden value is named h, the keep probability is named p, and the realized mask is named m. Inverted dropout outputs m times h, divided by p. Write that training output in m, h, and p.",
+      "explanation": "The training output is \\(m h / p\\).\n• m*h drops the scale.\n• h/p ignores the mask.\n• m*p*h multiplies by the keep probability instead of dividing by it.",
+      "answer": "m*h/p",
+      "variables": [
+        {
+          "name": "m",
+          "min": 0.0,
+          "max": 1.0
+        },
+        {
+          "name": "h",
+          "min": 0.5,
+          "max": 4.0
+        },
+        {
+          "name": "p",
+          "min": 0.2,
+          "max": 0.9
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "(m/p)*h",
+        "h*m/p",
+        "m*(h/p)"
+      ],
+      "version": 1
+    },
+    {
+      "id": "dropout-r3-q2",
+      "round": 3,
+      "type": "mc",
+      "prompt": "One convention multiplies by \\(p\\) only at prediction time and does not scale during training. Which statement is inverted dropout, the convention used here?",
+      "explanation": "Inverted dropout puts \\(1/p\\) on the training outputs and leaves prediction unscaled. The other convention does the opposite: no training scale, and a factor \\(p\\) at prediction. Dropping units at prediction is neither convention.",
+      "options": [
+        "Scale by \\(p\\) during training and by \\(1/p\\) at prediction.",
+        "Scale by \\(p\\) at prediction and do not scale during training.",
+        "Drop units at prediction time and keep every unit during training.",
+        "Scale by \\(1/p\\) during training and do not scale at prediction."
+      ],
+      "correct_index": 3,
+      "version": 1
+    },
+    {
+      "id": "dropout-r3-q3",
+      "round": 3,
+      "type": "error",
+      "prompt": "One step below is false. Select that step, and the reason it fails. The keep probability is \\(1/2\\), the hidden value is 8, and this training step keeps the unit.",
+      "explanation": "The first three steps match inverted dropout on a kept training unit: the output is 16. Prediction keeps the unit and does not multiply by 2. The prediction output is 8. Leaving the training scale on at prediction would apply \\(1/p\\) twice.",
+      "steps": [
+        "This step is a training step, and the unit was kept.",
+        "Inverted dropout multiplies a kept training unit by \\(1/p\\), and here \\(1/p = 2\\).",
+        "The training output is \\(8 \\cdot 2 = 16\\).",
+        "At prediction time the same unit is multiplied by 2 again, because the training scale stays on."
+      ],
+      "flaw_index": 3,
+      "reasons": [
+        "Prediction keeps every unit and does not apply the training scale.",
+        "A kept training unit outputs 0, so the third step already failed.",
+        "The scale 1/p equals 1/2 here, so the second step already failed."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "dropout-r4-q1",
+      "round": 4,
+      "type": "multi",
+      "prompt": "Which statements about inverted dropout are true? Select every true statement.",
+      "explanation": "Training keeps units independently with probability \\(p\\), scales a kept unit by \\(1/p\\), and zeros a dropped unit. Prediction keeps every unit and does not apply that scale. Multiplying by \\(p\\) at prediction is the other convention.",
+      "preview": [
+        "weight-decay"
+      ],
+      "options": [
+        "During training, each hidden unit is kept independently with probability \\(p\\).",
+        "A kept training unit is multiplied by \\(1/p\\), and a dropped unit outputs 0.",
+        "At prediction time every unit is kept, with no extra scale.",
+        "At prediction time every unit is multiplied by \\(p\\)."
+      ],
+      "correct_indices": [
+        0,
+        1,
+        2
+      ],
+      "version": 1
+    },
+    {
+      "id": "dropout-r4-q2",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "Inverted dropout uses \\(p = 1/2\\). The drawing shows values 3 and 6, and both units are kept. Each kept unit is multiplied by \\(1/p\\). What is the sum of the two training outputs?",
+      "explanation": "The scale is 2. The outputs are \\(3 \\cdot 2 = 6\\) and \\(6 \\cdot 2 = 12\\). The sum is 18. The sum of the raw values is 9. Using the scale \\(p = 1/2\\) instead of \\(1/p\\) gives \\(1.5 + 3 = 4.5\\).",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 168 118\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>two hidden units that are both kept</title><text x=\"10\" y=\"38\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">value</text><rect x=\"62\" y=\"16\" width=\"36\" height=\"34\"/><text x=\"80\" y=\"38\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">3</text><rect x=\"106\" y=\"16\" width=\"36\" height=\"34\"/><text x=\"124\" y=\"38\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">6</text><text x=\"10\" y=\"84\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">mask</text><rect x=\"62\" y=\"62\" width=\"36\" height=\"34\"/><text x=\"80\" y=\"84\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">keep</text><rect x=\"106\" y=\"62\" width=\"36\" height=\"34\"/><text x=\"124\" y=\"84\" text-anchor=\"middle\" font-size=\"14\" fill=\"currentColor\" stroke=\"none\">keep</text></svg>",
+      "figure_alt": "Two cells labeled 3 and 6. Both masks say keep. The scaled sum is not written.",
+      "preview": [
+        "weight-decay"
+      ],
+      "answer": 18.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "dropout-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "The mask equals 1 with probability \\(p\\) and equals 0 otherwise. Its expectation is the sum of each value times its probability. Which statement follows?",
+      "explanation": "The expectation is \\(1 \\cdot p + 0 \\cdot (1-p) = p\\). It is not 0, not 1, and not \\(1/p\\). Dividing by that expectation cancels it, which is why the expected training output equals the unmasked value.",
+      "preview": [
+        "weight-decay"
+      ],
+      "options": [
+        "The expectation of the mask is \\(1/p\\).",
+        "The expectation of the mask is \\(p\\), so dividing the masked value by \\(p\\) makes the expected training output equal the unmasked value.",
+        "The expectation of the mask is 0, because the mask can be 0.",
+        "The expectation of the mask is 1, because a kept unit is fully on."
+      ],
+      "correct_index": 1,
+      "version": 1
+    }
+  ]
+}

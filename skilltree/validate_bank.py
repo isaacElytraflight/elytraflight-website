@@ -325,6 +325,19 @@ LEAF_PREVIEW_ALLOWED.update({
     "weight-initialization": ["batch-normalization"],
     "batch-normalization": ["dropout"],
 })
+LEAF_PREVIEW_ALLOWED.update({
+    # CS 189 batch cs189-b4s leaves: nothing in the graph lists these as
+    # prerequisites. Weight decay is the other training penalty after the
+    # dropout mask. A convolutional filter is a later weight array that same
+    # penalty can hit. Attention is the later sequence map after a pooling
+    # window. Position is the order signal the heads do not create. A
+    # next-token loss is the later training objective on a positioned sequence.
+    "dropout": ["weight-decay"],
+    "weight-decay": ["convolutional-layer"],
+    "pooling-layer": ["scaled-dot-product-attention"],
+    "multi-head-attention": ["positional-encoding"],
+    "positional-encoding": ["next-token-prediction"],
+})
 LEAF_PREVIEW_ALLOWED = {k: set(v) for k, v in LEAF_PREVIEW_ALLOWED.items()}
 def err(sid, msg): errors.append(f"[{sid}] {msg}")
 def warn(sid, msg): warns.append(f"[{sid}] {msg}")
