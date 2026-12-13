@@ -1021,7 +1021,7 @@ let world, tv, edgesSvg, edgeHiSvg, edgeHiG, edgeHiMask, panel;
 const panelOpen = () => panel && panel.classList.contains('open');
 let view = { x: 20, y: 20, s: 1 }, selected = null, hoverId = null, quizOpen = false;
 let layoutMode = 'tree', curPos = {}, morphRaf = 0;
-let rowMode = 'balanced';
+let rowMode = 'methodical';
 const filter = { playable: true, view: 'tree' };
 let selectedBoxes = new Set();
 let scopePanelOpen = false;
@@ -1860,9 +1860,13 @@ function syncRowButtons() {
   if (a) a.setAttribute('aria-pressed', String(rowMode === 'adventurous'));
   if (m) m.setAttribute('aria-pressed', String(rowMode === 'methodical'));
 }
+function knownRowMode(mode) {
+  if (mode === 'structured') return 'balanced';
+  if (mode === 'balanced' || mode === 'adventurous' || mode === 'methodical') return mode;
+  return '';
+}
 function setRowMode(mode, animated) {
-  if (mode === 'structured') mode = 'balanced';
-  mode = mode === 'adventurous' || mode === 'methodical' ? mode : 'balanced';
+  mode = knownRowMode(mode) || 'methodical';
   const changed = mode !== rowMode;
   rowMode = mode;
   writeUi({ rows: mode });
@@ -9298,10 +9302,11 @@ async function init() {
   $('playableNote').textContent = `${playable.length} of ${skills.length} skills ready`;
   const savedUi = readUi();
   if (savedUi.view === 'grid') filter.view = 'grid';
-  if (savedUi.rows === 'structured') {
-    rowMode = 'balanced';
-    writeUi({ rows: 'balanced' });
-  } else if (savedUi.rows === 'adventurous' || savedUi.rows === 'methodical') rowMode = savedUi.rows;
+  if (Object.prototype.hasOwnProperty.call(savedUi, 'rows')) {
+    const savedRows = knownRowMode(savedUi.rows);
+    if (savedRows) rowMode = savedRows;
+    if (savedUi.rows !== rowMode) writeUi({ rows: rowMode });
+  }
   buildTree(); buildGrid(); legendBuild(); buildControls();
   if (selectedBoxes.size === 0) scopePanelOpen = true;
   syncScopePicker();

@@ -1834,20 +1834,21 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
-  await test('balanced rows are the default and every row mode keeps prerequisite order', async () => {
+  await test('every row mode keeps prerequisite order', async () => {
     const p = await newPage();
     assert.strictEqual(await p.$('#rowStructured'), null);
     assert.strictEqual(await p.$eval('#rowBalanced', e => e.textContent), 'Balanced');
     assert.strictEqual(await p.$eval('#rowMethodical', e => e.textContent), 'Methodical');
-    assert.strictEqual(await p.$eval('#rowBalanced', e => e.getAttribute('aria-pressed')), 'true');
+    assert.strictEqual(await p.$eval('#rowMethodical', e => e.getAttribute('aria-pressed')), 'true');
+    assert.strictEqual(await p.$eval('#rowBalanced', e => e.getAttribute('aria-pressed')), 'false');
     assert.strictEqual(await p.$eval('#rowAdventurous', e => e.getAttribute('aria-pressed')), 'false');
-    assert.strictEqual(await p.$eval('#rowMethodical', e => e.getAttribute('aria-pressed')), 'false');
     assert.strictEqual(await p.evaluate(() => {
       const ui = JSON.parse(localStorage.getItem('skilltree.ui.v1') || '{}');
       return ui.rows || '';
     }), '', 'a new profile stays on the default without an explicit row choice');
 
     await showAll(p);
+    await p.evaluate(() => window.__skillgrove.setRows('balanced'));
     const measure = () => p.evaluate(() => {
       const sg = window.__skillgrove;
       const tree = sg.layout().tree;
@@ -2014,6 +2015,54 @@ async function test(name, fn) {
     const saved = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.ui.v1')));
     assert.strictEqual(saved.rows, 'balanced');
     assert.strictEqual(saved.view, 'tree');
+    await p._ctx.close();
+  });
+
+  await test('methodical rows are the default and saved row choices persist', async () => {
+    const p = await newPage();
+    assert.strictEqual(await p.evaluate(() => window.__skillgrove.rows()), 'methodical');
+    assert.strictEqual(await p.$eval('#rowMethodical', e => e.getAttribute('aria-pressed')), 'true');
+    assert.strictEqual(await p.$eval('#rowBalanced', e => e.getAttribute('aria-pressed')), 'false');
+    assert.strictEqual(await p.$eval('#rowAdventurous', e => e.getAttribute('aria-pressed')), 'false');
+    assert.strictEqual(await p.evaluate(() => {
+      const ui = JSON.parse(localStorage.getItem('skilltree.ui.v1') || '{}');
+      return Object.prototype.hasOwnProperty.call(ui, 'rows') ? ui.rows : '';
+    }), '', 'a fresh load does not store a row choice');
+
+    await openTreeScope(p);
+    await p.click('#rowBalanced');
+    assert.strictEqual(await p.$eval('#rowBalanced', e => e.getAttribute('aria-pressed')), 'true');
+    assert.strictEqual(await p.$eval('#rowMethodical', e => e.getAttribute('aria-pressed')), 'false');
+    assert.strictEqual(await p.evaluate(() => window.__skillgrove.rows()), 'balanced');
+    assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.ui.v1')).rows), 'balanced');
+    await p.reload({ waitUntil: 'networkidle0' });
+    await sleep(400);
+    assert.strictEqual(await p.evaluate(() => window.__skillgrove.rows()), 'balanced', 'a saved balanced choice survives reload');
+    assert.strictEqual(await p.$eval('#rowBalanced', e => e.getAttribute('aria-pressed')), 'true');
+    assert.strictEqual(await p.$eval('#rowMethodical', e => e.getAttribute('aria-pressed')), 'false');
+
+    await openTreeScope(p);
+    await p.click('#rowAdventurous');
+    assert.strictEqual(await p.$eval('#rowAdventurous', e => e.getAttribute('aria-pressed')), 'true');
+    assert.strictEqual(await p.$eval('#rowBalanced', e => e.getAttribute('aria-pressed')), 'false');
+    assert.strictEqual(await p.$eval('#rowMethodical', e => e.getAttribute('aria-pressed')), 'false');
+    assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.ui.v1')).rows), 'adventurous');
+    await p.reload({ waitUntil: 'networkidle0' });
+    await sleep(400);
+    assert.strictEqual(await p.evaluate(() => window.__skillgrove.rows()), 'adventurous', 'a saved adventurous choice survives reload');
+    assert.strictEqual(await p.$eval('#rowAdventurous', e => e.getAttribute('aria-pressed')), 'true');
+    assert.strictEqual(await p.$eval('#rowMethodical', e => e.getAttribute('aria-pressed')), 'false');
+
+    await p.evaluate(() => localStorage.setItem('skilltree.ui.v1', JSON.stringify({ rows: 'sideways', view: 'grid' })));
+    await p.reload({ waitUntil: 'networkidle0' });
+    await sleep(400);
+    assert.strictEqual(await p.evaluate(() => window.__skillgrove.rows()), 'methodical', 'an unknown row choice falls back to methodical');
+    assert.strictEqual(await p.$eval('#rowMethodical', e => e.getAttribute('aria-pressed')), 'true');
+    assert.strictEqual(await p.$eval('#rowBalanced', e => e.getAttribute('aria-pressed')), 'false');
+    assert.strictEqual(await p.$eval('#rowAdventurous', e => e.getAttribute('aria-pressed')), 'false');
+    const repaired = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.ui.v1')));
+    assert.strictEqual(repaired.rows, 'methodical');
+    assert.strictEqual(repaired.view, 'grid', 'repairing an unknown row choice keeps the saved view');
     await p._ctx.close();
   });
 
