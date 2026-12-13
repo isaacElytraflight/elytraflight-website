@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "generated": "2026-12-13T04:35:16.921728Z",
+  "generated": "2026-12-13T04:46:16.484493Z",
   "skills": {
-    "file": "skills.80c4471b.json",
-    "hash": "80c4471b"
+    "file": "skills.86c38fdf.json",
+    "hash": "86c38fdf"
   },
   "collections": {
     "file": "collections.201a6d09.json",
@@ -1064,8 +1064,8 @@
         "3": 3,
         "4": 3
       },
-      "hash": "90763b6e",
-      "file": "banks/empirical-risk.90763b6e.json"
+      "hash": "d64e6fd7",
+      "file": "banks/empirical-risk.d64e6fd7.json"
     },
     "equality-constrained-newton": {
       "version": 1,

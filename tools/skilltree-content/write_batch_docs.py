@@ -281,22 +281,33 @@ def main():
             "note": "Generated from the bank and explainer files. Learner progress is separate.",
             "items": [],
         }
-        seen = {it["id"] for it in versions["items"]}
+        by_id = {it["id"]: it for it in versions["items"]}
         for it in all_items:
-            if it["id"] not in seen:
+            old = by_id.get(it["id"])
+            if old is None:
                 versions["items"].append(it)
-                seen.add(it["id"])
+                by_id[it["id"]] = it
+            elif it["version"] > old["version"]:
+                old["version"] = it["version"]
         write(version_path, json.dumps(versions, indent=2) + "\n")
         existing = open(changelog_path, encoding="utf-8").read() if os.path.exists(changelog_path) else changelog([])
         for spec, items, counts in batches:
             heading = f"## {spec['label']} — {spec['id']}"
-            if heading not in existing:
-                section = changelog([(spec, items, counts)])
-                # changelog() includes the file header; keep only this batch's section.
-                section = section.split(heading, 1)[1]
-                existing = existing.rstrip() + "\n\n" + heading + section
-                if not existing.endswith("\n"):
-                    existing += "\n"
+            section = changelog([(spec, items, counts)])
+            # changelog() includes the file header; keep only this batch's section.
+            section = heading + section.split(heading, 1)[1]
+            if not section.endswith("\n"):
+                section += "\n"
+            start = existing.find(heading)
+            if start < 0:
+                existing = existing.rstrip() + "\n\n" + section
+            else:
+                rest = existing[start + len(heading):]
+                nxt = rest.find("\n## ")
+                if nxt < 0:
+                    existing = existing[:start] + section
+                else:
+                    existing = existing[:start] + section + rest[nxt + 1:]
         write(changelog_path, existing)
     else:
         versions = {

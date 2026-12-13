@@ -908,6 +908,7 @@ def bank_empirical():
         fig_r4,
         alt_r4,
         prev,
+        version=2,
     )
     b.mc(
         4,
