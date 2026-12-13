@@ -8,7 +8,7 @@ Do not publish.
 
 - 18 skills, 216 questions (72 multiple choice, 72 numeric, 72 symbolic, ordering, find-the-error, or multi-select), 18 explainers.
 - 108 question figures.
-- Explainer words: `angular-momentum` 273, `angular-momentum-conservation` 269, `static-equilibrium` 289, `fluid-pressure` 273, `buoyant-force` 292, `volume-flow-rate` 276, `bernoulli-principle` 257, `simple-harmonic-motion` 257, `oscillator-energy` 255, `simple-pendulum` 251, `traveling-waves` 257, `wave-speed-string` 259, `wave-superposition` 261, `standing-waves` 259, `string-harmonics` 256, `sound-waves` 272, `sound-intensity` 253, `doppler-effect` 327.
+- Explainer words: `angular-momentum` 273, `angular-momentum-conservation` 269, `static-equilibrium` 289, `fluid-pressure` 273, `buoyant-force` 292, `volume-flow-rate` 276, `bernoulli-principle` 257, `simple-harmonic-motion` 257, `oscillator-energy` 255, `simple-pendulum` 251, `traveling-waves` 257, `wave-speed-string` 259, `wave-superposition` 266, `standing-waves` 259, `string-harmonics` 256, `sound-waves` 272, `sound-intensity` 253, `doppler-effect` 327.
 
 ## Versions
 

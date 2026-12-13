@@ -11,7 +11,7 @@
     },
     {
       "heading": "Key equations",
-      "body_md": "\\(y = y_1 + y_2\\). If two waves of the same frequency meet in phase, the resulting amplitude is \\(A_1 + A_2\\). If they meet opposite in phase, it is \\(|A_1 - A_2|\\). A path difference of a whole number of wavelengths keeps them in phase. A path difference of a half-integer number of wavelengths puts them opposite. At a phase difference \\(\\phi\\), the resulting amplitude is \\(\\sqrt{A_1^2 + A_2^2 + 2 A_1 A_2 \\cos\\phi}\\)."
+      "body_md": "\\(y = y_1 + y_2\\). If two waves of the same frequency meet in phase, the resulting amplitude is \\(A_1 + A_2\\). If they meet opposite in phase, it is \\(|A_1 - A_2|\\). When the sources themselves are in phase, a path difference of a whole number of wavelengths keeps the waves in phase, and a half-integer number of wavelengths puts them opposite. At a phase difference \\(\\phi\\), the resulting amplitude is \\(\\sqrt{A_1^2 + A_2^2 + 2 A_1 A_2 \\cos\\phi}\\)."
     },
     {
       "heading": "Worked example",

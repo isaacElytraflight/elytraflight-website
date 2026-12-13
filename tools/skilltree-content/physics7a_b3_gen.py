@@ -205,14 +205,19 @@ def sec(heading, body, fig=None, alt=None):
     return item
 
 
-def disk_spin(center, rim, title):
+def disk_spin(center, rim, title, clockwise=False):
     w, h = 320, 230
     cx, cy, radius = 148, 100, 52
     body = b2b_circle(cx, cy, radius)
     body += b2b_dot(cx, cy)
     body += b2b_text(cx, cy + radius + 22, center, size=12)
-    body += b2b_arrow(cx + radius, cy, cx + radius, cy - 46)
-    body += b2b_text(cx + radius + 8, cy - 50, rim, anchor="start", size=12)
+    # On the right side of the disk, upward is counterclockwise and downward is clockwise.
+    if clockwise:
+        body += b2b_arrow(cx + radius, cy, cx + radius, cy + 46)
+        body += b2b_text(cx + radius + 8, cy + 62, rim, anchor="start", size=12)
+    else:
+        body += b2b_arrow(cx + radius, cy, cx + radius, cy - 46)
+        body += b2b_text(cx + radius + 8, cy - 50, rim, anchor="start", size=12)
     return guard(b2b_svg(w, h, body, title))
 
 
@@ -280,15 +285,20 @@ def seesaw(left, right, title):
     return guard(b2b_svg(w, h, body, title))
 
 
-def beam_supports(weight, left_mark, right_mark, title):
-    w, h = 420, 190
-    body = b2b_rect(50, 70, 320, 16, fill=True)
-    body += b2b_poly([(70, 86), (56, 120), (84, 120)], closed=True)
-    body += b2b_text(70, 142, left_mark, size=11)
-    body += b2b_poly([(330, 86), (316, 120), (344, 120)], closed=True)
-    body += b2b_text(330, 142, right_mark, size=11)
-    body += b2b_arrow(200, 70, 200, 28)
-    body += b2b_text(216, 40, weight, anchor="start", size=12)
+def beam_supports(weight, weight_frac, left_mark, right_mark, right_frac, title):
+    """Horizontal beam. Fractions run from the left end to the right end."""
+    w, h = 440, 210
+    x0, span, yb = 48, 344, 72
+    def xpos(frac):
+        return x0 + span * frac
+    body = b2b_rect(x0, yb, span, 14, fill=True)
+    for frac, mark in ((0.0, left_mark), (right_frac, right_mark)):
+        x = xpos(frac)
+        body += b2b_poly([(x, yb + 14), (x - 12, yb + 46), (x + 12, yb + 46)], closed=True)
+        body += b2b_text(x, yb + 66, mark, size=11)
+    xw = xpos(weight_frac)
+    body += b2b_arrow(xw, yb + 14, xw, yb + 58)
+    body += b2b_text(xw, yb - 14, weight, size=12)
     return guard(b2b_svg(w, h, body, title))
 
 
@@ -300,8 +310,9 @@ def cable_beam(mass, angle, title):
     body += b2b_rect(36, 112, 250, 14, fill=True)
     body += b2b_arrow(160, 126, 160, 176)
     body += b2b_text(176, 168, mass, anchor="start", size=12)
-    body += b2b_line(286, 112, 360, 48)
-    body += b2b_text(330, 70, angle, size=12)
+    # Rise over run is tan 30 degrees, so the cable is 30 degrees above the horizontal.
+    body += b2b_line(286, 112, 390, 52)
+    body += b2b_text(250, 78, angle, size=12)
     return guard(b2b_svg(w, h, body, title))
 
 
@@ -318,13 +329,31 @@ def tank(depth, title):
     return guard(b2b_svg(w, h, body, title))
 
 
-def block_fluid(label, title):
-    w, h = 280, 200
-    body = b2b_rect(40, 40, 200, 130)
-    body += b2b_line(40, 70, 240, 70, dash=True)
-    body += b2b_text(150, 58, "fluid", size=12)
-    body += b2b_rect(100, 96, 80, 48, fill=True)
-    body += b2b_text(140, 168, label, size=12)
+def block_fluid(label, title, floating=False, above=0.35):
+    w, h = 280, 210
+    body = b2b_rect(40, 36, 200, 140)
+    if floating:
+        top, tall = 70, 84
+        surface = top + above * tall
+        body += b2b_rect(100, top, 80, tall, fill=True)
+    else:
+        surface = 64
+        body += b2b_rect(100, 108, 80, 48, fill=True)
+    body += b2b_line(40, surface, 240, surface, dash=True)
+    body += b2b_text(150, surface - 12, "fluid", size=12)
+    body += b2b_text(140, 196, label, size=12)
+    return guard(b2b_svg(w, h, body, title))
+
+
+def pipe_rise(rise, title):
+    w, h = 420, 200
+    body = b2b_rect(24, 128, 150, 36)
+    body += b2b_text(96, 118, "lower", size=12)
+    body += b2b_rect(154, 64, 24, 100)
+    body += b2b_rect(178, 44, 190, 36)
+    body += b2b_text(270, 34, "upper", size=12)
+    body += b2b_arrow(166, 150, 166, 78)
+    body += b2b_text(196, 120, rise, anchor="start", size=12)
     return guard(b2b_svg(w, h, body, title))
 
 
@@ -858,7 +887,7 @@ def explainers(tok):
         ),
         sec(
             "Key equations",
-            "\\(y = y_1 + y_2\\). If two waves of the same frequency meet in phase, the resulting amplitude is \\(A_1 + A_2\\). If they meet opposite in phase, it is \\(|A_1 - A_2|\\). A path difference of a whole number of wavelengths keeps them in phase. A path difference of a half-integer number of wavelengths puts them opposite. At a phase difference \\(\\phi\\), the resulting amplitude is \\(\\sqrt{A_1^2 + A_2^2 + 2 A_1 A_2 \\cos\\phi}\\).",
+            "\\(y = y_1 + y_2\\). If two waves of the same frequency meet in phase, the resulting amplitude is \\(A_1 + A_2\\). If they meet opposite in phase, it is \\(|A_1 - A_2|\\). When the sources themselves are in phase, a path difference of a whole number of wavelengths keeps the waves in phase, and a half-integer number of wavelengths puts them opposite. At a phase difference \\(\\phi\\), the resulting amplitude is \\(\\sqrt{A_1^2 + A_2^2 + 2 A_1 A_2 \\cos\\phi}\\).",
         ),
         sec(
             "Worked example",
@@ -1124,8 +1153,8 @@ def bank_ang(token):
         ans,
         "kg m^2/s",
         f"Clockwise is the negative sense. \\(L = -0.38\\times 6.5\\), which equals \\({show(ans)}\\,\\mathrm{{kg\\,m^2/s}}\\). Reporting the positive product would drop the stated sign.",
-        disk_spin("I = 0.38 kg m^2", "clockwise 6.5 rad/s", "clockwise rotation about the axis"),
-        "A disk labeled 0.38 kilogram meter squared with a clockwise speed of 6.5 radians per second. No signed angular momentum is written.",
+        disk_spin("I = 0.38", "6.5 rad/s", "clockwise rotation about the axis", clockwise=True),
+        "A disk labeled 0.38 kilogram meter squared. The tangent arrow on the right side points downward, the clockwise sense, and is labeled 6.5 radians per second. No signed angular momentum is written.",
         preview=p,
     )
     b.multi(
@@ -1354,7 +1383,7 @@ def bank_static(token):
         ans,
         "N",
         f"The weight of a uniform beam acts at its center, \(2.0\\,\\mathrm{{m}}\\) from the left end. Torques about the left end: the left support contributes nothing, and \(N_R\\times 3.0 = 180\\times 2.0\). Then \(N_R\\) equals \\({show(ans)}\\,\\mathrm{{N}}\\).",
-        beam_supports("180 N", "left end", "3.0 m", "a beam with two supports"),
+        beam_supports("180 N", 0.5, "left end", "3.0 m", 0.75, "a 4 meter beam, weight at midspan, right support at 3 meters"),
         "A beam with a downward arrow labeled 180 newtons, a support at the left end, and a support at 3.0 meters. The support forces are not written.",
     )
     b.sym(
@@ -1426,7 +1455,7 @@ def bank_static(token):
         ans,
         "N",
         f"Torques about the left end: \(N_R\\times 5.0 = 250\\times 2.0\), so \(N_R = 100\\,\\mathrm{{N}}\). Vertical balance then gives \(N_L = 250 - 100\\), which equals \\({show(ans)}\\,\\mathrm{{N}}\\). The center of mass is closer to the left end, so the left support carries more.",
-        beam_supports("250 N at 2.0 m", "left end", "right end", "a nonuniform beam on two end supports"),
+        beam_supports("250 N", 0.4, "left end", "5.0 m", 1.0, "a 5 meter beam with the weight 2 meters from the left end"),
         "A beam with the weight marked 2.0 meters from the left end, and supports at both ends. The support forces are not written.",
         preview=p,
     )
@@ -1656,7 +1685,7 @@ def bank_buoy(token):
         ans,
         "m^3",
         f"A floating body displaces its own weight of fluid, so the submerged fraction is \(650/1000\). Times the block volume, the displaced volume equals \\({show(ans)}\\,\\mathrm{{m^3}}\\). The whole block volume would be the displacement only if the block were fully under water.",
-        block_fluid("floats", "a block floating at the surface"),
+        block_fluid("floats", "a block floating at the surface", floating=True, above=0.25),
         "A block sitting in the surface of a fluid. No displaced volume is written.",
     )
     b.sym(
@@ -1728,7 +1757,7 @@ def bank_buoy(token):
         ans,
         "(unitless)",
         f"The submerged fraction is \(917/1024\). The fraction above the water is \(1 - 917/1024\), which equals \\({show(ans)}\\). Reporting the submerged fraction would describe the part that is under water.",
-        block_fluid("ice", "ice floating in seawater"),
+        block_fluid("ice", "ice floating in seawater", floating=True, above=0.25),
         "A block floating at a fluid surface. No fraction is written.",
         preview=p,
     )
@@ -1957,8 +1986,8 @@ def bank_bern(token):
         ans,
         "Pa",
         f"The speeds match, so the kinetic terms cancel. \\(P_2 = 1.80\\times 10^5 - 1000\\times 9.80\\times 2.5\\), which equals \\({show(ans)}\\,\\mathrm{{Pa}}\\). The higher station has the lower pressure.",
-        tank("rise 2.5 m", "the upper station"),
-        "A tank sketch labeled as a rise of 2.5 meters. No pressure is written.",
+        pipe_rise("rise 2.5 m", "the upper station 2.5 meters higher"),
+        "A lower pipe joined by a riser to an upper pipe, with an upward arrow labeled rise 2.5 meters. No pressure is written.",
     )
     b.sym(
         2,
@@ -2889,10 +2918,10 @@ def bank_super(token):
     ans = 0.050 - 0.020
     b.num(
         3,
-        r"Two sources of the same frequency emit waves of amplitudes \(0.050\,\mathrm{m}\) and \(0.020\,\mathrm{m}\). The path difference at a point is \(1.5\) wavelengths. Enter the resulting amplitude at that point.",
+        r"Two coherent sources of the same frequency are in phase with each other. They emit waves of amplitudes \(0.050\,\mathrm{m}\) and \(0.020\,\mathrm{m}\). The path difference at a point is \(1.5\) wavelengths. Enter the resulting amplitude at that point.",
         ans,
         "m",
-        f"A path difference of \(1.5\) wavelengths is a half-integer, so the waves meet opposite in phase. The resulting amplitude is \(0.050 - 0.020\), which equals \\({show(ans)}\\,\\mathrm{{m}}\\).",
+        f"The sources are in phase, and a path difference of \(1.5\) wavelengths is a half-integer, so the waves meet opposite in phase. The resulting amplitude is \(0.050 - 0.020\), which equals \\({show(ans)}\\,\\mathrm{{m}}\\).",
         two_pulses("0.050 m", "0.020 m", "path difference 1.5 wavelengths"),
         "Two pulses labeled 0.050 meters and 0.020 meters. No resulting amplitude is written.",
     )
@@ -2902,11 +2931,11 @@ def bank_super(token):
         [
             "The displacements of two waves on the same medium add.",
             "In phase, the resulting amplitude is the sum of the amplitudes.",
-            "A path difference of one half wavelength puts equal-frequency waves opposite in phase.",
+            "The sources are in phase. A path difference of one half wavelength then puts equal-frequency waves opposite in phase.",
             "Opposite in phase, the resulting amplitude is the sum of the amplitudes.",
         ],
         3,
-        r"Opposite phase subtracts the amplitudes. It does not add them. Adding displacements, the in-phase sum, and the half-wavelength path are the other steps.",
+        r"Opposite phase subtracts the amplitudes. It does not add them. Adding displacements, the in-phase sum, and the half-wavelength path for sources that start in phase are the other steps.",
         reasons=[
             "Opposite phase uses the difference of the amplitudes, not the sum.",
             "A half-wavelength path difference is constructive.",
@@ -2916,7 +2945,7 @@ def bank_super(token):
     )
     b.mc(
         3,
-        r"A path difference of two wavelengths, for two waves of equal frequency, gives",
+        r"Two coherent sources of equal frequency are in phase with each other. A path difference of two wavelengths gives",
         [
             "complete cancellation, whatever the amplitudes.",
             "a meeting in phase.",
@@ -2924,7 +2953,7 @@ def bank_super(token):
             "a phase difference of one quarter cycle.",
         ],
         1,
-        r"A whole number of wavelengths of path difference brings the waves back into phase. Cancellation wants a half-integer number of wavelengths, and equal amplitudes.",
+        r"The sources start in phase, so a whole number of wavelengths of path difference brings the waves back into phase. Cancellation wants a half-integer number of wavelengths, and equal amplitudes.",
     )
     ans = math.sqrt(0.030 ** 2 + 0.040 ** 2 + 2 * 0.030 * 0.040 * 0.5)
     b.num(
@@ -2944,10 +2973,10 @@ def bank_super(token):
             "The displacement is the sum of the individual displacements.",
             "In phase, amplitudes add.",
             "Opposite in phase, amplitudes add.",
-            "A path difference of one wavelength puts equal-frequency waves opposite in phase.",
+            "When the sources are in phase, a path difference of one wavelength puts equal-frequency waves opposite in phase.",
         ],
         [0, 1],
-        r"Displacements add, and in-phase amplitudes add. Opposite phase subtracts. One wavelength of path difference is a whole cycle, so the waves are in phase, not opposite.",
+        r"Displacements add, and in-phase amplitudes add. Opposite phase subtracts. When the sources start in phase, one wavelength of path difference is a whole cycle, so the waves meet in phase, not opposite.",
         preview=p,
     )
     b.mc(

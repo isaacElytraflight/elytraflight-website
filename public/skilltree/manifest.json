@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "generated": "2026-12-13T18:47:12.611448Z",
+  "generated": "2026-12-13T18:53:13.730639Z",
   "skills": {
-    "file": "skills.104820ec.json",
-    "hash": "104820ec"
+    "file": "skills.bdbd858b.json",
+    "hash": "bdbd858b"
   },
   "collections": {
     "file": "collections.201a6d09.json",
@@ -128,8 +128,8 @@
         "3": 3,
         "4": 3
       },
-      "hash": "9dd9d2a0",
-      "file": "banks/angular-momentum.9dd9d2a0.json"
+      "hash": "2222643d",
+      "file": "banks/angular-momentum.2222643d.json"
     },
     "app-examples": {
       "version": 2,
@@ -212,8 +212,8 @@
         "3": 3,
         "4": 3
       },
-      "hash": "865cee11",
-      "file": "banks/bernoulli-principle.865cee11.json"
+      "hash": "fd639f93",
+      "file": "banks/bernoulli-principle.fd639f93.json"
     },
     "bfgs-update": {
       "version": 2,
@@ -392,8 +392,8 @@
         "3": 3,
         "4": 3
       },
-      "hash": "0d520180",
-      "file": "banks/buoyant-force.0d520180.json"
+      "hash": "f85af444",
+      "file": "banks/buoyant-force.f85af444.json"
     },
     "calculus-of-variations": {
       "version": 2,
@@ -4268,8 +4268,8 @@
         "3": 3,
         "4": 3
       },
-      "hash": "621c89d7",
-      "file": "banks/static-equilibrium.621c89d7.json"
+      "hash": "c3fb48e7",
+      "file": "banks/static-equilibrium.c3fb48e7.json"
     },
     "static-friction": {
       "version": 1,
@@ -4688,8 +4688,8 @@
         "3": 3,
         "4": 3
       },
-      "hash": "4f8b8ba2",
-      "file": "banks/wave-superposition.4f8b8ba2.json"
+      "hash": "1c3f55c0",
+      "file": "banks/wave-superposition.1c3f55c0.json"
     },
     "weight-decay": {
       "version": 1,
@@ -4932,8 +4932,8 @@
       "version": 2
     },
     "buoyant-force": {
-      "hash": "9705a425",
-      "file": "explainers/buoyant-force.9705a425.json",
+      "hash": "0f766dae",
+      "file": "explainers/buoyant-force.0f766dae.json",
       "sectionCount": 5,
       "version": 1
     },
@@ -7002,8 +7002,8 @@
       "version": 1
     },
     "wave-superposition": {
-      "hash": "2ba536ab",
-      "file": "explainers/wave-superposition.2ba536ab.json",
+      "hash": "22efa94f",
+      "file": "explainers/wave-superposition.22efa94f.json",
       "sectionCount": 5,
       "version": 1
     },
