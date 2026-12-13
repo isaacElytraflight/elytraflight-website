@@ -1,0 +1,205 @@
+{
+  "skill_id": "diffusion-forward-process",
+  "version": 1,
+  "questions": [
+    {
+      "id": "diffusion-forward-process-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "A variance-preserving forward step multiplies the current sample by a scale in \\((0,1)\\) and adds a multiple of a fresh draw. What is that fresh draw?",
+      "explanation": "The noise added at the step is an independent standard normal. The clean sample is whatever the process started from. It is not required to be standard normal, and it is not the noise. The coefficient in front of the noise is a separate scale, the positive square root of one minus the square of the retention.",
+      "options": [
+        "An independent standard normal, with mean 0 and variance 1.",
+        "A copy of the clean sample.",
+        "A draw whose variance equals the scale, without squaring.",
+        "The clean sample minus the scale."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "diffusion-forward-process-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "The clean sample is the constant 6, marked in the figure. One variance-preserving step uses scale 0.5. Enter the variance of the noisy sample.",
+      "explanation": "A constant has variance 0. The noise coefficient is \\(\\sqrt{1-0.5^2}=\\sqrt{0.75}\\), and a standard normal has variance 1, so the noisy variance is \\(1-0.5^2=0.75\\). The value is 0.75. The mean would be \\(0.5\\cdot 6=3\\), which is not the variance.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 120\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>clean constant</title><line x1=\"40\" y1=\"58\" x2=\"304\" y2=\"58\"/><polygon points=\"304,58 297.6,60.7 297.6,55.3\" fill=\"currentColor\" stroke=\"none\"/><text x=\"304\" y=\"80\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">value</text><line x1=\"172\" y1=\"50\" x2=\"172\" y2=\"66\"/><text x=\"172\" y=\"40\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">6</text></svg>",
+      "figure_alt": "One mark labeled 6 on a number line. The variance is not written.",
+      "answer": 0.75,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "diffusion-forward-process-r1-q3",
+      "round": 1,
+      "type": "mc",
+      "prompt": "Which statement about the clean sample is right?",
+      "explanation": "The summary of this process is that the clean sample is not a standard normal, and the noise added at each step is. A scale multiplies a variance by its square. The step is defined for a constant clean sample.",
+      "options": [
+        "It need not be a standard normal. The noise added at each step is.",
+        "It must be a standard normal, or the step is undefined.",
+        "It is replaced by the scale and then discarded.",
+        "Its variance is multiplied by the scale once, with no square."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "diffusion-forward-process-r2-q1",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "A constant clean sample goes through two variance-preserving steps. The figure shows the scales 0.5 and 0.8 in that order and does not mark a variance. Enter the variance after both steps.",
+      "explanation": "The product of the scales is \\(0.5\\cdot 0.8=0.4\\). For a constant clean sample the variance after the chain is \\(1-(0.4)^2=1-0.16\\), which equals 0.84. The same number is \\(0.8^2\\cdot(1-0.5^2)+(1-0.8^2)\\).",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 108\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>two scales in order</title><rect x=\"36\" y=\"32\" width=\"96\" height=\"40\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"84\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">0.5</text><rect x=\"188\" y=\"32\" width=\"96\" height=\"40\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"236\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">0.8</text><line x1=\"134\" y1=\"52\" x2=\"186\" y2=\"52\"/><polygon points=\"186,52 179.6,54.7 179.6,49.3\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+      "figure_alt": "Two boxes in a row, labeled 0.5 and 0.8. The variance is not written.",
+      "answer": 0.84,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "diffusion-forward-process-r2-q2",
+      "round": 2,
+      "type": "symbolic",
+      "prompt": "Two variance-preserving steps use scales \\(s\\) and \\(r\\), both in \\((0,1)\\), and the clean sample is a constant. Write the variance after both steps as an expression in \\(s\\) and \\(r\\).",
+      "explanation": "One step from a constant leaves variance \\(1-s^2\\). The next step multiplies that variance by \\(r^2\\) and adds \\(1-r^2\\), which simplifies to \\(1-(sr)^2\\). Both scales appear, as the product inside the square. The mean would still depend on the clean value. The variance from a constant does not.",
+      "answer": "1-(s*r)**2",
+      "variables": [
+        {
+          "name": "s",
+          "min": 0.2,
+          "max": 0.8
+        },
+        {
+          "name": "r",
+          "min": 0.2,
+          "max": 0.8
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "1-s**2*r**2",
+        "1-(r*s)**2"
+      ],
+      "version": 1
+    },
+    {
+      "id": "diffusion-forward-process-r2-q3",
+      "round": 2,
+      "type": "mc",
+      "prompt": "The scales are in \\((0,1)\\), each step is variance-preserving, and the product of the scales tends to 0. What happens to the law of the noisy sample?",
+      "explanation": "The mean is the product of the scales times the clean value, so that product going to 0 sends the mean to 0. From a constant, the variance is 1 minus the square of that product, so it approaches 1. A standard normal is mean 0 and variance 1. The variance does not run off to infinity under this choice of noise coefficient.",
+      "options": [
+        "It approaches a standard normal, whatever the clean sample was.",
+        "It stays equal to the distribution of the clean sample.",
+        "Its variance grows without a bound.",
+        "Its mean stays at the clean value."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "diffusion-forward-process-r3-q1",
+      "round": 3,
+      "type": "numeric",
+      "prompt": "A variance-preserving step uses scale 0.6. Enter the positive coefficient that multiplies the independent standard normal.",
+      "explanation": "The noise coefficient is the positive square root of \\(1-0.6^2=0.64\\). That square root is 0.8. The scale 0.6 multiplies the current sample. It is not the coefficient in front of the noise.",
+      "answer": 0.8,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "diffusion-forward-process-r3-q2",
+      "round": 3,
+      "type": "order",
+      "prompt": "Put these steps in the order of one variance-preserving forward step, then a repeat. Each step needs the value produced by the step before it.",
+      "explanation": "The scale has to multiply the sample that is current. The noise is added after that multiplication. Adding the noise first and then scaling would also scale the noise, which is a different step. The next step reads the sum, so the sum has to be formed first.",
+      "steps": [
+        "Start from the current sample.",
+        "Multiply that sample by a scale strictly between 0 and 1.",
+        "Add an independent standard normal times the positive square root of one minus the square of that scale.",
+        "Use the sum as the current sample for the next step."
+      ],
+      "version": 1
+    },
+    {
+      "id": "diffusion-forward-process-r3-q3",
+      "round": 3,
+      "type": "error",
+      "prompt": "One step below is false. Select that step, and the reason it fails. The clean sample is the constant 4, and the scale is \\(1/2\\).",
+      "explanation": "The constant 4 is not a standard normal, and the step is still defined. The scale \\(1/2\\) is allowed. The mean is \\((1/2)\\cdot 4=2\\). The false claim is that the clean sample has to be standard normal. The noise added at the step is the standard normal.",
+      "steps": [
+        "The clean sample is the constant 4, which is not a standard normal.",
+        "The scale \\(1/2\\) lies strictly between 0 and 1, so this step allows it.",
+        "The clean sample must be a standard normal, or the step is undefined.",
+        "With this scale, the mean of the noisy sample is 2."
+      ],
+      "flaw_index": 2,
+      "reasons": [
+        "The clean sample is not required to be standard normal. The noise added at the step is.",
+        "A scale of 1/2 does not lie strictly between 0 and 1.",
+        "The mean of the noisy sample should be 4, not 2."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "diffusion-forward-process-r4-q1",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "The clean vector is \\((6, 8)\\), marked in the figure. One variance-preserving step uses scale 0.3. The added noise has mean 0 in each coordinate. Enter the squared length of the mean of the noisy vector.",
+      "explanation": "The mean vector is \\(0.3\\cdot(6, 8)=(1.8, 2.4)\\). Its squared length is \\(1.8^2+2.4^2=3.24+5.76=9\\). The same product is \\(0.3^2\\cdot(6^2+8^2)=0.09\\cdot 100\\), which equals 9. The noise does not move the mean.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 280 220\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>clean vector</title><line x1=\"48\" y1=\"180\" x2=\"252\" y2=\"180\"/><polygon points=\"252,180 245.6,182.7 245.6,177.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"48\" y1=\"180\" x2=\"48\" y2=\"36\"/><polygon points=\"48,36 50.7,42.4 45.3,42.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"250\" y=\"196\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x1</text><text x=\"58\" y=\"18\" text-anchor=\"start\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x2</text><circle cx=\"204.9\" cy=\"63.9\" r=\"2.6\" fill=\"currentColor\"/><text x=\"204.9\" y=\"49.9\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">(6, 8)</text></svg>",
+      "figure_alt": "A point labeled (6, 8) on axes x1 and x2. The squared length of the mean is not written.",
+      "preview": [
+        "diffusion-reverse-step"
+      ],
+      "answer": 9.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "diffusion-forward-process-r4-q2",
+      "round": 4,
+      "type": "multi",
+      "prompt": "Which statements about the forward process are true? Select every true statement.",
+      "explanation": "The scale, the independent noise, and the limit law are the process. The clean sample is not required to be standard normal. A constant clean sample is a valid start, and its variance is 0, not 1.",
+      "preview": [
+        "diffusion-reverse-step"
+      ],
+      "options": [
+        "Each step multiplies by a scale strictly between 0 and 1.",
+        "The noise added at a step is independent of the clean sample.",
+        "When the scales drive the clean signal to 0, the law approaches a standard normal under the variance-preserving choice.",
+        "The clean sample must itself be a standard normal."
+      ],
+      "correct_indices": [
+        0,
+        1,
+        2
+      ],
+      "version": 1
+    },
+    {
+      "id": "diffusion-forward-process-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "A proposed forward step uses scale 1, multiplying the sample by 1 and adding no noise. Why is that not a step of this process?",
+      "explanation": "The retention is strictly inside \\((0,1)\\). Scale 1 leaves the sample unchanged and adds nothing, so the clean signal does not shrink. It is not a later requirement, and it is not the variance-preserving noise coefficient.",
+      "preview": [
+        "diffusion-reverse-step"
+      ],
+      "options": [
+        "The scale must lie strictly between 0 and 1.",
+        "Scale 1 is the only scale that keeps the variance at 1.",
+        "The clean sample would have to be replaced by its negative.",
+        "Scale 1 is required on every step after the first."
+      ],
+      "correct_index": 0,
+      "version": 1
+    }
+  ]
+}

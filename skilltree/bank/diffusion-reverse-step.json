@@ -1,0 +1,208 @@
+{
+  "skill_id": "diffusion-reverse-step",
+  "version": 1,
+  "questions": [
+    {
+      "id": "diffusion-reverse-step-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "A reverse step trains a predictor and then draws a less noisy sample. What can the training target be?",
+      "explanation": "The predictor is trained by a regression loss on the noise that was added, or on the clean sample. The step index is an input beside the noisy sample, not the target by itself. The loss is not a weight gradient, and the target is a function of the forward draw, not an independent label.",
+      "options": [
+        "The noise the forward step added, or the clean sample.",
+        "Only the step index, with no sample attached.",
+        "The gradient of the weights.",
+        "A label drawn independently of the noisy sample."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "diffusion-reverse-step-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "On one draw the predicted noise is 0.8 and the true noise is 0.3. The training loss on this draw is the squared error. Enter that squared error.",
+      "explanation": "The residual is \\(0.8-0.3=0.5\\). The squared error is \\(0.5^2\\), which equals 0.25. The training loss on several draws averages these squares. It does not average the noises first and then square.",
+      "answer": 0.25,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "diffusion-reverse-step-r1-q3",
+      "round": 1,
+      "type": "mc",
+      "prompt": "One reverse step draws a slightly less noisy sample. When does the mean of that draw equal the clean estimate?",
+      "explanation": "The coefficient of the noisy sample is proportional to \\(1-b\\). It is zero exactly when the previous cumulative retention \\(b\\) is 1, and then the mean equals the clean estimate. A one-step schedule has \\(b=1\\). So does the last step of a longer schedule. On an earlier step, \\(b<1\\) and both coefficients are positive.",
+      "options": [
+        "Exactly when the previous cumulative retention is 1, including the last step of a longer schedule.",
+        "On every step, because the predictor already named the clean sample.",
+        "Never, because the mean always stays at the noisy sample.",
+        "Only when the squared error on the training set is zero and the schedule is ignored."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "diffusion-reverse-step-r2-q1",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "Two training draws have predictions 1.5 and 2.5 and targets 0.5 and 0.5. The training loss is the average of the two squared errors. Enter that average.",
+      "explanation": "The residuals are \\(1.5-0.5=1\\) and \\(2.5-0.5=2\\). The squares are 1 and 4. Their average is \\((1+4)/2\\), which equals 2.5. Averaging the predictions first would be a different number.",
+      "answer": 2.5,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "diffusion-reverse-step-r2-q2",
+      "round": 2,
+      "type": "symbolic",
+      "prompt": "The noisy value \\(x\\) was built as \\(\\sqrt{a}\\) times the clean sample plus \\(\\sqrt{1-a}\\) times the noise, with cumulative retention \\(a\\) in \\((0,1)\\). The noise prediction is eps. Solve for the clean sample and substitute that prediction. Write the clean estimate as an expression in \\(x\\), \\(a\\), and eps. Use sqrt for the square root.",
+      "explanation": "The forward marginal is \\(\\sqrt{a}\\) times the clean sample plus \\(\\sqrt{1-a}\\) times the noise. Solving for the clean sample and substituting the noise prediction gives \\((x-\\sqrt{1-a}\\,\\mathrm{eps})/\\sqrt{a}\\). The same quantity is \\(x/\\sqrt{a}-\\mathrm{eps}\\sqrt{(1-a)/a}\\). All three names appear.",
+      "answer": "(x-sqrt(1-a)*eps)/sqrt(a)",
+      "variables": [
+        {
+          "name": "x",
+          "min": 0.2,
+          "max": 3.0
+        },
+        {
+          "name": "a",
+          "min": 0.25,
+          "max": 0.85
+        },
+        {
+          "name": "eps",
+          "min": -1.2,
+          "max": 1.2
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "x/sqrt(a)-eps*sqrt(1-a)/sqrt(a)",
+        "(x/sqrt(a))-(eps*sqrt(1-a)/sqrt(a))"
+      ],
+      "version": 1
+    },
+    {
+      "id": "diffusion-reverse-step-r2-q3",
+      "round": 2,
+      "type": "mc",
+      "prompt": "What does the predictor read when it forms a noise prediction or a clean estimate?",
+      "explanation": "At sampling time the clean sample is what the reverse process is trying to approach. The predictor sees the noisy sample and the step index. An independent label is not the target of this regression, and another model's training loss is not an input.",
+      "options": [
+        "The noisy sample and the step index.",
+        "Only the clean sample, which is already known at sampling time.",
+        "The training loss of a different model.",
+        "An annotator's label that was drawn independently of the sample."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "diffusion-reverse-step-r3-q1",
+      "round": 3,
+      "type": "numeric",
+      "prompt": "The cumulative retention is 0.64. The noisy value is 1.7, marked in the figure. The noise prediction is 0.5. The positive square root of 0.64 is 0.8, and the positive square root of \\(1-0.64\\) is 0.6. Enter the clean estimate.",
+      "explanation": "Subtract \\(0.6\\cdot 0.5=0.3\\) from 1.7, which leaves 1.4. Divide by 0.8. The clean estimate is 1.75. The noisy value 1.7 is not itself the estimate.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 120\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>noisy value</title><line x1=\"40\" y1=\"58\" x2=\"304\" y2=\"58\"/><polygon points=\"304,58 297.6,60.7 297.6,55.3\" fill=\"currentColor\" stroke=\"none\"/><text x=\"304\" y=\"80\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">value</text><line x1=\"172\" y1=\"50\" x2=\"172\" y2=\"66\"/><text x=\"172\" y=\"40\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">1.7</text></svg>",
+      "figure_alt": "One mark labeled 1.7 on a number line. The clean estimate is not written.",
+      "answer": 1.75,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "diffusion-reverse-step-r3-q2",
+      "round": 3,
+      "type": "order",
+      "prompt": "Put these steps in the order of a reverse step that predicts the noise. Each step needs the value produced by the step before it.",
+      "explanation": "The prediction needs the noisy sample and the step index. The clean estimate is the rearrangement of that noise prediction, so it has to be computed before the draw. The reverse mean is that formula. When the previous retention is below 1, both terms stay in the mean.",
+      "steps": [
+        "Read the noisy sample and the step index.",
+        "Predict the noise that the forward process added.",
+        "Convert that noise prediction into a clean estimate.",
+        "Draw the previous sample from a normal whose mean is the formula in the noisy sample and the clean estimate."
+      ],
+      "version": 1
+    },
+    {
+      "id": "diffusion-reverse-step-r3-q3",
+      "round": 3,
+      "type": "error",
+      "prompt": "One step below is false. Select that step, and the reason it fails.",
+      "explanation": "Squared error, the inputs of the predictor, and the one-step case are right. The mean equals the clean estimate only when the previous cumulative retention is 1. That includes the last step of a longer schedule. Earlier steps keep both coefficients positive, so those steps do not jump to the clean estimate.",
+      "steps": [
+        "The predictor can be trained by squared error on the noise, or on the clean sample.",
+        "The predictor is a function of the noisy sample and the step index.",
+        "Every reverse step replaces the noisy sample by the clean estimate.",
+        "On a one-step schedule, the mean of the reverse draw equals the clean estimate."
+      ],
+      "flaw_index": 2,
+      "reasons": [
+        "The mean equals the clean estimate only when the previous cumulative retention is 1. Earlier steps keep both coefficients positive.",
+        "Squared error is not the training loss for this predictor.",
+        "The step index is not an input to the predictor."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "diffusion-reverse-step-r4-q1",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "The one-step retention \\(\\alpha\\) is 0.5 and the previous cumulative retention \\(b\\) is 0.5. The noisy value is 1 and the clean estimate is 3. The figure marks 1 and 3 and does not mark the reverse mean. Enter that mean.",
+      "explanation": "The denominator is \\(1-0.5\\cdot 0.5=0.75\\). Each square root is \\(\\sqrt{0.5}\\). The numerator is \\(\\sqrt{0.5}\\cdot 0.5\\cdot 1+\\sqrt{0.5}\\cdot 0.5\\cdot 3=\\sqrt{0.5}\\cdot 2\\). Dividing by 0.75 gives 1.88562. This is not 3, because \\(b\\) is not 1.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 120\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>noisy value and clean estimate</title><line x1=\"40\" y1=\"58\" x2=\"304\" y2=\"58\"/><polygon points=\"304,58 297.6,60.7 297.6,55.3\" fill=\"currentColor\" stroke=\"none\"/><text x=\"304\" y=\"80\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">value</text><line x1=\"102.5\" y1=\"50\" x2=\"102.5\" y2=\"66\"/><text x=\"102.5\" y=\"40\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">1</text><line x1=\"241.5\" y1=\"50\" x2=\"241.5\" y2=\"66\"/><text x=\"241.5\" y=\"40\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">3</text></svg>",
+      "figure_alt": "Two marks labeled 1 and 3. The reverse mean is not written.",
+      "preview": [
+        "self-supervised-pretext"
+      ],
+      "answer": 1.88562,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "diffusion-reverse-step-r4-q2",
+      "round": 4,
+      "type": "multi",
+      "prompt": "Which statements about the learned reverse step are true? Select every true statement.",
+      "explanation": "Either target is a regression target, and the loss on a draw is the squared residual. The mean equals the clean estimate only when the previous cumulative retention is 1, including the last step of a longer schedule. Earlier steps mix the noisy sample into the reverse mean.",
+      "preview": [
+        "self-supervised-pretext"
+      ],
+      "options": [
+        "The predictor can be trained to match the noise that was added.",
+        "The predictor can be trained to match the clean sample.",
+        "The training loss on one draw is a squared error on that target.",
+        "Every reverse step jumps all the way to the clean sample."
+      ],
+      "correct_indices": [
+        0,
+        1,
+        2
+      ],
+      "version": 1
+    },
+    {
+      "id": "diffusion-reverse-step-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "The training loss averages squared errors between predictions and the chosen targets. Which comparison is that loss?",
+      "explanation": "The residual is the prediction minus the regression target, and the target is the noise or the clean sample. A pair of noisy samples with no target, a temperature, and an external class label are different comparisons.",
+      "preview": [
+        "self-supervised-pretext"
+      ],
+      "options": [
+        "Each prediction against the noise or the clean sample it was trained to match.",
+        "Two noisy samples against each other, with no target.",
+        "The step index against the temperature of a token distribution.",
+        "A probability against an annotator's class label."
+      ],
+      "correct_index": 0,
+      "version": 1
+    }
+  ]
+}

@@ -224,6 +224,11 @@ function App() {
           <strong>Elytraflight</strong> · home of{' '}
           <a href="/skilltree/">Elytraflight's Skill Tree</a>
         </p>
+        <p className="site-footer-legal">
+          <a href="/privacy.html">Privacy Policy</a>
+          {' · '}
+          <a href="/terms.html">Terms of Service</a>
+        </p>
       </footer>
     </>
   )

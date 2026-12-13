@@ -358,6 +358,19 @@ LEAF_PREVIEW_ALLOWED.update({
     "delegated-multi-agent": ["reinforce-policy-gradient"],
     "group-relative-policy": ["tool-using-agent"],
 })
+LEAF_PREVIEW_ALLOWED.update({
+    # CS 189 generation leaves: nothing in the graph lists these as
+    # prerequisites. Several tempered draws are prediction-time compute. A
+    # tool loop is one way to spend that budget, and the noising process is
+    # the next construction after the loop. A denoised sample is unlabeled,
+    # which is what a pretext consumes. A contrastive encoder is a pretraining
+    # stage that a second, labeled objective can follow.
+    "temperature-sampling": ["test-time-compute"],
+    "test-time-compute": ["tool-using-agent"],
+    "tool-using-agent": ["diffusion-forward-process"],
+    "diffusion-reverse-step": ["self-supervised-pretext"],
+    "contrastive-loss": ["pretraining-and-post-training"],
+})
 LEAF_PREVIEW_ALLOWED = {k: set(v) for k, v in LEAF_PREVIEW_ALLOWED.items()}
 def err(sid, msg): errors.append(f"[{sid}] {msg}")
 def warn(sid, msg): warns.append(f"[{sid}] {msg}")

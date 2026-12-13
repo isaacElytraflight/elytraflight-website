@@ -15,12 +15,12 @@
     {
       "name": "schema",
       "ok": true,
-      "summary": "OK: all checks passed (422 warning(s))"
+      "summary": "OK: all checks passed (437 warning(s))"
     },
     {
       "name": "video",
       "ok": true,
-      "summary": "video ok: 1044 skills, 330 with a video"
+      "summary": "video ok: 1044 skills, 337 with a video"
     },
     {
       "name": "reference",
@@ -80,7 +80,8 @@
     {
       "name": "puppeteer",
       "ok": true,
-      "summary": "160 passed, 0 failed"
+      "skipped": true,
+      "summary": "--no-browser override; skipping the browser suite"
     }
   ]
 }

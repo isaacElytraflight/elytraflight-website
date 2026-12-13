@@ -22401,12 +22401,11 @@
     {
       "id": "temperature-sampling",
       "name": "Temperature in next-token sampling",
-      "summary": "Divide the next-token scores, the logits, by a positive temperature before the softmax. Dividing already-normalized log probabilities is a different map. A temperature below 1 sharpens the distribution toward the mode. A temperature above 1 flattens it. Temperature 1 leaves the model's distribution unchanged.",
+      "summary": "Divide the next-token scores, the logits, by a positive temperature before the softmax. Dividing already-normalized log probabilities by that temperature and normalizing again is the same map, because they differ from the scores by one shared shift. A temperature below 1 sharpens the distribution toward the unique highest score. A temperature above 1 flattens it. Temperature 1 leaves the model's distribution unchanged.",
       "prereqs": [
         "next-token-prediction"
       ],
       "owns": "temperature sampling",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -22418,7 +22417,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=LESFVoTzRrI",
+        "title": "Dividing next-token scores by a temperature before the normalizing step"
+      }
     },
     {
       "id": "test-time-compute",
@@ -22428,7 +22431,6 @@
         "next-token-prediction"
       ],
       "owns": "test-time compute",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -22440,7 +22442,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=DAlC8mL5ZlI",
+        "title": "Spending extra computation at prediction time on a fixed model"
+      }
     },
     {
       "id": "tool-using-agent",
@@ -22451,7 +22457,6 @@
         "markov-decision-process"
       ],
       "owns": "tool-using agent",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -22463,7 +22468,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=h8gMhXYAv1k",
+        "title": "The model calls a tool and reads the result back as an observation"
+      }
     },
     {
       "id": "diffusion-forward-process",
@@ -22474,7 +22483,6 @@
         "gaussian-random-vectors"
       ],
       "owns": "forward diffusion process",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -22486,18 +22494,21 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=r2dmwF3Ea0w",
+        "title": "Multiplying a sample by a scale and adding Gaussian noise"
+      }
     },
     {
       "id": "diffusion-reverse-step",
       "name": "A learned denoising step",
-      "summary": "A reverse step predicts the noise that the forward step added, or predicts the clean sample, from the noisy sample and the step index, and then draws a slightly less noisy sample. The predictor is trained by a regression loss on that target. One reverse step does not jump to the clean sample unless the schedule has a single step.",
+      "summary": "A reverse step predicts the noise that the forward step added, or predicts the clean sample, from the noisy sample and the step index, and then draws a slightly less noisy sample. The predictor is trained by a regression loss on that target. The mean of that draw equals the clean estimate when the previous cumulative retention is 1, including the last step of a longer schedule. On an earlier step both the noisy sample and the clean estimate have positive coefficients.",
       "prereqs": [
         "diffusion-forward-process",
         "least-squares-data-fitting"
       ],
       "owns": "reverse diffusion step",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -22509,7 +22520,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=Cnj7rIACqqg",
+        "title": "Predicting the added noise and drawing a less noisy sample"
+      }
     },
     {
       "id": "self-supervised-pretext",
@@ -22520,7 +22535,6 @@
         "train-and-test-split"
       ],
       "owns": "self-supervised pretext",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -22532,7 +22546,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=KUgaA0MUryY",
+        "title": "Building a training target from the input itself"
+      }
     },
     {
       "id": "contrastive-loss",
@@ -22542,7 +22560,6 @@
         "self-supervised-pretext"
       ],
       "owns": "contrastive loss",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -22554,7 +22571,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=dC3_IKaBXTk",
+        "title": "A loss that pulls two views of one example together"
+      }
     },
     {
       "id": "joint-probability-mass",

@@ -1,0 +1,201 @@
+{
+  "skill_id": "self-supervised-pretext",
+  "version": 1,
+  "questions": [
+    {
+      "id": "self-supervised-pretext-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "A self-supervised pretext builds training pairs from unlabeled inputs. What is the target on those pairs?",
+      "explanation": "The pretext target is a function of the input, so the pair needs no external annotator. An independent label, a test average, and a gradient are not that target. A later task may add external labels. The pretext stage does not.",
+      "options": [
+        "A value computed by a fixed function of the same input.",
+        "A label drawn independently of the input.",
+        "The average loss on a frozen test sample.",
+        "A gradient step on the weights."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "self-supervised-pretext-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "There are 12 unlabeled images. Each image is used once at each of 4 rotations, and the target is the rotation that was applied. Enter the number of pretext pairs.",
+      "explanation": "Each image produces 4 pairs, and there are 12 images, so the count is \\(12\\cdot 4=48\\). The rotation is a function of the image the procedure just built. No annotator writes it.",
+      "answer": 48.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "self-supervised-pretext-r1-q3",
+      "round": 1,
+      "type": "mc",
+      "prompt": "A training procedure rotates an image by an angle it chose, and asks the model to predict that angle. Why does this pair need no external annotator?",
+      "explanation": "The procedure chooses the angle and applies it. Predicting that angle uses a target the procedure already knows from the input it constructed. An annotator's class, a weight write, and an independent normal are different targets.",
+      "options": [
+        "The angle was applied by the procedure, so the target is a function of that input.",
+        "The angle is a class label written by someone who did not build the rotation.",
+        "The rotation writes the angle into the weights directly.",
+        "The target is a fresh standard normal, independent of the image."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "self-supervised-pretext-r2-q1",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "There are 30 unlabeled images. From each image, 2 patches are hidden, and each hidden patch is a target predicted from the rest of that image. Enter the number of pretext pairs.",
+      "explanation": "Each image produces 2 pairs, and there are 30 images, so the count is \\(30\\cdot 2=60\\). Each hidden patch is a piece of the same image. It is not an external label.",
+      "answer": 60.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "self-supervised-pretext-r2-q2",
+      "round": 2,
+      "type": "symbolic",
+      "prompt": "There are \\(m\\) unlabeled inputs, and each input produces \\(k\\) pretext pairs by a fixed function of that input. Write the number of pretext pairs as an expression in \\(m\\) and \\(k\\).",
+      "explanation": "Each of the \\(m\\) inputs contributes \\(k\\) pairs, and the pairs do not share a second annotator, so the total is the product \\(mk\\). The same product is \\(km\\). None of these targets is an external label.",
+      "answer": "m*k",
+      "variables": [
+        {
+          "name": "m",
+          "min": 1.0,
+          "max": 20.0
+        },
+        {
+          "name": "k",
+          "min": 1.0,
+          "max": 8.0
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "k*m",
+        "m*k*1"
+      ],
+      "version": 1
+    },
+    {
+      "id": "self-supervised-pretext-r2-q3",
+      "round": 2,
+      "type": "mc",
+      "prompt": "After the pretext stage, a later task has external labels and trains a small predictor on top of the learned map. What is that later task?",
+      "explanation": "The pretext targets were functions of the inputs. The later sample brings external labels and fits a small predictor using the map the pretext trained. That later sample is a new training problem. It is not the untouched test split, and it is not a noising step.",
+      "options": [
+        "A downstream training sample that does have labels. It is not the pretext.",
+        "The same pretext, because those labels were the pretext targets.",
+        "The untouched test sample used to estimate loss of a frozen predictor.",
+        "A forward noising step that replaces the labels with Gaussian noise."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "self-supervised-pretext-r3-q1",
+      "round": 3,
+      "type": "numeric",
+      "prompt": "There are 8 unlabeled documents. In each document, 5 positions are masked, and each masked token is a target predicted from the other tokens of that document. Enter the number of pretext pairs.",
+      "explanation": "Each document produces 5 pairs, and there are 8 documents, so the count is \\(8\\cdot 5=40\\). Each masked token is part of the same document. Building it does not ask an annotator for a class.",
+      "answer": 40.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "self-supervised-pretext-r3-q2",
+      "round": 3,
+      "type": "order",
+      "prompt": "Put these steps in the order of a pretext followed by a labeled downstream fit. Each step needs the result of the step before it.",
+      "explanation": "The target is built from the unlabeled input, so the input comes first. Training needs those targets. The downstream fit uses the map that training produced, and it is the first stage that reads external labels. Swapping the target with an independent label would be a different task.",
+      "steps": [
+        "Take an input that has no external label.",
+        "Build a target by a fixed function of that same input.",
+        "Train the model to predict that target from the input.",
+        "Fit a small predictor on a later sample that does have external labels, using the map just trained."
+      ],
+      "version": 1
+    },
+    {
+      "id": "self-supervised-pretext-r3-q3",
+      "round": 3,
+      "type": "error",
+      "prompt": "One step below is false. Select that step, and the reason it fails. A procedure rotates one image by an angle it chose.",
+      "explanation": "The procedure chose the angle and applied it to this image, so the angle is a function of the constructed input. It is not drawn independently. The pair therefore needs no annotator, and the target really is that angle.",
+      "steps": [
+        "The procedure rotates the image by an angle it chose.",
+        "The target for that pair is the angle that was applied.",
+        "That angle is a label drawn independently of the image.",
+        "The pair can be built with no external annotator."
+      ],
+      "flaw_index": 2,
+      "reasons": [
+        "The angle is a function of the transformation of this input, not an independent label.",
+        "The target should be a class written by an annotator who never saw the rotation.",
+        "A rotation cannot be used as a pretext target."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "self-supervised-pretext-r4-q1",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "A pretext stage uses 12 unlabeled images and builds 4 pairs from each, as in the rotation count. A later downstream sample has 15 external labels and is not used in the pretext. Enter the number of pretext pairs.",
+      "explanation": "The pretext count is still \\(12\\cdot 4=48\\). The 15 downstream labels are a later training sample. They are not added to the pretext pairs, and they are not required to build the rotations.",
+      "preview": [
+        "contrastive-loss"
+      ],
+      "answer": 48.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "self-supervised-pretext-r4-q2",
+      "round": 4,
+      "type": "multi",
+      "prompt": "Which statements describe a self-supervised pretext? Select every true statement.",
+      "explanation": "A rotation the procedure applied, and a hidden piece of the same input, are functions of the input. An annotator's class is an external label, so it is not a pretext target. The learned map can still be used later on a task that does have such labels.",
+      "preview": [
+        "contrastive-loss"
+      ],
+      "options": [
+        "Predicting a rotation that the procedure applied to the input.",
+        "Predicting a hidden piece of the same input.",
+        "Predicting a class label written by an annotator who did not define it as a function of the input.",
+        "Using the learned map later on a task that does have external labels."
+      ],
+      "correct_indices": [
+        0,
+        1,
+        3
+      ],
+      "version": 1
+    },
+    {
+      "id": "self-supervised-pretext-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "The figure shows a grid with one cell marked hidden. The model predicts that hidden cell from the other cells of the same grid. What is the target?",
+      "explanation": "The hidden cell is part of the same grid the other cells come from. The procedure hid it, so the target is known without an annotator. An independent class, a pair count, and a weight update are not that cell.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 220 170\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>one hidden cell</title><rect x=\"36\" y=\"28\" width=\"64\" height=\"48\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"68\" y=\"58\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">a</text><rect x=\"114\" y=\"28\" width=\"64\" height=\"48\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"146\" y=\"58\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">b</text><rect x=\"36\" y=\"90\" width=\"64\" height=\"48\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"68\" y=\"120\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">c</text><rect x=\"114\" y=\"90\" width=\"64\" height=\"48\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"146\" y=\"120\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">hidden</text></svg>",
+      "figure_alt": "A two by two grid. Three cells are labeled a, b, and c, and one cell is labeled hidden. No pair count is written.",
+      "preview": [
+        "contrastive-loss"
+      ],
+      "options": [
+        "The hidden cell, which is a function of this input.",
+        "A class label drawn independently of the grid.",
+        "The number of pretext pairs in a different dataset.",
+        "A weight update applied before the cells are read."
+      ],
+      "correct_index": 0,
+      "version": 1
+    }
+  ]
+}

@@ -1,0 +1,203 @@
+{
+  "skill_id": "test-time-compute",
+  "version": 1,
+  "questions": [
+    {
+      "id": "test-time-compute-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "A model has already been trained. Extra computation is spent at prediction time by drawing several samples. What does that extra work do?",
+      "explanation": "Prediction-time compute draws or searches with the weights held at the trained values. A gradient step, a rewrite of the weights, and a new labeled training sample are training, not this extra work.",
+      "options": [
+        "It can change which output is returned, and it leaves the weights fixed.",
+        "It is a gradient step on the training loss.",
+        "It replaces the weights by the average of the samples.",
+        "It requires a new labeled training sample before any draw."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "test-time-compute-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "Two independent samples are drawn from a fixed model. Each is correct with probability 0.5, and a check can recognize a correct sample without changing the weights. Enter the probability that at least one sample is correct.",
+      "explanation": "Independent samples multiply. The probability both are wrong is \\(0.5\\cdot 0.5=0.25\\). The probability at least one is correct is \\(1-0.25\\), which equals 0.75. That is larger than the single-sample probability 0.5, and the weights are unchanged.",
+      "answer": 0.75,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "test-time-compute-r1-q3",
+      "round": 1,
+      "type": "mc",
+      "prompt": "A search extends partial outputs and keeps the best ones, using a fixed model. Which description matches that search?",
+      "explanation": "Searching over partial outputs is the other way this skill spends compute at prediction time. The training loss, a weight update, and a requirement that scores vanish are different procedures. The model that scores the partial outputs is the already trained model.",
+      "options": [
+        "It spends prediction-time compute and leaves the weights fixed.",
+        "It is the training loss on the observed next token.",
+        "It updates the weights after each partial output.",
+        "It is defined only when every score is zero."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "test-time-compute-r2-q1",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "Three independent samples are each correct with probability 0.6. The figure shows the three sample slots and does not mark a probability. A majority vote is correct when at least two samples are correct. Enter that probability.",
+      "explanation": "All three are correct with probability \\(0.6^3=0.216\\). Exactly two are correct in three patterns, and each pattern has probability \\(0.6^2\\cdot 0.4=0.144\\), so those patterns contribute \\(3\\cdot 0.144=0.432\\). The sum is 0.648. The samples are independent, so a pattern's probability is the product.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 420 108\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>three sample slots</title><rect x=\"27.3\" y=\"32\" width=\"96\" height=\"40\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"75.3\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">sample</text><rect x=\"162\" y=\"32\" width=\"96\" height=\"40\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"210\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">sample</text><rect x=\"296.7\" y=\"32\" width=\"96\" height=\"40\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"344.7\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">sample</text><line x1=\"125.3\" y1=\"52\" x2=\"160\" y2=\"52\"/><polygon points=\"160,52 153.6,54.7 153.6,49.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"260\" y1=\"52\" x2=\"294.7\" y2=\"52\"/><polygon points=\"294.7,52 288.2,54.7 288.2,49.3\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+      "figure_alt": "Three boxes in a row, each labeled sample. No probability is written.",
+      "answer": 0.648,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "test-time-compute-r2-q2",
+      "round": 2,
+      "type": "symbolic",
+      "prompt": "Each of \\(n\\) independent samples is correct with probability \\(p\\), and \\(0<p<1\\). A check recognizes a correct sample and does not change the weights. Write the probability that at least one sample is correct, as an expression in \\(p\\) and \\(n\\).",
+      "explanation": "One sample is wrong with probability \\(1-p\\). Independence multiplies that probability across the \\(n\\) samples, so all of them are wrong with probability \\((1-p)^n\\). The complementary event, at least one correct, has probability \\(1-(1-p)^n\\). Both names appear, and the weights stay fixed.",
+      "answer": "1-(1-p)**n",
+      "variables": [
+        {
+          "name": "p",
+          "min": 0.05,
+          "max": 0.85
+        },
+        {
+          "name": "n",
+          "min": 1.2,
+          "max": 5.5
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "1-(1-p)^n",
+        "1-((1-p)**n)"
+      ],
+      "version": 1
+    },
+    {
+      "id": "test-time-compute-r2-q3",
+      "round": 2,
+      "type": "mc",
+      "prompt": "Each sample is correct independently with probability \\(p\\) strictly between 0 and 1. A check can recognize a correct sample. For \\(n>1\\) independent samples, the probability that at least one is correct is which of the following?",
+      "explanation": "The probability all \\(n\\) samples are wrong is \\((1-p)^n\\), which is smaller than \\(1-p\\) when \\(n>1\\) and \\(0<p<1\\). The complement \\(1-(1-p)^n\\) is therefore larger than \\(p\\). The check reads samples. It does not edit the weights.",
+      "options": [
+        "Strictly larger than \\(p\\), with the weights left unchanged.",
+        "Never larger than \\(p\\).",
+        "A signal that is added to the weights when a correct sample appears.",
+        "Equal to \\(p\\) for every \\(n\\), because extra draws do not matter."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "test-time-compute-r3-q1",
+      "round": 3,
+      "type": "numeric",
+      "prompt": "Five completed samples are drawn from the fixed model, and each sample is produced by 9 forward steps. Enter the number of forward steps used to produce the five samples.",
+      "explanation": "Each sample costs 9 forward steps, and there are 5 samples, so the step count is \\(5\\cdot 9=45\\). The product is prediction-time compute. It is not a change to the weights.",
+      "answer": 45.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "test-time-compute-r3-q2",
+      "round": 3,
+      "type": "order",
+      "prompt": "Put these steps in the order used for best-of-\\(N\\) selection with a fixed model. Each step needs the result of the step before it.",
+      "explanation": "A score needs a completed sample, so the draw comes first. The repeat applies that same draw-and-score pair until N scores exist. The highest score can be selected only after those scores exist. None of these steps writes a new weight.",
+      "steps": [
+        "Draw one completed sample from the fixed model.",
+        "Score that completed sample.",
+        "Repeat the draw and the score until N samples have scores.",
+        "Return the sample whose score is highest."
+      ],
+      "version": 1
+    },
+    {
+      "id": "test-time-compute-r3-q3",
+      "round": 3,
+      "type": "error",
+      "prompt": "One step below is false. Select that step, and the reason it fails. The model is fixed, and three samples have been drawn.",
+      "explanation": "Drawing, scoring, and returning the best sample are prediction-time steps on a fixed model. Adding the highest score to the weights is a training update, and this procedure does not do it. The check reads the samples. It does not edit parameters.",
+      "steps": [
+        "Draw three samples from the fixed model.",
+        "Score each completed sample with a check that does not change the weights.",
+        "Add the highest score to every weight.",
+        "Return the sample with the highest score."
+      ],
+      "flaw_index": 2,
+      "reasons": [
+        "A score computed at prediction time is not added to the weights.",
+        "Three samples cannot be drawn from a fixed model.",
+        "The highest-scoring sample has to be discarded."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "test-time-compute-r4-q1",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "Three independent samples are each correct with probability 0.7. The figure shows the three sample slots and does not mark a probability. A majority vote is correct when at least two samples are correct. Enter that probability.",
+      "explanation": "All three are correct with probability \\(0.7^3=0.343\\). Exactly two are correct in three patterns, and each has probability \\(0.7^2\\cdot 0.3=0.147\\), so those patterns contribute \\(0.441\\). The sum is 0.784.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 420 108\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>three sample slots</title><rect x=\"27.3\" y=\"32\" width=\"96\" height=\"40\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"75.3\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">sample</text><rect x=\"162\" y=\"32\" width=\"96\" height=\"40\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"210\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">sample</text><rect x=\"296.7\" y=\"32\" width=\"96\" height=\"40\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"344.7\" y=\"56\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">sample</text><line x1=\"125.3\" y1=\"52\" x2=\"160\" y2=\"52\"/><polygon points=\"160,52 153.6,54.7 153.6,49.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"260\" y1=\"52\" x2=\"294.7\" y2=\"52\"/><polygon points=\"294.7,52 288.2,54.7 288.2,49.3\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+      "figure_alt": "Three boxes in a row, each labeled sample. No probability is written.",
+      "preview": [
+        "tool-using-agent"
+      ],
+      "answer": 0.784,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "test-time-compute-r4-q2",
+      "round": 4,
+      "type": "multi",
+      "prompt": "Which procedures spend compute at prediction time and leave the trained weights fixed? Select every one that does.",
+      "explanation": "Several samples, a search over partial outputs, and a longer version of that search all read the fixed model. A gradient step on the training loss changes the weights, so it is not prediction-time compute in the sense of this skill.",
+      "preview": [
+        "tool-using-agent"
+      ],
+      "options": [
+        "Drawing several samples and returning the one with the highest score.",
+        "Searching over partial outputs with the same fixed model.",
+        "Taking a gradient step on the training loss.",
+        "Running a longer search over partial outputs before returning an answer."
+      ],
+      "correct_indices": [
+        0,
+        1,
+        3
+      ],
+      "version": 1
+    },
+    {
+      "id": "test-time-compute-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "Best-of-\\(N\\) draws \\(N\\) samples from a fixed model and returns the sample with the highest score. Which statement matches that procedure?",
+      "explanation": "Best-of-\\(N\\) selects among samples the fixed model already produced. Averaging samples into weights, training on the winner, and copying the score into the weights are updates. They are not this selection.",
+      "preview": [
+        "tool-using-agent"
+      ],
+      "options": [
+        "It returns one of the drawn samples and does not change the weights.",
+        "It averages the samples into a new weight vector.",
+        "It trains on the highest-scoring sample before returning it.",
+        "It sets every weight equal to the highest score."
+      ],
+      "correct_index": 0,
+      "version": 1
+    }
+  ]
+}

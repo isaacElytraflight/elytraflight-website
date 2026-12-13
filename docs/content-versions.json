@@ -21555,6 +21555,370 @@
       "version": 1
     },
     {
+      "id": "temperature-sampling-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "temperature-sampling-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "temperature-sampling-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "temperature-sampling-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "temperature-sampling-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "temperature-sampling-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "temperature-sampling-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "temperature-sampling-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "temperature-sampling-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "temperature-sampling-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "temperature-sampling-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "temperature-sampling-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "temperature-sampling#explainer",
+      "version": 1
+    },
+    {
+      "id": "test-time-compute-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "test-time-compute-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "test-time-compute-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "test-time-compute-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "test-time-compute-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "test-time-compute-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "test-time-compute-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "test-time-compute-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "test-time-compute-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "test-time-compute-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "test-time-compute-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "test-time-compute-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "test-time-compute#explainer",
+      "version": 1
+    },
+    {
+      "id": "tool-using-agent-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "tool-using-agent-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "tool-using-agent-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "tool-using-agent-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "tool-using-agent-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "tool-using-agent-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "tool-using-agent-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "tool-using-agent-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "tool-using-agent-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "tool-using-agent-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "tool-using-agent-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "tool-using-agent-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "tool-using-agent#explainer",
+      "version": 1
+    },
+    {
+      "id": "diffusion-forward-process-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "diffusion-forward-process-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "diffusion-forward-process-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "diffusion-forward-process-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "diffusion-forward-process-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "diffusion-forward-process-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "diffusion-forward-process-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "diffusion-forward-process-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "diffusion-forward-process-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "diffusion-forward-process-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "diffusion-forward-process-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "diffusion-forward-process-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "diffusion-forward-process#explainer",
+      "version": 1
+    },
+    {
+      "id": "diffusion-reverse-step-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "diffusion-reverse-step-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "diffusion-reverse-step-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "diffusion-reverse-step-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "diffusion-reverse-step-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "diffusion-reverse-step-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "diffusion-reverse-step-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "diffusion-reverse-step-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "diffusion-reverse-step-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "diffusion-reverse-step-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "diffusion-reverse-step-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "diffusion-reverse-step-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "diffusion-reverse-step#explainer",
+      "version": 1
+    },
+    {
+      "id": "self-supervised-pretext-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "self-supervised-pretext-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "self-supervised-pretext-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "self-supervised-pretext-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "self-supervised-pretext-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "self-supervised-pretext-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "self-supervised-pretext-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "self-supervised-pretext-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "self-supervised-pretext-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "self-supervised-pretext-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "self-supervised-pretext-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "self-supervised-pretext-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "self-supervised-pretext#explainer",
+      "version": 1
+    },
+    {
+      "id": "contrastive-loss-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "contrastive-loss-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "contrastive-loss-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "contrastive-loss-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "contrastive-loss-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "contrastive-loss-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "contrastive-loss-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "contrastive-loss-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "contrastive-loss-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "contrastive-loss-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "contrastive-loss-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "contrastive-loss-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "contrastive-loss#explainer",
+      "version": 1
+    },
+    {
       "id": "dropout-r1-q1",
       "version": 1
     },
