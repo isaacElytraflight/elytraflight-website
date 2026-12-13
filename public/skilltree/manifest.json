@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "generated": "2026-12-13T07:11:52.827610Z",
+  "generated": "2026-12-13T07:18:24.441998Z",
   "skills": {
-    "file": "skills.1c482414.json",
-    "hash": "1c482414"
+    "file": "skills.571b9f12.json",
+    "hash": "571b9f12"
   },
   "collections": {
     "file": "collections.201a6d09.json",
@@ -932,8 +932,8 @@
         "3": 3,
         "4": 3
       },
-      "hash": "23c5b1cb",
-      "file": "banks/diffusion-reverse-step.23c5b1cb.json"
+      "hash": "b8e4db85",
+      "file": "banks/diffusion-reverse-step.b8e4db85.json"
     },
     "diffusion": {
       "version": 4,
@@ -3872,8 +3872,8 @@
         "3": 3,
         "4": 3
       },
-      "hash": "33803303",
-      "file": "banks/temperature-sampling.33803303.json"
+      "hash": "073fe6ff",
+      "file": "banks/temperature-sampling.073fe6ff.json"
     },
     "test-time-compute": {
       "version": 1,
@@ -4499,8 +4499,8 @@
       "version": 1
     },
     "diffusion-reverse-step": {
-      "hash": "67c8aaf6",
-      "file": "explainers/diffusion-reverse-step.67c8aaf6.json",
+      "hash": "852ec467",
+      "file": "explainers/diffusion-reverse-step.852ec467.json",
       "sectionCount": 5,
       "version": 1
     },
@@ -5914,8 +5914,8 @@
       "version": 2
     },
     "temperature-sampling": {
-      "hash": "cb9ca316",
-      "file": "explainers/temperature-sampling.cb9ca316.json",
+      "hash": "1283a88d",
+      "file": "explainers/temperature-sampling.1283a88d.json",
       "sectionCount": 5,
       "version": 1
     },

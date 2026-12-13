@@ -11,7 +11,7 @@
     },
     {
       "heading": "Key equations",
-      "body_md": "Write \\(s_k\\) for the score of token \\(k\\) and \\(\\tau>0\\) for the temperature. The sampling probability is\n\n\\[p_k=\\frac{\\exp(s_k/\\tau)}{\\sum_j\\exp(s_j/\\tau)}.\\]\n\nIf \\(\\tau=1\\), this is the model's conditional distribution. If one score is strictly largest and \\(\\tau\\) decreases, that token's probability increases. If \\(\\tau\\) increases, the probabilities move toward each other. Dividing the scores is not the same as dividing log probabilities that have already been normalized. A log probability is \\(\\ln p_k\\), and \\(p_k\\) already depends on every score through the sum. Dividing those logs by \\(\\tau\\) and normalizing again is a different function. A common shift of every score still cancels after the division by \\(\\tau\\), because the scaled scores still differ by that same shift."
+      "body_md": "Write \\(s_k\\) for the score of token \\(k\\) and \\(\\tau>0\\) for the temperature. The sampling probability is\n\n\\[p_k=\\frac{\\exp(s_k/\\tau)}{\\sum_j\\exp(s_j/\\tau)}.\\]\n\nIf \\(\\tau=1\\), this is the model's conditional distribution. If one score is strictly largest and \\(\\tau\\) decreases, that token's probability increases. If \\(\\tau\\) increases, the probabilities move toward each other. A log probability differs from its score by one shared shift, \\(\\ln p_k=s_k-\\ln\\sum_j\\exp(s_j)\\). Dividing those logs by \\(\\tau\\) and normalizing again is the same map, because the shared shift cancels. Dividing the probabilities themselves by \\(\\tau\\) and normalizing again is a different map."
     },
     {
       "heading": "Worked example",
@@ -19,7 +19,7 @@
     },
     {
       "heading": "Pitfalls",
-      "body_md": "Do not divide the probabilities after they have been normalized and call that temperature. Do not divide the already-normalized log probabilities. Do not put the temperature inside the training loss. That loss still uses the unscaled scores on the observed tokens. A temperature below 1 does not flatten, and a temperature above 1 does not sharpen. Temperature 1 is not a uniform distribution. If two scores tie for the highest, lowering the temperature raises both of them together relative to the lower scores. It does not invent a unique winner."
+      "body_md": "Do not divide the probabilities after they have been normalized and call that temperature. Dividing the already-normalized log probabilities by the temperature and normalizing again is the same map, because they differ from the scores by one shared shift. Do not put the temperature inside the training loss. That loss still uses the unscaled scores on the observed tokens. A temperature below 1 does not flatten, and a temperature above 1 does not sharpen. Temperature 1 is not a uniform distribution. If two scores tie for the highest, lowering the temperature raises both of them together relative to the lower scores. It does not invent a unique winner."
     },
     {
       "heading": "Where this leads",

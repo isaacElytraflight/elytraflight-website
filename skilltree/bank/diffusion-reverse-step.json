@@ -33,9 +33,9 @@
       "round": 1,
       "type": "mc",
       "prompt": "One reverse step draws a slightly less noisy sample. When does the mean of that draw equal the clean estimate?",
-      "explanation": "When the previous cumulative retention is 1, the reverse mean equals the clean estimate. That is the one-step schedule. On a longer schedule both the noisy sample and the clean estimate have positive coefficients, so one step does not jump to the clean estimate.",
+      "explanation": "The coefficient of the noisy sample is proportional to \\(1-b\\). It is zero exactly when the previous cumulative retention \\(b\\) is 1, and then the mean equals the clean estimate. A one-step schedule has \\(b=1\\). So does the last step of a longer schedule. On an earlier step, \\(b<1\\) and both coefficients are positive.",
       "options": [
-        "On a one-step schedule, and not on a schedule that still has earlier steps.",
+        "Exactly when the previous cumulative retention is 1, including the last step of a longer schedule.",
         "On every step, because the predictor already named the clean sample.",
         "Never, because the mean always stays at the noisy sample.",
         "Only when the squared error on the training set is zero and the schedule is ignored."
@@ -118,12 +118,12 @@
       "round": 3,
       "type": "order",
       "prompt": "Put these steps in the order of a reverse step that predicts the noise. Each step needs the value produced by the step before it.",
-      "explanation": "The prediction needs the noisy sample and the step index. The clean estimate is the rearrangement of that noise prediction. The reverse mean uses both the noisy sample and that estimate, so the estimate has to be computed before the draw. Skipping to the clean estimate would be a different route.",
+      "explanation": "The prediction needs the noisy sample and the step index. The clean estimate is the rearrangement of that noise prediction, so it has to be computed before the draw. The reverse mean is that formula. When the previous retention is below 1, both terms stay in the mean.",
       "steps": [
         "Read the noisy sample and the step index.",
         "Predict the noise that the forward process added.",
         "Convert that noise prediction into a clean estimate.",
-        "Draw the previous sample from a normal whose mean uses both the noisy sample and the clean estimate."
+        "Draw the previous sample from a normal whose mean is the formula in the noisy sample and the clean estimate."
       ],
       "version": 1
     },
@@ -132,7 +132,7 @@
       "round": 3,
       "type": "error",
       "prompt": "One step below is false. Select that step, and the reason it fails.",
-      "explanation": "Squared error, the inputs of the predictor, and the one-step case are right. On a longer schedule the reverse mean mixes the noisy sample with the clean estimate. Both coefficients are positive, so the step does not jump to the clean estimate.",
+      "explanation": "Squared error, the inputs of the predictor, and the one-step case are right. The mean equals the clean estimate only when the previous cumulative retention is 1. That includes the last step of a longer schedule. Earlier steps keep both coefficients positive, so those steps do not jump to the clean estimate.",
       "steps": [
         "The predictor can be trained by squared error on the noise, or on the clean sample.",
         "The predictor is a function of the noisy sample and the step index.",
@@ -141,7 +141,7 @@
       ],
       "flaw_index": 2,
       "reasons": [
-        "A reverse step jumps to the clean estimate only on a one-step schedule.",
+        "The mean equals the clean estimate only when the previous cumulative retention is 1. Earlier steps keep both coefficients positive.",
         "Squared error is not the training loss for this predictor.",
         "The step index is not an input to the predictor."
       ],
@@ -169,7 +169,7 @@
       "round": 4,
       "type": "multi",
       "prompt": "Which statements about the learned reverse step are true? Select every true statement.",
-      "explanation": "Either target is a regression target, and the loss on a draw is the squared residual. A jump all the way to the clean estimate is the one-step schedule only. A longer schedule mixes the noisy sample into the reverse mean.",
+      "explanation": "Either target is a regression target, and the loss on a draw is the squared residual. The mean equals the clean estimate only when the previous cumulative retention is 1, including the last step of a longer schedule. Earlier steps mix the noisy sample into the reverse mean.",
       "preview": [
         "self-supervised-pretext"
       ],

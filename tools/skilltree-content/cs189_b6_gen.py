@@ -253,10 +253,10 @@ def bank_temperature():
             "It moves probability toward that unique highest score.",
             "It flattens the distribution toward equal probabilities.",
             "It leaves every probability exactly where temperature 1 put it.",
-            "It is the same map as dividing the already-normalized log probabilities.",
+            "It divides the already-normalized probabilities by the temperature.",
         ],
         0,
-        r"Dividing the scores by a temperature below 1 stretches the gaps between them before the exponentials. The unique highest score pulls more of the probability. Flattening is what a temperature above 1 does. Dividing log probabilities that are already normalized is a different function of the scores.",
+        r"Dividing the scores by a temperature below 1 stretches the gaps between them before the exponentials. The unique highest score pulls more of the probability. Flattening is what a temperature above 1 does. Dividing the probabilities themselves is a different map. Dividing the log probabilities is the same map, because they differ from the scores by one shared shift and that shift cancels.",
     )
     b.num(
         2,
@@ -279,13 +279,13 @@ def bank_temperature():
         2,
         r"Someone divides the already-normalized log probabilities by the temperature, then normalizes those numbers again. What is that map?",
         [
-            "A different map from dividing the raw scores by the temperature.",
-            "The definition of temperature sampling.",
+            "The same map as dividing the raw scores by the temperature.",
             "A map that leaves every probability unchanged for every positive temperature.",
             "The operation inside the next-token training loss.",
+            "The same map as dividing the probabilities, rather than the scores, by the temperature.",
         ],
         0,
-        r"A log probability is \(\ln p_k\), and \(p_k\) already depends on every score through the normalizing sum. Dividing those logs and normalizing again is not the softmax of the scores divided by the temperature. Temperature sampling divides the raw scores. The training loss uses the unscaled probabilities of the observed tokens.",
+        r"Each log probability equals its score minus one shift shared by every token, the log of the normalizing sum. Dividing by the temperature and normalizing again cancels that shift, so the result is the softmax of the scores divided by the temperature. Dividing the probabilities themselves is a different map. The training loss still uses the unscaled probabilities of the observed tokens.",
     )
     b.num(
         3,
@@ -340,10 +340,10 @@ def bank_temperature():
             "A temperature below 1 moves probability toward the unique highest score.",
             "A temperature above 1 flattens the distribution.",
             "Temperature 1 leaves the softmax of the raw scores unchanged.",
-            "Dividing already-normalized log probabilities by the temperature is the same map as dividing the raw scores.",
+            "Dividing the already-normalized probabilities by the temperature is the same map as dividing the raw scores.",
         ],
         [0, 1, 2],
-        r"The three temperature comparisons are the definition used at sampling time. Dividing log probabilities that have already been normalized is a different function, because those logs already contain the normalizing sum. The weights and the training loss are not what the temperature edits.",
+        r"The three temperature comparisons are the definition used at sampling time. Dividing log probabilities by the temperature is that same map, because those logs differ from the scores by one shared shift. Dividing the probabilities themselves is a different function. The weights and the training loss are not what the temperature edits.",
         preview=prev,
     )
     b.mc(
@@ -865,13 +865,13 @@ def bank_reverse():
         1,
         r"One reverse step draws a slightly less noisy sample. When does the mean of that draw equal the clean estimate?",
         [
-            "On a one-step schedule, and not on a schedule that still has earlier steps.",
+            "Exactly when the previous cumulative retention is 1, including the last step of a longer schedule.",
             "On every step, because the predictor already named the clean sample.",
             "Never, because the mean always stays at the noisy sample.",
             "Only when the squared error on the training set is zero and the schedule is ignored.",
         ],
         0,
-        r"When the previous cumulative retention is 1, the reverse mean equals the clean estimate. That is the one-step schedule. On a longer schedule both the noisy sample and the clean estimate have positive coefficients, so one step does not jump to the clean estimate.",
+        r"The coefficient of the noisy sample is proportional to \(1-b\). It is zero exactly when the previous cumulative retention \(b\) is 1, and then the mean equals the clean estimate. A one-step schedule has \(b=1\). So does the last step of a longer schedule. On an earlier step, \(b<1\) and both coefficients are positive.",
     )
     b.num(
         2,
@@ -916,9 +916,9 @@ def bank_reverse():
             "Read the noisy sample and the step index.",
             "Predict the noise that the forward process added.",
             "Convert that noise prediction into a clean estimate.",
-            "Draw the previous sample from a normal whose mean uses both the noisy sample and the clean estimate.",
+            "Draw the previous sample from a normal whose mean is the formula in the noisy sample and the clean estimate.",
         ],
-        r"The prediction needs the noisy sample and the step index. The clean estimate is the rearrangement of that noise prediction. The reverse mean uses both the noisy sample and that estimate, so the estimate has to be computed before the draw. Skipping to the clean estimate would be a different route.",
+        r"The prediction needs the noisy sample and the step index. The clean estimate is the rearrangement of that noise prediction, so it has to be computed before the draw. The reverse mean is that formula. When the previous retention is below 1, both terms stay in the mean.",
     )
     b.find_error(
         3,
@@ -930,9 +930,9 @@ def bank_reverse():
             "On a one-step schedule, the mean of the reverse draw equals the clean estimate.",
         ],
         2,
-        r"Squared error, the inputs of the predictor, and the one-step case are right. On a longer schedule the reverse mean mixes the noisy sample with the clean estimate. Both coefficients are positive, so the step does not jump to the clean estimate.",
+        r"Squared error, the inputs of the predictor, and the one-step case are right. The mean equals the clean estimate only when the previous cumulative retention is 1. That includes the last step of a longer schedule. Earlier steps keep both coefficients positive, so those steps do not jump to the clean estimate.",
         [
-            "A reverse step jumps to the clean estimate only on a one-step schedule.",
+            "The mean equals the clean estimate only when the previous cumulative retention is 1. Earlier steps keep both coefficients positive.",
             "Squared error is not the training loss for this predictor.",
             "The step index is not an input to the predictor.",
         ],
@@ -958,7 +958,7 @@ def bank_reverse():
             "Every reverse step jumps all the way to the clean sample.",
         ],
         [0, 1, 2],
-        r"Either target is a regression target, and the loss on a draw is the squared residual. A jump all the way to the clean estimate is the one-step schedule only. A longer schedule mixes the noisy sample into the reverse mean.",
+        r"Either target is a regression target, and the loss on a draw is the squared residual. The mean equals the clean estimate only when the previous cumulative retention is 1, including the last step of a longer schedule. Earlier steps mix the noisy sample into the reverse mean.",
         preview=prev,
     )
     b.mc(
@@ -1310,7 +1310,7 @@ def explainers():
                 "\n\n"
                 r"\[p_k=\frac{\exp(s_k/\tau)}{\sum_j\exp(s_j/\tau)}.\]"
                 "\n\n"
-                r"If \(\tau=1\), this is the model's conditional distribution. If one score is strictly largest and \(\tau\) decreases, that token's probability increases. If \(\tau\) increases, the probabilities move toward each other. Dividing the scores is not the same as dividing log probabilities that have already been normalized. A log probability is \(\ln p_k\), and \(p_k\) already depends on every score through the sum. Dividing those logs by \(\tau\) and normalizing again is a different function. A common shift of every score still cancels after the division by \(\tau\), because the scaled scores still differ by that same shift.",
+                r"If \(\tau=1\), this is the model's conditional distribution. If one score is strictly largest and \(\tau\) decreases, that token's probability increases. If \(\tau\) increases, the probabilities move toward each other. A log probability differs from its score by one shared shift, \(\ln p_k=s_k-\ln\sum_j\exp(s_j)\). Dividing those logs by \(\tau\) and normalizing again is the same map, because the shared shift cancels. Dividing the probabilities themselves by \(\tau\) and normalizing again is a different map.",
             ),
             sec(
                 "Worked example",
@@ -1318,7 +1318,7 @@ def explainers():
             ),
             sec(
                 "Pitfalls",
-                r"Do not divide the probabilities after they have been normalized and call that temperature. Do not divide the already-normalized log probabilities. Do not put the temperature inside the training loss. That loss still uses the unscaled scores on the observed tokens. A temperature below 1 does not flatten, and a temperature above 1 does not sharpen. Temperature 1 is not a uniform distribution. If two scores tie for the highest, lowering the temperature raises both of them together relative to the lower scores. It does not invent a unique winner.",
+                r"Do not divide the probabilities after they have been normalized and call that temperature. Dividing the already-normalized log probabilities by the temperature and normalizing again is the same map, because they differ from the scores by one shared shift. Do not put the temperature inside the training loss. That loss still uses the unscaled scores on the observed tokens. A temperature below 1 does not flatten, and a temperature above 1 does not sharpen. Temperature 1 is not a uniform distribution. If two scores tie for the highest, lowering the temperature raises both of them together relative to the lower scores. It does not invent a unique winner.",
             ),
             sec(
                 "Where this leads",
@@ -1428,7 +1428,7 @@ def explainers():
         [
             sec(
                 "The idea",
-                r"The forward process built a noisy sample from a clean sample and a standard normal. A reverse step reads the noisy sample and the step index. It does not read the clean sample, which is unknown at sampling time. A predictor outputs either the noise that was added or the clean sample. On one draw the training loss is the square of the prediction error. On several draws it is the average of those squares, the same kind of squared residual a least-squares fit uses. After the prediction, the step draws a slightly less noisy sample. The mean of that draw mixes the noisy sample with a clean estimate, except on a one-step schedule, where the mean equals the clean estimate. The figure names those three stages.",
+                r"The forward process built a noisy sample from a clean sample and a standard normal. A reverse step reads the noisy sample and the step index. It does not read the clean sample, which is unknown at sampling time. A predictor outputs either the noise that was added or the clean sample. On one draw the training loss is the square of the prediction error. On several draws it is the average of those squares, the same kind of squared residual a least-squares fit uses. After the prediction, the step draws a slightly less noisy sample from a normal whose mean is fixed by the formula below. The figure names those three stages.",
                 rev_fig,
                 "Three boxes in a row, labeled noisy, predict, and mean. No numeric value is written.",
             ),
@@ -1438,15 +1438,15 @@ def explainers():
                 "\n\n"
                 r"\[\mu=\frac{\sqrt{\alpha}(1-b)\, x+\sqrt{b}(1-\alpha)\, x_{0}}{1-\alpha b}.\]"
                 "\n\n"
-                r"Here \(x_{0}\) stands for the clean estimate. If \(b=1\), the coefficient of \(x\) is 0 and \(\mu=x_{0}\). That is the one-step schedule. If \(b<1\), both coefficients are positive, so \(\mu\) is not the clean estimate. The training square on a noise prediction \(\hat\varepsilon\) against the true noise \(\varepsilon\) is \((\hat\varepsilon-\varepsilon)^2\).",
+                r"Here \(x_{0}\) stands for the clean estimate. If \(b=1\), the coefficient of \(x\) is 0 and \(\mu=x_{0}\). A one-step schedule has \(b=1\), and so does the last step of a longer schedule. If \(b<1\), both coefficients are positive, so \(\mu\) is not the clean estimate. The training square on a noise prediction \(\hat\varepsilon\) against the true noise \(\varepsilon\) is \((\hat\varepsilon-\varepsilon)^2\).",
             ),
             sec(
                 "Worked example",
-                rf"The cumulative retention is 0.49, so its positive square root is 0.7, and the positive square root of \(1-0.49\) is the square root of 0.51. The noisy value is 8 and the noise prediction is 4. The clean estimate is \((8-4\sqrt{{0.51}})/0.7\), which equals {show(x0w)}. Separately, a training draw with prediction 1.2 and target 0.15 has squared error {show(sqw)}, which is the loss on that one draw. The reverse mean mixes this estimate with the noisy value unless the schedule has one step.",
+                rf"The cumulative retention is 0.49, so its positive square root is 0.7, and the positive square root of \(1-0.49\) is the square root of 0.51. The noisy value is 8 and the noise prediction is 4. The clean estimate is \((8-4\sqrt{{0.51}})/0.7\), which equals {show(x0w)}. Separately, a training draw with prediction 1.2 and target 0.15 has squared error {show(sqw)}, which is the loss on that one draw. The reverse mean equals this estimate only when the previous cumulative retention is 1.",
             ),
             sec(
                 "Pitfalls",
-                r"Do not say every reverse step jumps to the clean estimate. That happens to the mean only when the previous cumulative retention is 1. Do not train on an independent label. The target is the noise or the clean sample from the forward draw. Do not average the predictions and the targets separately and then square. Square each residual, then average. Do not drop the step index. The predictor is a function of the noisy sample and that index. On a long schedule the clean estimate is an input to the reverse mean. It is not always the mean.",
+                r"Do not say every reverse step jumps to the clean estimate. The mean does that only when the previous cumulative retention is 1, including the last step of a longer schedule. On an earlier step the clean estimate is an input to the mean, not the mean. Do not train on an independent label. The target is the noise or the clean sample from the forward draw. Do not average the predictions and the targets separately and then square. Square each residual, then average. Do not drop the step index. The predictor is a function of the noisy sample and that index.",
             ),
             sec(
                 "Where this leads",

@@ -35,12 +35,12 @@
       "round": 1,
       "type": "mc",
       "prompt": "The highest score is unique. What does a temperature strictly below 1 do to the sampling distribution?",
-      "explanation": "Dividing the scores by a temperature below 1 stretches the gaps between them before the exponentials. The unique highest score pulls more of the probability. Flattening is what a temperature above 1 does. Dividing log probabilities that are already normalized is a different function of the scores.",
+      "explanation": "Dividing the scores by a temperature below 1 stretches the gaps between them before the exponentials. The unique highest score pulls more of the probability. Flattening is what a temperature above 1 does. Dividing the probabilities themselves is a different map. Dividing the log probabilities is the same map, because they differ from the scores by one shared shift and that shift cancels.",
       "options": [
         "It moves probability toward that unique highest score.",
         "It flattens the distribution toward equal probabilities.",
         "It leaves every probability exactly where temperature 1 put it.",
-        "It is the same map as dividing the already-normalized log probabilities."
+        "It divides the already-normalized probabilities by the temperature."
       ],
       "correct_index": 0,
       "version": 1
@@ -89,12 +89,12 @@
       "round": 2,
       "type": "mc",
       "prompt": "Someone divides the already-normalized log probabilities by the temperature, then normalizes those numbers again. What is that map?",
-      "explanation": "A log probability is \\(\\ln p_k\\), and \\(p_k\\) already depends on every score through the normalizing sum. Dividing those logs and normalizing again is not the softmax of the scores divided by the temperature. Temperature sampling divides the raw scores. The training loss uses the unscaled probabilities of the observed tokens.",
+      "explanation": "Each log probability equals its score minus one shift shared by every token, the log of the normalizing sum. Dividing by the temperature and normalizing again cancels that shift, so the result is the softmax of the scores divided by the temperature. Dividing the probabilities themselves is a different map. The training loss still uses the unscaled probabilities of the observed tokens.",
       "options": [
-        "A different map from dividing the raw scores by the temperature.",
-        "The definition of temperature sampling.",
+        "The same map as dividing the raw scores by the temperature.",
         "A map that leaves every probability unchanged for every positive temperature.",
-        "The operation inside the next-token training loss."
+        "The operation inside the next-token training loss.",
+        "The same map as dividing the probabilities, rather than the scores, by the temperature."
       ],
       "correct_index": 0,
       "version": 1
@@ -166,7 +166,7 @@
       "round": 4,
       "type": "multi",
       "prompt": "Which statements about temperature sampling are true? Select every true statement.",
-      "explanation": "The three temperature comparisons are the definition used at sampling time. Dividing log probabilities that have already been normalized is a different function, because those logs already contain the normalizing sum. The weights and the training loss are not what the temperature edits.",
+      "explanation": "The three temperature comparisons are the definition used at sampling time. Dividing log probabilities by the temperature is that same map, because those logs differ from the scores by one shared shift. Dividing the probabilities themselves is a different function. The weights and the training loss are not what the temperature edits.",
       "preview": [
         "test-time-compute"
       ],
@@ -174,7 +174,7 @@
         "A temperature below 1 moves probability toward the unique highest score.",
         "A temperature above 1 flattens the distribution.",
         "Temperature 1 leaves the softmax of the raw scores unchanged.",
-        "Dividing already-normalized log probabilities by the temperature is the same map as dividing the raw scores."
+        "Dividing the already-normalized probabilities by the temperature is the same map as dividing the raw scores."
       ],
       "correct_indices": [
         0,
