@@ -8415,9 +8415,16 @@ async function saveProfile() {
   }
   if (btn) btn.disabled = true;
   try {
-    const row = { user_id: user.id, username, bio };
-    if (!profileOmitPublic) row.is_public = isPublic;
-    const result = await upsertProfile(row);
+    // A failed load does not know whether a row exists. Omitting is_public
+    // would insert as public while the live default is still true, and
+    // sending false would hide an existing public profile.
+    if (profileOmitPublic) {
+      writeLocalProfile(profile);
+      setProfileNote("Couldn't load your profile from the server. This copy stays on this device, and public or private was left unchanged.");
+      toast('Profile saved on this device.');
+      return;
+    }
+    const result = await upsertProfile({ user_id: user.id, username, bio, is_public: isPublic });
     if (gen !== profileLoadGen) return;
     if (result.missing) {
       writeLocalProfile(profile);
@@ -8440,13 +8447,13 @@ async function saveProfile() {
       setProfileNote("Couldn't save to the server. This copy stays on this device.");
       return;
     }
+    if (result.row && typeof result.row.is_public === 'boolean') profile.isPublic = result.row.is_public === true;
     writeLocalProfile(profile);
     markAccountProfileCreated();
     const joined = result.row && result.row.created_at ? result.row.created_at : (user.created_at || null);
     await fillProfileForm(profile, joined);
-    setProfileNote(profileOmitPublic
-      ? 'Profile saved. Public or private was left unchanged.'
-      : (isPublic ? 'Public profile saved.' : 'Private profile saved.'));
+    allowProfileVisibility(true);
+    setProfileNote(profile.isPublic ? 'Public profile saved.' : 'Private profile saved.');
     toast('Profile saved.');
     loadLeaderboard();
   } finally {

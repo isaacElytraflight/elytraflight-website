@@ -6213,10 +6213,11 @@ async function test(name, fn) {
     await p.click('#profileSave');
     await p.waitForFunction(() => /left unchanged/.test(document.getElementById('profileNote').textContent));
     const posts = p._profileCalls.filter(c => c.method === 'POST' && c.url.includes('/rest/v1/profiles'));
-    assert.strictEqual(posts.length, 1);
-    const saved = JSON.parse(posts[0].body);
-    assert.strictEqual(Object.prototype.hasOwnProperty.call(saved, 'is_public'), false);
+    assert.strictEqual(posts.length, 0);
     assert.strictEqual(p._profiles.find(r => r.user_id === session.user.id).is_public, true);
+    const local = await p.evaluate(id => JSON.parse(localStorage.getItem('skilltree.profile.v1.' + id)), session.user.id);
+    assert.strictEqual(local.username, 'ada_kept');
+    assert.strictEqual(await p.$eval('#profilePublic', e => e.disabled), true);
     await p._ctx.close();
   });
 
