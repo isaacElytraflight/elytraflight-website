@@ -289,6 +289,23 @@ LEAF_PREVIEW_ALLOWED.update({
     "coordinate-descent": ["lasso-stationarity"],
 })
 LEAF_PREVIEW_ALLOWED.update({
+    # CS 189 batch 2 leaves: nothing in the graph lists these as prerequisites.
+    # A smaller neighbor count is the flexibility the squared-error split measures.
+    # Reconstruction is what a later regression in those coordinates, and a
+    # low-rank truncation, both use. A mixture is the parametric density that
+    # follows a bump average. Logistic regression is the next likelihood model
+    # after the mixture alternation. A squared penalty is the later control on
+    # the variance term.
+    "k-nearest-neighbors": ["bias-variance-tradeoff"],
+    "pca-reconstruction": [
+        "principal-components-regression",
+        "low-rank-approximation",
+    ],
+    "kernel-density-estimate": ["gaussian-mixture-model"],
+    "expectation-maximization": ["logistic-regression"],
+    "bias-variance-tradeoff": ["ridge-regression", "weight-decay"],
+})
+LEAF_PREVIEW_ALLOWED.update({
     # validation-split has no dependents. Round 4 names the later uses of a
     # held-out choice: a neighbor count, a squared-error decomposition after
     # the predictor is chosen, and a penalty weight.

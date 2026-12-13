@@ -1,0 +1,208 @@
+{
+  "skill_id": "k-means-clustering",
+  "version": 1,
+  "questions": [
+    {
+      "id": "k-means-clustering-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "One full pass of k-means uses the current centers. What are the two updates, in the only order that makes the second use the first?",
+      "explanation": "The mean of a center's points is defined only after the assignment. Using every point in the sample would ignore the assignment. The farthest center raises the sum of squares. Labels are not part of this procedure.",
+      "options": [
+        "Assign each point to the nearest center, then replace each center by the mean of the points assigned to it.",
+        "Replace each center by the mean of every point in the sample, then assign points.",
+        "Assign each point to the farthest center, then delete the empty centers.",
+        "Replace each center by a training label, then vote those labels."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "k-means-clustering-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "Points on a line are 0, 2, and 10. Centers are 0 and 9. No point is equally far from both centers. After one assignment and one mean update, what is the new center that started at 0?",
+      "explanation": "Squared distances put 0 and 2 with the center at 0, and 10 with the center at 9. The mean of 0 and 2 is 1. The other center becomes 10. Leaving the center at 0 skips the mean update. Averaging all three points gives 4, which ignores the assignment.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 96\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>points at 0, 2, and 10</title><line x1=\"36\" y1=\"48\" x2=\"292\" y2=\"48\"/><polygon points=\"292,48 285.6,50.7 285.6,45.3\" fill=\"currentColor\" stroke=\"none\"/><text x=\"292\" y=\"66\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x</text><line x1=\"60.8\" y1=\"41\" x2=\"60.8\" y2=\"55\"/><circle cx=\"60.8\" cy=\"48\" r=\"2.6\" fill=\"currentColor\"/><text x=\"60.8\" y=\"32\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">0</text><line x1=\"102.1\" y1=\"41\" x2=\"102.1\" y2=\"55\"/><circle cx=\"102.1\" cy=\"48\" r=\"2.6\" fill=\"currentColor\"/><text x=\"102.1\" y=\"32\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">2</text><line x1=\"267.2\" y1=\"41\" x2=\"267.2\" y2=\"55\"/><circle cx=\"267.2\" cy=\"48\" r=\"2.6\" fill=\"currentColor\"/><text x=\"267.2\" y=\"32\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">10</text></svg>",
+      "figure_alt": "A number line with marks at 0, 2, and 10. Centers are not marked.",
+      "answer": 1.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "k-means-clustering-r1-q3",
+      "round": 1,
+      "type": "mc",
+      "prompt": "After an assignment step and after a mean step, what is guaranteed about the sum of squared distances to the assigned centers?",
+      "explanation": "Moving a point to a nearer center cannot raise its squared distance. For a fixed assignment, the mean is the minimizer of the sum of squared gaps, so the mean step cannot raise the sum either. Different initial centers can fall into different basins. The alternation does not promise the lowest possible sum.",
+      "options": [
+        "Both steps raise that sum unless the centers were already optimal.",
+        "Neither step increases that sum. The result can still depend on the initial centers, and it need not be a global minimum.",
+        "The assignment step reaches the global minimum, so the mean step can be skipped.",
+        "The sum is the same for every initialization, so the initial centers do not matter."
+      ],
+      "correct_index": 1,
+      "version": 1
+    },
+    {
+      "id": "k-means-clustering-r2-q1",
+      "round": 2,
+      "type": "order",
+      "prompt": "Put these steps in the order of one full pass. If a point is equally far from two centers, assign it to the center with the smaller index. Every center in this pass receives at least one point.",
+      "explanation": "The assignment compares distances, so those distances come first. The mean of a group is defined only after membership is known. The sum after the pass uses the updated centers, so it cannot be formed from the old centers.",
+      "steps": [
+        "Using the current centers, compute the squared distance from every point to every center.",
+        "Assign each point to the center with the smallest of those squared distances, breaking a tie by the smaller center index.",
+        "Replace each center by the coordinate-wise mean of the points just assigned to it.",
+        "Recompute the sum of squared distances from each point to its newly updated center."
+      ],
+      "version": 1
+    },
+    {
+      "id": "k-means-clustering-r2-q2",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "Points are \\((0,0)\\), \\((0,2)\\), \\((6,1)\\), and \\((6,3)\\). Centers are \\((1,1)\\) and \\((5,1)\\). No point is equally far from both. After one assignment and one mean update, what is the second coordinate of the center that started at \\((1,1)\\)?",
+      "explanation": "\\((0,0)\\) and \\((0,2)\\) are closer to \\((1,1)\\). Their mean is \\((0,1)\\). The second coordinate is 1. The points \\((6,1)\\) and \\((6,3)\\) update the other center. Averaging all four second coordinates gives 1.5, which includes points that were not assigned to this center.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 210\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>four points</title><line x1=\"44\" y1=\"176\" x2=\"276\" y2=\"176\"/><polygon points=\"276,176 269.6,178.7 269.6,173.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"44\" y1=\"176\" x2=\"44\" y2=\"28\"/><polygon points=\"44,28 46.7,34.4 41.3,34.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"274\" y=\"192\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x1</text><text x=\"52\" y=\"16\" text-anchor=\"start\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x2</text><circle cx=\"98.9\" cy=\"140.9\" r=\"2.6\" fill=\"currentColor\"/><text x=\"98.9\" y=\"128.9\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">a</text><circle cx=\"98.9\" cy=\"89\" r=\"2.6\" fill=\"currentColor\"/><text x=\"98.9\" y=\"77\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">b</text><circle cx=\"221.1\" cy=\"115\" r=\"2.6\" fill=\"currentColor\"/><text x=\"221.1\" y=\"103\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">c</text><circle cx=\"221.1\" cy=\"63.1\" r=\"2.6\" fill=\"currentColor\"/><text x=\"221.1\" y=\"51.1\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">d</text></svg>",
+      "figure_alt": "Four filled points. Centers are not drawn.",
+      "answer": 1.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "k-means-clustering-r2-q3",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "Points on a line are 0, 2, and 10. Centers start at 0 and 10. After assigning each point to the nearer center and replacing each center by the mean of its points, what is the sum of squared distances from the points to their updated centers?",
+      "explanation": "0 and 2 go to the center at 0, and 10 stays with 10. The updated centers are 1 and 10. Squared gaps are \\((0-1)^2\\), \\((2-1)^2\\), and \\((10-10)^2\\), which add to 2. The sum before the mean update, with centers still at 0 and 10, is 4. That older sum is not the value after the update.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 96\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>points at 0, 2, and 10</title><line x1=\"36\" y1=\"48\" x2=\"292\" y2=\"48\"/><polygon points=\"292,48 285.6,50.7 285.6,45.3\" fill=\"currentColor\" stroke=\"none\"/><text x=\"292\" y=\"66\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x</text><line x1=\"60.8\" y1=\"41\" x2=\"60.8\" y2=\"55\"/><circle cx=\"60.8\" cy=\"48\" r=\"2.6\" fill=\"currentColor\"/><text x=\"60.8\" y=\"32\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">0</text><line x1=\"102.1\" y1=\"41\" x2=\"102.1\" y2=\"55\"/><circle cx=\"102.1\" cy=\"48\" r=\"2.6\" fill=\"currentColor\"/><text x=\"102.1\" y=\"32\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">2</text><line x1=\"267.2\" y1=\"41\" x2=\"267.2\" y2=\"55\"/><circle cx=\"267.2\" cy=\"48\" r=\"2.6\" fill=\"currentColor\"/><text x=\"267.2\" y=\"32\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">10</text></svg>",
+      "figure_alt": "A number line with marks at 0, 2, and 10.",
+      "answer": 2.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "k-means-clustering-r3-q1",
+      "round": 3,
+      "type": "symbolic",
+      "prompt": "One cluster contains only the two numbers a and b. The center that minimizes the sum of squared distances to these two numbers is their average. Write that center in a and b.",
+      "explanation": "The sum of squared gaps from c is \\((a-c)^2+(b-c)^2\\). Its derivative \\(2(c-a)+2(c-b)\\) is zero at \\(c = (a+b)/2\\).\n• \\(a+b\\) is the sum, not the average.\n• \\(a-b\\) is a gap, not the minimizer.\n• \\(ab/2\\) multiplies the two numbers.",
+      "answer": "(a+b)/2",
+      "variables": [
+        {
+          "name": "a",
+          "min": -2.0,
+          "max": 4.0
+        },
+        {
+          "name": "b",
+          "min": 0.0,
+          "max": 5.0
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "0.5*(a+b)",
+        "(b+a)/2"
+      ],
+      "version": 1
+    },
+    {
+      "id": "k-means-clustering-r3-q2",
+      "round": 3,
+      "type": "mc",
+      "prompt": "Two runs use the same points and the same k, and different initial centers. Both runs stop when a pass no longer moves the centers. What can happen?",
+      "explanation": "Each pass does not increase the sum, but different initial centers can rest at different assignments. A pass that no longer moves is stable under the update. It need not be the lowest sum. Empty clusters are a case to repair. They are not required for a run to stop.",
+      "options": [
+        "They must stop at the same centers, because the sum of squares has one minimizer.",
+        "They must stop at the global minimizer, because each pass cuts the sum.",
+        "They can stop at different centers. A pass that no longer moves is a stationary point, not a certificate of the global minimum.",
+        "They fail unless every cluster stays empty."
+      ],
+      "correct_index": 2,
+      "version": 1
+    },
+    {
+      "id": "k-means-clustering-r3-q3",
+      "round": 3,
+      "type": "error",
+      "prompt": "One step below is false. Select that step, and the reason it fails. The points 0, 2, and 4 are all assigned to one center.",
+      "explanation": "The sum 6 and the count 3 are right. The center that minimizes the sum of squared gaps is the mean \\(6/3 = 2\\), not the sum. Later squared distances do use whatever center the update produced. Dividing by the count is the missing piece.",
+      "steps": [
+        "The three points assigned to the center are 0, 2, and 4.",
+        "Their sum is 6, and the assignment contains 3 points.",
+        "The updated center is the sum of the points, so the center moves to 6.",
+        "Squared distances after the update are measured to that updated center."
+      ],
+      "flaw_index": 2,
+      "reasons": [
+        "The center is the mean, the sum divided by the count, so it moves to 2.",
+        "The center is the largest point in the assignment, so it moves to 4.",
+        "The center is the sum of squares, so it moves to 0+4+16."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "k-means-clustering-r4-q1",
+      "round": 4,
+      "type": "multi",
+      "prompt": "Which statements about k-means are true? Select every true statement.",
+      "explanation": "Both steps are minimizations of the same sum, one over assignments and one over centers, so neither raises it. The sum can have several basins. There are no labels in the update. A stable center is not automatically the global minimizer.",
+      "preview": [
+        "gaussian-mixture-model"
+      ],
+      "options": [
+        "Assigning each point to the nearest center cannot increase the sum of squared distances.",
+        "Replacing a center by the mean of its assigned points cannot increase that sum.",
+        "Two different initializations can stop at different centers.",
+        "Every initialization reaches a global minimum of the sum of squares.",
+        "Each point has a label, and the mean update must match that label."
+      ],
+      "correct_indices": [
+        0,
+        1,
+        2
+      ],
+      "version": 1
+    },
+    {
+      "id": "k-means-clustering-r4-q2",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "Points are \\((0,0)\\), \\((3,0)\\), and \\((12,1)\\). Centers start at \\((1,1)\\) and \\((9,1)\\). No point is equally far from both. After one assignment and one mean update, what is the sum of squared distances from the points to their updated centers?",
+      "explanation": "\\((0,0)\\) and \\((3,0)\\) are closer to \\((1,1)\\). \\((12,1)\\) is closer to \\((9,1)\\). Updated centers are \\((1.5,0)\\) and \\((12,1)\\). Squared distances are \\(1.5^2\\), \\(1.5^2\\), and 0, which add to 4.5. Averaging all three points into one center is a different assignment. The sum before the mean update, with centers still at \\((1,1)\\) and \\((9,1)\\), is \\(2+5+9 = 16\\).",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 210\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>three points</title><line x1=\"44\" y1=\"176\" x2=\"276\" y2=\"176\"/><polygon points=\"276,176 269.6,178.7 269.6,173.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"44\" y1=\"176\" x2=\"44\" y2=\"28\"/><polygon points=\"44,28 46.7,34.4 41.3,34.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"274\" y=\"192\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x1</text><text x=\"52\" y=\"16\" text-anchor=\"start\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x2</text><circle cx=\"98.9\" cy=\"140.9\" r=\"2.6\" fill=\"currentColor\"/><text x=\"98.9\" y=\"128.9\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">a</text><circle cx=\"129.5\" cy=\"140.9\" r=\"2.6\" fill=\"currentColor\"/><text x=\"129.5\" y=\"128.9\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">b</text><circle cx=\"221.1\" cy=\"63.1\" r=\"2.6\" fill=\"currentColor\"/><text x=\"221.1\" y=\"51.1\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">c</text></svg>",
+      "figure_alt": "Three filled points. Centers are not drawn.",
+      "preview": [
+        "gaussian-mixture-model"
+      ],
+      "answer": 4.5,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "k-means-clustering-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "A point is equally far from two centers. What does that equality say about the centers?",
+      "explanation": "Equal distance means both assignments give that point the same squared cost. The procedure still has to pick one assignment. The rest of the sum can be far from minimal. Discarding the point changes the sample. Averaging the centers is not the mean of an assignment.",
+      "preview": [
+        "gaussian-mixture-model"
+      ],
+      "options": [
+        "The centers are a global minimum, because a tie can happen only at the optimum.",
+        "The point must be discarded before the mean update.",
+        "The two centers must be replaced by their average immediately.",
+        "The assignment needs a stated tie break. A tie alone does not show that the centers minimize the sum."
+      ],
+      "correct_index": 3,
+      "version": 1
+    }
+  ]
+}

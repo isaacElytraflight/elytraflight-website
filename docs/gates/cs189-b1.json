@@ -15,12 +15,12 @@
     {
       "name": "schema",
       "ok": true,
-      "summary": "OK: all checks passed (350 warning(s))"
+      "summary": "OK: all checks passed (371 warning(s))"
     },
     {
       "name": "video",
       "ok": true,
-      "summary": "video ok: 1044 skills, 299 with a video"
+      "summary": "video ok: 1044 skills, 306 with a video"
     },
     {
       "name": "reference",
@@ -70,7 +70,7 @@
     {
       "name": "test-merge",
       "ok": true,
-      "summary": "34 passed, 0 failed"
+      "summary": "35 passed, 0 failed"
     },
     {
       "name": "test-migrate",
@@ -80,7 +80,7 @@
     {
       "name": "puppeteer",
       "ok": true,
-      "summary": "146 passed, 0 failed"
+      "summary": "154 passed, 0 failed"
     }
   ]
 }

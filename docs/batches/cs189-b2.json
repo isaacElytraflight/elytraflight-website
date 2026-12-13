@@ -1,17 +1,26 @@
 {
   "id": "cs189-b2",
-  "label": "Densities, mixtures, and logistic models",
+  "label": "Neighbors, densities, and squared-error bias",
   "box": "Introduction to machine learning",
   "skills": [
+    "k-nearest-neighbors",
+    "k-means-clustering",
+    "pca-reconstruction",
     "kernel-density-estimate",
     "gaussian-mixture-model",
     "expectation-maximization",
-    "bias-variance-tradeoff",
-    "logistic-regression",
-    "logistic-decision-boundary",
-    "logistic-regression-gradient"
+    "bias-variance-tradeoff"
   ],
   "areas": {
+    "k-nearest-neighbors": [
+      "machine-learning"
+    ],
+    "k-means-clustering": [
+      "machine-learning"
+    ],
+    "pca-reconstruction": [
+      "machine-learning"
+    ],
     "kernel-density-estimate": [
       "machine-learning"
     ],
@@ -22,15 +31,6 @@
       "machine-learning"
     ],
     "bias-variance-tradeoff": [
-      "machine-learning"
-    ],
-    "logistic-regression": [
-      "machine-learning"
-    ],
-    "logistic-decision-boundary": [
-      "machine-learning"
-    ],
-    "logistic-regression-gradient": [
       "machine-learning"
     ]
   },

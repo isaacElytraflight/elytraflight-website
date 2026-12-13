@@ -48,7 +48,7 @@ The Gaussian-residual maximizer and the Gaussian-prior ridge fit stay the optimi
 
 ### B1
 
-The first shipped slice is seven foundations: `probability-density`, `normal-distribution`, `general-maximum-likelihood`, `supervised-learning-problem`, `prediction-loss`, `train-and-test-split`, and `validation-split`. `k-nearest-neighbors`, `k-means-clustering`, and `pca-reconstruction` stay coming soon for a follow-up.
+The foundations slice is seven skills: `probability-density`, `normal-distribution`, `general-maximum-likelihood`, `supervised-learning-problem`, `prediction-loss`, `train-and-test-split`, and `validation-split`. Neighbors, clustering, and reconstruction shipped in the following batch.
 
 | id | title | prereqs |
 |---|---|---|
@@ -56,21 +56,20 @@ The first shipped slice is seven foundations: `probability-density`, `normal-dis
 | `prediction-loss` | A prediction loss | `supervised-learning-problem` |
 | `train-and-test-split` | Training and test data | `prediction-loss`, `random-variable-expectation` |
 | `validation-split` | A validation split | `train-and-test-split` |
-| `k-nearest-neighbors` | k nearest neighbors | `train-and-test-split`, `vector-norms-lp` |
-| `k-means-clustering` | k-means clustering | `vector-norms-lp`, `random-variable-expectation` |
-| `pca-reconstruction` | Reconstructing from principal components | `principal-component-analysis`, `orthogonal-projection` |
 
 ### B2
 
 | id | title | prereqs |
 |---|---|---|
+| `k-nearest-neighbors` | k nearest neighbors | `train-and-test-split`, `vector-norms-lp` |
+| `k-means-clustering` | k-means clustering | `vector-norms-lp`, `random-variable-expectation` |
+| `pca-reconstruction` | Reconstructing from principal components | `principal-component-analysis`, `orthogonal-projection` |
 | `kernel-density-estimate` | Kernel density estimation | `probability-density` |
 | `gaussian-mixture-model` | A Gaussian mixture | `gaussian-random-vectors`, `general-maximum-likelihood`, `k-means-clustering` |
 | `expectation-maximization` | Expectation maximization for a mixture | `gaussian-mixture-model`, `general-maximum-likelihood` |
 | `bias-variance-tradeoff` | Bias and variance of a predictor | `least-squares-data-fitting`, `train-and-test-split`, `variance-of-a-random-variable` |
-| `logistic-regression` | Logistic regression | `general-maximum-likelihood`, `prediction-loss`, `matrix-vector-product` |
-| `logistic-decision-boundary` | The logistic decision boundary | `logistic-regression`, `vector-norms-lp` |
-| `logistic-regression-gradient` | Gradient of the logistic loss | `logistic-regression`, `gradient-descent` |
+
+The logistic model, its decision boundary, and the gradient of its loss stay in the prediction box. They are not in this content batch. They remain coming soon for a follow-up: `logistic-regression`, `logistic-decision-boundary`, `logistic-regression-gradient`.
 
 ### B3
 

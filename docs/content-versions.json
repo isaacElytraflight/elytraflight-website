@@ -19943,6 +19943,370 @@
       "version": 1
     },
     {
+      "id": "k-nearest-neighbors-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "k-nearest-neighbors-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "k-nearest-neighbors-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "k-nearest-neighbors-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "k-nearest-neighbors-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "k-nearest-neighbors-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "k-nearest-neighbors-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "k-nearest-neighbors-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "k-nearest-neighbors-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "k-nearest-neighbors-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "k-nearest-neighbors-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "k-nearest-neighbors-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "k-nearest-neighbors#explainer",
+      "version": 1
+    },
+    {
+      "id": "k-means-clustering-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "k-means-clustering-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "k-means-clustering-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "k-means-clustering-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "k-means-clustering-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "k-means-clustering-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "k-means-clustering-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "k-means-clustering-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "k-means-clustering-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "k-means-clustering-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "k-means-clustering-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "k-means-clustering-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "k-means-clustering#explainer",
+      "version": 1
+    },
+    {
+      "id": "pca-reconstruction-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "pca-reconstruction-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "pca-reconstruction-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "pca-reconstruction-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "pca-reconstruction-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "pca-reconstruction-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "pca-reconstruction-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "pca-reconstruction-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "pca-reconstruction-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "pca-reconstruction-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "pca-reconstruction-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "pca-reconstruction-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "pca-reconstruction#explainer",
+      "version": 1
+    },
+    {
+      "id": "kernel-density-estimate-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "kernel-density-estimate-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "kernel-density-estimate-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "kernel-density-estimate-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "kernel-density-estimate-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "kernel-density-estimate-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "kernel-density-estimate-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "kernel-density-estimate-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "kernel-density-estimate-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "kernel-density-estimate-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "kernel-density-estimate-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "kernel-density-estimate-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "kernel-density-estimate#explainer",
+      "version": 1
+    },
+    {
+      "id": "gaussian-mixture-model-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "gaussian-mixture-model-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "gaussian-mixture-model-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "gaussian-mixture-model-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "gaussian-mixture-model-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "gaussian-mixture-model-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "gaussian-mixture-model-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "gaussian-mixture-model-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "gaussian-mixture-model-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "gaussian-mixture-model-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "gaussian-mixture-model-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "gaussian-mixture-model-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "gaussian-mixture-model#explainer",
+      "version": 1
+    },
+    {
+      "id": "expectation-maximization-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "expectation-maximization-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "expectation-maximization-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "expectation-maximization-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "expectation-maximization-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "expectation-maximization-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "expectation-maximization-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "expectation-maximization-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "expectation-maximization-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "expectation-maximization-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "expectation-maximization-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "expectation-maximization-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "expectation-maximization#explainer",
+      "version": 1
+    },
+    {
+      "id": "bias-variance-tradeoff-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "bias-variance-tradeoff-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "bias-variance-tradeoff-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "bias-variance-tradeoff-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "bias-variance-tradeoff-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "bias-variance-tradeoff-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "bias-variance-tradeoff-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "bias-variance-tradeoff-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "bias-variance-tradeoff-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "bias-variance-tradeoff-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "bias-variance-tradeoff-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "bias-variance-tradeoff-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "bias-variance-tradeoff#explainer",
+      "version": 1
+    },
+    {
       "id": "probability-density-r1-q1",
       "version": 1
     },

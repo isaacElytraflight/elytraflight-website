@@ -1243,6 +1243,16 @@ Items above version 1:
 
 The shingle gate and the manual spot audit are deferred. They are not part of this batch.
 
+## Neighbors, densities, and squared-error bias — cs189-b2
+
+Box: Introduction to machine learning.
+
+Skills: `k-nearest-neighbors`, `k-means-clustering`, `pca-reconstruction`, `kernel-density-estimate`, `gaussian-mixture-model`, `expectation-maximization`, `bias-variance-tradeoff`.
+
+Every item is version 1.
+
+The shingle gate and the manual spot audit are deferred. They are not part of this batch.
+
 ## Foundations: densities, likelihood, and prediction — cs189-b1
 
 Box: Introduction to machine learning.

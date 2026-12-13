@@ -1,0 +1,208 @@
+{
+  "skill_id": "k-nearest-neighbors",
+  "version": 1,
+  "questions": [
+    {
+      "id": "k-nearest-neighbors-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "A neighbor rule is asked for the label of a new point. What does the rule keep, and what does it return?",
+      "explanation": "The rule never compresses the sample into a fixed-length weight vector. Closeness is Euclidean distance, and the prediction is the most common label among the k nearest stored points. Moving centers averages unlabeled groups. A bump average estimates a density rather than a label.",
+      "options": [
+        "It stores every training point and its label, and it returns the label that appears most often among the k closest stored points.",
+        "It replaces the training sample by one weight vector whose length equals k, then returns the sign of a linear score.",
+        "It moves k centers to the averages of the points assigned to them, and it returns a center index.",
+        "It averages a bump of width k at each training point and returns the height of that average."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "k-nearest-neighbors-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "Training points are \\((0,0)\\), \\((3,0)\\), and \\((0,4)\\). The query is \\((1,1)\\). No two distances are equal. What is the Euclidean distance from the query to its nearest training point?",
+      "explanation": "Squared distances are \\(1^2+1^2 = 2\\) to \\((0,0)\\), \\(2^2+1^2 = 5\\) to \\((3,0)\\), and \\(1^2+3^2 = 10\\) to \\((0,4)\\). The smallest is 2, so the Euclidean distance is \\(\\sqrt{2}\\). Reporting the squared distance leaves the square root undone. The middle squared distance 5 is not the nearest.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 210\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>three stored points and a query</title><line x1=\"44\" y1=\"176\" x2=\"276\" y2=\"176\"/><polygon points=\"276,176 269.6,178.7 269.6,173.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"44\" y1=\"176\" x2=\"44\" y2=\"28\"/><polygon points=\"44,28 46.7,34.4 41.3,34.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"274\" y=\"192\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x1</text><text x=\"52\" y=\"16\" text-anchor=\"start\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x2</text><circle cx=\"98.9\" cy=\"140.9\" r=\"2.6\" fill=\"currentColor\"/><text x=\"98.9\" y=\"128.9\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">a</text><circle cx=\"221.1\" cy=\"140.9\" r=\"2.6\" fill=\"currentColor\"/><text x=\"221.1\" y=\"128.9\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">b</text><circle cx=\"98.9\" cy=\"63.1\" r=\"2.6\" fill=\"currentColor\"/><text x=\"98.9\" y=\"51.1\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">c</text><circle cx=\"139.6\" cy=\"121.5\" r=\"5\"/><text x=\"139.6\" y=\"137.5\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">q</text></svg>",
+      "figure_alt": "Three filled training points and an open query circle. No distances are drawn.",
+      "answer": 1.41421,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "k-nearest-neighbors-r1-q3",
+      "round": 1,
+      "type": "mc",
+      "prompt": "Two neighbor rules use the same training sample. One uses a smaller k than the other. What does the smaller k do?",
+      "explanation": "A smaller neighborhood copies the labels of fewer nearby points, so the prediction can change when one noisy label moves. The rule still stores the whole sample. On distinct points, the 1-neighbor training error is zero, because each stored point is its own nearest neighbor. That zero is not a reason to prefer small k on fresh points.",
+      "options": [
+        "It ignores the training labels and returns the mean of the features.",
+        "It follows the training sample more closely, including the sample's noise.",
+        "It stores fewer points, deleting every point beyond the first k.",
+        "It forces the training error on distinct points to rise."
+      ],
+      "correct_index": 1,
+      "version": 1
+    },
+    {
+      "id": "k-nearest-neighbors-r2-q1",
+      "round": 2,
+      "type": "order",
+      "prompt": "Put these steps in the order that labels one query by 1 nearest neighbor, using Euclidean distance and this tie rule: if several training points share the smallest distance, keep the one that appears earlier in the training list.",
+      "explanation": "The comparison needs the distances before any point can be marked. The label is read from the marked point, so it cannot be read first. The prediction is that label, so it cannot be emitted before the label is read. Squared distance preserves the Euclidean order because every distance is nonnegative.",
+      "steps": [
+        "Compute the squared Euclidean distance from the query to every training point.",
+        "Mark the training point with the smallest of those squared distances, using the earlier list position if several share it.",
+        "Read the stored label of that marked point.",
+        "Emit that label as the prediction for the query."
+      ],
+      "version": 1
+    },
+    {
+      "id": "k-nearest-neighbors-r2-q2",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "Training points are \\((0,0)\\), \\((4,0)\\), and \\((0,3)\\). The query is \\((1,1)\\). No two distances are equal. What is the squared Euclidean distance from the query to its second-nearest training point?",
+      "explanation": "Squared distances are 2 to \\((0,0)\\), 10 to \\((4,0)\\), and \\(1^2+2^2 = 5\\) to \\((0,3)\\). Sorted, they are 2, 5, 10. The second is 5. The nearest squared distance is 2, and the farthest is 10.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 210\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>three stored points and a query</title><line x1=\"44\" y1=\"176\" x2=\"276\" y2=\"176\"/><polygon points=\"276,176 269.6,178.7 269.6,173.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"44\" y1=\"176\" x2=\"44\" y2=\"28\"/><polygon points=\"44,28 46.7,34.4 41.3,34.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"274\" y=\"192\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x1</text><text x=\"52\" y=\"16\" text-anchor=\"start\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x2</text><circle cx=\"98.9\" cy=\"140.9\" r=\"2.6\" fill=\"currentColor\"/><text x=\"98.9\" y=\"128.9\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">a</text><circle cx=\"221.1\" cy=\"140.9\" r=\"2.6\" fill=\"currentColor\"/><text x=\"221.1\" y=\"128.9\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">b</text><circle cx=\"98.9\" cy=\"63.1\" r=\"2.6\" fill=\"currentColor\"/><text x=\"98.9\" y=\"51.1\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">c</text><circle cx=\"129.5\" cy=\"115\" r=\"5\"/><text x=\"129.5\" y=\"131\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">q</text></svg>",
+      "figure_alt": "Three filled training points and an open query. No distances are drawn.",
+      "answer": 5.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "k-nearest-neighbors-r2-q3",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "Training labels, in list order, are \\(+1\\) at \\((0,0)\\), \\(-1\\) at \\((2,0)\\), \\(-1\\) at \\((0,2)\\), and \\(-1\\) at \\((5,5)\\). The query is \\((0.5,0.5)\\). The two points tied for second place are both inside the three nearest. How many of those three nearest labels equal \\(-1\\)?",
+      "explanation": "Squared distances are \\(0.5\\) to \\((0,0)\\), \\(2.5\\) to \\((2,0)\\), \\(2.5\\) to \\((0,2)\\), and \\(40.5\\) to \\((5,5)\\). The three nearest are \\((0,0)\\), \\((2,0)\\), and \\((0,2)\\), with labels \\(+1\\), \\(-1\\), and \\(-1\\). Two of them are \\(-1\\). Counting the far point as well would give three, and that point is not among the three nearest.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 210\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>four stored points and a query</title><line x1=\"44\" y1=\"176\" x2=\"276\" y2=\"176\"/><polygon points=\"276,176 269.6,178.7 269.6,173.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"44\" y1=\"176\" x2=\"44\" y2=\"28\"/><polygon points=\"44,28 46.7,34.4 41.3,34.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"274\" y=\"192\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x1</text><text x=\"52\" y=\"16\" text-anchor=\"start\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x2</text><circle cx=\"98.9\" cy=\"140.9\" r=\"2.6\" fill=\"currentColor\"/><text x=\"98.9\" y=\"128.9\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">a</text><circle cx=\"147.8\" cy=\"140.9\" r=\"2.6\" fill=\"currentColor\"/><text x=\"147.8\" y=\"128.9\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">b</text><circle cx=\"98.9\" cy=\"109.8\" r=\"2.6\" fill=\"currentColor\"/><text x=\"98.9\" y=\"97.8\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">c</text><circle cx=\"221.1\" cy=\"63.1\" r=\"2.6\" fill=\"currentColor\"/><text x=\"221.1\" y=\"51.1\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">d</text><circle cx=\"111.2\" cy=\"133.2\" r=\"5\"/><text x=\"111.2\" y=\"149.2\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">q</text></svg>",
+      "figure_alt": "Four filled training points and an open query near the origin. No distances are drawn.",
+      "answer": 2.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "k-nearest-neighbors-r3-q1",
+      "round": 3,
+      "type": "symbolic",
+      "prompt": "A neighbor vote has p votes for the positive label and k votes in total. The signed margin is twice the positive count, minus the total count. Write that margin in p and k.",
+      "explanation": "The negative count is \\(k-p\\), so the positive count minus the negative count is \\(p-(k-p) = 2p-k\\).\n• \\(p-k\\) drops the second copy of the positive count.\n• \\(p+k\\) adds the symbols instead of comparing the two counts.\n• \\(p/k\\) is a share, not the signed margin.",
+      "answer": "2*p - k",
+      "variables": [
+        {
+          "name": "p",
+          "min": 0.2,
+          "max": 4.0
+        },
+        {
+          "name": "k",
+          "min": 0.2,
+          "max": 6.0
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "p-(k-p)",
+        "p+p-k"
+      ],
+      "version": 1
+    },
+    {
+      "id": "k-nearest-neighbors-r3-q2",
+      "round": 3,
+      "type": "mc",
+      "prompt": "The training points are distinct. A 1-neighbor rule is scored on those same training points. What is true of that score?",
+      "explanation": "With distinct points, the nearest stored point to a training point is itself, at distance 0, so every training label is copied and the training error is zero. Fresh points are not in that list. Their error can be large while the training error stays zero. The most common training label is not what a 1-neighbor rule returns at every point.",
+      "options": [
+        "It equals the error the rule will have on fresh points from the same population.",
+        "It grows when k is replaced by 1, because one neighbor cannot memorize a point.",
+        "It is zero, because each stored point is its own nearest neighbor, so it is not an estimate of error on fresh points.",
+        "It is the fraction of training points whose label differs from the most common training label."
+      ],
+      "correct_index": 2,
+      "version": 1
+    },
+    {
+      "id": "k-nearest-neighbors-r3-q3",
+      "round": 3,
+      "type": "error",
+      "prompt": "One step below is false. Select that step, and the reason it fails. The query is \\((1,2)\\). Training points are \\((1,0)\\) and \\((4,2)\\).",
+      "explanation": "The two squared distances 4 and 9 are right. The smaller one is 4, so the nearest point is \\((1,0)\\), not \\((4,2)\\). The last step is the right reading of whichever point was selected. The comparison that calls 4 the larger number is the false step.",
+      "steps": [
+        "The squared distance from (1,2) to (1,0) is 0+4, which equals 4.",
+        "The squared distance from (1,2) to (4,2) is 9+0, which equals 9.",
+        "4 is larger than 9, so the nearest training point is (4,2).",
+        "The prediction is the stored label of the point just selected."
+      ],
+      "flaw_index": 2,
+      "reasons": [
+        "4 is smaller than 9, so the nearest point is the one at squared distance 4.",
+        "The two squared distances should be added before a neighbor is chosen.",
+        "The farther point is always the neighbor when both distances are positive."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "k-nearest-neighbors-r4-q1",
+      "round": 4,
+      "type": "multi",
+      "prompt": "Which statements about a Euclidean k-neighbor rule are true? Select every true statement.",
+      "explanation": "The rule stores the sample. Squaring is increasing on nonnegative numbers, so it does not change which point is nearest. A smaller neighborhood tracks individual labels, including noise. There is no weight vector of length k. The 1-neighbor training error on distinct points is zero and does not estimate fresh-point error.",
+      "preview": [
+        "bias-variance-tradeoff"
+      ],
+      "options": [
+        "The rule stores the training points and their labels.",
+        "For nonnegative distances, the nearest point by squared Euclidean distance is the nearest point by Euclidean distance.",
+        "A smaller k can follow noise in the training sample more closely.",
+        "Fitting the rule replaces the training sample by one weight vector of length k.",
+        "On distinct training points, the 1-neighbor error on those same points estimates the error on fresh points."
+      ],
+      "correct_indices": [
+        0,
+        1,
+        2
+      ],
+      "version": 1
+    },
+    {
+      "id": "k-nearest-neighbors-r4-q2",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "Training points are \\((0,0)\\) with label 1, \\((6,0)\\) with label 2, \\((0,8)\\) with label 2, and \\((1,1)\\) with label 1. The query is \\((2,2)\\). No two distances are equal. What is the squared Euclidean distance from the query to its second-nearest training point?",
+      "explanation": "Squared distances are 8 to \\((0,0)\\), 20 to \\((6,0)\\), 40 to \\((0,8)\\), and 2 to \\((1,1)\\). Sorted, they are 2, 8, 20, 40. The second is 8. The nearest squared distance is 2. Using the label of the nearest point answers a different question.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 210\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>four stored points and a query</title><line x1=\"44\" y1=\"176\" x2=\"276\" y2=\"176\"/><polygon points=\"276,176 269.6,178.7 269.6,173.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"44\" y1=\"176\" x2=\"44\" y2=\"28\"/><polygon points=\"44,28 46.7,34.4 41.3,34.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"274\" y=\"192\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x1</text><text x=\"52\" y=\"16\" text-anchor=\"start\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x2</text><circle cx=\"98.9\" cy=\"140.9\" r=\"2.6\" fill=\"currentColor\"/><text x=\"98.9\" y=\"128.9\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">a</text><circle cx=\"221.1\" cy=\"140.9\" r=\"2.6\" fill=\"currentColor\"/><text x=\"221.1\" y=\"128.9\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">b</text><circle cx=\"98.9\" cy=\"63.1\" r=\"2.6\" fill=\"currentColor\"/><text x=\"98.9\" y=\"51.1\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">c</text><circle cx=\"119.3\" cy=\"131.2\" r=\"2.6\" fill=\"currentColor\"/><text x=\"119.3\" y=\"119.2\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">d</text><circle cx=\"139.6\" cy=\"121.5\" r=\"5\"/><text x=\"139.6\" y=\"137.5\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">q</text></svg>",
+      "figure_alt": "Four filled training points and an open query. No distances are drawn.",
+      "preview": [
+        "bias-variance-tradeoff"
+      ],
+      "answer": 8.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "k-nearest-neighbors-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "A neighbor count k must be chosen, and a separate batch of fresh points must stay untouched until the final estimate of error. Which choice of k respects that split?",
+      "explanation": "The final fresh batch estimates error only if it did not choose the rule. Using it to pick k spends that estimate. The 1-neighbor training error is zero for every distinct sample, so it does not pick k. Distance to the origin ignores labels and neighbors. A slice held out of the fitting sample can score each k without touching the final batch.",
+      "preview": [
+        "bias-variance-tradeoff"
+      ],
+      "options": [
+        "Choose k by the error on the final fresh batch, then report that same error.",
+        "Choose the k that makes the 1-neighbor training error smallest.",
+        "Choose k by the average distance from each training point to the origin.",
+        "Choose k by the error on a held-out slice of the training sample, and do not look at the final fresh batch while choosing."
+      ],
+      "correct_index": 3,
+      "version": 1
+    }
+  ]
+}

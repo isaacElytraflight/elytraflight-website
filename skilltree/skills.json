@@ -21605,7 +21605,6 @@
         "vector-norms-lp"
       ],
       "owns": "k nearest neighbors",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -21617,7 +21616,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=gs9E7E0qOIc",
+        "title": "K-nearest neighbors in 3 min"
+      }
     },
     {
       "id": "k-means-clustering",
@@ -21628,7 +21631,6 @@
         "random-variable-expectation"
       ],
       "owns": "k-means clustering",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -21640,7 +21642,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=4b5d3muPQmA",
+        "title": "K-means clustering"
+      }
     },
     {
       "id": "pca-reconstruction",
@@ -21651,7 +21657,6 @@
         "orthogonal-projection"
       ],
       "owns": "principal-component reconstruction",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -21663,7 +21668,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=B1z2zTQ1gxw",
+        "title": "Minimising reconstruction from the leading components"
+      }
     },
     {
       "id": "kernel-density-estimate",
@@ -21673,7 +21682,6 @@
         "probability-density"
       ],
       "owns": "kernel density estimate",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -21685,7 +21693,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=6sGOMbC5xdE",
+        "title": "Kernel density estimation"
+      }
     },
     {
       "id": "gaussian-mixture-model",
@@ -21697,7 +21709,6 @@
         "k-means-clustering"
       ],
       "owns": "Gaussian mixture",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -21709,7 +21720,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=wT2yLNUfyoM",
+        "title": "Gaussian mixture models"
+      }
     },
     {
       "id": "expectation-maximization",
@@ -21720,7 +21735,6 @@
         "general-maximum-likelihood"
       ],
       "owns": "expectation maximization for a mixture",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -21732,7 +21746,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=REypj2sy_5U",
+        "title": "How expectation maximization updates a mixture"
+      }
     },
     {
       "id": "bias-variance-tradeoff",
@@ -21744,7 +21762,6 @@
         "variance-of-a-random-variable"
       ],
       "owns": "bias-variance decomposition",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -21756,7 +21773,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=EuBBz3bI-aA",
+        "title": "Bias and variance"
+      }
     },
     {
       "id": "logistic-regression",

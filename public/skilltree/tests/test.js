@@ -664,6 +664,14 @@ function serveFixture(req, p) {
         if (Object.prototype.hasOwnProperty.call(p._videoPatch, skill.id)) skill.video = p._videoPatch[skill.id];
       }
     }
+    if (p._unplayable && p._unplayable.length) {
+      const drop = new Set(p._unplayable);
+      const banks = data.banks || {};
+      drop.forEach(id => {
+        const meta = banks[id];
+        if (meta && meta.rounds) meta.rounds[1] = 0;
+      });
+    }
     return jsonResponse(req, data);
   }
   if (/\/collections(?:\.[0-9a-fA-F]+)?\.json$/.test(url)) return jsonResponse(req, FIXTURE_COLLECTIONS_TEXT);
@@ -798,6 +806,7 @@ async function newPage(seed, opts = {}) {
   p._agentCodeCalls = [];
   p._agentCodes = [];
   p._videoPatch = opts.videoPatch || null;
+  p._unplayable = Array.isArray(opts.unplayable) ? opts.unplayable : null;
   await p.setRequestInterception(true);
   p.on('request', req => routeRequest(req, p, opts));
   
@@ -827,11 +836,16 @@ async function newPage(seed, opts = {}) {
       })
     };
   }, opts.session || null);
+
+  if (!opts.showTour) {
+    await p.evaluateOnNewDocument(() => { window.__skillgroveSkipTour = true; });
+  }
   
-  if (seed) {
+  if (seed || opts.ui) {
     await p.goto(BASE_URL);
     await p.waitForSelector('body');
-    await p.evaluate((k, s) => localStorage.setItem(k, JSON.stringify(s)), KEY, seed);
+    if (seed) await p.evaluate((k, s) => localStorage.setItem(k, JSON.stringify(s)), KEY, seed);
+    if (opts.ui) await p.evaluate(ui => localStorage.setItem('skilltree.ui.v1', JSON.stringify(ui)), opts.ui);
   }
   
   await p.goto(BASE_URL, { waitUntil: 'networkidle0', timeout: 30000 });
@@ -1745,35 +1759,53 @@ async function test(name, fn) {
     await p2._ctx.close();
   });
 
-  await test('group by course is the default and a saved layout choice sticks', async () => {
+  await test('group by course is off by default and a saved layout choice sticks', async () => {
     const p = await newPage();
-    assert.strictEqual(await p.$eval('#btnGroup', e => e.getAttribute('aria-pressed')), 'true');
-    assert.strictEqual(await p.$eval('#btnGroup .t', e => e.textContent), 'Ungroup');
-    assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'grouped');
+    assert.strictEqual(await p.$eval('#btnGroup', e => e.getAttribute('aria-pressed')), 'false');
+    assert.strictEqual(await p.$eval('#btnGroup .t', e => e.textContent), 'Group by course');
+    assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'tree');
     assert.strictEqual(await p.evaluate(() => localStorage.getItem('skilltree.layout.v1')), null, 'a new profile has no saved layout');
+    const freshFlag = await p.evaluate(() => {
+      const raw = localStorage.getItem('skilltree.progress.v1');
+      if (!raw) return false;
+      return Object.prototype.hasOwnProperty.call(JSON.parse(raw), 'groupCourses');
+    });
+    assert.strictEqual(freshFlag, false, 'a new profile does not store a group courses override');
     await p.screenshot({ path: path.join(SHOTS_DIR, '07_grouped.png') });
 
     await openTreeScope(p);
     await p.click('#btnGroup');
     await sleep(700);
-    assert.strictEqual(await p.$eval('#btnGroup', e => e.getAttribute('aria-pressed')), 'false');
-    assert.strictEqual(await p.$eval('#btnGroup .t', e => e.textContent), 'Group by course');
-    assert.strictEqual(await p.evaluate(() => localStorage.getItem('skilltree.layout.v1')), 'tree');
-    assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'tree');
+    assert.strictEqual(await p.$eval('#btnGroup', e => e.getAttribute('aria-pressed')), 'true');
+    assert.strictEqual(await p.$eval('#btnGroup .t', e => e.textContent), 'Ungroup');
+    assert.strictEqual(await p.evaluate(() => localStorage.getItem('skilltree.layout.v1')), 'grouped');
+    assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'grouped');
+    assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.progress.v1')).groupCourses), true);
+    await p.reload({ waitUntil: 'networkidle0' });
+    await sleep(500);
+    assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'grouped', 'an explicit grouped choice stays grouped');
+    assert.strictEqual(await p.$eval('#btnGroup', e => e.getAttribute('aria-pressed')), 'true');
+
+    await p.evaluate(() => {
+      localStorage.setItem('skilltree.layout.v1', 'tree');
+      const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
+      cur.groupCourses = false;
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
+    });
     await p.reload({ waitUntil: 'networkidle0' });
     await sleep(500);
     assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'tree', 'an explicit tree choice stays tree');
     assert.strictEqual(await p.$eval('#btnGroup', e => e.getAttribute('aria-pressed')), 'false');
 
-    await p.evaluate(() => localStorage.setItem('skilltree.layout.v1', 'grouped'));
+    await p.evaluate(() => {
+      localStorage.removeItem('skilltree.layout.v1');
+      const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
+      delete cur.groupCourses;
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
+    });
     await p.reload({ waitUntil: 'networkidle0' });
     await sleep(500);
-    assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'grouped', 'an explicit grouped choice stays grouped');
-
-    await p.evaluate(() => localStorage.removeItem('skilltree.layout.v1'));
-    await p.reload({ waitUntil: 'networkidle0' });
-    await sleep(500);
-    assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'grouped', 'clearing the choice returns to group by course');
+    assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'tree', 'clearing the choice leaves group courses off');
     await p._ctx.close();
   });
 
@@ -2990,7 +3022,7 @@ async function test(name, fn) {
     assert(/one node at a time/i.test(header.sub), 'subtitle should have tagline');
     assert(/Elytraflight's Skill Tree/i.test(header.title), 'page title should use the product name');
     assert(/STEM/i.test(header.metaDesc), 'meta description should mention STEM');
-    assert.strictEqual(header.btnGroup, 'Ungroup', 'group by course is on by default');
+    assert.strictEqual(header.btnGroup, 'Group by course', 'group by course is off by default');
     
     await p.screenshot({ path: path.join(SHOTS_DIR, '13_rebranded_header.png') });
     await p._ctx.close();
@@ -4087,7 +4119,7 @@ async function test(name, fn) {
   await test('each skill renders once in the full tree and clones when grouped', async () => {
     const p = await newPage();
     assert.strictEqual(await p.evaluate(() => document.querySelectorAll('#world .tile').length), 0);
-    assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'grouped');
+    assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'tree');
     await showAll(p);
     await showTree(p);
     const tree = await p.evaluate(() => {
@@ -7241,6 +7273,7 @@ async function test(name, fn) {
 
   await test('grid view with one focus shows only that course', async () => {
     const p = await newPage();
+    await p.evaluate(() => localStorage.setItem('skilltree.layout.v1', 'grouped'));
     await openGrid(p, '?focus=ee105');
     const state = await gridFocusState(p);
     assert.strictEqual(state.focus, 'ee105');
@@ -7299,6 +7332,7 @@ async function test(name, fn) {
 
   await test('switching focus updates the grid immediately and switching views keeps it', async () => {
     const p = await newPage();
+    await p.evaluate(() => localStorage.setItem('skilltree.layout.v1', 'grouped'));
     await openGrid(p, '?focus=ee105');
     const ee = await gridFocusState(p);
     assertPartialGrid(ee, 'start ee105');
@@ -7864,10 +7898,12 @@ async function test(name, fn) {
     assert.strictEqual(grouped.groupedNodes, grouped.want.length);
     assert.strictEqual(grouped.treeNodes, grouped.want.length);
 
-    await openTreeScope(p);
-    await p.click('#btnGroup');
-    await sleep(500);
-    await closeTreeScope(p);
+    if (await p.$eval('#btnGroup', b => b.getAttribute('aria-pressed') === 'true')) {
+      await openTreeScope(p);
+      await p.click('#btnGroup');
+      await sleep(500);
+      await closeTreeScope(p);
+    }
     const treeMode = await p.evaluate(() => ({
       mode: document.getElementById('world').dataset.layout,
       tiles: [...document.querySelectorAll('#world .tile')].map(t => t.dataset.id).sort(),
@@ -7946,10 +7982,12 @@ async function test(name, fn) {
     assert.deepStrictEqual(ch17.grouped, ['bode', 'pole-zero']);
     assert.deepStrictEqual(ch17.tree, ['bode', 'pole-zero']);
 
-    await openTreeScope(p);
-    await p.click('#btnGroup');
-    await sleep(400);
-    await closeTreeScope(p);
+    if (await p.$eval('#btnGroup', b => b.getAttribute('aria-pressed') === 'true')) {
+      await openTreeScope(p);
+      await p.click('#btnGroup');
+      await sleep(400);
+      await closeTreeScope(p);
+    }
     const treeDom = await p.evaluate(() => {
       const stub = document.querySelector('.need-stub[data-id="stability"]');
       return { mode: document.getElementById('world').dataset.layout, text: stub && stub.textContent, tile: !!(stub && stub.classList.contains('tile')) };
@@ -8121,6 +8159,7 @@ async function test(name, fn) {
   await test('canvas lights view culls a pan at 2x and 10x skill count', async () => {
     const p = await newPage();
     await showAll(p);
+    await showGrouped(p);
     await p.evaluate(() => window.__skillgrove.lights.setScale(0.1));
     await sleep(250);
     const live = await p.evaluate(() => window.__skillgrove.canvas.stats());
@@ -9151,6 +9190,7 @@ async function test(name, fn) {
   await test('grouped prerequisite edges prefer the in-course copy', async () => {
     const p = await newPage();
     await pickBoxes(p, ['ee105-ucb', 'me132', 'nlo-tugraz']);
+    await showGrouped(p);
     const report = await p.evaluate(() => {
       const L = window.__skillgrove.layout().grouped;
       const edge = (a, b) => L.edges.some(e => e.fromKey === a && e.toKey === b);
@@ -11638,6 +11678,567 @@ async function test(name, fn) {
       return { w: row.width, left: row.left, right: row.right, panelLeft: panel.left, panelRight: panel.right };
     });
     assert.ok(phone.w > 40 && phone.left >= phone.panelLeft - 2 && phone.right <= phone.panelRight + 2, JSON.stringify(phone));
+    await p._ctx.close();
+  });
+
+  function overlapArea(a, b) {
+    if (!a || !b || a.w < 2 || b.w < 2) return 0;
+    const iw = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+    const ih = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+    return iw > 0 && ih > 0 ? iw * ih : 0;
+  }
+  async function tourReady(p) {
+    await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.tourReady, { timeout: 10000 });
+  }
+  async function tourFrame(p) {
+    return p.evaluate(() => {
+      const cardEl = document.getElementById('tourCard');
+      const cr = cardEl.getBoundingClientRect();
+      const box = el => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, w: r.width, h: r.height };
+      };
+      const dock = sel => {
+        const el = document.querySelector(sel);
+        return el ? box(el) : null;
+      };
+      return {
+        card: box(cardEl),
+        buttons: [...cardEl.querySelectorAll('button')].map(el => Object.assign(box(el), { id: el.id, text: el.textContent })),
+        spots: [...document.querySelectorAll('.tour-spot')].map(el => Object.assign(box(el), { ring: el.classList.contains('ring') })),
+        step: document.getElementById('tourStep').textContent,
+        title: document.getElementById('tourTitle').textContent,
+        roots: document.querySelectorAll('#tourRoot').length,
+        bodyPE: document.body.style.pointerEvents,
+        htmlPE: document.documentElement.style.pointerEvents,
+        vw: window.innerWidth,
+        vh: window.innerHeight,
+        todo: dock('#todoBook'),
+        zoom: dock('.zoomctl'),
+        chrome: dock('#chromeBar')
+      };
+    });
+  }
+  function assertTourInView(frame, label) {
+    const slop = 2;
+    const c = frame.card;
+    assert.ok(c.w > 40 && c.h > 40, label + ' card ' + JSON.stringify(c));
+    assert.ok(c.left >= -slop && c.top >= -slop && c.right <= frame.vw + slop && c.bottom <= frame.vh + slop, label + ' card offscreen ' + JSON.stringify(frame));
+    assert.strictEqual(frame.roots, 1, label + ' root count');
+    frame.buttons.forEach(b => {
+      assert.ok(b.w > 20 && b.h >= 32, label + ' button size ' + JSON.stringify(b));
+      assert.ok(b.left >= c.left - slop && b.right <= c.right + slop && b.top >= c.top - slop && b.bottom <= c.bottom + slop, label + ' button clipped ' + JSON.stringify(b));
+      assert.ok(b.left >= -slop && b.top >= -slop && b.right <= frame.vw + slop && b.bottom <= frame.vh + slop, label + ' button offscreen ' + b.id);
+    });
+    frame.spots.forEach(s => {
+      assert.ok(s.w > 4 && s.h > 4, label + ' spot ' + JSON.stringify(s));
+      assert.ok(s.left >= -slop && s.top >= -slop && s.right <= frame.vw + slop && s.bottom <= frame.vh + slop, label + ' spot offscreen ' + JSON.stringify(s));
+    });
+  }
+
+  await test('guided tour: brand-new visitor finishes with next, back, and done', async () => {
+    const p = await newPage(null, { showTour: true });
+    await tourReady(p);
+    await p.waitForSelector('#tourRoot');
+    let frame = await tourFrame(p);
+    assert.strictEqual(frame.step, '1 / 5');
+    assert.strictEqual(frame.title, 'Skill tree');
+    assert.strictEqual(await p.$eval('#tourBack', el => el.disabled), true);
+    assert.strictEqual(await p.$eval('#tourNext', el => el.textContent), 'Next');
+    assertTourInView(frame, 'desktop step 1');
+    assert.strictEqual(overlapArea(frame.card, frame.todo), 0, 'callout overlaps the to-do dock');
+    assert.strictEqual(overlapArea(frame.card, frame.zoom), 0, 'callout overlaps zoom');
+
+    await p.click('#tourNext');
+    assert.strictEqual(await p.$eval('#tourStep', el => el.textContent), '2 / 5');
+    assert.strictEqual(await p.$eval('#tourTitle', el => el.textContent), 'Tree scope');
+    await p.click('#tourBack');
+    assert.strictEqual(await p.$eval('#tourStep', el => el.textContent), '1 / 5');
+    assert.strictEqual(await p.$eval('#tourTitle', el => el.textContent), 'Skill tree');
+    for (let i = 0; i < 4; i++) await p.click('#tourNext');
+    assert.strictEqual(await p.$eval('#tourStep', el => el.textContent), '5 / 5');
+    assert.strictEqual(await p.$eval('#tourNext', el => el.textContent), 'Done');
+    await p.click('#tourBack');
+    assert.strictEqual(await p.$eval('#tourStep', el => el.textContent), '4 / 5');
+    assert.strictEqual(await p.$eval('#tourNext', el => el.textContent), 'Next');
+    await p.evaluate(() => window.__skillgrove.refreshAll());
+    assert.strictEqual(await p.$$eval('#tourRoot', els => els.length), 1);
+    assert.strictEqual(await p.$eval('#tourTitle', el => el.textContent), 'Profile and to-do');
+    await p.setViewport({ width: 1100, height: 720 });
+    await sleep(80);
+    frame = await tourFrame(p);
+    assertTourInView(frame, 'resized');
+    await p.setViewport({ width: 1280, height: 800 });
+    await p.click('#tourNext');
+    assert.strictEqual(await p.$eval('#tourStep', el => el.textContent), '5 / 5');
+    assert.strictEqual(await p.$eval('#tourNext', el => el.textContent), 'Done');
+    await p.click('#tourNext');
+    await p.waitForFunction(() => !document.getElementById('tourRoot'));
+    const saved = await p.evaluate(() => ({
+      tour: (JSON.parse(localStorage.getItem('skilltree.ui.v1') || 'null') || {}).tour,
+      progress: JSON.parse(localStorage.getItem('skilltree.progress.v1') || 'null')
+    }));
+    assert.strictEqual(saved.tour, 'done');
+    assert.ok(!saved.progress || saved.progress.tour == null, 'tour state stays out of progress');
+    assert.strictEqual(await p.evaluate(() => document.body.style.pointerEvents), '');
+    assert.strictEqual(await p.evaluate(() => document.documentElement.style.pointerEvents), '');
+    await p.reload({ waitUntil: 'networkidle0' });
+    await tourReady(p);
+    assert.strictEqual(await p.$('#tourRoot'), null, 'reload does not auto-show a finished tour');
+    await p.click('#btnHelp');
+    await p.waitForSelector('#tourReplay');
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(() => !document.getElementById('modalBack').classList.contains('open'));
+    await p._ctx.close();
+  });
+
+  await test('guided tour: legacy progress is not auto-started and prefs stay', async () => {
+    const legacy = {
+      version: 1,
+      skills: { bode: { tier: 2, lastPracticed: 1700000000000, history: [] } },
+      nightMode: 'dark',
+      musicOn: false,
+      legacyKeep: true
+    };
+    const p = await newPage(legacy, { showTour: true, ui: { view: 'tree', legacyUi: 'keep' } });
+    await tourReady(p);
+    await sleep(200);
+    assert.strictEqual(await p.$('#tourRoot'), null, 'a saved profile does not auto-start the tour');
+    const stored = await p.evaluate(() => ({
+      progress: JSON.parse(localStorage.getItem('skilltree.progress.v1')),
+      ui: JSON.parse(localStorage.getItem('skilltree.ui.v1')),
+      night: document.getElementById('nightMode').value,
+      music: document.getElementById('musicToggle').getAttribute('aria-pressed')
+    }));
+    assert.strictEqual(stored.progress.legacyKeep, true);
+    assert.strictEqual(stored.progress.nightMode, 'dark');
+    assert.strictEqual(stored.progress.musicOn, false);
+    assert.strictEqual(stored.progress.skills.bode.tier, 2);
+    assert.ok(stored.progress.tour == null, 'the legacy progress object is not given a tour field');
+    assert.strictEqual(stored.ui.legacyUi, 'keep');
+    assert.strictEqual(stored.ui.view, 'tree');
+    assert.ok(stored.ui.tour == null, 'seeing a legacy profile does not write a tour flag');
+    assert.strictEqual(stored.night, 'dark');
+    assert.strictEqual(stored.music, 'false');
+    await p._ctx.close();
+  });
+
+  await test('guided tour: skip and escape dismiss without trapping clicks', async () => {
+    const skipped = await newPage(null, { showTour: true });
+    await tourReady(skipped);
+    await skipped.waitForSelector('#tourSkip');
+    await skipped.click('#tourSkip');
+    await skipped.waitForFunction(() => !document.getElementById('tourRoot'));
+    assert.strictEqual(await skipped.evaluate(() => (JSON.parse(localStorage.getItem('skilltree.ui.v1') || 'null') || {}).tour), 'skipped');
+    assert.strictEqual(await skipped.evaluate(() => document.body.style.pointerEvents), '');
+    assert.strictEqual(await skipped.evaluate(() => document.documentElement.style.pointerEvents), '');
+    await skipped.click('#treeScopeBtn');
+    await skipped.waitForFunction(() => !document.getElementById('treeScopeBack').hidden);
+    await skipped.keyboard.press('Escape');
+    await skipped.waitForFunction(() => document.getElementById('treeScopeBack').hidden);
+    await skipped.reload({ waitUntil: 'networkidle0' });
+    await tourReady(skipped);
+    assert.strictEqual(await skipped.$('#tourRoot'), null, 'skip stays dismissed across reload');
+    await skipped._ctx.close();
+
+    const escaped = await newPage(null, { showTour: true });
+    await tourReady(escaped);
+    await escaped.waitForSelector('#tourRoot');
+    await escaped.keyboard.press('Escape');
+    await escaped.waitForFunction(() => !document.getElementById('tourRoot'));
+    assert.strictEqual(await escaped.evaluate(() => (JSON.parse(localStorage.getItem('skilltree.ui.v1') || 'null') || {}).tour), 'skipped');
+    assert.strictEqual(await escaped.evaluate(() => document.body.style.pointerEvents), '');
+    await escaped.click('#btnHelp');
+    await escaped.waitForSelector('#modalBack.open #tourReplay');
+    await escaped.keyboard.press('Escape');
+    await escaped.waitForFunction(() => !document.getElementById('modalBack').classList.contains('open'));
+    assert.strictEqual(await escaped.$('#tourRoot'), null, 'escape after dismiss does not reopen the tour');
+    await escaped._ctx.close();
+  });
+
+  await test('guided tour: help replay starts cleanly a second time', async () => {
+    const p = await newPage(null, { showTour: true });
+    await tourReady(p);
+    await p.waitForSelector('#tourSkip');
+    await p.click('#tourSkip');
+    await p.waitForFunction(() => !document.getElementById('tourRoot'));
+    await p.click('#btnHelp');
+    await p.waitForSelector('#tourReplay');
+    const replayLabel = await p.$eval('#tourReplay', el => el.textContent);
+    assert.strictEqual(replayLabel, 'Replay tour');
+    await p.click('#tourReplay');
+    await p.waitForSelector('#tourRoot');
+    await p.waitForFunction(() => !document.getElementById('modalBack').classList.contains('open'));
+    assert.strictEqual(await p.$$eval('#tourRoot', els => els.length), 1);
+    assert.strictEqual(await p.$eval('#tourStep', el => el.textContent), '1 / 5');
+    await p.click('#tourNext');
+    assert.strictEqual(await p.$eval('#tourStep', el => el.textContent), '2 / 5');
+    await p.click('#btnHelp');
+    await p.waitForSelector('#modalBack.open #tourReplay');
+    await p.click('#tourReplay');
+    await p.waitForFunction(() => document.querySelectorAll('#tourRoot').length === 1 && document.getElementById('tourStep').textContent === '1 / 5' && !document.getElementById('modalBack').classList.contains('open'));
+    assertTourInView(await tourFrame(p), 'replay');
+    await p.click('#tourNext');
+    await p.click('#tourNext');
+    await p.click('#tourNext');
+    await p.click('#tourNext');
+    await p.click('#tourNext');
+    await p.waitForFunction(() => !document.getElementById('tourRoot'));
+    assert.strictEqual(await p.evaluate(() => (JSON.parse(localStorage.getItem('skilltree.ui.v1') || 'null') || {}).tour), 'done');
+    await p._ctx.close();
+  });
+
+  await test('guided tour: phone width keeps the callout on screen and skips hidden targets', async () => {
+    const p = await newPage(null, { showTour: true, viewport: { width: 390, height: 600 } });
+    await tourReady(p);
+    await p.waitForSelector('#tourCard');
+    let frame = await tourFrame(p);
+    assert.strictEqual(frame.title, 'Skill tree');
+    assert.ok(/^1 \/ [1-4]$/.test(frame.step), 'header steps are skipped while the toolbar is collapsed: ' + frame.step);
+    assert.notStrictEqual(frame.step, '1 / 5');
+    assertTourInView(frame, 'phone');
+    assert.strictEqual(overlapArea(frame.card, frame.todo), 0, 'phone callout overlaps the to-do dock ' + JSON.stringify(frame));
+    assert.strictEqual(overlapArea(frame.card, frame.zoom), 0, 'phone callout overlaps zoom');
+    if (frame.chrome && frame.chrome.h > 2) assert.strictEqual(overlapArea(frame.card, frame.chrome), 0, 'phone callout overlaps the toolbar toggle');
+    const placeWidth = await p.$eval('#btnPlace', el => el.getBoundingClientRect().width);
+    assert.strictEqual(placeWidth, 0, 'placement stays hidden with the collapsed toolbar');
+
+    await p.evaluate(() => {
+      document.getElementById('treeView').style.display = 'none';
+      window.dispatchEvent(new Event('resize'));
+    });
+    await p.waitForFunction(() => document.getElementById('tourTitle').textContent === 'Profile and to-do');
+    frame = await tourFrame(p);
+    assert.strictEqual(frame.step, '1 / 1', frame.step);
+    assertTourInView(frame, 'phone after hidden tree');
+    assert.strictEqual(overlapArea(frame.card, frame.todo), 0, 'callout still clears the notebook');
+    const gone = await p.evaluate(() => document.getElementById('tourRoot').querySelectorAll('.tour-spot').length);
+    assert.ok(gone >= 1, 'a visible target still has a spotlight');
+    await p.click('#tourNext');
+    await p.waitForFunction(() => !document.getElementById('tourRoot'));
+    assert.strictEqual(await p.evaluate(() => document.body.style.pointerEvents), '');
+    await p._ctx.close();
+  });
+
+  await test('guided tour: open layers, camera, and a focus save keep the tour', async () => {
+    const p = await newPage(null, { showTour: true });
+    await tourReady(p);
+    await p.waitForSelector('#tourRoot');
+    await p.evaluate(() => document.getElementById('scopeAll').click());
+    await p.waitForSelector('#world .tile');
+    await p.waitForFunction(() => !document.getElementById('world').classList.contains('anim'));
+    const before = await p.evaluate(() => JSON.stringify([...document.querySelectorAll('.tour-spot.ring')].map(el => {
+      const r = el.getBoundingClientRect();
+      return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)];
+    })));
+    const scale = await p.evaluate(() => window.__skillgrove.camera().s);
+    await p.evaluate(s => window.__skillgrove.lights.setScale(Math.max(0.2, s * 0.55)), scale);
+    await p.waitForFunction(prev => {
+      const now = JSON.stringify([...document.querySelectorAll('.tour-spot.ring')].map(el => {
+        const r = el.getBoundingClientRect();
+        return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)];
+      }));
+      return now !== prev;
+    }, { timeout: 2000 }, before);
+
+    await openSkill(p, 'bode');
+    await p.waitForSelector('#panel.open');
+    await p.evaluate(() => new Promise(resolve => {
+      const panel = document.getElementById('panel');
+      let settled = false;
+      const done = () => { if (settled) return; settled = true; resolve(); };
+      panel.addEventListener('transitionend', done, { once: true });
+      setTimeout(done, 450);
+    }));
+    const covered = await p.evaluate(() => {
+      const card = document.getElementById('tourCard').getBoundingClientRect();
+      const panel = document.getElementById('panel').getBoundingClientRect();
+      const iw = Math.min(card.right, panel.right) - Math.max(card.left, panel.left);
+      const ih = Math.min(card.bottom, panel.bottom) - Math.max(card.top, panel.top);
+      return iw > 0 && ih > 0 ? iw * ih : 0;
+    });
+    assert.strictEqual(covered, 0, 'callout overlaps the skill panel');
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(() => !document.getElementById('panel').classList.contains('open'));
+    assert.ok(await p.$('#tourRoot'), 'escape closes the panel and leaves the tour');
+
+    await openTreeScope(p);
+    await p.click('#vGrid');
+    await p.waitForFunction(() => document.getElementById('tourTitle').textContent !== 'Skill tree');
+    const step = await p.$eval('#tourStep', el => el.textContent);
+    assert.ok(!step.endsWith('/ 5'), 'grid hides the tree step: ' + step);
+    await p._ctx.close();
+
+    const again = await newPage(null, { showTour: true });
+    await tourReady(again);
+    await again.waitForSelector('#tourRoot');
+    await again.evaluate(() => {
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify({ version: 1, skills: {}, scope: { v: 2, boxes: ['me132'] } }));
+    });
+    await again.reload({ waitUntil: 'networkidle0' });
+    await tourReady(again);
+    await again.waitForSelector('#tourRoot', { timeout: 10000 });
+    assert.strictEqual(await again.evaluate(() => (JSON.parse(localStorage.getItem('skilltree.ui.v1') || 'null') || {}).tour), 'started');
+    await again._ctx.close();
+  });
+
+  await test('completed courses sort above incomplete courses in tree scope', async () => {
+    const p = await newPage(null, { unplayable: ['fix-c01'] });
+    const courseOrder = () => p.evaluate(() => {
+      const sg = window.__skillgrove;
+      const boxes = sg.collections.data().boxes || [];
+      const child = new Set();
+      boxes.forEach(b => (b.children || []).forEach(id => child.add(id)));
+      const tops = boxes.filter(b => !child.has(b.id));
+      const playable = new Set(sg.playableIds());
+      const done = box => {
+        const ids = sg.collections.getBoxDescendantSkills(box.id);
+        return ids.length > 0 && ids.every(id => playable.has(id));
+      };
+      const expected = tops.filter(done).map(b => b.id).concat(tops.filter(b => !done(b)).map(b => b.id));
+      const catalog = tops.map(b => b.id);
+      const shown = [...document.querySelectorAll('#scopePicker .scope-row')]
+        .filter(row => !row.classList.contains('depth'))
+        .map(row => row.querySelector('input').value);
+      const btn = document.getElementById('btnGroup');
+      return {
+        expected, catalog, shown,
+        pressed: btn.getAttribute('aria-pressed'),
+        label: btn.querySelector('.t').textContent,
+        layout: document.getElementById('world').dataset.layout
+      };
+    });
+
+    await openTreeScope(p);
+    const first = await courseOrder();
+    assert.deepStrictEqual(first.shown, first.expected, 'completed courses stay above incomplete ones');
+    assert.notDeepStrictEqual(first.shown, first.catalog, 'playability actually moves a course');
+    assert.strictEqual(first.pressed, 'false');
+    assert.strictEqual(first.label, 'Group by course');
+    assert.strictEqual(first.layout, 'tree');
+    const eeKids = await p.evaluate(() => {
+      const boxes = window.__skillgrove.collections.data().boxes;
+      const ee = boxes.find(b => b.id === 'ee105-ucb');
+      const rows = [...document.querySelectorAll('#scopeChapters-ee105-ucb .scope-row input')].map(inp => inp.value);
+      return { want: ee.children || [], rows };
+    });
+    assert.deepStrictEqual(eeKids.rows, eeKids.want, 'chapters keep their original order under a moved course');
+
+    await closeTreeScope(p);
+    await openTreeScope(p);
+    const second = await courseOrder();
+    assert.deepStrictEqual(second.shown, first.shown, 'opening tree scope again keeps the course order');
+    assert.strictEqual(second.pressed, 'false');
+    assert.strictEqual(second.layout, 'tree');
+
+    await p.click('#btnGroup');
+    await sleep(700);
+    assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'grouped');
+    assert.strictEqual(await p.$eval('#btnGroup', e => e.getAttribute('aria-pressed')), 'true');
+    await p.click('#btnGroup');
+    await sleep(700);
+    await p.evaluate(() => { window.__skillgrove.refreshAll(); window.__skillgrove.refreshAll(); });
+    const after = await courseOrder();
+    assert.deepStrictEqual(after.shown, first.expected);
+    assert.strictEqual(after.pressed, 'false', 'refreshAll leaves group courses off');
+    assert.strictEqual(after.label, 'Group by course');
+    assert.strictEqual(after.layout, 'tree', 'refreshAll leaves the canvas ungrouped');
+
+    await p.click('#btnGroup');
+    await sleep(700);
+    await p.evaluate(() => window.__skillgrove.refreshAll());
+    const groupedOn = await courseOrder();
+    assert.strictEqual(groupedOn.pressed, 'true');
+    assert.strictEqual(groupedOn.layout, 'grouped');
+    assert.deepStrictEqual(groupedOn.shown, first.expected, 'turning group courses on does not reshuffle courses');
+
+    await p.setViewport({ width: 390, height: 600, isMobile: true, hasTouch: true });
+    await sleep(300);
+    if (await p.evaluate(() => document.documentElement.classList.contains('chrome-collapsed'))) {
+      await p.click('#chromeToggle');
+      await sleep(100);
+    }
+    await closeTreeScope(p);
+    await openTreeScope(p);
+    await p.evaluate(() => {
+      const panel = document.getElementById('scopePanel');
+      if (panel && panel.hidden) document.getElementById('scopeToggle').click();
+    });
+    const phone = await p.evaluate(() => {
+      const dialog = document.getElementById('treeScope').getBoundingClientRect();
+      const close = document.getElementById('treeScopeClose').getBoundingClientRect();
+      const btn = document.getElementById('btnGroup').getBoundingClientRect();
+      const rows = [...document.querySelectorAll('#scopePicker .scope-row')]
+        .filter(row => !row.classList.contains('depth') && !row.hidden);
+      const firstRow = rows[0] ? rows[0].getBoundingClientRect() : null;
+      return {
+        vw: innerWidth, vh: innerHeight,
+        scrollW: document.documentElement.scrollWidth,
+        top: dialog.top, bottom: dialog.bottom, left: dialog.left, right: dialog.right,
+        ct: close.top, cb: close.bottom, cr: close.right, cw: close.width, ch: close.height,
+        bt: btn.top, bb: btn.bottom,
+        rowTop: firstRow && firstRow.top,
+        rowLeft: firstRow && firstRow.left, rowRight: firstRow && firstRow.right,
+        n: rows.length
+      };
+    });
+    assert.strictEqual(phone.vw, 390);
+    assert.strictEqual(phone.vh, 600);
+    assert.ok(phone.scrollW <= phone.vw + 2, 'phone page does not scroll sideways ' + JSON.stringify(phone));
+    assert.ok(phone.top >= -1 && phone.bottom <= phone.vh + 1 && phone.left >= -1 && phone.right <= phone.vw + 1, 'tree scope fits 390x600 ' + JSON.stringify(phone));
+    assert.ok(phone.ch > 10 && phone.cw > 40 && phone.ct >= -1 && phone.cb <= phone.vh + 1 && phone.cr <= phone.vw + 1, 'close stays on screen ' + JSON.stringify(phone));
+    assert.ok(phone.bb <= phone.bottom + 1 && phone.bt >= phone.top - 1, 'group courses stays inside the dialog ' + JSON.stringify(phone));
+    assert.ok(phone.n > 0 && phone.rowTop >= phone.bb - 1, 'the course list starts below the group control ' + JSON.stringify(phone));
+    assert.ok(phone.rowLeft >= phone.left - 1 && phone.rowRight <= phone.right + 1, 'course rows stay inside the dialog ' + JSON.stringify(phone));
+    const phoneOrder = await courseOrder();
+    assert.deepStrictEqual(phoneOrder.shown, first.expected, 'phone course order matches the desktop order');
+    await p._ctx.close();
+  });
+
+  await test('group courses stays off for a fresh profile and an explicit on survives sync', async () => {
+    const p = await newPage();
+    const fresh = await p.evaluate(() => {
+      const raw = localStorage.getItem('skilltree.progress.v1');
+      const parsed = raw ? JSON.parse(raw) : null;
+      return {
+        layout: document.getElementById('world').dataset.layout,
+        pressed: document.getElementById('btnGroup').getAttribute('aria-pressed'),
+        label: document.querySelector('#btnGroup .t').textContent,
+        mirror: localStorage.getItem('skilltree.layout.v1'),
+        flag: !!(parsed && Object.prototype.hasOwnProperty.call(parsed, 'groupCourses'))
+      };
+    });
+    assert.strictEqual(fresh.layout, 'tree');
+    assert.strictEqual(fresh.pressed, 'false');
+    assert.strictEqual(fresh.label, 'Group by course');
+    assert.strictEqual(fresh.mirror, null);
+    assert.strictEqual(fresh.flag, false);
+
+    await p.evaluate(() => {
+      const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1') || '{"version":1,"skills":{}}');
+      cur.version = 1;
+      cur.skills = cur.skills && typeof cur.skills === 'object' && !Array.isArray(cur.skills) ? cur.skills : {};
+      cur.groupCourses = true;
+      cur.nightMode = 'dark';
+      cur.musicOn = false;
+      cur.university = 'generic';
+      cur.savedAt = 5;
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
+      localStorage.removeItem('skilltree.layout.v1');
+    });
+    await p.reload({ waitUntil: 'networkidle0' });
+    await sleep(500);
+    const explicit = await p.evaluate(() => {
+      const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
+      return {
+        layout: document.getElementById('world').dataset.layout,
+        pressed: document.getElementById('btnGroup').getAttribute('aria-pressed'),
+        mirror: localStorage.getItem('skilltree.layout.v1'),
+        groupCourses: cur.groupCourses,
+        nightMode: cur.nightMode,
+        musicOn: cur.musicOn,
+        university: cur.university
+      };
+    });
+    assert.strictEqual(explicit.layout, 'grouped', 'an explicit on in progress groups the canvas');
+    assert.strictEqual(explicit.pressed, 'true');
+    assert.strictEqual(explicit.mirror, 'grouped');
+    assert.strictEqual(explicit.groupCourses, true);
+    assert.strictEqual(explicit.nightMode, 'dark');
+    assert.strictEqual(explicit.musicOn, false);
+    assert.strictEqual(explicit.university, 'generic');
+
+    await p.evaluate(() => {
+      const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
+      delete cur.groupCourses;
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
+      localStorage.removeItem('skilltree.layout.v1');
+    });
+    await p.reload({ waitUntil: 'networkidle0' });
+    await sleep(500);
+    const legacy = await p.evaluate(() => {
+      const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
+      return {
+        layout: document.getElementById('world').dataset.layout,
+        pressed: document.getElementById('btnGroup').getAttribute('aria-pressed'),
+        mirror: localStorage.getItem('skilltree.layout.v1'),
+        hasFlag: Object.prototype.hasOwnProperty.call(cur, 'groupCourses'),
+        nightMode: cur.nightMode,
+        musicOn: cur.musicOn,
+        university: cur.university
+      };
+    });
+    assert.strictEqual(legacy.layout, 'tree', 'a saved shape without the flag defaults to off');
+    assert.strictEqual(legacy.pressed, 'false');
+    assert.strictEqual(legacy.mirror, null, 'the default is not written back to the layout key');
+    assert.strictEqual(legacy.hasFlag, false, 'the default is not written onto the saved progress');
+    assert.strictEqual(legacy.nightMode, 'dark');
+    assert.strictEqual(legacy.musicOn, false);
+    assert.strictEqual(legacy.university, 'generic');
+
+    await p.evaluate(() => localStorage.setItem('skilltree.layout.v1', 'grouped'));
+    await p.reload({ waitUntil: 'networkidle0' });
+    await sleep(500);
+    const mirrorOnly = await p.evaluate(() => {
+      const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
+      return {
+        layout: document.getElementById('world').dataset.layout,
+        pressed: document.getElementById('btnGroup').getAttribute('aria-pressed'),
+        hasFlag: Object.prototype.hasOwnProperty.call(cur, 'groupCourses'),
+        nightMode: cur.nightMode,
+        musicOn: cur.musicOn,
+        university: cur.university
+      };
+    });
+    assert.strictEqual(mirrorOnly.layout, 'grouped', 'a legacy layout key still turns group courses on');
+    assert.strictEqual(mirrorOnly.pressed, 'true');
+    assert.strictEqual(mirrorOnly.hasFlag, false, 'reading the legacy key does not rewrite progress');
+    assert.strictEqual(mirrorOnly.nightMode, 'dark');
+    assert.strictEqual(mirrorOnly.musicOn, false);
+    assert.strictEqual(mirrorOnly.university, 'generic');
+
+    const synced = await p.evaluate(() => {
+      const skills = {};
+      const local = {
+        version: 1, savedAt: 10, skills,
+        groupCourses: true, nightMode: 'dark', musicOn: false, university: 'generic'
+      };
+      const remote = { version: 1, savedAt: 30, skills, nightMode: 'light' };
+      const newerOff = { version: 1, savedAt: 40, skills, groupCourses: false, nightMode: 'auto' };
+      const junk = { version: 1, savedAt: 50, skills, groupCourses: 'yes', musicOn: false };
+      const merge = window.SkillgroveMigrate.mergeProgress;
+      const kept = merge(local, remote);
+      const off = merge(local, newerOff);
+      const ignored = merge(local, junk);
+      const blank = merge(
+        { version: 1, savedAt: 1, skills, nightMode: 'dark', musicOn: false },
+        { version: 1, savedAt: 2, skills }
+      );
+      return {
+        keptFlag: kept.groupCourses,
+        keptNight: kept.nightMode,
+        keptMusic: kept.musicOn,
+        keptUni: kept.university,
+        offFlag: off.groupCourses,
+        offNight: off.nightMode,
+        junkFlag: ignored.groupCourses,
+        junkMusic: ignored.musicOn,
+        blankFlag: Object.prototype.hasOwnProperty.call(blank, 'groupCourses'),
+        blankNight: blank.nightMode,
+        blankMusic: blank.musicOn
+      };
+    });
+    assert.strictEqual(synced.keptFlag, true, 'a later save without the flag keeps an explicit on');
+    assert.strictEqual(synced.keptNight, 'light', 'the later night mode still wins');
+    assert.strictEqual(synced.keptMusic, false);
+    assert.strictEqual(synced.keptUni, 'generic');
+    assert.strictEqual(synced.offFlag, false, 'a later explicit off wins');
+    assert.strictEqual(synced.offNight, 'auto');
+    assert.strictEqual(synced.junkFlag, true, 'an unknown flag does not wipe an explicit on');
+    assert.strictEqual(synced.junkMusic, false);
+    assert.strictEqual(synced.blankFlag, false, 'legacy shapes are not given a default flag');
+    assert.strictEqual(synced.blankNight, 'dark');
+    assert.strictEqual(synced.blankMusic, false);
     await p._ctx.close();
   });
 
