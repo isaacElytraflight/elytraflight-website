@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "generated": "2026-12-13T03:35:30.323020Z",
+  "generated": "2026-12-13T04:12:12.657006Z",
   "skills": {
-    "file": "skills.e8f4faed.json",
-    "hash": "e8f4faed"
+    "file": "skills.0f45db4e.json",
+    "hash": "0f45db4e"
   },
   "collections": {
-    "file": "collections.51ee3e86.json",
-    "hash": "51ee3e86",
+    "file": "collections.201a6d09.json",
+    "hash": "201a6d09",
     "boxCount": 232
   },
   "banks": {
@@ -1055,6 +1055,18 @@
       "hash": "5219092f",
       "file": "banks/electrostatics.5219092f.json"
     },
+    "empirical-risk": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "e87013d4",
+      "file": "banks/empirical-risk.e87013d4.json"
+    },
     "equality-constrained-newton": {
       "version": 1,
       "questionCount": 12,
@@ -2074,6 +2086,42 @@
       },
       "hash": "b3f01683",
       "file": "banks/local-linear-approximation.b3f01683.json"
+    },
+    "logistic-decision-boundary": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "f5ecf8a3",
+      "file": "banks/logistic-decision-boundary.f5ecf8a3.json"
+    },
+    "logistic-regression-gradient": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "f3dc45cb",
+      "file": "banks/logistic-regression-gradient.f3dc45cb.json"
+    },
+    "logistic-regression": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "50a08895",
+      "file": "banks/logistic-regression.50a08895.json"
     },
     "loop-gain": {
       "version": 5,
@@ -4182,6 +4230,12 @@
       "file": "explainers/electrostatics.7cb26824.json",
       "sectionCount": 5
     },
+    "empirical-risk": {
+      "hash": "f8ab780f",
+      "file": "explainers/empirical-risk.f8ab780f.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "equality-constrained-newton": {
       "hash": "6b3e77ba",
       "file": "explainers/equality-constrained-newton.6b3e77ba.json",
@@ -4671,6 +4725,24 @@
     "local-linear-approximation": {
       "hash": "6d0430b1",
       "file": "explainers/local-linear-approximation.6d0430b1.json",
+      "sectionCount": 5,
+      "version": 1
+    },
+    "logistic-decision-boundary": {
+      "hash": "18e7b467",
+      "file": "explainers/logistic-decision-boundary.18e7b467.json",
+      "sectionCount": 5,
+      "version": 1
+    },
+    "logistic-regression-gradient": {
+      "hash": "5520ed21",
+      "file": "explainers/logistic-regression-gradient.5520ed21.json",
+      "sectionCount": 5,
+      "version": 1
+    },
+    "logistic-regression": {
+      "hash": "d6334d7a",
+      "file": "explainers/logistic-regression.d6334d7a.json",
       "sectionCount": 5,
       "version": 1
     },

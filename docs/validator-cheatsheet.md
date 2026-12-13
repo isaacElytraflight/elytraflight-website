@@ -92,4 +92,6 @@ Learner-facing text names no source. `FAILED reference gate: N hit(s)` then `<ki
 
 Input is `docs/batches/<id>.json`: `id`, `label`, `box`, `skills`, `areas`, `sources`, `notation`, `plan`, and `verifier` (the last is what `run_gates.py` runs). Optional `cores`. Every skill needs a bank, an explainer, and a graph row. `docs/gates/<id>.json` is optional; without it the report says `No gate summary yet`.
 
-It writes, and overwrites, `docs/briefs/<id>.md`, `docs/reports/<id>.md`, `docs/CHANGELOG.md`, and `docs/content-versions.json`. The changelog and the version list are rebuilt from **every** `docs/batches/*.json`. Do not edit those four by hand. Versions are each question id, each retired id, and `<skill>#explainer`.
+It writes, and overwrites, `docs/briefs/<id>.md` and `docs/reports/<id>.md` for the requested batch. Do not edit those, `docs/CHANGELOG.md`, or `docs/content-versions.json` by hand. Versions are each question id, each retired id, and `<skill>#explainer`.
+
+A `--batch` run appends that batch's new ids to `docs/content-versions.json` and appends one changelog section. It leaves older rows and their versions as they were. A skill listed in a batch file with no bank and no explainer is skipped, so a coming-soon batch does not abort the run. A run with no `--batch` rebuilds the changelog and the version list from every batch that has banks.

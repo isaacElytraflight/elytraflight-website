@@ -5,7 +5,7 @@ Skill graph for the course box `cs189`. Isaac reviews this graph before any batc
 ## Course summary
 
 - **Course:** Introduction to machine learning. The selector label is `Introduction to Machine Learning (Berkeley CS 189)`. Topic order follows the Fall 2026 lecture calendar, taught by Narges Norouzi and Joseph Gonzalez. The closing meeting is not a skill. This calendar has no support-vector meeting and no kernel-machine meeting, so those skills are not added. Kernel density estimation is the density meeting. It is not a kernel machine.
-- **After:** 54 skills in the box. 42 are new. 12 are skills already in the tree. `general-maximum-likelihood` is new in the probability course and is placed here as well.
+- **After:** 57 skills in the box. 42 are new. 15 are skills already in the tree. `general-maximum-likelihood` is new in the probability course and is placed here as well. `maximum-a-posteriori-estimation`, `lasso-regression`, and `heavy-ball-method` are cross-listed from optimization.
 - **Schedule check:** 26 content meetings, about 2.1 skills each. Every box has 5 to 8 skills. No syllabus found: none.
 
 ## Topic boxes
@@ -13,9 +13,9 @@ Skill graph for the course box `cs189`. Isaac reviews this graph before any batc
 | box | title | skills |
 |---|---|---|
 | `cs189/framing` | Prediction, neighbors, and components | `supervised-learning-problem`, `prediction-loss`, `train-and-test-split`, `validation-split`, `k-nearest-neighbors`, `k-means-clustering`, `principal-component-analysis` (reused), `pca-reconstruction` |
-| `cs189/density` | Densities and mixtures | `probability-density` (reused), `kernel-density-estimate`, `normal-distribution` (reused), `gaussian-random-vectors` (reused), `general-maximum-likelihood`, `gaussian-mixture-model`, `expectation-maximization` |
-| `cs189/prediction` | Regression, penalties, and logistic models | `linear-least-squares` (reused), `least-squares-data-fitting` (reused), `bias-variance-tradeoff`, `ridge-regression` (reused), `logistic-regression`, `logistic-decision-boundary`, `logistic-regression-gradient` |
-| `cs189/gradients` | Gradients of the empirical risk | `empirical-risk`, `gradient-descent` (reused), `stochastic-gradient-descent` (reused), `incremental-gradient-methods` (reused), `backprop-neural-network` (reused) |
+| `cs189/density` | Densities and mixtures | `probability-density` (reused), `kernel-density-estimate`, `normal-distribution` (reused), `gaussian-random-vectors` (reused), `general-maximum-likelihood`, `maximum-a-posteriori-estimation` (reused), `gaussian-mixture-model`, `expectation-maximization` |
+| `cs189/prediction` | Regression, penalties, and logistic models | `linear-least-squares` (reused), `least-squares-data-fitting` (reused), `bias-variance-tradeoff`, `ridge-regression` (reused), `lasso-regression` (reused), `logistic-regression`, `logistic-decision-boundary`, `logistic-regression-gradient` |
+| `cs189/gradients` | Gradients of the empirical risk | `empirical-risk`, `gradient-descent` (reused), `heavy-ball-method` (reused), `stochastic-gradient-descent` (reused), `incremental-gradient-methods` (reused), `backprop-neural-network` (reused) |
 | `cs189/networks` | Feedforward networks | `activation-functions`, `feedforward-network`, `output-layer-and-loss`, `layer-gradient`, `weight-initialization`, `batch-normalization`, `dropout`, `weight-decay` |
 | `cs189/sequences` | Convolutions, attention, and tokens | `convolutional-layer`, `pooling-layer`, `scaled-dot-product-attention`, `multi-head-attention`, `positional-encoding`, `next-token-prediction` |
 | `cs189/decisions` | Post-training and decisions | `pretraining-and-post-training`, `markov-decision-process`, `policy-return`, `delegated-multi-agent`, `reinforce-policy-gradient`, `group-relative-policy` |
@@ -25,7 +25,7 @@ Skill graph for the course box `cs189`. Isaac reviews this graph before any batc
 
 Principal components, the normal density, the Gaussian vector, linear least squares, least-squares fitting, ridge regression, gradient descent, stochastic gradient descent, incremental gradients, and backpropagation are already skills. This course adds the prediction problem, the train, validation, and test split, neighbors and k-means, the reconstruction error, kernel density estimation, mixtures and expectation maximization, the squared-error bias-variance split, logistic regression, empirical risk, the feedforward map and its training details, convolution and pooling, attention, next-token prediction, post-training, decisions, temperature and test-time compute, a tool loop, diffusion, and self-supervision.
 
-`svm-quadratic-program` is not placed. The calendar does not teach it. `lasso-regression` is not placed. The regularization meeting on this calendar is the quadratic penalty, which is `ridge-regression` and `weight-decay`. `low-rank-approximation` stays the matrix truncation. Data reconstruction is `pca-reconstruction`. `incremental-gradient-methods` stays the pass over blocks of data. `backprop-neural-network` stays reverse mode. The per-layer outer product is the new skill, and reverse mode now depends on the feedforward map.
+`svm-quadratic-program` is not placed. The calendar does not teach it. `lasso-regression` is an existing absolute-penalty skill, cross-listed in the prediction box next to `ridge-regression`. The calendar's regularization meeting remains the quadratic penalty, which is `ridge-regression` and `weight-decay`. `maximum-a-posteriori-estimation` is cross-listed in the density box. `heavy-ball-method` is cross-listed in the gradients box. `low-rank-approximation` stays the matrix truncation. Data reconstruction is `pca-reconstruction`. `incremental-gradient-methods` stays the pass over blocks of data. `backprop-neural-network` stays reverse mode. The per-layer outer product is the new skill, and reverse mode now depends on the feedforward map.
 
 ## Outside prerequisites
 
@@ -67,13 +67,23 @@ The Gaussian-residual maximizer and the Gaussian-prior ridge fit stay the optimi
 | `expectation-maximization` | Expectation maximization for a mixture | `gaussian-mixture-model`, `general-maximum-likelihood` |
 | `bias-variance-tradeoff` | Bias and variance of a predictor | `least-squares-data-fitting`, `train-and-test-split`, `variance-of-a-random-variable` |
 
-The logistic model, its decision boundary, and the gradient of its loss stay in the prediction box. They are not in this content batch. They remain coming soon for a follow-up: `logistic-regression`, `logistic-decision-boundary`, `logistic-regression-gradient`.
+The logistic model, its decision boundary, and the gradient of its loss are content batch B3, with empirical risk. They stay in the prediction box and the gradients box. They are not in batch B2.
 
 ### B3
 
 | id | title | prereqs |
 |---|---|---|
+| `logistic-regression` | Logistic regression | `general-maximum-likelihood`, `prediction-loss`, `matrix-vector-product` |
+| `logistic-decision-boundary` | The logistic decision boundary | `logistic-regression`, `vector-norms-lp` |
+| `logistic-regression-gradient` | Gradient of the logistic loss | `logistic-regression`, `gradient-descent` |
 | `empirical-risk` | Empirical risk | `prediction-loss`, `random-variable-expectation` |
+
+Cross-listed into existing boxes, with no new bank: `maximum-a-posteriori-estimation` in `cs189/density`, `lasso-regression` in `cs189/prediction`, and `heavy-ball-method` in `cs189/gradients`. Their prerequisites stay as they already are.
+
+These feedforward skills stay coming soon for a later batch:
+
+| id | title | prereqs |
+|---|---|---|
 | `activation-functions` | Coordinatewise nonlinearities | `jacobian-chain-rule` |
 | `feedforward-network` | A feedforward network | `matrix-vector-product`, `activation-functions` |
 | `output-layer-and-loss` | Matching the output to the loss | `feedforward-network`, `prediction-loss`, `general-maximum-likelihood` |

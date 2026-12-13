@@ -21796,7 +21796,6 @@
         "matrix-vector-product"
       ],
       "owns": "logistic regression",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -21808,7 +21807,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=yIYKR4sgzI8",
+        "title": "A sigmoid probability for a binary label"
+      }
     },
     {
       "id": "logistic-decision-boundary",
@@ -21819,7 +21822,6 @@
         "vector-norms-lp"
       ],
       "owns": "logistic decision boundary",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -21831,7 +21833,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=KJJFfRXFbuc",
+        "title": "Where a predicted label flips"
+      }
     },
     {
       "id": "logistic-regression-gradient",
@@ -21842,7 +21848,6 @@
         "gradient-descent"
       ],
       "owns": "gradient of the logistic loss",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -21854,7 +21859,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=MW7EZJqSgxI",
+        "title": "The derivative of the logistic loss in the weight"
+      }
     },
     {
       "id": "empirical-risk",
@@ -21865,7 +21874,6 @@
         "random-variable-expectation"
       ],
       "owns": "empirical risk",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-cs189-catalog",
@@ -21877,7 +21885,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=zAsgRxMXeZM",
+        "title": "The average loss on a training sample"
+      }
     },
     {
       "id": "feedforward-network",

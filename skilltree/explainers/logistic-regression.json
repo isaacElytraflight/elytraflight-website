@@ -1,0 +1,31 @@
+{
+  "id": "logistic-regression",
+  "title": "Logistic regression",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "A logistic model assigns a probability to a binary label. Each training row carries a label that is either 0 or 1, and a feature vector of real numbers. A weight vector has one entry per feature. The score of a row is the sum of weight times feature, plus a bias. That sum is the linear combination of the features. The bias is the weight on an extra feature that always equals 1."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "The exponential \\(\\exp\\) is always positive, \\(\\exp(0) = 1\\), and \\(\\exp(-z) = 1/\\exp(z)\\). The natural logarithm \\(\\log\\) is its inverse: \\(\\log(\\exp(z)) = z\\), \\(\\log 1 = 0\\), and \\(\\log\\) of a number strictly between 0 and 1 is negative. The probability of label 1 is the sigmoid of the score \\(z\\),\n\n\\[\\sigma(z) = \\frac{1}{1+\\exp(-z)}.\\]\n\nThen \\(1-\\sigma(z) = \\sigma(-z)\\), and \\(\\sigma(0) = 1/2\\). The figure draws this curve and marks no chosen score. The observed label has probability \\(\\sigma(z)\\) when the label is 1 and \\(1-\\sigma(z)\\) when the label is 0. Independent rows have likelihood equal to the product of those probabilities. Because \\(\\log\\) is increasing, maximizing the product minimizes the average of the negative logs. That average is the training loss. The second derivative in the score, \\(\\sigma(z)(1-\\sigma(z))\\), is nonnegative, and the score is linear in the weights, so the average loss is convex in the weights. A local minimizer is a global minimizer. It need not be unique.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 180\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a sigmoid curve</title><line x1=\"46\" y1=\"144\" x2=\"292\" y2=\"144\"/><polygon points=\"292,144 285.6,146.7 285.6,141.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"46\" y1=\"144\" x2=\"46\" y2=\"28\"/><polygon points=\"46,28 48.7,34.4 43.3,34.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"290\" y=\"160\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">score</text><text x=\"54\" y=\"16\" text-anchor=\"start\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">probability</text><polyline points=\"46,134.5 49.1,134.3 52.2,134.2 55.2,133.9 58.3,133.7 61.4,133.4 64.5,133.1 67.5,132.8 70.6,132.5 73.7,132.1 76.8,131.7 79.8,131.2 82.9,130.7 86,130.2 89,129.6 92.1,128.9 95.2,128.2 98.3,127.5 101.3,126.6 104.4,125.7 107.5,124.7 110.6,123.7 113.7,122.6 116.7,121.3 119.8,120 122.9,118.6 126,117.1 129,115.6 132.1,113.9 135.2,112.1 138.2,110.3 141.3,108.3 144.4,106.3 147.5,104.2 150.6,102 153.6,99.8 156.7,97.5 159.8,95.1 162.8,92.8 165.9,90.3 169,87.9 172.1,85.5 175.2,83.1 178.2,80.7 181.3,78.4 184.4,76.1 187.4,73.9 190.5,71.7 193.6,69.6 196.7,67.5 199.8,65.6 202.8,63.7 205.9,62 209,60.3 212.1,58.7 215.1,57.2 218.2,55.8 221.3,54.5 224.3,53.3 227.4,52.2 230.5,51.1 233.6,50.1 236.7,49.2 239.7,48.4 242.8,47.6 245.9,46.9 248.9,46.3 252,45.7 255.1,45.1 258.2,44.6 261.2,44.2 264.3,43.8 267.4,43.4 270.5,43 273.6,42.7 276.6,42.4 279.7,42.2 282.8,41.9 285.9,41.7 288.9,41.5 292,41.3\" stroke-width=\"2.2\"/></svg>",
+      "figure_alt": "A smooth curve that rises from near zero toward one as the score increases. No height is marked at a chosen score."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "Weights are \\((0,1)\\), the bias is 0, and the features are \\((0, \\log 5)\\). The score is \\(\\log 5\\). Then \\(\\exp(-\\log 5) = 1/5\\), and the probability of label 1 is \\(1/(1+1/5) = 5/6\\), which equals 0.833333. The figure shows the feature point and not this probability. If the observed label is 1, the loss on the row is \\(-\\log(5/6) = \\log(6/5)\\), which equals 0.182322. Averaging two such equal losses leaves the same number. Replacing the loss by the squared gap between the label and the probability is a different training objective.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 210\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>worked feature point</title><line x1=\"44\" y1=\"176\" x2=\"276\" y2=\"176\"/><polygon points=\"276,176 269.6,178.7 269.6,173.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"44\" y1=\"176\" x2=\"44\" y2=\"28\"/><polygon points=\"44,28 46.7,34.4 41.3,34.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"274\" y=\"192\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x1</text><text x=\"52\" y=\"16\" text-anchor=\"start\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">x2</text><circle cx=\"160\" cy=\"102\" r=\"2.6\" fill=\"currentColor\"/><text x=\"160\" y=\"90\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">q</text></svg>",
+      "figure_alt": "One filled point in the feature plane. No probability is marked."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "Putting \\(\\exp(z)\\) in the denominator instead of \\(\\exp(-z)\\) computes the probability of label 0. A probability above 1 means the reciprocal was skipped. The loss uses the probability of the observed label, not always the probability of label 1. A probability of 0.7 on a label of 1 is on the correct side of \\(1/2\\) and still has a positive loss. A finite score never makes the sigmoid exactly 0 or exactly 1. If the rows are linearly separable, scaling the weights can drive the average loss toward 0 without the loss attaining a minimum at any finite weight vector."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "The predicted label flips where the score is zero, on a hyperplane. The Euclidean distance from a point to that hyperplane is the absolute score divided by the Euclidean norm of the weights. Training still needs a derivative: the gradient of the average loss is the average of (predicted probability minus label) times the feature vector, and that equation has no closed-form zero in general."
+    }
+  ]
+}

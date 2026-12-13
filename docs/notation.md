@@ -1159,6 +1159,8 @@ Added for prediction, networks, and generation. \(x\) here is a feature vector, 
 | empirical risk | the average training loss | its gradient is the average of the per-example gradients |
 | squared-error decomposition | noise variance, plus squared bias, plus predictor variance | this split is for squared error |
 | logistic model | probability is the sigmoid of a linear score | the loss is the negative log likelihood, convex in the weights |
+| logistic boundary | the predicted label flips where the linear score is zero | Euclidean distance is the absolute score divided by the Euclidean norm of the weights, when that norm is positive |
+| logistic gradient | average of (predicted probability minus the label) times the feature vector | no closed-form zero in general |
 | rectified linear unit | zero on negatives and the identity on positives | derivative 0 or 1 off the kink |
 | fan-in | weight variance \(1\) over the fan-in for a linear or tanh unit, and \(2\) over the fan-in for a rectified linear unit, when input coordinates have variance \(1\) | independent draws of mean zero |
 | inverted dropout | keep a unit with probability \(p\) and scale it by \(1/p\) during training | at prediction time every unit is kept, with no extra scale |
