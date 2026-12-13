@@ -904,7 +904,7 @@ def bank_empirical():
         r"Four training rows have losses 1, 3, 5, and 7. The figure shows those losses as bars. One row is drawn uniformly from these four. The expectation of a uniform draw is the average of the four losses, and that average is the empirical risk. What is that common value?",
         4,
         "(unitless)",
-        r"The sum is \(1+3+5+7 = 16\). The average over 4 rows is \(16/4 = 4\). Because the draw is uniform, each row has probability \(1/4\), and the expected loss of the drawn row equals this same average. The sum 16 is four times the expectation. The middle pair 3 and 5 averages to 4 only after the outer pair is included as well. Here the full average is also 4.",
+        r"The sum is \(1+3+5+7 = 16\). The average over 4 rows is \(16/4 = 4\). Because the draw is uniform, each row has probability \(1/4\), and the expected loss of the drawn row equals this same average. The sum 16 is four times the expectation. The middle pair averages to \((3+5)/2 = 4\) on its own, and the outer pair averages to \((1+7)/2 = 4\) on its own, so each pair matches the average of all four.",
         fig_r4,
         alt_r4,
         prev,
