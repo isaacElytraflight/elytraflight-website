@@ -1566,6 +1566,14 @@ test('a price does not consume a later math delimiter', () => {
   const display = core.tutorMessageParts('pay $5for$$x^2$$');
   assert.equal(display.some(part => part.type === 'math' && part.display === true && part.tex === 'x^2'), true);
   assert.equal(joinedText(display), 'pay $5for');
+  const adjacent = core.tutorMessageParts('$59$$x^2$$');
+  const adjacentTex = [];
+  for (const part of adjacent) {
+    if (part.type === 'math') adjacentTex.push(String(part.tex));
+  }
+  assert.equal(adjacentTex.indexOf('59') >= 0, true);
+  const glued = core.tutorMessageParts('$59$x^2$');
+  assert.equal(glued.some(part => part.type === 'math' && part.tex === '59'), true);
   const both = core.tutorMessageParts('The factor is $59d^{-1/2}$ and the angle is $180^\\circ$.');
   const tex = [];
   for (const part of both) {

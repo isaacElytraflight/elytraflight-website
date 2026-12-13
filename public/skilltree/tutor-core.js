@@ -760,8 +760,11 @@
   // the opening $, no whitespace right before the closing $, the closing $ is
   // not immediately followed by a digit, and the span stays on one line.
   // A span that starts with a digit stays literal when its body has an
-  // unescaped % (TeX would comment the percent out) or when that closing $
-  // opens a later math span (a price must not swallow the next delimiter).
+  // unescaped % (TeX would comment the percent out). Price text (a digit
+  // run plus words, with no TeX) also stays literal when that closing $
+  // opens a later math span, so the price does not swallow the delimiter.
+  // A number or real math expression still renders when the next formula
+  // is adjacent.
   // \$ is a literal dollar. Unclosed delimiters stay plain text.
   function tutorMessageParts(raw) {
     const text = raw == null ? '' : String(raw);
@@ -893,6 +896,12 @@
     return false;
   }
 
+  // "5for" or "5 for" can close on a later delimiter. "59" and "180^\circ" cannot.
+  function priceStealsMath(tex) {
+    if (/[\\^_{}]/.test(tex)) return false;
+    return /[A-Za-z]/.test(tex);
+  }
+
   function dollarOpensMath(text, j, end) {
     if (text.startsWith('$$', j)) {
       const close = boundedIndex(text, '$$', j + 2, end);
@@ -921,7 +930,7 @@
     if (!span) return null;
     if (/[0-9]/.test(span.tex.charAt(0))) {
       if (hasUnescapedPercent(span.tex)) return null;
-      if (dollarOpensMath(text, span.close, end)) return null;
+      if (priceStealsMath(span.tex) && dollarOpensMath(text, span.close, end)) return null;
     }
     return tutorMathPart(text, i, span.close + 1, span.tex, false);
   }
