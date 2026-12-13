@@ -775,6 +775,16 @@ function routeRequest(req, p, opts) {
       });
       return;
     }
+    // python http.server does not apply public/serve.json. The profile shell is the skilltree page.
+    const docPath = (() => { try { return new URL(url).pathname; } catch (e) { return ''; } })();
+    if (req.resourceType() === 'document' && /^\/(?:skilltree\/)?profile(?:\/[^/]*)?\/?$/.test(docPath)) {
+      req.respond({
+        status: 200,
+        contentType: 'text/html; charset=utf-8',
+        body: fs.readFileSync(path.join(__dirname, '..', 'index.html'))
+      });
+      return;
+    }
     req.continue();
   } catch (err) {
     errs.push('route ' + err.message);
@@ -12467,6 +12477,35 @@ async function test(name, fn) {
     assert.strictEqual(kept.dim, 0, 'the merged playable only off leaves coming-soon skills undimmed');
     assert.strictEqual(kept.focus, 'ee105');
     await other._ctx.close();
+  });
+
+  await test('profile export keeps the unsaved everything default', async () => {
+    const captureExport = () => new Promise(resolve => {
+      const orig = URL.createObjectURL;
+      URL.createObjectURL = blob => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.readAsText(blob);
+        return 'blob:fake';
+      };
+      document.getElementById('btnExport').click();
+      URL.createObjectURL = orig;
+    });
+    const p = await newPage();
+    await openOwnProfile(p);
+    const fresh = JSON.parse(await p.evaluate(captureExport));
+    assert.deepStrictEqual(fresh.scope, { v: 2, all: true }, 'an unsaved everything default exports as everything');
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(fresh, 'playableOnly'), false);
+    await p.evaluate(() => {
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify({
+        version: 1, skills: {}, scope: { v: 2, boxes: [] }, playableOnly: false
+      }));
+      window.__skillgrove.reloadProgress();
+    });
+    const emptied = JSON.parse(await p.evaluate(captureExport));
+    assert.deepStrictEqual(emptied.scope, { v: 2, boxes: [] }, 'an explicit empty scope still exports empty');
+    assert.strictEqual(emptied.playableOnly, false);
+    await p._ctx.close();
   });
 
   await browser.close();

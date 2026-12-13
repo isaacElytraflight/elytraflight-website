@@ -7072,7 +7072,7 @@ function exportProgress() {
     version: 1, app: 'skillgrove', exportedAt: new Date().toISOString(),
     skills: progress.skills,
     todo: Array.isArray(progress.todo) ? progress.todo : [],
-    scope: progress.scope || scopePayloadFromSelection(),
+    scope: progress.scope || { v: 2, all: true },
     exams: examsNow(),
     timing: { practice: timing.practice, challenge: timing.challenge }
   };
