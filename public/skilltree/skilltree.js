@@ -197,6 +197,7 @@ function normalizeProgress(raw) {
   }
   if (raw.musicOn === true || raw.musicOn === false) out.musicOn = raw.musicOn;
   if (raw.groupCourses === true || raw.groupCourses === false) out.groupCourses = raw.groupCourses;
+  if (raw.playableOnly === true || raw.playableOnly === false) out.playableOnly = raw.playableOnly;
   if (knownMusicVolume(raw.musicVolume) != null) out.musicVolume = knownMusicVolume(raw.musicVolume);
   if (raw.savedPlan != null && window.SkillgroveMigrate && window.SkillgroveMigrate.normalizeSavedPlan) {
     const plan = window.SkillgroveMigrate.normalizeSavedPlan(raw.savedPlan);
@@ -1021,7 +1022,7 @@ const panelOpen = () => panel && panel.classList.contains('open');
 let view = { x: 20, y: 20, s: 1 }, selected = null, hoverId = null, quizOpen = false;
 let layoutMode = 'tree', curPos = {}, morphRaf = 0;
 let rowMode = 'balanced';
-const filter = { playable: false, view: 'tree' };
+const filter = { playable: true, view: 'tree' };
 let selectedBoxes = new Set();
 let scopePanelOpen = false;
 let regionsSvg = null;
@@ -1794,6 +1795,28 @@ function applyBoxFilter() {
 
 function knownGroupCourses(raw) {
   return raw === true || raw === false ? raw : null;
+}
+function knownPlayableOnly(raw) {
+  return raw === true || raw === false ? raw : null;
+}
+function applyPlayablePref() {
+  const synced = knownPlayableOnly(progress && progress.playableOnly);
+  filter.playable = synced == null ? true : synced;
+}
+function syncPlayableControl() {
+  const chk = $('onlyPlay');
+  if (chk) chk.checked = !!filter.playable;
+}
+function setPlayablePref(on) {
+  on = !!on;
+  filter.playable = on;
+  if (progress.playableOnly !== on) {
+    progress.playableOnly = on;
+    saveProgress();
+  }
+  syncPlayableControl();
+  legendBuild();
+  refreshAll();
 }
 function readLayoutMirror() {
   try {
@@ -3479,6 +3502,8 @@ function activeUniversity() {
   const saved = knownSavedUniversity();
   const unis = universitiesInBoxes(COLLECTIONS && COLLECTIONS.boxes);
   if (saved === UNIVERSITY_GENERIC || (saved && unis.indexOf(saved) !== -1)) return saved;
+  // Everything, like an empty selection, is not a school choice.
+  if (selectionIsAll() || selectedBoxes.size === 0) return UNIVERSITY_GENERIC;
   return defaultUniversityFromSelection(selectedInOrder(), (COLLECTIONS && COLLECTIONS.boxes) || []);
 }
 function canonicalUniversity(value) {
@@ -3662,7 +3687,7 @@ function buildControls() {
     onclick: e => { e.stopPropagation(); scopePanelOpen = !scopePanelOpen; syncScopePicker(); } }, scopeButtonText());
   const chk = el('input', { type: 'checkbox', id: 'onlyPlay' });
   chk.checked = filter.playable;
-  chk.onchange = () => { filter.playable = chk.checked; legendBuild(); refreshAll(); };
+  chk.onchange = () => { setPlayablePref(chk.checked); };
   const head = [universityControl()];
   if (groupBtn) head.push(groupBtn);
   hc.append(
@@ -6249,8 +6274,10 @@ function scopePayloadEqual(a, b) {
   if (!Mig) return JSON.stringify(a) === JSON.stringify(b);
   return JSON.stringify(Mig.normalizeScope(a)) === JSON.stringify(Mig.normalizeScope(b));
 }
-/* Last focus lives in progress.scope (and the planscope mirror). Missing both
-   means a new profile: nothing is focused. A saved value, including the older
+/* Last focus lives in progress.scope (and the planscope mirror). Missing both,
+   and no explicit ?focus=, means a new profile: every course is selected,
+   matching {v:2, all:true}. That default is not written, so a later sign-in
+   can still merge a remote scope. A saved value, including the older
    single-id string, is migrated into {v:2, all:true} or {v:2, boxes:[...]}. */
 function readSavedScope() {
   const Mig = window.SkillgroveMigrate;
@@ -6304,7 +6331,7 @@ function bootFocus() {
       maybeMigrateVersions();
       savePlanScope();
       writeFocusUrl();
-    } else selectedBoxes = new Set();
+    } else selectedBoxes = new Set(allBoxIds());
   }
   sgEmit('focus', { all: selectionIsAll(), boxes: selectionIsAll() ? [] : selectedInOrder() });
 }
@@ -6337,6 +6364,8 @@ function savePlanScope() {
 }
 function reloadProgress() {
   loadProgress();
+  applyPlayablePref();
+  syncPlayableControl();
   syncNightControl();
   syncMusicControls();
   applyMusicTransport(false);
@@ -7052,6 +7081,7 @@ function exportProgress() {
   if (knownSavedUniversity()) out.university = knownSavedUniversity();
   if (knownMusicOn(progress.musicOn) != null) out.musicOn = progress.musicOn;
   if (knownGroupCourses(progress.groupCourses) != null) out.groupCourses = progress.groupCourses;
+  if (knownPlayableOnly(progress.playableOnly) != null) out.playableOnly = progress.playableOnly;
   if (knownMusicVolume(progress.musicVolume) != null) out.musicVolume = knownMusicVolume(progress.musicVolume);
   if (progress.savedPlan) out.savedPlan = progress.savedPlan;
   const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
@@ -7109,6 +7139,8 @@ function importFile(file) {
           else delete progress.musicOn;
           if (merged.groupCourses === true || merged.groupCourses === false) progress.groupCourses = merged.groupCourses;
           else delete progress.groupCourses;
+          if (merged.playableOnly === true || merged.playableOnly === false) progress.playableOnly = merged.playableOnly;
+          else delete progress.playableOnly;
           if (typeof merged.musicVolume === 'number') progress.musicVolume = merged.musicVolume;
           else delete progress.musicVolume;
           if (merged.scope) {
@@ -7126,6 +7158,8 @@ function importFile(file) {
 
 function afterImport(msg) {
   saveProgress();
+  applyPlayablePref();
+  syncPlayableControl();
   syncNightControl();
   syncMusicControls();
   applyMusicTransport(false);
@@ -7166,6 +7200,7 @@ function resetProgress() {
       const musicOn = knownMusicOn(progress.musicOn);
       const musicVol = knownMusicVolume(progress.musicVolume);
       const groupCourses = knownGroupCourses(progress.groupCourses);
+      const playableOnly = knownPlayableOnly(progress.playableOnly);
       progress = { version: 1, skills: {}, todo: [] };
       if (scope) progress.scope = scope;
       if (outsidePrereqs) progress.outsidePrereqs = outsidePrereqs;
@@ -7174,7 +7209,10 @@ function resetProgress() {
       if (musicOn != null) progress.musicOn = musicOn;
       if (musicVol != null) progress.musicVolume = musicVol;
       if (groupCourses != null) progress.groupCourses = groupCourses;
-      saveProgress(); refreshAll(); if (selected) renderPanel(); toast('Progress reset.');
+      if (playableOnly != null) progress.playableOnly = playableOnly;
+      applyPlayablePref();
+      syncPlayableControl();
+      saveProgress(); legendBuild(); refreshAll(); if (selected) renderPanel(); toast('Progress reset.');
     } }]
   });
 }
@@ -9156,6 +9194,7 @@ async function init() {
   mEl = $('modal');
   
   loadProgress();
+  applyPlayablePref();
   syncNightControl();
   installMusic();
   loadTiming();
