@@ -759,6 +759,54 @@ test('mergeTiming: limits to 50 entries per category', () => {
   assert.strictEqual(result.challenge.length, 50);
 });
 
+test('mergeProgress: playableOnly follows the later save and a missing flag does not wipe one', () => {
+  const skills = {};
+  const local = {
+    version: 1, savedAt: 10, skills,
+    playableOnly: false, nightMode: 'dark', scope: { v: 2, boxes: ['me132'] }
+  };
+  const remote = { version: 1, savedAt: 30, skills, nightMode: 'light' };
+  const kept = mergeProgress(local, remote);
+  assert.strictEqual(kept.playableOnly, false);
+  assert.strictEqual(kept.nightMode, 'light');
+  assert.deepStrictEqual(kept.scope, { v: 2, boxes: ['me132'] });
+  const on = mergeProgress(local, { version: 1, savedAt: 40, skills, playableOnly: true, nightMode: 'auto' });
+  assert.strictEqual(on.playableOnly, true);
+  assert.strictEqual(on.nightMode, 'auto');
+  assert.deepStrictEqual(on.scope, { v: 2, boxes: ['me132'] });
+  const junk = mergeProgress(local, { version: 1, savedAt: 50, skills, playableOnly: 'yes' });
+  assert.strictEqual(junk.playableOnly, false);
+  assert.strictEqual(junk.nightMode, 'dark');
+  const legacy = mergeProgress(
+    { version: 1, savedAt: 1, skills, nightMode: 'dark', scope: { v: 2, all: true } },
+    { version: 1, savedAt: 2, skills }
+  );
+  assert.strictEqual(Object.prototype.hasOwnProperty.call(legacy, 'playableOnly'), false);
+  assert.strictEqual(legacy.nightMode, 'dark');
+  assert.deepStrictEqual(legacy.scope, { v: 2, all: true });
+});
+
+test('mergeProgress: a fresh profile does not clobber a remote scope or playableOnly', () => {
+  const skills = {};
+  const fresh = { version: 1, skills };
+  const remote = {
+    version: 1, savedAt: 20, skills,
+    scope: { v: 2, boxes: ['ee105-ucb'] }, playableOnly: false, nightMode: 'dark'
+  };
+  const merged = mergeProgress(fresh, remote);
+  assert.deepStrictEqual(merged.scope, { v: 2, boxes: ['ee105-ucb'] });
+  assert.strictEqual(merged.playableOnly, false);
+  assert.strictEqual(merged.nightMode, 'dark');
+  const untouched = mergeProgress(null, remote);
+  assert.strictEqual(untouched, remote);
+  const noStamp = mergeProgress(
+    { version: 1, skills, savedAt: 1 },
+    { version: 1, skills, savedAt: 5, scope: { v: 2, all: true }, playableOnly: true }
+  );
+  assert.deepStrictEqual(noStamp.scope, { v: 2, all: true });
+  assert.strictEqual(noStamp.playableOnly, true);
+});
+
 test('mergeProgress: groupCourses follows the later save and a missing flag does not wipe one', () => {
   const skills = {};
   const local = {
