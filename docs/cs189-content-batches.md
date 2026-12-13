@@ -48,6 +48,8 @@ The Gaussian-residual maximizer and the Gaussian-prior ridge fit stay the optimi
 
 ### B1
 
+The first shipped slice is seven foundations: `probability-density`, `normal-distribution`, `general-maximum-likelihood`, `supervised-learning-problem`, `prediction-loss`, `train-and-test-split`, and `validation-split`. `k-nearest-neighbors`, `k-means-clustering`, and `pca-reconstruction` stay coming soon for a follow-up.
+
 | id | title | prereqs |
 |---|---|---|
 | `supervised-learning-problem` | A supervised prediction problem | `probability-spaces` |

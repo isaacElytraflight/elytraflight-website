@@ -288,6 +288,12 @@ LEAF_PREVIEW_ALLOWED.update({
     "lasso-stationarity": ["coordinate-descent"],
     "coordinate-descent": ["lasso-stationarity"],
 })
+LEAF_PREVIEW_ALLOWED.update({
+    # validation-split has no dependents. Round 4 names the later uses of a
+    # held-out choice: a neighbor count, a squared-error decomposition after
+    # the predictor is chosen, and a penalty weight.
+    "validation-split": ["k-nearest-neighbors", "bias-variance-tradeoff", "ridge-regression"],
+})
 LEAF_PREVIEW_ALLOWED = {k: set(v) for k, v in LEAF_PREVIEW_ALLOWED.items()}
 def err(sid, msg): errors.append(f"[{sid}] {msg}")
 def warn(sid, msg): warns.append(f"[{sid}] {msg}")

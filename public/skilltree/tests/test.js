@@ -5202,6 +5202,9 @@ async function test(name, fn) {
     assert.deepStrictEqual(checked.scope, ['ee105-ucb']);
     assert.strictEqual(checked.stillHidden, true);
     assert.strictEqual(checked.focus, 'ee105');
+    // The course list lives in the header scope dialog, which starts closed.
+    // A key cannot reach a chapter button until that dialog is open.
+    await openTreeScope(p);
     await p.focus('button[aria-controls="scopeChapters-ee105-ucb"]');
     await p.keyboard.press('Enter');
     await sleep(50);

@@ -1,0 +1,207 @@
+{
+  "skill_id": "supervised-learning-problem",
+  "version": 1,
+  "questions": [
+    {
+      "id": "supervised-learning-problem-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "A supervised prediction problem is which of these?",
+      "explanation": "The model is a distribution on pairs \\((x,y)\\). A predictor maps an input to a label, or to a distribution over labels. The goal is a small expected loss on a pair drawn from that distribution. One memorized pair is not the distribution. Clustering uses no labels.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 120\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>training block and test block</title><rect x=\"16\" y=\"36\" width=\"100\" height=\"48\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"66\" y=\"64\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">train</text><rect x=\"132\" y=\"36\" width=\"100\" height=\"48\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"182\" y=\"64\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">test</text></svg>",
+      "figure_alt": "Two blocks side by side, labeled train and test.",
+      "options": [
+        "One labeled pair that the predictor must memorize",
+        "A distribution over input-label pairs, and a goal of small expected loss on a fresh pair",
+        "A procedure that groups inputs that have no labels",
+        "A density on a single number, with no input and no label"
+      ],
+      "correct_index": 1,
+      "version": 1
+    },
+    {
+      "id": "supervised-learning-problem-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "Five input-label pairs are equally likely. A predictor matches the label on four of them and misses one. Zero-one loss is 0 on a match and 1 on a miss. What is the expected zero-one loss on a fresh pair?",
+      "explanation": "Each pair has probability \\(1/5\\). The loss is 1 on one pair and 0 on the other four, so the expected loss is \\(1/5\\). The match count 4 would be the expected loss of a score that rewards matches. The expected loss is not 1, because most of the probability sits on matches.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 120\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>training block and test block</title><rect x=\"16\" y=\"36\" width=\"100\" height=\"48\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"66\" y=\"64\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">train</text><rect x=\"132\" y=\"36\" width=\"100\" height=\"48\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"182\" y=\"64\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">test</text></svg>",
+      "figure_alt": "Two blocks side by side, labeled train and test.",
+      "answer": 0.2,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "supervised-learning-problem-r1-q3",
+      "round": 1,
+      "type": "mc",
+      "prompt": "In this problem, a predictor is which object?",
+      "explanation": "The predictor is the function you apply to a fresh input, before the label is seen. The list of pairs is the model of the data, not the predictor. The expected loss scores a predictor. It is not the predictor. A rule that reads the label is not a function of the input alone.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 120\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>an input mapped toward a label</title><rect x=\"16\" y=\"36\" width=\"100\" height=\"48\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"66\" y=\"64\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">input</text><rect x=\"132\" y=\"36\" width=\"100\" height=\"48\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"182\" y=\"64\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">predictor</text><rect x=\"248\" y=\"36\" width=\"100\" height=\"48\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"298\" y=\"64\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">label</text></svg>",
+      "figure_alt": "Three blocks in a row, labeled input, predictor, and label.",
+      "options": [
+        "A function that takes an input and returns a label, or a distribution over labels",
+        "The list of pairs itself",
+        "The expected loss, which is one number and does not take an input",
+        "A rule that reads the label and returns the label"
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "supervised-learning-problem-r2-q1",
+      "round": 2,
+      "type": "order",
+      "prompt": "Four pairs have probabilities that already add to 1. Put these steps in order to compute the expected loss of a given predictor.",
+      "explanation": "The product needs the score, so the predictor has to be applied first. The sum needs the products, so the multiplications come before the addition. Swapping either adjacent pair uses a number that has not been computed.",
+      "steps": [
+        "Apply the predictor to each input and score that prediction against the pair's label.",
+        "Multiply each score by that pair's probability.",
+        "Add those products. The sum is the expected loss on a fresh pair."
+      ],
+      "version": 1
+    },
+    {
+      "id": "supervised-learning-problem-r2-q2",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "The pairs \\((1,2)\\), \\((2,4)\\), and \\((3,8)\\) are equally likely. The predictor is \\(h(x) = 2x\\). Absolute loss is the nonnegative difference of the label and the prediction. What is the expected absolute loss?",
+      "explanation": "The predictions are 2, 4, and 6. The absolute losses are 0, 0, and \\(|8-6| = 2\\). Each pair has probability \\(1/3\\), so the expected loss is \\(2/3\\). The single loss 2 is not yet averaged, and a squared loss would square the 2 before averaging.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 120\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>an input mapped toward a label</title><rect x=\"16\" y=\"36\" width=\"100\" height=\"48\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"66\" y=\"64\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">input</text><rect x=\"132\" y=\"36\" width=\"100\" height=\"48\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"182\" y=\"64\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">predictor</text><rect x=\"248\" y=\"36\" width=\"100\" height=\"48\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"298\" y=\"64\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">label</text></svg>",
+      "figure_alt": "Three blocks in a row, labeled input, predictor, and label.",
+      "answer": 0.666667,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "supervised-learning-problem-r2-q3",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "The pairs \\((1,2)\\), \\((2,4)\\), and \\((3,8)\\) are equally likely. The predictor is \\(h(x) = 2x\\). Squared loss is the square of the label minus the prediction. What is the expected squared loss?",
+      "explanation": "The errors are 0, 0, and \\(8-6 = 2\\). The squared losses are 0, 0, and 4. The expected value is \\(4/3\\). The absolute loss \\(2/3\\) forgets the square. The unsquared error 2 is not the expected squared loss.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 120\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>an input mapped toward a label</title><rect x=\"16\" y=\"36\" width=\"100\" height=\"48\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"66\" y=\"64\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">input</text><rect x=\"132\" y=\"36\" width=\"100\" height=\"48\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"182\" y=\"64\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">predictor</text><rect x=\"248\" y=\"36\" width=\"100\" height=\"48\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"298\" y=\"64\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">label</text></svg>",
+      "figure_alt": "Three blocks in a row, labeled input, predictor, and label.",
+      "answer": 1.33333,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "supervised-learning-problem-r3-q1",
+      "round": 3,
+      "type": "multi",
+      "prompt": "Which statements are true of a supervised prediction problem?",
+      "explanation": "Expectation is the probability-weighted average of the score. A predictor is allowed to return a distribution over labels. The goal is a small expected loss, not a large one. A predictor that always returns a different label has expected zero-one loss 1, so predictors do not all tie.",
+      "options": [
+        "The expected loss averages the per-pair score using the pair's probability",
+        "A predictor may return a distribution over labels instead of one label",
+        "The goal is to make the loss on one memorized pair as large as possible",
+        "If every pair in the support has the same label, every predictor has the same expected zero-one loss"
+      ],
+      "correct_indices": [
+        0,
+        1
+      ],
+      "version": 1
+    },
+    {
+      "id": "supervised-learning-problem-r3-q2",
+      "round": 3,
+      "type": "error",
+      "prompt": "Four pairs are equally likely. A predictor matches three labels and misses one. Zero-one loss is 0 on a match and 1 on a miss. Exactly one step is wrong.",
+      "explanation": "The probabilities and the match count are right, and an expected score is the score of a fresh draw. Zero-one loss charges 1 for the miss and 0 for each match, so the expected loss is \\(1/4\\), not the match fraction \\(3/4\\).",
+      "steps": [
+        "Each pair has probability \\(1/4\\).",
+        "The predictor matches three pairs and misses one.",
+        "The expected zero-one loss is \\(3/4\\).",
+        "An expected score is the score of one fresh draw from these four pairs."
+      ],
+      "flaw_index": 2,
+      "reasons": [
+        "Zero-one loss charges the miss, so the expected loss is 1/4",
+        "Equal probability means each pair has probability 1",
+        "The expected loss equals the number of pairs",
+        "A fresh draw ignores the listed probabilities"
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "supervised-learning-problem-r3-q3",
+      "round": 3,
+      "type": "numeric",
+      "prompt": "Five pairs are equally likely. A predictor misses the label on two of them. Zero-one loss is 1 on a miss and 0 on a match. What is the expected zero-one loss?",
+      "explanation": "Two pairs contribute loss 1 and three contribute loss 0. Each pair has probability \\(1/5\\), so the expected loss is \\(2/5\\). The match fraction \\(3/5\\) counts the pairs the loss ignores.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 120\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>an input mapped toward a label</title><rect x=\"16\" y=\"36\" width=\"100\" height=\"48\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"66\" y=\"64\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">input</text><rect x=\"132\" y=\"36\" width=\"100\" height=\"48\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"182\" y=\"64\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">predictor</text><rect x=\"248\" y=\"36\" width=\"100\" height=\"48\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"298\" y=\"64\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">label</text></svg>",
+      "figure_alt": "Three blocks in a row, labeled input, predictor, and label.",
+      "answer": 0.4,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "supervised-learning-problem-r4-q1",
+      "round": 4,
+      "type": "symbolic",
+      "prompt": "On a fresh pair, a predictor misses with probability \\(p\\) and matches otherwise. A miss costs \\(a > 0\\) and a match costs 0. Enter the expected loss as an expression in \\(a\\) and \\(p\\).",
+      "explanation": "The expected loss is \\(a\\cdot p + 0\\cdot(1-p) = ap\\). The cost \\(a\\) alone forgets how often the miss happens. The probability \\(p\\) alone forgets the size of the cost.",
+      "preview": [
+        "prediction-loss"
+      ],
+      "answer": "a*p",
+      "variables": [
+        {
+          "name": "a",
+          "min": 0.4,
+          "max": 3.0
+        },
+        {
+          "name": "p",
+          "min": 0.05,
+          "max": 0.8
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "p*a"
+      ],
+      "version": 1
+    },
+    {
+      "id": "supervised-learning-problem-r4-q2",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "The pairs \\((0,1)\\), \\((1,1)\\), \\((2,0)\\), and \\((3,1)\\) are equally likely. The predictor returns 1 for every input. Zero-one loss is 1 on a miss and 0 on a match. What is the expected zero-one loss?",
+      "explanation": "The predictor misses only the pair \\((2,0)\\). That pair has probability \\(1/4\\), and the other three have loss 0, so the expected loss is \\(1/4\\). The three matches do not add to the zero-one expectation.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 120\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>an input mapped toward a label</title><rect x=\"16\" y=\"36\" width=\"100\" height=\"48\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"66\" y=\"64\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">input</text><rect x=\"132\" y=\"36\" width=\"100\" height=\"48\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"182\" y=\"64\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">predictor</text><rect x=\"248\" y=\"36\" width=\"100\" height=\"48\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"298\" y=\"64\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">label</text></svg>",
+      "figure_alt": "Three blocks in a row, labeled input, predictor, and label.",
+      "preview": [
+        "prediction-loss"
+      ],
+      "answer": 0.25,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "supervised-learning-problem-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "A predictor matches the label on every pair that has positive probability. What is its expected zero-one loss?",
+      "explanation": "Every pair in the support has loss 0, so the probability-weighted average is 0. The loss is defined on those pairs. It is not 1, and it is not the count of pairs.",
+      "preview": [
+        "prediction-loss"
+      ],
+      "options": [
+        "0",
+        "1",
+        "the number of pairs",
+        "undefined, because a perfect match has no probability"
+      ],
+      "correct_index": 0,
+      "version": 1
+    }
+  ]
+}

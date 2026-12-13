@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "generated": "2026-12-09T19:50:38.089226Z",
+  "generated": "2026-12-13T03:39:58.318944Z",
   "skills": {
-    "file": "skills.1cedf961.json",
-    "hash": "1cedf961"
+    "file": "skills.0a0c5a65.json",
+    "hash": "0a0c5a65"
   },
   "collections": {
     "file": "collections.51ee3e86.json",
@@ -1451,6 +1451,18 @@
       "hash": "d49cb467",
       "file": "banks/gen-gain-phase.d49cb467.json"
     },
+    "general-maximum-likelihood": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "ad31ee78",
+      "file": "banks/general-maximum-likelihood.ad31ee78.json"
+    },
     "gm": {
       "version": 3,
       "questionCount": 12,
@@ -2483,6 +2495,18 @@
       "hash": "e36b5915",
       "file": "banks/nonlinear-least-squares.e36b5915.json"
     },
+    "normal-distribution": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "8ed49a0a",
+      "file": "banks/normal-distribution.8ed49a0a.json"
+    },
     "nyquist": {
       "version": 2,
       "questionCount": 12,
@@ -2771,6 +2795,18 @@
       "hash": "e5af4ac2",
       "file": "banks/power-method-eigenvector.e5af4ac2.json"
     },
+    "prediction-loss": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "75f44c3c",
+      "file": "banks/prediction-loss.75f44c3c.json"
+    },
     "primal-dual-interior-point": {
       "version": 2,
       "questionCount": 12,
@@ -2806,6 +2842,18 @@
       },
       "hash": "b7fbfc96",
       "file": "banks/principal-components-regression.b7fbfc96.json"
+    },
+    "probability-density": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "2eb14f6d",
+      "file": "banks/probability-density.2eb14f6d.json"
     },
     "projection-affine-halfspace-kkt": {
       "version": 3,
@@ -3431,6 +3479,18 @@
       "hash": "9e8e2f26",
       "file": "banks/sufficient-decrease-lemma.9e8e2f26.json"
     },
+    "supervised-learning-problem": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "a60c086c",
+      "file": "banks/supervised-learning-problem.a60c086c.json"
+    },
     "svm-quadratic-program": {
       "version": 2,
       "questionCount": 12,
@@ -3515,6 +3575,18 @@
       "hash": "b066318a",
       "file": "banks/total-current.b066318a.json"
     },
+    "train-and-test-split": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "589f0c10",
+      "file": "banks/train-and-test-split.589f0c10.json"
+    },
     "trajectory-optimization": {
       "version": 3,
       "questionCount": 12,
@@ -3562,6 +3634,18 @@
       },
       "hash": "629fdff9",
       "file": "banks/uncertainty.629fdff9.json"
+    },
+    "validation-split": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "d74c8a3d",
+      "file": "banks/validation-split.d74c8a3d.json"
     },
     "vector-norms-lp": {
       "version": 4,
@@ -4287,6 +4371,12 @@
       "sectionCount": 5,
       "version": 2
     },
+    "general-maximum-likelihood": {
+      "hash": "88112656",
+      "file": "explainers/general-maximum-likelihood.88112656.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "gm": {
       "hash": "85315815",
       "file": "explainers/gm.85315815.json",
@@ -4781,6 +4871,12 @@
       "sectionCount": 5,
       "version": 2
     },
+    "normal-distribution": {
+      "hash": "cf01095c",
+      "file": "explainers/normal-distribution.cf01095c.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "nyquist": {
       "hash": "79c90f67",
       "file": "explainers/nyquist.79c90f67.json",
@@ -4919,6 +5015,12 @@
       "sectionCount": 5,
       "version": 2
     },
+    "prediction-loss": {
+      "hash": "63fa7c85",
+      "file": "explainers/prediction-loss.63fa7c85.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "primal-dual-interior-point": {
       "hash": "dc6bf80a",
       "file": "explainers/primal-dual-interior-point.dc6bf80a.json",
@@ -4934,6 +5036,12 @@
     "principal-components-regression": {
       "hash": "42e71a9a",
       "file": "explainers/principal-components-regression.42e71a9a.json",
+      "sectionCount": 5,
+      "version": 1
+    },
+    "probability-density": {
+      "hash": "8858838b",
+      "file": "explainers/probability-density.8858838b.json",
       "sectionCount": 5,
       "version": 1
     },
@@ -5241,6 +5349,12 @@
       "sectionCount": 5,
       "version": 2
     },
+    "supervised-learning-problem": {
+      "hash": "f4c34325",
+      "file": "explainers/supervised-learning-problem.f4c34325.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "svm-quadratic-program": {
       "hash": "7bebc0b0",
       "file": "explainers/svm-quadratic-program.7bebc0b0.json",
@@ -5282,6 +5396,12 @@
       "file": "explainers/total-current.efca8743.json",
       "sectionCount": 5
     },
+    "train-and-test-split": {
+      "hash": "6482e51d",
+      "file": "explainers/train-and-test-split.6482e51d.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "trajectory-optimization": {
       "hash": "b4a07184",
       "file": "explainers/trajectory-optimization.b4a07184.json",
@@ -5303,6 +5423,12 @@
       "file": "explainers/uncertainty.60c939f2.json",
       "sectionCount": 5,
       "version": 2
+    },
+    "validation-split": {
+      "hash": "7de7711d",
+      "file": "explainers/validation-split.7de7711d.json",
+      "sectionCount": 5,
+      "version": 1
     },
     "vector-norms-lp": {
       "hash": "eac85927",

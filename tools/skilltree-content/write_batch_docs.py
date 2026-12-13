@@ -238,6 +238,88 @@ def report(spec, counts, items, gate):
     return "\n".join(lines)
 
 
+def batch_ready(spec):
+    """True when every skill in the batch has a bank and an explainer."""
+    for sid in spec["skills"]:
+        bank = os.path.join(ROOT, "skilltree", "bank", sid + ".json")
+        expl = os.path.join(ROOT, "skilltree", "explainers", sid + ".json")
+        if not (os.path.isfile(bank) and os.path.isfile(expl)):
+            return False
+    return True
+
+
+def section_text(spec, items, counts):
+    """One changelog section, without the file header."""
+    lines = [
+        f"## {spec['label']} — {spec['id']}",
+        "",
+        f"Box: {spec['box']}.",
+        "",
+        "Skills: " + ", ".join(f"`{c['id']}`" for c in counts) + ".",
+        "",
+    ]
+    bumped = [it for it in items if it["version"] > 1]
+    if bumped:
+        lines.append("Items above version 1:")
+        lines.append("")
+        for it in bumped:
+            lines.append(f"- `{it['id']}` version {it['version']}")
+        lines.append("")
+    else:
+        lines.append("Every item is version 1.")
+        lines.append("")
+    lines.append("The shingle gate and the manual spot audit are deferred. They are not part of this batch.")
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def upsert_changelog(spec, items, counts):
+    """Insert or replace this batch's section. Leave every other section in place.
+
+    A full rebuild walks every batch file. Coming-soon batches have no banks,
+    and audit-136 repeats skills that already have a section, so a rebuild
+    would crash or duplicate history. A one-batch run only touches its section.
+    """
+    path = os.path.join(ROOT, "docs", "CHANGELOG.md")
+    block = section_text(spec, items, counts)
+    existing = ""
+    if os.path.isfile(path):
+        with open(path, encoding="utf-8") as f:
+            existing = f.read()
+    marker = f"## {spec['label']} — {spec['id']}"
+    if marker in existing:
+        start = existing.index(marker)
+        nxt = existing.find("\n## ", start + len(marker))
+        if nxt == -1:
+            merged = existing[:start] + block
+        else:
+            merged = existing[:start] + block + "\n" + existing[nxt + 1:]
+    else:
+        if not existing.strip():
+            merged = changelog([])
+            merged = merged.rstrip() + "\n\n" + block
+        else:
+            merged = existing.rstrip() + "\n\n" + block
+    if not merged.endswith("\n"):
+        merged += "\n"
+    write(path, merged)
+
+
+def upsert_versions(items):
+    """Append this batch's ids. Drop a previous row only when this batch replaces it."""
+    path = os.path.join(ROOT, "docs", "content-versions.json")
+    old = []
+    if os.path.isfile(path):
+        old = load_json(path).get("items") or []
+    new_ids = {it["id"] for it in items}
+    kept = [it for it in old if it["id"] not in new_ids]
+    payload = {
+        "batch": "all",
+        "note": "Generated from the bank and explainer files. Learner progress is separate.",
+        "items": kept + items,
+    }
+    write(path, json.dumps(payload, indent=2) + "\n")
+
+
 def main():
     args = sys.argv[1:]
     only = None
@@ -252,6 +334,11 @@ def main():
     all_items = []
     for path in paths:
         spec = load_json(path)
+        if not batch_ready(spec):
+            if only:
+                raise SystemExit(spec["id"] + ": missing a bank or an explainer")
+            print("skip", spec["id"])
+            continue
         items, counts = batch_items(spec, skills)
         boxes = {c["id"]: skill_boxes(collections, c["id"]) for c in counts}
         gate_path = os.path.join(ROOT, "docs", "gates", spec["id"] + ".json")
@@ -261,30 +348,15 @@ def main():
         write(os.path.join(ROOT, "docs", "briefs", spec["id"] + ".md"), brief(spec, counts, boxes))
         write(os.path.join(ROOT, "docs", "reports", spec["id"] + ".md"), report(spec, counts, items, gate))
         print("wrote", spec["id"])
-    # Versions cover every batch file. A one-batch run must not drop the others.
-    version_items = all_items
-    if only:
-        version_items = []
-        for path in sorted(glob.glob(os.path.join(ROOT, "docs", "batches", "*.json"))):
-            spec = load_json(path)
-            items, _counts = batch_items(spec, skills)
-            version_items.extend(items)
-    versions = {
-        "batch": "all",
-        "note": "Generated from the bank and explainer files. Learner progress is separate.",
-        "items": version_items,
-    }
-    write(os.path.join(ROOT, "docs", "content-versions.json"), json.dumps(versions, indent=2) + "\n")
-    # Changelog covers every batch file, even when this run was asked for one.
-    if only:
-        full = []
-        for path in sorted(glob.glob(os.path.join(ROOT, "docs", "batches", "*.json"))):
-            spec = load_json(path)
-            items, counts = batch_items(spec, skills)
-            full.append((spec, items, counts))
-        write(os.path.join(ROOT, "docs", "CHANGELOG.md"), changelog(full))
-    else:
-        write(os.path.join(ROOT, "docs", "CHANGELOG.md"), changelog(batches))
+    if not batches:
+        raise SystemExit((only or "batches") + ": no ready batch")
+    # Upsert each ready batch. A full rewrite would drop history that is not
+    # in a current batch file, and it would duplicate skills listed again in
+    # audit-136. Coming-soon batches were skipped above.
+    for spec, items, counts in batches:
+        upsert_changelog(spec, items, counts)
+        upsert_versions(items)
+        print("updated changelog and versions for", spec["id"])
 
 
 if __name__ == "__main__":

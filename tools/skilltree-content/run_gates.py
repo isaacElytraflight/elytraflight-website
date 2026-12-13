@@ -426,7 +426,8 @@ def main(argv=None):
     # on a cold headless Chrome. 300s was killing a run that then passed on its own.
     if run_browser:
         ensure_server()
-        steps.append(("puppeteer", ["node", "public/skilltree/tests/test.js"], 480))
+        # The full UI suite is about 150 cases. On a cold VM it needs more than 8 minutes.
+        steps.append(("puppeteer", ["node", "public/skilltree/tests/test.js"], 720))
 
     results = []
     failed = 0

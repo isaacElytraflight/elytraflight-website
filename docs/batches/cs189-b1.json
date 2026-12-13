@@ -1,17 +1,26 @@
 {
   "id": "cs189-b1",
-  "label": "Prediction, neighbors, and components",
+  "label": "Foundations: densities, likelihood, and prediction",
   "box": "Introduction to machine learning",
   "skills": [
+    "probability-density",
+    "normal-distribution",
+    "general-maximum-likelihood",
     "supervised-learning-problem",
     "prediction-loss",
     "train-and-test-split",
-    "validation-split",
-    "k-nearest-neighbors",
-    "k-means-clustering",
-    "pca-reconstruction"
+    "validation-split"
   ],
   "areas": {
+    "probability-density": [
+      "probability"
+    ],
+    "normal-distribution": [
+      "probability"
+    ],
+    "general-maximum-likelihood": [
+      "estimation"
+    ],
     "supervised-learning-problem": [
       "machine-learning"
     ],
@@ -22,15 +31,6 @@
       "machine-learning"
     ],
     "validation-split": [
-      "machine-learning"
-    ],
-    "k-nearest-neighbors": [
-      "machine-learning"
-    ],
-    "k-means-clustering": [
-      "machine-learning"
-    ],
-    "pca-reconstruction": [
       "machine-learning"
     ]
   },
