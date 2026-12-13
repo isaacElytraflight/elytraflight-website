@@ -1530,7 +1530,7 @@ def explainers():
             ),
             sec(
                 "Key equations",
-                r"A head reads the input vector. If that vector has length \(m\), and the head's query and key have length \(r\), each of the query and key matrices has \(m r\) entries. If the value has length \(v\), the value matrix has \(m v\) entries. Attention inside the head then produces a vector of length \(v\). With \(h\) heads, the concatenation has length \(h v\). One output matrix multiplies that concatenation. If the output length is \(m\), the output matrix has \(h v m\) entries. These questions do not add biases, and the maps are reused at every token position, so the position count is not a factor. The drawing shows two heads joining one mix, and it does not write a count.",
+                r"A head reads the input vector. If that vector has length \(m\), and the head's query and key have length \(r\), each of the query and key matrices has \(m r\) entries. If the value has length \(v\), the value matrix has \(m v\) entries. Attention inside the head then produces a vector of length \(v\). With \(h\) heads, the concatenation has length \(h v\). One output matrix multiplies that concatenation. If the output length is \(m\), the output matrix has \(h v m\) entries. These questions do not add biases, and the maps are reused at every token position, so the position count is not a factor. The drawing shows head A and head B each with its own arrow into one mix. Neither arrow runs from one head to the other, and the drawing does not write a count.",
                 head_fig,
                 "Head A and head B each have an arrow into one mix box. Neither head points at the other. No weight count is written.",
             ),

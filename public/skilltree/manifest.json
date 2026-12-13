@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "generated": "2026-12-13T06:52:12.341937Z",
+  "generated": "2026-12-13T07:06:15.993737Z",
   "skills": {
-    "file": "skills.c8fd32cb.json",
-    "hash": "c8fd32cb"
+    "file": "skills.02770a5f.json",
+    "hash": "02770a5f"
   },
   "collections": {
     "file": "collections.201a6d09.json",
@@ -5114,8 +5114,8 @@
       "version": 2
     },
     "multi-head-attention": {
-      "hash": "4fa5ede6",
-      "file": "explainers/multi-head-attention.4fa5ede6.json",
+      "hash": "e37689a5",
+      "file": "explainers/multi-head-attention.e37689a5.json",
       "sectionCount": 5,
       "version": 1
     },
