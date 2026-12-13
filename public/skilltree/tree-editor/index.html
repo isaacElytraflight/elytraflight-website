@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Ginkgo tree editor</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<style>
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex;
+    flex-direction: column;
+    background: #070d1a;
+    color: #f4ecd8;
+    font-family: system-ui, sans-serif;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    align-items: center;
+    padding: 10px 14px;
+    border-bottom: 1px solid #243049;
+    background: #0c1424;
+  }
+  header h1 { font-size: 16px; margin: 0; font-weight: 650; }
+  header .hint { color: #b7c3d6; font-size: 13px; }
+  header .spacer { flex: 1; }
+  header a { color: #d7e6bf; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button, .check {
+    font: inherit;
+    color: #f4ecd8;
+    background: #1a2740;
+    border: 1px solid #314864;
+    border-radius: 8px;
+    padding: 6px 10px;
+  }
+  button { cursor: pointer; }
+  button:hover { background: #243656; }
+  .check { display: flex; gap: 6px; align-items: center; }
+  #app { flex: 1; display: flex; min-height: 0; }
+  #stage { flex: 1; min-width: 0; position: relative; }
+  #tree {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    background: radial-gradient(ellipse at 50% 100%, #152038 0%, #070d1a 58%, #050812 100%);
+    cursor: grab;
+  }
+  #tree:active { cursor: grabbing; }
+  #side {
+    width: 300px;
+    overflow: auto;
+    border-left: 1px solid #243049;
+    padding: 14px;
+    background: #0c1424;
+  }
+  #side h2 { font-size: 14px; margin: 16px 0 8px; }
+  #side h2:first-child { margin-top: 0; }
+  #side label { display: block; font-size: 12px; color: #b7c3d6; margin-bottom: 4px; }
+  #discipline {
+    width: 100%;
+    box-sizing: border-box;
+    font: inherit;
+    color: #f4ecd8;
+    background: #10192b;
+    border: 1px solid #314864;
+    border-radius: 8px;
+    padding: 7px 8px;
+  }
+  .meta { color: #b7c3d6; font-size: 13px; line-height: 1.4; }
+  #armHint { color: #d7e6bf; font-size: 13px; line-height: 1.4; }
+  #unplaced { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  #unplaced button {
+    width: 100%;
+    text-align: left;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  #unplaced span { color: #b7c3d6; font-size: 12px; }
+  #status {
+    margin: 0;
+    padding: 8px 14px;
+    border-top: 1px solid #243049;
+    color: #d5deee;
+    font-size: 13px;
+    min-height: 1.2em;
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Ginkgo tree editor</h1>
+  <span class="hint" id="counts"></span>
+  <div class="spacer"></div>
+  <div class="tools">
+    <button type="button" id="btnAddLimb">Add limb</button>
+    <label class="check"><input type="checkbox" id="previewStates"> Preview states</label>
+    <button type="button" id="btnDownload">Download tree-shape.json</button>
+    <button type="button" id="btnLoad">Load JSON</button>
+    <a href="../">Back to the tree</a>
+  </div>
+</header>
+<div id="app">
+  <div id="stage">
+    <svg id="tree" role="img" aria-label="Ginkgo tree of knowledge">
+      <g id="sky"></g>
+      <g id="camera">
+        <g id="treeWorld"></g>
+        <g id="handles"></g>
+      </g>
+    </svg>
+  </div>
+  <aside id="side">
+    <h2 id="selTitle">Nothing selected</h2>
+    <div id="selBody"></div>
+    <h2>Unplaced courses</h2>
+    <p id="armHint"></p>
+    <ul id="unplaced"></ul>
+  </aside>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<input id="fileJson" class="sr" type="file" accept="application/json,.json" aria-label="Load tree-shape.json">
+<script src="../ginkgo-render.js"></script>
+<script src="tree-editor.js"></script>
+</body>
+</html>
