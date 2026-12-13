@@ -918,6 +918,22 @@ html.sky-bodies .sky-body.on{opacity:1}
 .cloud.c3{top:16%;left:-10%;width:58px;height:32px;animation-duration:110s;animation-delay:-18s}
 .cloud.c4{top:46%;left:-36%;width:210px;height:78px;animation-duration:280s;animation-delay:-150s}
 .cloud.c5{top:28%;left:-22%;width:120px;height:52px;animation-duration:180s;animation-delay:-60s}
+/* First-visit tour. Above tree chrome (header, notebook, zoom) and below quiz and modals. */
+#tourRoot{position:fixed;inset:0;z-index:45;pointer-events:none}
+.tour-spot{position:fixed;border-radius:14px;pointer-events:none;box-shadow:0 0 0 3px #fff,0 0 0 6px #6c5ce7,0 0 0 9999px rgba(29,36,51,.48)}
+.tour-spot.ring{box-shadow:0 0 0 3px #fff,0 0 0 6px #6c5ce7}
+#tourCard{position:fixed;z-index:2;pointer-events:auto;display:flex;flex-direction:column;gap:8px;box-sizing:border-box;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);overflow:hidden;padding:12px 14px;background:#fff;color:var(--ink);border-radius:16px;box-shadow:0 16px 44px rgba(20,28,48,.32)}
+#tourCard .tour-scroll{overflow:auto;min-height:0;flex:1 1 auto}
+#tourStep{margin:0;font-size:12px;font-weight:800;color:var(--ink2);letter-spacing:.02em}
+#tourTitle{margin:2px 0 0;font-size:16px;line-height:1.25}
+#tourBody{margin:4px 0 0;font-size:13.5px;line-height:1.4}
+#tourCard .tour-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;flex:none}
+#tourCard .tour-acts .btn{min-height:36px;justify-content:center}
+#tourBack{margin-right:auto}
+@media (max-width:420px){
+  #tourCard{padding:10px 12px}
+  #tourBody{font-size:13px}
+}
 @media (prefers-reduced-motion:reduce){
   #skyClouds .cloud{animation:none}
   #skyStars{animation:none}
