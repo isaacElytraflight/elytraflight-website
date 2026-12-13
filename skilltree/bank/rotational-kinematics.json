@@ -1,0 +1,214 @@
+{
+  "skill_id": "rotational-kinematics",
+  "version": 1,
+  "questions": [
+    {
+      "id": "rotational-kinematics-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "The figure shows a disk and a radial mark. Angular acceleration is",
+      "explanation": "\\(\\alpha = d\\omega/dt\\). The angle is \\(\\theta\\), not the acceleration. Constant angular speed means \\(\\alpha = 0\\). One revolution is \\(2\\pi\\) radians.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 230\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a disk with a radial mark</title><circle cx=\"150\" cy=\"108\" r=\"64\"/><circle cx=\"150\" cy=\"108\" r=\"2.6\" fill=\"currentColor\"/><line x1=\"150\" y1=\"108\" x2=\"214\" y2=\"108\"/><text x=\"174\" y=\"96\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">mark</text><text x=\"150\" y=\"194\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">ω</text></svg>",
+      "figure_alt": "A disk with a radial mark. No angular acceleration is written.",
+      "options": [
+        "the rate of change of angular velocity.",
+        "the angle itself.",
+        "zero whenever the angular speed is constant only if the direction of rotation is changing.",
+        "measured so that one revolution is \\(\\pi\\) radians."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "rotational-kinematics-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "A wheel has initial angular velocity \\(1.4\\,\\mathrm{rad/s}\\) and constant angular acceleration \\(0.75\\,\\mathrm{rad/s^2}\\). The figure marks the duration, \\(6.0\\,\\mathrm{s}\\). Enter the angular velocity at the end of that time.",
+      "explanation": "\\(\\omega = 1.4 + 0.75\\times 6.0\\), which equals \\(5.9\\,\\mathrm{rad/s}\\). The product \\(\\alpha t\\) alone would drop the initial angular velocity.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 230\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a wheel for 6.0 seconds</title><circle cx=\"150\" cy=\"108\" r=\"64\"/><circle cx=\"150\" cy=\"108\" r=\"2.6\" fill=\"currentColor\"/><line x1=\"150\" y1=\"108\" x2=\"214\" y2=\"108\"/><text x=\"174\" y=\"96\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">α = 0.75</text><text x=\"150\" y=\"194\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">t = 6.0 s</text></svg>",
+      "figure_alt": "A disk captioned with 0.75 radians per second squared and 6.0 seconds. No final angular velocity is written.",
+      "answer": 5.9,
+      "unit": "rad/s",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "rotational-kinematics-r1-q3",
+      "round": 1,
+      "type": "order",
+      "prompt": "The final angular velocity is wanted, and the angular acceleration is constant. The figure shows the wheel. Put the steps in order.",
+      "explanation": "The change \\(\\alpha t\\) has to exist before it is added to the initial angular velocity. The final angular velocity is that sum, so it is named last.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 230\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a wheel at constant angular acceleration</title><circle cx=\"150\" cy=\"108\" r=\"64\"/><circle cx=\"150\" cy=\"108\" r=\"2.6\" fill=\"currentColor\"/><line x1=\"150\" y1=\"108\" x2=\"214\" y2=\"108\"/><text x=\"174\" y=\"96\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">ω0</text><text x=\"150\" y=\"194\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">α</text></svg>",
+      "figure_alt": "A disk with symbols for the initial angular velocity and the angular acceleration. No final value is written.",
+      "steps": [
+        "Multiply the angular acceleration by the elapsed time.",
+        "Add the initial angular velocity to that product.",
+        "Assign that sum to the final angular velocity."
+      ],
+      "version": 1
+    },
+    {
+      "id": "rotational-kinematics-r2-q1",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "A turntable starts at \\(3.0\\,\\mathrm{rad/s}\\) with constant angular acceleration \\(-0.50\\,\\mathrm{rad/s^2}\\). It turns for \\(4.0\\,\\mathrm{s}\\) from \\(\\theta_0 = 0\\). The figure marks the duration. Enter the angular displacement.",
+      "explanation": "\\(\\theta = 3.0\\times 4.0 + \\frac12(-0.50)(4.0)^2 = 12 - 4\\), which equals \\(8\\,\\mathrm{rad}\\). The negative acceleration reduces the displacement but does not reverse it: the final angular velocity is still \\(+1.0\\,\\mathrm{rad/s}\\).",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 230\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a slowing turntable</title><circle cx=\"150\" cy=\"108\" r=\"64\"/><circle cx=\"150\" cy=\"108\" r=\"2.6\" fill=\"currentColor\"/><line x1=\"150\" y1=\"108\" x2=\"214\" y2=\"108\"/><text x=\"174\" y=\"96\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">ω0 = 3.0</text><text x=\"150\" y=\"194\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">t = 4.0 s</text></svg>",
+      "figure_alt": "A disk captioned with initial angular velocity 3.0 radians per second and a duration of 4.0 seconds. No displacement is written.",
+      "answer": 8.0,
+      "unit": "rad",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "rotational-kinematics-r2-q2",
+      "round": 2,
+      "type": "symbolic",
+      "prompt": "The angular acceleration \\(\\alpha\\) is constant. The initial angular velocity is omega0, the elapsed time is \\(t\\), and the initial angle is zero. The symbol alpha is the angular acceleration. Enter the angular displacement using the names omega0, alpha, and t.",
+      "explanation": "The constant-\\(\\alpha\\) displacement is \\(\\omega_0 t + \\frac12 \\alpha t^2\\). The names in the answer are omega0, alpha, and t. Dropping the one-half doubles the second term.",
+      "answer": "omega0*t+0.5*alpha*t**2",
+      "variables": [
+        {
+          "name": "omega0",
+          "min": 0.2,
+          "max": 6.0
+        },
+        {
+          "name": "alpha",
+          "min": -1.5,
+          "max": 2.5
+        },
+        {
+          "name": "t",
+          "min": 0.4,
+          "max": 5.0
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "omega0*t+(alpha*t**2)/2"
+      ],
+      "version": 1
+    },
+    {
+      "id": "rotational-kinematics-r2-q3",
+      "round": 2,
+      "type": "mc",
+      "prompt": "The angular acceleration and the angular velocity have opposite signs. The rotation is",
+      "explanation": "Opposite signs mean the angular velocity is changing toward zero, so the spin is slowing. The angle need not be zero. Opposite signs are the ordinary braking case.",
+      "options": [
+        "speeding up.",
+        "slowing down.",
+        "at a zero angle.",
+        "impossible, because the signs must match."
+      ],
+      "correct_index": 1,
+      "version": 1
+    },
+    {
+      "id": "rotational-kinematics-r3-q1",
+      "round": 3,
+      "type": "numeric",
+      "prompt": "A wheel spinning at \\(12\\,\\mathrm{rad/s}\\) has constant angular acceleration \\(-2.0\\,\\mathrm{rad/s^2}\\). The figure marks the initial spin. Enter the angular displacement until the wheel stops.",
+      "explanation": "\\(0 = 12^2 + 2(-2.0)\\theta\\), so \\(\\theta = 144/4\\), which equals \\(36\\,\\mathrm{rad}\\). Stopping means the final angular velocity is zero, not that the angular acceleration is zero.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 230\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a wheel that will stop</title><circle cx=\"150\" cy=\"108\" r=\"64\"/><circle cx=\"150\" cy=\"108\" r=\"2.6\" fill=\"currentColor\"/><line x1=\"150\" y1=\"108\" x2=\"214\" y2=\"108\"/><text x=\"174\" y=\"96\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">12 rad/s</text><text x=\"150\" y=\"194\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">slowing</text></svg>",
+      "figure_alt": "A disk marked 12 radians per second and slowing. No displacement is written.",
+      "answer": 36.0,
+      "unit": "rad",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "rotational-kinematics-r3-q2",
+      "round": 3,
+      "type": "error",
+      "prompt": "Someone is using the constant-angular-acceleration formulas. Exactly one step is false.",
+      "explanation": "The three formulas were derived for constant \\(\\alpha\\). A changing \\(\\alpha\\) needs the derivatives or an integral. The first three steps are the constant-\\(\\alpha\\) analogy with motion on a line.",
+      "steps": [
+        "Constant \\(\\alpha\\) gives \\(\\omega = \\omega_0 + \\alpha t\\).",
+        "The angle is \\(\\theta = \\theta_0 + \\omega_0 t + \\frac12\\alpha t^2\\).",
+        "These match the line formulas with \\(x\\), \\(v\\), and \\(a\\) replaced by \\(\\theta\\), \\(\\omega\\), and \\(\\alpha\\).",
+        "The same three formulas remain valid when \\(\\alpha\\) changes with time."
+      ],
+      "flaw_index": 3,
+      "reasons": [
+        "The constant-\\(\\alpha\\) formulas do not hold when \\(\\alpha\\) changes with time.",
+        "\\(\\omega = \\omega_0 + \\alpha t\\) is false when \\(\\alpha\\) is constant.",
+        "The angle formula does not contain \\(\\frac12\\alpha t^2\\)."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "rotational-kinematics-r3-q3",
+      "round": 3,
+      "type": "mc",
+      "prompt": "One full revolution is",
+      "explanation": "The radian measure of a full circle is the circumference divided by the radius, which is \\(2\\pi\\). Half a turn is \\(\\pi\\) radians. One radian is the angle whose arc equals the radius.",
+      "options": [
+        "\\(\\pi\\) radians.",
+        "\\(2\\pi\\) radians.",
+        "180 radians.",
+        "1 radian."
+      ],
+      "correct_index": 1,
+      "version": 1
+    },
+    {
+      "id": "rotational-kinematics-r4-q1",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "A rotor starts at \\(1.2\\,\\mathrm{rad/s}\\) with constant angular acceleration \\(-0.20\\,\\mathrm{rad/s^2}\\), from \\(\\theta_0 = 0\\). The figure marks the duration, \\(3.5\\,\\mathrm{s}\\). Enter the angular displacement.",
+      "explanation": "\\(\\theta = 1.2\\times 3.5 + \\frac12(-0.20)(3.5)^2 = 4.2 - 1.225\\), which equals \\(2.975\\,\\mathrm{rad}\\). The angular velocity at that instant is still positive, so the rotor has not stopped and reversed.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 230\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a rotor for 3.5 seconds</title><circle cx=\"150\" cy=\"108\" r=\"64\"/><circle cx=\"150\" cy=\"108\" r=\"2.6\" fill=\"currentColor\"/><line x1=\"150\" y1=\"108\" x2=\"214\" y2=\"108\"/><text x=\"174\" y=\"96\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">ω0 = 1.2</text><text x=\"150\" y=\"194\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">t = 3.5 s</text></svg>",
+      "figure_alt": "A disk captioned with 1.2 radians per second and 3.5 seconds. No displacement is written.",
+      "preview": [
+        "tangential-velocity"
+      ],
+      "answer": 2.975,
+      "unit": "rad",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "rotational-kinematics-r4-q2",
+      "round": 4,
+      "type": "multi",
+      "prompt": "Select every true statement. Angles in the constant-acceleration formulas are in radians.",
+      "explanation": "The two derivatives define \\(\\omega\\) and \\(\\alpha\\), and one turn is \\(2\\pi\\) radians. The integrated formulas need constant \\(\\alpha\\).",
+      "preview": [
+        "tangential-velocity"
+      ],
+      "options": [
+        "\\(\\omega = d\\theta/dt\\).",
+        "\\(\\alpha = d\\omega/dt\\).",
+        "The formulas \\(\\omega = \\omega_0 + \\alpha t\\) and \\(\\theta = \\theta_0 + \\omega_0 t + \\frac12\\alpha t^2\\) hold when \\(\\alpha\\) changes with time.",
+        "One revolution is \\(2\\pi\\) radians."
+      ],
+      "correct_indices": [
+        0,
+        1,
+        3
+      ],
+      "version": 1
+    },
+    {
+      "id": "rotational-kinematics-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "The average angular velocity on an interval equals \\((\\omega_0+\\omega)/2\\)",
+      "explanation": "A constant angular acceleration makes \\(\\omega\\) linear in time, so the average is the average of the endpoints. A changing \\(\\alpha\\) bends that graph. Radians are the unit, not a reason to reject the average.",
+      "preview": [
+        "tangential-velocity"
+      ],
+      "options": [
+        "for every motion, including a changing angular acceleration.",
+        "when the angular acceleration is constant.",
+        "only when the initial angular velocity is zero.",
+        "never, because angles are in radians."
+      ],
+      "correct_index": 1,
+      "version": 1
+    }
+  ]
+}

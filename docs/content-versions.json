@@ -23165,6 +23165,786 @@
     {
       "id": "mechanical-energy#explainer",
       "version": 1
+    },
+    {
+      "id": "newton-gravitation-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "newton-gravitation-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "newton-gravitation-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "newton-gravitation-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "newton-gravitation-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "newton-gravitation-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "newton-gravitation-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "newton-gravitation-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "newton-gravitation-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "newton-gravitation-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "newton-gravitation-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "newton-gravitation-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "newton-gravitation#explainer",
+      "version": 1
+    },
+    {
+      "id": "gravitational-potential-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "gravitational-potential-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "gravitational-potential-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "gravitational-potential-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "gravitational-potential-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "gravitational-potential-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "gravitational-potential-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "gravitational-potential-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "gravitational-potential-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "gravitational-potential-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "gravitational-potential-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "gravitational-potential-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "gravitational-potential#explainer",
+      "version": 1
+    },
+    {
+      "id": "near-earth-gravity-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "near-earth-gravity-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "near-earth-gravity-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "near-earth-gravity-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "near-earth-gravity-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "near-earth-gravity-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "near-earth-gravity-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "near-earth-gravity-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "near-earth-gravity-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "near-earth-gravity-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "near-earth-gravity-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "near-earth-gravity-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "near-earth-gravity#explainer",
+      "version": 1
+    },
+    {
+      "id": "circular-orbits-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "circular-orbits-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "circular-orbits-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "circular-orbits-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "circular-orbits-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "circular-orbits-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "circular-orbits-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "circular-orbits-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "circular-orbits-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "circular-orbits-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "circular-orbits-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "circular-orbits-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "circular-orbits#explainer",
+      "version": 1
+    },
+    {
+      "id": "impulse-momentum-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "impulse-momentum-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "impulse-momentum-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "impulse-momentum-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "impulse-momentum-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "impulse-momentum-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "impulse-momentum-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "impulse-momentum-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "impulse-momentum-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "impulse-momentum-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "impulse-momentum-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "impulse-momentum-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "impulse-momentum#explainer",
+      "version": 1
+    },
+    {
+      "id": "momentum-conservation-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "momentum-conservation-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "momentum-conservation-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "momentum-conservation-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "momentum-conservation-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "momentum-conservation-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "momentum-conservation-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "momentum-conservation-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "momentum-conservation-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "momentum-conservation-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "momentum-conservation-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "momentum-conservation-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "momentum-conservation#explainer",
+      "version": 1
+    },
+    {
+      "id": "inelastic-collisions-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "inelastic-collisions-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "inelastic-collisions-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "inelastic-collisions-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "inelastic-collisions-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "inelastic-collisions-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "inelastic-collisions-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "inelastic-collisions-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "inelastic-collisions-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "inelastic-collisions-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "inelastic-collisions-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "inelastic-collisions-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "inelastic-collisions#explainer",
+      "version": 1
+    },
+    {
+      "id": "elastic-collisions-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "elastic-collisions-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "elastic-collisions-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "elastic-collisions-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "elastic-collisions-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "elastic-collisions-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "elastic-collisions-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "elastic-collisions-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "elastic-collisions-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "elastic-collisions-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "elastic-collisions-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "elastic-collisions-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "elastic-collisions#explainer",
+      "version": 1
+    },
+    {
+      "id": "center-of-mass-motion-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "center-of-mass-motion-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "center-of-mass-motion-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "center-of-mass-motion-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "center-of-mass-motion-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "center-of-mass-motion-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "center-of-mass-motion-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "center-of-mass-motion-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "center-of-mass-motion-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "center-of-mass-motion-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "center-of-mass-motion-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "center-of-mass-motion-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "center-of-mass-motion#explainer",
+      "version": 1
+    },
+    {
+      "id": "rotational-kinematics-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "rotational-kinematics-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "rotational-kinematics-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "rotational-kinematics-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "rotational-kinematics-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "rotational-kinematics-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "rotational-kinematics-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "rotational-kinematics-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "rotational-kinematics-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "rotational-kinematics-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "rotational-kinematics-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "rotational-kinematics-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "rotational-kinematics#explainer",
+      "version": 1
+    },
+    {
+      "id": "tangential-velocity-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "tangential-velocity-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "tangential-velocity-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "tangential-velocity-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "tangential-velocity-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "tangential-velocity-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "tangential-velocity-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "tangential-velocity-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "tangential-velocity-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "tangential-velocity-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "tangential-velocity-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "tangential-velocity-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "tangential-velocity#explainer",
+      "version": 1
+    },
+    {
+      "id": "torque-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "torque-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "torque-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "torque-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "torque-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "torque-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "torque-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "torque-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "torque-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "torque-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "torque-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "torque-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "torque#explainer",
+      "version": 1
+    },
+    {
+      "id": "moment-of-inertia-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "moment-of-inertia-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "moment-of-inertia-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "moment-of-inertia-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "moment-of-inertia-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "moment-of-inertia-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "moment-of-inertia-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "moment-of-inertia-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "moment-of-inertia-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "moment-of-inertia-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "moment-of-inertia-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "moment-of-inertia-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "moment-of-inertia#explainer",
+      "version": 1
+    },
+    {
+      "id": "rotational-second-law-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "rotational-second-law-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "rotational-second-law-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "rotational-second-law-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "rotational-second-law-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "rotational-second-law-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "rotational-second-law-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "rotational-second-law-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "rotational-second-law-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "rotational-second-law-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "rotational-second-law-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "rotational-second-law-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "rotational-second-law#explainer",
+      "version": 1
+    },
+    {
+      "id": "parallel-axis-theorem-r1-q1",
+      "version": 1
+    },
+    {
+      "id": "parallel-axis-theorem-r1-q2",
+      "version": 1
+    },
+    {
+      "id": "parallel-axis-theorem-r1-q3",
+      "version": 1
+    },
+    {
+      "id": "parallel-axis-theorem-r2-q1",
+      "version": 1
+    },
+    {
+      "id": "parallel-axis-theorem-r2-q2",
+      "version": 1
+    },
+    {
+      "id": "parallel-axis-theorem-r2-q3",
+      "version": 1
+    },
+    {
+      "id": "parallel-axis-theorem-r3-q1",
+      "version": 1
+    },
+    {
+      "id": "parallel-axis-theorem-r3-q2",
+      "version": 1
+    },
+    {
+      "id": "parallel-axis-theorem-r3-q3",
+      "version": 1
+    },
+    {
+      "id": "parallel-axis-theorem-r4-q1",
+      "version": 1
+    },
+    {
+      "id": "parallel-axis-theorem-r4-q2",
+      "version": 1
+    },
+    {
+      "id": "parallel-axis-theorem-r4-q3",
+      "version": 1
+    },
+    {
+      "id": "parallel-axis-theorem#explainer",
+      "version": 1
     }
   ]
 }

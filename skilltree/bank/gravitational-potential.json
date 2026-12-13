@@ -1,0 +1,221 @@
+{
+  "skill_id": "gravitational-potential",
+  "version": 1,
+  "questions": [
+    {
+      "id": "gravitational-potential-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "The interaction energy of two point masses uses a zero at infinite separation. The figure shows a pair at a finite separation. That energy is",
+      "explanation": "With the zero at infinity, \\(U = -GMm/r\\) is negative at every finite \\(r\\). The force falls as \\(1/r^2\\), but the energy falls as \\(1/r\\). Attraction is why the energy is below the zero at infinity, not why it would be positive.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 420 168\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a pair at finite separation</title><circle cx=\"96\" cy=\"62\" r=\"26\"/><text x=\"96\" y=\"108\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">M</text><circle cx=\"324\" cy=\"62\" r=\"26\"/><text x=\"324\" y=\"108\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">m</text><line x1=\"122\" y1=\"62\" x2=\"298\" y2=\"62\" stroke-dasharray=\"4 3\"/><text x=\"210\" y=\"46\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">finite r</text></svg>",
+      "figure_alt": "Two circles at a finite separation. No energy is written.",
+      "options": [
+        "negative.",
+        "positive, because the force is attractive.",
+        "proportional to \\(1/r^2\\).",
+        "zero at every finite separation."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "gravitational-potential-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "Masses \\(2.0\\times 10^5\\,\\mathrm{kg}\\) and \\(4.0\\,\\mathrm{kg}\\) are \\(3.0\\,\\mathrm{m}\\) apart. Use \\(U = -GMm/r\\) with the zero at infinity, and \\(G = 6.67\\times 10^{-11}\\,\\mathrm{N\\,m^2/kg^2}\\). The figure marks the masses and the separation. Enter the interaction energy.",
+      "explanation": "\\(U = -G(2.0\\times 10^5)(4.0)/3.0 = -2.666\\ldots\\times 10^5\\, G\\), which equals \\(-1.77867e-05\\,\\mathrm{J}\\). The negative sign is required by the zero at infinity. The force magnitude would divide by \\(r^2\\) instead of \\(r\\).",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 420 168\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>the pair for the interaction energy</title><circle cx=\"96\" cy=\"62\" r=\"26\"/><text x=\"96\" y=\"108\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">2.0e5 kg</text><circle cx=\"324\" cy=\"62\" r=\"26\"/><text x=\"324\" y=\"108\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">4.0 kg</text><line x1=\"122\" y1=\"62\" x2=\"298\" y2=\"62\" stroke-dasharray=\"4 3\"/><text x=\"210\" y=\"46\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">3.0 m</text></svg>",
+      "figure_alt": "Masses 2.0e5 kilograms and 4.0 kilograms, 3.0 meters apart. No energy is written.",
+      "answer": -1.77867e-05,
+      "unit": "J",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "gravitational-potential-r1-q3",
+      "round": 1,
+      "type": "order",
+      "prompt": "The change in interaction energy from separation \\(r_i\\) to a larger separation \\(r_f\\) is wanted, with the zero at infinity. The figure shows a near separation and a far separation. Put the steps in order.",
+      "explanation": "The difference of reciprocals is \\(1/r_i - 1/r_f\\). Multiplying by \\(G\\) and then by \\(Mm\\) builds \\(\\Delta U = GMm(1/r_i - 1/r_f)\\). The product of the masses is not known as an energy until that difference exists.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 220\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>two separations</title><line x1=\"48\" y1=\"190\" x2=\"48\" y2=\"28\"/><polygon points=\"48,28 50.7,34.4 45.3,34.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"36\" y=\"24\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">y</text><line x1=\"48\" y1=\"168\" x2=\"120\" y2=\"168\"/><text x=\"128\" y=\"172\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">far</text><circle cx=\"100\" cy=\"64\" r=\"2.6\" fill=\"currentColor\"/><text x=\"128\" y=\"60\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">near</text><line x1=\"48\" y1=\"64\" x2=\"96\" y2=\"64\" stroke-dasharray=\"4 3\"/></svg>",
+      "figure_alt": "A vertical axis with a near mark and a far mark. No energy change is written.",
+      "steps": [
+        "Subtract the reciprocal of the final separation from the reciprocal of the initial separation.",
+        "Multiply that difference by G.",
+        "Multiply the result by the product of the two masses."
+      ],
+      "version": 1
+    },
+    {
+      "id": "gravitational-potential-r2-q1",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "A body is launched from a distance \\(7.0\\times 10^6\\,\\mathrm{m}\\) from the center of a planet of mass \\(6.0\\times 10^{24}\\,\\mathrm{kg}\\). Use \\(G = 6.67\\times 10^{-11}\\,\\mathrm{N\\,m^2/kg^2}\\), and take \\(U = 0\\) at infinity. The figure marks the starting distance. Enter the escape speed.",
+      "explanation": "Escape to infinity with no speed left requires \\(\\frac12 v^2 = GM/r\\), so \\(v = \\sqrt{2GM/r}\\). That equals \\(10693.1\\,\\mathrm{m/s}\\). The circular-orbit speed at the same distance is smaller by \\(\\sqrt{2}\\).",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 250\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>the starting distance for escape</title><circle cx=\"150\" cy=\"128\" r=\"72\"/><circle cx=\"150\" cy=\"128\" r=\"2.6\" fill=\"currentColor\"/><text x=\"150\" y=\"114\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">center</text><line x1=\"150\" y1=\"128\" x2=\"222\" y2=\"128\"/><text x=\"178\" y=\"144\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">r = 7.0e6 m</text><line x1=\"222\" y1=\"128\" x2=\"222\" y2=\"80\"/><polygon points=\"222,80 224.7,86.4 219.3,86.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"214\" y=\"72\" text-anchor=\"end\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">launch</text></svg>",
+      "figure_alt": "A circle with radius 7.0 million meters and a launch arrow. No escape speed is written.",
+      "answer": 10693.1,
+      "unit": "m/s",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "gravitational-potential-r2-q2",
+      "round": 2,
+      "type": "symbolic",
+      "prompt": "The zero of interaction energy is at infinite separation. The masses are \\(M\\) and \\(m\\), the separation is \\(r\\), and the gravitational constant is \\(G\\). Enter the interaction energy using the names G, M, m, and r.",
+      "explanation": "With the zero at infinity, \\(U = -GMm/r\\). The minus sign is part of the answer. Using \\(r^2\\) in the denominator would be the force magnitude, not the energy.",
+      "answer": "-G*M*m/r",
+      "variables": [
+        {
+          "name": "G",
+          "min": 6e-11,
+          "max": 7e-11
+        },
+        {
+          "name": "M",
+          "min": 1000.0,
+          "max": 1000000.0
+        },
+        {
+          "name": "m",
+          "min": 1.0,
+          "max": 40.0
+        },
+        {
+          "name": "r",
+          "min": 1.0,
+          "max": 12.0
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "(-G*M*m)/r",
+        "-G*M*m*r**(-1)"
+      ],
+      "version": 1
+    },
+    {
+      "id": "gravitational-potential-r2-q3",
+      "round": 2,
+      "type": "mc",
+      "prompt": "Two masses move farther apart, and the zero of \\(U\\) stays at infinity. The figure shows the larger separation. The interaction energy",
+      "explanation": "\\(U = -GMm/r\\) is negative and rises toward zero as \\(r\\) grows. A weaker force does not mean a lower energy. The energy still depends on \\(1/r\\), not on \\(r^2\\).",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 420 168\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a larger separation</title><circle cx=\"96\" cy=\"62\" r=\"26\"/><text x=\"96\" y=\"108\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">M</text><circle cx=\"324\" cy=\"62\" r=\"26\"/><text x=\"324\" y=\"108\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">m</text><line x1=\"122\" y1=\"62\" x2=\"298\" y2=\"62\" stroke-dasharray=\"4 3\"/><text x=\"210\" y=\"46\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">larger r</text></svg>",
+      "figure_alt": "Two masses at a larger separation. No energy is written.",
+      "options": [
+        "decreases, because the force is weaker.",
+        "increases toward zero.",
+        "stays the same, because no spring is involved.",
+        "becomes proportional to \\(r^2\\)."
+      ],
+      "correct_index": 1,
+      "version": 1
+    },
+    {
+      "id": "gravitational-potential-r3-q1",
+      "round": 3,
+      "type": "numeric",
+      "prompt": "An \\(800\\,\\mathrm{kg}\\) craft moves from \\(2.0\\times 10^7\\,\\mathrm{m}\\) to \\(4.0\\times 10^7\\,\\mathrm{m}\\) from the center of a body of mass \\(5.0\\times 10^{24}\\,\\mathrm{kg}\\). Use \\(U = -GMm/r\\) and \\(G = 6.67\\times 10^{-11}\\,\\mathrm{N\\,m^2/kg^2}\\). The figure marks the two distances. Enter the change in interaction energy, final minus initial.",
+      "explanation": "\\(\\Delta U = GMm(1/r_i - 1/r_f)\\). The reciprocal difference is \\(2.5\\times 10^{-8}\\,\\mathrm{m^{-1}}\\). Multiplying by \\(G(5.0\\times 10^{24})(800)\\) equals \\(6.67e+09\\,\\mathrm{J}\\). The positive sign means the energy rose toward zero. Reversing the reciprocals would make the craft's energy fall while it moved outward.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 220\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>two distances from the center</title><line x1=\"48\" y1=\"190\" x2=\"48\" y2=\"28\"/><polygon points=\"48,28 50.7,34.4 45.3,34.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"36\" y=\"24\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">y</text><line x1=\"48\" y1=\"168\" x2=\"120\" y2=\"168\"/><text x=\"128\" y=\"172\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">r = 4.0e7 m</text><circle cx=\"100\" cy=\"64\" r=\"2.6\" fill=\"currentColor\"/><text x=\"128\" y=\"60\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">r = 2.0e7 m</text><line x1=\"48\" y1=\"64\" x2=\"96\" y2=\"64\" stroke-dasharray=\"4 3\"/></svg>",
+      "figure_alt": "A vertical axis marked at 2.0e7 meters and at 4.0e7 meters. No energy change is written.",
+      "answer": 6670000000.0,
+      "unit": "J",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "gravitational-potential-r3-q2",
+      "round": 3,
+      "type": "error",
+      "prompt": "A mass moves from separation \\(r\\) to separation \\(2r\\). Exactly one step is false.",
+      "explanation": "The new value is \\(-GMm/(2r)\\), and the old value is \\(-GMm/r\\). Their difference is \\(+GMm/(2r)\\), not the new value alone. The other steps match the zero-at-infinity choice and \\(F_r = -dU/dr\\).",
+      "steps": [
+        "The zero of the interaction energy is at infinite separation.",
+        "With that zero, \\(U = -GMm/r\\).",
+        "The change in \\(U\\) from \\(r\\) to \\(2r\\) equals \\(-GMm/(2r)\\).",
+        "The outward force component is \\(-dU/dr\\)."
+      ],
+      "flaw_index": 2,
+      "reasons": [
+        "The change is the new value minus the old value, which equals \\(+GMm/(2r)\\).",
+        "The interaction energy is positive when the zero is at infinity.",
+        "The force is the derivative of U with no minus sign."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "gravitational-potential-r3-q3",
+      "round": 3,
+      "type": "mc",
+      "prompt": "Gravity alone moves a mass inward, from a larger separation to a smaller one. The work done by gravity",
+      "explanation": "The work done by a conservative force is \\(-\\Delta U\\). Moving inward lowers \\(U\\), so \\(\\Delta U\\) is negative and the work by gravity is positive. Being conservative does not make the work zero. \\(GMm/r^2\\) is a force, not this work.",
+      "options": [
+        "equals \\(+\\Delta U\\) and is positive.",
+        "equals \\(-\\Delta U\\). Here \\(\\Delta U\\) is negative, so the work is positive.",
+        "is zero, because gravity is conservative.",
+        "equals \\(GMm/r^2\\)."
+      ],
+      "correct_index": 1,
+      "version": 1
+    },
+    {
+      "id": "gravitational-potential-r4-q1",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "A craft has speed \\(6000\\,\\mathrm{m/s}\\) at a distance \\(2.0\\times 10^7\\,\\mathrm{m}\\) from the center of a body of mass \\(4.0\\times 10^{24}\\,\\mathrm{kg}\\). Only gravity does work. Use \\(U = -GMm/r\\), \\(G = 6.67\\times 10^{-11}\\,\\mathrm{N\\,m^2/kg^2}\\), and the zero at infinity. The figure marks the two distances. Enter the speed at \\(5.0\\times 10^7\\,\\mathrm{m}\\).",
+      "explanation": "Mechanical energy per mass is \\(\\frac12 v^2 - GM/r\\). So \\(v_2^2 = 6000^2 + 2GM(1/r_2 - 1/r_1)\\). The speed equals \\(4471.24\\,\\mathrm{m/s}\\). Dropping the initial kinetic energy would ask whether the craft can reach that distance from rest, which is a different problem.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 220\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>the inner and outer distances</title><line x1=\"48\" y1=\"190\" x2=\"48\" y2=\"28\"/><polygon points=\"48,28 50.7,34.4 45.3,34.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"36\" y=\"24\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">y</text><line x1=\"48\" y1=\"168\" x2=\"120\" y2=\"168\"/><text x=\"128\" y=\"172\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">r = 5.0e7 m</text><circle cx=\"100\" cy=\"64\" r=\"2.6\" fill=\"currentColor\"/><text x=\"128\" y=\"60\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">r = 2.0e7 m</text><line x1=\"48\" y1=\"64\" x2=\"96\" y2=\"64\" stroke-dasharray=\"4 3\"/></svg>",
+      "figure_alt": "A vertical axis marked at 2.0e7 meters and at 5.0e7 meters. No later speed is written.",
+      "preview": [
+        "near-earth-gravity"
+      ],
+      "answer": 4471.24,
+      "unit": "m/s",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "gravitational-potential-r4-q2",
+      "round": 4,
+      "type": "multi",
+      "prompt": "The zero of interaction energy is at infinity. Select every true statement.",
+      "explanation": "\\(U = -GMm/r\\) depends only on the separation and is more negative when \\(r\\) is smaller. The \\(1/r^2\\) fall is the force, not the energy. Attraction makes \\(U\\) negative with this zero, not positive.",
+      "preview": [
+        "near-earth-gravity"
+      ],
+      "options": [
+        "The energy depends only on the separation.",
+        "The energy is more negative at a smaller separation.",
+        "The energy falls as \\(1/r^2\\).",
+        "The energy is positive for an attracting pair."
+      ],
+      "correct_indices": [
+        0,
+        1
+      ],
+      "version": 1
+    },
+    {
+      "id": "gravitational-potential-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "At a distance \\(r\\) from the center of a body of mass \\(M\\), the escape speed is",
+      "explanation": "Setting \\(\\frac12 v^2 - GM/r = 0\\) gives \\(v = \\sqrt{2GM/r}\\). The circular-orbit speed is the version without the 2. \\(GM/r\\) is an energy per mass, not a speed.",
+      "preview": [
+        "near-earth-gravity"
+      ],
+      "options": [
+        "\\(\\sqrt{GM/r}\\).",
+        "\\(\\sqrt{2GM/r}\\).",
+        "\\(GM/r\\).",
+        "\\(2GM/r\\)."
+      ],
+      "correct_index": 1,
+      "version": 1
+    }
+  ]
+}

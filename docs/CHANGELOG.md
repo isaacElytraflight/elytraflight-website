@@ -1327,3 +1327,13 @@ Skills: `one-dimensional-motion`, `constant-acceleration`, `planar-components`, 
 Every item is version 1.
 
 The shingle gate and the manual spot audit are deferred. They are not part of this batch.
+
+## Mechanics: gravity, momentum, and rotation — physics7a-b2
+
+Box: Mechanics and waves.
+
+Skills: `newton-gravitation`, `gravitational-potential`, `near-earth-gravity`, `circular-orbits`, `impulse-momentum`, `momentum-conservation`, `inelastic-collisions`, `elastic-collisions`, `center-of-mass-motion`, `rotational-kinematics`, `tangential-velocity`, `torque`, `moment-of-inertia`, `rotational-second-law`, `parallel-axis-theorem`.
+
+Every item is version 1.
+
+The shingle gate and the manual spot audit are deferred. They are not part of this batch.

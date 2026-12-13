@@ -718,7 +718,7 @@ Added for first-order linear systems. The scalar second-order symbols stay with 
 
 ## classical-mechanics
 
-Added for the mechanics skills. \(m\), \(F\), and \(t\) stay as in physical models when the sentence is about a mass. Here \(a\) is acceleration, not a matrix.
+Added for the mechanics skills. \(m\), \(F\), and \(t\) stay as in physical models when the sentence is about a mass. Here \(a\) is acceleration, not a matrix. Physics 7A batch 2 adds the gravitation, impulse, center-of-mass, and rigid-rotation rows.
 
 | symbol | meaning | aliases |
 |---|---|---|
@@ -738,6 +738,19 @@ Added for the mechanics skills. \(m\), \(F\), and \(t\) stay as in physical mode
 | \(U=\frac12 kx^2\) | spring potential, zero at the unstretched position | |
 | \(W=\int F_x\,dx\) | work of a force along a line | constant force: \(W=\vec F\cdot\Delta\vec r\) |
 | \(E=K+U\) | mechanical energy | conserved when every force that does work is conservative, or does no work |
+| \(F = GMm/r^2\) | gravitational force magnitude between two point masses | attractive, along the line of centers. Added for physics7a-b2 |
+| \(G\) | gravitational constant | a problem that needs a value states \(6.67\times 10^{-11}\,\mathrm{N\,m^2/kg^2}\) |
+| \(U=-GMm/r\) | interaction energy of two point masses, zero at infinite separation | added for physics7a-b2. With outward positive, \(F_r=-dU/dr\) |
+| \(g=GM/R^2\) | gravitational acceleration at distance \(R\) from the center | near the surface, for \(h\ll R\), the energy change is \(mgh\) with this \(g\) |
+| \(v=\sqrt{GM/r}\) | speed of a circular orbit | period \(T=2\pi\sqrt{r^3/GM}\) |
+| \(J=\Delta p\) | impulse equals the change in linear momentum | \(J=\int F\,dt\) |
+| \(x_{\mathrm{cm}}\) | center-of-mass coordinate | \(v_{\mathrm{cm}}=P/M\) and \(a_{\mathrm{cm}}=F_{\mathrm{ext}}/M\) |
+| \(\theta,\alpha\) | angle and angular acceleration | \(\omega=d\theta/dt\) and \(\alpha=d\omega/dt\). Arc length \(s=r\theta\) needs \(\theta\) in radians |
+| \(v=\omega r\) | tangential speed | \(\omega\) in rad/s. Tangential acceleration \(a_t=\alpha r\) |
+| \(\tau=rF\sin\phi\) | torque magnitude about an axis | \(\phi\) is the angle between the position from the axis and the force. Counterclockwise is positive when the problem says so |
+| \(I=\sum mr^2\) | moment of inertia about an axis | solid disk or cylinder about its axis \(\frac12 MR^2\); thin rod about its center \(\frac1{12}ML^2\); thin hoop about its axis \(MR^2\); solid sphere about a diameter \(\frac25 MR^2\) |
+| \(\tau_{\mathrm{net}}=I\alpha\) | rotational second law | \(\tau\) and \(I\) about the same fixed axis |
+| \(I=I_{\mathrm{cm}}+Md^2\) | parallel-axis shift | \(d\) is the distance between the parallel axes. Added for physics7a-b2 |
 
 ## thermodynamics
 

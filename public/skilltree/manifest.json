@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "generated": "2026-12-13T17:32:58.480733Z",
+  "generated": "2026-12-13T18:02:56.362421Z",
   "skills": {
-    "file": "skills.d49483cf.json",
-    "hash": "d49483cf"
+    "file": "skills.85b59a49.json",
+    "hash": "85b59a49"
   },
   "collections": {
     "file": "collections.201a6d09.json",
@@ -443,6 +443,18 @@
       "hash": "28c1596b",
       "file": "banks/cd.28c1596b.json"
     },
+    "center-of-mass-motion": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "a7ddcd55",
+      "file": "banks/center-of-mass-motion.a7ddcd55.json"
+    },
     "centripetal-acceleration": {
       "version": 1,
       "questionCount": 12,
@@ -502,6 +514,18 @@
       },
       "hash": "e4e4aab9",
       "file": "banks/circle-fitting-least-squares.e4e4aab9.json"
+    },
+    "circular-orbits": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "1c39d6b3",
+      "file": "banks/circular-orbits.1c39d6b3.json"
     },
     "cmrr": {
       "version": 4,
@@ -1187,6 +1211,18 @@
       "hash": "b0b1657e",
       "file": "banks/eigenvalues-diagonalization.b0b1657e.json"
     },
+    "elastic-collisions": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "dc9e8024",
+      "file": "banks/elastic-collisions.dc9e8024.json"
+    },
     "electrostatics": {
       "version": 3,
       "questionCount": 12,
@@ -1775,6 +1811,18 @@
       "hash": "818a3a52",
       "file": "banks/graphical-2d-optimization.818a3a52.json"
     },
+    "gravitational-potential": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "c885a1ea",
+      "file": "banks/gravitational-potential.c885a1ea.json"
+    },
     "group-relative-policy": {
       "version": 1,
       "questionCount": 12,
@@ -1871,6 +1919,18 @@
       "hash": "6dbde057",
       "file": "banks/impulse-conv.6dbde057.json"
     },
+    "impulse-momentum": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "6cc43d2b",
+      "file": "banks/impulse-momentum.6cc43d2b.json"
+    },
     "incremental-gradient-methods": {
       "version": 2,
       "questionCount": 12,
@@ -1894,6 +1954,18 @@
       },
       "hash": "848a45ef",
       "file": "banks/induced-matrix-norms.848a45ef.json"
+    },
+    "inelastic-collisions": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "3946146e",
+      "file": "banks/inelastic-collisions.3946146e.json"
     },
     "inner-products": {
       "version": 3,
@@ -2651,6 +2723,30 @@
       "hash": "4cf953a0",
       "file": "banks/model-method.4cf953a0.json"
     },
+    "moment-of-inertia": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "adad194e",
+      "file": "banks/moment-of-inertia.adad194e.json"
+    },
+    "momentum-conservation": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "757cbd5c",
+      "file": "banks/momentum-conservation.757cbd5c.json"
+    },
     "mos-caps": {
       "version": 3,
       "questionCount": 12,
@@ -2747,6 +2843,18 @@
       "hash": "060ef6ad",
       "file": "banks/multi-head-attention.060ef6ad.json"
     },
+    "near-earth-gravity": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "913417ab",
+      "file": "banks/near-earth-gravity.913417ab.json"
+    },
     "nesterov-accelerated-gradient": {
       "version": 2,
       "questionCount": 12,
@@ -2782,6 +2890,18 @@
       },
       "hash": "327489e0",
       "file": "banks/newton-globalization.327489e0.json"
+    },
+    "newton-gravitation": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "da971374",
+      "file": "banks/newton-gravitation.da971374.json"
     },
     "newton-local-quadratic-convergence": {
       "version": 2,
@@ -3094,6 +3214,18 @@
       },
       "hash": "a3b26dcd",
       "file": "banks/output-layer-and-loss.a3b26dcd.json"
+    },
+    "parallel-axis-theorem": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "994d0f91",
+      "file": "banks/parallel-axis-theorem.994d0f91.json"
     },
     "pca-reconstruction": {
       "version": 1,
@@ -3647,6 +3779,30 @@
       "hash": "baad27fe",
       "file": "banks/root-locus.baad27fe.json"
     },
+    "rotational-kinematics": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "a93e6bb7",
+      "file": "banks/rotational-kinematics.a93e6bb7.json"
+    },
+    "rotational-second-law": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "4a19296a",
+      "file": "banks/rotational-second-law.4a19296a.json"
+    },
     "scaled-dot-product-attention": {
       "version": 1,
       "questionCount": 12,
@@ -4091,6 +4247,18 @@
       "hash": "1ed59245",
       "file": "banks/sys-id.1ed59245.json"
     },
+    "tangential-velocity": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "23f30f69",
+      "file": "banks/tangential-velocity.23f30f69.json"
+    },
     "taylor-approximation-multivariable": {
       "version": 3,
       "questionCount": 12,
@@ -4174,6 +4342,18 @@
       },
       "hash": "bc634d36",
       "file": "banks/tool-using-agent.bc634d36.json"
+    },
+    "torque": {
+      "version": 1,
+      "questionCount": 12,
+      "rounds": {
+        "1": 3,
+        "2": 3,
+        "3": 3,
+        "4": 3
+      },
+      "hash": "2f1d79fa",
+      "file": "banks/torque.2f1d79fa.json"
     },
     "total-current": {
       "version": 3,
@@ -4560,6 +4740,12 @@
       "file": "explainers/cd.63aa1835.json",
       "sectionCount": 5
     },
+    "center-of-mass-motion": {
+      "hash": "7b751b0c",
+      "file": "explainers/center-of-mass-motion.7b751b0c.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "centripetal-acceleration": {
       "hash": "9f1df931",
       "file": "explainers/centripetal-acceleration.9f1df931.json",
@@ -4587,6 +4773,12 @@
       "file": "explainers/circle-fitting-least-squares.d69cad1a.json",
       "sectionCount": 5,
       "version": 2
+    },
+    "circular-orbits": {
+      "hash": "c6be492a",
+      "file": "explainers/circular-orbits.c6be492a.json",
+      "sectionCount": 5,
+      "version": 1
     },
     "cmrr": {
       "hash": "a7ada259",
@@ -4909,6 +5101,12 @@
       "sectionCount": 5,
       "version": 1
     },
+    "elastic-collisions": {
+      "hash": "82acad8e",
+      "file": "explainers/elastic-collisions.82acad8e.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "electrostatics": {
       "hash": "7cb26824",
       "file": "explainers/electrostatics.7cb26824.json",
@@ -5192,6 +5390,12 @@
       "sectionCount": 5,
       "version": 2
     },
+    "gravitational-potential": {
+      "hash": "33c9a3a3",
+      "file": "explainers/gravitational-potential.33c9a3a3.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "group-relative-policy": {
       "hash": "69d8b8be",
       "file": "explainers/group-relative-policy.69d8b8be.json",
@@ -5236,6 +5440,12 @@
       "file": "explainers/impulse-conv.c4b7cff5.json",
       "sectionCount": 5
     },
+    "impulse-momentum": {
+      "hash": "6cc0c9ab",
+      "file": "explainers/impulse-momentum.6cc0c9ab.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "incremental-gradient-methods": {
       "hash": "bfc155eb",
       "file": "explainers/incremental-gradient-methods.bfc155eb.json",
@@ -5245,6 +5455,12 @@
     "induced-matrix-norms": {
       "hash": "f9c2d010",
       "file": "explainers/induced-matrix-norms.f9c2d010.json",
+      "sectionCount": 5,
+      "version": 1
+    },
+    "inelastic-collisions": {
+      "hash": "d2ebf090",
+      "file": "explainers/inelastic-collisions.d2ebf090.json",
       "sectionCount": 5,
       "version": 1
     },
@@ -5616,6 +5832,18 @@
       "sectionCount": 5,
       "version": 1
     },
+    "moment-of-inertia": {
+      "hash": "dddd5510",
+      "file": "explainers/moment-of-inertia.dddd5510.json",
+      "sectionCount": 5,
+      "version": 1
+    },
+    "momentum-conservation": {
+      "hash": "3110ab5a",
+      "file": "explainers/momentum-conservation.3110ab5a.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "mos-caps": {
       "hash": "eead7c51",
       "file": "explainers/mos-caps.eead7c51.json",
@@ -5659,6 +5887,12 @@
       "sectionCount": 5,
       "version": 1
     },
+    "near-earth-gravity": {
+      "hash": "aa66bc02",
+      "file": "explainers/near-earth-gravity.aa66bc02.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "nesterov-accelerated-gradient": {
       "hash": "a2d1900e",
       "file": "explainers/nesterov-accelerated-gradient.a2d1900e.json",
@@ -5676,6 +5910,12 @@
       "file": "explainers/newton-globalization.d4f59621.json",
       "sectionCount": 5,
       "version": 2
+    },
+    "newton-gravitation": {
+      "hash": "b31d71c9",
+      "file": "explainers/newton-gravitation.b31d71c9.json",
+      "sectionCount": 5,
+      "version": 1
     },
     "newton-local-quadratic-convergence": {
       "hash": "d3447336",
@@ -5824,6 +6064,12 @@
     "output-layer-and-loss": {
       "hash": "dae11fcd",
       "file": "explainers/output-layer-and-loss.dae11fcd.json",
+      "sectionCount": 5,
+      "version": 1
+    },
+    "parallel-axis-theorem": {
+      "hash": "eb9000b2",
+      "file": "explainers/parallel-axis-theorem.eb9000b2.json",
       "sectionCount": 5,
       "version": 1
     },
@@ -6098,6 +6344,18 @@
       "sectionCount": 5,
       "version": 1
     },
+    "rotational-kinematics": {
+      "hash": "a9c85024",
+      "file": "explainers/rotational-kinematics.a9c85024.json",
+      "sectionCount": 5,
+      "version": 1
+    },
+    "rotational-second-law": {
+      "hash": "2bd0f19e",
+      "file": "explainers/rotational-second-law.2bd0f19e.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "scaled-dot-product-attention": {
       "hash": "b5d3f3a8",
       "file": "explainers/scaled-dot-product-attention.b5d3f3a8.json",
@@ -6315,6 +6573,12 @@
       "sectionCount": 5,
       "version": 2
     },
+    "tangential-velocity": {
+      "hash": "c452c833",
+      "file": "explainers/tangential-velocity.c452c833.json",
+      "sectionCount": 5,
+      "version": 1
+    },
     "taylor-approximation-multivariable": {
       "hash": "7f9e7dc4",
       "file": "explainers/taylor-approximation-multivariable.7f9e7dc4.json",
@@ -6354,6 +6618,12 @@
     "tool-using-agent": {
       "hash": "ebe50149",
       "file": "explainers/tool-using-agent.ebe50149.json",
+      "sectionCount": 5,
+      "version": 1
+    },
+    "torque": {
+      "hash": "5ccde277",
+      "file": "explainers/torque.5ccde277.json",
       "sectionCount": 5,
       "version": 1
     },

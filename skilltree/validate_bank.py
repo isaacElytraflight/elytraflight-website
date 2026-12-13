@@ -378,6 +378,17 @@ LEAF_PREVIEW_ALLOWED.update({
     "projectile-motion": ["mechanical-energy"],
     "kinetic-friction": ["work-energy-theorem"],
 })
+LEAF_PREVIEW_ALLOWED.update({
+    # Physics 7A batch 2 leaves: nothing in the graph lists these as prerequisites.
+    # An elastic collision is read from the center-of-mass velocity, which the
+    # collision does not change. Tangential speed is what the inertia sum squares.
+    # The center-of-mass motion is the translation once rotation is separated off.
+    # A shifted inertia is the I in the rotational second law.
+    "elastic-collisions": ["center-of-mass-motion"],
+    "center-of-mass-motion": ["rotational-kinematics"],
+    "tangential-velocity": ["moment-of-inertia"],
+    "parallel-axis-theorem": ["rotational-second-law"],
+})
 LEAF_PREVIEW_ALLOWED = {k: set(v) for k, v in LEAF_PREVIEW_ALLOWED.items()}
 def err(sid, msg): errors.append(f"[{sid}] {msg}")
 def warn(sid, msg): warns.append(f"[{sid}] {msg}")

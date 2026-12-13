@@ -1,0 +1,216 @@
+{
+  "skill_id": "torque",
+  "version": 1,
+  "questions": [
+    {
+      "id": "torque-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "The figure shows a force applied at a distance from a pivot. The torque about the pivot",
+      "explanation": "Torque is the cross product of the position from the pivot with the force, so the magnitude is \\(r F \\sin\\phi\\). The sine is zero when the force is parallel to the position, which is the case of a line through the pivot. The location of the force matters.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 200\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a force at a distance from a pivot</title><line x1=\"40\" y1=\"108\" x2=\"320\" y2=\"108\"/><circle cx=\"40\" cy=\"108\" r=\"2.6\" fill=\"currentColor\"/><text x=\"40\" y=\"130\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">pivot</text><line x1=\"210\" y1=\"108\" x2=\"210\" y2=\"52\"/><polygon points=\"210,52 212.7,58.4 207.3,58.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"222\" y=\"72\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">F</text><text x=\"120\" y=\"144\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">r</text></svg>",
+      "figure_alt": "A bar, a pivot, a distance r, and a force F. No torque is written.",
+      "options": [
+        "has magnitude \\(r F \\sin\\phi\\), and it is zero when the line of the force passes through the pivot.",
+        "is the force itself.",
+        "is largest when the force points straight at the pivot.",
+        "does not depend on where the force is applied."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "torque-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "A force of \\(18\\,\\mathrm{N}\\) is perpendicular to a position of \\(0.35\\,\\mathrm{m}\\) measured from the pivot. The figure marks the distance and the force. Enter the magnitude of the torque.",
+      "explanation": "The angle between the position and the force is \\(90^\\circ\\), so \\(\\tau = 0.35\\times 18\\), which equals \\(6.3\\,\\mathrm{N\\,m}\\). A force along the bar would have given zero.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 200\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a perpendicular force</title><line x1=\"40\" y1=\"108\" x2=\"320\" y2=\"108\"/><circle cx=\"40\" cy=\"108\" r=\"2.6\" fill=\"currentColor\"/><text x=\"40\" y=\"130\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">pivot</text><line x1=\"210\" y1=\"108\" x2=\"210\" y2=\"52\"/><polygon points=\"210,52 212.7,58.4 207.3,58.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"222\" y=\"72\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">18 N</text><text x=\"120\" y=\"144\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">0.35 m</text></svg>",
+      "figure_alt": "A bar with a span of 0.35 meters and an upward force of 18 newtons. No torque is written.",
+      "answer": 6.3,
+      "unit": "N m",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "torque-r1-q3",
+      "round": 1,
+      "type": "order",
+      "prompt": "The torque magnitude is being found from the lever arm. The figure shows a pivot and a force. Put the steps in order.",
+      "explanation": "The lever arm is the perpendicular distance to the line of action, so the line has to be drawn first. The torque magnitude is that distance times the force, and it is not known before the lever arm exists.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 200\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a force and its line of action</title><line x1=\"40\" y1=\"108\" x2=\"320\" y2=\"108\"/><circle cx=\"40\" cy=\"108\" r=\"2.6\" fill=\"currentColor\"/><text x=\"40\" y=\"130\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">pivot</text><line x1=\"210\" y1=\"108\" x2=\"210\" y2=\"52\"/><polygon points=\"210,52 212.7,58.4 207.3,58.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"222\" y=\"72\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">F</text><text x=\"120\" y=\"144\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">lever</text></svg>",
+      "figure_alt": "A bar, a pivot, and a force arrow. No torque is written.",
+      "steps": [
+        "Draw the line of action of the force.",
+        "Measure the perpendicular distance from the pivot to that line. Call it the lever arm.",
+        "Multiply the lever arm by the force magnitude."
+      ],
+      "version": 1
+    },
+    {
+      "id": "torque-r2-q1",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "A force of \\(15\\,\\mathrm{N}\\) is applied \\(0.80\\,\\mathrm{m}\\) from a pivot. The angle between the position vector and the force is \\(40^\\circ\\). The figure marks the distance and the force. Enter the magnitude of the torque.",
+      "explanation": "\\(\\tau = r F \\sin\\phi = 0.80\\times 15\\times\\sin 40^\\circ\\), which equals \\(7.71345\\,\\mathrm{N\\,m}\\). Using the cosine would be the component along the bar, which does not produce this torque.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 380 200\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a force at 40 degrees to the position</title><line x1=\"36\" y1=\"124\" x2=\"300\" y2=\"124\"/><circle cx=\"36\" cy=\"124\" r=\"2.6\" fill=\"currentColor\"/><text x=\"36\" y=\"146\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">pivot</text><line x1=\"190\" y1=\"124\" x2=\"236\" y2=\"84\"/><polygon points=\"236,84 232.9,90.3 229.3,86.2\" fill=\"currentColor\" stroke=\"none\"/><text x=\"244\" y=\"96\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">15 N, 40°</text><text x=\"112\" y=\"152\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">0.80 m</text></svg>",
+      "figure_alt": "A bar, a pivot, a span of 0.80 meters, and a slanted arrow labeled 15 newtons at 40 degrees. No torque is written.",
+      "answer": 7.71345,
+      "unit": "N m",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "torque-r2-q2",
+      "round": 2,
+      "type": "symbolic",
+      "prompt": "The position from the pivot to the point of application has length \\(r\\). The force has magnitude \\(F\\). The angle between them is phi, in radians. Enter the torque magnitude using the names r, F, and phi.",
+      "explanation": "The magnitude of the cross product is \\(r F \\sin\\phi\\). The sine of the angle between the vectors is required. A cosine would vanish at the angle where the torque is actually largest.",
+      "answer": "r*F*sin(phi)",
+      "variables": [
+        {
+          "name": "r",
+          "min": 0.1,
+          "max": 2.0
+        },
+        {
+          "name": "F",
+          "min": 1.0,
+          "max": 30.0
+        },
+        {
+          "name": "phi",
+          "min": 0.2,
+          "max": 1.2
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "F*r*sin(phi)"
+      ],
+      "version": 1
+    },
+    {
+      "id": "torque-r2-q3",
+      "round": 2,
+      "type": "mc",
+      "prompt": "The same perpendicular force is applied with a longer wrench. The figure shows the longer distance. The torque",
+      "explanation": "The lever arm is longer, and the force is perpendicular, so the torque \\(r F\\) is larger. The force itself was stated to be the same.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 200\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a longer wrench</title><line x1=\"40\" y1=\"108\" x2=\"320\" y2=\"108\"/><circle cx=\"40\" cy=\"108\" r=\"2.6\" fill=\"currentColor\"/><text x=\"40\" y=\"130\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">pivot</text><line x1=\"210\" y1=\"108\" x2=\"210\" y2=\"52\"/><polygon points=\"210,52 212.7,58.4 207.3,58.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"222\" y=\"72\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">F</text><text x=\"120\" y=\"144\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">longer</text></svg>",
+      "figure_alt": "A bar with a long span and a perpendicular force. No torque is written.",
+      "options": [
+        "is larger.",
+        "is smaller.",
+        "is unchanged, because the force is the same.",
+        "changes the magnitude of the force."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "torque-r3-q1",
+      "round": 3,
+      "type": "numeric",
+      "prompt": "A horizontal bar is pivoted at its left end. Take counterclockwise as positive. An upward force of \\(12\\,\\mathrm{N}\\) acts \\(0.30\\,\\mathrm{m}\\) from the pivot, and a downward force of \\(8.0\\,\\mathrm{N}\\) acts \\(0.70\\,\\mathrm{m}\\) from the pivot. The figure marks both forces. Enter the net torque.",
+      "explanation": "The upward force is counterclockwise, \\(+12\\times 0.30 = +3.6\\). The downward force is clockwise, \\(-8.0\\times 0.70 = -5.6\\). The net torque equals \\(-2\\,\\mathrm{N\\,m}\\). Adding the magnitudes without signs would hide which way the bar tends to turn.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 210\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>two forces on a pivoted bar</title><line x1=\"36\" y1=\"110\" x2=\"360\" y2=\"110\"/><circle cx=\"36\" cy=\"110\" r=\"2.6\" fill=\"currentColor\"/><text x=\"36\" y=\"130\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">pivot</text><line x1=\"140\" y1=\"110\" x2=\"140\" y2=\"42\"/><polygon points=\"140,42 142.7,48.4 137.3,48.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"140\" y=\"32\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">12 N</text><line x1=\"280\" y1=\"110\" x2=\"280\" y2=\"176\"/><polygon points=\"280,176 277.3,169.6 282.7,169.6\" fill=\"currentColor\" stroke=\"none\"/><text x=\"280\" y=\"194\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">8 N</text><text x=\"88\" y=\"146\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">0.30 m</text><text x=\"200\" y=\"146\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">0.70 m</text></svg>",
+      "figure_alt": "A bar with an upward 12 newton force at 0.30 meters and a downward 8 newton force at 0.70 meters. No net torque is written.",
+      "answer": -2.0,
+      "unit": "N m",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "torque-r3-q2",
+      "round": 3,
+      "type": "error",
+      "prompt": "Someone is describing the torque of one force. Exactly one step is false.",
+      "explanation": "A force parallel to the position has \\(\\sin\\phi = 0\\), so the torque is zero. The maximum is at \\(90^\\circ\\). The first three steps match the cross product.",
+      "steps": [
+        "The position vector runs from the pivot to the point of application.",
+        "The magnitude is \\(r F \\sin\\phi\\).",
+        "\\(\\phi\\) is the angle between the position vector and the force.",
+        "A force parallel to the position vector has the maximum torque."
+      ],
+      "flaw_index": 3,
+      "reasons": [
+        "A force parallel to the position has zero torque. The maximum is at 90 degrees.",
+        "The position vector starts at the point of application and ends at the pivot.",
+        "The angle in the torque formula is the angle between the force and the velocity."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "torque-r3-q3",
+      "round": 3,
+      "type": "mc",
+      "prompt": "When \\(\\phi\\) is the angle between the position vector and the force, the lever arm is",
+      "explanation": "The perpendicular distance from the pivot to the line of the force is \\(r\\sin\\phi\\). The cosine is the component along the position. The lever arm equals \\(r\\) only when the force is perpendicular.",
+      "options": [
+        "\\(r\\sin\\phi\\).",
+        "\\(r\\cos\\phi\\).",
+        "the force magnitude.",
+        "always equal to \\(r\\), whatever \\(\\phi\\) is."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "torque-r4-q1",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "A door handle is \\(0.85\\,\\mathrm{m}\\) from the hinge axis. A \\(40\\,\\mathrm{N}\\) force is applied there. The angle between the position vector and the force is \\(65^\\circ\\), and the force turns the door counterclockwise. Take counterclockwise as positive. The figure marks the distance and the force. Enter the signed torque.",
+      "explanation": "\\(\\tau = + r F \\sin 65^\\circ = 0.85\\times 40\\times\\sin 65^\\circ\\), which equals \\(30.8145\\,\\mathrm{N\\,m}\\). The positive sign is the counterclockwise sense stated in the problem. Using \\(\\sin 25^\\circ\\) would be the complement of this angle.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 380 200\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a force opening a door</title><line x1=\"36\" y1=\"124\" x2=\"300\" y2=\"124\"/><circle cx=\"36\" cy=\"124\" r=\"2.6\" fill=\"currentColor\"/><text x=\"36\" y=\"146\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">pivot</text><line x1=\"190\" y1=\"124\" x2=\"236\" y2=\"84\"/><polygon points=\"236,84 232.9,90.3 229.3,86.2\" fill=\"currentColor\" stroke=\"none\"/><text x=\"244\" y=\"96\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">40 N, 65°</text><text x=\"112\" y=\"152\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">0.85 m</text></svg>",
+      "figure_alt": "A bar, a hinge, a span of 0.85 meters, and a slanted 40 newton force labeled 65 degrees. No torque is written.",
+      "preview": [
+        "rotational-second-law"
+      ],
+      "answer": 30.8145,
+      "unit": "N m",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "torque-r4-q2",
+      "round": 4,
+      "type": "multi",
+      "prompt": "Select every true statement.",
+      "explanation": "A line through the pivot has zero lever arm. The sign is a choice, often counterclockwise positive. The lever arm is the perpendicular distance. Torque uses newton-meters but it is not kinetic energy.",
+      "preview": [
+        "rotational-second-law"
+      ],
+      "options": [
+        "A force whose line passes through the pivot has zero torque.",
+        "Counterclockwise can be chosen as the positive sense.",
+        "Torque is a form of kinetic energy.",
+        "The lever arm is the perpendicular distance from the axis to the line of the force."
+      ],
+      "correct_indices": [
+        0,
+        1,
+        3
+      ],
+      "version": 1
+    },
+    {
+      "id": "torque-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "Torque and energy",
+      "explanation": "A newton-meter of torque is \\(r F \\sin\\phi\\), a turning effect. A newton-meter of energy is work. Sharing a unit does not make them the same quantity. Neither one is dimensionless, and torque is not itself a force.",
+      "preview": [
+        "rotational-second-law"
+      ],
+      "options": [
+        "are the same quantity, because both can be written in newton-meters.",
+        "can be written in the same units, and torque is not energy.",
+        "are both forces.",
+        "are both dimensionless."
+      ],
+      "correct_index": 1,
+      "version": 1
+    }
+  ]
+}

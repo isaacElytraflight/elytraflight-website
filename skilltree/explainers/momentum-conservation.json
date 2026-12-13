@@ -1,0 +1,29 @@
+{
+  "id": "momentum-conservation",
+  "title": "Conservation of momentum",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "The total momentum of a system changes only because of external impulse. Internal forces come in third-law pairs. Those pairs are equal, opposite, and act for the same time, so their impulses cancel in the total. If the net external force is zero, the total momentum stays constant. The figure shows the package and the person of the worked example on a frictionless surface. The person's recoil speed is not written.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 168\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a package thrown from a person on a frictionless surface</title><line x1=\"24\" y1=\"118\" x2=\"376\" y2=\"118\"/><rect x=\"36\" y=\"74\" width=\"96\" height=\"44\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"84\" y=\"64\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">0.35 kg</text><rect x=\"268\" y=\"74\" width=\"96\" height=\"44\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"316\" y=\"64\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">2.8 kg</text><line x1=\"140\" y1=\"96\" x2=\"250\" y2=\"96\"/><polygon points=\"250,96 243.6,98.7 243.6,93.3\" fill=\"currentColor\" stroke=\"none\"/><text x=\"195\" y=\"84\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">5.4 m/s</text></svg>",
+      "figure_alt": "Two blocks labeled 0.35 kilograms and 2.8 kilograms, with an arrow labeled 5.4 meters per second. No recoil speed is written."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "\\(\\vec P = \\sum m_i \\vec v_i\\), and \\(d\\vec P / dt = \\vec F_{\\mathrm{ext}}\\). When \\(\\vec F_{\\mathrm{ext}} = 0\\), \\(\\vec P\\) is constant. In one dimension, \\(m_1 v_1 + m_2 v_2\\) has the same value before and after. From rest, a two-body split satisfies \\(m_1 v_1 = - m_2 v_2\\): the momenta are opposite and the lighter body is faster. Kinetic energy is a separate question. An explosion can increase kinetic energy while the total momentum stays zero."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "The person in the figure has mass \\(2.8\\,\\mathrm{kg}\\) and throws the \\(0.35\\,\\mathrm{kg}\\) package at \\(5.4\\,\\mathrm{m/s}\\) relative to the ground. Both started at rest, and the surface is frictionless. Then \\(0 = 2.8 v + 0.35\\times 5.4\\), so the person's speed is \\(0.675\\,\\mathrm{m/s}\\), opposite the package. Using the person's mass in the numerator would reverse the mass ratio."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "Conservation is about the total, not about each body. Gravity or friction from the ground is external if the system does not include the planet or the ground. During a brief collision those external impulses are often negligible next to the contact impulse, which is why collision problems still use conservation. A constant total momentum does not require a constant kinetic energy."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "An inelastic collision uses this conservation law and does not keep the kinetic energy. If the bodies stick, one common velocity is fixed by the total momentum and the total mass."
+    }
+  ]
+}

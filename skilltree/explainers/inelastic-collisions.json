@@ -1,0 +1,29 @@
+{
+  "id": "inelastic-collisions",
+  "title": "Inelastic collisions",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "An inelastic collision conserves momentum when the net external impulse is negligible, and it does not conserve kinetic energy. A perfectly inelastic collision is the case in which the bodies stick and move with one common velocity afterward. That common velocity is the total momentum divided by the total mass. The figure shows the incoming masses of the worked example. The common speed is not written.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 168\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>the masses that stick in the worked collision</title><line x1=\"24\" y1=\"118\" x2=\"376\" y2=\"118\"/><rect x=\"36\" y=\"74\" width=\"96\" height=\"44\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"84\" y=\"64\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">1.7 kg</text><rect x=\"268\" y=\"74\" width=\"96\" height=\"44\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"316\" y=\"64\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">2.6 kg</text><line x1=\"140\" y1=\"96\" x2=\"250\" y2=\"96\"/><polygon points=\"250,96 243.6,98.7 243.6,93.3\" fill=\"currentColor\" stroke=\"none\"/><text x=\"195\" y=\"84\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">2.4 m/s</text></svg>",
+      "figure_alt": "Two blocks labeled 1.7 kilograms and 2.6 kilograms, with an incoming arrow labeled 2.4 meters per second. The common speed is not written."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "If they stick, \\(v = (m_1 v_1 + m_2 v_2) / (m_1 + m_2)\\). The lost kinetic energy is \\(K_i - K_f\\), with \\(K = \\frac12 m v^2\\) for each body before, and \\(\\frac12 (m_1+m_2) v^2\\) after. Among one-dimensional collisions with the same incoming momenta, sticking loses the most kinetic energy. If the bodies do not stick but one outgoing velocity is known, momentum still fixes the other outgoing velocity, and the kinetic energies then give the loss."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "A \\(1.7\\,\\mathrm{kg}\\) block at \\(2.4\\,\\mathrm{m/s}\\) hits a \\(2.6\\,\\mathrm{kg}\\) block at rest and they stick. The total mass is \\(4.3\\,\\mathrm{kg}\\) and the total momentum is \\(1.7\\times 2.4\\). The common speed is that momentum divided by \\(4.3\\), which equals \\(0.948837\\,\\mathrm{m/s}\\). Averaging the two incoming speeds without the masses would ignore which body is heavier."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "Sticking does not conserve kinetic energy. The lost kinetic energy becomes deformation and thermal energy, so the total energy accounting is not broken. Do not set the common velocity equal to the incoming velocity of the heavier body. If an external impulse during the contact is not negligible, the total momentum of the two bodies changes and the sticking formula does not apply to those two bodies alone."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "An elastic collision adds conservation of kinetic energy to conservation of momentum. On a line, the two outgoing velocities are then fixed."
+    }
+  ]
+}

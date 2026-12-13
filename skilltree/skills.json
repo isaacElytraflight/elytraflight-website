@@ -10002,7 +10002,6 @@
         "vectors-in-space"
       ],
       "owns": "Newton's law of gravitation",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10014,7 +10013,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=PIpnGilqefE",
+        "title": "Attractive force proportional to both masses and to the inverse square of the separation"
+      }
     },
     {
       "id": "gravitational-potential",
@@ -10025,7 +10028,6 @@
         "potential-energy"
       ],
       "owns": "gravitational potential energy",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10037,7 +10039,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=NV978__YP2E",
+        "title": "Interaction energy that falls as the inverse of the separation and is negative when zero is at infinity"
+      }
     },
     {
       "id": "near-earth-gravity",
@@ -10047,7 +10053,6 @@
         "gravitational-potential"
       ],
       "owns": "near-Earth weight",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10059,7 +10064,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=WKdfiNHSgqc",
+        "title": "Weight near a planet as mass times a nearly constant acceleration"
+      }
     },
     {
       "id": "circular-orbits",
@@ -10070,7 +10079,6 @@
         "centripetal-force"
       ],
       "owns": "circular orbit",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10082,7 +10090,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=x7z8TbDMHN4",
+        "title": "Circular-orbit speed and period from the inverse-square force"
+      }
     },
     {
       "id": "impulse-momentum",
@@ -10093,7 +10105,6 @@
         "definite-integral"
       ],
       "owns": "impulse",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10105,7 +10116,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=E13h1E_Pc00",
+        "title": "Impulse equal to the change in linear momentum"
+      }
     },
     {
       "id": "momentum-conservation",
@@ -10116,7 +10131,6 @@
         "newton-third-law"
       ],
       "owns": "conservation of momentum",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10128,7 +10142,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=Kf0bBxmNeec",
+        "title": "Total momentum stays constant when the net external force is zero"
+      }
     },
     {
       "id": "inelastic-collisions",
@@ -10138,7 +10156,6 @@
         "momentum-conservation"
       ],
       "owns": "inelastic collision",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10150,7 +10167,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=C1XuwHLacao",
+        "title": "Collisions that keep momentum and lose kinetic energy"
+      }
     },
     {
       "id": "elastic-collisions",
@@ -10161,7 +10182,6 @@
         "mechanical-energy"
       ],
       "owns": "elastic collision",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10173,7 +10193,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=CFbo_nBdBco",
+        "title": "Collisions on a line that keep both momentum and kinetic energy"
+      }
     },
     {
       "id": "center-of-mass-motion",
@@ -10183,7 +10207,6 @@
         "momentum-conservation"
       ],
       "owns": "center-of-mass motion",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10195,7 +10218,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=inAOV2d4P10",
+        "title": "The center of mass accelerates under the net external force alone"
+      }
     },
     {
       "id": "rotational-kinematics",
@@ -10205,7 +10232,6 @@
         "one-dimensional-motion"
       ],
       "owns": "rotational kinematics",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10217,7 +10243,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=0El-DqrCTZM",
+        "title": "Angle, angular velocity, and angular acceleration at constant angular acceleration"
+      }
     },
     {
       "id": "tangential-velocity",
@@ -10228,7 +10258,6 @@
         "centripetal-acceleration"
       ],
       "owns": "tangential speed",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10240,7 +10269,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=q-7RxCsCzZc",
+        "title": "Tangential speed as angular speed times distance from the axis"
+      }
     },
     {
       "id": "torque",
@@ -10251,7 +10284,6 @@
         "newton-second-law"
       ],
       "owns": "torque",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10263,7 +10295,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=D116V8rYR1s",
+        "title": "Torque as force times the perpendicular lever arm"
+      }
     },
     {
       "id": "moment-of-inertia",
@@ -10273,7 +10309,6 @@
         "rotational-kinematics"
       ],
       "owns": "discrete moment of inertia",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10285,7 +10320,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=CHQOctEvtTY",
+        "title": "Moment of inertia as mass weighted by the square of the distance from the axis"
+      }
     },
     {
       "id": "rotational-second-law",
@@ -10296,7 +10335,6 @@
         "torque"
       ],
       "owns": "rotational second law",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10308,7 +10346,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=dbvr-L5rxdg",
+        "title": "Net torque equals moment of inertia times angular acceleration"
+      }
     },
     {
       "id": "parallel-axis-theorem",
@@ -10318,7 +10360,6 @@
         "moment-of-inertia"
       ],
       "owns": "parallel-axis theorem",
-      "status": "coming-soon",
       "sources": [
         {
           "ref": "berkeley-physics-7a-yildiz",
@@ -10330,7 +10371,11 @@
           "section": "scope",
           "use": "scope only"
         }
-      ]
+      ],
+      "video": {
+        "url": "https://www.youtube.com/watch?v=JrkimXqnCLw",
+        "title": "Shifting a moment of inertia to a parallel axis by adding mass times distance squared"
+      }
     },
     {
       "id": "angular-momentum",

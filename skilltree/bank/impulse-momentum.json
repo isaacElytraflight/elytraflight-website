@@ -1,0 +1,215 @@
+{
+  "skill_id": "impulse-momentum",
+  "version": 1,
+  "questions": [
+    {
+      "id": "impulse-momentum-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "The figure is a force that acts for a short time. The impulse of the net force on a particle",
+      "explanation": "Impulse is the time integral of force, and that integral equals \\(\\Delta p\\). It is not \\(\\Delta v\\), and it is not the force alone. A change of direction at constant speed is still a change of the momentum vector, so the impulse is not zero.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 190\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a brief force</title><line x1=\"44\" y1=\"150\" x2=\"290\" y2=\"150\"/><polygon points=\"290,150 283.6,152.7 283.6,147.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"44\" y1=\"150\" x2=\"44\" y2=\"28\"/><polygon points=\"44,28 46.7,34.4 41.3,34.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"276\" y=\"168\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">t</text><text x=\"28\" y=\"40\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">F</text><rect x=\"78\" y=\"58\" width=\"130\" height=\"92\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"143\" y=\"48\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">F</text><text x=\"143\" y=\"178\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">short time</text></svg>",
+      "figure_alt": "A force-time rectangle. No impulse is written.",
+      "options": [
+        "equals the change in momentum.",
+        "equals the change in velocity.",
+        "equals the force, with the duration left out.",
+        "is zero whenever the speed is constant, even if the direction of the velocity changes."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "impulse-momentum-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "A \\(0.50\\,\\mathrm{kg}\\) cart speeds up from \\(4.0\\,\\mathrm{m/s}\\) to \\(9.0\\,\\mathrm{m/s}\\), both in the positive direction. The figure marks the mass. Enter the impulse of the net force.",
+      "explanation": "\\(\\Delta p = m\\Delta v = 0.50\\times(9.0-4.0)\\), which equals \\(2.5\\,\\mathrm{N\\,s}\\). The change in velocity alone is not the impulse.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 168\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>the cart whose momentum changes</title><line x1=\"24\" y1=\"118\" x2=\"376\" y2=\"118\"/><rect x=\"36\" y=\"74\" width=\"96\" height=\"44\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"84\" y=\"64\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">0.50 kg</text><rect x=\"268\" y=\"74\" width=\"96\" height=\"44\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"316\" y=\"64\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">track</text></svg>",
+      "figure_alt": "A 0.50 kilogram block on a track. No impulse is written.",
+      "answer": 2.5,
+      "unit": "N s",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "impulse-momentum-r1-q3",
+      "round": 1,
+      "type": "order",
+      "prompt": "The impulse on one body is wanted from its mass and its initial and final velocities. The figure marks the body. Put the steps in order.",
+      "explanation": "The velocity change has to exist before it is multiplied by the mass. The impulse is that product, so it cannot be named before the product exists.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 168\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>one body</title><line x1=\"24\" y1=\"118\" x2=\"376\" y2=\"118\"/><rect x=\"36\" y=\"74\" width=\"96\" height=\"44\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"84\" y=\"64\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">m</text><rect x=\"268\" y=\"74\" width=\"96\" height=\"44\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"316\" y=\"64\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">track</text></svg>",
+      "figure_alt": "A block on a track. No impulse is written.",
+      "steps": [
+        "Subtract the initial velocity from the final velocity.",
+        "Multiply that change by the mass.",
+        "Assign that product to the impulse of the net force."
+      ],
+      "version": 1
+    },
+    {
+      "id": "impulse-momentum-r2-q1",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "A \\(1.2\\,\\mathrm{kg}\\) puck goes from \\(-2.0\\,\\mathrm{m/s}\\) to \\(+6.0\\,\\mathrm{m/s}\\) in \\(0.08\\,\\mathrm{s}\\). The figure marks the duration. Enter the average force during that interval.",
+      "explanation": "The momentum change is \\(1.2\\times 8.0 = 9.6\\,\\mathrm{kg\\,m/s}\\). The average force is that change divided by \\(0.08\\,\\mathrm{s}\\), which equals \\(120\\,\\mathrm{N}\\). The momentum change itself is not a force.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 190\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>the duration of the average force</title><line x1=\"44\" y1=\"150\" x2=\"290\" y2=\"150\"/><polygon points=\"290,150 283.6,152.7 283.6,147.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"44\" y1=\"150\" x2=\"44\" y2=\"28\"/><polygon points=\"44,28 46.7,34.4 41.3,34.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"276\" y=\"168\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">t</text><text x=\"28\" y=\"40\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">F</text><rect x=\"78\" y=\"58\" width=\"130\" height=\"92\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"143\" y=\"48\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">average</text><text x=\"143\" y=\"178\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">0.08 s</text></svg>",
+      "figure_alt": "A force-time rectangle labeled with a duration of 0.08 seconds. No force magnitude is written.",
+      "answer": 120.0,
+      "unit": "N",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "impulse-momentum-r2-q2",
+      "round": 2,
+      "type": "symbolic",
+      "prompt": "A particle of mass \\(m\\) changes velocity from \\(vi\\) to \\(vf\\) along a line. Enter the impulse of the net force using the names m, vf, and vi.",
+      "explanation": "Impulse equals \\(\\Delta p = m(v_f - v_i)\\). The names in the answer are \\(m\\), \\(vf\\), and \\(vi\\). Dividing by the mass would leave the change in velocity.",
+      "answer": "m*(vf-vi)",
+      "variables": [
+        {
+          "name": "m",
+          "min": 0.2,
+          "max": 5.0
+        },
+        {
+          "name": "vf",
+          "min": -5.0,
+          "max": 12.0
+        },
+        {
+          "name": "vi",
+          "min": -8.0,
+          "max": 8.0
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "m*vf-m*vi",
+        "(vf-vi)*m"
+      ],
+      "version": 1
+    },
+    {
+      "id": "impulse-momentum-r2-q3",
+      "round": 2,
+      "type": "mc",
+      "prompt": "The same change in momentum is spread over a longer time. The average force",
+      "explanation": "Average force is impulse divided by time. The impulse is fixed by the momentum change, so a longer time means a smaller average force. The mass is not changed by the duration.",
+      "options": [
+        "is larger.",
+        "is smaller.",
+        "is zero, because the impulse is the same.",
+        "changes the mass."
+      ],
+      "correct_index": 1,
+      "version": 1
+    },
+    {
+      "id": "impulse-momentum-r3-q1",
+      "round": 3,
+      "type": "numeric",
+      "prompt": "A force of \\(30\\,\\mathrm{N}\\) acts for \\(0.20\\,\\mathrm{s}\\), then a force of \\(10\\,\\mathrm{N}\\) acts for \\(0.50\\,\\mathrm{s}\\), both in the positive direction. The figure marks the two pieces. Enter the total impulse.",
+      "explanation": "The impulse is the sum of the areas: \\(30\\times 0.20 + 10\\times 0.50 = 6 + 5\\), which equals \\(11\\,\\mathrm{N\\,s}\\). Adding the forces without the times does not give an impulse.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 190\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>two successive forces</title><line x1=\"44\" y1=\"150\" x2=\"290\" y2=\"150\"/><polygon points=\"290,150 283.6,152.7 283.6,147.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"44\" y1=\"150\" x2=\"44\" y2=\"28\"/><polygon points=\"44,28 46.7,34.4 41.3,34.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"276\" y=\"168\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">t</text><text x=\"28\" y=\"40\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">F</text><rect x=\"78\" y=\"58\" width=\"130\" height=\"92\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"143\" y=\"48\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">30 N then 10 N</text><text x=\"143\" y=\"178\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">0.20 s then 0.50 s</text></svg>",
+      "figure_alt": "A force-time sketch labeled 30 newtons then 10 newtons, and 0.20 seconds then 0.50 seconds. No total impulse is written.",
+      "answer": 11.0,
+      "unit": "N s",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "impulse-momentum-r3-q2",
+      "round": 3,
+      "type": "error",
+      "prompt": "A constant force acts for a known time. Exactly one step is false.",
+      "explanation": "The impulse is \\(F\\Delta t\\), and the change in velocity is that impulse divided by the mass. The first three steps match the definitions. The last step leaves the mass out.",
+      "steps": [
+        "Momentum is mass times velocity.",
+        "Impulse equals the change in momentum.",
+        "For a constant force, the impulse is the force times the time.",
+        "The change in velocity equals the force times the time, with no division by the mass."
+      ],
+      "flaw_index": 3,
+      "reasons": [
+        "The change in velocity is the impulse divided by the mass.",
+        "A constant force times the time is not the impulse.",
+        "Momentum is mass divided by velocity."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "impulse-momentum-r3-q3",
+      "round": 3,
+      "type": "mc",
+      "prompt": "The unit \\(\\mathrm{N\\,s}\\)",
+      "explanation": "A newton is a \\(\\mathrm{kg\\,m/s^2}\\), so a newton-second is a \\(\\mathrm{kg\\,m/s}\\), the unit of momentum and of impulse. It is not a force, not an energy, and not a newton per second.",
+      "options": [
+        "names the same quantity as \\(\\mathrm{kg\\,m/s}\\).",
+        "names a force.",
+        "names an energy.",
+        "is the same unit as \\(\\mathrm{N/s}\\)."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "impulse-momentum-r4-q1",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "A \\(0.20\\,\\mathrm{kg}\\) ball hits a wall at \\(8.0\\,\\mathrm{m/s}\\) and rebounds at \\(6.0\\,\\mathrm{m/s}\\). Take the incoming direction as positive for the description, and enter the magnitude of the impulse delivered to the ball. The figure marks the ball and the wall.",
+      "explanation": "The velocity changes from \\(+8.0\\) to \\(-6.0\\), a change of \\(-14\\,\\mathrm{m/s}\\). The impulse magnitude is \\(0.20\\times 14\\), which equals \\(2.8\\,\\mathrm{N\\,s}\\). Using the difference of the speeds, \\(2\\,\\mathrm{m/s}\\), would be the change if the ball had not reversed.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 168\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a ball hitting a wall</title><line x1=\"24\" y1=\"118\" x2=\"376\" y2=\"118\"/><rect x=\"36\" y=\"74\" width=\"96\" height=\"44\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"84\" y=\"64\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">0.20 kg</text><rect x=\"268\" y=\"74\" width=\"96\" height=\"44\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"316\" y=\"64\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">wall</text><line x1=\"140\" y1=\"96\" x2=\"250\" y2=\"96\"/><polygon points=\"250,96 243.6,98.7 243.6,93.3\" fill=\"currentColor\" stroke=\"none\"/><text x=\"195\" y=\"84\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">8 m/s</text></svg>",
+      "figure_alt": "A 0.20 kilogram block approaching a wall, with an arrow labeled 8 meters per second. No impulse is written.",
+      "preview": [
+        "momentum-conservation"
+      ],
+      "answer": 2.8,
+      "unit": "N s",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "impulse-momentum-r4-q2",
+      "round": 4,
+      "type": "multi",
+      "prompt": "Select every true statement.",
+      "explanation": "Impulse is \\(\\Delta p\\), so a zero impulse leaves \\(p\\) unchanged, and the average force is that impulse over the duration. Impulse is not \\(\\Delta v\\).",
+      "preview": [
+        "momentum-conservation"
+      ],
+      "options": [
+        "Impulse equals the change in momentum.",
+        "Impulse equals the change in velocity.",
+        "A net impulse of zero leaves the momentum unchanged.",
+        "The average force is the impulse divided by the duration."
+      ],
+      "correct_indices": [
+        0,
+        2,
+        3
+      ],
+      "version": 1
+    },
+    {
+      "id": "impulse-momentum-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "A ball hits a wall and the velocity reverses. The magnitude of the impulse on the ball is",
+      "explanation": "Reversal makes \\(\\Delta v\\) the sum of the two speeds, with a sign. The mass times that sum is the impulse magnitude. The wall can deliver an impulse without moving. The incoming momentum alone misses the rebound.",
+      "preview": [
+        "momentum-conservation"
+      ],
+      "options": [
+        "the mass times the difference of the incoming and outgoing speeds.",
+        "the mass times the sum of the incoming and outgoing speeds.",
+        "zero, because the wall does not move.",
+        "equal to the incoming momentum, because the mass does not change."
+      ],
+      "correct_index": 1,
+      "version": 1
+    }
+  ]
+}

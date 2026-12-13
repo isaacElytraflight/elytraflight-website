@@ -1,0 +1,216 @@
+{
+  "skill_id": "near-earth-gravity",
+  "version": 1,
+  "questions": [
+    {
+      "id": "near-earth-gravity-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "At the surface of a spherical planet of mass \\(M\\) and radius \\(R\\), the figure's radial mark is \\(R\\). The gravitational acceleration and the weight of a small mass \\(m\\) are",
+      "explanation": "Outside a sphere the force matches a point mass at the center, so at the surface \\(g = GM/R^2\\). Weight is \\(mg\\) toward the center. \\(GM/R\\) is not an acceleration, and \\(GMm/R\\) is an energy magnitude, not the weight.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 220\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a radius out to the surface</title><line x1=\"48\" y1=\"190\" x2=\"48\" y2=\"28\"/><polygon points=\"48,28 50.7,34.4 45.3,34.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"36\" y=\"24\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">y</text><line x1=\"48\" y1=\"168\" x2=\"120\" y2=\"168\"/><text x=\"128\" y=\"172\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">center</text><circle cx=\"100\" cy=\"64\" r=\"2.6\" fill=\"currentColor\"/><text x=\"128\" y=\"60\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">surface R</text><line x1=\"48\" y1=\"64\" x2=\"96\" y2=\"64\" stroke-dasharray=\"4 3\"/></svg>",
+      "figure_alt": "A vertical axis from the center to a surface mark. No acceleration is written.",
+      "options": [
+        "\\(g = GM/R^2\\), and the weight is \\(mg\\) toward the center.",
+        "\\(g = GM/R\\), and the weight is \\(mg\\) toward the center.",
+        "\\(g = GM/R^2\\), and the weight is \\(GMm/R\\).",
+        "\\(g = GM/R^2\\), and the weight points away from the center."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "near-earth-gravity-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "A spherical planet has mass \\(5.4\\times 10^{24}\\,\\mathrm{kg}\\) and radius \\(6.1\\times 10^6\\,\\mathrm{m}\\). Use \\(G = 6.67\\times 10^{-11}\\,\\mathrm{N\\,m^2/kg^2}\\). The figure marks the radius from the center. Enter the gravitational acceleration at the surface.",
+      "explanation": "\\(g = GM/R^2 = G(5.4\\times 10^{24})/(6.1\\times 10^6)^2\\), which equals \\(9.67966\\,\\mathrm{m/s^2}\\). Dividing by \\(R\\) only once does not produce an acceleration.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 220\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>the planetary radius</title><line x1=\"48\" y1=\"190\" x2=\"48\" y2=\"28\"/><polygon points=\"48,28 50.7,34.4 45.3,34.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"36\" y=\"24\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">y</text><line x1=\"48\" y1=\"168\" x2=\"120\" y2=\"168\"/><text x=\"128\" y=\"172\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">center</text><circle cx=\"100\" cy=\"64\" r=\"2.6\" fill=\"currentColor\"/><text x=\"128\" y=\"60\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">R = 6.1e6 m</text><line x1=\"48\" y1=\"64\" x2=\"96\" y2=\"64\" stroke-dasharray=\"4 3\"/></svg>",
+      "figure_alt": "A vertical axis from the center to a radius of 6.1 million meters. No acceleration is written.",
+      "answer": 9.67966,
+      "unit": "m/s^2",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "near-earth-gravity-r1-q3",
+      "round": 1,
+      "type": "order",
+      "prompt": "The weight of a small object at the surface is wanted from the planet's mass and radius. The figure marks the surface radius. Put the steps in order.",
+      "explanation": "The surface acceleration is \\(GM/R^2\\), so the squared radius has to exist before the division. The weight is that acceleration times the object's mass, and it is not available before \\(g\\) is.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 220\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>the radius used for the weight</title><line x1=\"48\" y1=\"190\" x2=\"48\" y2=\"28\"/><polygon points=\"48,28 50.7,34.4 45.3,34.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"36\" y=\"24\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">y</text><line x1=\"48\" y1=\"168\" x2=\"120\" y2=\"168\"/><text x=\"128\" y=\"172\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">center</text><circle cx=\"100\" cy=\"64\" r=\"2.6\" fill=\"currentColor\"/><text x=\"128\" y=\"60\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">R</text><line x1=\"48\" y1=\"64\" x2=\"96\" y2=\"64\" stroke-dasharray=\"4 3\"/></svg>",
+      "figure_alt": "A vertical axis from the center to the surface. No weight is written.",
+      "steps": [
+        "Square the planet's radius.",
+        "Divide G times the planet's mass by that square. Call the quotient g.",
+        "Multiply g by the object's mass. That product is the weight."
+      ],
+      "version": 1
+    },
+    {
+      "id": "near-earth-gravity-r2-q1",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "A \\(3.5\\,\\mathrm{kg}\\) object is raised \\(12\\,\\mathrm{m}\\) near the surface. Use the near-surface energy \\(mgy\\), with \\(g = 9.80\\,\\mathrm{m/s^2}\\), \\(y\\) upward, and \\(U = 0\\) at the start. The figure marks the rise. Enter the change in gravitational potential energy.",
+      "explanation": "\\(\\Delta U = m g h = 3.5\\times 9.80\\times 12\\), which equals \\(411.6\\,\\mathrm{J}\\). This is the small-height form of the inverse-distance energy. The weight \\(mg\\) alone is not the energy change.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 220\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a rise of 12 meters</title><line x1=\"48\" y1=\"190\" x2=\"48\" y2=\"28\"/><polygon points=\"48,28 50.7,34.4 45.3,34.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"36\" y=\"24\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">y</text><line x1=\"48\" y1=\"168\" x2=\"120\" y2=\"168\"/><text x=\"128\" y=\"172\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">y = 0</text><circle cx=\"100\" cy=\"64\" r=\"2.6\" fill=\"currentColor\"/><text x=\"128\" y=\"60\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">h = 12 m</text><line x1=\"48\" y1=\"64\" x2=\"96\" y2=\"64\" stroke-dasharray=\"4 3\"/></svg>",
+      "figure_alt": "A vertical axis with a rise of 12 meters above the zero. No energy is written.",
+      "answer": 411.6,
+      "unit": "J",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "near-earth-gravity-r2-q2",
+      "round": 2,
+      "type": "symbolic",
+      "prompt": "A spherical planet has mass \\(M\\) and radius \\(R\\). The gravitational constant is \\(G\\). Enter the gravitational acceleration at the surface using the names G, M, and R.",
+      "explanation": "At the surface, \\(g = GM/R^2\\). One power of \\(R\\) would leave the wrong units. The object's mass does not appear, because it cancels between weight and \\(ma\\).",
+      "answer": "G*M/R**2",
+      "variables": [
+        {
+          "name": "G",
+          "min": 6e-11,
+          "max": 7e-11
+        },
+        {
+          "name": "M",
+          "min": 1e+23,
+          "max": 1e+25
+        },
+        {
+          "name": "R",
+          "min": 1000000.0,
+          "max": 10000000.0
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "(G*M)/(R**2)",
+        "G*M*R**(-2)"
+      ],
+      "version": 1
+    },
+    {
+      "id": "near-earth-gravity-r2-q3",
+      "round": 2,
+      "type": "mc",
+      "prompt": "Near the surface, \\(U = mgy\\) with the zero on the floor. The figure shows a height and twice that height. Doubling the height",
+      "explanation": "In the near-surface formula, \\(U\\) is proportional to height and \\(g\\) is the surface value, which a doubling of an ordinary height does not change. Mass and weight stay the same.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 220\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a height and twice that height</title><line x1=\"48\" y1=\"190\" x2=\"48\" y2=\"28\"/><polygon points=\"48,28 50.7,34.4 45.3,34.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"36\" y=\"24\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">y</text><line x1=\"48\" y1=\"168\" x2=\"120\" y2=\"168\"/><text x=\"128\" y=\"172\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">h</text><circle cx=\"100\" cy=\"64\" r=\"2.6\" fill=\"currentColor\"/><text x=\"128\" y=\"60\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">2h</text><line x1=\"48\" y1=\"64\" x2=\"96\" y2=\"64\" stroke-dasharray=\"4 3\"/></svg>",
+      "figure_alt": "A vertical axis with marks at h and at 2h. No energy is written.",
+      "options": [
+        "doubles \\(U\\) relative to the floor and leaves \\(g\\) unchanged.",
+        "doubles \\(g\\).",
+        "halves the weight.",
+        "doubles the mass."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "near-earth-gravity-r3-q1",
+      "round": 3,
+      "type": "numeric",
+      "prompt": "At the surface, \\(g = 9.80\\,\\mathrm{m/s^2}\\). Use the inverse-square law, not the constant-\\(g\\) approximation. The figure marks a height \\(h = 0.10 R\\) above the surface. Enter the gravitational acceleration there.",
+      "explanation": "The distance from the center is \\(1.10 R\\), so \\(g(h) = g (R/(1.10 R))^2 = 9.80/1.21\\), which equals \\(8.09917\\,\\mathrm{m/s^2}\\). Keeping \\(9.80\\) would be the constant-\\(g\\) approximation the problem said not to use.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 220\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a height of one tenth of the radius</title><line x1=\"48\" y1=\"190\" x2=\"48\" y2=\"28\"/><polygon points=\"48,28 50.7,34.4 45.3,34.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"36\" y=\"24\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">y</text><line x1=\"48\" y1=\"168\" x2=\"120\" y2=\"168\"/><text x=\"128\" y=\"172\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">surface</text><circle cx=\"100\" cy=\"64\" r=\"2.6\" fill=\"currentColor\"/><text x=\"128\" y=\"60\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">h = 0.10 R</text><line x1=\"48\" y1=\"64\" x2=\"96\" y2=\"64\" stroke-dasharray=\"4 3\"/></svg>",
+      "figure_alt": "A vertical axis with the surface and a height of 0.10 R. No acceleration is written.",
+      "answer": 8.09917,
+      "unit": "m/s^2",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "near-earth-gravity-r3-q2",
+      "round": 3,
+      "type": "error",
+      "prompt": "Someone is comparing the surface formula with a high satellite. Exactly one step is false.",
+      "explanation": "At height \\(R\\) the distance from the center has doubled, so \\(g\\) is not the surface value and \\(mgh\\) is not exact. The first three steps are the small-height reduction.",
+      "steps": [
+        "At the surface, \\(g = GM/R^2\\).",
+        "A height much smaller than \\(R\\) changes the distance from the center only a little.",
+        "Over that small range, \\(mgh\\) matches the change in the inverse-distance energy.",
+        "The same \\(mgh\\) formula, using the surface \\(g\\), is exact at a height \\(R\\) above the surface."
+      ],
+      "flaw_index": 3,
+      "reasons": [
+        "At height \\(R\\) the distance from the center has doubled, so surface \\(mgh\\) is not exact.",
+        "The surface acceleration is \\(GM/R\\), not \\(GM/R^2\\).",
+        "A small height does not let \\(mgh\\) stand in for the inverse-distance change."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "near-earth-gravity-r3-q3",
+      "round": 3,
+      "type": "mc",
+      "prompt": "An object is raised a few meters near the surface. Over that rise,",
+      "explanation": "Mass does not depend on height. A few meters is tiny next to the planetary radius, so the inverse-square change in \\(g\\) is a tiny fraction and the weight stays nearly \\(mg\\). The weight is not zero.",
+      "options": [
+        "its mass increases.",
+        "its weight changes by a large fraction of \\(mg\\), because \\(g\\) falls as \\(1/r^2\\) even over a few meters.",
+        "its mass stays the same, and \\(g\\) is nearly the surface value, so the weight is nearly \\(mg\\).",
+        "its weight becomes zero."
+      ],
+      "correct_index": 2,
+      "version": 1
+    },
+    {
+      "id": "near-earth-gravity-r4-q1",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "At the surface of a planet, \\(g = 9.80\\,\\mathrm{m/s^2}\\) and the radius is \\(6.40\\times 10^6\\,\\mathrm{m}\\). Use the inverse-square law. The figure marks a height of \\(2.00\\times 10^5\\,\\mathrm{m}\\) above the surface. Enter the gravitational acceleration at that height.",
+      "explanation": "The distance from the center is \\(6.60\\times 10^6\\,\\mathrm{m}\\). Then \\(g(h) = 9.80\\,(6.40/6.60)^2\\), which equals \\(9.21506\\,\\mathrm{m/s^2}\\). Reporting \\(9.80\\) ignores the change in distance from the center.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 220\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a height above the surface</title><line x1=\"48\" y1=\"190\" x2=\"48\" y2=\"28\"/><polygon points=\"48,28 50.7,34.4 45.3,34.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"36\" y=\"24\" text-anchor=\"middle\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">y</text><line x1=\"48\" y1=\"168\" x2=\"120\" y2=\"168\"/><text x=\"128\" y=\"172\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">R = 6.40e6 m</text><circle cx=\"100\" cy=\"64\" r=\"2.6\" fill=\"currentColor\"/><text x=\"128\" y=\"60\" text-anchor=\"start\" font-size=\"12\" fill=\"currentColor\" stroke=\"none\">h = 2.00e5 m</text><line x1=\"48\" y1=\"64\" x2=\"96\" y2=\"64\" stroke-dasharray=\"4 3\"/></svg>",
+      "figure_alt": "A vertical axis with radius 6.40 million meters and a height of 2.00e5 meters. No acceleration is written.",
+      "preview": [
+        "simple-pendulum"
+      ],
+      "answer": 9.21506,
+      "unit": "m/s^2",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "near-earth-gravity-r4-q2",
+      "round": 4,
+      "type": "multi",
+      "prompt": "Select every true statement.",
+      "explanation": "The surface acceleration is \\(GM/R^2\\), and \\(mgh\\) is the small-height energy change. Inverse-square gravity gets weaker, not stronger, as the distance grows. Mass does not change with height.",
+      "preview": [
+        "simple-pendulum"
+      ],
+      "options": [
+        "At the surface, \\(g = GM/R^2\\).",
+        "For \\(h \\ll R\\), the change in interaction energy is about \\(mgh\\).",
+        "Inverse-square gravity is stronger at a larger distance from the planet.",
+        "The mass of an object increases as it is raised."
+      ],
+      "correct_indices": [
+        0,
+        1
+      ],
+      "version": 1
+    },
+    {
+      "id": "near-earth-gravity-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "Moving the zero of the near-surface energy \\(mgy\\)",
+      "explanation": "A new zero adds a constant. Differences, and the derivative that gives the force, stay the same. The weight and \\(g\\) are not reset by the choice of zero.",
+      "preview": [
+        "simple-pendulum"
+      ],
+      "options": [
+        "changes the weight.",
+        "adds the same constant at every height, so differences of energy stay the same.",
+        "changes \\(g\\).",
+        "makes the force equal to the value of the energy."
+      ],
+      "correct_index": 1,
+      "version": 1
+    }
+  ]
+}
