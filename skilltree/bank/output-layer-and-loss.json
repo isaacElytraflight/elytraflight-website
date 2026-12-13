@@ -1,0 +1,205 @@
+{
+  "skill_id": "output-layer-and-loss",
+  "version": 1,
+  "questions": [
+    {
+      "id": "output-layer-and-loss-r1-q1",
+      "round": 1,
+      "type": "mc",
+      "prompt": "A network's last affine map emits an unrestricted real number, and the target is a real number. Which training loss matches that output?",
+      "explanation": "An unrestricted real prediction is scored by the square of (the prediction minus the target). A softmax negative log is the match for a class label, not for an unrestricted real target. The length of the weights is a penalty on the weights. The absolute value of the prediction ignores the target.",
+      "options": [
+        "The negative log of a softmax probability, as if the real target were a class index.",
+        "The Euclidean length of the weight vector, with the target unused.",
+        "Squared error: the square of (the prediction minus the target).",
+        "The absolute value of the prediction alone, with the target unused."
+      ],
+      "correct_index": 2,
+      "version": 2
+    },
+    {
+      "id": "output-layer-and-loss-r1-q2",
+      "round": 1,
+      "type": "numeric",
+      "prompt": "Squared error is the square of (the prediction minus the target). The prediction is \\(4\\) and the target is \\(1\\). The figure shows those two values and does not mark the square. What is the squared error?",
+      "explanation": "The gap is \\(4-1 = 3\\), and the square is \\(9\\). Reporting the gap \\(3\\) skips the square. Squaring the prediction alone gives \\(16\\), which ignores the target. Half of \\(9\\) is a different convention that this question does not use.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 190\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>a prediction and a target</title><line x1=\"48\" y1=\"154\" x2=\"278\" y2=\"154\"/><polygon points=\"278,154 271.6,156.7 271.6,151.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"48\" y1=\"154\" x2=\"48\" y2=\"28\"/><polygon points=\"48,28 50.7,34.4 45.3,34.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"276\" y=\"170\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">item</text><text x=\"56\" y=\"16\" text-anchor=\"start\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">value</text><rect x=\"79\" y=\"44\" width=\"52.9\" height=\"110\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"105.5\" y=\"36\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">4</text><rect x=\"194.1\" y=\"126.5\" width=\"52.9\" height=\"27.5\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"220.5\" y=\"118.5\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">1</text></svg>",
+      "figure_alt": "Two bars labeled 4 and 1, for the prediction and the target. The squared gap is not written.",
+      "answer": 9.0,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 2
+    },
+    {
+      "id": "output-layer-and-loss-r1-q3",
+      "round": 1,
+      "type": "mc",
+      "prompt": "A softmax turns a vector of real scores into what?",
+      "explanation": "Each score \\(s_k\\) contributes \\(\\exp(s_k)\\), and dividing by the sum of those exponentials makes the entries nonnegative and summing to \\(1\\). The exponential is always positive, so no entry is negative. The map does not by itself pick a class index, and it is not squared error.",
+      "options": [
+        "An unrestricted real vector that need not be nonnegative.",
+        "The class index of the largest score, with no probabilities.",
+        "A single squared error against a real target.",
+        "A vector of nonnegative numbers that sum to \\(1\\)."
+      ],
+      "correct_index": 3,
+      "version": 1
+    },
+    {
+      "id": "output-layer-and-loss-r2-q1",
+      "round": 2,
+      "type": "order",
+      "prompt": "Put these steps in the order that computes the negative log probability of the observed class. The scores are real numbers. \\(\\exp\\) is the exponential and \\(\\log\\) is the natural logarithm, so \\(\\log(\\exp(s)) = s\\).",
+      "explanation": "The normalizer is the sum of the exponentials, so the exponentials come first and the sum second. The class probability divides by that sum, so it cannot be formed earlier. The loss is the negative log of the probability just formed, so it is last. Logging a raw score skips the normalizer.",
+      "steps": [
+        "Exponentiate every score.",
+        "Add those exponentials to form the normalizer.",
+        "Divide the exponential of the observed class by that normalizer.",
+        "Negate the natural log of the quotient just formed."
+      ],
+      "version": 1
+    },
+    {
+      "id": "output-layer-and-loss-r2-q2",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "Three scores are \\(\\log 4\\), \\(0\\), and \\(0\\), where \\(\\log\\) is the natural logarithm and \\(\\exp\\) is its inverse, so \\(\\exp(\\log 4) = 4\\) and \\(\\exp(0) = 1\\). The softmax probability of a class is its exponential divided by the sum of the exponentials. What is the probability of the first class?",
+      "explanation": "The exponentials are \\(4\\), \\(1\\), and \\(1\\). Their sum is \\(6\\). The first probability is \\(4/6 = 0.666667\\). Reporting \\(4\\) skips the division. Dividing by \\(3\\), the number of classes, instead of by the sum of the exponentials, gives \\(4/3\\), which is larger than \\(1\\).",
+      "answer": 0.666667,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "output-layer-and-loss-r2-q3",
+      "round": 2,
+      "type": "numeric",
+      "prompt": "Use the same three scores, \\(\\log 4\\), \\(0\\), and \\(0\\). The observed class is the first class. The loss is the negative natural log of that class's softmax probability. \\(\\log\\) is the natural logarithm. What is the loss?",
+      "explanation": "The first probability is \\(4/6 = 2/3\\). The loss is \\(-\\log(2/3) = \\log(3/2)\\), which equals \\(0.405465\\). Reporting the probability \\(0.666667\\) skips the negative log. The negative log of \\(4\\), ignoring the normalizer, is a different number.",
+      "answer": 0.405465,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "output-layer-and-loss-r3-q1",
+      "round": 3,
+      "type": "symbolic",
+      "prompt": "The prediction is \\(p\\) and the real target is \\(y\\). Squared error is the square of their difference. Write that squared error in \\(p\\) and \\(y\\).",
+      "explanation": "The squared error is \\((p-y)^2\\), which equals \\((y-p)^2\\).\n• \\(p-y\\) is the gap, not its square.\n• \\(p^2-y^2\\) expands a different product.\n• \\(p^2+y^2\\) drops the cross term and does not equal the square of the gap.",
+      "answer": "(p-y)^2",
+      "variables": [
+        {
+          "name": "p",
+          "min": -3.0,
+          "max": 5.0
+        },
+        {
+          "name": "y",
+          "min": -3.0,
+          "max": 5.0
+        }
+      ],
+      "tolerance": 0.001,
+      "alternates": [
+        "(y-p)^2",
+        "(p-y)*(p-y)",
+        "(y-p)*(y-p)"
+      ],
+      "version": 1
+    },
+    {
+      "id": "output-layer-and-loss-r3-q2",
+      "round": 3,
+      "type": "mc",
+      "prompt": "The same constant is subtracted from every score before the softmax. What happens to the class probabilities?",
+      "explanation": "Subtracting \\(c\\) multiplies every exponential by \\(\\exp(-c)\\). That factor appears in the numerator and in the sum, so it cancels. The probabilities are unchanged and still sum to \\(1\\). They are not scaled by \\(c\\), and their order is unchanged.",
+      "options": [
+        "They stay the same, because every exponential is multiplied by the same positive factor, which cancels in the ratio.",
+        "They are each multiplied by that constant.",
+        "They reverse their order.",
+        "They sum to the constant instead of summing to \\(1\\)."
+      ],
+      "correct_index": 0,
+      "version": 1
+    },
+    {
+      "id": "output-layer-and-loss-r3-q3",
+      "round": 3,
+      "type": "error",
+      "prompt": "One step below is false. Select that step, and the reason it fails. The output is a softmax over class scores, and one class was observed.",
+      "explanation": "The first three steps are the softmax and the negative log probability of the observed class. Squared error between that probability and \\(1\\) is a different loss. It is not the negative log. The false step is the identification of the two losses.",
+      "steps": [
+        "Each score is exponentiated.",
+        "Each exponential is divided by the sum of the exponentials.",
+        "The loss is the negative natural log of the probability of the observed class.",
+        "That loss equals the square of the gap between the observed-class probability and \\(1\\)."
+      ],
+      "flaw_index": 3,
+      "reasons": [
+        "The class loss is the negative log of the softmax probability, not squared error on that probability.",
+        "The exponentials are added and then left unnormalized.",
+        "The loss always uses the largest probability, even when that class was not observed."
+      ],
+      "correct_reason": 0,
+      "version": 1
+    },
+    {
+      "id": "output-layer-and-loss-r4-q1",
+      "round": 4,
+      "type": "multi",
+      "prompt": "Which statements about matching an output to a loss are true? Select every true statement.",
+      "explanation": "Squared error matches a real target, and the negative log of the softmax probability matches a class. The softmax entries are nonnegative and sum to \\(1\\). The square of a probability gap is not the negative log of that probability, so the last claim fails.",
+      "preview": [
+        "next-token-prediction",
+        "layer-gradient"
+      ],
+      "options": [
+        "An unrestricted real target is trained with squared error.",
+        "A class label is trained with the negative log of its softmax probability.",
+        "A softmax output is a vector of nonnegative numbers that sum to 1.",
+        "Squared error on a probability is the same objective as the negative log of that probability."
+      ],
+      "correct_indices": [
+        0,
+        1,
+        2
+      ],
+      "version": 1
+    },
+    {
+      "id": "output-layer-and-loss-r4-q2",
+      "round": 4,
+      "type": "numeric",
+      "prompt": "Two class scores are \\(\\log 5\\) and \\(\\log 3\\). \\(\\exp(\\log 5) = 5\\) and \\(\\exp(\\log 3) = 3\\). The observed class is the second class. The loss is the negative natural log of that class's softmax probability. What is the loss?",
+      "explanation": "The exponentials are \\(5\\) and \\(3\\), and the sum is \\(8\\). The second probability is \\(3/8 = 0.375\\). The loss is \\(-\\log(3/8) = \\log(8/3)\\), which equals \\(0.980829\\). Reporting \\(0.375\\) stops at the probability. The negative log of the first probability, \\(5/8\\), is the loss for the other class.",
+      "preview": [
+        "next-token-prediction",
+        "layer-gradient"
+      ],
+      "answer": 0.980829,
+      "unit": "(unitless)",
+      "tolerance": 0.02,
+      "version": 1
+    },
+    {
+      "id": "output-layer-and-loss-r4-q3",
+      "round": 4,
+      "type": "mc",
+      "prompt": "A later model predicts the next discrete token by a softmax over token scores and scores the observed token by the negative log of its probability. Which output already uses that same pair?",
+      "explanation": "A class label and a next token are both one observed index in a discrete set. Both are matched by a softmax and the negative log of the observed entry's probability. Squared error matches a real target. A rectified unit and a neighbor lookup are different maps.",
+      "preview": [
+        "next-token-prediction",
+        "layer-gradient"
+      ],
+      "options": [
+        "An unrestricted real output trained by the length of the weight vector.",
+        "A multiclass output: a softmax of the scores, trained by the negative log probability of the observed class.",
+        "A rectified linear unit trained by ignoring the target.",
+        "A nearest-row lookup that returns a stored label with no scores."
+      ],
+      "correct_index": 1,
+      "version": 1
+    }
+  ]
+}

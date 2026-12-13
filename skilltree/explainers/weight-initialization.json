@@ -1,0 +1,29 @@
+{
+  "id": "weight-initialization",
+  "title": "Scaling the initial weights",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "body_md": "Before training, the weights are random. Their scale matters because a pre-activation is a sum of many products. The variance of a random variable is the expected square of its deviation from its mean. If the mean is \\(0\\), the variance equals the expected square. Independent mean-zero weights keep that sum from starting at an extreme scale, provided each weight's variance is chosen from the fan-in, the number of incoming weights."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "The weights are independent, each with mean \\(0\\), and independent of the inputs. The variance of one such weight times an independent mean-zero input equals the weight variance times the input variance. Variances of independent sums add. With fan-in \\(n\\), weight variance \\(v\\), and input variance \\(u\\), a linear pre-activation has variance \\(n v u\\). When \\(u = 1\\), the choice \\(v = 1/n\\) keeps that variance at \\(1\\). Near zero, tanh is nearly the identity, so it uses the same choice. A symmetric mean-zero pre-activation has mirror-image halves. A rectified linear unit keeps only the positive half, so the expected square of the rectified output is half the pre-activation's expected square. Targeting that output second moment at \\(1\\) requires pre-activation variance \\(2\\), hence \\(v = 2/n\\). The figure shows the arrows and states no variance.",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 280 150\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>four arrows into one unit</title><rect x=\"168\" y=\"52\" width=\"78\" height=\"40\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.10\"/><text x=\"207\" y=\"76\" text-anchor=\"middle\" fill=\"currentColor\" stroke=\"none\">unit</text><line x1=\"28\" y1=\"36\" x2=\"166\" y2=\"72\"/><polygon points=\"166,72 159.1,73 160.4,67.7\" fill=\"currentColor\" stroke=\"none\"/><text x=\"18\" y=\"40\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">1</text><line x1=\"28\" y1=\"62\" x2=\"166\" y2=\"72\"/><polygon points=\"166,72 159.4,74.3 159.8,68.8\" fill=\"currentColor\" stroke=\"none\"/><text x=\"18\" y=\"66\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">2</text><line x1=\"28\" y1=\"88\" x2=\"166\" y2=\"72\"/><polygon points=\"166,72 159.9,75.5 159.3,70\" fill=\"currentColor\" stroke=\"none\"/><text x=\"18\" y=\"92\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">3</text><line x1=\"28\" y1=\"114\" x2=\"166\" y2=\"72\"/><polygon points=\"166,72 160.6,76.5 159,71.3\" fill=\"currentColor\" stroke=\"none\"/><text x=\"18\" y=\"118\" text-anchor=\"end\" font-size=\"11\" fill=\"currentColor\" stroke=\"none\">4</text></svg>",
+      "figure_alt": "Four arrows enter one unit. No variance is written."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "The fan-in is \\(6\\) and each input has mean zero and variance \\(1\\). For a linear unit the weight variance \\(1/6\\) equals \\(0.166667\\), and the pre-activation variance equals \\(1\\). For a rectified linear unit with a symmetric pre-activation, the weight variance that targets output second moment \\(1\\) is \\(2/6\\), which equals \\(0.333333\\). Using \\(0.166667\\) on that rectified unit would leave the output second moment at half of the target."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "Do not say that \\(2\\) over the fan-in keeps the pre-activation variance at \\(1\\). It keeps the rectified second moment near \\(1\\), and the pre-activation variance is then \\(2\\). The half-second-moment fact uses symmetry about zero. It is a statement about the expected square, not about the variance of the rectified output, because that output has a positive mean. Do not draw every weight with variance \\(1\\) and ignore the fan-in. The pre-activation variance then grows with the fan-in, and a deep stack can explode or vanish. Do not apply the linear rule to a rectified unit and call the targets identical."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "The draw happens once, at the start. A later minibatch normalization rescales each unit from the statistics of the current batch and then applies a learned scale and shift. That rescaling does not choose the initial weight variance. The fan-in rule is the choice the normalization does not make."
+    }
+  ]
+}

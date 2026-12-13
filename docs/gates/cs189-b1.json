@@ -15,12 +15,12 @@
     {
       "name": "schema",
       "ok": true,
-      "summary": "OK: all checks passed (377 warning(s))"
+      "summary": "OK: all checks passed (395 warning(s))"
     },
     {
       "name": "video",
       "ok": true,
-      "summary": "video ok: 1044 skills, 310 with a video"
+      "summary": "video ok: 1044 skills, 316 with a video"
     },
     {
       "name": "reference",
