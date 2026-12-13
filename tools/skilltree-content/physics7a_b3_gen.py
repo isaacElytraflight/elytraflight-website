@@ -340,7 +340,8 @@ def block_fluid(label, title, floating=False, above=0.35):
         surface = 64
         body += b2b_rect(100, 108, 80, 48, fill=True)
     body += b2b_line(40, surface, 240, surface, dash=True)
-    body += b2b_text(150, surface - 12, "fluid", size=12)
+    # Keep the caption left of the block so it does not sit on the part above the waterline.
+    body += b2b_text(46, surface - 16, "fluid", anchor="start", size=12)
     body += b2b_text(140, 196, label, size=12)
     return guard(b2b_svg(w, h, body, title))
 
@@ -1685,7 +1686,7 @@ def bank_buoy(token):
         ans,
         "m^3",
         f"A floating body displaces its own weight of fluid, so the submerged fraction is \(650/1000\). Times the block volume, the displaced volume equals \\({show(ans)}\\,\\mathrm{{m^3}}\\). The whole block volume would be the displacement only if the block were fully under water.",
-        block_fluid("floats", "a block floating at the surface", floating=True, above=0.25),
+        block_fluid("floats", "a block floating at the surface", floating=True, above=1 - 650 / 1000),
         "A block sitting in the surface of a fluid. No displaced volume is written.",
     )
     b.sym(
@@ -1757,7 +1758,7 @@ def bank_buoy(token):
         ans,
         "(unitless)",
         f"The submerged fraction is \(917/1024\). The fraction above the water is \(1 - 917/1024\), which equals \\({show(ans)}\\). Reporting the submerged fraction would describe the part that is under water.",
-        block_fluid("ice", "ice floating in seawater", floating=True, above=0.25),
+        block_fluid("ice", "ice floating in seawater", floating=True, above=1 - 917 / 1024),
         "A block floating at a fluid surface. No fraction is written.",
         preview=p,
     )

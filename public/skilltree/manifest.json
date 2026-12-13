@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "generated": "2026-12-13T18:53:13.730639Z",
+  "generated": "2026-12-13T18:56:26.811922Z",
   "skills": {
-    "file": "skills.bdbd858b.json",
-    "hash": "bdbd858b"
+    "file": "skills.01437f35.json",
+    "hash": "01437f35"
   },
   "collections": {
     "file": "collections.201a6d09.json",
@@ -392,8 +392,8 @@
         "3": 3,
         "4": 3
       },
-      "hash": "f85af444",
-      "file": "banks/buoyant-force.f85af444.json"
+      "hash": "b5b28a68",
+      "file": "banks/buoyant-force.b5b28a68.json"
     },
     "calculus-of-variations": {
       "version": 2,
@@ -4932,8 +4932,8 @@
       "version": 2
     },
     "buoyant-force": {
-      "hash": "0f766dae",
-      "file": "explainers/buoyant-force.0f766dae.json",
+      "hash": "7947250e",
+      "file": "explainers/buoyant-force.7947250e.json",
       "sectionCount": 5,
       "version": 1
     },
