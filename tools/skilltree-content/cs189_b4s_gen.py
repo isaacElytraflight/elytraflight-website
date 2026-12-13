@@ -116,6 +116,24 @@ def blocks(names, title, w=420, h=108):
     return guard(b2b_svg(w, h, body, title))
 
 
+def parallel_heads(title):
+    """Two heads side by side in time, each with its own arrow into one mix.
+
+    A left-to-right chain would draw head A feeding head B. These heads do not.
+    """
+    w, h = 360, 128
+    bw, bh = 96, 36
+    ax, ay = 16, 16
+    bx, by = 16, 76
+    mx, my = 244, 46
+    body = b2b_box(ax, ay, bw, bh, "head A")
+    body += b2b_box(bx, by, bw, bh, "head B")
+    body += b2b_box(mx, my, bw, bh, "mix")
+    body += b2b_arrow(ax + bw + 2, ay + bh / 2, mx - 2, my + 10)
+    body += b2b_arrow(bx + bw + 2, by + bh / 2, mx - 2, my + bh - 10)
+    return guard(b2b_svg(w, h, body, title))
+
+
 def cells(rows, title):
     """rows is a list of (side label, list of cell strings)."""
     cw, ch = 44, 34
@@ -1348,7 +1366,7 @@ def explainers():
     )
     pool_fig = cells([("window", ["a", "b", "c"])], "one pooling window")
     attn_fig = blocks(["query", "score", "values"], "a query, a score, and the values")
-    head_fig = blocks(["head A", "head B", "mix"], "two heads joined by one mix")
+    head_fig = parallel_heads("two heads joined by one mix")
     pos_fig = blocks(["content", "plus p", "attend"], "content plus a position, then attention")
 
     worked_drop = 13 / 0.4
@@ -1514,7 +1532,7 @@ def explainers():
                 "Key equations",
                 r"A head reads the input vector. If that vector has length \(m\), and the head's query and key have length \(r\), each of the query and key matrices has \(m r\) entries. If the value has length \(v\), the value matrix has \(m v\) entries. Attention inside the head then produces a vector of length \(v\). With \(h\) heads, the concatenation has length \(h v\). One output matrix multiplies that concatenation. If the output length is \(m\), the output matrix has \(h v m\) entries. These questions do not add biases, and the maps are reused at every token position, so the position count is not a factor. The drawing shows two heads joining one mix, and it does not write a count.",
                 head_fig,
-                "Three boxes in a row: head A, head B, and mix. No weight count is written.",
+                "Head A and head B each have an arrow into one mix box. Neither head points at the other. No weight count is written.",
             ),
             sec(
                 "Worked example",
@@ -1540,7 +1558,7 @@ def explainers():
             ),
             sec(
                 "Key equations",
-                r"One construction adds a position vector to the content vector, and attention reads the sum. Another construction leaves the contents alone and adds a bias, depending on the offset between the query index and the key index, into the score. A sinusoidal choice sets the even coordinate \(2i\) at position \(t\) to the sine of \(t\) divided by \(10000\) raised to the power \(2i/d\), and the next coordinate to the cosine of the same angle. Sine of 0 is 0 and cosine of 0 is 1, so at position 0 the first pair is 0 and then 1. The drawing shows content, the added position, and attention, and it does not write a sum.",
+                r"One construction adds a position vector to the content vector, and attention reads the sum. Another construction leaves the contents alone and adds a bias, depending on the offset between the query index and the key index, into the score. A sinusoidal choice sets the even coordinate \(2i\) at position \(t\) to \(\sin(t / 10000^{2i/d})\), and the next coordinate to \(\cos(t / 10000^{2i/d})\). The power is inside the denominator, and that whole quotient is the angle. Sine of 0 is 0 and cosine of 0 is 1, so at position 0 the first pair is 0 and then 1. The drawing shows content, the added position, and attention, and it does not write a sum.",
                 pos_fig,
                 "Three boxes in a row: content, plus p, and attend. No coordinate sum is written.",
             ),

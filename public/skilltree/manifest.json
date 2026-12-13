@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "generated": "2026-12-13T06:18:42.683176Z",
+  "generated": "2026-12-13T06:52:12.341937Z",
   "skills": {
-    "file": "skills.97b000bb.json",
-    "hash": "97b000bb"
+    "file": "skills.c8fd32cb.json",
+    "hash": "c8fd32cb"
   },
   "collections": {
     "file": "collections.201a6d09.json",
@@ -5114,8 +5114,8 @@
       "version": 2
     },
     "multi-head-attention": {
-      "hash": "1bf6cca3",
-      "file": "explainers/multi-head-attention.1bf6cca3.json",
+      "hash": "4fa5ede6",
+      "file": "explainers/multi-head-attention.4fa5ede6.json",
       "sectionCount": 5,
       "version": 1
     },
@@ -5316,8 +5316,8 @@
       "version": 1
     },
     "positional-encoding": {
-      "hash": "ff0a9c9d",
-      "file": "explainers/positional-encoding.ff0a9c9d.json",
+      "hash": "79884c96",
+      "file": "explainers/positional-encoding.79884c96.json",
       "sectionCount": 5,
       "version": 1
     },
