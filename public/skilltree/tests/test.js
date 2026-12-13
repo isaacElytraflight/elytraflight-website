@@ -13811,6 +13811,278 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
+  async function openGinkgoEditor() {
+    const ctx = await browser.createBrowserContext();
+    const p = await ctx.newPage();
+    await p.setViewport({ width: 1280, height: 800 });
+    p.on('console', m => { if (['error', 'warning'].includes(m.type())) errs.push(m.type() + ': ' + m.text()); });
+    p.on('pageerror', e => errs.push('PAGEERR ' + e.message));
+    try {
+      const client = await p.createCDPSession();
+      await client.send('Page.setDownloadBehavior', {
+        behavior: 'allow',
+        downloadPath: '/tmp/ginkgo-downloads'
+      });
+    } catch (e) {}
+    await p.goto(BASE_URL + 'tree-editor/', { waitUntil: 'networkidle0', timeout: 30000 });
+    await p.waitForFunction(() => document.documentElement.dataset.ginkgoReady === '1', { timeout: 15000 });
+    p._ctx = ctx;
+    return p;
+  }
+
+  function coursesOn(shape, limb) {
+    return shape.shoots.filter(s => s.limb === limb).sort((a, b) => a.t - b.t).map(s => s.course);
+  }
+
+  await test('ginkgo editor loads the seed tree', async () => {
+    const p = await openGinkgoEditor();
+    const robots = await p.$eval('meta[name="robots"]', el => el.content);
+    assert.match(robots, /noindex/i);
+    const home = await p.evaluate(async (url) => (await fetch(url)).text(), BASE_URL);
+    assert.ok(!home.includes('tree-editor'), 'the live tree does not link the editor');
+    const shape = await p.evaluate(() => window.__ginkgoEditor.shape());
+    const courseIds = await p.evaluate(() => window.__ginkgoEditor.courseIds());
+    assert.strictEqual(shape.version, 1);
+    assert.strictEqual(shape.trunk.height, 820);
+    assert.deepStrictEqual(shape.limbs.map(l => l.discipline), [
+      'Mechanical Eng.', 'Physics', 'Electrical Eng.', 'Pure Math', 'CS'
+    ]);
+    assert.deepStrictEqual(coursesOn(shape, 'cs'), ['cs61a', 'cs61b', 'cs61c', 'cs70', 'cs189']);
+    assert.deepStrictEqual(coursesOn(shape, 'pure-math'), ['math51', 'math52', 'math53', 'math54', 'nlo-tugraz']);
+    assert.deepStrictEqual(coursesOn(shape, 'physics'), ['physics7a', 'physics7b', 'physics7c']);
+    assert.deepStrictEqual(coursesOn(shape, 'electrical'), ['ee64', 'ee66', 'ee105-ucb', 'ee120', 'eecs126', 'eecs127']);
+    assert.deepStrictEqual(coursesOn(shape, 'mechanical'), ['me132']);
+    assert.deepStrictEqual(shape.shoots.map(s => s.course).sort(), courseIds);
+    const leaves = await p.$eval('[data-course="cs61a"]', el => el.querySelectorAll('.leaf').length);
+    assert.strictEqual(leaves, 11, 'CS 61A leaf per chapter');
+    assert.strictEqual(await p.$$eval('[data-short="1"]', nodes => nodes.length), 0);
+    assert.ok(await p.$$eval('#trunk path', nodes => nodes.length) >= 4);
+    assert.ok(await p.$$eval('.star', nodes => nodes.length) >= 40);
+    const greens = await p.$$eval('.leaf-green', nodes => nodes.length);
+    const allLeaves = await p.$$eval('.leaf', nodes => nodes.length);
+    assert.strictEqual(greens, allLeaves);
+    assert.ok(allLeaves > 100);
+    assert.strictEqual(await p.$$eval('.leaf-pending, .sparkle', nodes => nodes.length), 0);
+    await p.screenshot({ path: '/opt/cursor/artifacts/ginkgo-editor-seed.png' });
+
+    const corner = await p.evaluate(() => {
+      const r = document.getElementById('tree').getBoundingClientRect();
+      return { x: r.left + 10, y: r.top + 10 };
+    });
+    const before = await p.evaluate(() => window.__ginkgoEditor.view());
+    await p.mouse.move(corner.x, corner.y);
+    await p.mouse.down();
+    await p.mouse.move(corner.x + 90, corner.y + 36, { steps: 8 });
+    await p.mouse.up();
+    const panned = await p.evaluate(() => window.__ginkgoEditor.view());
+    assert.ok(Math.abs(panned.x - before.x) > 40, 'pan ' + before.x + ' -> ' + panned.x);
+
+    await p.click('#previewStates');
+    await p.waitForFunction(() => document.querySelector('.leaf-gold') && document.querySelector('.leaf-pending'));
+    assert.ok(await p.$$eval('.leaf-gold', nodes => nodes.length) > 0);
+    assert.ok(await p.$$eval('.leaf-green', nodes => nodes.length) > 0);
+    assert.ok(await p.$$eval('.leaf-pending', nodes => nodes.length) > 0);
+    assert.ok(await p.$$eval('.sparkle', nodes => nodes.length) > 0);
+
+    const shoot = await p.evaluate(() => window.__ginkgoEditor.clientPointForShoot('shoot-cs61a', 0.62));
+    await p.mouse.move(shoot.x, shoot.y);
+    const zoomedBefore = await p.evaluate(() => window.__ginkgoEditor.view().k);
+    for (let i = 0; i < 6; i++) await p.mouse.wheel({ deltaY: -320 });
+    const zoomedAfter = await p.evaluate(() => window.__ginkgoEditor.view().k);
+    assert.ok(zoomedAfter > zoomedBefore * 1.5, 'zoom ' + zoomedBefore + ' -> ' + zoomedAfter);
+    await p.screenshot({ path: '/opt/cursor/artifacts/ginkgo-editor-leaves.png' });
+    await p._ctx.close();
+  });
+
+  await test('ginkgo editor adds a shoot and assigns its course', async () => {
+    const p = await openGinkgoEditor();
+    const before = await p.evaluate(() => window.__ginkgoEditor.shape().shoots.length);
+    const shoot = await p.evaluate(() => window.__ginkgoEditor.clientPointForShoot('shoot-cs189', 0.55));
+    await p.mouse.click(shoot.x, shoot.y);
+    await p.waitForFunction(() => {
+      const sel = window.__ginkgoEditor.selected();
+      return sel && sel.kind === 'shoot';
+    });
+    await p.keyboard.press('Delete');
+    await p.waitForFunction(() => window.__ginkgoEditor.unplaced().includes('cs189'));
+    assert.strictEqual(await p.evaluate(() => window.__ginkgoEditor.shape().shoots.length), before - 1);
+    assert.ok(!(await p.$('[data-shoot][data-course="cs189"]')));
+
+    const limb = await p.evaluate(() => window.__ginkgoEditor.clientPointForLimb('cs', 0.05));
+    await p.mouse.click(limb.x, limb.y);
+    await p.waitForFunction(() => /Pick a course/i.test(document.getElementById('armHint').textContent));
+    await p.click('button.course[data-course="cs189"]');
+    await p.waitForSelector('[data-course="cs189"]');
+    const added = await p.evaluate(() => {
+      const shape = window.__ginkgoEditor.shape();
+      const shoot = shape.shoots.find(s => s.course === 'cs189');
+      return {
+        count: shape.shoots.filter(s => s.course === 'cs189').length,
+        limb: shoot && shoot.limb,
+        unplaced: window.__ginkgoEditor.unplaced(),
+        short: document.querySelector('[data-course="cs189"]').getAttribute('data-short')
+      };
+    });
+    assert.strictEqual(added.count, 1);
+    assert.strictEqual(added.limb, 'cs');
+    assert.deepStrictEqual(added.unplaced, []);
+    assert.strictEqual(added.short, '1');
+    await p.screenshot({ path: '/opt/cursor/artifacts/ginkgo-editor-add-shoot.png' });
+
+    const limbAgain = await p.evaluate(() => window.__ginkgoEditor.clientPointForLimb('cs', 0.96));
+    await p.mouse.click(limbAgain.x, limbAgain.y);
+    await p.waitForSelector('#discipline');
+    await p.focus('#discipline');
+    const typed = await p.$eval('#discipline', el => el.value);
+    await p.evaluate(() => {
+      const el = document.getElementById('discipline');
+      el.setSelectionRange(el.value.length, el.value.length);
+    });
+    await p.keyboard.press('Backspace');
+    const edited = await p.$eval('#discipline', el => el.value);
+    assert.strictEqual(edited, typed.slice(0, -1));
+    await p.keyboard.down('Control');
+    await p.keyboard.press('z');
+    await p.keyboard.up('Control');
+    const guarded = await p.evaluate(() => ({
+      limbs: window.__ginkgoEditor.shape().limbs.length,
+      shoots: window.__ginkgoEditor.shape().shoots.filter(s => s.course === 'cs189').length
+    }));
+    assert.strictEqual(guarded.limbs, 5);
+    assert.strictEqual(guarded.shoots, 1);
+    await p._ctx.close();
+  });
+
+  await test('ginkgo editor JSON export and import round trip', async () => {
+    const p = await openGinkgoEditor();
+    const limbPoint = await p.evaluate(() => window.__ginkgoEditor.clientPointForLimb('pure-math', 0.05));
+    await p.mouse.click(limbPoint.x, limbPoint.y);
+    await p.waitForFunction(() => {
+      const sel = window.__ginkgoEditor.selected();
+      return sel && sel.kind === 'limb' && sel.id === 'pure-math';
+    });
+    const t1 = await p.evaluate(() => window.__ginkgoEditor.shape().limbs.find(l => l.id === 'pure-math').base_t);
+    const handle = await p.evaluate(() => window.__ginkgoEditor.clientPointForHandle('limb', 'pure-math', 'base'));
+    const stage = await p.evaluate(() => {
+      const r = document.getElementById('tree').getBoundingClientRect();
+      return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+    });
+    assert.ok(handle.x > stage.left && handle.x < stage.right && handle.y > stage.top && handle.y < stage.bottom, JSON.stringify(handle));
+    await p.mouse.move(handle.x, handle.y);
+    await p.mouse.down();
+    await p.mouse.move(handle.x, handle.y - 90, { steps: 12 });
+    await p.mouse.up();
+    const t2 = await p.evaluate(() => window.__ginkgoEditor.shape().limbs.find(l => l.id === 'pure-math').base_t);
+    assert.ok(t2 > t1 + 0.02, 'base moved up the trunk ' + t1 + ' -> ' + t2);
+    await p.keyboard.down('Control');
+    await p.keyboard.press('z');
+    await p.keyboard.up('Control');
+    const undone = await p.evaluate(() => window.__ginkgoEditor.shape().limbs.find(l => l.id === 'pure-math').base_t);
+    assert.strictEqual(undone, t1);
+
+    const handleAgain = await p.evaluate(() => window.__ginkgoEditor.clientPointForHandle('limb', 'pure-math', 'base'));
+    await p.mouse.move(handleAgain.x, handleAgain.y);
+    await p.mouse.down();
+    await p.mouse.move(handleAgain.x, handleAgain.y - 70, { steps: 10 });
+    await p.mouse.up();
+    const t3 = await p.evaluate(() => window.__ginkgoEditor.shape().limbs.find(l => l.id === 'pure-math').base_t);
+    assert.ok(t3 > t1 + 0.01, 'second drag ' + t3);
+    await p.focus('#discipline');
+    await p.keyboard.down('Control');
+    await p.keyboard.press('z');
+    await p.keyboard.up('Control');
+    const duringType = await p.evaluate(() => window.__ginkgoEditor.shape().limbs.find(l => l.id === 'pure-math').base_t);
+    assert.strictEqual(duringType, t3);
+    await p.evaluate(() => document.getElementById('discipline').blur());
+
+    await p.click('#btnDownload');
+    const exportedText = await p.evaluate(() => window.__ginkgoEditor.lastExport);
+    const exported = JSON.parse(exportedText);
+    assert.strictEqual(exported.version, 1);
+    assert.strictEqual(exported.limbs.find(l => l.id === 'pure-math').base_t, await p.evaluate(() => window.__ginkgoEditor.shape().limbs.find(l => l.id === 'pure-math').base_t));
+    fs.mkdirSync('/tmp/ginkgo-downloads', { recursive: true });
+    const roundFile = '/tmp/ginkgo-shape-round.json';
+    const badFile = '/tmp/ginkgo-shape-bad.json';
+    const messyFile = '/tmp/ginkgo-shape-messy.json';
+    fs.writeFileSync(roundFile, exportedText);
+    const handleLater = await p.evaluate(() => window.__ginkgoEditor.clientPointForHandle('limb', 'pure-math', 'base'));
+    await p.mouse.move(handleLater.x, handleLater.y);
+    await p.mouse.down();
+    await p.mouse.move(handleLater.x + 30, handleLater.y - 50, { steps: 8 });
+    await p.mouse.up();
+    const drifted = await p.evaluate(() => window.__ginkgoEditor.shape().limbs.find(l => l.id === 'pure-math').base_t);
+    assert.notStrictEqual(drifted, exported.limbs.find(l => l.id === 'pure-math').base_t);
+    const input = await p.$('#fileJson');
+    await input.uploadFile(roundFile);
+    const want = exported.limbs.find(l => l.id === 'pure-math').base_t;
+    await p.waitForFunction(expected => {
+      const limb = window.__ginkgoEditor.shape().limbs.find(l => l.id === 'pure-math');
+      return limb && limb.base_t === expected;
+    }, {}, want);
+    const round = await p.evaluate(() => window.__ginkgoEditor.shape());
+    assert.strictEqual(round.limbs.find(l => l.id === 'pure-math').base_t, want);
+    assert.deepStrictEqual(round.shoots.map(s => s.course).sort(), exported.shoots.map(s => s.course).sort());
+
+    fs.writeFileSync(badFile, '{');
+    await input.uploadFile(badFile);
+    await p.waitForFunction(() => /not valid JSON/i.test(document.getElementById('status').textContent));
+    assert.strictEqual(await p.evaluate(() => window.__ginkgoEditor.shape().limbs.find(l => l.id === 'pure-math').base_t), want);
+
+    const messy = JSON.parse(exportedText);
+    messy.limbs.find(l => l.id === 'pure-math').base_t = want;
+    const cs61a = messy.shoots.find(s => s.course === 'cs61a');
+    messy.shoots.push(Object.assign({}, cs61a, { id: 'shoot-dup', t: 0.5 }));
+    messy.shoots.push({ id: 'shoot-unknown', limb: 'cs', t: 0.22, angle: 10, length: 120, course: 'not-a-course' });
+    messy.shoots.push({ id: 'shoot-nolimb', limb: 'missing-limb', t: 0.2, angle: 10, length: 120, course: 'cs61b' });
+    fs.writeFileSync(messyFile, JSON.stringify(messy));
+    await input.uploadFile(messyFile);
+    await p.waitForFunction(() => /duplicate/i.test(document.getElementById('status').textContent));
+    const cleaned = await p.evaluate(() => ({
+      status: document.getElementById('status').textContent,
+      cs61a: window.__ginkgoEditor.shape().shoots.filter(s => s.course === 'cs61a').length,
+      unknown: window.__ginkgoEditor.shape().shoots.filter(s => s.course === 'not-a-course').length,
+      cs61b: window.__ginkgoEditor.shape().shoots.filter(s => s.course === 'cs61b').length,
+      base: window.__ginkgoEditor.shape().limbs.find(l => l.id === 'pure-math').base_t
+    }));
+    assert.match(cleaned.status, /unknown/i);
+    assert.strictEqual(cleaned.cs61a, 1);
+    assert.strictEqual(cleaned.unknown, 0);
+    assert.strictEqual(cleaned.cs61b, 1);
+    assert.strictEqual(cleaned.base, want);
+
+    const fresh = JSON.parse(exportedText);
+    fresh.limbs.find(l => l.id === 'pure-math').base_t = 0.77;
+    const stale = JSON.parse(exportedText);
+    stale.limbs.find(l => l.id === 'pure-math').base_t = 0.11;
+    const gens = await p.evaluate(() => [window.__ginkgoEditor.beginLoad(), window.__ginkgoEditor.beginLoad()]);
+    const applied = await p.evaluate((g1, g2, oldText, newText) => ({
+      ignored: window.__ginkgoEditor.finishLoad(g1, oldText),
+      applied: window.__ginkgoEditor.finishLoad(g2, newText),
+      base: window.__ginkgoEditor.shape().limbs.find(l => l.id === 'pure-math').base_t
+    }), gens[0], gens[1], JSON.stringify(stale), JSON.stringify(fresh));
+    assert.strictEqual(applied.ignored, false);
+    assert.strictEqual(applied.applied, true);
+    assert.strictEqual(applied.base, 0.77);
+
+    await p.reload({ waitUntil: 'networkidle0' });
+    await p.waitForFunction(() => document.documentElement.dataset.ginkgoReady === '1');
+    assert.strictEqual(await p.evaluate(() => window.__ginkgoEditor.shape().limbs.find(l => l.id === 'pure-math').base_t), 0.77);
+    const bootBefore = await p.evaluate(() => document.documentElement.dataset.ginkgoBoot);
+    const listeners = await p.evaluate(() => window.__ginkgoEditor.listenerCount);
+    await p.evaluate(() => window.__ginkgoEditor.init());
+    await p.waitForFunction(prev => document.documentElement.dataset.ginkgoBoot !== prev && document.documentElement.dataset.ginkgoReady === '1', {}, bootBefore);
+    const again = await p.evaluate(() => ({
+      listeners: window.__ginkgoEditor.listenerCount,
+      limbs: window.__ginkgoEditor.shape().limbs.length,
+      base: window.__ginkgoEditor.shape().limbs.find(l => l.id === 'pure-math').base_t
+    }));
+    assert.strictEqual(listeners, 1);
+    assert.strictEqual(again.listeners, 1);
+    assert.strictEqual(again.limbs, 5);
+    assert.strictEqual(again.base, 0.77);
+    await p._ctx.close();
+  });
+
   await browser.close();
 
   console.log('\n=== Test Results ===\n');

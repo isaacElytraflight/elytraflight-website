@@ -1,0 +1,1243 @@
+/* Hidden ginkgo tree editor. Authors tree-shape.json. Does not touch the live tree. */
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'skilltree.ginkgo-editor.v1';
+  var DEFAULT_SHOOT_LENGTH = 150;
+  var R = window.GinkgoRender;
+
+  var shape = null;
+  var catalog = {};
+  var model = null;
+  var view = { x: 40, y: 40, k: 0.5 };
+  var selected = null;
+  var arm = null;
+  var undo = [];
+  var listenersBound = false;
+  var listenerCount = 0;
+  var applyGen = 0;
+  var fileGen = 0;
+  var pendingLoad = null;
+  var catalogPromise = null;
+  var loadError = '';
+  var bootSerial = 0;
+  var drag = null;
+  var pinch = null;
+  var pointers = new Map();
+  var previewOn = false;
+  var previewStates = {};
+  var previewSeed = 1;
+  var lastExport = null;
+  var svg = null;
+  var camera = null;
+
+  function clamp(n, a, b) {
+    return Math.max(a, Math.min(b, n));
+  }
+
+  function setStatus(text) {
+    var node = document.getElementById('status');
+    if (node) node.textContent = text || '';
+  }
+
+  function markReady() {
+    document.documentElement.dataset.ginkgoReady = '1';
+    document.documentElement.dataset.ginkgoBoot = String(bootSerial);
+  }
+
+  function chaptersOf(courseId) {
+    var course = catalog[courseId];
+    return course && course.chapters ? course.chapters : [];
+  }
+
+  function chaptersByCourse() {
+    var map = {};
+    Object.keys(catalog).forEach(function (id) {
+      map[id] = catalog[id].chapters;
+    });
+    return map;
+  }
+
+  function num(n) {
+    return Math.round(n * 10000) / 10000;
+  }
+
+  function exportShape(source) {
+    return {
+      version: 1,
+      trunk: {
+        height: num(source.trunk.height),
+        base_half_width: num(source.trunk.base_half_width),
+        top_half_width: num(source.trunk.top_half_width)
+      },
+      limbs: source.limbs.map(function (limb) {
+        return {
+          id: limb.id,
+          discipline: limb.discipline,
+          base_t: num(limb.base_t),
+          side: limb.side,
+          angle: num(limb.angle),
+          length: num(limb.length),
+          bend: num(limb.bend)
+        };
+      }),
+      shoots: source.shoots.map(function (shoot) {
+        return {
+          id: shoot.id,
+          limb: shoot.limb,
+          t: num(shoot.t),
+          angle: num(shoot.angle),
+          length: num(shoot.length),
+          course: shoot.course
+        };
+      })
+    };
+  }
+
+  function isFiniteNumber(value) {
+    return typeof value === 'number' && isFinite(value);
+  }
+
+  function fail(message) {
+    return { ok: false, error: message };
+  }
+
+  /* Structural problems reject the file. Duplicate and unknown courses are removed
+     and reported, and the rest of the file is kept. */
+  function validateShape(data, courses) {
+    var parsed = data;
+    if (typeof data === 'string') {
+      try {
+        parsed = JSON.parse(data);
+      } catch (err) {
+        return fail('That file is not valid JSON.');
+      }
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return fail('That file is not a tree shape.');
+    }
+    if (parsed.version !== 1) return fail('That file is not a version 1 tree shape.');
+    var trunk = parsed.trunk;
+    if (!trunk || typeof trunk !== 'object' || Array.isArray(trunk)) return fail('That file is missing a trunk.');
+    if (!isFiniteNumber(trunk.height) || trunk.height <= 0) return fail('The trunk height is not usable.');
+    if (!isFiniteNumber(trunk.base_half_width) || trunk.base_half_width <= 0) return fail('The trunk base width is not usable.');
+    if (!isFiniteNumber(trunk.top_half_width) || trunk.top_half_width <= 0) return fail('The trunk top width is not usable.');
+    if (!Array.isArray(parsed.limbs) || !Array.isArray(parsed.shoots)) return fail('That file is not a tree shape.');
+
+    var limbIds = Object.create(null);
+    var limbs = [];
+    for (var i = 0; i < parsed.limbs.length; i++) {
+      var limb = parsed.limbs[i];
+      if (!limb || typeof limb !== 'object' || Array.isArray(limb)) return fail('A limb in that file is not usable.');
+      if (typeof limb.id !== 'string' || !limb.id) return fail('A limb is missing an id.');
+      if (limbIds[limb.id]) return fail('That file has two limbs with the same id.');
+      limbIds[limb.id] = true;
+      if (typeof limb.discipline !== 'string') return fail('A limb is missing its discipline.');
+      if (!isFiniteNumber(limb.base_t) || limb.base_t < 0 || limb.base_t > 1) return fail('A limb base is off the trunk.');
+      if (limb.side !== 'left' && limb.side !== 'right') return fail('A limb side is not left or right.');
+      if (!isFiniteNumber(limb.angle)) return fail('A limb angle is not usable.');
+      if (!isFiniteNumber(limb.length) || limb.length <= 0) return fail('A limb length is not usable.');
+      if (!isFiniteNumber(limb.bend)) return fail('A limb bend is not usable.');
+      limbs.push({
+        id: limb.id,
+        discipline: limb.discipline,
+        base_t: limb.base_t,
+        side: limb.side,
+        angle: limb.angle,
+        length: limb.length,
+        bend: limb.bend
+      });
+    }
+
+    var shootIds = Object.create(null);
+    var seenCourse = Object.create(null);
+    var shoots = [];
+    var notes = [];
+    var duplicateCourses = [];
+    var unknownCourses = [];
+    var unknownLimbs = 0;
+    for (var s = 0; s < parsed.shoots.length; s++) {
+      var shoot = parsed.shoots[s];
+      if (!shoot || typeof shoot !== 'object' || Array.isArray(shoot)) return fail('A shoot in that file is not usable.');
+      if (typeof shoot.id !== 'string' || !shoot.id) return fail('A shoot is missing an id.');
+      if (shootIds[shoot.id]) return fail('That file has two shoots with the same id.');
+      shootIds[shoot.id] = true;
+      if (typeof shoot.limb !== 'string' || !limbIds[shoot.limb]) {
+        unknownLimbs++;
+        continue;
+      }
+      if (!isFiniteNumber(shoot.t) || shoot.t < 0 || shoot.t > 1) return fail('A shoot is off its limb.');
+      if (!isFiniteNumber(shoot.angle)) return fail('A shoot angle is not usable.');
+      if (!isFiniteNumber(shoot.length) || shoot.length <= 0) return fail('A shoot length is not usable.');
+      if (typeof shoot.course !== 'string' || !shoot.course) return fail('A shoot is missing its course.');
+      if (!courses[shoot.course]) {
+        unknownCourses.push(shoot.course);
+        continue;
+      }
+      if (seenCourse[shoot.course]) {
+        duplicateCourses.push(shoot.course);
+        continue;
+      }
+      seenCourse[shoot.course] = true;
+      shoots.push({
+        id: shoot.id,
+        limb: shoot.limb,
+        t: shoot.t,
+        angle: shoot.angle,
+        length: shoot.length,
+        course: shoot.course
+      });
+    }
+    if (unknownLimbs) notes.push('Dropped ' + unknownLimbs + ' shoot' + (unknownLimbs === 1 ? '' : 's') + ' on an unknown limb.');
+    if (duplicateCourses.length) notes.push('Dropped duplicate course ' + uniqueList(duplicateCourses) + '.');
+    if (unknownCourses.length) notes.push('Dropped unknown course ' + uniqueList(unknownCourses) + '.');
+    return {
+      ok: true,
+      shape: {
+        version: 1,
+        trunk: {
+          height: trunk.height,
+          base_half_width: trunk.base_half_width,
+          top_half_width: trunk.top_half_width
+        },
+        limbs: limbs,
+        shoots: shoots
+      },
+      note: notes.join(' ')
+    };
+  }
+
+  function uniqueList(ids) {
+    var seen = Object.create(null);
+    var out = [];
+    ids.forEach(function (id) {
+      if (seen[id]) return;
+      seen[id] = true;
+      out.push(id);
+    });
+    return out.join(', ');
+  }
+
+  function pushUndo() {
+    if (!shape) return;
+    var snap = JSON.stringify(shape);
+    if (undo.length && undo[undo.length - 1] === snap) return;
+    undo.push(snap);
+    if (undo.length > 80) undo.shift();
+  }
+
+  function autosave() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(shape));
+    } catch (err) {
+      setStatus('Could not autosave in this browser.');
+    }
+  }
+
+  function findLimb(id) {
+    return shape.limbs.find(function (limb) { return limb.id === id; });
+  }
+
+  function findShoot(id) {
+    return shape.shoots.find(function (shoot) { return shoot.id === id; });
+  }
+
+  function selectionStillThere() {
+    if (!selected) return;
+    if (selected.kind === 'limb' && !findLimb(selected.id)) selected = null;
+    if (selected && selected.kind === 'shoot' && !findShoot(selected.id)) selected = null;
+  }
+
+  function courseLabel(id) {
+    var course = catalog[id];
+    if (!course) return id;
+    var tab = course.tab_title || course.title || id;
+    var match = tab.match(/\b(EECS|EE|CS|ME|Math|Physics)\s*(\d+[A-Za-z]?)/i);
+    if (match) {
+      var key = match[1].toLowerCase();
+      var names = { eecs: 'EECS', ee: 'EE', cs: 'CS', me: 'ME', math: 'Math', physics: 'Physics' };
+      return names[key] + ' ' + match[2].toUpperCase();
+    }
+    if (id.indexOf('nlo') === 0) return 'NLO';
+    return course.title || id;
+  }
+
+  function placedCourses() {
+    var set = Object.create(null);
+    shape.shoots.forEach(function (shoot) { set[shoot.course] = true; });
+    return set;
+  }
+
+  function unplacedIds() {
+    var placed = placedCourses();
+    return Object.keys(catalog).filter(function (id) { return !placed[id]; }).sort();
+  }
+
+  function relayout() {
+    if (!shape) {
+      model = null;
+      return;
+    }
+    model = R.layout(shape, chaptersByCourse());
+  }
+
+  function applyCamera() {
+    camera.setAttribute('transform', 'translate(' + view.x + ' ' + view.y + ') scale(' + view.k + ')');
+  }
+
+  function worldToClient(x, y) {
+    var rect = svg.getBoundingClientRect();
+    return { x: rect.left + view.x + x * view.k, y: rect.top + view.y + y * view.k };
+  }
+
+  function clientToWorld(x, y) {
+    var rect = svg.getBoundingClientRect();
+    return { x: (x - rect.left - view.x) / view.k, y: (y - rect.top - view.y) / view.k };
+  }
+
+  function fit() {
+    if (!shape || !model) return;
+    var b = model.bounds;
+    var pad = 56;
+    var w = svg.clientWidth || 800;
+    var h = svg.clientHeight || 600;
+    var bw = Math.max(1, b.maxX - b.minX);
+    var bh = Math.max(1, b.maxY - b.minY);
+    view.k = clamp(Math.min((w - pad * 2) / bw, (h - pad * 2) / bh), 0.05, 8);
+    var cx = (b.minX + b.maxX) / 2;
+    var cy = (b.minY + b.maxY) / 2;
+    view.x = w / 2 - cx * view.k;
+    view.y = h / 2 - cy * view.k;
+    applyCamera();
+    R.draw(svg, model, drawOptions());
+    drawHandles();
+  }
+
+  function drawOptions() {
+    var labels = {};
+    Object.keys(catalog).forEach(function (id) { labels[id] = courseLabel(id); });
+    return {
+      states: previewOn ? previewStates : null,
+      selected: selected,
+      zoom: view.k,
+      labels: labels
+    };
+  }
+
+  function paintCanvas() {
+    if (!shape) return;
+    relayout();
+    if (!model) return;
+    R.draw(svg, model, drawOptions());
+    drawHandles();
+  }
+
+  function drawHandles() {
+    var layer = svg.querySelector('#handles');
+    while (layer.firstChild) layer.removeChild(layer.firstChild);
+    if (!selected || !model) return;
+    var r = 8 / view.k;
+    var sw = 1.6 / view.k;
+    function dot(x, y, part) {
+      layer.appendChild(handleCircle(x, y, r, sw, part));
+    }
+    if (selected.kind === 'limb') {
+      var limb = model.limbs.find(function (item) { return item.id === selected.id; });
+      if (!limb) return;
+      dot(limb.base.x, limb.base.y, 'base');
+      dot(limb.mid.x, limb.mid.y, 'mid');
+      dot(limb.tip.x, limb.tip.y, 'tip');
+    } else if (selected.kind === 'shoot') {
+      var shoot = model.shoots.find(function (item) { return item.id === selected.id; });
+      if (!shoot) return;
+      dot(shoot.base.x, shoot.base.y, 'base');
+      dot(shoot.tip.x, shoot.tip.y, 'tip');
+    }
+  }
+
+  function handleCircle(x, y, r, sw, part) {
+    var node = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    node.setAttribute('cx', String(x));
+    node.setAttribute('cy', String(y));
+    node.setAttribute('r', String(r));
+    node.setAttribute('fill', '#f3d48a');
+    node.setAttribute('stroke', '#1a120c');
+    node.setAttribute('stroke-width', String(sw));
+    node.setAttribute('data-handle', part);
+    return node;
+  }
+
+  function clearNode(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+  }
+
+  function paintPanel() {
+    if (!shape) return;
+    var title = document.getElementById('selTitle');
+    var body = document.getElementById('selBody');
+    var hint = document.getElementById('armHint');
+    var list = document.getElementById('unplaced');
+    var counts = document.getElementById('counts');
+    selectionStillThere();
+    if (counts && shape) {
+      counts.textContent = shape.limbs.length + ' limbs · ' + shape.shoots.length + ' shoots';
+    }
+    clearNode(body);
+    if (!selected) {
+      title.textContent = 'Nothing selected';
+    } else if (selected.kind === 'limb') {
+      var limb = findLimb(selected.id);
+      title.textContent = limb ? limb.discipline : 'Limb';
+      if (limb) {
+        var label = document.createElement('label');
+        label.setAttribute('for', 'discipline');
+        label.textContent = 'Discipline';
+        var input = document.createElement('input');
+        input.id = 'discipline';
+        input.type = 'text';
+        input.value = limb.discipline;
+        input.autocomplete = 'off';
+        input.addEventListener('focus', function () {
+          if (!input.dataset.undo) {
+            pushUndo();
+            input.dataset.undo = '1';
+          }
+        });
+        input.addEventListener('input', function () {
+          limb.discipline = input.value;
+          title.textContent = input.value || 'Limb';
+          autosave();
+          paintCanvas();
+        });
+        body.appendChild(label);
+        body.appendChild(input);
+        var meta = document.createElement('p');
+        meta.className = 'meta';
+        meta.textContent = (limb.side === 'left' ? 'Left' : 'Right') + ' side · drag the handles to reshape';
+        body.appendChild(meta);
+      }
+    } else if (selected.kind === 'shoot') {
+      var shoot = findShoot(selected.id);
+      title.textContent = shoot ? courseLabel(shoot.course) : 'Shoot';
+      if (shoot) {
+        var info = document.createElement('p');
+        info.className = 'meta';
+        var count = chaptersOf(shoot.course).length;
+        info.textContent = count + ' chapter' + (count === 1 ? '' : 's') + ' · ' + (model && model.shoots.some(function (item) {
+          return item.id === shoot.id && item.short;
+        }) ? 'too short for its leaves' : 'leaf spacing fits');
+        body.appendChild(info);
+      }
+    }
+    if (selected) {
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.id = 'btnDelete';
+      del.textContent = selected.kind === 'limb' ? 'Delete limb' : 'Delete shoot';
+      del.addEventListener('click', deleteSelected);
+      body.appendChild(del);
+    }
+
+    var open = unplacedIds();
+    if (arm && findLimb(arm.limbId)) {
+      hint.textContent = 'Adding a shoot on ' + findLimb(arm.limbId).discipline + '. Pick a course.';
+    } else if (!open.length) {
+      hint.textContent = 'Every course has a shoot. Delete one to place it again.';
+    } else {
+      hint.textContent = 'Click a limb, then pick a course.';
+    }
+    clearNode(list);
+    open.forEach(function (id) {
+      var item = document.createElement('li');
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'course';
+      button.dataset.course = id;
+      button.textContent = courseLabel(id);
+      var small = document.createElement('span');
+      small.textContent = chaptersOf(id).length + ' chapters';
+      button.appendChild(small);
+      button.addEventListener('click', function () { placeCourse(id); });
+      item.appendChild(button);
+      list.appendChild(item);
+    });
+  }
+
+  function ensureSky() {
+    if (!svg) return;
+    R.drawSky(svg, svg.clientWidth || 1, svg.clientHeight || 1);
+  }
+
+  function paintAll() {
+    ensureSky();
+    paintCanvas();
+    paintPanel();
+  }
+
+  function ensurePreview(shootId) {
+    if (!previewOn) return;
+    var shoot = findShoot(shootId);
+    if (!shoot || previewStates[shootId]) return;
+    previewStates[shootId] = randomStates(chaptersOf(shoot.course).length, previewSeed + shootId.length);
+  }
+
+  function randomStates(count, seed) {
+    var choices = ['gold', 'green', 'pending'];
+    var rand = mulberry(seed >>> 0);
+    var start = Math.floor(rand() * 3);
+    var row = [];
+    for (var i = 0; i < count; i++) {
+      row.push(choices[(start + i + Math.floor(rand() * 2)) % 3]);
+    }
+    var have = { gold: false, green: false, pending: false };
+    row.forEach(function (state) { have[state] = true; });
+    ['gold', 'green', 'pending'].forEach(function (state, index) {
+      if (!have[state] && row.length > index) row[index] = state;
+    });
+    return row;
+  }
+
+  function mulberry(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a |= 0;
+      a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  function rebuildPreview() {
+    previewStates = {};
+    if (!previewOn || !shape) return;
+    previewSeed++;
+    shape.shoots.forEach(function (shoot, index) {
+      previewStates[shoot.id] = randomStates(chaptersOf(shoot.course).length, previewSeed * 1000 + index * 17);
+    });
+  }
+
+  function hitHandle(world) {
+    if (!selected || !model) return null;
+    var limit = 14 / view.k;
+    var best = null;
+    var bestD = limit;
+    function consider(point, part) {
+      var d = Math.hypot(world.x - point.x, world.y - point.y);
+      if (d <= bestD) {
+        bestD = d;
+        best = part;
+      }
+    }
+    if (selected.kind === 'limb') {
+      var limb = model.limbs.find(function (item) { return item.id === selected.id; });
+      if (!limb) return null;
+      consider(limb.base, 'base');
+      consider(limb.mid, 'mid');
+      consider(limb.tip, 'tip');
+    } else {
+      var shoot = model.shoots.find(function (item) { return item.id === selected.id; });
+      if (!shoot) return null;
+      consider(shoot.base, 'base');
+      consider(shoot.tip, 'tip');
+    }
+    return best;
+  }
+
+  function hitShoot(world) {
+    if (!model) return null;
+    var best = null;
+    var bestD = Infinity;
+    model.shoots.forEach(function (shoot) {
+      var limit = Math.max(12 / view.k, 8);
+      var d = R.distToChain(world.x, world.y, shoot.samples);
+      shoot.leaves.forEach(function (leaf) {
+        var leafD = Math.hypot(world.x - leaf.x, world.y - leaf.y);
+        if (leafD < d) d = leafD;
+      });
+      if (d < limit && d < bestD) {
+        bestD = d;
+        best = shoot;
+      }
+    });
+    return best;
+  }
+
+  function hitLimb(world) {
+    if (!model) return null;
+    var best = null;
+    var bestD = Infinity;
+    model.limbs.forEach(function (limb) {
+      var limit = Math.max(16 / view.k, 14);
+      var d = R.distToChain(world.x, world.y, limb.samples);
+      if (d < limit && d < bestD) {
+        bestD = d;
+        best = limb;
+      }
+    });
+    return best;
+  }
+
+  function shootGrab(shootId, world) {
+    var shoot = findShoot(shootId);
+    if (!shoot || !model) return null;
+    var limbModel = model.limbs.find(function (item) { return item.id === shoot.limb; });
+    if (!limbModel) return null;
+    return {
+      grabT: shoot.t,
+      pointerT: R.closestT(limbModel.samples, world.x, world.y)
+    };
+  }
+
+  function onPointerDown(event) {
+    if (!shape) return;
+    if (event.button != null && event.button !== 0) return;
+    svg.setPointerCapture(event.pointerId);
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.size >= 2) {
+      drag = null;
+      startPinch();
+      return;
+    }
+    var world = clientToWorld(event.clientX, event.clientY);
+    var handle = hitHandle(world);
+    if (handle) {
+      drag = {
+        kind: 'handle',
+        part: handle,
+        id: selected.id,
+        target: selected.kind,
+        moved: false,
+        undoPushed: false,
+        x: event.clientX,
+        y: event.clientY
+      };
+      if (selected.kind === 'shoot' && handle === 'base') {
+        var baseGrab = shootGrab(selected.id, world);
+        if (baseGrab) {
+          drag.grabT = baseGrab.grabT;
+          drag.pointerT = baseGrab.pointerT;
+        }
+      }
+      return;
+    }
+    var shoot = hitShoot(world);
+    if (shoot) {
+      var bodyGrab = shootGrab(shoot.id, world);
+      drag = {
+        kind: 'shoot',
+        id: shoot.id,
+        moved: false,
+        undoPushed: false,
+        x: event.clientX,
+        y: event.clientY,
+        grabT: bodyGrab ? bodyGrab.grabT : shoot.t,
+        pointerT: bodyGrab ? bodyGrab.pointerT : shoot.t
+      };
+      return;
+    }
+    var limb = hitLimb(world);
+    if (limb) {
+      var t = R.closestT(limb.samples, world.x, world.y);
+      drag = {
+        kind: 'limb',
+        id: limb.id,
+        t: t,
+        moved: false,
+        x: event.clientX,
+        y: event.clientY
+      };
+      return;
+    }
+    drag = { kind: 'pan', moved: false, x: event.clientX, y: event.clientY, lastX: event.clientX, lastY: event.clientY };
+    pinch = null;
+  }
+
+  function startPinch() {
+    var pts = Array.from(pointers.values());
+    if (pts.length < 2) return;
+    var midX = (pts[0].x + pts[1].x) / 2;
+    var midY = (pts[0].y + pts[1].y) / 2;
+    pinch = {
+      dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1,
+      k: view.k,
+      world: clientToWorld(midX, midY)
+    };
+  }
+
+  function movePinch() {
+    var pts = Array.from(pointers.values());
+    if (pts.length < 2 || !pinch) return;
+    var dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+    var midX = (pts[0].x + pts[1].x) / 2;
+    var midY = (pts[0].y + pts[1].y) / 2;
+    view.k = clamp(pinch.k * dist / pinch.dist, 0.05, 8);
+    var rect = svg.getBoundingClientRect();
+    view.x = midX - rect.left - pinch.world.x * view.k;
+    view.y = midY - rect.top - pinch.world.y * view.k;
+    applyCamera();
+    paintCanvas();
+  }
+
+  function rememberUndo() {
+    if (!drag.undoPushed) {
+      pushUndo();
+      drag.undoPushed = true;
+    }
+  }
+
+  function onPointerMove(event) {
+    if (!pointers.has(event.pointerId)) return;
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.size >= 2) {
+      movePinch();
+      return;
+    }
+    if (!drag) return;
+    var dx = event.clientX - drag.x;
+    var dy = event.clientY - drag.y;
+    if (drag.kind === 'pan') {
+      view.x += event.clientX - drag.lastX;
+      view.y += event.clientY - drag.lastY;
+      drag.lastX = event.clientX;
+      drag.lastY = event.clientY;
+      if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 4) drag.moved = true;
+      applyCamera();
+      return;
+    }
+    if (Math.hypot(dx, dy) > 4) drag.moved = true;
+    if (!drag.moved) return;
+    var world = clientToWorld(event.clientX, event.clientY);
+    if (drag.kind === 'handle') {
+      rememberUndo();
+      if (drag.target === 'limb') dragLimb(drag.id, drag.part, world);
+      else dragShoot(drag.id, drag.part, world);
+    } else if (drag.kind === 'shoot') {
+      rememberUndo();
+      dragShoot(drag.id, 'body', world);
+    }
+    paintCanvas();
+  }
+
+  function dragLimb(id, part, world) {
+    var limb = findLimb(id);
+    if (!limb || !shape) return;
+    if (part === 'base') {
+      limb.base_t = clamp(-world.y / shape.trunk.height, 0.02, 0.98);
+      return;
+    }
+    if (part === 'tip') {
+      var base = R.trunkPoint(shape.trunk, limb.base_t);
+      var dx = world.x - base.x;
+      var dy = world.y - base.y;
+      limb.length = clamp(Math.hypot(dx, dy), 48, 4000);
+      if (Math.abs(dx) > 0.5) limb.side = dx >= 0 ? 'right' : 'left';
+      limb.angle = Math.atan2(Math.abs(dx), -dy) * 180 / Math.PI;
+      return;
+    }
+    if (part === 'mid') {
+      var curve = R.limbCurve(limb, shape.trunk);
+      var vx = world.x - curve.chordMid.x;
+      var vy = world.y - curve.chordMid.y;
+      limb.bend = clamp(2 * (vx * curve.perp.x + vy * curve.perp.y), -400, 400);
+    }
+  }
+
+  function dragShoot(id, part, world) {
+    var shoot = findShoot(id);
+    if (!shoot) return;
+    var limbModel = model.limbs.find(function (item) { return item.id === shoot.limb; });
+    if (!limbModel) return;
+    if (part === 'base' || part === 'body') {
+      var nowT = R.closestT(limbModel.samples, world.x, world.y);
+      var originT = drag && drag.grabT != null ? drag.grabT : shoot.t;
+      var startT = drag && drag.pointerT != null ? drag.pointerT : nowT;
+      shoot.t = clamp(originT + (nowT - startT), 0.03, 0.97);
+      return;
+    }
+    var origin = R.pointOnCurve(limbModel.curve, shoot.t);
+    var tangent = R.tangentOnCurve(limbModel.curve, shoot.t);
+    var parent = Math.atan2(tangent.y, tangent.x);
+    var ang = Math.atan2(world.y - origin.y, world.x - origin.x);
+    var rel = (ang - parent) * 180 / Math.PI;
+    while (rel > 180) rel -= 360;
+    while (rel < -180) rel += 360;
+    shoot.angle = rel;
+    shoot.length = clamp(Math.hypot(world.x - origin.x, world.y - origin.y), 36, 4000);
+  }
+
+  function onPointerUp(event) {
+    pointers.delete(event.pointerId);
+    if (pointers.size >= 2) return;
+    if (pointers.size === 1) {
+      pinch = null;
+      drag = null;
+      return;
+    }
+    pinch = null;
+    var ended = drag;
+    drag = null;
+    if (!ended) return;
+    if (ended.kind === 'pan') {
+      if (!ended.moved) {
+        selected = null;
+        arm = null;
+        paintAll();
+      }
+      return;
+    }
+    if (ended.kind === 'limb') {
+      selected = { kind: 'limb', id: ended.id };
+      arm = { limbId: ended.id, t: clamp(ended.t, 0.05, 0.95) };
+      paintAll();
+      setStatus('Pick an unplaced course to grow a shoot here.');
+      return;
+    }
+    if (!ended.moved && ended.kind === 'shoot') {
+      selected = { kind: 'shoot', id: ended.id };
+      arm = null;
+      paintAll();
+      return;
+    }
+    if (ended.moved && (ended.kind === 'handle' || ended.kind === 'shoot')) {
+      if (ended.kind === 'shoot') selected = { kind: 'shoot', id: ended.id };
+      arm = null;
+      autosave();
+      paintAll();
+    }
+  }
+
+  function onWheel(event) {
+    if (!shape) return;
+    event.preventDefault();
+    var dy = event.deltaY;
+    if (event.deltaMode === 1) dy *= 16;
+    else if (event.deltaMode === 2) dy *= svg.clientHeight || 600;
+    var factor = Math.exp(-dy * 0.0012);
+    var before = clientToWorld(event.clientX, event.clientY);
+    view.k = clamp(view.k * factor, 0.05, 8);
+    var rect = svg.getBoundingClientRect();
+    view.x = event.clientX - rect.left - before.x * view.k;
+    view.y = event.clientY - rect.top - before.y * view.k;
+    applyCamera();
+    paintCanvas();
+  }
+
+  function typingTarget(event) {
+    var target = event.target;
+    if (!target || !target.closest) return false;
+    return !!target.closest('input, textarea, select, [contenteditable="true"]');
+  }
+
+  function onKeyDown(event) {
+    if (typingTarget(event)) return;
+    if (!shape) return;
+    var key = event.key;
+    if (key === 'Delete' || key === 'Backspace') {
+      if (!selected) return;
+      event.preventDefault();
+      deleteSelected();
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && !event.shiftKey && key.toLowerCase() === 'z') {
+      event.preventDefault();
+      // End the gesture first so later pointer moves do not edit the restored tree.
+      drag = null;
+      pinch = null;
+      undoOnce();
+    }
+  }
+
+  function deleteSelected() {
+    if (!selected || !shape) return;
+    pushUndo();
+    var removed = selected.id;
+    if (selected.kind === 'shoot') {
+      shape.shoots = shape.shoots.filter(function (shoot) { return shoot.id !== removed; });
+      delete previewStates[removed];
+    } else if (selected.kind === 'limb') {
+      shape.shoots.forEach(function (shoot) {
+        if (shoot.limb === removed) delete previewStates[shoot.id];
+      });
+      shape.limbs = shape.limbs.filter(function (limb) { return limb.id !== removed; });
+      shape.shoots = shape.shoots.filter(function (shoot) { return shoot.limb !== removed; });
+    }
+    selected = null;
+    arm = null;
+    autosave();
+    paintAll();
+    setStatus('Deleted.');
+  }
+
+  function undoOnce() {
+    if (!undo.length) return;
+    var snap = undo.pop();
+    try {
+      shape = JSON.parse(snap);
+    } catch (err) {
+      return;
+    }
+    selectionStillThere();
+    arm = null;
+    rebuildPreview();
+    autosave();
+    paintAll();
+    setStatus('Undone.');
+  }
+
+  function uniqueId(prefix, exists) {
+    var n = 1;
+    var id = prefix + n;
+    while (exists(id)) {
+      n++;
+      id = prefix + n;
+    }
+    return id;
+  }
+
+  function addLimb() {
+    if (!shape) return;
+    pushUndo();
+    var id = uniqueId('limb-', function (candidate) {
+      return shape.limbs.some(function (limb) { return limb.id === candidate; });
+    });
+    var side = shape.limbs.length % 2 ? 'left' : 'right';
+    shape.limbs.push({
+      id: id,
+      discipline: 'New discipline',
+      base_t: 0.5,
+      side: side,
+      angle: 55,
+      length: 360,
+      bend: 0
+    });
+    selected = { kind: 'limb', id: id };
+    arm = null;
+    autosave();
+    paintAll();
+    setStatus('Limb added. Drag its handles, and name the discipline.');
+  }
+
+  function placeCourse(courseId) {
+    if (!shape) return;
+    if (!arm || !findLimb(arm.limbId)) {
+      setStatus('Click a limb to choose where the shoot grows.');
+      return;
+    }
+    if (shape.shoots.some(function (shoot) { return shoot.course === courseId; })) return;
+    if (!catalog[courseId]) return;
+    pushUndo();
+    var count = shape.shoots.filter(function (shoot) { return shoot.limb === arm.limbId; }).length;
+    var preferred = 'shoot-' + courseId;
+    var id = shape.shoots.some(function (shoot) { return shoot.id === preferred; })
+      ? uniqueId(preferred + '-', function (candidate) {
+        return shape.shoots.some(function (shoot) { return shoot.id === candidate; });
+      })
+      : preferred;
+    shape.shoots.push({
+      id: id,
+      limb: arm.limbId,
+      t: arm.t,
+      angle: count % 2 ? -42 : 50,
+      length: DEFAULT_SHOOT_LENGTH,
+      course: courseId
+    });
+    selected = { kind: 'shoot', id: id };
+    ensurePreview(id);
+    arm = null;
+    autosave();
+    paintAll();
+    setStatus('Shoot added for ' + courseLabel(courseId) + '.');
+  }
+
+  function download() {
+    if (!shape) return;
+    var text = JSON.stringify(exportShape(shape), null, 2);
+    lastExport = text;
+    var blob = new Blob([text], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = 'tree-shape.json';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+  }
+
+  function beginLoad() {
+    return ++fileGen;
+  }
+
+  function loadCatalog() {
+    if (catalog && Object.keys(catalog).length) return Promise.resolve(catalog);
+    if (!catalogPromise) {
+      catalogPromise = fetchJson('../manifest.json').then(function (manifest) {
+        return fetchJson('../' + manifest.collections.file);
+      }).then(function (collections) {
+        var indexed = indexCatalog(collections);
+        if (Object.keys(indexed).length) catalog = indexed;
+        return catalog;
+      }).catch(function (err) {
+        catalogPromise = null;
+        throw err;
+      });
+    }
+    return catalogPromise;
+  }
+
+  function drainPendingLoad() {
+    if (!pendingLoad || pendingLoad.gen !== fileGen) return false;
+    if (!catalog || !Object.keys(catalog).length) return false;
+    var pending = pendingLoad;
+    pendingLoad = null;
+    return finishLoad(pending.gen, pending.text);
+  }
+
+  function finishLoad(gen, text) {
+    if (gen !== fileGen) return false;
+    if (!catalog || !Object.keys(catalog).length) {
+      pendingLoad = { gen: gen, text: text };
+      setStatus('The course list is still loading. The file will apply when it is ready.');
+      loadCatalog().then(function () {
+        drainPendingLoad();
+      }).catch(function () {
+        if (pendingLoad && pendingLoad.gen === fileGen && (!catalog || !Object.keys(catalog).length)) {
+          setStatus('Could not load the course list, so that file was not applied.');
+        }
+      });
+      return false;
+    }
+    pendingLoad = null;
+    var result = validateShape(text, catalog);
+    if (!result.ok) {
+      loadError = result.error;
+      setStatus(result.error);
+      return false;
+    }
+    loadError = '';
+    // A newer load wins over a boot that is still fetching the seed.
+    applyGen++;
+    pushUndo();
+    shape = result.shape;
+    selected = null;
+    arm = null;
+    rebuildPreview();
+    autosave();
+    paintAll();
+    fit();
+    setStatus(result.note || 'Loaded tree-shape.json.');
+    markReady();
+    return true;
+  }
+
+  function onFile(event) {
+    var input = event.target;
+    var file = input.files && input.files[0];
+    input.value = '';
+    if (!file) return;
+    var gen = beginLoad();
+    var reader = new FileReader();
+    reader.onload = function () {
+      finishLoad(gen, String(reader.result || ''));
+    };
+    reader.onerror = function () {
+      if (gen !== fileGen) return;
+      setStatus('Could not read that file.');
+    };
+    reader.readAsText(file);
+  }
+
+  function onPreview() {
+    previewOn = !!document.getElementById('previewStates').checked;
+    if (previewOn) rebuildPreview();
+    else previewStates = {};
+    paintCanvas();
+  }
+
+  function bind() {
+    if (listenersBound) return;
+    listenersBound = true;
+    listenerCount++;
+    svg.addEventListener('pointerdown', onPointerDown);
+    svg.addEventListener('pointermove', onPointerMove);
+    svg.addEventListener('pointerup', onPointerUp);
+    svg.addEventListener('pointercancel', onPointerUp);
+    svg.addEventListener('wheel', onWheel, { passive: false });
+    document.addEventListener('keydown', onKeyDown);
+    document.getElementById('btnAddLimb').addEventListener('click', addLimb);
+    document.getElementById('btnDownload').addEventListener('click', download);
+    document.getElementById('btnLoad').addEventListener('click', function () {
+      document.getElementById('fileJson').click();
+    });
+    document.getElementById('fileJson').addEventListener('change', onFile);
+    document.getElementById('previewStates').addEventListener('change', onPreview);
+    window.addEventListener('resize', function () {
+      if (!svg) return;
+      R.drawSky(svg, svg.clientWidth, svg.clientHeight);
+    });
+  }
+
+  function indexCatalog(collections) {
+    var boxes = collections.boxes || [];
+    var byId = Object.create(null);
+    boxes.forEach(function (box) { byId[box.id] = box; });
+    var courses = {};
+    boxes.forEach(function (box) {
+      if (box.kind !== 'course') return;
+      var chapters = [];
+      (box.children || []).forEach(function (childId) {
+        var child = byId[childId];
+        if (child && child.kind === 'chapter') chapters.push({ id: child.id, title: child.title || child.id });
+      });
+      courses[box.id] = {
+        id: box.id,
+        title: box.title || box.id,
+        tab_title: box.tab_title || box.title || box.id,
+        chapters: chapters
+      };
+    });
+    return courses;
+  }
+
+  function readSaved() {
+    try {
+      var text = localStorage.getItem(STORAGE_KEY);
+      if (!text) return null;
+      return text;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  async function fetchJson(url) {
+    var response = await fetch(url);
+    if (!response.ok) throw new Error('missing ' + url);
+    return response.json();
+  }
+
+  async function boot() {
+    var gen = ++applyGen;
+    bootSerial++;
+    loadError = '';
+    document.documentElement.dataset.ginkgoReady = '0';
+    setStatus('Loading the tree…');
+    try {
+      var manifest = await fetchJson('../manifest.json');
+      if (gen !== applyGen) return;
+      var collections = await fetchJson('../' + manifest.collections.file);
+      if (gen !== applyGen) return;
+      catalog = indexCatalog(collections);
+      catalogPromise = Promise.resolve(catalog);
+      R.drawSky(svg, svg.clientWidth, svg.clientHeight);
+      if (drainPendingLoad()) {
+        markReady();
+        return;
+      }
+      if (gen !== applyGen) return;
+      var seed = await fetchJson('../tree-shape.json');
+      if (gen !== applyGen) return;
+      var savedText = readSaved();
+      var loaded = null;
+      var note = '';
+      var fromSave = false;
+      if (savedText) {
+        var saved = validateShape(savedText, catalog);
+        if (saved.ok) {
+          loaded = saved.shape;
+          note = saved.note;
+          fromSave = true;
+        }
+      }
+      if (!loaded) {
+        var seeded = validateShape(seed, catalog);
+        if (gen !== applyGen) return;
+        if (!seeded.ok) {
+          setStatus(seeded.error);
+          markReady();
+          return;
+        }
+        loaded = seeded.shape;
+        if (!note) note = seeded.note;
+      }
+      if (gen !== applyGen) return;
+      shape = loaded;
+      undo = [];
+      selected = null;
+      arm = null;
+      rebuildPreview();
+      R.drawSky(svg, svg.clientWidth, svg.clientHeight);
+      paintAll();
+      fit();
+      autosave();
+      var lead = fromSave ? 'Restored the saved tree.' : 'Seed tree loaded.';
+      if (loadError) {
+        var fallback = fromSave ? 'Restored the saved tree instead.' : 'Showing the seed tree instead.';
+        setStatus(loadError + ' ' + fallback);
+      } else {
+        setStatus(note ? lead + ' ' + note : lead);
+      }
+      markReady();
+    } catch (err) {
+      if (gen !== applyGen) return;
+      setStatus('Could not load the tree.');
+      markReady();
+    }
+  }
+
+  function pointForLimb(id, t) {
+    var limb = model && model.limbs.find(function (item) { return item.id === id; });
+    if (!limb) return null;
+    var p = R.pointOnCurve(limb.curve, t);
+    return worldToClient(p.x, p.y);
+  }
+
+  function pointForShoot(id, along) {
+    var shoot = model && model.shoots.find(function (item) { return item.id === id; });
+    if (!shoot) return null;
+    var source = findShoot(id);
+    var u = along == null ? 0.45 : along;
+    return worldToClient(shoot.base.x + shoot.dir.x * source.length * u, shoot.base.y + shoot.dir.y * source.length * u);
+  }
+
+  function pointForHandle(kind, id, part) {
+    if (!model) return null;
+    if (kind === 'limb') {
+      var limb = model.limbs.find(function (item) { return item.id === id; });
+      if (!limb) return null;
+      var point = part === 'base' ? limb.base : part === 'mid' ? limb.mid : limb.tip;
+      return worldToClient(point.x, point.y);
+    }
+    var shoot = model.shoots.find(function (item) { return item.id === id; });
+    if (!shoot) return null;
+    var at = part === 'tip' ? shoot.tip : shoot.base;
+    return worldToClient(at.x, at.y);
+  }
+
+  function init() {
+    svg = document.getElementById('tree');
+    camera = document.getElementById('camera');
+    bind();
+    boot();
+  }
+
+  window.__ginkgoEditor = {
+    init: init,
+    get listenerCount() { return listenerCount; },
+    get ready() { return document.documentElement.dataset.ginkgoReady === '1'; },
+    shape: function () { return shape ? exportShape(shape) : null; },
+    courseIds: function () { return Object.keys(catalog).sort(); },
+    unplaced: function () { return shape ? unplacedIds() : []; },
+    selected: function () { return selected ? { kind: selected.kind, id: selected.id } : null; },
+    get lastExport() { return lastExport; },
+    view: function () { return { x: view.x, y: view.y, k: view.k }; },
+    clientPointForLimb: pointForLimb,
+    clientPointForShoot: pointForShoot,
+    clientPointForHandle: pointForHandle,
+    beginLoad: beginLoad,
+    finishLoad: finishLoad
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();

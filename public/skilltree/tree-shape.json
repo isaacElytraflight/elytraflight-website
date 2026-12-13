@@ -1,0 +1,217 @@
+{
+  "version": 1,
+  "trunk": {
+    "height": 820,
+    "base_half_width": 96,
+    "top_half_width": 28
+  },
+  "limbs": [
+    {
+      "id": "mechanical",
+      "discipline": "Mechanical Eng.",
+      "base_t": 0.22,
+      "side": "right",
+      "angle": 82,
+      "length": 440,
+      "bend": -18
+    },
+    {
+      "id": "physics",
+      "discipline": "Physics",
+      "base_t": 0.36,
+      "side": "left",
+      "angle": 72,
+      "length": 520,
+      "bend": 18
+    },
+    {
+      "id": "electrical",
+      "discipline": "Electrical Eng.",
+      "base_t": 0.5,
+      "side": "right",
+      "angle": 58,
+      "length": 720,
+      "bend": 24
+    },
+    {
+      "id": "pure-math",
+      "discipline": "Pure Math",
+      "base_t": 0.66,
+      "side": "left",
+      "angle": 44,
+      "length": 640,
+      "bend": 36
+    },
+    {
+      "id": "cs",
+      "discipline": "CS",
+      "base_t": 0.82,
+      "side": "right",
+      "angle": 32,
+      "length": 680,
+      "bend": 30
+    }
+  ],
+  "shoots": [
+    {
+      "id": "shoot-me132",
+      "limb": "mechanical",
+      "t": 0.46,
+      "angle": 52,
+      "length": 204,
+      "course": "me132"
+    },
+    {
+      "id": "shoot-physics7a",
+      "limb": "physics",
+      "t": 0.14,
+      "angle": 52,
+      "length": 222,
+      "course": "physics7a"
+    },
+    {
+      "id": "shoot-physics7b",
+      "limb": "physics",
+      "t": 0.51,
+      "angle": -40,
+      "length": 222,
+      "course": "physics7b"
+    },
+    {
+      "id": "shoot-physics7c",
+      "limb": "physics",
+      "t": 0.88,
+      "angle": 52,
+      "length": 222,
+      "course": "physics7c"
+    },
+    {
+      "id": "shoot-ee64",
+      "limb": "electrical",
+      "t": 0.14,
+      "angle": 52,
+      "length": 168,
+      "course": "ee64"
+    },
+    {
+      "id": "shoot-ee66",
+      "limb": "electrical",
+      "t": 0.288,
+      "angle": -40,
+      "length": 132,
+      "course": "ee66"
+    },
+    {
+      "id": "shoot-ee105-ucb",
+      "limb": "electrical",
+      "t": 0.436,
+      "angle": 52,
+      "length": 366,
+      "course": "ee105-ucb"
+    },
+    {
+      "id": "shoot-ee120",
+      "limb": "electrical",
+      "t": 0.584,
+      "angle": -40,
+      "length": 204,
+      "course": "ee120"
+    },
+    {
+      "id": "shoot-eecs126",
+      "limb": "electrical",
+      "t": 0.732,
+      "angle": 52,
+      "length": 222,
+      "course": "eecs126"
+    },
+    {
+      "id": "shoot-eecs127",
+      "limb": "electrical",
+      "t": 0.88,
+      "angle": -40,
+      "length": 240,
+      "course": "eecs127"
+    },
+    {
+      "id": "shoot-math51",
+      "limb": "pure-math",
+      "t": 0.14,
+      "angle": 52,
+      "length": 186,
+      "course": "math51"
+    },
+    {
+      "id": "shoot-math52",
+      "limb": "pure-math",
+      "t": 0.325,
+      "angle": -40,
+      "length": 168,
+      "course": "math52"
+    },
+    {
+      "id": "shoot-math53",
+      "limb": "pure-math",
+      "t": 0.51,
+      "angle": 52,
+      "length": 204,
+      "course": "math53"
+    },
+    {
+      "id": "shoot-math54",
+      "limb": "pure-math",
+      "t": 0.695,
+      "angle": -40,
+      "length": 240,
+      "course": "math54"
+    },
+    {
+      "id": "shoot-nlo-tugraz",
+      "limb": "pure-math",
+      "t": 0.88,
+      "angle": 52,
+      "length": 258,
+      "course": "nlo-tugraz"
+    },
+    {
+      "id": "shoot-cs61a",
+      "limb": "cs",
+      "t": 0.14,
+      "angle": 52,
+      "length": 240,
+      "course": "cs61a"
+    },
+    {
+      "id": "shoot-cs61b",
+      "limb": "cs",
+      "t": 0.325,
+      "angle": -40,
+      "length": 204,
+      "course": "cs61b"
+    },
+    {
+      "id": "shoot-cs61c",
+      "limb": "cs",
+      "t": 0.51,
+      "angle": 52,
+      "length": 240,
+      "course": "cs61c"
+    },
+    {
+      "id": "shoot-cs70",
+      "limb": "cs",
+      "t": 0.695,
+      "angle": -40,
+      "length": 276,
+      "course": "cs70"
+    },
+    {
+      "id": "shoot-cs189",
+      "limb": "cs",
+      "t": 0.88,
+      "angle": 52,
+      "length": 186,
+      "course": "cs189"
+    }
+  ]
+}
