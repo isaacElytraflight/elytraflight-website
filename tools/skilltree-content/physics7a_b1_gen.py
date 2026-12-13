@@ -14,6 +14,11 @@ Diagrams are attached only where the stem names the drawn marks. Formula-only
 stems have no figure. Alt text does not state the graded number. Worked-example
 numbers are disjoint from that skill's stems.
 
+Incline polygons pass fill="currentColor" because b2b_poly treats fill as a
+color. A launch at 0 degrees only falls. The constant-force component figure
+draws the displacement separately from the force, so a downward force is not
+drawn as an upward displacement.
+
 g = 9.80 m/s^2 whenever a problem uses near-Earth gravity. Upward positive
 means a_y = -g. Kinetic friction opposes velocity. Static friction opposes the
 would-be slip and stops at mu_s N. Work is the dot product F · displacement.
