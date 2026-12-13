@@ -5281,6 +5281,9 @@ async function test(name, fn) {
     assert.deepStrictEqual(checked.scope, ['ee105-ucb']);
     assert.strictEqual(checked.stillHidden, true);
     assert.strictEqual(checked.focus, 'ee105');
+    // The course list lives in the header scope dialog, which starts closed.
+    // A key cannot reach a chapter button until that dialog is open.
+    await openTreeScope(p);
     await p.focus('button[aria-controls="scopeChapters-ee105-ucb"]');
     await p.keyboard.press('Enter');
     await sleep(50);
@@ -7317,6 +7320,7 @@ async function test(name, fn) {
 
   await test('grid view with one focus shows only that course', async () => {
     const p = await newPage();
+    await p.evaluate(() => localStorage.setItem('skilltree.layout.v1', 'grouped'));
     await allowComingSoon(p);
     await openGrid(p, '?focus=ee105');
     const state = await gridFocusState(p);
@@ -7387,6 +7391,7 @@ async function test(name, fn) {
 
   await test('switching focus updates the grid immediately and switching views keeps it', async () => {
     const p = await newPage();
+    await p.evaluate(() => localStorage.setItem('skilltree.layout.v1', 'grouped'));
     await allowComingSoon(p);
     await openGrid(p, '?focus=ee105');
     const ee = await gridFocusState(p);
@@ -8214,6 +8219,7 @@ async function test(name, fn) {
   await test('canvas lights view culls a pan at 2x and 10x skill count', async () => {
     const p = await newPage();
     await showAll(p);
+    await showGrouped(p);
     await p.evaluate(() => window.__skillgrove.lights.setScale(0.1));
     await sleep(250);
     const live = await p.evaluate(() => window.__skillgrove.canvas.stats());

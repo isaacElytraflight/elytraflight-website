@@ -1,11 +1,20 @@
 #!/usr/bin/env python3
-"""Coming-soon onboarding batch cs70-b5: no banks and no numeric answers."""
+"""cs70-b5 numeric check for the skills that now have banks.
+
+probability-density and normal-distribution are checked by the foundations
+verifier. The other skills in this batch are still coming soon.
+"""
+from verify_cs189_b1 import check_skills
 from verify_harness import finish
 
 
 def main():
-    finish(0, [])
+    numeric, mismatches, banks = check_skills([
+        "probability-density",
+        "normal-distribution",
+    ])
+    finish(numeric, mismatches, banks)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

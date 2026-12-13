@@ -314,6 +314,12 @@ LEAF_PREVIEW_ALLOWED.update({
     "logistic-regression-gradient": ["stochastic-gradient-descent"],
 })
 LEAF_PREVIEW_ALLOWED.update({
+    # validation-split has no dependents. Round 4 names the later uses of a
+    # held-out choice: a neighbor count, a squared-error decomposition after
+    # the predictor is chosen, and a penalty weight.
+    "validation-split": ["k-nearest-neighbors", "bias-variance-tradeoff", "ridge-regression"],
+})
+LEAF_PREVIEW_ALLOWED.update({
     # CS 189 feedforward batch leaves: nothing in the graph lists these as
     # prerequisites. A class loss is the same negative log probability a later
     # next-token model uses, and training it needs one layer's weight gradient.

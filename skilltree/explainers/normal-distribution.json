@@ -1,0 +1,29 @@
+{
+  "id": "normal-distribution",
+  "title": "The normal distribution",
+  "version": 1,
+  "sections": [
+    {
+      "heading": "The idea",
+      "figure": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 176\" role=\"img\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-family=\"sans-serif\" font-size=\"12\"><title>normal bell centered at its mean</title><line x1=\"46\" y1=\"146\" x2=\"318\" y2=\"146\"/><polygon points=\"318,146 311.6,148.7 311.6,143.3\" fill=\"currentColor\" stroke=\"none\"/><line x1=\"46\" y1=\"146\" x2=\"46\" y2=\"24\"/><polygon points=\"46,24 48.7,30.4 43.3,30.4\" fill=\"currentColor\" stroke=\"none\"/><text x=\"318\" y=\"162\" text-anchor=\"end\" fill=\"currentColor\" stroke=\"none\">x</text><text x=\"50\" y=\"20\" text-anchor=\"start\" fill=\"currentColor\" stroke=\"none\">shape</text><polyline points=\"46,132.9 49,132.6 52,132.4 55.1,132 58.1,131.7 61.1,131.2 64.1,130.7 67.2,130.1 70.2,129.4 73.2,128.6 76.2,127.7 79.2,126.6 82.3,125.5 85.3,124.2 88.3,122.7 91.3,121.1 94.4,119.3 97.4,117.3 100.4,115.1 103.4,112.8 106.4,110.3 109.5,107.5 112.5,104.6 115.5,101.5 118.5,98.3 121.6,94.9 124.6,91.4 127.6,87.7 130.6,84 133.6,80.2 136.7,76.4 139.7,72.5 142.7,68.7 145.7,65 148.8,61.4 151.8,57.9 154.8,54.6 157.8,51.6 160.8,48.8 163.9,46.3 166.9,44.1 169.9,42.3 172.9,40.9 176,39.9 179,39.2 182,39 185,39.2 188,39.9 191.1,40.9 194.1,42.3 197.1,44.1 200.1,46.3 203.2,48.8 206.2,51.6 209.2,54.6 212.2,57.9 215.2,61.4 218.3,65 221.3,68.7 224.3,72.5 227.3,76.4 230.4,80.2 233.4,84 236.4,87.7 239.4,91.4 242.4,94.9 245.5,98.3 248.5,101.5 251.5,104.6 254.5,107.5 257.6,110.3 260.6,112.8 263.6,115.1 266.6,117.3 269.6,119.3 272.7,121.1 275.7,122.7 278.7,124.2 281.7,125.5 284.8,126.6 287.8,127.7 290.8,128.6 293.8,129.4 296.8,130.1 299.9,130.7 302.9,131.2 305.9,131.7 308.9,132 312,132.4 315,132.6 318,132.9\" stroke-width=\"2.2\"/></svg>",
+      "figure_alt": "A bell shaped curve, highest at the center and falling on both sides. No tick values are marked.",
+      "body_md": "A density is a nonnegative function whose area is 1. A normal density is the bell in the figure: highest at its mean, and positive on the whole line. The variance sets the width. A larger variance spreads the same area 1 over a wider set, so the bell is shorter. The standard deviation \\(\\sigma\\) is the positive square root of the variance. The function \\(\\exp\\) turns a sum into a product, and \\(\\exp(0) = 1\\). The area of the bell over the whole line is an improper integral, from \\(-\\infty\\) to \\(\\infty\\), and that area is 1."
+    },
+    {
+      "heading": "Key equations",
+      "body_md": "The density is \\(\\frac{1}{\\sigma\\sqrt{2\\pi}}\\exp\\left(-\\frac{(x-\\mu)^2}{2\\sigma^2}\\right)\\). At \\(x = \\mu\\) the exponential is 1, so the height is \\(1/(\\sigma\\sqrt{2\\pi})\\). The standard coordinate is \\((x-\\mu)/\\sigma\\). If \\(X\\) is normal and \\(a \\neq 0\\), then \\(aX+b\\) is normal with mean \\(a\\mu+b\\) and variance \\(a^2\\sigma^2\\). Adding a constant changes the mean and leaves the variance fixed. When two normals are independent, the joint density is the product of the two densities, and the variance of their sum or of their difference is the sum of the variances. The mean of a sum is the sum of the means even without independence."
+    },
+    {
+      "heading": "Worked example",
+      "body_md": "Take a normal with mean 8 and variance 16. The standard deviation is 4. The point 12 has standard coordinate \\((12-8)/4 = 1\\). The density at the mean is \\(1/(4\\sqrt{2\\pi})\\). The shifted and scaled quantity \\(-2X+3\\) has mean \\(-16+3 = -13\\) and variance \\(4\\cdot 16 = 64\\)."
+    },
+    {
+      "heading": "Pitfalls",
+      "body_md": "Do not divide by the variance when you standardize. The scale is \\(\\sigma\\), not \\(\\sigma^2\\). Do not treat the height at the mean as a probability. That height is often less than 1, and the point still has probability 0. Multiplying by \\(-2\\) multiplies the variance by 4. The sign does not cancel the square. Independence is required to add the variances. It is not required to add the means."
+    },
+    {
+      "heading": "Where this leads",
+      "body_md": "A sum of many independent quantities, after centering and scaling, is often close to this bell. A noising process that adds normal noise uses the same family. The density formula is also the starting point when a likelihood is built from normal observations."
+    }
+  ]
+}

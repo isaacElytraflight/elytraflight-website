@@ -1253,6 +1253,16 @@ Every item is version 1.
 
 The shingle gate and the manual spot audit are deferred. They are not part of this batch.
 
+## Foundations: densities, likelihood, and prediction — cs189-b1
+
+Box: Introduction to machine learning.
+
+Skills: `probability-density`, `normal-distribution`, `general-maximum-likelihood`, `supervised-learning-problem`, `prediction-loss`, `train-and-test-split`, `validation-split`.
+
+Every item is version 1.
+
+The shingle gate and the manual spot audit are deferred. They are not part of this batch.
+
 ## Logistic models and empirical risk — cs189-b3
 
 Box: Introduction to machine learning.

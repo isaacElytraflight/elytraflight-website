@@ -1150,12 +1150,29 @@ Added for discrete variables. This entropy is not the thermodynamic entropy. The
 | capacity | the maximum of \(I(X;Y)\) over the input distribution of one use of a memoryless channel | rates below it can be sent with block error going to 0, and rates above it cannot |
 
 
+## continuous-probability
+
+Added for `probability-density`, `normal-distribution`, and `general-maximum-likelihood`. \(x\) here is a continuous quantity, not a state and not a feature, unless the sentence says which.
+
+| symbol | meaning | aliases |
+|---|---|---|
+| \(f\) | a density: nonnegative, and its integral over the whole line is 1 | a single point has probability 0 |
+| \(\int_a^b f\) | probability of the interval from \(a\) to \(b\) | the endpoints do not change the value |
+| uniform on \([a,b]\) | constant density \(1/(b-a)\) on that interval and 0 outside | the mean is the midpoint \((a+b)/2\) |
+| \(\mu,\sigma^2\) | mean and variance of a normal bell | standard deviation \(\sigma>0\) is the positive square root of the variance |
+| \(\frac{1}{\sigma\sqrt{2\pi}}\exp\left(-\frac{(x-\mu)^2}{2\sigma^2}\right)\) | normal density | the standard normal has \(\mu=0\) and \(\sigma=1\) |
+| \((x-\mu)/\sigma\) | standard coordinate | an affine image \(a x+b\) is normal with mean \(a\mu+b\) and variance \(a^2\sigma^2\) |
+
 ## machine-learning
 
 Added for prediction, networks, and generation. \(x\) here is a feature vector, not a state, unless the sentence is about a decision process. The empirical risk is an average on the training sample, not the expected loss on a fresh draw.
 
 | symbol | meaning | aliases |
 |---|---|---|
+| \(\ell(y,\hat{y})\) | loss of one prediction against one label | nonnegative. Zero when the prediction matches in the sense the task chose |
+| training sample | pairs used to fit the predictor | not an untouched estimate of expected loss |
+| test sample | pairs used to estimate the expected loss of a frozen predictor | not used to choose the predictor or a setting |
+| validation slice | pairs held out of training to choose a discrete setting | using the test sample for that choice spends the test sample |
 | empirical risk | the average training loss | its gradient is the average of the per-example gradients |
 | squared-error decomposition | noise variance, plus squared bias, plus predictor variance | this split is for squared error |
 | logistic model | probability is the sigmoid of a linear score | the loss is the negative log likelihood, convex in the weights |
