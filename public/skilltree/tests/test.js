@@ -15236,16 +15236,17 @@ async function test(name, fn) {
     await launchExam(p, 'ee105-ch2', { count: 4, timeLimitMs: 1200 });
     await p.waitForSelector('#examTimeout', { timeout: 5000 });
     const done = await p.evaluate(() => window.__skillgrove.timedExam.snapshot());
-    assert.strictEqual(done.status, 'done');
+    assert.strictEqual(done.status, 'finished');
     assert.strictEqual(done.result.reason, 'timeout');
     assert.strictEqual(done.timers, 0);
     const firstSaved = await p.evaluate(() => ({
-      progress: localStorage.getItem('skilltree.exam.v1'),
-      results: JSON.parse(localStorage.getItem('skilltree.exam.results.v1') || 'null')
+      record: JSON.parse(localStorage.getItem('skilltree.exam.v1') || 'null'),
+      legacy: localStorage.getItem('skilltree.exam.results.v1')
     }));
-    assert.strictEqual(firstSaved.progress, null);
-    assert.strictEqual(firstSaved.results && firstSaved.results.result && firstSaved.results.result.reason, 'timeout');
-    assert.strictEqual(typeof (firstSaved.results && firstSaved.results.id), 'string');
+    assert.strictEqual(firstSaved.record && firstSaved.record.status, 'finished');
+    assert.strictEqual(firstSaved.record && firstSaved.record.reason, 'timeout');
+    assert.strictEqual(typeof (firstSaved.record && firstSaved.record.sessionId), 'string');
+    assert.strictEqual(firstSaved.legacy, null);
     await launchExam(p, 'ee105-ch2', { count: 4, timeLimitMs: 60000 });
     assert.strictEqual(await p.evaluate(() => window.__skillgrove.timedExam.snapshot().timers), 1);
     const raced = await p.evaluate(() => Promise.all([
@@ -15290,12 +15291,12 @@ async function test(name, fn) {
     const replaced = await p.evaluate(() => ({
       timers: window.SkillgroveExam.timerCount(),
       saved: localStorage.getItem('skilltree.exam.v1'),
-      results: localStorage.getItem('skilltree.exam.results.v1'),
+      legacy: localStorage.getItem('skilltree.exam.results.v1'),
       open: document.getElementById('exam').classList.contains('open')
     }));
     assert.strictEqual(replaced.timers, 0);
     assert.strictEqual(replaced.saved, null);
-    assert.strictEqual(replaced.results, null);
+    assert.strictEqual(replaced.legacy, null);
     assert.strictEqual(replaced.open, false);
     await p.click('#examCancel');
     await launchExam(p, 'ee105-ch8', { count: 2, timeLimitMs: 20000 });
@@ -15309,35 +15310,41 @@ async function test(name, fn) {
     await p.click('#treeScopeBack [data-exam-box="ee105-ucb"]');
     await p.waitForSelector('#modalBack.open #examResume');
     await p.waitForFunction(() => {
-      const snap = window.__skillgrove.timedExam.snapshot();
-      return snap && snap.status === 'done';
+      const raw = localStorage.getItem('skilltree.exam.v1');
+      if (!raw) return false;
+      try {
+        const data = JSON.parse(raw);
+        return data.status === 'finished' && data.reason === 'timeout';
+      } catch (e) { return false; }
     }, { timeout: 25000 });
     const left = await p.evaluate(() => ({
       examOpen: document.getElementById('exam').classList.contains('open'),
       modal: document.getElementById('modalBack').classList.contains('open'),
-      resume: !!document.getElementById('examResume'),
+      resume: document.getElementById('examResume') && document.getElementById('examResume').textContent,
+      replace: !!document.getElementById('examReplace'),
       setup: !!document.getElementById('examSetup'),
       course: document.getElementById('modal').dataset.examCourse,
-      text: document.getElementById('examTimeUp') && document.getElementById('examTimeUp').textContent,
-      review: document.getElementById('examReviewResults') && document.getElementById('examReviewResults').textContent,
-      startNew: document.getElementById('examStartNew') && document.getElementById('examStartNew').textContent,
-      pending: JSON.parse(localStorage.getItem('skilltree.exam.results.v1') || 'null'),
-      saved: localStorage.getItem('skilltree.exam.v1')
+      title: document.querySelector('#modal h2') && document.querySelector('#modal h2').textContent,
+      record: JSON.parse(localStorage.getItem('skilltree.exam.v1') || 'null'),
+      legacy: localStorage.getItem('skilltree.exam.results.v1')
     }));
     assert.strictEqual(left.examOpen, false);
     assert.strictEqual(left.modal, true);
-    assert.strictEqual(left.resume, false);
+    assert.strictEqual(left.resume, 'Resume');
+    assert.strictEqual(left.replace, true);
     assert.strictEqual(left.setup, false);
     assert.strictEqual(left.course, 'ee105-ucb');
-    assert.strictEqual(left.text, 'Time ran out; your exam was submitted');
-    assert.strictEqual(left.review, 'Review results');
-    assert.strictEqual(left.startNew, 'Start new exam');
-    assert.strictEqual(left.pending && left.pending.result && left.pending.result.reason, 'timeout');
-    assert.strictEqual(typeof (left.pending && left.pending.id), 'string');
-    assert.strictEqual(left.saved, null);
-    await p.click('#examReviewResults');
+    assert.strictEqual(left.title, 'Exam in progress');
+    assert.strictEqual(left.record && left.record.status, 'finished');
+    assert.strictEqual(left.record && left.record.reason, 'timeout');
+    assert.strictEqual(typeof (left.record && left.record.sessionId), 'string');
+    assert.strictEqual(left.legacy, null);
+    await p.click('#examResume');
     await p.waitForSelector('#exam.open #examScore');
-    assert.ok(await p.evaluate(() => !!localStorage.getItem('skilltree.exam.results.v1')));
+    assert.strictEqual(await p.evaluate(() => {
+      const data = JSON.parse(localStorage.getItem('skilltree.exam.v1') || 'null');
+      return data && data.status;
+    }), 'finished');
     await p.click('#examClose');
     await p.click('#treeScopeBtn');
     await p.waitForSelector('#treeScopeBack:not([hidden]) #scopeToggle');
@@ -15345,17 +15352,201 @@ async function test(name, fn) {
     if (!listOpen) await p.click('#scopeToggle');
     await p.waitForSelector('#scopePanel:not([hidden]) [data-exam-box="ee105-ucb"]');
     await p.click('#treeScopeBack [data-exam-box="ee105-ucb"]');
-    await p.waitForSelector('#examReviewResults');
+    await p.waitForSelector('#examEntryState');
+    assert.strictEqual(await p.$eval('#examEntryState', el => el.textContent), 'Time ran out');
     await p.click('#examStartNew');
     await p.waitForSelector('#examSetup');
     const cleared = await p.evaluate(() => ({
       timers: window.SkillgroveExam.timerCount(),
-      results: localStorage.getItem('skilltree.exam.results.v1'),
+      legacy: localStorage.getItem('skilltree.exam.results.v1'),
       saved: localStorage.getItem('skilltree.exam.v1')
     }));
     assert.strictEqual(cleared.timers, 0);
-    assert.strictEqual(cleared.results, null);
+    assert.strictEqual(cleared.legacy, null);
     assert.strictEqual(cleared.saved, null);
+    await p._ctx.close();
+  });
+
+  await test('exam timer state machine covers entry actions', async () => {
+    const p = await newPage();
+    const states = ['none', 'running', 'running-expired', 'finished-submit', 'finished-timeout', 'corrupt'];
+    const actions = ['entry', 'resume', 'replace', 'reload', 'timeout-open', 'timeout-away'];
+    const rows = await p.evaluate((states, actions) => {
+      const sg = window.__skillgrove.timedExam;
+      const question = {
+        key: 'q0',
+        skillId: 'phasors',
+        skillName: 'Phasors',
+        q: { id: 't', type: 'mc', prompt: '2+2', options: ['3', '4'], correct_index: 1 },
+        perm: [0, 1],
+        opts: ['3', '4'],
+        ci: 1,
+        reasonPerm: null
+      };
+      function recordFor(state) {
+        const now = Date.now();
+        const finished = state === 'finished-submit' || state === 'finished-timeout';
+        const reason = state === 'finished-timeout' ? 'timeout' : (state === 'finished-submit' ? 'submit' : null);
+        return {
+          version: 1,
+          sessionId: 'exam-fixture-' + state,
+          status: finished ? 'finished' : 'running',
+          reason: reason,
+          config: {
+            title: 'Fixture exam',
+            source: { kind: 'course', boxId: 'ee105-ucb' },
+            timeLimitMs: 60000,
+            startedAt: now - 120000,
+            index: 0
+          },
+          questions: [question],
+          answers: [{ chosen: 1, picks: [], text: '', reason: null, perm: null, touched: false }],
+          flags: [false],
+          endsAt: state === 'running' ? now + 600000 : now - 1000,
+          result: finished ? {
+            correct: 1, total: 1, score: 1, timeUsedMs: 1000, timeLimitMs: 60000,
+            reason: reason, missedSkills: [], corrects: [true]
+          } : null
+        };
+      }
+      function seed(state) {
+        sg.reset();
+        if (state === 'none') return;
+        if (state === 'corrupt') {
+          localStorage.setItem('skilltree.exam.v1', '{not json');
+          return;
+        }
+        localStorage.setItem('skilltree.exam.v1', JSON.stringify(recordFor(state)));
+      }
+      function unrelated() {
+        const body = document.createElement('p');
+        body.id = 'unrelatedBody';
+        body.textContent = 'Leave this open';
+        window.__skillgrove.openModal({
+          title: 'Unrelated',
+          body: body,
+          actions: [{ label: 'Stay', id: 'unrelatedStay' }]
+        });
+      }
+      function act(state, action) {
+        if (action === 'entry') sg.entry('ee105-ucb');
+        else if (action === 'resume') sg.resume();
+        else if (action === 'replace') sg.replace('ee105-ucb');
+        else if (action === 'reload') sg.boot();
+        else if (action === 'timeout-open') {
+          if (state !== 'none' && state !== 'corrupt') sg.resume();
+          unrelated();
+          sg.expire();
+        } else if (action === 'timeout-away') {
+          unrelated();
+          sg.expire();
+        }
+      }
+      function observe() {
+        let record = null;
+        const raw = localStorage.getItem('skilltree.exam.v1');
+        if (raw) {
+          try { record = JSON.parse(raw); } catch (e) { record = null; }
+        }
+        const notice = document.getElementById('examNotice');
+        const noticeText = document.getElementById('examNoticeText');
+        const entry = document.getElementById('examEntryState');
+        const surface = document.getElementById('exam').classList.contains('open');
+        return {
+          status: record && record.status ? record.status : 'none',
+          reason: record && record.reason ? record.reason : null,
+          sessionId: !!(record && typeof record.sessionId === 'string' && record.sessionId),
+          surface: surface,
+          setup: !!document.getElementById('examSetup'),
+          resumeBtn: !!document.getElementById('examResume'),
+          reviewBtn: !!document.getElementById('examReviewResults'),
+          entry: entry ? entry.textContent : '',
+          notice: !!(notice && !notice.hidden && noticeText && noticeText.textContent.includes('discarded')),
+          unrelated: !!document.getElementById('unrelatedStay'),
+          timers: window.SkillgroveExam.timerCount(),
+          score: surface && !!document.getElementById('examScore'),
+          legacy: localStorage.getItem('skilltree.exam.results.v1') != null
+        };
+      }
+      const out = [];
+      states.forEach(state => {
+        actions.forEach(action => {
+          seed(state);
+          act(state, action);
+          out.push(Object.assign({ state: state, action: action }, observe()));
+        });
+      });
+      sg.reset();
+      localStorage.setItem('skilltree.exam.results.v1', JSON.stringify({
+        v: 1,
+        id: 'legacy-1',
+        title: 'Legacy exam',
+        source: { kind: 'course', boxId: 'ee105-ucb' },
+        items: [Object.assign({ chosen: 1, picks: [], text: '', reason: null, flagged: false, touched: false, correct: true }, question)],
+        result: { correct: 1, total: 1, score: 1, timeUsedMs: 1000, timeLimitMs: 60000, reason: 'timeout', missedSkills: [] }
+      }));
+      sg.entry('ee105-ucb');
+      out.push(Object.assign({ state: 'legacy', action: 'entry' }, observe()));
+      sg.reset();
+      return out;
+    }, states, actions);
+    function expectRow(state, action) {
+      const base = {
+        status: 'none', reason: null, sessionId: false, surface: false, setup: false,
+        resumeBtn: false, reviewBtn: false, entry: '', notice: false, unrelated: false,
+        timers: 0, score: false, legacy: false
+      };
+      if (state === 'legacy') {
+        return Object.assign({}, base, {
+          status: 'finished', reason: 'timeout', sessionId: true, reviewBtn: true, entry: 'Time ran out'
+        });
+      }
+      if (state === 'none') {
+        if (action === 'entry' || action === 'replace') return Object.assign({}, base, { setup: true });
+        if (action === 'timeout-open' || action === 'timeout-away') return Object.assign({}, base, { unrelated: true });
+        return base;
+      }
+      if (state === 'corrupt') {
+        if (action === 'entry') return Object.assign({}, base, { setup: true, notice: true });
+        if (action === 'replace') return Object.assign({}, base, { setup: true });
+        if (action === 'timeout-open' || action === 'timeout-away') return Object.assign({}, base, { notice: true, unrelated: true });
+        return Object.assign({}, base, { notice: true });
+      }
+      if (state === 'running') {
+        if (action === 'entry') return Object.assign({}, base, { status: 'running', sessionId: true, resumeBtn: true, timers: 1 });
+        if (action === 'resume' || action === 'reload') return Object.assign({}, base, { status: 'running', sessionId: true, surface: true, timers: 1 });
+        if (action === 'replace') return Object.assign({}, base, { setup: true });
+        if (action === 'timeout-open') return Object.assign({}, base, { status: 'finished', reason: 'timeout', sessionId: true, surface: true, score: true, unrelated: true });
+        return Object.assign({}, base, { status: 'finished', reason: 'timeout', sessionId: true, unrelated: true });
+      }
+      if (state === 'running-expired') {
+        if (action === 'entry') return Object.assign({}, base, { status: 'finished', reason: 'timeout', sessionId: true, reviewBtn: true, entry: 'Time ran out' });
+        if (action === 'resume' || action === 'timeout-open') {
+          const row = { status: 'finished', reason: 'timeout', sessionId: true, surface: true, score: true };
+          if (action === 'timeout-open') row.unrelated = true;
+          return Object.assign({}, base, row);
+        }
+        if (action === 'replace') return Object.assign({}, base, { setup: true });
+        if (action === 'reload') return Object.assign({}, base, { status: 'finished', reason: 'timeout', sessionId: true });
+        return Object.assign({}, base, { status: 'finished', reason: 'timeout', sessionId: true, unrelated: true });
+      }
+      const reason = state === 'finished-timeout' ? 'timeout' : 'submit';
+      const entry = reason === 'timeout' ? 'Time ran out' : 'Submitted';
+      if (action === 'entry') return Object.assign({}, base, { status: 'finished', reason: reason, sessionId: true, reviewBtn: true, entry: entry });
+      if (action === 'resume') return Object.assign({}, base, { status: 'finished', reason: reason, sessionId: true, surface: true, score: true });
+      if (action === 'replace') return Object.assign({}, base, { setup: true });
+      if (action === 'reload') return Object.assign({}, base, { status: 'finished', reason: reason, sessionId: true });
+      if (action === 'timeout-open') return Object.assign({}, base, { status: 'finished', reason: reason, sessionId: true, surface: true, score: true, unrelated: true });
+      return Object.assign({}, base, { status: 'finished', reason: reason, sessionId: true, unrelated: true });
+    }
+    const failures = [];
+    rows.forEach(row => {
+      const expected = expectRow(row.state, row.action);
+      Object.keys(expected).forEach(key => {
+        if (row[key] !== expected[key]) failures.push(row.state + '/' + row.action + ' ' + key + ' expected ' + expected[key] + ' got ' + row[key]);
+      });
+    });
+    assert.deepStrictEqual(failures, []);
     await p._ctx.close();
   });
 
@@ -15426,19 +15617,20 @@ async function test(name, fn) {
     assert.ok(after.onQuestion.includes('5'));
     await p.evaluate(() => {
       const data = JSON.parse(localStorage.getItem('skilltree.exam.v1'));
-      data.endsAt = data.startedAt;
+      data.endsAt = data.config.startedAt;
       localStorage.setItem('skilltree.exam.v1', JSON.stringify(data));
     });
     await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
     const expired = await p.evaluate(() => ({
       open: document.getElementById('exam') && document.getElementById('exam').classList.contains('open'),
-      saved: localStorage.getItem('skilltree.exam.v1'),
-      pending: JSON.parse(localStorage.getItem('skilltree.exam.results.v1') || 'null')
+      saved: JSON.parse(localStorage.getItem('skilltree.exam.v1') || 'null'),
+      legacy: localStorage.getItem('skilltree.exam.results.v1')
     }));
     assert.strictEqual(expired.open, false);
-    assert.strictEqual(expired.saved, null);
-    assert.strictEqual(expired.pending && expired.pending.result && expired.pending.result.reason, 'timeout');
-    assert.strictEqual(typeof (expired.pending && expired.pending.id), 'string');
+    assert.strictEqual(expired.saved && expired.saved.status, 'finished');
+    assert.strictEqual(expired.saved && expired.saved.reason, 'timeout');
+    assert.strictEqual(typeof (expired.saved && expired.saved.sessionId), 'string');
+    assert.strictEqual(expired.legacy, null);
     await p.evaluate(() => localStorage.setItem('skilltree.exam.v1', '{not json'));
     await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
     await p.waitForSelector('#examNotice');
@@ -15474,14 +15666,15 @@ async function test(name, fn) {
     const after = await p.evaluate(() => ({
       mem: window.__skillgrove.timedExam.mastery(),
       stored: localStorage.getItem('skilltree.progress.v1'),
-      savedExam: localStorage.getItem('skilltree.exam.v1'),
-      results: JSON.parse(localStorage.getItem('skilltree.exam.results.v1') || 'null')
+      savedExam: JSON.parse(localStorage.getItem('skilltree.exam.v1') || 'null'),
+      legacy: localStorage.getItem('skilltree.exam.results.v1')
     }));
     assert.strictEqual(after.mem, before.mem);
     assert.strictEqual(after.stored, before.stored);
-    assert.strictEqual(after.savedExam, null);
-    assert.strictEqual(after.results && after.results.result && after.results.result.reason, 'submit');
-    assert.strictEqual(typeof (after.results && after.results.id), 'string');
+    assert.strictEqual(after.savedExam && after.savedExam.status, 'finished');
+    assert.strictEqual(after.savedExam && after.savedExam.reason, 'submit');
+    assert.strictEqual(typeof (after.savedExam && after.savedExam.sessionId), 'string');
+    assert.strictEqual(after.legacy, null);
     await p._ctx.close();
   });
 

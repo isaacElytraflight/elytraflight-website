@@ -40,29 +40,27 @@
  * create(items, config) -> session
  *   Disposes any previous session's timer first. A second create does not
  *   leave the previous interval running.
- * session.start()            begins the clock and writes the save
+ * session.start()            begins the clock and writes the record
  * session.arm()              resumes the interval without moving endsAt
- * session.answer(index, patch)
- * session.flag(index)        toggles the flag
- * session.go(index) / next() / prev()
+ * session.answer(index, patch) / flag / go / next / prev
+ *   Every mutation calls saveExam().
  * session.remainingMs()
- * session.tick()             auto-submits when now() >= endsAt
- * session.submit(reason)     reason is 'submit' or 'timeout'; clears the save
+ * session.tick()             when the clock is up, calls onExpire if set,
+ *                            otherwise finish('timeout')
+ * session.finish(reason)     reason is 'submit' or 'timeout'; writes the
+ *                            finished record. Does not call onExpire.
  * session.dispose()          stops the timer; does not grade
  *
- * restore(config) -> { ok, discarded, reason, session, resumed, expired }
- *   A missing save is { ok:false, discarded:false, reason:'empty' }.
- *   Corrupt JSON, a wrong version, a clock that starts in the future, or a
- *   save that cannot be rendered is removed and returned as discarded.
- *   An endsAt already in the past is resumed as expired so the host can
- *   submit; it is not discarded. submit() deletes the in-progress save,
- *   and only if that save is still this session's id.
+ * One localStorage key, skilltree.exam.v1:
+ *   { version, sessionId, status:'running'|'finished', reason, config,
+ *     questions, answers, flags, endsAt, result }
+ * loadExam(config) parses that record. A corrupt value is removed.
+ * A running record past endsAt is finished as timeout and saved.
+ * A leftover skilltree.exam.results.v1 is migrated into the one key when
+ * the key is empty, and removed either way. clearExam() removes the key
+ * even when no session is loaded.
  *
- * saveResults(session) writes a finished exam to 'skilltree.exam.results.v1'.
- * readResults() returns that payload, or { discarded:true } when it is
- * corrupt (the bad value is removed). clearResults() removes it. The host
- * uses this when a closed exam expires, and clears it after the learner
- * views the results. It is not the in-progress save.
+ * restore(config) is loadExam under the older return shape.
  *
  * sampleEvenly(pools, count, rng) -> [{ skillId, skillName, question, key }]
  *   pools: [{ skillId, skillName, questions: [...] }]. Empty pools are
@@ -80,7 +78,7 @@
   'use strict';
 
   var STORAGE_KEY = 'skilltree.exam.v1';
-  var RESULTS_KEY = 'skilltree.exam.results.v1';
+  var LEGACY_RESULTS_KEY = 'skilltree.exam.results.v1';
   var active = null;
   var liveTimers = 0;
 
@@ -109,7 +107,8 @@
       text: item.text == null ? '' : String(item.text),
       reason: item.reason == null ? null : item.reason,
       flagged: !!item.flagged,
-      touched: !!item.touched
+      touched: !!item.touched,
+      correct: item.correct == null ? undefined : !!item.correct
     };
   }
 
@@ -139,20 +138,120 @@
     return false;
   }
 
+  function joinItem(question, answer, flagged) {
+    var item = copyItem(question);
+    answer = answer && typeof answer === 'object' ? answer : {};
+    if (Object.prototype.hasOwnProperty.call(answer, 'chosen')) item.chosen = answer.chosen;
+    if (Array.isArray(answer.picks)) item.picks = answer.picks.slice();
+    if (answer.text != null) item.text = String(answer.text);
+    if (Object.prototype.hasOwnProperty.call(answer, 'reason')) item.reason = answer.reason;
+    if (Array.isArray(answer.perm)) item.perm = answer.perm.slice();
+    item.touched = !!answer.touched;
+    item.flagged = !!flagged;
+    return item;
+  }
+
+  function splitItem(item) {
+    var copy = copyItem(item);
+    return {
+      question: {
+        key: copy.key,
+        skillId: copy.skillId,
+        skillName: copy.skillName,
+        q: copy.q,
+        perm: copy.perm,
+        opts: copy.opts,
+        ci: copy.ci,
+        reasonPerm: copy.reasonPerm
+      },
+      answer: {
+        chosen: copy.chosen,
+        picks: copy.picks,
+        text: copy.text,
+        reason: copy.reason,
+        perm: copy.perm,
+        touched: copy.touched
+      },
+      flagged: copy.flagged
+    };
+  }
+
   function validateSave(data, now) {
     if (!data || typeof data !== 'object' || Array.isArray(data)) return 'corrupt';
-    if (data.v !== 1) return 'stale';
-    if (typeof data.id !== 'string' || !data.id) return 'corrupt';
-    if (typeof data.title !== 'string' || !data.title) return 'corrupt';
-    if (!Number.isFinite(data.startedAt) || !Number.isFinite(data.endsAt)) return 'corrupt';
-    if (data.endsAt < data.startedAt) return 'stale';
-    if (data.startedAt > now + 5 * 60 * 1000) return 'stale';
-    if (!Array.isArray(data.items) || !data.items.length || data.items.length > 500) return 'corrupt';
-    if (!Number.isInteger(data.index) || data.index < 0 || data.index >= data.items.length) return 'corrupt';
-    for (var i = 0; i < data.items.length; i++) {
-      if (!itemRenderable(copyItem(data.items[i]))) return 'corrupt';
+    if (data.version !== 1) return 'stale';
+    if (typeof data.sessionId !== 'string' || !data.sessionId) return 'corrupt';
+    if (data.status !== 'running' && data.status !== 'finished') return 'corrupt';
+    if (data.reason != null && data.reason !== 'submit' && data.reason !== 'timeout') return 'corrupt';
+    if (data.status === 'running' && data.reason != null) return 'corrupt';
+    if (data.status === 'finished' && data.reason !== 'submit' && data.reason !== 'timeout') return 'corrupt';
+    var config = data.config;
+    if (!config || typeof config !== 'object' || Array.isArray(config)) return 'corrupt';
+    if (typeof config.title !== 'string' || !config.title) return 'corrupt';
+    if (!Number.isFinite(config.startedAt) || !Number.isFinite(config.timeLimitMs) || config.timeLimitMs <= 0) return 'corrupt';
+    if (!Number.isFinite(data.endsAt) || data.endsAt < config.startedAt) return 'stale';
+    if (config.startedAt > now + 5 * 60 * 1000) return 'stale';
+    if (!Array.isArray(data.questions) || !data.questions.length || data.questions.length > 500) return 'corrupt';
+    if (!Array.isArray(data.answers) || data.answers.length !== data.questions.length) return 'corrupt';
+    if (!Array.isArray(data.flags) || data.flags.length !== data.questions.length) return 'corrupt';
+    if (!Number.isInteger(config.index) || config.index < 0 || config.index >= data.questions.length) return 'corrupt';
+    for (var i = 0; i < data.questions.length; i++) {
+      if (!itemRenderable(joinItem(data.questions[i], data.answers[i], data.flags[i]))) return 'corrupt';
+    }
+    if (data.status === 'finished') {
+      var result = data.result;
+      if (!result || typeof result !== 'object' || Array.isArray(result)) return 'corrupt';
+      if (!Number.isFinite(result.correct) || !Number.isFinite(result.total)) return 'corrupt';
+      if (result.reason !== data.reason) return 'corrupt';
+      if (!Array.isArray(result.corrects) || result.corrects.length !== data.questions.length) return 'corrupt';
+      if (result.missedSkills != null && !Array.isArray(result.missedSkills)) return 'corrupt';
     }
     return '';
+  }
+
+  function recordFromSession(session) {
+    var questions = [];
+    var answers = [];
+    var flags = [];
+    session.items.forEach(function (item) {
+      var parts = splitItem(item);
+      questions.push(parts.question);
+      answers.push(parts.answer);
+      flags.push(parts.flagged);
+    });
+    var reason = session.status === 'finished' && session.result
+      ? (session.result.reason === 'timeout' ? 'timeout' : 'submit')
+      : null;
+    var result = null;
+    if (session.status === 'finished' && session.result) {
+      result = {
+        correct: session.result.correct,
+        total: session.result.total,
+        score: session.result.score,
+        timeUsedMs: session.result.timeUsedMs,
+        timeLimitMs: session.result.timeLimitMs,
+        reason: reason,
+        missedSkills: session.result.missedSkills || [],
+        corrects: session.items.map(function (item) { return !!item.correct; })
+      };
+    }
+    return {
+      version: 1,
+      sessionId: session.id,
+      status: session.status === 'finished' ? 'finished' : 'running',
+      reason: reason,
+      config: {
+        title: session.title,
+        source: session.source,
+        timeLimitMs: session.timeLimitMs,
+        startedAt: session.startedAt,
+        index: session.index
+      },
+      questions: questions,
+      answers: answers,
+      flags: flags,
+      endsAt: session.endsAt,
+      result: result
+    };
   }
 
   function missedSkills(items) {
@@ -196,7 +295,8 @@
       endsAt: 0,
       status: 'ready',
       result: null,
-      _handle: null
+      _handle: null,
+      _finishing: false
     };
     var limit = Number(config && config.timeLimitMs);
     session.timeLimitMs = Number.isFinite(limit) && limit > 0 ? limit : session.items.length * 90 * 1000;
@@ -207,32 +307,16 @@
     };
 
     session.toJSON = function () {
-      return {
-        v: 1,
-        id: session.id,
-        title: session.title,
-        source: session.source,
-        startedAt: session.startedAt,
-        endsAt: session.endsAt,
-        index: session.index,
-        items: session.items.map(copyItem)
-      };
+      return recordFromSession(session);
     };
 
     session.persist = function () {
-      if (session.status === 'done') return;
-      try { localStorage.setItem(session.storageKey, JSON.stringify(session.toJSON())); }
-      catch (e) { }
+      if (session.status !== 'running' && session.status !== 'finished') return;
+      saveExam(session);
     };
 
     session.clearSave = function () {
-      var got = readRaw(session.storageKey);
-      if (got.error || got.raw == null) return;
-      try {
-        var data = JSON.parse(got.raw);
-        if (data && data.id && data.id !== session.id) return;
-      } catch (e) { }
-      removeKey(session.storageKey);
+      clearExam();
     };
 
     session.stopTimer = function () {
@@ -285,12 +369,13 @@
     session.next = function () { session.go(session.index + 1); };
     session.prev = function () { session.go(session.index - 1); };
 
-    session.submit = function (reason) {
-      if (session.status === 'done') return session.result;
-      session.status = 'grading';
+    session.finish = function (reason) {
+      if (session.status === 'finished') return session.result;
+      if (session._finishing) return session.result;
+      session._finishing = true;
       session.stopTimer();
       var now = session.clock();
-      var elapsed = Math.max(0, now - session.startedAt);
+      var elapsed = Math.max(0, now - (session.startedAt || now));
       if (elapsed > session.timeLimitMs) elapsed = session.timeLimitMs;
       session.items.forEach(function (item) {
         var correct = false;
@@ -298,22 +383,23 @@
         item.correct = correct;
       });
       var correctN = session.items.filter(function (item) { return item.correct; }).length;
+      var why = reason === 'timeout' ? 'timeout' : 'submit';
       session.result = {
         correct: correctN,
         total: session.items.length,
         score: session.items.length ? correctN / session.items.length : 0,
         timeUsedMs: elapsed,
         timeLimitMs: session.timeLimitMs,
-        reason: reason === 'timeout' ? 'timeout' : 'submit',
+        reason: why,
         items: session.items,
         missedSkills: missedSkills(session.items)
       };
-      session.status = 'done';
-      session.clearSave();
-      if (active === session) active = null;
-      if (session.result.reason === 'timeout' && session.onExpire) session.onExpire(session.result);
+      session.status = 'finished';
+      saveExam(session);
+      session._finishing = false;
       return session.result;
     };
+    session.submit = function (reason) { return session.finish(reason); };
 
     session.tick = function () {
       if (session.status !== 'running') return session.status;
@@ -321,8 +407,10 @@
         if (session.onTick) session.onTick(session.remainingMs());
         return 'running';
       }
-      session.submit('timeout');
-      return 'done';
+      session.stopTimer();
+      if (session.onExpire) session.onExpire();
+      else session.finish('timeout');
+      return session.status;
     };
 
     session.start = function () {
@@ -347,42 +435,205 @@
     return session;
   }
 
-  function restore(config) {
+  function sessionFromRecord(record, config) {
+    var items = record.questions.map(function (question, i) {
+      return joinItem(question, record.answers[i], record.flags[i]);
+    });
+    var session = makeSession(items, config);
+    session.id = record.sessionId;
+    session.title = record.config.title;
+    session.source = record.config.source || null;
+    session.startedAt = record.config.startedAt;
+    session.endsAt = record.endsAt;
+    session.index = record.config.index;
+    session.timeLimitMs = record.config.timeLimitMs;
+    if (record.status === 'finished' && record.result) {
+      record.result.corrects.forEach(function (correct, i) {
+        if (session.items[i]) session.items[i].correct = !!correct;
+      });
+      session.status = 'finished';
+      session.result = {
+        correct: record.result.correct,
+        total: record.result.total,
+        score: record.result.score,
+        timeUsedMs: record.result.timeUsedMs,
+        timeLimitMs: record.result.timeLimitMs,
+        reason: record.reason,
+        missedSkills: record.result.missedSkills || [],
+        items: session.items
+      };
+    } else {
+      session.status = 'running';
+      session.result = null;
+    }
+    return session;
+  }
+
+  function fromLegacyProgress(data) {
+    if (!data || data.v !== 1 || typeof data.id !== 'string' || !Array.isArray(data.items) || !data.items.length) return null;
+    var questions = [];
+    var answers = [];
+    var flags = [];
+    for (var i = 0; i < data.items.length; i++) {
+      var parts = splitItem(data.items[i]);
+      questions.push(parts.question);
+      answers.push(parts.answer);
+      flags.push(parts.flagged);
+    }
+    var startedAt = Number(data.startedAt);
+    var endsAt = Number(data.endsAt);
+    return {
+      version: 1,
+      sessionId: data.id,
+      status: 'running',
+      reason: null,
+      config: {
+        title: typeof data.title === 'string' && data.title ? data.title : 'Exam',
+        source: data.source || null,
+        timeLimitMs: endsAt - startedAt,
+        startedAt: startedAt,
+        index: data.index
+      },
+      questions: questions,
+      answers: answers,
+      flags: flags,
+      endsAt: endsAt,
+      result: null
+    };
+  }
+
+  function fromLegacyResults(data) {
+    if (!data || data.v !== 1 || typeof data.id !== 'string' || !data.result || !Array.isArray(data.items)) return null;
+    var reason = data.result.reason === 'timeout' ? 'timeout' : (data.result.reason === 'submit' ? 'submit' : null);
+    if (!reason) return null;
+    var progress = fromLegacyProgress({
+      v: 1,
+      id: data.id,
+      title: data.title,
+      source: data.source,
+      startedAt: 0,
+      endsAt: 1,
+      index: 0,
+      items: data.items
+    });
+    if (!progress) return null;
+    var limit = Number(data.result.timeLimitMs);
+    if (!Number.isFinite(limit) || limit <= 0) limit = 60000;
+    var used = Number(data.result.timeUsedMs);
+    if (!Number.isFinite(used) || used < 0 || used > limit) used = Math.min(limit, Math.max(0, used || 0));
+    var startedAt = Date.now() - limit;
+    progress.status = 'finished';
+    progress.reason = reason;
+    progress.config.timeLimitMs = limit;
+    progress.config.startedAt = startedAt;
+    progress.endsAt = startedAt + (used || limit);
+    progress.result = {
+      correct: Number(data.result.correct) || 0,
+      total: Number(data.result.total) || data.items.length,
+      score: Number(data.result.score) || 0,
+      timeUsedMs: used || 0,
+      timeLimitMs: limit,
+      reason: reason,
+      missedSkills: Array.isArray(data.result.missedSkills) ? data.result.missedSkills : [],
+      corrects: data.items.map(function (item) { return !!(item && item.correct); })
+    };
+    return progress;
+  }
+
+  function absorbLegacyResults() {
+    var got = readRaw(LEGACY_RESULTS_KEY);
+    if (got.error || got.raw == null || got.raw === '') {
+      removeKey(LEGACY_RESULTS_KEY);
+      return null;
+    }
+    removeKey(LEGACY_RESULTS_KEY);
+    try {
+      var record = fromLegacyResults(JSON.parse(got.raw));
+      return record ? { record: record } : { discarded: true };
+    } catch (e) {
+      return { discarded: true };
+    }
+  }
+
+  function saveExam(session) {
+    if (!session || (session.status !== 'running' && session.status !== 'finished')) return;
+    var key = session.storageKey || STORAGE_KEY;
+    try { localStorage.setItem(key, JSON.stringify(recordFromSession(session))); }
+    catch (e) { }
+  }
+
+  function clearExam() {
+    if (active) active.dispose();
+    removeKey(STORAGE_KEY);
+    removeKey(LEGACY_RESULTS_KEY);
+  }
+
+  function loadExam(config) {
     config = config || {};
     var key = storageKey(config);
-    var got = readRaw(key);
-    if (got.error) return { ok: false, discarded: true, reason: 'unreadable', session: null };
-    if (got.raw == null || got.raw === '') return { ok: false, discarded: false, reason: 'empty', session: null };
-    var data;
-    try { data = JSON.parse(got.raw); }
-    catch (e) {
-      removeKey(key);
-      return { ok: false, discarded: true, reason: 'corrupt', session: null };
-    }
     var now = clockOf(config)();
+    var legacy = absorbLegacyResults();
+    var got = readRaw(key);
+    if (got.error) return { ok: false, discarded: true, reason: 'unreadable', session: null, expired: false };
+    var data = null;
+    var migrated = false;
+    if (got.raw == null || got.raw === '') {
+      if (legacy && legacy.record) {
+        data = legacy.record;
+        migrated = true;
+      } else if (legacy && legacy.discarded) {
+        return { ok: false, discarded: true, reason: 'corrupt', session: null, expired: false };
+      } else {
+        return { ok: false, discarded: false, reason: 'empty', session: null, expired: false };
+      }
+    } else {
+      try { data = JSON.parse(got.raw); }
+      catch (e) {
+        removeKey(key);
+        return { ok: false, discarded: true, reason: 'corrupt', session: null, expired: false };
+      }
+      if (data && data.v === 1 && data.version == null) {
+        data = fromLegacyProgress(data);
+        migrated = true;
+        if (!data) {
+          removeKey(key);
+          return { ok: false, discarded: true, reason: 'corrupt', session: null, expired: false };
+        }
+      }
+    }
     var problem = validateSave(data, now);
     if (problem) {
       removeKey(key);
-      return { ok: false, discarded: true, reason: problem, session: null };
+      return { ok: false, discarded: true, reason: problem, session: null, expired: false };
     }
     if (active) active.dispose();
-    var session = makeSession(data.items, config);
-    session.id = data.id;
-    session.title = data.title;
-    session.source = data.source || null;
-    session.startedAt = data.startedAt;
-    session.endsAt = data.endsAt;
-    session.index = data.index;
-    session.timeLimitMs = data.endsAt - data.startedAt;
-    session.status = 'running';
+    var session = sessionFromRecord(data, config);
     active = session;
+    var expired = false;
+    if (session.status === 'running' && session.remainingMs() <= 0) {
+      session.finish('timeout');
+      expired = true;
+    } else if (session.status === 'running') {
+      if (migrated) session.persist();
+      session.arm();
+    } else if (migrated) {
+      session.persist();
+    }
+    return { ok: true, discarded: false, reason: '', session: session, expired: expired };
+  }
+
+  function restore(config) {
+    var loaded = loadExam(config);
+    if (!loaded.session) {
+      return { ok: false, discarded: !!loaded.discarded, reason: loaded.reason, session: null, resumed: false, expired: false };
+    }
     return {
       ok: true,
       discarded: false,
-      resumed: true,
-      expired: session.remainingMs() <= 0,
+      resumed: loaded.session.status === 'running',
+      expired: !!loaded.expired,
       reason: '',
-      session: session
+      session: loaded.session
     };
   }
 
@@ -466,65 +717,17 @@
     return out;
   }
 
-  function saveResults(session) {
-    if (!session || !session.result) return;
-    var items = (session.result.items || []).map(function (item) {
-      var copy = copyItem(item);
-      copy.correct = !!item.correct;
-      return copy;
-    });
-    var result = session.result;
-    var payload = {
-      v: 1,
-      id: session.id,
-      title: session.title,
-      source: session.source || null,
-      items: items,
-      result: {
-        correct: result.correct,
-        total: result.total,
-        score: result.score,
-        timeUsedMs: result.timeUsedMs,
-        timeLimitMs: result.timeLimitMs,
-        reason: result.reason,
-        missedSkills: result.missedSkills || []
-      }
-    };
-    try { localStorage.setItem(RESULTS_KEY, JSON.stringify(payload)); } catch (e) { }
-  }
-
-  function readResults() {
-    var got = readRaw(RESULTS_KEY);
-    if (got.error || got.raw == null || got.raw === '') return null;
-    var data;
-    try { data = JSON.parse(got.raw); }
-    catch (e) {
-      removeKey(RESULTS_KEY);
-      return { discarded: true };
-    }
-    if (!data || data.v !== 1 || !data.result || !Array.isArray(data.items) || !data.items.length) {
-      removeKey(RESULTS_KEY);
-      return { discarded: true };
-    }
-    data.result.items = data.items;
-    return { discarded: false, data: data };
-  }
-
-  function clearResults() {
-    removeKey(RESULTS_KEY);
-  }
-
   root.SkillgroveExam = {
     STORAGE_KEY: STORAGE_KEY,
-    RESULTS_KEY: RESULTS_KEY,
+    LEGACY_RESULTS_KEY: LEGACY_RESULTS_KEY,
     create: create,
     restore: restore,
+    loadExam: loadExam,
+    saveExam: saveExam,
+    clearExam: clearExam,
     sampleEvenly: sampleEvenly,
     itemAnswered: itemAnswered,
     timerCount: function () { return liveTimers; },
-    validateSave: validateSave,
-    saveResults: saveResults,
-    readResults: readResults,
-    clearResults: clearResults
+    validateSave: validateSave
   };
 })(typeof window !== 'undefined' ? window : globalThis);
