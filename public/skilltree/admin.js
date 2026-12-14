@@ -1,4 +1,4 @@
-/* Owner-only usage and question alerts. Renders nothing unless the signed-in user is an admin. */
+/* Owner-only usage, question alerts, and Professor Ginkgo spend. */
 (function() {
 'use strict';
 
@@ -6,6 +6,11 @@ const main = document.getElementById('sgMain');
 const who = document.getElementById('sgWho');
 let labels = { skills: {}, boxes: {} };
 let client = null;
+let started = false;
+let usageGen = 0;
+let usageRange = 30;
+let usageReady = false;
+let usageInFlight = false;
 
 function el(tag, props) {
   const node = document.createElement(tag);
@@ -122,10 +127,361 @@ function section(title, node) {
   return el('section', { class: 'card' }, el('h2', { text: title }), node);
 }
 
+function round6(n) {
+  return Math.round(n * 1e6) / 1e6;
+}
+function money(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '—';
+  const v = round6(n);
+  if (v === 0 || Math.abs(v) >= 0.01) return '$' + v.toFixed(2);
+  return '$' + v.toFixed(4);
+}
+function tokens(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '—';
+  return Math.round(n).toLocaleString('en-US');
+}
+function textStat(label, value) {
+  return el('div', { class: 'stat' }, el('b', { text: value }), el('span', { text: label }));
+}
+function parseDay(iso) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+  if (!match) return null;
+  return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}
+function isoDay(ms) {
+  return new Date(ms).toISOString().slice(0, 10);
+}
+function shortDay(iso) {
+  const ms = parseDay(iso);
+  if (ms == null) return '';
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const date = new Date(ms);
+  return months[date.getUTCMonth()] + ' ' + date.getUTCDate();
+}
+
+function seriesFrom(days, startDay, endDay) {
+  const byDay = new Map();
+  (Array.isArray(days) ? days : []).forEach(raw => {
+    if (!raw) return;
+    const day = String(raw.usage_day || '');
+    if (parseDay(day) == null) return;
+    const cost = Number(raw.cost_usd);
+    const users = Number(raw.users);
+    const prev = byDay.get(day) || { day: day, cost: 0, users: 0 };
+    prev.cost = round6(prev.cost + (Number.isFinite(cost) ? cost : 0));
+    prev.users += Number.isFinite(users) ? Math.max(0, Math.round(users)) : 0;
+    byDay.set(day, prev);
+  });
+  const keys = Array.from(byDay.keys()).sort();
+  let lo = keys.length ? parseDay(keys[0]) : null;
+  let hi = keys.length ? parseDay(keys[keys.length - 1]) : null;
+  const start = parseDay(startDay);
+  const end = parseDay(endDay);
+  if (start != null) lo = lo == null ? start : Math.min(lo, start);
+  if (end != null) hi = hi == null ? end : Math.max(hi, end);
+  const rows = [];
+  if (lo != null && hi != null && hi >= lo && (hi - lo) / 86400000 <= 3660) {
+    for (let cursor = lo; cursor <= hi; cursor += 86400000) {
+      const day = isoDay(cursor);
+      rows.push(byDay.get(day) || { day: day, cost: 0, users: 0 });
+    }
+  } else {
+    keys.forEach(day => rows.push(byDay.get(day)));
+  }
+  let cumulative = 0;
+  rows.forEach(row => {
+    cumulative = round6(cumulative + row.cost);
+    row.cumulative = cumulative;
+  });
+  return rows;
+}
+
+function svgEl(tag, attrs) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  if (attrs) Object.keys(attrs).forEach(key => node.setAttribute(key, String(attrs[key])));
+  for (let i = 2; i < arguments.length; i++) {
+    const kid = arguments[i];
+    if (kid == null || kid === false) continue;
+    node.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return node;
+}
+
+function chartSvg(rows, mode) {
+  const w = 640;
+  const h = 180;
+  const padX = 8;
+  const padY = 12;
+  const plotW = w - padX * 2;
+  const plotH = h - padY * 2;
+  const n = Math.max(rows.length, 1);
+  const spend = mode === 'spend';
+  const label = spend
+    ? 'Daily tutor spend and cumulative spend'
+    : 'Daily active tutor users';
+  const svg = svgEl('svg', {
+    id: spend ? 'sgTutorSpend' : 'sgTutorUsers',
+    class: 'chart',
+    viewBox: '0 0 ' + w + ' ' + h,
+    role: 'img',
+    focusable: 'false',
+    'aria-label': label
+  });
+  svg.append(svgEl('title', null, label));
+  svg.append(svgEl('line', {
+    x1: padX, x2: w - padX, y1: h - padY, y2: h - padY,
+    stroke: '#e3e7ef', 'stroke-width': '2'
+  }));
+  const slot = plotW / n;
+  const barMax = Math.max.apply(null, rows.map(row => spend ? row.cost : row.users).concat([0]));
+  rows.forEach((row, i) => {
+    const value = spend ? row.cost : row.users;
+    const barH = barMax > 0 ? (value / barMax) * plotH : 0;
+    const rect = svgEl('rect', {
+      x: (padX + i * slot + slot * 0.19).toFixed(2),
+      y: (h - padY - barH).toFixed(2),
+      width: Math.max(slot * 0.62, 0.5).toFixed(2),
+      height: Math.max(barH, 0).toFixed(2),
+      rx: '2',
+      fill: spend ? '#6c5ce7' : '#1fb26b'
+    });
+    if (spend) {
+      rect.setAttribute('data-day', row.day);
+      rect.setAttribute('data-cost', String(row.cost));
+      rect.setAttribute('data-cumulative', String(row.cumulative));
+      rect.setAttribute('data-users', String(row.users));
+    }
+    svg.append(rect);
+  });
+  if (spend && rows.length) {
+    const maxCum = Math.max.apply(null, rows.map(row => row.cumulative).concat([0]));
+    const points = rows.map((row, i) => {
+      const cx = padX + i * slot + slot / 2;
+      const cy = h - padY - (maxCum > 0 ? (row.cumulative / maxCum) * plotH : 0);
+      return cx.toFixed(2) + ',' + cy.toFixed(2);
+    }).join(' ');
+    svg.append(svgEl('polyline', {
+      points: points,
+      fill: 'none',
+      stroke: '#ff7a59',
+      'stroke-width': '3',
+      'stroke-linejoin': 'round',
+      'stroke-linecap': 'round'
+    }));
+    const last = rows.length - 1;
+    const cx = padX + last * slot + slot / 2;
+    const cy = h - padY - (maxCum > 0 ? (rows[last].cumulative / maxCum) * plotH : 0);
+    svg.append(svgEl('circle', {
+      cx: cx.toFixed(2),
+      cy: cy.toFixed(2),
+      r: '4',
+      fill: '#ff7a59'
+    }));
+  }
+  return svg;
+}
+
+function rangeButtons(active) {
+  const bar = el('div', { class: 'ranges', id: 'sgRanges', role: 'group', 'aria-label': 'Date range' });
+  [[7, '7 days'], [30, '30 days'], [90, '90 days'], [null, 'All']].forEach(item => {
+    bar.append(el('button', {
+      type: 'button',
+      class: 'btn',
+      id: item[0] == null ? 'sgRangeAll' : 'sgRange' + item[0],
+      'data-range': item[0] == null ? 'all' : String(item[0]),
+      'aria-pressed': item[0] === active ? 'true' : 'false',
+      text: item[1]
+    }));
+  });
+  return bar;
+}
+
+function chartBlock(title, svg, legend, rows) {
+  const first = rows.length ? shortDay(rows[0].day) : '';
+  const last = rows.length ? shortDay(rows[rows.length - 1].day) : '';
+  return el('div', { class: 'chart-block' },
+    el('h3', { class: 'tutor-sub', text: title }),
+    svg,
+    el('div', { class: 'axis' }, el('span', { text: first }), el('span', { text: rows.length > 1 ? last : '' })),
+    legend);
+}
+
+function spendLegend() {
+  return el('p', { class: 'legend' },
+    el('span', null, el('i', { class: 'swatch spend' }), 'Daily spend'),
+    el('span', null, el('i', { class: 'swatch total' }), 'Cumulative'));
+}
+function usersLegend() {
+  return el('p', { class: 'legend' },
+    el('span', null, el('i', { class: 'swatch users' }), 'Active tutors'));
+}
+
+function tutorShell(range) {
+  return el('section', { class: 'card', id: 'sgTutor', 'aria-busy': 'true' },
+    el('h2', { text: 'Professor Ginkgo' }),
+    rangeButtons(range),
+    el('p', { class: 'meta', id: 'sgTutorStatus', text: 'Loading usage…' }));
+}
+
+function tutorMissing(range) {
+  return el('section', { class: 'card', id: 'sgTutor' },
+    el('h2', { text: 'Professor Ginkgo' }),
+    rangeButtons(range),
+    el('p', { class: 'tutor-need', id: 'sgTutorNeed', text: 'Usage dashboard needs the admin_tutor_usage migration' }));
+}
+
+function tutorError(range) {
+  return el('section', { class: 'card', id: 'sgTutor' },
+    el('h2', { text: 'Professor Ginkgo' }),
+    rangeButtons(range),
+    el('p', { class: 'tutor-need', id: 'sgTutorError', text: 'Usage could not be loaded.' }));
+}
+
+function tutorPanel(data, range) {
+  const totals = data.totals || {};
+  const rows = seriesFrom(data.days, data.start_day, data.end_day);
+  const rangeSpend = rows.length ? rows[rows.length - 1].cumulative : 0;
+  const card = el('section', { class: 'card', id: 'sgTutor' },
+    el('h2', { text: 'Professor Ginkgo' }),
+    el('p', { class: 'lead', text: 'Tutor usage and spend. Totals are all-time. Graphs follow the selected range.' }),
+    rangeButtons(range),
+    el('div', { class: 'stats', id: 'sgTutorTotals' },
+      textStat('All-time spend', money(totals.cost_usd)),
+      textStat('This month', money(totals.month_cost_usd)),
+      textStat('Input tokens', tokens(totals.input_tokens)),
+      textStat('Output tokens', tokens(totals.output_tokens)),
+      textStat('Tutor users', tokens(totals.users)),
+      textStat('In this range', money(rangeSpend))));
+  if (!rows.length) card.append(el('p', { class: 'meta', text: 'No tutor usage in this range.' }));
+  else {
+    card.append(chartBlock('Daily spend', chartSvg(rows, 'spend'), spendLegend(), rows));
+    card.append(chartBlock('Daily active tutors', chartSvg(rows, 'users'), usersLegend(), rows));
+  }
+  const people = Array.isArray(data.top_users) ? data.top_users.slice(0, 20) : [];
+  const tableRows = people.map(user => [
+    user && user.user_id ? String(user.user_id) : '—',
+    user && user.email ? String(user.email) : '—'
+  ]);
+  card.append(el('h3', { class: 'tutor-sub', text: 'Top users by cost' }));
+  card.append(el('div', { class: 'tutor-users' }, table(['User', 'Email'], tableRows)));
+  return card;
+}
+
+function replaceTutor(node) {
+  const old = document.getElementById('sgTutor');
+  if (old) old.replaceWith(node);
+  else {
+    const dash = document.getElementById('sgDash');
+    if (dash) dash.insertBefore(node, dash.firstChild);
+  }
+}
+
+function markRange(range) {
+  const buttons = document.querySelectorAll('#sgTutor [data-range]');
+  for (let i = 0; i < buttons.length; i++) {
+    const raw = buttons[i].getAttribute('data-range');
+    const value = raw === 'all' ? null : Number(raw);
+    buttons[i].setAttribute('aria-pressed', value === range ? 'true' : 'false');
+  }
+}
+
+function isAdminRefusal(data) {
+  if (!data || typeof data !== 'object') return false;
+  if (String(data.code || '') === '42501') return true;
+  return /admins only/i.test(String(data.message || ''));
+}
+
+function isMissingRpc(res, data) {
+  if (res && res.status === 404) return true;
+  if (!data || typeof data !== 'object') return false;
+  if (String(data.code || '') === 'PGRST202') return true;
+  const message = String(data.message || '');
+  return /could not find the function/i.test(message) && /admin_tutor_usage/i.test(message);
+}
+
+async function fetchTutor(range, token) {
+  const cfg = window.SKILLTREE_CONFIG && window.SKILLTREE_CONFIG.supabase;
+  if (!cfg || !cfg.url || !cfg.anonKey || !token) return { state: 'missing' };
+  let res;
+  try {
+    res = await fetch(String(cfg.url).replace(/\/$/, '') + '/rest/v1/rpc/admin_tutor_usage', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: cfg.anonKey,
+        Authorization: 'Bearer ' + token
+      },
+      body: JSON.stringify({ range_days: range == null ? null : range }),
+      referrerPolicy: 'no-referrer'
+    });
+  } catch (e) {
+    return { state: 'error' };
+  }
+  let data = null;
+  try { data = await res.json(); } catch (e) { data = null; }
+  if (typeof data === 'string') {
+    try { data = JSON.parse(data); } catch (e) { data = null; }
+  }
+  if (isAdminRefusal(data)) return { state: 'denied' };
+  if (isMissingRpc(res, data)) return { state: 'missing' };
+  if (!res.ok || !data || data.ok !== true) return { state: 'error' };
+  return { state: 'ok', data: data };
+}
+
+async function refreshTutor(range) {
+  const gen = ++usageGen;
+  const sessionGen = viewGen;
+  const token = appliedToken;
+  usageRange = range;
+  usageInFlight = true;
+  markRange(range);
+  const result = await fetchTutor(range, token);
+  if (gen !== usageGen || sessionGen !== viewGen) return;
+  usageInFlight = false;
+  if (result.state === 'denied') {
+    usageReady = false;
+    renderDenied();
+    return;
+  }
+  if (result.state === 'missing') {
+    usageReady = false;
+    replaceTutor(tutorMissing(range));
+    return;
+  }
+  if (result.state !== 'ok') {
+    usageReady = false;
+    replaceTutor(tutorError(range));
+    return;
+  }
+  usageReady = true;
+  replaceTutor(tutorPanel(result.data, range));
+}
+
+function onMainClick(e) {
+  const btn = e.target && e.target.closest ? e.target.closest('[data-range]') : null;
+  if (!btn || !main || !main.contains(btn)) return;
+  const raw = btn.getAttribute('data-range');
+  let range = null;
+  if (raw !== 'all') {
+    range = Number(raw);
+    if (range !== 7 && range !== 30 && range !== 90) return;
+  }
+  if (range === usageRange && (usageReady || usageInFlight)) return;
+  refreshTutor(range);
+}
+
+function onMainKey(e) {
+  const node = e.target;
+  if (node && node.closest && node.closest('#sgTutor')) e.stopPropagation();
+}
+
 function renderDashboard(data) {
   const usage = data.usage || {};
   const thresholds = data.thresholds || {};
   const root = el('div', { id: 'sgDash' });
+  root.append(tutorShell(usageRange));
   root.append(el('h2', { text: 'Usage and question alerts', style: 'margin:0 0 12px' }));
   const summary = el('section', { class: 'card', id: 'sgUsage' },
     el('h2', { text: 'Usage' }),
@@ -193,6 +549,10 @@ function renderDashboard(data) {
 function renderEmpty() {
   if (who) who.textContent = '';
   show(el('div', { class: 'empty', id: 'sgEmpty' }, el('p', { text: 'Nothing to show.' })));
+}
+
+function renderDenied() {
+  show(el('div', { class: 'empty', id: 'sgDenied' }, el('p', { text: 'Admins only' })));
 }
 
 function renderSignIn() {
@@ -289,13 +649,13 @@ async function loadDashboard(token, anonKey, url) {
   } catch (e) {
     return null;
   }
-  if (!res.ok) return null;
+  if (!res.ok) return { error: true };
   let data = null;
-  try { data = await res.json(); } catch (e) { return null; }
+  try { data = await res.json(); } catch (e) { return { error: true }; }
   if (typeof data === 'string') {
-    try { data = JSON.parse(data); } catch (e) { return null; }
+    try { data = JSON.parse(data); } catch (e) { return { error: true }; }
   }
-  if (!data || data.ok !== true) return null;
+  if (!data || typeof data !== 'object') return { error: true };
   return data;
 }
 
@@ -305,7 +665,7 @@ let appliedToken = '';
 async function showForSession(session) {
   const cfg = window.SKILLTREE_CONFIG && window.SKILLTREE_CONFIG.supabase;
   const token = session && session.access_token || '';
-  if (token && token === appliedToken && (document.getElementById('sgDash') || document.getElementById('sgEmpty'))) return;
+  if (token && token === appliedToken && (document.getElementById('sgDash') || document.getElementById('sgEmpty') || document.getElementById('sgDenied'))) return;
   const gen = ++viewGen;
   appliedToken = token;
   if (!token || !cfg) {
@@ -316,13 +676,15 @@ async function showForSession(session) {
   if (who && session.user && session.user.email) who.textContent = session.user.email;
   const data = await loadDashboard(token, cfg.anonKey, cfg.url);
   if (gen !== viewGen) return;
-  if (!data) {
-    renderEmpty();
+  if (!data || data.error || data.ok !== true) {
+    if (data && data.ok === false) renderDenied();
+    else renderEmpty();
     return;
   }
   await loadLabels();
   if (gen !== viewGen) return;
   renderDashboard(data);
+  await refreshTutor(usageRange);
 }
 
 async function boot() {
@@ -353,5 +715,16 @@ async function boot() {
   else if (!appliedToken) renderSignIn();
 }
 
-boot();
+function init() {
+  if (started) return;
+  started = true;
+  if (main) {
+    main.addEventListener('click', onMainClick);
+    main.addEventListener('keydown', onMainKey);
+  }
+  boot();
+}
+
+window.SkillgroveAdmin = { init: init };
+init();
 })();
