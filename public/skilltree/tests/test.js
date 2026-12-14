@@ -15386,9 +15386,11 @@ async function test(name, fn) {
     assert(!/\$/.test(downText), downText);
     down._tutorMode = null;
     down._tutorBody = () => tutorRich;
-    await down.click('#sgRange7');
-    for (let i = 0; i < 40 && tutorRanges(down).filter(range => range === 7).length < 1; i++) await sleep(40);
+    const beforeRetry = tutorRanges(down).length;
+    await down.click('#sgRange30');
+    for (let i = 0; i < 40 && tutorRanges(down).length < beforeRetry + 1; i++) await sleep(40);
     await down.waitForSelector('#sgTutorSpend');
+    assert.strictEqual(tutorRanges(down)[tutorRanges(down).length - 1], 30);
     assert(/\$1\.50/.test(await down.evaluate(() => document.body.innerText)));
     await down._ctx.close();
   });

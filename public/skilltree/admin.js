@@ -9,6 +9,7 @@ let client = null;
 let started = false;
 let usageGen = 0;
 let usageRange = 30;
+let usageReady = false;
 
 function el(tag, props) {
   const node = document.createElement(tag);
@@ -437,17 +438,21 @@ async function refreshTutor(range) {
   const result = await fetchTutor(range, token);
   if (gen !== usageGen || sessionGen !== viewGen) return;
   if (result.state === 'denied') {
+    usageReady = false;
     renderDenied();
     return;
   }
   if (result.state === 'missing') {
+    usageReady = false;
     replaceTutor(tutorMissing(range));
     return;
   }
   if (result.state !== 'ok') {
+    usageReady = false;
     replaceTutor(tutorError(range));
     return;
   }
+  usageReady = true;
   replaceTutor(tutorPanel(result.data, range));
 }
 
@@ -460,7 +465,7 @@ function onMainClick(e) {
     range = Number(raw);
     if (range !== 7 && range !== 30 && range !== 90) return;
   }
-  if (range === usageRange) return;
+  if (range === usageRange && usageReady) return;
   refreshTutor(range);
 }
 
