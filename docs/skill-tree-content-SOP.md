@@ -77,6 +77,8 @@ Open course work is one GitHub issue per roadmap id, titled `[SG-xxx] <title>`. 
 - Author deep questions with `Bank.sym`, `Bank.order`, `Bank.find_error`, and `Bank.multi` in `tools/skilltree-content/banklib.py`. Do not hand-build those JSON fields.
 - Each question stands alone: never refer to another question, round, or mastery level ("the same device as before"), and never state the answer in the stem.
 - The key must be true in every case the stem allows. Write "possibly different", not "different", when equality is possible.
+- State every assumption the key depends on: the model (unity feedback, error = r − y), the sign or direction convention (current positive in +x), and exactly which quantity is wanted (the eigenvalue or the mode; the rate as an expression in which variables).
+- Proofread each stem, explanation, and pitfall as rendered before shipping: no repeated phrases, stray fragments, or notes to the author, and every formula written in an explanation matches the one the verifier computes (no dropped square root).
 - If a numeric or symbolic answer needs a function the answer box lacks (for example log10, since `log` is the natural log), say so in the stem or hint, or rephrase so it is not needed. Do not ask for an artificial form just to fit the input. When the answer is a pair or list, say exactly how to enter it.
 
 ## 6. Figures and math
@@ -87,14 +89,16 @@ Open course work is one GitHub issue per roadmap id, titled `[SG-xxx] <title>`. 
 - Use one math delimiter convention with no `$`, and render in strict mode. Use raw strings in code.
 - Figure text is plain SVG text: no raw `_`, `^`, `{}` or TeX in labels. Draw subscripts and superscripts with the template label helper or `<tspan>` baseline shift (ω/ωₚ, not `ω/ω_p`; e^{jωt} drawn as a superscript).
 - Figures are physically consistent with the item: circuits are closed (every wire meets a node and the source loop is complete, with a ground where one is implied), and plots match the stated numbers (a system that starts at rest starts at 0, a pulse returns to its baseline, and key values such as final level, τ, amplitude, and duration are labeled on the axes).
+- Every label, polarity, and direction in a figure agrees with the text, the key, and the alt text (forward-bias terminals, field arrow direction, which dopant atom). Alt text describes only what is drawn: never a marker, value, or part the figure lacks. Two figures in the same explainer must show different things, each matching its caption (for example zero bias vs reverse bias).
 
 ## 7. Explainers
 - Sections: idea, key equations, worked example, pitfalls, where this leads.
 - 250–500 words, at least one figure, the registry's notation.
 - Nothing from any quiz question appears in the worked example.
-- Learner text is plain text plus math in the one delimiter convention. Do not use markdown (`**bold**`, `_italic_`, `#`, backticks) in explainer or bank strings unless the renderer is confirmed to format it. Check the rendered page for literal markup before shipping.
+- Learner text is plain text plus math in the one delimiter convention. Do not use markdown (`**bold**`, `_italic_`, `#`, backticks, or list markup) in explainer or bank strings unless the renderer is confirmed to format it. A line starting with `- `, `* `, or `1.` renders literally. Write Common pitfalls (and any list) as separate plain sentences, not markdown bullets. Check the rendered page for literal markup before shipping.
 - Every explainer figure is referenced and explained in the text. Remove a figure the text never mentions.
 - Key equations are derived, or the explainer names the prerequisite skill that derives them and restates the bridge in one or two lines. Do not assert a result (a transfer function, step response, averaged power formula) that a learner cannot reproduce from what was taught.
+- The worked example shows every substituted value and constant (for example ε_si, q, n_i with units) and each intermediate result, so the learner can check the arithmetic. Do not drop in side facts the skill neither teaches nor tests (a one-line diffusion length, velocity saturation); cut them, or mention them only in "Where this leads" with the later skill that teaches them.
 - The explainer and bank cover what the skill title promises. A skill is not a recap of earlier skills.
 
 ## 8. Versioning
@@ -193,6 +197,7 @@ Be extra careful to follow good standard pedagogical practice. This section is t
 - Clear, unambiguous wording in explainers and question banks (define terms before use, one idea per sentence where possible, no trick phrasing, consistent notation across a course).
 - Design skills so a student feels **direct continuity** between prerequisites and later skills: each explainer explicitly builds on what its prerequisites taught (same notation, a short bridge from the prerequisite idea), and early questions in a bank connect back to the prerequisite before extending it.
 - **Prerequisite-term audit (hard check).** For every explainer and every question (stem, options, figure labels, and explanation), list each technical term, symbol, unit convention, identity, and tool used (for example dB, pole, s-plane, Laplace transform, atan2, radians vs degrees, KCL, Thevenin resistance, log10 change of base, cos²+sin²=1). Each must be taught in this skill's explainer or in a skill on its prerequisite chain. Otherwise define it briefly in the explainer, add the missing prerequisite, or remove it. A term defined in a later skill cannot appear in an earlier one. Distractors count too: an option a learner can only rule out with untaught knowledge (for example "diode") is not allowed. Content agents record the audit in the batch self-review.
+- **Course-level gaps.** When the same untaught concept shows up in three or more skills of a course (for example energy bands and the Fermi level across EE 105 device skills), add one prerequisite skill for it and wire it into each, instead of a gloss in every skill. "Where this leads" may name a later skill, but a later skill's term (cascode, Miller effect, channel-length modulation) never appears in the idea, key equations, worked example, figures, or explanations.
 - **No reliance on coming-soon skills.** A shipped bank or explainer must not depend on a prerequisite that is still coming soon. Teach the needed fact in this skill's explainer, or keep this skill coming soon until the prerequisite ships.
 - Use one name per quantity within a skill and across its prerequisites (do not call the field E in the explainer and F in a question, or the gain H in the explainer and G_v in a question). When a sign convention matters, say which (the pole is at s = −ωp; the pole frequency is ωp).
 
