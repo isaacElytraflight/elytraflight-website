@@ -15288,11 +15288,13 @@ async function test(name, fn) {
       examOpen: document.getElementById('exam').classList.contains('open'),
       modal: document.getElementById('modalBack').classList.contains('open'),
       resume: !!document.getElementById('examResume'),
+      view: !!document.getElementById('examViewResults'),
       notice: document.getElementById('examNoticeText').textContent
     }));
     assert.strictEqual(left.examOpen, false);
     assert.strictEqual(left.modal, true);
-    assert.strictEqual(left.resume, true);
+    assert.strictEqual(left.resume, false);
+    assert.strictEqual(left.view, true);
     assert.ok(left.notice.includes('Time ran out'), left.notice);
     await p._ctx.close();
   });
@@ -15362,6 +15364,20 @@ async function test(name, fn) {
     assert.strictEqual(after.endsAt, before.endsAt);
     assert.ok(after.gap < 1500, 'timer gap ' + after.gap);
     assert.ok(after.onQuestion.includes('5'));
+    await p.evaluate(() => {
+      const data = JSON.parse(localStorage.getItem('skilltree.exam.v1'));
+      data.endsAt = data.startedAt;
+      localStorage.setItem('skilltree.exam.v1', JSON.stringify(data));
+    });
+    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.waitForSelector('#exam.open #examScore');
+    await p.waitForSelector('#examTimeout');
+    const expired = await p.evaluate(() => ({
+      open: document.getElementById('exam').classList.contains('open'),
+      saved: localStorage.getItem('skilltree.exam.v1')
+    }));
+    assert.strictEqual(expired.open, true);
+    assert.strictEqual(expired.saved, null);
     await p.evaluate(() => localStorage.setItem('skilltree.exam.v1', '{not json'));
     await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
     await p.waitForSelector('#examNotice');

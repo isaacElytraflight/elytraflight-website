@@ -9506,6 +9506,11 @@ function examCallbacks() {
       if ($('examLoading')) return;
       if (!examOpen) {
         examNotice('Time ran out. The exam was submitted. Open Exam on the course to see the results.');
+        if ($('examResume') && mb && mb.classList.contains('open')) {
+          const boxId = examSession.source && examSession.source.boxId;
+          closeModal();
+          if (boxId) openExamSetup(boxId);
+        }
         return;
       }
       if (mb && mb.classList.contains('open')) closeModal();
@@ -9871,8 +9876,11 @@ function resumeSavedExam() {
   if (!restored.session) return;
   examSession = restored.session;
   examTimerHidden = false;
-  if (examSession.remainingMs() <= 0) examSession.submit('timeout');
-  else {
+  if (examSession.remainingMs() <= 0) {
+    examOpen = true;
+    examSession.submit('timeout');
+    if (!$('examScore')) renderExam();
+  } else {
     examSession.arm();
     examOpen = true;
     renderExam();
