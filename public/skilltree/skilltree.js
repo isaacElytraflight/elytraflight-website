@@ -9598,6 +9598,7 @@ async function startCourseExam(boxId, opts) {
   examSession = session;
   examTimerHidden = false;
   if (!session.start()) {
+    if (typeof session.dispose === 'function') session.dispose();
     examSession = null;
     closeExamSurface();
     examNotice(examLockMessage());
@@ -9958,11 +9959,17 @@ function resumeSavedExam() {
     examNotice('The saved exam could not be read, so it was discarded.');
     return;
   }
+  const session = applyLoadedExam(loaded);
   if (examLocked()) {
     examNotice(examLockMessage());
+    if (examSession && examSession.status === 'running') {
+      if (window.SkillgroveExam.releaseLock) window.SkillgroveExam.releaseLock({ storageKey: examSession.storageKey });
+      if (typeof examSession.dispose === 'function') examSession.dispose();
+      examSession = null;
+    }
+    if (examOpen) closeExamSurface();
     return;
   }
-  const session = applyLoadedExam(loaded);
   if (!session) return;
   if (session.status === 'running' || (session.status === 'finished' && !(loaded && loaded.expired))) showLiveExam();
 }

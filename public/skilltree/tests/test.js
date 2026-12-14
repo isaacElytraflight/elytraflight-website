@@ -15910,7 +15910,7 @@ async function test(name, fn) {
     assert.strictEqual(expired.reason, 'timeout');
     await launchExam(p, 'ee105-ch2', { count: 4, timeLimitMs: 60000 });
     await p.evaluate(() => {
-      Storage.prototype.setItem = function () { throw new DOMException('denied', 'QuotaExceededError'); };
+      localStorage.setItem = function () { throw new DOMException('denied', 'QuotaExceededError'); };
     });
     await p.click('#examSubmit');
     await p.click('#examConfirmSubmit');
@@ -16051,6 +16051,92 @@ async function test(name, fn) {
     assert.strictEqual(taken.open, false);
     assert.strictEqual(taken.notice, 'This exam is open in another tab. Close it there to continue here.');
     assert.strictEqual(taken.snap, null);
+    await p._ctx.close();
+  });
+
+  await test('exam storage write failure still yields a newer lock', async () => {
+    const p = await newPage();
+    await launchExam(p, 'ee105-ch2', { count: 4, timeLimitMs: 60000 });
+    const yielded = await p.evaluate(() => {
+      const started = JSON.parse(localStorage.getItem('skilltree.exam.v1.lock')).at;
+      const orig = localStorage.setItem.bind(localStorage);
+      localStorage.setItem = function () { throw new DOMException('denied', 'QuotaExceededError'); };
+      return new Promise(resolve => {
+        setTimeout(() => {
+          localStorage.setItem = orig;
+          const newer = JSON.stringify({ tabId: 'tab-b', at: started + 500 });
+          localStorage.setItem('skilltree.exam.v1.lock', newer);
+          window.dispatchEvent(new StorageEvent('storage', {
+            key: 'skilltree.exam.v1.lock',
+            newValue: newer,
+            storageArea: localStorage
+          }));
+          resolve({
+            open: document.getElementById('exam').classList.contains('open'),
+            notice: document.getElementById('examNoticeText') && document.getElementById('examNoticeText').textContent,
+            snap: window.__skillgrove.timedExam.snapshot()
+          });
+        }, 1200);
+      });
+    });
+    assert.strictEqual(yielded.open, false);
+    assert.strictEqual(yielded.notice, 'This exam is open in another tab. Close it there to continue here.');
+    assert.strictEqual(yielded.snap, null);
+    await p._ctx.close();
+  });
+
+  await test('exam second tab older lock does not abort start', async () => {
+    const p = await newPage();
+    await launchExam(p, 'ee105-ch2', { count: 4, timeLimitMs: 60000 });
+    const restarted = await p.evaluate(async () => {
+      const mine = JSON.parse(localStorage.getItem('skilltree.exam.v1.lock'));
+      localStorage.setItem('skilltree.exam.v1.lock', JSON.stringify({ tabId: 'tab-b', at: mine.at - 1000 }));
+      const result = await window.__skillgrove.timedExam.launch('ee105-ch2', { count: 4, timeLimitMs: 60000 });
+      const lock = JSON.parse(localStorage.getItem('skilltree.exam.v1.lock'));
+      const snap = window.__skillgrove.timedExam.snapshot();
+      return {
+        ok: !!(result && result.ok),
+        open: document.getElementById('exam').classList.contains('open'),
+        status: snap && snap.status,
+        tabId: lock.tabId,
+        owner: mine.tabId,
+        notice: document.getElementById('examNoticeText') && document.getElementById('examNoticeText').textContent
+      };
+    });
+    assert.strictEqual(restarted.ok, true);
+    assert.strictEqual(restarted.open, true);
+    assert.strictEqual(restarted.status, 'running');
+    assert.strictEqual(restarted.tabId, restarted.owner);
+    assert.notStrictEqual(restarted.notice, 'This exam is open in another tab. Close it there to continue here.');
+    await p._ctx.close();
+  });
+
+  await test('exam reload keeps a resumed exam after an older lock', async () => {
+    const p = await newPage();
+    await launchExam(p, 'ee105-ch2', { count: 4, timeLimitMs: 60000 });
+    await p.evaluateOnNewDocument(() => {
+      const orig = localStorage.setItem.bind(localStorage);
+      let armed = false;
+      localStorage.setItem = function (key, value) {
+        if (!armed && key === 'skilltree.exam.v1.lock') {
+          armed = true;
+          window.__lockHook = 1;
+          const mine = JSON.parse(value);
+          orig(key, JSON.stringify({ tabId: 'tab-b', at: mine.at - 1000 }));
+          return;
+        }
+        return orig(key, value);
+      };
+    });
+    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.waitForSelector('#exam.open #examGrid');
+    const resumed = await p.evaluate(() => {
+      const snap = window.__skillgrove.timedExam.snapshot();
+      return { status: snap && snap.status, timers: snap && snap.timers, hook: window.__lockHook || 0 };
+    });
+    assert.strictEqual(resumed.hook, 1);
+    assert.strictEqual(resumed.status, 'running');
+    assert.ok(resumed.timers >= 1);
     await p._ctx.close();
   });
 

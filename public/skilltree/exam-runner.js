@@ -112,17 +112,11 @@
     }
   }
 
-  function otherTabHolds(key) {
-    var lock = readLock(key);
-    if (!lock || lock.tabId === tabId) return false;
-    return Date.now() - lock.at < LOCK_STALE_MS;
-  }
-
   function writeLock(key) {
     var record = { tabId: tabId, at: Date.now() };
-    ownedLock[key] = record;
     try { localStorage.setItem(lockKey(key), JSON.stringify(record)); }
-    catch (e) { }
+    catch (e) { return; }
+    ownedLock[key] = record;
   }
 
   // A newer timestamp wins. Equal timestamps break the tie by tab id, and the greater id wins.
@@ -143,7 +137,7 @@
   }
 
   function holdLock(key) {
-    if (otherTabHolds(key)) return false;
+    if (foreignTakeover(key)) return false;
     writeLock(key);
     if (!heartbeats[key]) {
       heartbeats[key] = setInterval(function () {
@@ -751,7 +745,7 @@
       }
       return { ok: true, discarded: false, reason: '', session: active, expired: false };
     }
-    if (data.status === 'running' && data.endsAt > now && otherTabHolds(key)) {
+    if (data.status === 'running' && data.endsAt > now && foreignTakeover(key)) {
       return { ok: false, discarded: false, reason: 'locked', session: null, expired: false };
     }
     if (active && active.storageKey === key) active.dispose();
@@ -906,7 +900,7 @@
     loadExam: loadExam,
     saveExam: saveExam,
     clearExam: clearExam,
-    lockHeldByOther: function (config) { return otherTabHolds(storageKey(config)); },
+    lockHeldByOther: function (config) { return foreignTakeover(storageKey(config)); },
     releaseLock: function (config) { releaseLock(storageKey(config)); },
     sampleEvenly: sampleEvenly,
     itemAnswered: itemAnswered,
