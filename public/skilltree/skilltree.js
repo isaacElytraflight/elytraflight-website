@@ -9504,17 +9504,13 @@ function examCallbacks() {
     onExpire() {
       if (!examSession || examSession.status !== 'done') return;
       if ($('examLoading')) return;
-      if (!examOpen) {
-        examNotice('Time ran out. The exam was submitted. Open Exam on the course to see the results.');
-        if ($('examResume') && mb && mb.classList.contains('open')) {
-          const boxId = examSession.source && examSession.source.boxId;
-          closeModal();
-          if (boxId) openExamSetup(boxId);
-        }
+      if (examOpen) {
+        if (mb && mb.classList.contains('open')) closeModal();
+        renderExam();
         return;
       }
-      if (mb && mb.classList.contains('open')) closeModal();
-      renderExam();
+      if (window.SkillgroveExam && window.SkillgroveExam.saveResults) window.SkillgroveExam.saveResults(examSession);
+      noteExpiredResumeDialog();
     }
   };
 }
@@ -9608,6 +9604,69 @@ async function startCourseExam(boxId, opts) {
   return { ok: true, count: items.length, reason: '' };
 }
 
+function sessionFromPending(data) {
+  const result = Object.assign({}, data.result, { items: data.items });
+  return {
+    id: data.id,
+    title: data.title || 'Exam',
+    source: data.source || null,
+    items: data.items,
+    status: 'done',
+    result: result,
+    index: 0,
+    remainingMs: () => 0
+  };
+}
+
+function takePendingResults() {
+  if (!window.SkillgroveExam || !window.SkillgroveExam.readResults) return null;
+  const got = window.SkillgroveExam.readResults();
+  if (!got) return null;
+  if (got.discarded) {
+    examNotice('The saved exam results were discarded (corrupt).');
+    return null;
+  }
+  return got.data;
+}
+
+function viewPendingExam() {
+  if (window.SkillgroveExam && window.SkillgroveExam.clearResults) window.SkillgroveExam.clearResults();
+  examOpen = true;
+  renderExam();
+}
+
+function noteExpiredResumeDialog() {
+  if (!mb || !mb.classList.contains('open') || !$('examResume') || !mEl) return;
+  const title = mEl.querySelector('h2');
+  if (title) title.textContent = 'Exam finished';
+  const body = mEl.querySelector('p');
+  if (body) {
+    body.id = 'examTimeUp';
+    body.textContent = 'Time ran out; your exam was submitted';
+  }
+  const acts = mEl.querySelector('.acts');
+  if (!acts) return;
+  acts.replaceChildren(el('button', {
+    type: 'button', class: 'btn primary', id: 'examViewResults',
+    onclick: () => { closeModal(); viewPendingExam(); }
+  }, 'View results'));
+}
+
+function showPendingEntry(boxId) {
+  const pending = takePendingResults();
+  if (!pending) return false;
+  if (!examSession || examSession.status !== 'done' || !examSession.result) examSession = sessionFromPending(pending);
+  openModal({
+    title: 'Exam finished',
+    body: el('p', { id: 'examTimeUp', text: 'Time ran out; your exam was submitted' }),
+    actions: [
+      { label: 'View results', kind: 'primary', id: 'examViewResults', onClick: () => viewPendingExam() }
+    ]
+  });
+  mEl.dataset.examCourse = boxId;
+  return true;
+}
+
 function openExamSetup(boxId) {
   closeTreeScope();
   if (examSession && examSession.status === 'running') {
@@ -9619,19 +9678,10 @@ function openExamSetup(boxId) {
         { label: 'Replace it', id: 'examReplace', onClick: () => openExamSetupForm(boxId) }
       ]
     });
+    mEl.dataset.examCourse = boxId;
     return;
   }
-  if (examSession && examSession.status === 'done' && examSession.result) {
-    openModal({
-      title: 'Exam finished',
-      body: el('p', { text: 'The last exam on this device is finished. You can review it, or start another.' }),
-      actions: [
-        { label: 'View results', kind: 'primary', id: 'examViewResults', onClick: () => { examOpen = true; renderExam(); } },
-        { label: 'Start another', id: 'examStartAnother', onClick: () => openExamSetupForm(boxId) }
-      ]
-    });
-    return;
-  }
+  if (showPendingEntry(boxId)) return;
   openExamSetupForm(boxId);
 }
 
@@ -9876,11 +9926,8 @@ function resumeSavedExam() {
   if (!restored.session) return;
   examSession = restored.session;
   examTimerHidden = false;
-  if (examSession.remainingMs() <= 0) {
-    examOpen = true;
-    examSession.submit('timeout');
-    if (!$('examScore')) renderExam();
-  } else {
+  if (examSession.remainingMs() <= 0) examSession.submit('timeout');
+  else {
     examSession.arm();
     examOpen = true;
     renderExam();

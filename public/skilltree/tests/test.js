@@ -15288,14 +15288,23 @@ async function test(name, fn) {
       examOpen: document.getElementById('exam').classList.contains('open'),
       modal: document.getElementById('modalBack').classList.contains('open'),
       resume: !!document.getElementById('examResume'),
-      view: !!document.getElementById('examViewResults'),
-      notice: document.getElementById('examNoticeText').textContent
+      setup: !!document.getElementById('examSetup'),
+      course: document.getElementById('modal').dataset.examCourse,
+      text: document.getElementById('examTimeUp') && document.getElementById('examTimeUp').textContent,
+      pending: localStorage.getItem('skilltree.exam.results.v1'),
+      saved: localStorage.getItem('skilltree.exam.v1')
     }));
     assert.strictEqual(left.examOpen, false);
     assert.strictEqual(left.modal, true);
     assert.strictEqual(left.resume, false);
-    assert.strictEqual(left.view, true);
-    assert.ok(left.notice.includes('Time ran out'), left.notice);
+    assert.strictEqual(left.setup, false);
+    assert.strictEqual(left.course, 'ee105-ucb');
+    assert.strictEqual(left.text, 'Time ran out; your exam was submitted');
+    assert.ok(left.pending && left.pending.includes('"reason":"timeout"'), left.pending);
+    assert.strictEqual(left.saved, null);
+    await p.click('#examViewResults');
+    await p.waitForSelector('#exam.open #examScore');
+    assert.strictEqual(await p.evaluate(() => localStorage.getItem('skilltree.exam.results.v1')), null);
     await p._ctx.close();
   });
 
@@ -15370,14 +15379,14 @@ async function test(name, fn) {
       localStorage.setItem('skilltree.exam.v1', JSON.stringify(data));
     });
     await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
-    await p.waitForSelector('#exam.open #examScore');
-    await p.waitForSelector('#examTimeout');
     const expired = await p.evaluate(() => ({
-      open: document.getElementById('exam').classList.contains('open'),
-      saved: localStorage.getItem('skilltree.exam.v1')
+      open: document.getElementById('exam') && document.getElementById('exam').classList.contains('open'),
+      saved: localStorage.getItem('skilltree.exam.v1'),
+      pending: localStorage.getItem('skilltree.exam.results.v1')
     }));
-    assert.strictEqual(expired.open, true);
+    assert.strictEqual(expired.open, false);
     assert.strictEqual(expired.saved, null);
+    assert.ok(expired.pending && expired.pending.includes('"reason":"timeout"'), expired.pending);
     await p.evaluate(() => localStorage.setItem('skilltree.exam.v1', '{not json'));
     await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
     await p.waitForSelector('#examNotice');

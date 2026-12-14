@@ -55,8 +55,14 @@
  *   Corrupt JSON, a wrong version, a clock that starts in the future, or a
  *   save that cannot be rendered is removed and returned as discarded.
  *   An endsAt already in the past is resumed as expired so the host can
- *   submit; it is not discarded. A finished exam is not stored: submit()
- *   deletes the save, and only if that save is still this session's id.
+ *   submit; it is not discarded. submit() deletes the in-progress save,
+ *   and only if that save is still this session's id.
+ *
+ * saveResults(session) writes a finished exam to 'skilltree.exam.results.v1'.
+ * readResults() returns that payload, or { discarded:true } when it is
+ * corrupt (the bad value is removed). clearResults() removes it. The host
+ * uses this when a closed exam expires, and clears it after the learner
+ * views the results. It is not the in-progress save.
  *
  * sampleEvenly(pools, count, rng) -> [{ skillId, skillName, question, key }]
  *   pools: [{ skillId, skillName, questions: [...] }]. Empty pools are
@@ -74,6 +80,7 @@
   'use strict';
 
   var STORAGE_KEY = 'skilltree.exam.v1';
+  var RESULTS_KEY = 'skilltree.exam.results.v1';
   var active = null;
   var liveTimers = 0;
 
@@ -459,13 +466,65 @@
     return out;
   }
 
+  function saveResults(session) {
+    if (!session || !session.result) return;
+    var items = (session.result.items || []).map(function (item) {
+      var copy = copyItem(item);
+      copy.correct = !!item.correct;
+      return copy;
+    });
+    var result = session.result;
+    var payload = {
+      v: 1,
+      id: session.id,
+      title: session.title,
+      source: session.source || null,
+      items: items,
+      result: {
+        correct: result.correct,
+        total: result.total,
+        score: result.score,
+        timeUsedMs: result.timeUsedMs,
+        timeLimitMs: result.timeLimitMs,
+        reason: result.reason,
+        missedSkills: result.missedSkills || []
+      }
+    };
+    try { localStorage.setItem(RESULTS_KEY, JSON.stringify(payload)); } catch (e) { }
+  }
+
+  function readResults() {
+    var got = readRaw(RESULTS_KEY);
+    if (got.error || got.raw == null || got.raw === '') return null;
+    var data;
+    try { data = JSON.parse(got.raw); }
+    catch (e) {
+      removeKey(RESULTS_KEY);
+      return { discarded: true };
+    }
+    if (!data || data.v !== 1 || !data.result || !Array.isArray(data.items) || !data.items.length) {
+      removeKey(RESULTS_KEY);
+      return { discarded: true };
+    }
+    data.result.items = data.items;
+    return { discarded: false, data: data };
+  }
+
+  function clearResults() {
+    removeKey(RESULTS_KEY);
+  }
+
   root.SkillgroveExam = {
     STORAGE_KEY: STORAGE_KEY,
+    RESULTS_KEY: RESULTS_KEY,
     create: create,
     restore: restore,
     sampleEvenly: sampleEvenly,
     itemAnswered: itemAnswered,
     timerCount: function () { return liveTimers; },
-    validateSave: validateSave
+    validateSave: validateSave,
+    saveResults: saveResults,
+    readResults: readResults,
+    clearResults: clearResults
   };
 })(typeof window !== 'undefined' ? window : globalThis);
