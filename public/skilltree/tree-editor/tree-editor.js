@@ -27,6 +27,7 @@
   var previewOn = false;
   var previewStates = {};
   var previewSeed = 1;
+  var comingSoon = Object.create(null);
   var lastExport = null;
   var seedShape = null;
   var seedNote = '';
@@ -50,6 +51,14 @@
   function chaptersOf(courseId) {
     var course = catalog[courseId];
     return course && course.chapters ? course.chapters : [];
+  }
+
+  function skillsOf(courseId) {
+    var out = [];
+    chaptersOf(courseId).forEach(function (chapter) {
+      (chapter.skills || []).forEach(function (id) { out.push(id); });
+    });
+    return out;
   }
 
   function chaptersByCourse() {
@@ -101,11 +110,29 @@
     return typeof value === 'number' && isFinite(value);
   }
 
+  var LEAF_SCALE_MIN = R.LEAF_SCALE_MIN;
+  var LEAF_SCALE_MAX = R.LEAF_SCALE_MAX;
+  var SLIDER_STEPS = 1000;
+
   function leafScaleOf(value) {
     if (!isFiniteNumber(value)) return 1;
-    if (value < 0.3) return 0.3;
-    if (value > 3) return 3;
+    if (value < LEAF_SCALE_MIN) return LEAF_SCALE_MIN;
+    if (value > LEAF_SCALE_MAX) return LEAF_SCALE_MAX;
     return value;
+  }
+
+  /* Log slider so 0.3× and 2× stay usable across a 30× range. The thumb position
+     is 0..SLIDER_STEPS; the stored leaf_scale is the rounded multiplier. */
+  function scaleToSlider(scale) {
+    var s = leafScaleOf(scale);
+    var t = Math.log(s / LEAF_SCALE_MIN) / Math.log(LEAF_SCALE_MAX / LEAF_SCALE_MIN);
+    return String(Math.round(clamp(t, 0, 1) * SLIDER_STEPS));
+  }
+
+  function sliderToScale(pos) {
+    var t = clamp(Number(pos) / SLIDER_STEPS, 0, 1);
+    var scale = LEAF_SCALE_MIN * Math.pow(LEAF_SCALE_MAX / LEAF_SCALE_MIN, t);
+    return leafScaleOf(Math.round(scale * 100) / 100);
   }
 
   function fail(message) {
@@ -324,14 +351,55 @@
     drawHandles();
   }
 
+  function viewportWorld() {
+    var w = Math.max(1, svg.clientWidth || 1);
+    var h = Math.max(1, svg.clientHeight || 1);
+    var k = view.k || 1;
+    /* Screen-pixel cushion so a leaf does not pop in at the edge mid-drag. */
+    var pad = 240 / k;
+    return {
+      minX: (0 - view.x) / k - pad,
+      minY: (0 - view.y) / k - pad,
+      maxX: (w - view.x) / k + pad,
+      maxY: (h - view.y) / k + pad
+    };
+  }
+
+  function indexComingSoon(doc) {
+    var set = Object.create(null);
+    var list = doc && doc.skills || [];
+    list.forEach(function (skill) {
+      if (skill && skill.id && skill.status === 'coming-soon') set[skill.id] = true;
+    });
+    return set;
+  }
+
+  /* Preview off: coming-soon skills are buds, the same as not-ready. Everything else is available. */
+  function restingStates(courseId) {
+    return skillsOf(courseId).map(function (id) {
+      return comingSoon[id] ? 'pending' : 'green';
+    });
+  }
+
   function drawOptions() {
     var labels = {};
     Object.keys(catalog).forEach(function (id) { labels[id] = courseLabel(id); });
+    var states = null;
+    if (shape) {
+      if (previewOn) states = previewStates;
+      else {
+        states = {};
+        shape.shoots.forEach(function (shoot) {
+          states[shoot.id] = restingStates(shoot.course);
+        });
+      }
+    }
     return {
-      states: previewOn ? previewStates : null,
+      states: states,
       selected: selected,
       zoom: view.k,
-      labels: labels
+      labels: labels,
+      view: viewportWorld()
     };
   }
 
@@ -391,7 +459,11 @@
     var counts = document.getElementById('counts');
     selectionStillThere();
     if (counts && shape) {
-      counts.textContent = shape.limbs.length + ' limbs · ' + shape.shoots.length + ' shoots';
+      var leaves = 0;
+      if (model) {
+        model.shoots.forEach(function (shoot) { leaves += shoot.leaves ? shoot.leaves.length : 0; });
+      }
+      counts.textContent = shape.limbs.length + ' limbs · ' + shape.shoots.length + ' shoots · ' + leaves + ' leaves';
     }
     clearNode(body);
     if (!selected) {
@@ -434,9 +506,10 @@
         var info = document.createElement('p');
         info.className = 'meta';
         var count = chaptersOf(shoot.course).length;
-        info.textContent = count + ' chapter' + (count === 1 ? '' : 's') + ' · ' + (model && model.shoots.some(function (item) {
+        var skills = skillsOf(shoot.course).length;
+        info.textContent = count + ' chapter' + (count === 1 ? '' : 's') + ' · ' + skills + ' skill' + (skills === 1 ? '' : 's') + ' · ' + (model && model.shoots.some(function (item) {
           return item.id === shoot.id && item.short;
-        }) ? 'too short for its leaves' : 'leaf spacing fits');
+        }) ? 'too short for its twigs' : 'twig spacing fits');
         body.appendChild(info);
       }
     }
@@ -493,8 +566,14 @@
     var value = leafScaleOf(shape.leaf_scale);
     shape.leaf_scale = value;
     var shown = value.toFixed(2);
-    if (Number(input.value) !== value) input.value = shown;
     label.textContent = shown;
+    input.setAttribute('aria-valuetext', shown + '×');
+    input.setAttribute('aria-valuemin', String(LEAF_SCALE_MIN));
+    input.setAttribute('aria-valuemax', String(LEAF_SCALE_MAX));
+    if (document.activeElement !== input) {
+      var pos = scaleToSlider(value);
+      if (input.value !== pos) input.value = pos;
+    }
   }
 
   function applyLeafScale(value) {
@@ -508,7 +587,7 @@
     if (!previewOn) return;
     var shoot = findShoot(shootId);
     if (!shoot || previewStates[shootId]) return;
-    previewStates[shootId] = randomStates(chaptersOf(shoot.course).length, previewSeed + shootId.length);
+    previewStates[shootId] = randomStates(skillsOf(shoot.course).length, previewSeed + shootId.length);
   }
 
   function randomStates(count, seed) {
@@ -543,7 +622,7 @@
     if (!previewOn || !shape) return;
     previewSeed++;
     shape.shoots.forEach(function (shoot, index) {
-      previewStates[shoot.id] = randomStates(chaptersOf(shoot.course).length, previewSeed * 1000 + index * 17);
+      previewStates[shoot.id] = randomStates(skillsOf(shoot.course).length, previewSeed * 1000 + index * 17);
     });
   }
 
@@ -574,23 +653,53 @@
     return best;
   }
 
+  function leafPreviewState(shoot, leaf) {
+    if (!previewOn) return comingSoon[leaf.skillId] ? 'pending' : 'green';
+    var row = previewStates[shoot.id];
+    var state = row && row[leaf.index];
+    if (state === 'gold' || state === 'green' || state === 'pending') return state;
+    return 'green';
+  }
+
   function hitShoot(world) {
     if (!model) return null;
-    var best = null;
-    var bestD = Infinity;
-    model.shoots.forEach(function (shoot) {
-      var limit = Math.max(12 / view.k, 8);
-      var d = R.distToChain(world.x, world.y, shoot.samples);
-      shoot.leaves.forEach(function (leaf) {
-        var leafD = Math.hypot(world.x - leaf.x, world.y - leaf.y);
-        if (leafD < d) d = leafD;
-      });
-      if (d < limit && d < bestD) {
-        bestD = d;
-        best = shoot;
+    /* Grab radius for empty space near wood. Only the painted ribbon covers a leaf. */
+    var limit = Math.max(12 / view.k, 8);
+    var shoots = model.shoots;
+    var near = null;
+    var nearD = limit;
+    var picked = selected && selected.kind === 'shoot' ? selected.id : '';
+    function consider(owner, samples, widthAt, pad) {
+      var cover = R.chainCover(world.x, world.y, samples, widthAt, pad);
+      if (cover.d < nearD) {
+        nearD = cover.d;
+        near = owner;
       }
-    });
-    return best;
+      return cover;
+    }
+    for (var s = shoots.length - 1; s >= 0; s--) {
+      var shoot = shoots[s];
+      var twigs = shoot.twigs || [];
+      var stroke = shoot.id === picked ? 1.25 : 0;
+      for (var t = twigs.length - 1; t >= 0; t--) {
+        var twig = twigs[t];
+        var leaves = twig.leaves || [];
+        for (var i = leaves.length - 1; i >= 0; i--) {
+          if (R.leafContains(leaves[i], world.x, world.y, leafPreviewState(shoot, leaves[i]), view.k)) {
+            return { shoot: shoot, d: 0 };
+          }
+        }
+        var twigCover = consider(shoot, twig.samples, R.twigRibbonWidth, 0);
+        if (twigCover.hit) return { shoot: shoot, d: 0 };
+      }
+      var wood = consider(shoot, shoot.samples, R.shootRibbonWidth, stroke);
+      if (wood.hit) return { shoot: shoot, d: 0 };
+      if (shoot.short) {
+        var flag = R.chainOutline(world.x, world.y, shoot.samples, function () { return 16; }, 5);
+        if (flag.hit) return { shoot: shoot, d: 0 };
+      }
+    }
+    return near ? { shoot: near, d: nearD } : null;
   }
 
   function hitLimb(world) {
@@ -605,7 +714,7 @@
         best = limb;
       }
     });
-    return best;
+    return best ? { limb: best, d: bestD } : null;
   }
 
   function shootGrab(shootId, world) {
@@ -630,7 +739,7 @@
       return;
     }
     var world = clientToWorld(event.clientX, event.clientY);
-    /* Handles win over shoots, limbs, and labels. Labels never start a drag. */
+    /* Handles win over shoots, limbs, and labels. A label is painted on top and does not drag. */
     var handle = hitHandle(world);
     if (handle) {
       drag = {
@@ -652,7 +761,14 @@
       }
       return;
     }
-    var shoot = hitShoot(world);
+    if (hitLabel(event.clientX, event.clientY)) {
+      drag = null;
+      return;
+    }
+    /* A twig can reach back toward its limb. The closer wood wins. */
+    var shootHit = hitShoot(world);
+    var limbHit = hitLimb(world);
+    var shoot = shootHit && (!limbHit || shootHit.d <= limbHit.d) ? shootHit.shoot : null;
     if (shoot) {
       var bodyGrab = shootGrab(shoot.id, world);
       drag = {
@@ -667,7 +783,7 @@
       };
       return;
     }
-    var limb = hitLimb(world);
+    var limb = limbHit ? limbHit.limb : null;
     if (limb) {
       var t = R.closestT(limb.samples, world.x, world.y);
       drag = {
@@ -680,20 +796,23 @@
       };
       return;
     }
-    if (hitLabel(event.clientX, event.clientY)) {
-      drag = null;
-      return;
-    }
     drag = { kind: 'pan', moved: false, x: event.clientX, y: event.clientY, lastX: event.clientX, lastY: event.clientY };
     pinch = null;
   }
 
   function hitLabel(clientX, clientY) {
-    if (!svg) return false;
+    if (!svg || !svg.createSVGPoint) return false;
     var labels = svg.querySelectorAll('.tree-label');
+    var pt = svg.createSVGPoint();
+    pt.x = clientX;
+    pt.y = clientY;
     for (var i = 0; i < labels.length; i++) {
-      var box = labels[i].getBoundingClientRect();
-      if (clientX >= box.left && clientX <= box.right && clientY >= box.top && clientY <= box.bottom) return true;
+      var text = labels[i];
+      if (!text.getCharNumAtPosition || !text.getScreenCTM) continue;
+      var ctm = text.getScreenCTM();
+      if (!ctm) continue;
+      var local = pt.matrixTransform(ctm.inverse());
+      if (text.getCharNumAtPosition(local) >= 0) return true;
     }
     return false;
   }
@@ -748,6 +867,7 @@
       drag.lastY = event.clientY;
       if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 4) drag.moved = true;
       applyCamera();
+      if (model) R.cull(svg, drawOptions());
       return;
     }
     if (Math.hypot(dx, dy) > 4) drag.moved = true;
@@ -1018,10 +1138,14 @@
     if (catalog && Object.keys(catalog).length) return Promise.resolve(catalog);
     if (!catalogPromise) {
       catalogPromise = fetchJson('../manifest.json').then(function (manifest) {
-        return fetchJson('../' + manifest.collections.file);
-      }).then(function (collections) {
-        var indexed = indexCatalog(collections);
+        return Promise.all([
+          fetchJson('../' + manifest.collections.file),
+          fetchJson('../' + manifest.skills.file)
+        ]);
+      }).then(function (pair) {
+        var indexed = indexCatalog(pair[0]);
         if (Object.keys(indexed).length) catalog = indexed;
+        comingSoon = indexComingSoon(pair[1]);
         return catalog;
       }).catch(function (err) {
         catalogPromise = null;
@@ -1151,13 +1275,16 @@
     });
     input.addEventListener('input', function () {
       armUndo();
-      applyLeafScale(Number(input.value));
+      applyLeafScale(sliderToScale(input.value));
     });
     input.addEventListener('pointerup', endGesture);
     input.addEventListener('pointercancel', endGesture);
     input.addEventListener('keyup', endGesture);
     input.addEventListener('change', endGesture);
-    input.addEventListener('blur', endGesture);
+    input.addEventListener('blur', function () {
+      endGesture();
+      syncLeafScale();
+    });
     input.addEventListener('wheel', function (event) {
       event.preventDefault();
       event.stopPropagation();
@@ -1194,6 +1321,7 @@
     window.addEventListener('resize', function () {
       if (!svg) return;
       R.drawSky(svg, svg.clientWidth, svg.clientHeight);
+      if (model) R.cull(svg, drawOptions());
     });
   }
 
@@ -1207,7 +1335,13 @@
       var chapters = [];
       (box.children || []).forEach(function (childId) {
         var child = byId[childId];
-        if (child && child.kind === 'chapter') chapters.push({ id: child.id, title: child.title || child.id });
+        if (child && child.kind === 'chapter') {
+          var skills = [];
+          (child.skills || []).forEach(function (skillId) {
+            if (typeof skillId === 'string' && skillId) skills.push(skillId);
+          });
+          chapters.push({ id: child.id, title: child.title || child.id, skills: skills });
+        }
       });
       courses[box.id] = {
         id: box.id,
@@ -1246,8 +1380,11 @@
       if (gen !== applyGen) return;
       var collections = await fetchJson('../' + manifest.collections.file);
       if (gen !== applyGen) return;
+      var skillsDoc = await fetchJson('../' + manifest.skills.file);
+      if (gen !== applyGen) return;
       catalog = indexCatalog(collections);
       catalogPromise = Promise.resolve(catalog);
+      comingSoon = indexComingSoon(skillsDoc);
       R.drawSky(svg, svg.clientWidth, svg.clientHeight);
       if (drainPendingLoad()) {
         markReady();
@@ -1352,6 +1489,33 @@
     get listenerCount() { return listenerCount; },
     get ready() { return document.documentElement.dataset.ginkgoReady === '1'; },
     shape: function () { return shape ? exportShape(shape) : null; },
+    chapters: function () { return chaptersByCourse(); },
+    leafCount: function () {
+      if (!model) return 0;
+      var n = 0;
+      model.shoots.forEach(function (shoot) { n += shoot.leaves ? shoot.leaves.length : 0; });
+      return n;
+    },
+    foliage: function () {
+      if (!model) return [];
+      return model.shoots.map(function (shoot) {
+        return {
+          id: shoot.id,
+          course: shoot.course,
+          twigs: (shoot.twigs || []).map(function (twig) {
+            return {
+              id: twig.chapterId,
+              angle: twig.angle,
+              length: twig.length,
+              jitterAngle: twig.jitterAngle,
+              leaves: twig.leaves.map(function (leaf) {
+                return { id: leaf.skillId, rot: leaf.rot, jitter: leaf.jitter, siblings: leaf.siblings || [] };
+              })
+            };
+          })
+        };
+      });
+    },
     courseIds: function () { return Object.keys(catalog).sort(); },
     unplaced: function () { return shape ? unplacedIds() : []; },
     selected: function () { return selected ? { kind: selected.kind, id: selected.id } : null; },

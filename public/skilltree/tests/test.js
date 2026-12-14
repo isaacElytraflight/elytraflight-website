@@ -13834,6 +13834,18 @@ async function test(name, fn) {
     return shape.shoots.filter(s => s.limb === limb).sort((a, b) => a.t - b.t).map(s => s.course);
   }
 
+  async function setGinkgoLeafScale(p, scale) {
+    await p.evaluate(scale => {
+      const input = document.getElementById('leafScale');
+      const min = Number(input.dataset.scaleMin);
+      const max = Number(input.dataset.scaleMax);
+      const steps = Number(input.max);
+      const t = Math.log(scale / min) / Math.log(max / min);
+      input.value = String(Math.round(Math.max(0, Math.min(1, t)) * steps));
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }, scale);
+  }
+
   await test('ginkgo editor loads the seed tree', async () => {
     const p = await openGinkgoEditor();
     const robots = await p.$eval('meta[name="robots"]', el => el.content);
@@ -13854,17 +13866,73 @@ async function test(name, fn) {
     assert.deepStrictEqual(coursesOn(shape, 'eng-math'), ['eecs126', 'eecs127', 'nlo-tugraz']);
     assert.deepStrictEqual(coursesOn(shape, 'mechanical'), ['me132']);
     assert.deepStrictEqual(shape.shoots.map(s => s.course).sort(), courseIds);
-    const leaves = await p.$eval('[data-course="cs61a"]', el => el.querySelectorAll('.leaf').length);
-    assert.strictEqual(leaves, 11, 'CS 61A leaf per chapter');
+    const cs61a = await p.evaluate(async () => {
+      const manifest = await (await fetch('../manifest.json')).json();
+      const collections = await (await fetch('../' + manifest.collections.file)).json();
+      const byId = {};
+      collections.boxes.forEach(box => { byId[box.id] = box; });
+      const course = byId.cs61a;
+      let skills = 0;
+      (course.children || []).forEach(id => {
+        const chapter = byId[id];
+        if (chapter && chapter.kind === 'chapter') skills += (chapter.skills || []).length;
+      });
+      const root = document.querySelector('[data-course="cs61a"]');
+      return {
+        skills,
+        chapters: course.children.length,
+        leaves: root.querySelectorAll('.leaf').length,
+        twigs: root.querySelectorAll('[data-twig]').length,
+        hidden: [...root.querySelectorAll('.leaf')].filter(el => el.getAttribute('data-culled') === '1').length
+      };
+    });
+    assert.strictEqual(cs61a.twigs, cs61a.chapters, 'CS 61A twig per chapter');
+    assert.strictEqual(cs61a.leaves, cs61a.skills, 'CS 61A leaf per skill');
+    assert.strictEqual(cs61a.hidden, 0, 'fitted view culled a CS 61A leaf');
     assert.strictEqual(await p.$$eval('[data-short="1"]', nodes => nodes.length), 0);
     assert.ok(await p.$$eval('#trunk path', nodes => nodes.length) >= 4);
     assert.ok(await p.$$eval('.star', nodes => nodes.length) >= 40);
-    const greens = await p.$$eval('.leaf-green', nodes => nodes.length);
-    const allLeaves = await p.$$eval('.leaf', nodes => nodes.length);
-    assert.strictEqual(greens, allLeaves);
-    assert.ok(allLeaves > 100);
-    assert.strictEqual(await p.$$eval('.leaf-pending, .sparkle', nodes => nodes.length), 0);
-    await p.screenshot({ path: '/opt/cursor/artifacts/ginkgo-editor-seed.png' });
+    const resting = await p.evaluate(async () => {
+      const manifest = await (await fetch('../manifest.json')).json();
+      const doc = await (await fetch('../' + manifest.skills.file)).json();
+      const soon = new Set((doc.skills || []).filter(skill => skill.status === 'coming-soon').map(skill => skill.id));
+      const leaves = [...document.querySelectorAll('.leaf')];
+      let soonLeaves = 0;
+      let soonBuds = 0;
+      let playableGreen = 0;
+      let playableOther = 0;
+      let sparkle = document.querySelectorAll('.sparkle').length;
+      leaves.forEach(leaf => {
+        const id = leaf.getAttribute('data-skill');
+        const state = leaf.getAttribute('data-state');
+        const bud = [...leaf.querySelectorAll('use')].some(node => (node.getAttribute('href') || '').includes('ginkgo-bud'));
+        if (soon.has(id)) {
+          soonLeaves += 1;
+          if (state === 'pending' && bud) soonBuds += 1;
+        } else if (state === 'green' && !bud) {
+          playableGreen += 1;
+        } else {
+          playableOther += 1;
+        }
+      });
+      const sample = document.querySelector('.leaf[data-skill="function-families"]');
+      return {
+        leaves: leaves.length,
+        soonLeaves,
+        soonBuds,
+        playableGreen,
+        playableOther,
+        sparkle,
+        sample: sample ? sample.getAttribute('data-state') : ''
+      };
+    });
+    assert.ok(resting.leaves > 100);
+    assert.ok(resting.soonLeaves > 0, 'coming-soon leaves ' + resting.soonLeaves);
+    assert.strictEqual(resting.soonBuds, resting.soonLeaves, 'coming-soon buds ' + resting.soonBuds + ' of ' + resting.soonLeaves);
+    assert.strictEqual(resting.playableOther, 0, 'playable leaves outside green ' + resting.playableOther);
+    assert.strictEqual(resting.playableGreen + resting.soonLeaves, resting.leaves);
+    assert.strictEqual(resting.sparkle, 0);
+    assert.strictEqual(resting.sample, 'pending');
 
     const corner = await p.evaluate(() => {
       const r = document.getElementById('tree').getBoundingClientRect();
@@ -13883,7 +13951,27 @@ async function test(name, fn) {
     assert.ok(await p.$$eval('.leaf-gold', nodes => nodes.length) > 0);
     assert.ok(await p.$$eval('.leaf-green', nodes => nodes.length) > 0);
     assert.ok(await p.$$eval('.leaf-pending', nodes => nodes.length) > 0);
-    assert.ok(await p.$$eval('.sparkle', nodes => nodes.length) > 0);
+    const previewSoon = await p.evaluate(async () => {
+      const manifest = await (await fetch('../manifest.json')).json();
+      const doc = await (await fetch('../' + manifest.skills.file)).json();
+      const soon = new Set((doc.skills || []).filter(skill => skill.status === 'coming-soon').map(skill => skill.id));
+      const counts = { gold: 0, green: 0, pending: 0, leaves: 0 };
+      document.querySelectorAll('.leaf').forEach(leaf => {
+        if (!soon.has(leaf.getAttribute('data-skill'))) return;
+        counts.leaves += 1;
+        const state = leaf.getAttribute('data-state');
+        if (counts[state] != null) counts[state] += 1;
+      });
+      return counts;
+    });
+    assert.strictEqual(previewSoon.leaves, resting.soonLeaves, 'preview hid coming-soon leaves');
+    assert.ok(previewSoon.gold > 0 && previewSoon.green > 0 && previewSoon.pending > 0, JSON.stringify(previewSoon));
+    assert.strictEqual(await p.$('#ginkgo-open'), null, 'pending leaves still use a dashed outline');
+    const buds = await p.evaluate(() => ({
+      pending: document.querySelectorAll('.leaf-pending').length,
+      bud: [...document.querySelectorAll('.leaf-pending use')].filter(node => (node.getAttribute('href') || '').includes('ginkgo-bud')).length
+    }));
+    assert.strictEqual(buds.bud, buds.pending, 'pending leaf count ' + buds.pending + ' bud uses ' + buds.bud);
 
     const shoot = await p.evaluate(() => window.__ginkgoEditor.clientPointForShoot('shoot-cs61a', 0.62));
     await p.mouse.move(shoot.x, shoot.y);
@@ -13891,14 +13979,8 @@ async function test(name, fn) {
     for (let i = 0; i < 10; i++) await p.mouse.wheel({ deltaY: -320 });
     const zoomedAfter = await p.evaluate(() => window.__ginkgoEditor.view().k);
     assert.ok(zoomedAfter > zoomedBefore * 1.5, 'zoom ' + zoomedBefore + ' -> ' + zoomedAfter);
-    await p.evaluate(() => {
-      const input = document.getElementById('leafScale');
-      input.value = '3';
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-    });
-    const tight = await p.evaluate(() => window.__ginkgoEditor.clientPointForShoot('shoot-cs61a', 0.45));
-    await p.mouse.move(tight.x, tight.y);
-    await p.screenshot({ path: '/opt/cursor/artifacts/ginkgo-editor-leaves.png' });
+    await p.waitForFunction(() => document.querySelector('.sparkle'));
+    assert.ok(await p.$$eval('.sparkle', nodes => nodes.length) > 0);
     await p._ctx.close();
   });
 
@@ -13935,7 +14017,6 @@ async function test(name, fn) {
     assert.strictEqual(added.limb, 'cs');
     assert.deepStrictEqual(added.unplaced, []);
     assert.strictEqual(added.short, '1');
-    await p.screenshot({ path: '/opt/cursor/artifacts/ginkgo-editor-add-shoot.png' });
 
     const limbAgain = await p.evaluate(() => window.__ginkgoEditor.clientPointForLimb('cs', 0.96));
     await p.mouse.click(limbAgain.x, limbAgain.y);
@@ -14124,7 +14205,9 @@ async function test(name, fn) {
     const report = await p.evaluate(() => {
       const R = window.GinkgoRender;
       const chapters = [];
-      for (let i = 0; i < 4; i++) chapters.push({ id: 'c' + i, title: 'Chapter ' + i });
+      for (let i = 0; i < 4; i++) {
+        chapters.push({ id: 'c' + i, title: 'Chapter ' + i, skills: ['a' + i, 'b' + i, 'd' + i] });
+      }
       const shape = {
         version: 1,
         trunk: { height: 500, base_half_width: 40, top_half_width: 14 },
@@ -14133,16 +14216,21 @@ async function test(name, fn) {
       };
       const model = R.layout(shape, { demo: chapters });
       const shoot = model.shoots[0];
-      const rows = shoot.leaves.map(leaf => {
-        const base = R.leafBasePoint(leaf);
-        const fan = R.leafFanPoint(leaf);
-        const vx = fan.x - base.x;
-        const vy = fan.y - base.y;
-        return {
-          dist: R.distToChain(base.x, base.y, shoot.samples),
-          fanDist: R.distToChain(fan.x, fan.y, shoot.samples),
-          side: vx * leaf.outward.x + vy * leaf.outward.y
-        };
+      const rows = [];
+      shoot.twigs.forEach(twig => {
+        const twigBase = R.distToChain(twig.base.x, twig.base.y, shoot.samples);
+        twig.leaves.forEach(leaf => {
+          const base = R.leafBasePoint(leaf);
+          const fan = R.leafFanPoint(leaf);
+          const vx = fan.x - base.x;
+          const vy = fan.y - base.y;
+          rows.push({
+            twigBase,
+            dist: R.distToChain(base.x, base.y, twig.samples),
+            fanDist: R.distToChain(fan.x, fan.y, twig.samples),
+            side: vx * leaf.outward.x + vy * leaf.outward.y
+          });
+        });
       });
       const shortShape = JSON.parse(JSON.stringify(shape));
       shortShape.shoots[0].length = 12;
@@ -14155,11 +14243,12 @@ async function test(name, fn) {
       };
     });
     assert.ok(Math.abs(report.dir.x) > 0.25 && Math.abs(report.dir.y) > 0.25, JSON.stringify(report.dir));
-    assert.strictEqual(report.rows.length, 4);
+    assert.strictEqual(report.rows.length, 12);
     report.rows.forEach(row => {
-      assert.ok(row.dist <= 1, 'leaf base is ' + row.dist + ' px off the shoot');
-      assert.ok(row.fanDist > row.dist, 'fan centroid is not farther from the shoot than the petiole base');
-      assert.ok(row.side > 0, 'fan centroid is not on the leaf side of the shoot');
+      assert.ok(row.twigBase <= 1, 'twig base is ' + row.twigBase + ' px off the shoot');
+      assert.ok(row.dist <= 1, 'leaf base is ' + row.dist + ' px off the twig');
+      assert.ok(row.fanDist > row.dist, 'fan centroid is not farther from the twig than the petiole base');
+      assert.ok(row.side > 0, 'fan centroid is not on the outward side of the petiole');
     });
     assert.strictEqual(report.long, false);
     assert.strictEqual(report.short, true);
@@ -14173,17 +14262,15 @@ async function test(name, fn) {
       const box = leaf.getBoundingClientRect();
       const R = window.GinkgoRender;
       const shape = window.__ginkgoEditor.shape();
-      const chapters = [];
-      const count = document.querySelectorAll('[data-course="cs61a"] .leaf').length;
-      for (let i = 0; i < count; i++) chapters.push({ id: 'c' + i, title: 'Chapter ' + i });
-      const model = R.layout(shape, { cs61a: chapters });
+      const model = R.layout(shape, window.__ginkgoEditor.chapters());
       const shoot = model.shoots.find(row => row.course === 'cs61a');
-      const base = R.leafBasePoint(shoot.leaves[0]);
+      const twig = shoot.twigs[0];
+      const base = R.leafBasePoint(twig.leaves[0]);
       return {
         width: box.width,
         scale: shape.leaf_scale,
         label: document.getElementById('leafScaleValue').textContent,
-        dist: R.distToChain(base.x, base.y, shoot.samples),
+        dist: R.distToChain(base.x, base.y, twig.samples),
         view: window.__ginkgoEditor.view(),
         glow: Number(document.querySelector('#gold-glow feGaussianBlur').getAttribute('stdDeviation'))
       };
@@ -14191,7 +14278,7 @@ async function test(name, fn) {
     const before = await leafBox();
     assert.strictEqual(before.scale, 1);
     assert.strictEqual(before.label, '1.00');
-    assert.ok(before.dist <= 1, 'seed base is off the shoot');
+    assert.ok(before.dist <= 1, 'seed base is off the twig');
     const slider = await p.$('#leafScale');
     await slider.focus();
     await p.keyboard.press('Delete');
@@ -14213,16 +14300,12 @@ async function test(name, fn) {
     const afterTools = await leafBox();
     assert.strictEqual(afterTools.scale, 1, 'toolbar wheel changed the leaf size');
     assert.ok(Math.abs(afterTools.view.x - before.view.x) < 1 && Math.abs(afterTools.view.y - before.view.y) < 1 && Math.abs(afterTools.view.k - before.view.k) < 0.01, 'toolbar pointer moved the camera');
-    await p.evaluate(() => {
-      const input = document.getElementById('leafScale');
-      input.value = '2';
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-    });
+    await setGinkgoLeafScale(p, 2);
     const grown = await leafBox();
     assert.strictEqual(grown.scale, 2);
     assert.strictEqual(grown.label, '2.00');
     assert.ok(grown.width > before.width * 1.6, 'leaf width ' + before.width + ' -> ' + grown.width);
-    assert.ok(grown.dist <= 1, 'scaled base is ' + grown.dist + ' px off the shoot');
+    assert.ok(grown.dist <= 1, 'scaled base is ' + grown.dist + ' px off the twig');
     assert.ok(Math.abs(grown.glow - before.glow * 2) < 0.05, 'gold glow ' + before.glow + ' -> ' + grown.glow);
     await p.evaluate(() => document.getElementById('leafScale').blur());
     await p.keyboard.down('Control');
@@ -14231,12 +14314,8 @@ async function test(name, fn) {
     const undone = await leafBox();
     assert.strictEqual(undone.scale, 1);
     assert.strictEqual(undone.label, '1.00');
-    await p.evaluate(() => {
-      const input = document.getElementById('leafScale');
-      input.value = '2';
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      window.confirm = () => true;
-    });
+    await setGinkgoLeafScale(p, 2);
+    await p.evaluate(() => { window.confirm = () => true; });
     await p.click('#btnReset');
     await p.waitForFunction(() => document.getElementById('leafScaleValue').textContent === '1.00');
     assert.strictEqual(await p.evaluate(() => window.__ginkgoEditor.shape().leaf_scale), 1);
@@ -14267,8 +14346,8 @@ async function test(name, fn) {
       };
     });
     assert.strictEqual(round.high, true);
-    assert.strictEqual(round.highScale, 3);
-    assert.strictEqual(round.highLabel, '3.00');
+    assert.strictEqual(round.highScale, 30);
+    assert.strictEqual(round.highLabel, '30.00');
     assert.strictEqual(round.missing, true);
     assert.strictEqual(round.missingScale, 1);
     assert.strictEqual(round.bad, true);
@@ -14316,6 +14395,364 @@ async function test(name, fn) {
     });
     assert.ok(Math.abs(after.length - before.length) > 2 || Math.abs(after.angle - before.angle) > 2, 'handle did not move');
     assert.ok(Math.abs(after.view.x - before.view.x) < 1 && Math.abs(after.view.y - before.view.y) < 1, 'camera panned instead of the handle');
+    await p._ctx.close();
+  });
+
+  await test('ginkgo editor leaf count matches skills and jitter survives re-init', async () => {
+    const p = await openGinkgoEditor();
+    const counted = await p.evaluate(async () => {
+      const manifest = await (await fetch('../manifest.json')).json();
+      const collections = await (await fetch('../' + manifest.collections.file)).json();
+      const byId = {};
+      collections.boxes.forEach(box => { byId[box.id] = box; });
+      const shape = window.__ginkgoEditor.shape();
+      const R = window.GinkgoRender;
+      const model = R.layout(shape, window.__ginkgoEditor.chapters());
+      let memberships = 0;
+      const unique = new Set();
+      shape.shoots.forEach(shoot => {
+        const course = byId[shoot.course];
+        (course && course.children || []).forEach(id => {
+          const chapter = byId[id];
+          if (!chapter || chapter.kind !== 'chapter') return;
+          (chapter.skills || []).forEach(skillId => {
+            if (typeof skillId !== 'string' || !skillId) return;
+            memberships += 1;
+            unique.add(skillId);
+          });
+        });
+      });
+      const placeKey = place => place.course + '\0' + place.chapter + '\0' + place.skill;
+      const copies = [];
+      model.shoots.forEach(shoot => {
+        (shoot.twigs || []).forEach(twig => {
+          twig.leaves.forEach(leaf => {
+            if (leaf.skillId !== 'lti-circuits') return;
+            copies.push({
+              course: shoot.course,
+              chapter: leaf.chapterId,
+              skill: leaf.skillId,
+              jitter: leaf.jitter,
+              siblings: leaf.siblings || []
+            });
+          });
+        });
+      });
+      const sortPlaces = list => list.map(place => ({ course: place.course, chapter: place.chapter, skill: place.skill }))
+        .sort((a, b) => placeKey(a).localeCompare(placeKey(b)));
+      const siblingOk = copies.every((copy, index) => {
+        const others = sortPlaces(copies.filter((_, i) => i !== index));
+        const listed = sortPlaces(copy.siblings);
+        const listsSelf = copy.siblings.some(place => place.course === copy.course && place.chapter === copy.chapter && place.skill === copy.skill);
+        return !listsSelf && JSON.stringify(listed) === JSON.stringify(others);
+      });
+      const dom = document.querySelectorAll('.leaf').length;
+      const hidden = [...document.querySelectorAll('.leaf')].filter(el => el.getAttribute('data-culled') === '1').length;
+      return {
+        memberships,
+        unique: unique.size,
+        dom,
+        model: window.__ginkgoEditor.leafCount(),
+        hidden,
+        copies: copies.length,
+        siblingOk,
+        jitterDiffers: copies.length > 1 && new Set(copies.map(copy => copy.jitter)).size === copies.length
+      };
+    });
+    assert.ok(counted.memberships > counted.unique, 'memberships ' + counted.memberships + ' unique ' + counted.unique);
+    assert.strictEqual(counted.model, counted.memberships, 'model leaves ' + counted.model + ' memberships ' + counted.memberships);
+    assert.strictEqual(counted.dom, counted.memberships, 'drawn leaves ' + counted.dom + ' memberships ' + counted.memberships);
+    assert.strictEqual(counted.hidden, 0, 'fitted view culled ' + counted.hidden + ' leaves');
+    assert.ok(counted.memberships > 1000, 'skill leaves ' + counted.memberships);
+    assert.strictEqual(counted.copies, 2, 'lti-circuits leaves ' + counted.copies);
+    assert.strictEqual(counted.siblingOk, true, 'lti-circuits sibling lists ' + counted.copies);
+    assert.strictEqual(counted.jitterDiffers, true, 'lti-circuits jitter stayed distinct');
+
+    const paths = await p.evaluate(() => {
+      const R = window.GinkgoRender;
+      const first = R.leafPaths();
+      const second = R.leafPaths();
+      return {
+        blade: first.blade === second.blade,
+        bud: first.bud === second.bud,
+        glow: first.glow === second.glow,
+        simple: first.simple === second.simple
+      };
+    });
+    assert.strictEqual(paths.blade && paths.bud && paths.glow && paths.simple, true, JSON.stringify(paths));
+
+    const before = await p.evaluate(() => window.__ginkgoEditor.foliage());
+    const twigJitter = await p.evaluate(() => {
+      const R = window.GinkgoRender;
+      const a = R.twigJitter('cs61a', 'cs61a/functions');
+      const b = R.twigJitter('cs61a', 'cs61a/functions');
+      const other = R.twigJitter('cs61a', 'cs61a/scope');
+      const leafA = R.leafJitter('cs61a', 'cs61a/functions', 'defining-functions');
+      const leafB = R.leafJitter('cs61a', 'cs61a/functions', 'defining-functions');
+      return {
+        same: JSON.stringify(a) === JSON.stringify(b),
+        leaf: JSON.stringify(leafA) === JSON.stringify(leafB),
+        angle: a.angle,
+        length: a.length,
+        differs: a.angle !== other.angle,
+        leafAngle: leafA.angle
+      };
+    });
+    assert.strictEqual(twigJitter.same, true);
+    assert.strictEqual(twigJitter.leaf, true);
+    assert.ok(Math.abs(twigJitter.angle) <= 20, 'twig angle jitter ' + twigJitter.angle);
+    assert.ok(twigJitter.length >= 0.75 && twigJitter.length <= 1.25, 'twig length jitter ' + twigJitter.length);
+    assert.ok(Math.abs(twigJitter.leafAngle) <= 12, 'leaf angle jitter ' + twigJitter.leafAngle);
+    assert.strictEqual(twigJitter.differs, true);
+
+    const boot = await p.evaluate(() => document.documentElement.dataset.ginkgoBoot);
+    const listeners = await p.evaluate(() => window.__ginkgoEditor.listenerCount);
+    await p.evaluate(() => window.__ginkgoEditor.init());
+    await p.waitForFunction(prev => document.documentElement.dataset.ginkgoBoot !== prev && document.documentElement.dataset.ginkgoReady === '1', {}, boot);
+    const after = await p.evaluate(() => ({
+      foliage: window.__ginkgoEditor.foliage(),
+      listeners: window.__ginkgoEditor.listenerCount
+    }));
+    assert.strictEqual(listeners, 1);
+    assert.strictEqual(after.listeners, 1);
+    assert.deepStrictEqual(after.foliage, before);
+
+    const cull = await p.evaluate(() => {
+      const R = window.GinkgoRender;
+      const chapters = [{ id: 'c0', title: 'One', skills: ['s0', 's1', 's2'] }];
+      const shape = {
+        version: 1,
+        leaf_scale: 1,
+        trunk: { height: 400, base_half_width: 30, top_half_width: 12 },
+        limbs: [{ id: 'limb', discipline: 'Test', base_t: 0.5, side: 'right', angle: 50, length: 220, bend: 12 }],
+        shoots: [{ id: 's', limb: 'limb', t: 0.4, angle: 70, length: 140, course: 'demo' }]
+      };
+      const model = R.layout(shape, { demo: chapters });
+      const leaf = model.shoots[0].twigs[0].leaves[0];
+      const r = leaf.radius;
+      const svg = document.getElementById('tree');
+      function shown() {
+        return [...document.querySelectorAll('.leaf')].filter(el => el.getAttribute('data-culled') !== '1').length;
+      }
+      R.draw(svg, model, {
+        zoom: 1,
+        labels: {},
+        view: { minX: leaf.x - r + 0.5, minY: leaf.y - r - 20, maxX: leaf.x + r + 40, maxY: leaf.y + r + 40 }
+      });
+      const edge = shown();
+      const edgeLod = document.querySelector('.leaf').getAttribute('data-lod');
+      R.draw(svg, model, {
+        zoom: 8,
+        labels: { demo: 'Demo' },
+        states: { s: ['gold', 'green', 'pending'] },
+        view: { minX: leaf.x - r - 30, minY: leaf.y - r - 30, maxX: leaf.x + r + 80, maxY: leaf.y + r + 80 }
+      });
+      const detailed = {
+        shown: shown(),
+        sparkle: document.querySelectorAll('.sparkle').length,
+        bud: [...document.querySelectorAll('.leaf-pending use')].filter(node => (node.getAttribute('href') || '').includes('ginkgo-bud')).length
+      };
+      R.draw(svg, model, {
+        zoom: 8,
+        labels: {},
+        states: { s: ['gold', 'green', 'pending'] },
+        view: { minX: leaf.x + r + 40, minY: leaf.y + r + 40, maxX: leaf.x + r + 90, maxY: leaf.y + r + 90 }
+      });
+      return { leaves: model.shoots[0].leaves.length, edge, edgeLod, detailed, far: shown(), r };
+    });
+    assert.strictEqual(cull.leaves, 3);
+    assert.ok(cull.edge >= 1, 'leaf inside its radius was culled ' + JSON.stringify(cull));
+    assert.strictEqual(cull.edgeLod, '0', 'a 1x leaf still drew veins');
+    assert.strictEqual(cull.detailed.shown, 3);
+    assert.ok(cull.detailed.sparkle > 0, 'zoomed gold leaf has no sparkle');
+    assert.strictEqual(cull.detailed.bud, 1);
+    assert.strictEqual(cull.far, 0, 'a leaf past its radius stayed on screen');
+    await p._ctx.close();
+  });
+
+  await test('ginkgo editor trunk, resize, and large leaves stay in sync', async () => {
+    const p = await openGinkgoEditor();
+    const resized = await p.evaluate(() => {
+      const stage = document.getElementById('stage');
+      const hidden = () => [...document.querySelectorAll('.leaf')].filter(el => el.getAttribute('data-culled') === '1').length;
+      const before = hidden();
+      stage.style.flex = '0 0 180px';
+      stage.style.width = '180px';
+      window.dispatchEvent(new Event('resize'));
+      const shrunk = hidden();
+      stage.style.flex = '';
+      stage.style.width = '';
+      window.dispatchEvent(new Event('resize'));
+      return { before, shrunk, restored: hidden(), listeners: window.__ginkgoEditor.listenerCount };
+    });
+    assert.strictEqual(resized.before, 0, 'fitted view started with hidden leaves');
+    assert.ok(resized.shrunk > resized.before, 'narrow stage still showed every leaf');
+    assert.strictEqual(resized.restored, 0, 'widening the stage left ' + resized.restored + ' leaves hidden');
+    assert.strictEqual(resized.listeners, 1);
+
+    const trunk = await p.evaluate(() => {
+      const editor = window.__ginkgoEditor;
+      const group = document.querySelector('#trunk');
+      const before = group.getAttribute('data-trunk');
+      const beforePath = group.querySelector('path').getAttribute('d');
+      const data = editor.shape();
+      data.trunk.base_half_width += 12;
+      data.trunk.top_half_width += 4;
+      const ok = editor.finishLoad(editor.beginLoad(), JSON.stringify(data));
+      const afterGroup = document.querySelector('#trunk');
+      return {
+        ok,
+        before,
+        after: afterGroup.getAttribute('data-trunk'),
+        pathChanged: beforePath !== afterGroup.querySelector('path').getAttribute('d')
+      };
+    });
+    assert.strictEqual(trunk.ok, true);
+    assert.notStrictEqual(trunk.after, trunk.before, 'trunk stamp stayed ' + trunk.before);
+    assert.strictEqual(trunk.pathChanged, true);
+    await p.keyboard.down('Control');
+    await p.keyboard.press('KeyZ');
+    await p.keyboard.up('Control');
+    await p.waitForFunction(prev => document.querySelector('#trunk').getAttribute('data-trunk') === prev, {}, trunk.before);
+
+    await setGinkgoLeafScale(p, 30);
+    const fan = await p.evaluate(() => {
+      const editor = window.__ginkgoEditor;
+      const R = window.GinkgoRender;
+      const model = R.layout(editor.shape(), editor.chapters());
+      const shoot = model.shoots.find(row => row.course === 'cs61a');
+      const leaf = shoot.twigs[0].leaves[0];
+      const base = R.leafBasePoint(leaf);
+      const tip = R.leafFanPoint(leaf);
+      const beside = R.leafUserPoint(leaf, 28, 0);
+      const behind = R.leafUserPoint(leaf, 0, 24);
+      const rect = document.getElementById('tree').getBoundingClientRect();
+      const view = editor.view();
+      const stored = editor.shape().shoots.find(row => row.id === shoot.id);
+      const demo = R.layout({
+        version: 1,
+        leaf_scale: 1,
+        trunk: { height: 400, base_half_width: 30, top_half_width: 12 },
+        limbs: [{ id: 'limb', discipline: 'Test', base_t: 0.5, side: 'right', angle: 40, length: 220, bend: 0 }],
+        shoots: [{ id: 's', limb: 'limb', t: 0.45, angle: 25, length: 36, course: 'demo' }]
+      }, { demo: [{ id: 'c', title: 'C', skills: ['a'] }] });
+      const short = demo.shoots[0];
+      const a = short.samples[0];
+      const b = short.samples[1];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len;
+      const uy = dy / len;
+      const outline = point => R.chainOutline(point.x, point.y, short.samples, () => 16, 5).hit;
+      const flag = {
+        short: short.short,
+        past: outline({ x: a.x - ux * 8, y: a.y - uy * 8 }),
+        side: outline({ x: a.x - uy * 8, y: a.y + ux * 8 }),
+        cap: outline({ x: a.x - ux * 1, y: a.y - uy * 1 })
+      };
+      const toClient = point => ({
+        x: rect.left + view.x + point.x * view.k,
+        y: rect.top + view.y + point.y * view.k
+      });
+      let overlap = null;
+      const onLabel = point => {
+        const client = toClient(point);
+        return [...document.querySelectorAll('.tree-label')].some(node => {
+          const box = node.getBoundingClientRect();
+          return client.x >= box.left && client.x <= box.right && client.y >= box.top && client.y <= box.bottom;
+        });
+      };
+      const covered = (shootIndex, twigIndex, leafIndex, point) => {
+        const shoots = model.shoots;
+        const laterLeaf = (row, fromTwig, fromLeaf) => {
+          const twigs = row.twigs || [];
+          for (let t = fromTwig; t < twigs.length; t++) {
+            const leaves = twigs[t].leaves || [];
+            for (let i = t === fromTwig ? fromLeaf : 0; i < leaves.length; i++) {
+              if (R.leafContains(leaves[i], point.x, point.y, 'green', view.k)) return true;
+            }
+          }
+          return false;
+        };
+        const wood = row => {
+          if (row.short && R.chainOutline(point.x, point.y, row.samples, () => 16, 5).hit) return true;
+          if (R.chainCover(point.x, point.y, row.samples, R.shootRibbonWidth, 0).hit) return true;
+          return (row.twigs || []).some(twig => R.chainCover(point.x, point.y, twig.samples, R.twigRibbonWidth, 0).hit);
+        };
+        const row = shoots[shootIndex];
+        if (laterLeaf(row, twigIndex, leafIndex + 1)) return true;
+        const twigs = row.twigs || [];
+        for (let t = twigIndex + 1; t < twigs.length; t++) {
+          if (R.chainCover(point.x, point.y, twigs[t].samples, R.twigRibbonWidth, 0).hit) return true;
+        }
+        for (let s = shootIndex + 1; s < shoots.length; s++) {
+          if (wood(shoots[s]) || laterLeaf(shoots[s], 0, 0)) return true;
+        }
+        return false;
+      };
+      for (let s = model.shoots.length - 1; s >= 0 && !overlap; s--) {
+        const row = model.shoots[s];
+        const limb = model.limbs.find(item => item.id === row.limb);
+        const twigs = row.twigs || [];
+        for (let t = twigs.length - 1; t >= 0 && !overlap; t--) {
+          const leaves = twigs[t].leaves || [];
+          for (let i = leaves.length - 1; i >= 0 && !overlap; i--) {
+            const item = leaves[i];
+            for (let sy = -22; sy >= -50 && !overlap; sy -= 7) {
+              for (let sx = -40; sx <= 40 && !overlap; sx += 10) {
+                const point = R.leafUserPoint(item, sx, sy);
+                if (!R.leafContains(item, point.x, point.y, 'green', view.k)) continue;
+                const toLimb = R.distToChain(point.x, point.y, limb.samples);
+                const toPetiole = Math.hypot(point.x - item.x, point.y - item.y);
+                if (toLimb + 1 < toPetiole && !covered(s, t, i, point) && !onLabel(point)) {
+                  overlap = { shootId: row.id, point, toLimb, toPetiole };
+                }
+              }
+            }
+          }
+        }
+      }
+      return {
+        shootId: shoot.id,
+        length: stored.length,
+        angle: stored.angle,
+        dist: Math.hypot(tip.x - base.x, tip.y - base.y),
+        radius: leaf.radius,
+        onFan: R.leafContains(leaf, tip.x, tip.y, 'green', view.k),
+        onBeside: R.leafContains(leaf, beside.x, beside.y, 'green', view.k),
+        onBehind: R.leafContains(leaf, behind.x, behind.y, 'green', view.k),
+        flag,
+        client: toClient(tip),
+        overlap: overlap && { shootId: overlap.shootId, client: toClient(overlap.point), toLimb: overlap.toLimb, toPetiole: overlap.toPetiole }
+      };
+    });
+    assert.ok(fan.dist > 12, 'fan is only ' + fan.dist + ' from the petiole');
+    assert.strictEqual(fan.onFan, true, 'fan centroid misses the drawn leaf');
+    assert.strictEqual(fan.onBeside, false, 'empty space beside the petiole hits the leaf');
+    assert.strictEqual(fan.onBehind, false, 'empty space behind the leaf hits it');
+    assert.strictEqual(fan.flag.short, true);
+    assert.strictEqual(fan.flag.past, false, 'space past a short shoot counts as its flag');
+    assert.strictEqual(fan.flag.side, true, 'flag side edge misses');
+    assert.strictEqual(fan.flag.cap, true, 'flag end cap misses');
+    assert.ok(fan.overlap, 'no leaf overlaps nearer wood');
+    await p.mouse.click(fan.overlap.client.x, fan.overlap.client.y);
+    await p.waitForFunction(id => {
+      const sel = window.__ginkgoEditor.selected();
+      return sel && sel.kind === 'shoot' && sel.id === id;
+    }, {}, fan.overlap.shootId);
+    await p.mouse.click(fan.client.x, fan.client.y);
+    await p.waitForFunction(id => {
+      const sel = window.__ginkgoEditor.selected();
+      return sel && sel.kind === 'shoot' && sel.id === id;
+    }, {}, fan.shootId);
+    const stored = await p.evaluate(id => {
+      const shoot = window.__ginkgoEditor.shape().shoots.find(row => row.id === id);
+      return shoot ? { length: shoot.length, angle: shoot.angle } : null;
+    }, fan.shootId);
+    assert.ok(stored);
+    assert.strictEqual(stored.length, fan.length);
+    assert.strictEqual(stored.angle, fan.angle);
     await p._ctx.close();
   });
 
