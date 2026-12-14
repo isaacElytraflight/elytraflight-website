@@ -199,20 +199,37 @@
     return { d: best, hit: hit };
   }
 
-  /* A stroked outline of the ribbon, such as the short-shoot flag. stroke is the full stroke width. */
+  function capGap(px, py, sample, toward, widthAt) {
+    var dx = toward.x - sample.x;
+    var dy = toward.y - sample.y;
+    var len = Math.hypot(dx, dy) || 1;
+    var nx = -dy / len;
+    var ny = dx / len;
+    var half = widthAt(sample.t == null ? 0 : sample.t) / 2;
+    return distToSeg(px, py, sample.x - nx * half, sample.y - ny * half, sample.x + nx * half, sample.y + ny * half);
+  }
+
+  /* A stroked outline of the ribbon, such as the short-shoot flag. stroke is the full stroke width.
+     Side edges use the width at the closest interior point. The butts are the end caps, not a ring past the end. */
   function chainOutline(px, py, samples, widthAt, stroke) {
     var best = Infinity;
     var hit = false;
     var halfStroke = (stroke || 0) / 2;
     if (!samples || samples.length < 2) return { d: best, hit: false };
+    function note(gap) {
+      if (gap < best) best = gap;
+      if (gap <= halfStroke) hit = true;
+    }
     for (var i = 1; i < samples.length; i++) {
       var a = samples[i - 1];
       var b = samples[i];
       var proj = projectSeg(px, py, a.x, a.y, b.x, b.y);
-      var gap = Math.abs(proj.d - widthAtProjection(widthAt, a, b, proj.u) / 2);
-      if (gap < best) best = gap;
-      if (gap <= halfStroke) hit = true;
+      if (proj.u <= 0 || proj.u >= 1) continue;
+      note(Math.abs(proj.d - widthAtProjection(widthAt, a, b, proj.u) / 2));
     }
+    note(capGap(px, py, samples[0], samples[1], widthAt));
+    var last = samples.length - 1;
+    note(capGap(px, py, samples[last], samples[last - 1], widthAt));
     return { d: best, hit: hit };
   }
 

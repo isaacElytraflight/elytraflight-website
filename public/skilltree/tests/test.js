@@ -14533,6 +14533,28 @@ async function test(name, fn) {
       const rect = document.getElementById('tree').getBoundingClientRect();
       const view = editor.view();
       const stored = editor.shape().shoots.find(row => row.id === shoot.id);
+      const demo = R.layout({
+        version: 1,
+        leaf_scale: 1,
+        trunk: { height: 400, base_half_width: 30, top_half_width: 12 },
+        limbs: [{ id: 'limb', discipline: 'Test', base_t: 0.5, side: 'right', angle: 40, length: 220, bend: 0 }],
+        shoots: [{ id: 's', limb: 'limb', t: 0.45, angle: 25, length: 36, course: 'demo' }]
+      }, { demo: [{ id: 'c', title: 'C', skills: ['a'] }] });
+      const short = demo.shoots[0];
+      const a = short.samples[0];
+      const b = short.samples[1];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len;
+      const uy = dy / len;
+      const outline = point => R.chainOutline(point.x, point.y, short.samples, () => 16, 5).hit;
+      const flag = {
+        short: short.short,
+        past: outline({ x: a.x - ux * 8, y: a.y - uy * 8 }),
+        side: outline({ x: a.x - uy * 8, y: a.y + ux * 8 }),
+        cap: outline({ x: a.x - ux * 1, y: a.y - uy * 1 })
+      };
       const toClient = point => ({
         x: rect.left + view.x + point.x * view.k,
         y: rect.top + view.y + point.y * view.k
@@ -14604,6 +14626,7 @@ async function test(name, fn) {
         onFan: R.leafContains(leaf, tip.x, tip.y, 'green', view.k),
         onBeside: R.leafContains(leaf, beside.x, beside.y, 'green', view.k),
         onBehind: R.leafContains(leaf, behind.x, behind.y, 'green', view.k),
+        flag,
         client: toClient(tip),
         overlap: overlap && { shootId: overlap.shootId, client: toClient(overlap.point), toLimb: overlap.toLimb, toPetiole: overlap.toPetiole }
       };
@@ -14612,6 +14635,10 @@ async function test(name, fn) {
     assert.strictEqual(fan.onFan, true, 'fan centroid misses the drawn leaf');
     assert.strictEqual(fan.onBeside, false, 'empty space beside the petiole hits the leaf');
     assert.strictEqual(fan.onBehind, false, 'empty space behind the leaf hits it');
+    assert.strictEqual(fan.flag.short, true);
+    assert.strictEqual(fan.flag.past, false, 'space past a short shoot counts as its flag');
+    assert.strictEqual(fan.flag.side, true, 'flag side edge misses');
+    assert.strictEqual(fan.flag.cap, true, 'flag end cap misses');
     assert.ok(fan.overlap, 'no leaf overlaps nearer wood');
     await p.mouse.click(fan.overlap.client.x, fan.overlap.client.y);
     await p.waitForFunction(id => {
