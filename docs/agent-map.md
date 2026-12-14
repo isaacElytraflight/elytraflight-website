@@ -108,10 +108,27 @@ Mechanical bank edits (small, predictable, scripted changes across existing bank
 | Path | What it is |
 | --- | --- |
 | `docs/agent-map.md` | This map. Read it first. |
+| `docs/agent-briefs/content-batch-template.md` | Fill-in brief for one content batch. Copy it; do not edit the template in a batch PR. |
 | `docs/validator-cheatsheet.md` | Bank, explainer, and gate rules, each with the error and the fix. Read this instead of validator or gate source. |
 | `docs/skill-tree-content-SOP.md` | Full content rules. The SOP wins over the starter. |
 | `docs/batch-starter.md` | Order of work for one batch, including the merge step. |
 | `CONTRIBUTING.md` | Contributor setup and the agent merge rule. |
+
+## Pre-push checklist
+
+Walk this list before the final push. A content batch copies [`docs/agent-briefs/content-batch-template.md`](agent-briefs/content-batch-template.md) and still checks the content rows here.
+
+- [ ] **FIG (content):** Figure geometry and labels match the problem values. For every figure, check direction (weights down, rotation sense, launch path), angles, distance ordering, and float/submerge fractions against the stem's numbers. No label overlaps a drawn body, no clipping, and no answer leakage in the figure or its alt text.
+- [ ] **Hit testing (tree editor):** Hit tests use the same geometry, scale, and paint order as the drawing. Topmost painted item wins. Pointer, wheel, and key routing agree on that target. Never reuse culling bounds as hit areas. Test a click on a visible point of a large or scaled item, including extreme scale values.
+- [ ] **Failed/early load:** Test a failed load and a load before data is ready. Fail closed: Save stays disabled or never writes defaults (especially `is_public`). In-flight saves are generation-checked, and a late async load does not overwrite newer state with a stale result. Errors are cleared on restart. A second init or load call adds no duplicate listeners.
+- [ ] **Scale params:** When adding a size, scale, or thickness parameter, clamp and validate it. Find every consumer of that geometry (hit pads, culling pads, glow, fit bounds, labels, flags) and scale it too. Everything follows the scaled geometry.
+- [ ] **Tour/panel (UI):** Any change to `#panel` placement or chrome runs the tour tests at ~600px height, at 600px width, and at phone width. The tour avoids `#panel` and refreshes on camera move and `setView`.
+- [ ] **Stem wording (content):** Question stems are balanced and unambiguous. Write formulas with explicit parentheses, e.g. `(y − ŷ)^2`, never "the square of A minus B".
+- [ ] **Summary sync (content):** When a bank or explainer claim is corrected, update the skill summary in `skills.json` in the same PR. Regenerate the gate summary and the batch docs so they stay in sync with the content.
+- [ ] **Tooling:** Changes to `write_batch_docs.py` are run in all three modes below, and each mode that writes a batch still updates `docs/CHANGELOG.md` and `docs/content-versions.json` (changelog upsert keeps other batches; a version row already listed stays, and a higher version updates that row):
+  - **No `--batch` (unnamed run).** Briefs, reports, the changelog, and the version list refresh from every batch whose skills all have a bank and an explainer. A partly playable batch is skipped. `audit-136` is skipped unless it is named.
+  - **Ready batch.** `--batch <id>` when every listed skill has a bank and an explainer. Writes that batch's brief and report, and updates that batch's changelog section and its version rows.
+  - **Partial batch.** `--batch <id>` when some listed skills are not yet playable. Documents the skills that already have a bank and an explainer, writes that brief and report, and still updates that changelog section and those version rows. If none are playable, the run exits with `<id>: missing a bank or an explainer`.
 
 ## Rebuild
 
