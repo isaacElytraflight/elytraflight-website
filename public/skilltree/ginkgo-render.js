@@ -252,12 +252,15 @@
         var oy = sideN.y * side + dir.y * 0.35;
         var outward = norm(ox, oy);
         var alpha = Math.atan2(outward.y, outward.x) * 180 / Math.PI;
-        /* The petiole base is the slot on the shoot. Rotation is about that point. */
-        include(bounds, along.x + outward.x * METRICS.leafReach, along.y + outward.y * METRICS.leafReach);
+        /* Petiole base is the slot. Symbol -Y runs outward: petiole, then the fan. */
+        var reach = METRICS.leafReach * leafMultiplier(shape);
+        include(bounds, along.x + outward.x * reach, along.y + outward.y * reach);
         return {
           x: along.x,
           y: along.y,
           rot: alpha + 90,
+          scale: drawnLeafScale(shape),
+          outward: { x: outward.x, y: outward.y },
           title: chapter.title || chapter.id || '',
           index: index
         };
@@ -290,6 +293,23 @@
   /* Symbol space. The petiole base is the origin, and the fan grows toward -Y.
      leafTransform rotates about that base, then places it on the shoot slot. */
   var PETIOLE_BASE = { x: 0, y: 0 };
+  var SYMBOL_BOX = { x: -64, y: -66, width: 128, height: 76 };
+  /* Mean of the blade path. Symbol -Y is the outward axis once the leaf is placed. */
+  var FAN_CENTROID = { x: 0, y: -41.08 };
+  var LEAF_SCALE_MIN = 0.3;
+  var LEAF_SCALE_MAX = 3;
+
+  function leafMultiplier(shape) {
+    var value = shape && shape.leaf_scale;
+    if (typeof value !== 'number' || !isFinite(value)) return 1;
+    if (value < LEAF_SCALE_MIN) return LEAF_SCALE_MIN;
+    if (value > LEAF_SCALE_MAX) return LEAF_SCALE_MAX;
+    return value;
+  }
+
+  function drawnLeafScale(shape) {
+    return METRICS.leafScale * leafMultiplier(shape);
+  }
 
   var BLADE = "M 0 -16 C -17.4 -18, -35.9 -32.1, -49.8 -19.7 L -51.3 -21.9 L -52.4 -24.2 L -52.7 -26.4 L -52.1 -28.5 L -50.7 -30.4 L -48.5 -32.0 L -46.0 -33.3 L -43.4 -34.4 L -41.0 -35.5 L -39.2 -36.7 L -37.9 -38.2 L -37.2 -40.0 L -36.9 -42.2 L -36.7 -44.6 L -36.5 -47.2 L -35.8 -49.6 L -34.6 -51.6 L -32.7 -53.1 L -30.4 -54.0 L -27.6 -54.2 L -24.7 -54.0 L -21.8 -53.5 L -19.1 -53.1 L -16.7 -52.9 L -14.5 -53.2 L -12.5 -53.7 L -10.4 -54.1 L -8.2 -53.5 L -5.8 -51.5 L -3.5 -48.2 L -1.6 -45.0 L 0.0 -43.7 L 1.6 -45.0 L 3.5 -48.2 L 5.8 -51.5 L 8.2 -53.5 L 10.4 -54.1 L 12.5 -53.7 L 14.5 -53.2 L 16.7 -52.9 L 19.1 -53.1 L 21.8 -53.5 L 24.7 -54.0 L 27.6 -54.2 L 30.4 -54.0 L 32.7 -53.1 L 34.6 -51.6 L 35.8 -49.6 L 36.5 -47.2 L 36.7 -44.6 L 36.9 -42.2 L 37.2 -40.0 L 37.9 -38.2 L 39.2 -36.7 L 41.0 -35.5 L 43.4 -34.4 L 46.0 -33.3 L 48.5 -32.0 L 50.7 -30.4 L 52.1 -28.5 L 52.7 -26.4 L 52.4 -24.2 L 51.3 -21.9 L 49.8 -19.7 C 35.9 -32.1, 17.4 -18, 0 -16 Z";
 
@@ -299,7 +319,7 @@
   var PETIOLE = 'M 0 0 C 0.7 -6, -0.5 -12, 0 -18';
 
   function leafSymbols() {
-    var filled = svgEl('symbol', { id: 'ginkgo-filled', viewBox: '-64 -66 128 76' });
+    var filled = svgEl('symbol', { id: 'ginkgo-filled', viewBox: symbolViewBox() });
     filled.appendChild(svgEl('path', { class: 'blade', d: BLADE }));
     filled.appendChild(svgEl('path', {
       class: 'veins',
@@ -319,7 +339,7 @@
       'stroke-linecap': 'round'
     }));
 
-    var open = svgEl('symbol', { id: 'ginkgo-open', viewBox: '-64 -66 128 76' });
+    var open = svgEl('symbol', { id: 'ginkgo-open', viewBox: symbolViewBox() });
     open.appendChild(svgEl('path', {
       d: BLADE,
       fill: 'none',
@@ -470,15 +490,19 @@
   }
 
   /* Same translate / rotate / origin as leafBasePoint. Scale sits on the inner group. */
+  function leafDrawScale(leaf) {
+    return leaf && isFinite(leaf.scale) ? leaf.scale : METRICS.leafScale;
+  }
+
   function leafTransform(leaf) {
-    var s = METRICS.leafScale;
+    var s = leafDrawScale(leaf);
     var ox = (-PETIOLE_BASE.x * s).toFixed(2);
     var oy = (-PETIOLE_BASE.y * s).toFixed(2);
     return 'translate(' + leaf.x.toFixed(2) + ' ' + leaf.y.toFixed(2) + ') rotate(' + leaf.rot.toFixed(2) + ') translate(' + ox + ' ' + oy + ')';
   }
 
   function leafUserPoint(leaf, x, y) {
-    var s = METRICS.leafScale;
+    var s = leafDrawScale(leaf);
     var px = (x - PETIOLE_BASE.x) * s;
     var py = (y - PETIOLE_BASE.y) * s;
     var rad = leaf.rot * Math.PI / 180;
@@ -492,6 +516,27 @@
 
   function leafBasePoint(leaf) {
     return leafUserPoint(leaf, PETIOLE_BASE.x, PETIOLE_BASE.y);
+  }
+
+  function leafFanPoint(leaf) {
+    return leafUserPoint(leaf, FAN_CENTROID.x, FAN_CENTROID.y);
+  }
+
+  function symbolViewBox() {
+    return SYMBOL_BOX.x + ' ' + SYMBOL_BOX.y + ' ' + SYMBOL_BOX.width + ' ' + SYMBOL_BOX.height;
+  }
+
+  /* Map the symbol viewBox so symbol (0, 0) — the petiole base — stays on the holder origin. */
+  function leafUse(href, fill) {
+    var attrs = {
+      href: href,
+      x: String(SYMBOL_BOX.x),
+      y: String(SYMBOL_BOX.y),
+      width: String(SYMBOL_BOX.width),
+      height: String(SYMBOL_BOX.height)
+    };
+    if (fill) attrs.fill = fill;
+    return svgEl('use', attrs);
   }
 
   function drawShoot(parent, shoot, options) {
@@ -529,24 +574,22 @@
         title.textContent = leaf.title;
         holder.appendChild(title);
       }
-      var scaled = svgEl('g', { transform: 'scale(' + METRICS.leafScale + ')' });
+      var leafScale = leafDrawScale(leaf);
+      var scaled = svgEl('g', { transform: 'scale(' + leafScale + ')' });
       if (state === 'pending') {
         holder.setAttribute('color', '#d7e6bf');
-        scaled.appendChild(svgEl('use', { href: '#ginkgo-open' }));
+        scaled.appendChild(leafUse('#ginkgo-open'));
       } else {
-        scaled.appendChild(svgEl('use', {
-          href: '#ginkgo-filled',
-          fill: state === 'gold' ? '#f0c14b' : '#2f9a45'
-        }));
+        scaled.appendChild(leafUse('#ginkgo-filled', state === 'gold' ? '#f0c14b' : '#2f9a45'));
       }
       holder.appendChild(scaled);
       if (state === 'gold') {
         [[-24, -46], [24, -46], [0, -34]].forEach(function (dot) {
           holder.appendChild(svgEl('circle', {
             class: 'sparkle',
-            cx: (dot[0] * METRICS.leafScale).toFixed(2),
-            cy: (dot[1] * METRICS.leafScale).toFixed(2),
-            r: (10 * METRICS.leafScale).toFixed(2),
+            cx: (dot[0] * leafScale).toFixed(2),
+            cy: (dot[1] * leafScale).toFixed(2),
+            r: (10 * leafScale).toFixed(2),
             fill: '#fff6d0'
           }));
         });
@@ -668,6 +711,7 @@
     tangentOnCurve: tangentOnCurve,
     distToChain: distToChain,
     leafBasePoint: leafBasePoint,
+    leafFanPoint: leafFanPoint,
     closestT: closestT,
     upwardPerp: upwardPerp,
     limbDirection: limbDirection

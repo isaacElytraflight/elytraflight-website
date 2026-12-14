@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "leaf_scale": 1.0,
   "trunk": {
     "height": 820,
     "base_half_width": 96,

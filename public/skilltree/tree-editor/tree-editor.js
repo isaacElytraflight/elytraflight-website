@@ -67,6 +67,7 @@
   function exportShape(source) {
     return {
       version: 1,
+      leaf_scale: num(source.leaf_scale),
       trunk: {
         height: num(source.trunk.height),
         base_half_width: num(source.trunk.base_half_width),
@@ -98,6 +99,13 @@
 
   function isFiniteNumber(value) {
     return typeof value === 'number' && isFinite(value);
+  }
+
+  function leafScaleOf(value) {
+    if (!isFiniteNumber(value)) return 1;
+    if (value < 0.3) return 0.3;
+    if (value > 3) return 3;
+    return value;
   }
 
   function fail(message) {
@@ -197,6 +205,7 @@
       ok: true,
       shape: {
         version: 1,
+        leaf_scale: leafScaleOf(parsed.leaf_scale),
         trunk: {
           height: trunk.height,
           base_half_width: trunk.base_half_width,
@@ -474,6 +483,25 @@
     ensureSky();
     paintCanvas();
     paintPanel();
+    syncLeafScale();
+  }
+
+  function syncLeafScale() {
+    var input = document.getElementById('leafScale');
+    var label = document.getElementById('leafScaleValue');
+    if (!input || !label || !shape) return;
+    var value = leafScaleOf(shape.leaf_scale);
+    shape.leaf_scale = value;
+    var shown = value.toFixed(2);
+    if (Number(input.value) !== value) input.value = shown;
+    label.textContent = shown;
+  }
+
+  function applyLeafScale(value) {
+    if (!shape) return;
+    shape.leaf_scale = leafScaleOf(value);
+    autosave();
+    paintAll();
   }
 
   function ensurePreview(shootId) {
@@ -1095,6 +1123,55 @@
     setStatus(seedNote ? 'Reset to the seed tree. ' + seedNote : 'Reset to the seed tree.');
   }
 
+  function bindLeafScale() {
+    var input = document.getElementById('leafScale');
+    if (!input || input.dataset.bound === '1') return;
+    input.dataset.bound = '1';
+    var gesture = false;
+    function armUndo() {
+      if (gesture) return;
+      pushUndo();
+      gesture = true;
+    }
+    function endGesture() {
+      gesture = false;
+    }
+    input.addEventListener('pointerdown', armUndo);
+    input.addEventListener('keydown', function (event) {
+      var key = event.key;
+      var undoKey = (event.ctrlKey || event.metaKey) && !event.shiftKey && key.toLowerCase() === 'z';
+      if (key === 'Delete' || key === 'Backspace' || undoKey) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      if (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'ArrowUp' || key === 'ArrowDown' || key === 'Home' || key === 'End') {
+        armUndo();
+      }
+    });
+    input.addEventListener('input', function () {
+      armUndo();
+      applyLeafScale(Number(input.value));
+    });
+    input.addEventListener('pointerup', endGesture);
+    input.addEventListener('pointercancel', endGesture);
+    input.addEventListener('keyup', endGesture);
+    input.addEventListener('change', endGesture);
+    input.addEventListener('blur', endGesture);
+    input.addEventListener('wheel', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }, { passive: false });
+    var tools = document.querySelector('.tools');
+    if (tools && tools.dataset.bound !== '1') {
+      tools.dataset.bound = '1';
+      tools.addEventListener('wheel', function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }, { passive: false });
+    }
+  }
+
   function bind() {
     if (listenersBound) return;
     listenersBound = true;
@@ -1113,6 +1190,7 @@
     document.getElementById('btnReset').addEventListener('click', resetToSeed);
     document.getElementById('fileJson').addEventListener('change', onFile);
     document.getElementById('previewStates').addEventListener('change', onPreview);
+    bindLeafScale();
     window.addEventListener('resize', function () {
       if (!svg) return;
       R.drawSky(svg, svg.clientWidth, svg.clientHeight);

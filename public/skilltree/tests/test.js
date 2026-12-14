@@ -13888,9 +13888,16 @@ async function test(name, fn) {
     const shoot = await p.evaluate(() => window.__ginkgoEditor.clientPointForShoot('shoot-cs61a', 0.62));
     await p.mouse.move(shoot.x, shoot.y);
     const zoomedBefore = await p.evaluate(() => window.__ginkgoEditor.view().k);
-    for (let i = 0; i < 6; i++) await p.mouse.wheel({ deltaY: -320 });
+    for (let i = 0; i < 10; i++) await p.mouse.wheel({ deltaY: -320 });
     const zoomedAfter = await p.evaluate(() => window.__ginkgoEditor.view().k);
     assert.ok(zoomedAfter > zoomedBefore * 1.5, 'zoom ' + zoomedBefore + ' -> ' + zoomedAfter);
+    await p.evaluate(() => {
+      const input = document.getElementById('leafScale');
+      input.value = '3';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const tight = await p.evaluate(() => window.__ginkgoEditor.clientPointForShoot('shoot-cs61a', 0.45));
+    await p.mouse.move(tight.x, tight.y);
     await p.screenshot({ path: '/opt/cursor/artifacts/ginkgo-editor-leaves.png' });
     await p._ctx.close();
   });
@@ -14128,7 +14135,14 @@ async function test(name, fn) {
       const shoot = model.shoots[0];
       const rows = shoot.leaves.map(leaf => {
         const base = R.leafBasePoint(leaf);
-        return { dist: R.distToChain(base.x, base.y, shoot.samples) };
+        const fan = R.leafFanPoint(leaf);
+        const vx = fan.x - base.x;
+        const vy = fan.y - base.y;
+        return {
+          dist: R.distToChain(base.x, base.y, shoot.samples),
+          fanDist: R.distToChain(fan.x, fan.y, shoot.samples),
+          side: vx * leaf.outward.x + vy * leaf.outward.y
+        };
       });
       const shortShape = JSON.parse(JSON.stringify(shape));
       shortShape.shoots[0].length = 12;
@@ -14144,9 +14158,122 @@ async function test(name, fn) {
     assert.strictEqual(report.rows.length, 4);
     report.rows.forEach(row => {
       assert.ok(row.dist <= 1, 'leaf base is ' + row.dist + ' px off the shoot');
+      assert.ok(row.fanDist > row.dist, 'fan centroid is not farther from the shoot than the petiole base');
+      assert.ok(row.side > 0, 'fan centroid is not on the leaf side of the shoot');
     });
     assert.strictEqual(report.long, false);
     assert.strictEqual(report.short, true);
+    await p._ctx.close();
+  });
+
+  await test('ginkgo editor leaf size slider scales leaves from the petiole', async () => {
+    const p = await openGinkgoEditor();
+    const leafBox = () => p.evaluate(() => {
+      const leaf = document.querySelector('[data-course="cs61a"] .leaf');
+      const box = leaf.getBoundingClientRect();
+      const R = window.GinkgoRender;
+      const shape = window.__ginkgoEditor.shape();
+      const chapters = [];
+      const count = document.querySelectorAll('[data-course="cs61a"] .leaf').length;
+      for (let i = 0; i < count; i++) chapters.push({ id: 'c' + i, title: 'Chapter ' + i });
+      const model = R.layout(shape, { cs61a: chapters });
+      const shoot = model.shoots.find(row => row.course === 'cs61a');
+      const base = R.leafBasePoint(shoot.leaves[0]);
+      return {
+        width: box.width,
+        scale: shape.leaf_scale,
+        label: document.getElementById('leafScaleValue').textContent,
+        dist: R.distToChain(base.x, base.y, shoot.samples),
+        view: window.__ginkgoEditor.view()
+      };
+    });
+    const before = await leafBox();
+    assert.strictEqual(before.scale, 1);
+    assert.strictEqual(before.label, '1.00');
+    assert.ok(before.dist <= 1, 'seed base is off the shoot');
+    const slider = await p.$('#leafScale');
+    await slider.focus();
+    await p.keyboard.press('Delete');
+    await p.keyboard.press('Backspace');
+    await p.keyboard.down('Control');
+    await p.keyboard.press('KeyZ');
+    await p.keyboard.up('Control');
+    const afterKeys = await leafBox();
+    assert.strictEqual(afterKeys.scale, 1, 'slider keys edited the tree');
+    assert.ok(Math.abs(afterKeys.view.k - before.view.k) < 0.01, 'slider keys moved the camera');
+    const sizeLabel = await p.$('.leaf-size');
+    const sizeBox = await sizeLabel.boundingBox();
+    await p.mouse.move(sizeBox.x + sizeBox.width / 2, sizeBox.y + sizeBox.height / 2);
+    await p.mouse.wheel({ deltaY: -400 });
+    await p.mouse.move(sizeBox.x + 16, sizeBox.y + sizeBox.height / 2);
+    await p.mouse.down();
+    await p.mouse.move(sizeBox.x + 48, sizeBox.y + 4, { steps: 4 });
+    await p.mouse.up();
+    const afterTools = await leafBox();
+    assert.strictEqual(afterTools.scale, 1, 'toolbar wheel changed the leaf size');
+    assert.ok(Math.abs(afterTools.view.x - before.view.x) < 1 && Math.abs(afterTools.view.y - before.view.y) < 1 && Math.abs(afterTools.view.k - before.view.k) < 0.01, 'toolbar pointer moved the camera');
+    await p.evaluate(() => {
+      const input = document.getElementById('leafScale');
+      input.value = '2';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const grown = await leafBox();
+    assert.strictEqual(grown.scale, 2);
+    assert.strictEqual(grown.label, '2.00');
+    assert.ok(grown.width > before.width * 1.6, 'leaf width ' + before.width + ' -> ' + grown.width);
+    assert.ok(grown.dist <= 1, 'scaled base is ' + grown.dist + ' px off the shoot');
+    await p.evaluate(() => document.getElementById('leafScale').blur());
+    await p.keyboard.down('Control');
+    await p.keyboard.press('KeyZ');
+    await p.keyboard.up('Control');
+    const undone = await leafBox();
+    assert.strictEqual(undone.scale, 1);
+    assert.strictEqual(undone.label, '1.00');
+    await p.evaluate(() => {
+      const input = document.getElementById('leafScale');
+      input.value = '2';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      window.confirm = () => true;
+    });
+    await p.click('#btnReset');
+    await p.waitForFunction(() => document.getElementById('leafScaleValue').textContent === '1.00');
+    assert.strictEqual(await p.evaluate(() => window.__ginkgoEditor.shape().leaf_scale), 1);
+    await p.keyboard.down('Control');
+    await p.keyboard.press('KeyZ');
+    await p.keyboard.up('Control');
+    await p.waitForFunction(() => document.getElementById('leafScaleValue').textContent === '2.00');
+    const round = await p.evaluate(() => {
+      const editor = window.__ginkgoEditor;
+      function load(mutate) {
+        const data = editor.shape();
+        mutate(data);
+        const gen = editor.beginLoad();
+        return editor.finishLoad(gen, JSON.stringify(data));
+      }
+      const high = load(data => { data.leaf_scale = 99; });
+      const highScale = editor.shape().leaf_scale;
+      const highLabel = document.getElementById('leafScaleValue').textContent;
+      const missing = load(data => { delete data.leaf_scale; });
+      const missingScale = editor.shape().leaf_scale;
+      const bad = load(data => { data.leaf_scale = 'nope'; });
+      const badScale = editor.shape().leaf_scale;
+      const low = load(data => { data.leaf_scale = 0.1; });
+      return {
+        high, highScale, highLabel, missing, missingScale, bad, badScale,
+        low, lowScale: editor.shape().leaf_scale,
+        label: document.getElementById('leafScaleValue').textContent
+      };
+    });
+    assert.strictEqual(round.high, true);
+    assert.strictEqual(round.highScale, 3);
+    assert.strictEqual(round.highLabel, '3.00');
+    assert.strictEqual(round.missing, true);
+    assert.strictEqual(round.missingScale, 1);
+    assert.strictEqual(round.bad, true);
+    assert.strictEqual(round.badScale, 1);
+    assert.strictEqual(round.low, true);
+    assert.strictEqual(round.lowScale, 0.3);
+    assert.strictEqual(round.label, '0.30');
     await p._ctx.close();
   });
 

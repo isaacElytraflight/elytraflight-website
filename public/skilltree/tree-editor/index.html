@@ -29,6 +29,19 @@
   header .spacer { flex: 1; }
   header a { color: #d7e6bf; }
   .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .leaf-size {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: #f4ecd8;
+    background: #1a2740;
+    border: 1px solid #314864;
+    border-radius: 8px;
+    padding: 4px 10px;
+  }
+  .leaf-size input { width: 110px; accent-color: #d7e6bf; }
+  .leaf-size span { min-width: 2.6em; font-variant-numeric: tabular-nums; }
   button, .check {
     font: inherit;
     color: #f4ecd8;
@@ -109,6 +122,10 @@
   <div class="spacer"></div>
   <div class="tools">
     <button type="button" id="btnAddLimb">Add limb</button>
+    <label class="leaf-size">Leaf size
+      <input id="leafScale" type="range" min="0.3" max="3" step="0.05" value="1">
+      <span id="leafScaleValue">1.00</span>
+    </label>
     <label class="check"><input type="checkbox" id="previewStates"> Preview states</label>
     <button type="button" id="btnDownload">Download tree-shape.json</button>
     <button type="button" id="btnLoad">Load JSON</button>
