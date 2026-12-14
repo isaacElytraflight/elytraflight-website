@@ -129,6 +129,6 @@ The offline demo is the other rebuild: `python3 skilltree/app/build_app.py` writ
 
 ## Tooling
 
-`bash tools/skilltree-content/bump_tokens.sh` fetches `origin` and rewrites `?v=` tokens to content hashes. It skips any asset whose token already differs from `origin/main`, so a second run on the same branch is a no-op. It prints bumped, skipped, and unchanged assets.
+`bash tools/skilltree-content/bump_tokens.sh` fetches `origin` and rewrites `?v=` tokens in `public/skilltree/index.html` to content hashes. It skips any asset whose token already differs from `origin/main`, so a second run on the same branch is a no-op. A scratch `index.html` path still rewrites every token. It prints bumped, skipped, and unchanged assets.
 
-`bash tools/skilltree-content/sync_main.sh [--batch <id>]` runs `git fetch origin && git merge origin/main`. Conflicts only in `docs/content-versions.json`, `docs/catalog-snapshot.json`, `docs/CHANGELOG.md`, and `docs/cs189-content-batches.md` take main's copy and regenerate with `build.py` and `write_batch_docs.py --batch <id>` (`--batch` is required then). Any other conflict aborts the merge and lists the files.
+`bash tools/skilltree-content/sync_main.sh [--batch <id>]` runs `git fetch origin && git merge origin/main`. Conflicts only in `docs/content-versions.json`, `docs/catalog-snapshot.json`, `docs/CHANGELOG.md`, and `docs/cs189-content-batches.md` take main's copy. Regeneration runs `build.py`, `node public/skilltree/tests/write-catalog-snapshot.js`, and `write_batch_docs.py --batch <id>` (`--batch` is required then). The CS 189 plan has no generator: main's copy is kept and the branch copy path is printed. A failed regeneration aborts the merge. Any other conflict aborts and lists the files.
