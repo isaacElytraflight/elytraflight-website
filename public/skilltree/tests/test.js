@@ -16003,6 +16003,57 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
+  await test('exam second tab delayed lock write keeps the owner', async () => {
+    const p = await newPage();
+    await launchExam(p, 'ee105-ch2', { count: 4, timeLimitMs: 60000 });
+    const delayed = await p.evaluate(() => {
+      const mine = JSON.parse(localStorage.getItem('skilltree.exam.v1.lock'));
+      const older = JSON.stringify({ tabId: 'tab-b', at: mine.at - 1000 });
+      localStorage.setItem('skilltree.exam.v1.lock', older);
+      window.dispatchEvent(new StorageEvent('storage', {
+        key: 'skilltree.exam.v1.lock',
+        newValue: older,
+        storageArea: localStorage
+      }));
+      const lock = JSON.parse(localStorage.getItem('skilltree.exam.v1.lock'));
+      const notice = document.getElementById('examNoticeText') && document.getElementById('examNoticeText').textContent;
+      return {
+        open: document.getElementById('exam').classList.contains('open'),
+        status: window.__skillgrove.timedExam.snapshot().status,
+        tabId: lock.tabId,
+        owner: mine.tabId,
+        notice
+      };
+    });
+    assert.strictEqual(delayed.open, true);
+    assert.strictEqual(delayed.status, 'running');
+    assert.strictEqual(delayed.tabId, delayed.owner);
+    assert.notStrictEqual(delayed.notice, 'This exam is open in another tab. Close it there to continue here.');
+    const taken = await p.evaluate(() => {
+      const newer = JSON.stringify({ tabId: 'tab-b', at: Date.now() + 1000 });
+      localStorage.setItem('skilltree.exam.v1.lock', newer);
+      window.dispatchEvent(new StorageEvent('storage', {
+        key: 'skilltree.exam.v1.lock',
+        newValue: newer,
+        storageArea: localStorage
+      }));
+      window.dispatchEvent(new StorageEvent('storage', {
+        key: 'skilltree.exam.v1.lock',
+        newValue: newer,
+        storageArea: localStorage
+      }));
+      return {
+        open: document.getElementById('exam').classList.contains('open'),
+        notice: document.getElementById('examNoticeText') && document.getElementById('examNoticeText').textContent,
+        snap: window.__skillgrove.timedExam.snapshot()
+      };
+    });
+    assert.strictEqual(taken.open, false);
+    assert.strictEqual(taken.notice, 'This exam is open in another tab. Close it there to continue here.');
+    assert.strictEqual(taken.snap, null);
+    await p._ctx.close();
+  });
+
   await test('exam corrupt save stays discarded after reload', async () => {
     const p = await newPage();
     await p.evaluate(() => localStorage.setItem('skilltree.exam.v1', '{not json'));

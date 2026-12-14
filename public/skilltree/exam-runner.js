@@ -88,6 +88,7 @@
   var active = null;
   var liveTimers = 0;
   var heartbeats = {};
+  var ownedLock = {};
   var tabId = 'tab-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
 
   function lockKey(key) {
@@ -118,8 +119,27 @@
   }
 
   function writeLock(key) {
-    try { localStorage.setItem(lockKey(key), JSON.stringify({ tabId: tabId, at: Date.now() })); }
+    var record = { tabId: tabId, at: Date.now() };
+    ownedLock[key] = record;
+    try { localStorage.setItem(lockKey(key), JSON.stringify(record)); }
     catch (e) { }
+  }
+
+  // A newer timestamp wins. Equal timestamps break the tie by tab id, and the greater id wins.
+  function newerLock(candidate, holder) {
+    if (!candidate) return false;
+    if (!holder) return true;
+    var a = Number(candidate.at);
+    var b = Number(holder.at);
+    if (a !== b) return a > b;
+    return String(candidate.tabId) > String(holder.tabId);
+  }
+
+  function foreignTakeover(key) {
+    var stored = readLock(key);
+    if (!stored || stored.tabId === tabId) return false;
+    if (Date.now() - stored.at >= LOCK_STALE_MS) return false;
+    return newerLock(stored, ownedLock[key]);
   }
 
   function holdLock(key) {
@@ -127,7 +147,11 @@
     writeLock(key);
     if (!heartbeats[key]) {
       heartbeats[key] = setInterval(function () {
-        if (otherTabHolds(key) || !active || active.storageKey !== key || active.status !== 'running') {
+        if (!active || active.storageKey !== key || active.status !== 'running') {
+          releaseLock(key);
+          return;
+        }
+        if (foreignTakeover(key)) {
           releaseLock(key);
           return;
         }
@@ -142,6 +166,7 @@
       clearInterval(heartbeats[key]);
       delete heartbeats[key];
     }
+    delete ownedLock[key];
     var lock = readLock(key);
     if (!lock || lock.tabId === tabId) removeKey(lockKey(key));
   }
@@ -669,6 +694,7 @@
     }
     removeKey(key);
     removeKey(lockKey(key));
+    delete ownedLock[key];
     if (key === STORAGE_KEY) removeKey(LEGACY_RESULTS_KEY);
   }
 
@@ -854,12 +880,12 @@
       var cb = root.SkillgroveExam && root.SkillgroveExam.onRemote;
       if (typeof cb !== 'function') return;
       if (e.key.slice(-5) === '.lock') {
-        var incoming = null;
-        if (e.newValue) {
-          try { incoming = JSON.parse(e.newValue); } catch (err) { incoming = null; }
+        if (foreignTakeover(key)) {
+          cb({ locked: true, key: key });
+          return;
         }
-        var foreign = !!(incoming && incoming.tabId && incoming.tabId !== tabId && Date.now() - Number(incoming.at) < LOCK_STALE_MS);
-        if (otherTabHolds(key) || foreign) cb({ locked: true, key: key });
+        var stored = readLock(key);
+        if (stored && stored.tabId !== tabId && ownedLock[key] && active && active.storageKey === key && active.status === 'running') writeLock(key);
         return;
       }
       var finished = null;
