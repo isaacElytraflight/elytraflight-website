@@ -15185,6 +15185,16 @@ async function test(name, fn) {
     await p.click('#treeScopeBack [data-exam-box="ee105-ucb"]');
     await p.waitForSelector('#examSetup #examMinutes');
     assert.strictEqual(await p.$eval('#examMinutes', el => el.value), '1.5');
+    await p.$eval('#examMinutes', el => {
+      el.value = '20';
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const preview = await p.$eval('#examTimePreview', el => el.textContent);
+    assert.ok(preview.includes('10 min each'), preview);
+    await p.$eval('#examMinutes', el => {
+      el.value = '1.5';
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
     assert.strictEqual(await p.$eval('input[name="examCount"]:checked', el => el.value), '20');
     assert.strictEqual(await p.$eval('input[name="examScope"]:checked', el => el.value), 'full');
     await p.click('input[name="examScope"][value="ee105-ch2"]');
@@ -15260,6 +15270,30 @@ async function test(name, fn) {
     assert.strictEqual(kept.boxId, 'ee105-ch8');
     assert.strictEqual(kept.status, 'running');
     assert.ok(kept.notice.includes('failed to load'), kept.notice);
+    await launchExam(p, 'ee105-ch8', { count: 2, timeLimitMs: 20000 });
+    await p.click('#examLeave');
+    await p.click('#treeScopeBtn');
+    await p.waitForSelector('#treeScopeBack:not([hidden]) #scopeToggle');
+    const listOpen = await p.$eval('#scopeToggle', el => el.getAttribute('aria-expanded') === 'true');
+    if (!listOpen) await p.click('#scopeToggle');
+    await p.waitForSelector('#scopePanel:not([hidden]) [data-exam-box="ee105-ucb"]');
+    await p.$eval('#treeScopeBack [data-exam-box="ee105-ucb"]', el => el.scrollIntoView({ block: 'center', inline: 'nearest' }));
+    await p.click('#treeScopeBack [data-exam-box="ee105-ucb"]');
+    await p.waitForSelector('#modalBack.open #examResume');
+    await p.waitForFunction(() => {
+      const snap = window.__skillgrove.timedExam.snapshot();
+      return snap && snap.status === 'done';
+    }, { timeout: 25000 });
+    const left = await p.evaluate(() => ({
+      examOpen: document.getElementById('exam').classList.contains('open'),
+      modal: document.getElementById('modalBack').classList.contains('open'),
+      resume: !!document.getElementById('examResume'),
+      notice: document.getElementById('examNoticeText').textContent
+    }));
+    assert.strictEqual(left.examOpen, false);
+    assert.strictEqual(left.modal, true);
+    assert.strictEqual(left.resume, true);
+    assert.ok(left.notice.includes('Time ran out'), left.notice);
     await p._ctx.close();
   });
 

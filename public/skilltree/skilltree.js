@@ -9372,6 +9372,12 @@ function formatExamDuration(ms) {
   return m + ':' + String(s % 60).padStart(2, '0');
 }
 
+function examMinutesPerQuestion(value) {
+  let minutes = Number(value);
+  if (!Number.isFinite(minutes)) minutes = 1.5;
+  return Math.min(10, Math.max(0.5, minutes));
+}
+
 function examNotice(msg) {
   let n = $('examNotice');
   if (!n) {
@@ -9498,8 +9504,11 @@ function examCallbacks() {
     onExpire() {
       if (!examSession || examSession.status !== 'done') return;
       if ($('examLoading')) return;
+      if (!examOpen) {
+        examNotice('Time ran out. The exam was submitted. Open Exam on the course to see the results.');
+        return;
+      }
       if (mb && mb.classList.contains('open')) closeModal();
-      examOpen = true;
       renderExam();
     }
   };
@@ -9575,9 +9584,7 @@ async function startCourseExam(boxId, opts) {
   const items = sampled.map(prepareExamItem);
   let timeLimitMs = Number(opts.timeLimitMs);
   if (!Number.isFinite(timeLimitMs) || timeLimitMs <= 0) {
-    let minutes = Number(opts.minutesPerQuestion);
-    if (!Number.isFinite(minutes)) minutes = 1.5;
-    minutes = Math.min(10, Math.max(0.5, minutes));
+    const minutes = examMinutesPerQuestion(opts.minutesPerQuestion);
     timeLimitMs = Math.round(minutes * 60 * 1000 * items.length);
   }
   const box = boxById[boxId];
@@ -9605,6 +9612,17 @@ function openExamSetup(boxId) {
       actions: [
         { label: 'Resume', kind: 'primary', id: 'examResume', onClick: () => { examOpen = true; renderExam(); } },
         { label: 'Replace it', id: 'examReplace', onClick: () => openExamSetupForm(boxId) }
+      ]
+    });
+    return;
+  }
+  if (examSession && examSession.status === 'done' && examSession.result) {
+    openModal({
+      title: 'Exam finished',
+      body: el('p', { text: 'The last exam on this device is finished. You can review it, or start another.' }),
+      actions: [
+        { label: 'View results', kind: 'primary', id: 'examViewResults', onClick: () => { examOpen = true; renderExam(); } },
+        { label: 'Start another', id: 'examStartAnother', onClick: () => openExamSetupForm(boxId) }
       ]
     });
     return;
@@ -9638,8 +9656,7 @@ function openExamSetupForm(boxId) {
   const paint = () => {
     const countEl = body.querySelector('input[name="examCount"]:checked');
     const count = countEl ? Number(countEl.value) : 20;
-    let per = Number(minutes.value);
-    if (!Number.isFinite(per)) per = 1.5;
+    const per = examMinutesPerQuestion(minutes.value);
     const total = Math.round(count * per * 10) / 10;
     preview.textContent = count + ' questions · ' + total + ' minutes at ' + per + ' min each';
   };
@@ -9659,9 +9676,7 @@ function beginFromSetup(boxId) {
   const minutesEl = $('examMinutes');
   const scopeId = scopeEl && scopeEl.value && scopeEl.value !== 'full' ? scopeEl.value : boxId;
   const count = countEl ? Number(countEl.value) : 20;
-  let minutes = minutesEl ? Number(minutesEl.value) : 1.5;
-  if (!Number.isFinite(minutes)) minutes = 1.5;
-  minutes = Math.min(10, Math.max(0.5, minutes));
+  const minutes = examMinutesPerQuestion(minutesEl ? minutesEl.value : 1.5);
   closeModal();
   startCourseExam(scopeId, { count: count || 20, minutesPerQuestion: minutes });
 }
