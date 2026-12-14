@@ -15116,6 +15116,34 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
+  async function openExamSibling(p) {
+    const p2 = await p._ctx.newPage();
+    await p2.setViewport({ width: 1280, height: 800 });
+    p2.on('pageerror', e => errs.push('PAGEERR ' + e.message));
+    p2.on('console', m => { if (['error', 'warning'].includes(m.type())) errs.push(m.type() + ': ' + m.text()) });
+    await p2.evaluateOnNewDocument(() => { window.__skillgroveSkipTour = true; });
+    await p2.evaluateOnNewDocument(() => {
+      window.__supabaseMock = {
+        auth: {
+          getSession: async () => ({ data: { session: null } }),
+          signInWithOtp: async () => ({ error: null }),
+          signInWithOAuth: async () => ({ error: null }),
+          signOut: async () => ({}),
+          onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } })
+        },
+        from: () => ({
+          select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }),
+          upsert: async () => ({ error: null })
+        })
+      };
+    });
+    await p2.setRequestInterception(true);
+    p2.on('request', req => routeRequest(req, p2, {}));
+    await p2.goto(BASE_URL, { waitUntil: 'networkidle0', timeout: 30000 });
+    await sleep(500);
+    return p2;
+  }
+
   async function launchExam(p, boxId, opts) {
     const result = await p.evaluate((id, options) => window.__skillgrove.timedExam.launch(id, options), boxId, opts || {});
     if (!result || !result.ok) throw new Error('launch failed ' + JSON.stringify(result));
@@ -15535,7 +15563,7 @@ async function test(name, fn) {
       if (action === 'entry') return Object.assign({}, base, { status: 'finished', reason: reason, sessionId: true, reviewBtn: true, entry: entry });
       if (action === 'resume') return Object.assign({}, base, { status: 'finished', reason: reason, sessionId: true, surface: true, score: true });
       if (action === 'replace') return Object.assign({}, base, { setup: true });
-      if (action === 'reload') return Object.assign({}, base, { status: 'finished', reason: reason, sessionId: true });
+      if (action === 'reload') return Object.assign({}, base, { status: 'finished', reason: reason, sessionId: true, surface: true, score: true });
       if (action === 'timeout-open') return Object.assign({}, base, { status: 'finished', reason: reason, sessionId: true, surface: true, score: true, unrelated: true });
       return Object.assign({}, base, { status: 'finished', reason: reason, sessionId: true, unrelated: true });
     }
@@ -15742,6 +15770,147 @@ async function test(name, fn) {
     await sleep(100);
     const resultsWide = await p.evaluate(() => document.getElementById('exam').scrollWidth - document.getElementById('exam').clientWidth);
     assert.ok(resultsWide <= 1, 'results 600 overflow ' + resultsWide);
+    await p._ctx.close();
+  });
+
+  await test('exam storage write failure still grades', async () => {
+    const p = await newPage();
+    await launchExam(p, 'ee105-ch2', { count: 4, timeLimitMs: 60000 });
+    await p.evaluate(() => {
+      Storage.prototype.setItem = function () { throw new DOMException('denied', 'QuotaExceededError'); };
+    });
+    await p.click('#examSubmit');
+    await p.click('#examConfirmSubmit');
+    await p.waitForSelector('#exam.open #examScore');
+    const first = await p.evaluate(() => ({
+      score: document.getElementById('examScore').textContent,
+      status: window.__skillgrove.timedExam.snapshot().status,
+      reason: window.__skillgrove.timedExam.snapshot().result.reason
+    }));
+    await p.evaluate(() => window.__skillgrove.timedExam.submit());
+    const second = await p.evaluate(() => ({
+      score: document.getElementById('examScore').textContent,
+      status: window.__skillgrove.timedExam.snapshot().status,
+      reason: window.__skillgrove.timedExam.snapshot().result.reason
+    }));
+    assert.strictEqual(first.status, 'finished');
+    assert.strictEqual(first.reason, 'submit');
+    assert.ok(first.score.includes('/'));
+    assert.deepStrictEqual(second, first);
+    await p._ctx.close();
+  });
+
+  await test('exam second tab cannot revive a finished exam', async () => {
+    const p = await newPage();
+    await launchExam(p, 'ee105-ch2', { count: 4, timeLimitMs: 60000 });
+    const runningId = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.exam.v1')).sessionId);
+    const p2 = await openExamSibling(p);
+    const shown = await p2.evaluate(() => ({
+      notice: document.getElementById('examNoticeText') && document.getElementById('examNoticeText').textContent,
+      open: document.getElementById('exam').classList.contains('open')
+    }));
+    await p2.evaluate(() => {
+      localStorage.removeItem('skilltree.exam.launch-trace');
+      setTimeout(() => {
+        Promise.resolve(window.__skillgrove.timedExam.launch('ee105-ch2', { count: 2, timeLimitMs: 60000 })).then(value => {
+          localStorage.setItem('skilltree.exam.launch-trace', JSON.stringify({
+            reason: value && value.reason,
+            notice: document.getElementById('examNoticeText') && document.getElementById('examNoticeText').textContent,
+            open: document.getElementById('exam').classList.contains('open'),
+            id: JSON.parse(localStorage.getItem('skilltree.exam.v1')).sessionId
+          }));
+        });
+      }, 0);
+    });
+    await p.waitForFunction(() => localStorage.getItem('skilltree.exam.launch-trace'), { timeout: 5000 });
+    await p2.close();
+    const launch = await p.evaluate(() => {
+      const value = JSON.parse(localStorage.getItem('skilltree.exam.launch-trace'));
+      localStorage.removeItem('skilltree.exam.launch-trace');
+      return value;
+    });
+    assert.strictEqual(shown.notice, 'This exam is open in another tab. Close it there to continue here.');
+    assert.strictEqual(shown.open, false);
+    assert.strictEqual(launch.reason, 'locked');
+    assert.strictEqual(launch.open, false);
+    assert.strictEqual(launch.notice, shown.notice);
+    assert.strictEqual(launch.id, runningId);
+    await p.click('#examSubmit');
+    await p.click('#examConfirmSubmit');
+    await p.waitForSelector('#exam.open #examScore');
+    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.waitForSelector('#exam.open #examScore');
+    const reloaded = await p.evaluate(() => ({
+      status: window.__skillgrove.timedExam.snapshot().status,
+      grid: !!document.getElementById('examGrid'),
+      score: !!document.getElementById('examScore')
+    }));
+    assert.strictEqual(reloaded.status, 'finished');
+    assert.strictEqual(reloaded.grid, false);
+    assert.strictEqual(reloaded.score, true);
+    const p3 = await openExamSibling(p);
+    await p3.waitForSelector('#exam.open #examScore');
+    const other = await p3.evaluate(() => {
+      const before = localStorage.getItem('skilltree.exam.v1');
+      window.__skillgrove.timedExam.submit();
+      const snap = window.__skillgrove.timedExam.snapshot();
+      return {
+        status: snap && snap.status,
+        grid: !!document.getElementById('examGrid'),
+        score: !!document.getElementById('examScore'),
+        same: localStorage.getItem('skilltree.exam.v1') === before,
+        stored: JSON.parse(localStorage.getItem('skilltree.exam.v1')).status
+      };
+    });
+    assert.strictEqual(other.status, 'finished');
+    assert.strictEqual(other.grid, false);
+    assert.strictEqual(other.score, true);
+    assert.strictEqual(other.same, true);
+    assert.strictEqual(other.stored, 'finished');
+    await p._ctx.close();
+  });
+
+  await test('exam corrupt save stays discarded after reload', async () => {
+    const p = await newPage();
+    await p.evaluate(() => localStorage.setItem('skilltree.exam.v1', '{not json'));
+    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.waitForSelector('#examNotice');
+    const first = await p.evaluate(() => ({
+      notice: document.getElementById('examNoticeText').textContent,
+      saved: localStorage.getItem('skilltree.exam.v1')
+    }));
+    assert.ok(first.notice.includes('discarded'), first.notice);
+    assert.strictEqual(first.saved, null);
+    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    const second = await p.evaluate(() => localStorage.getItem('skilltree.exam.v1'));
+    assert.strictEqual(second, null);
+    await p._ctx.close();
+  });
+
+  await test('exam custom storageKey clear leaves nothing', async () => {
+    const p = await newPage();
+    await p.evaluate(() => {
+      localStorage.setItem('skilltree.exam.custom', '{"stale":true}');
+      localStorage.setItem('skilltree.exam.custom.lock', '{"tabId":"other","at":1}');
+      localStorage.setItem('skilltree.exam.v1', 'default-stays');
+      window.SkillgroveExam.clearExam({ storageKey: 'skilltree.exam.custom' });
+    });
+    const cleared = await p.evaluate(() => ({
+      custom: localStorage.getItem('skilltree.exam.custom'),
+      lock: localStorage.getItem('skilltree.exam.custom.lock'),
+      def: localStorage.getItem('skilltree.exam.v1')
+    }));
+    assert.strictEqual(cleared.custom, null);
+    assert.strictEqual(cleared.lock, null);
+    assert.strictEqual(cleared.def, 'default-stays');
+    await p.evaluate(() => localStorage.removeItem('skilltree.exam.v1'));
+    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    const after = await p.evaluate(() => ({
+      custom: localStorage.getItem('skilltree.exam.custom'),
+      lock: localStorage.getItem('skilltree.exam.custom.lock')
+    }));
+    assert.strictEqual(after.custom, null);
+    assert.strictEqual(after.lock, null);
     await p._ctx.close();
   });
 

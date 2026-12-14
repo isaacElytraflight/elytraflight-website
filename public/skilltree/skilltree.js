@@ -9502,7 +9502,7 @@ function examCallbacks() {
       paintExamTimer();
     },
     onExpire() {
-      onExpire();
+      finishExam('timeout');
     }
   };
 }
@@ -9551,6 +9551,10 @@ async function startCourseExam(boxId, opts) {
     examNotice('This scope has no playable skills yet, so the exam did not start.');
     return { ok: false, reason: 'empty' };
   }
+  if (examLocked()) {
+    examNotice(examLockMessage());
+    return { ok: false, reason: 'locked' };
+  }
   const gen = ++examGen;
   showExamLoading();
   try {
@@ -9566,6 +9570,11 @@ async function startCourseExam(boxId, opts) {
     return { ok: false, reason: 'load' };
   }
   if (gen !== examGen) return { ok: false, reason: 'stale' };
+  if (examLocked()) {
+    examNotice(examLockMessage());
+    restoreExamSurface();
+    return { ok: false, reason: 'locked' };
+  }
   const pools = courseExamPools(boxId);
   const requested = Math.max(1, Math.round(Number(opts.count) || 20));
   const sampled = window.SkillgroveExam.sampleEvenly(pools, requested);
@@ -9588,12 +9597,25 @@ async function startCourseExam(boxId, opts) {
   }, examCallbacks()));
   examSession = session;
   examTimerHidden = false;
-  session.start();
+  if (!session.start()) {
+    examSession = null;
+    closeExamSurface();
+    examNotice(examLockMessage());
+    return { ok: false, reason: 'locked' };
+  }
   examOpen = true;
   renderExam();
   if (items.length < requested) examNotice('Only ' + items.length + ' questions were available in this scope.');
   else examNotice('');
   return { ok: true, count: items.length, reason: '' };
+}
+
+function examLockMessage() {
+  return (window.SkillgroveExam && window.SkillgroveExam.LOCK_MESSAGE) || 'This exam is open in another tab. Close it there to continue here.';
+}
+
+function examLocked() {
+  return !!(window.SkillgroveExam && window.SkillgroveExam.lockHeldByOther && window.SkillgroveExam.lockHeldByOther());
 }
 
 function loadStoredExam() {
@@ -9605,27 +9627,50 @@ function loadStoredExam() {
 
 function applyLoadedExam(loaded) {
   if (!loaded) return null;
+  if (loaded.reason === 'locked') {
+    examNotice(examLockMessage());
+    return null;
+  }
   if (loaded.discarded) {
     examNotice('The saved exam was discarded (' + loaded.reason + ').');
+    if (examSession && (examSession.status === 'running' || examSession.status === 'finished')) return examSession;
     examSession = null;
     return null;
+  }
+  if (examSession && loaded.session && examSession.id === loaded.session.id && (examSession.status === 'running' || examSession.status === 'finished')) {
+    return examSession;
   }
   examSession = loaded.session || null;
   return examSession;
 }
 
+function showLiveExam() {
+  if (!examSession || (examSession.status !== 'running' && examSession.status !== 'finished')) return false;
+  examTimerHidden = false;
+  examOpen = true;
+  renderExam();
+  return true;
+}
+
 function resumeStoredExam() {
+  if (examLocked()) {
+    examNotice(examLockMessage());
+    return;
+  }
+  if (showLiveExam()) return;
   const session = applyLoadedExam(loadStoredExam());
   if (!session) {
     if (examOpen) closeExamSurface();
     return;
   }
-  examTimerHidden = false;
-  examOpen = true;
-  renderExam();
+  showLiveExam();
 }
 
 function beginNewExam(boxId) {
+  if (examLocked()) {
+    examNotice(examLockMessage());
+    return;
+  }
   examGen += 1;
   closeExamSurface();
   if (examSession && typeof examSession.dispose === 'function') examSession.dispose();
@@ -9636,6 +9681,10 @@ function beginNewExam(boxId) {
 
 function openExamSetup(boxId) {
   closeTreeScope();
+  if (examLocked()) {
+    examNotice(examLockMessage());
+    return;
+  }
   const session = applyLoadedExam(loadStoredExam());
   if (!session) {
     openExamSetupForm(boxId);
@@ -9737,50 +9786,17 @@ function confirmSubmitExam() {
   });
 }
 
-function onExpire() {
-  if ($('examLoading') || onExpire.running) return;
-  onExpire.running = true;
-  try {
-    if (!window.SkillgroveExam || !window.SkillgroveExam.loadExam) return;
-    const loaded = window.SkillgroveExam.loadExam(Object.assign({}, examCallbacks(), { onExpire: null }));
-    if (!loaded || loaded.discarded) {
-      if (loaded && loaded.discarded) examNotice('The saved exam was discarded (' + loaded.reason + ').');
-      examSession = null;
-      if (examOpen) closeExamSurface();
-      return;
-    }
-    if (loaded.session && loaded.session.status === 'running' && typeof loaded.session.finish === 'function') {
-      loaded.session.finish('timeout');
-    }
-    examSession = loaded.session || null;
-    if (!examOpen) return;
-    renderExam();
-  } finally {
-    onExpire.running = false;
-  }
-}
-
 function finishExam(reason) {
-  if (reason === 'timeout') {
-    onExpire();
-    return;
-  }
   if ($('examLoading') || finishExam.running) return;
   finishExam.running = true;
   try {
-    if (!window.SkillgroveExam || !window.SkillgroveExam.loadExam) return;
-    const loaded = window.SkillgroveExam.loadExam(Object.assign({}, examCallbacks(), { onExpire: null }));
-    if (!loaded || loaded.discarded) {
-      if (loaded && loaded.discarded) examNotice('The saved exam was discarded (' + loaded.reason + ').');
-      examSession = null;
-      return;
+    const why = reason === 'timeout' ? 'timeout' : 'submit';
+    if (examSession && examSession.status === 'running' && typeof examSession.finish === 'function') {
+      examSession.finish(why);
     }
-    if (loaded.session && loaded.session.status === 'running' && typeof loaded.session.finish === 'function') {
-      loaded.session.finish('submit');
-    }
-    examSession = loaded.session || null;
-    if ($('examConfirm') && mb && mb.classList.contains('open')) closeModal();
-    if (examOpen) renderExam();
+    if (why !== 'timeout' && $('examConfirm') && mb && mb.classList.contains('open')) closeModal();
+    if (why === 'timeout' && !examOpen) return;
+    if (examOpen && examSession) renderExam();
   } finally {
     finishExam.running = false;
   }
@@ -9938,12 +9954,26 @@ function resumeSavedExam() {
     examNotice('The saved exam could not be read, so it was discarded.');
     return;
   }
+  if (examLocked()) {
+    examNotice(examLockMessage());
+    return;
+  }
   const session = applyLoadedExam(loaded);
-  if (!session || session.status !== 'running') return;
-  examTimerHidden = false;
-  examOpen = true;
-  renderExam();
+  if (!session) return;
+  if (session.status === 'running' || (session.status === 'finished' && !(loaded && loaded.expired))) showLiveExam();
 }
+
+function bindExamRemote() {
+  if (bindExamRemote.done || !window.SkillgroveExam) return;
+  bindExamRemote.done = true;
+  window.SkillgroveExam.onRemote = function (info) {
+    if (!info || !info.finished || !examSession || examSession.status !== 'running') return;
+    if (info.finished.sessionId !== examSession.id) return;
+    if (typeof examSession.adoptFinished === 'function') examSession.adoptFinished(info.finished);
+    if (examOpen) renderExam();
+  };
+}
+bindExamRemote();
 
 function resetTimedExam() {
   examGen += 1;
@@ -10202,7 +10232,12 @@ async function init() {
       resume: () => resumeStoredExam(),
       replace: boxId => beginNewExam(boxId),
       boot: () => { examResumed = false; resumeSavedExam(); },
-      expire: () => onExpire(),
+      expire: () => {
+        if (!examSession || (examSession.status !== 'running' && examSession.status !== 'finished')) {
+          applyLoadedExam(loadStoredExam());
+        }
+        finishExam('timeout');
+      },
       reset: () => resetTimedExam(),
       setPrompt: (index, text) => {
         if (!examSession || !examSession.items[index] || !examSession.items[index].q) return;

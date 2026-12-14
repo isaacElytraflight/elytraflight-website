@@ -54,11 +54,15 @@
  * One localStorage key, skilltree.exam.v1:
  *   { version, sessionId, status:'running'|'finished', reason, config,
  *     questions, answers, flags, endsAt, result }
- * loadExam(config) parses that record. A corrupt value is removed.
- * A running record past endsAt is finished as timeout and saved.
+ * Grading uses the live session. Storage is a best-effort mirror: a failed
+ * write does not change the score, and a finished session is not written
+ * back as running. loadExam removes a corrupt value and does not write it
+ * back. A running record past endsAt is finished as timeout and saved.
  * A leftover skilltree.exam.results.v1 is migrated into the one key when
- * the key is empty, and removed either way. clearExam() removes the key
- * even when no session is loaded.
+ * the key is empty, and removed either way.
+ * The lock key is storageKey + '.lock' ({ tabId, at }). A fresh lock from
+ * another tab blocks start and resume. clearExam(config) removes that
+ * storage key and its lock, and no other exam key.
  *
  * restore(config) is loadExam under the older return shape.
  *
@@ -79,8 +83,68 @@
 
   var STORAGE_KEY = 'skilltree.exam.v1';
   var LEGACY_RESULTS_KEY = 'skilltree.exam.results.v1';
+  var LOCK_MESSAGE = 'This exam is open in another tab. Close it there to continue here.';
+  var LOCK_STALE_MS = 3000;
   var active = null;
   var liveTimers = 0;
+  var heartbeats = {};
+  var tabId = 'tab-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+
+  function lockKey(key) {
+    return key + '.lock';
+  }
+
+  function readLock(key) {
+    var storeKey = lockKey(key);
+    try {
+      var raw = localStorage.getItem(storeKey);
+      if (!raw) return null;
+      var data = JSON.parse(raw);
+      if (!data || typeof data.tabId !== 'string' || !Number.isFinite(data.at)) {
+        removeKey(storeKey);
+        return null;
+      }
+      return data;
+    } catch (e) {
+      removeKey(storeKey);
+      return null;
+    }
+  }
+
+  function otherTabHolds(key) {
+    var lock = readLock(key);
+    if (!lock || lock.tabId === tabId) return false;
+    return Date.now() - lock.at < LOCK_STALE_MS;
+  }
+
+  function writeLock(key) {
+    try { localStorage.setItem(lockKey(key), JSON.stringify({ tabId: tabId, at: Date.now() })); }
+    catch (e) { }
+  }
+
+  function holdLock(key) {
+    if (otherTabHolds(key)) return false;
+    writeLock(key);
+    if (!heartbeats[key]) {
+      heartbeats[key] = setInterval(function () {
+        if (otherTabHolds(key)) {
+          releaseLock(key);
+          return;
+        }
+        writeLock(key);
+      }, 1000);
+    }
+    return true;
+  }
+
+  function releaseLock(key) {
+    if (heartbeats[key]) {
+      clearInterval(heartbeats[key]);
+      delete heartbeats[key];
+    }
+    var lock = readLock(key);
+    if (!lock || lock.tabId === tabId) removeKey(lockKey(key));
+  }
 
   function clockOf(config) {
     return config && typeof config.now === 'function' ? config.now : function () { return Date.now(); };
@@ -316,7 +380,30 @@
     };
 
     session.clearSave = function () {
-      clearExam();
+      clearExam({ storageKey: session.storageKey });
+    };
+
+    session.adoptFinished = function (record) {
+      if (session.status === 'finished' || session.status === 'disposed') return session.result;
+      session.stopTimer();
+      session.status = 'finished';
+      var result = record && record.result;
+      if (result) {
+        var corrects = Array.isArray(result.corrects) ? result.corrects : [];
+        session.items.forEach(function (item, i) { item.correct = !!corrects[i]; });
+        session.result = {
+          correct: result.correct,
+          total: result.total,
+          score: result.score,
+          timeUsedMs: result.timeUsedMs,
+          timeLimitMs: result.timeLimitMs,
+          reason: record.reason === 'timeout' ? 'timeout' : 'submit',
+          missedSkills: result.missedSkills || [],
+          items: session.items
+        };
+      }
+      releaseLock(session.storageKey);
+      return session.result;
     };
 
     session.stopTimer = function () {
@@ -334,6 +421,7 @@
     };
 
     session.dispose = function () {
+      session.status = 'disposed';
       session.stopTimer();
       if (active === session) active = null;
     };
@@ -370,7 +458,7 @@
     session.prev = function () { session.go(session.index - 1); };
 
     session.finish = function (reason) {
-      if (session.status === 'finished') return session.result;
+      if (session.status === 'finished' || session.status === 'disposed') return session.result;
       if (session._finishing) return session.result;
       session._finishing = true;
       session.stopTimer();
@@ -396,6 +484,7 @@
       };
       session.status = 'finished';
       saveExam(session);
+      releaseLock(session.storageKey);
       session._finishing = false;
       return session.result;
     };
@@ -408,12 +497,15 @@
         return 'running';
       }
       session.stopTimer();
+      if (session !== active || session.status !== 'running') return session.status;
       if (session.onExpire) session.onExpire();
       else session.finish('timeout');
       return session.status;
     };
 
     session.start = function () {
+      if (session.status === 'disposed') return null;
+      if (!holdLock(session.storageKey)) return null;
       var now = session.clock();
       session.startedAt = now;
       session.endsAt = now + session.timeLimitMs;
@@ -558,14 +650,26 @@
   function saveExam(session) {
     if (!session || (session.status !== 'running' && session.status !== 'finished')) return;
     var key = session.storageKey || STORAGE_KEY;
-    try { localStorage.setItem(key, JSON.stringify(recordFromSession(session))); }
-    catch (e) { }
+    try {
+      var existing = null;
+      try { existing = JSON.parse(localStorage.getItem(key) || 'null'); }
+      catch (e) { existing = null; }
+      if (existing && existing.sessionId && session.id && existing.sessionId !== session.id && session !== active) return;
+      if (existing && existing.status === 'finished' && (existing.reason === 'submit' || existing.reason === 'timeout') && existing.sessionId === session.id && session.status === 'running') return;
+      localStorage.setItem(key, JSON.stringify(recordFromSession(session)));
+    } catch (e) { }
   }
 
-  function clearExam() {
-    if (active) active.dispose();
-    removeKey(STORAGE_KEY);
-    removeKey(LEGACY_RESULTS_KEY);
+  function clearExam(config) {
+    var key = storageKey(config);
+    if (active && active.storageKey === key) active.dispose();
+    if (heartbeats[key]) {
+      clearInterval(heartbeats[key]);
+      delete heartbeats[key];
+    }
+    removeKey(key);
+    removeKey(lockKey(key));
+    if (key === STORAGE_KEY) removeKey(LEGACY_RESULTS_KEY);
   }
 
   function loadExam(config) {
@@ -606,7 +710,19 @@
       removeKey(key);
       return { ok: false, discarded: true, reason: problem, session: null, expired: false };
     }
-    if (active) active.dispose();
+    if (active && active.storageKey === key && (active.status === 'running' || active.status === 'finished')) {
+      if (active.id === data.sessionId && data.status === 'finished' && active.status === 'running' && typeof active.adoptFinished === 'function') {
+        active.adoptFinished(data);
+      } else if (active.id === data.sessionId && active.status === 'running' && active.remainingMs() <= 0) {
+        active.finish('timeout');
+        return { ok: true, discarded: false, reason: '', session: active, expired: true };
+      }
+      return { ok: true, discarded: false, reason: '', session: active, expired: false };
+    }
+    if (data.status === 'running' && data.endsAt > now && otherTabHolds(key)) {
+      return { ok: false, discarded: false, reason: 'locked', session: null, expired: false };
+    }
+    if (active && active.storageKey === key) active.dispose();
     var session = sessionFromRecord(data, config);
     active = session;
     var expired = false;
@@ -614,6 +730,11 @@
       session.finish('timeout');
       expired = true;
     } else if (session.status === 'running') {
+      if (!holdLock(key)) {
+        session.dispose();
+        active = null;
+        return { ok: false, discarded: false, reason: 'locked', session: null, expired: false };
+      }
       if (migrated) session.persist();
       session.arm();
     } else if (migrated) {
@@ -717,14 +838,39 @@
     return out;
   }
 
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('pagehide', function () {
+      Object.keys(heartbeats).forEach(releaseLock);
+    });
+    window.addEventListener('storage', function (e) {
+      if (!e || typeof e.key !== 'string') return;
+      var key = e.key.slice(-5) === '.lock' ? e.key.slice(0, -5) : e.key;
+      var cb = root.SkillgroveExam && root.SkillgroveExam.onRemote;
+      if (typeof cb !== 'function') return;
+      if (e.key.slice(-5) === '.lock') {
+        if (otherTabHolds(key)) cb({ locked: true, key: key });
+        return;
+      }
+      var finished = null;
+      try {
+        var data = e.newValue ? JSON.parse(e.newValue) : null;
+        if (data && data.status === 'finished' && (data.reason === 'submit' || data.reason === 'timeout')) finished = data;
+      } catch (err) { finished = null; }
+      if (finished) cb({ finished: finished, key: key });
+    });
+  }
+
   root.SkillgroveExam = {
     STORAGE_KEY: STORAGE_KEY,
     LEGACY_RESULTS_KEY: LEGACY_RESULTS_KEY,
+    LOCK_MESSAGE: LOCK_MESSAGE,
     create: create,
     restore: restore,
     loadExam: loadExam,
     saveExam: saveExam,
     clearExam: clearExam,
+    lockHeldByOther: function (config) { return otherTabHolds(storageKey(config)); },
+    releaseLock: function (config) { releaseLock(storageKey(config)); },
     sampleEvenly: sampleEvenly,
     itemAnswered: itemAnswered,
     timerCount: function () { return liveTimers; },
