@@ -52,6 +52,14 @@
     return course && course.chapters ? course.chapters : [];
   }
 
+  function skillsOf(courseId) {
+    var out = [];
+    chaptersOf(courseId).forEach(function (chapter) {
+      (chapter.skills || []).forEach(function (id) { out.push(id); });
+    });
+    return out;
+  }
+
   function chaptersByCourse() {
     var map = {};
     Object.keys(catalog).forEach(function (id) {
@@ -101,11 +109,29 @@
     return typeof value === 'number' && isFinite(value);
   }
 
+  var LEAF_SCALE_MIN = R.LEAF_SCALE_MIN;
+  var LEAF_SCALE_MAX = R.LEAF_SCALE_MAX;
+  var SLIDER_STEPS = 1000;
+
   function leafScaleOf(value) {
     if (!isFiniteNumber(value)) return 1;
-    if (value < 0.3) return 0.3;
-    if (value > 3) return 3;
+    if (value < LEAF_SCALE_MIN) return LEAF_SCALE_MIN;
+    if (value > LEAF_SCALE_MAX) return LEAF_SCALE_MAX;
     return value;
+  }
+
+  /* Log slider so 0.3× and 2× stay usable across a 30× range. The thumb position
+     is 0..SLIDER_STEPS; the stored leaf_scale is the rounded multiplier. */
+  function scaleToSlider(scale) {
+    var s = leafScaleOf(scale);
+    var t = Math.log(s / LEAF_SCALE_MIN) / Math.log(LEAF_SCALE_MAX / LEAF_SCALE_MIN);
+    return String(Math.round(clamp(t, 0, 1) * SLIDER_STEPS));
+  }
+
+  function sliderToScale(pos) {
+    var t = clamp(Number(pos) / SLIDER_STEPS, 0, 1);
+    var scale = LEAF_SCALE_MIN * Math.pow(LEAF_SCALE_MAX / LEAF_SCALE_MIN, t);
+    return leafScaleOf(Math.round(scale * 100) / 100);
   }
 
   function fail(message) {
@@ -324,6 +350,20 @@
     drawHandles();
   }
 
+  function viewportWorld() {
+    var w = Math.max(1, svg.clientWidth || 1);
+    var h = Math.max(1, svg.clientHeight || 1);
+    var k = view.k || 1;
+    /* Screen-pixel cushion so a leaf does not pop in at the edge mid-drag. */
+    var pad = 240 / k;
+    return {
+      minX: (0 - view.x) / k - pad,
+      minY: (0 - view.y) / k - pad,
+      maxX: (w - view.x) / k + pad,
+      maxY: (h - view.y) / k + pad
+    };
+  }
+
   function drawOptions() {
     var labels = {};
     Object.keys(catalog).forEach(function (id) { labels[id] = courseLabel(id); });
@@ -331,7 +371,8 @@
       states: previewOn ? previewStates : null,
       selected: selected,
       zoom: view.k,
-      labels: labels
+      labels: labels,
+      view: viewportWorld()
     };
   }
 
@@ -391,7 +432,11 @@
     var counts = document.getElementById('counts');
     selectionStillThere();
     if (counts && shape) {
-      counts.textContent = shape.limbs.length + ' limbs · ' + shape.shoots.length + ' shoots';
+      var leaves = 0;
+      if (model) {
+        model.shoots.forEach(function (shoot) { leaves += shoot.leaves ? shoot.leaves.length : 0; });
+      }
+      counts.textContent = shape.limbs.length + ' limbs · ' + shape.shoots.length + ' shoots · ' + leaves + ' leaves';
     }
     clearNode(body);
     if (!selected) {
@@ -434,9 +479,10 @@
         var info = document.createElement('p');
         info.className = 'meta';
         var count = chaptersOf(shoot.course).length;
-        info.textContent = count + ' chapter' + (count === 1 ? '' : 's') + ' · ' + (model && model.shoots.some(function (item) {
+        var skills = skillsOf(shoot.course).length;
+        info.textContent = count + ' chapter' + (count === 1 ? '' : 's') + ' · ' + skills + ' skill' + (skills === 1 ? '' : 's') + ' · ' + (model && model.shoots.some(function (item) {
           return item.id === shoot.id && item.short;
-        }) ? 'too short for its leaves' : 'leaf spacing fits');
+        }) ? 'too short for its twigs' : 'twig spacing fits');
         body.appendChild(info);
       }
     }
@@ -493,8 +539,14 @@
     var value = leafScaleOf(shape.leaf_scale);
     shape.leaf_scale = value;
     var shown = value.toFixed(2);
-    if (Number(input.value) !== value) input.value = shown;
     label.textContent = shown;
+    input.setAttribute('aria-valuetext', shown + '×');
+    input.setAttribute('aria-valuemin', String(LEAF_SCALE_MIN));
+    input.setAttribute('aria-valuemax', String(LEAF_SCALE_MAX));
+    if (document.activeElement !== input) {
+      var pos = scaleToSlider(value);
+      if (input.value !== pos) input.value = pos;
+    }
   }
 
   function applyLeafScale(value) {
@@ -508,7 +560,7 @@
     if (!previewOn) return;
     var shoot = findShoot(shootId);
     if (!shoot || previewStates[shootId]) return;
-    previewStates[shootId] = randomStates(chaptersOf(shoot.course).length, previewSeed + shootId.length);
+    previewStates[shootId] = randomStates(skillsOf(shoot.course).length, previewSeed + shootId.length);
   }
 
   function randomStates(count, seed) {
@@ -543,7 +595,7 @@
     if (!previewOn || !shape) return;
     previewSeed++;
     shape.shoots.forEach(function (shoot, index) {
-      previewStates[shoot.id] = randomStates(chaptersOf(shoot.course).length, previewSeed * 1000 + index * 17);
+      previewStates[shoot.id] = randomStates(skillsOf(shoot.course).length, previewSeed * 1000 + index * 17);
     });
   }
 
@@ -581,6 +633,10 @@
     model.shoots.forEach(function (shoot) {
       var limit = Math.max(12 / view.k, 8);
       var d = R.distToChain(world.x, world.y, shoot.samples);
+      (shoot.twigs || []).forEach(function (twig) {
+        var twigD = R.distToChain(world.x, world.y, twig.samples);
+        if (twigD < d) d = twigD;
+      });
       shoot.leaves.forEach(function (leaf) {
         var leafD = Math.hypot(world.x - leaf.x, world.y - leaf.y);
         if (leafD < d) d = leafD;
@@ -590,7 +646,7 @@
         best = shoot;
       }
     });
-    return best;
+    return best ? { shoot: best, d: bestD } : null;
   }
 
   function hitLimb(world) {
@@ -605,7 +661,7 @@
         best = limb;
       }
     });
-    return best;
+    return best ? { limb: best, d: bestD } : null;
   }
 
   function shootGrab(shootId, world) {
@@ -652,7 +708,10 @@
       }
       return;
     }
-    var shoot = hitShoot(world);
+    /* A twig can reach back toward its limb. The closer wood wins. */
+    var shootHit = hitShoot(world);
+    var limbHit = hitLimb(world);
+    var shoot = shootHit && (!limbHit || shootHit.d <= limbHit.d) ? shootHit.shoot : null;
     if (shoot) {
       var bodyGrab = shootGrab(shoot.id, world);
       drag = {
@@ -667,7 +726,7 @@
       };
       return;
     }
-    var limb = hitLimb(world);
+    var limb = limbHit ? limbHit.limb : null;
     if (limb) {
       var t = R.closestT(limb.samples, world.x, world.y);
       drag = {
@@ -748,6 +807,7 @@
       drag.lastY = event.clientY;
       if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 4) drag.moved = true;
       applyCamera();
+      if (model) R.cull(svg, drawOptions());
       return;
     }
     if (Math.hypot(dx, dy) > 4) drag.moved = true;
@@ -1151,13 +1211,16 @@
     });
     input.addEventListener('input', function () {
       armUndo();
-      applyLeafScale(Number(input.value));
+      applyLeafScale(sliderToScale(input.value));
     });
     input.addEventListener('pointerup', endGesture);
     input.addEventListener('pointercancel', endGesture);
     input.addEventListener('keyup', endGesture);
     input.addEventListener('change', endGesture);
-    input.addEventListener('blur', endGesture);
+    input.addEventListener('blur', function () {
+      endGesture();
+      syncLeafScale();
+    });
     input.addEventListener('wheel', function (event) {
       event.preventDefault();
       event.stopPropagation();
@@ -1207,7 +1270,13 @@
       var chapters = [];
       (box.children || []).forEach(function (childId) {
         var child = byId[childId];
-        if (child && child.kind === 'chapter') chapters.push({ id: child.id, title: child.title || child.id });
+        if (child && child.kind === 'chapter') {
+          var skills = [];
+          (child.skills || []).forEach(function (skillId) {
+            if (typeof skillId === 'string' && skillId) skills.push(skillId);
+          });
+          chapters.push({ id: child.id, title: child.title || child.id, skills: skills });
+        }
       });
       courses[box.id] = {
         id: box.id,
@@ -1352,6 +1421,33 @@
     get listenerCount() { return listenerCount; },
     get ready() { return document.documentElement.dataset.ginkgoReady === '1'; },
     shape: function () { return shape ? exportShape(shape) : null; },
+    chapters: function () { return chaptersByCourse(); },
+    leafCount: function () {
+      if (!model) return 0;
+      var n = 0;
+      model.shoots.forEach(function (shoot) { n += shoot.leaves ? shoot.leaves.length : 0; });
+      return n;
+    },
+    foliage: function () {
+      if (!model) return [];
+      return model.shoots.map(function (shoot) {
+        return {
+          id: shoot.id,
+          course: shoot.course,
+          twigs: (shoot.twigs || []).map(function (twig) {
+            return {
+              id: twig.chapterId,
+              angle: twig.angle,
+              length: twig.length,
+              jitterAngle: twig.jitterAngle,
+              leaves: twig.leaves.map(function (leaf) {
+                return { id: leaf.skillId, rot: leaf.rot, jitter: leaf.jitter };
+              })
+            };
+          })
+        };
+      });
+    },
     courseIds: function () { return Object.keys(catalog).sort(); },
     unplaced: function () { return shape ? unplacedIds() : []; },
     selected: function () { return selected ? { kind: selected.kind, id: selected.id } : null; },

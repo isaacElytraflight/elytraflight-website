@@ -15,16 +15,24 @@
    tree-shape.json
    {
      "version": 1,
+     "leaf_scale": optional number, drawn multiplier clamped to 0.3..30,
      "trunk": { "height": number > 0, "base_half_width": number > 0, "top_half_width": number > 0 },
      "limbs": [{ "id", "discipline", "base_t": 0..1 up the trunk, "side": "left"|"right",
                  "angle": degrees, "length": number > 0, "bend": number }],
      "shoots": [{ "id", "limb": limb id, "t": 0..1 along the limb, "angle": degrees,
                   "length": number > 0, "course": course id }]
    }
-   Leaves are not stored. One fan leaf is drawn per chapter of the shoot's course,
-   auto-spaced from the limb outward, alternating sides. Chapter order follows the
-   course's children in collections. A shoot shorter than GinkgoRender.requiredLength
-   is flagged; the flag is amber, never grey, and never a lock.
+   Twigs and leaves are not stored. Each chapter of the shoot's course grows one
+   short twig, spaced along the shoot the way a chapter leaf used to be. The twig
+   starts in that chapter's outward direction, then a deterministic jitter of
+   ±20° and ±25% length is applied. The seed is a string hash of course id and
+   chapter id, so it does not depend on walk order and it matches on every reload.
+
+   Each skill on the chapter is its own leaf, clustered along the twig tip.
+   Leaf angle jitter is seeded by course id, chapter id, and skill id. The
+   petiole base sits on the twig and the fan opens outward, away from the twig.
+   A shoot shorter than GinkgoRender.requiredLength is flagged; the flag is
+   amber, never grey, and never a lock.
 
    Courses in the seed are placed by id prefix: math -> Pure Math, physics -> Physics,
    ee -> Electrical Eng., me -> Mechanical Eng., cs -> CS.
@@ -43,8 +51,16 @@
     leafScale: 0.044,
     /* World-unit reach of the fan past the petiole base, for fit bounds. */
     leafReach: 5,
+    twigLength: 22,
     samples: 28
   });
+
+  var LEAF_SCALE_MIN = 0.3;
+  var LEAF_SCALE_MAX = 30;
+  var TWIG_ANGLE = 20;
+  var TWIG_LENGTH_JITTER = 0.25;
+  var LEAF_ANGLE = 12;
+  var DETAIL_PX = 6;
 
   function requiredLength(chapterCount) {
     var n = chapterCount | 0;
@@ -79,6 +95,13 @@
   function norm(x, y) {
     var len = Math.hypot(x, y) || 1;
     return { x: x / len, y: y / len };
+  }
+
+  function rotateVec(v, deg) {
+    var rad = deg * Math.PI / 180;
+    var c = Math.cos(rad);
+    var s = Math.sin(rad);
+    return { x: v.x * c - v.y * s, y: v.x * s + v.y * c };
   }
 
   /* Unit perpendicular that points upward (decreasing y). */
@@ -188,12 +211,76 @@
     if (y > bounds.maxY) bounds.maxY = y;
   }
 
+  /* FNV-1a. The same string always yields the same seed, in any walk order. */
+  function hashString(text) {
+    var h = 0x811c9dc5;
+    var s = String(text);
+    for (var i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    return h >>> 0;
+  }
+
+  function mulberry32(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a |= 0;
+      a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  function twigJitter(courseId, chapterId) {
+    var rand = mulberry32(hashString(String(courseId) + '\0' + String(chapterId)));
+    return {
+      angle: (rand() * 2 - 1) * TWIG_ANGLE,
+      length: 1 + (rand() * 2 - 1) * TWIG_LENGTH_JITTER
+    };
+  }
+
+  function leafJitter(courseId, chapterId, skillId) {
+    var rand = mulberry32(hashString(String(courseId) + '\0' + String(chapterId) + '\0' + String(skillId)));
+    return { angle: (rand() * 2 - 1) * LEAF_ANGLE };
+  }
+
+  function skillIdsOf(chapter) {
+    var list = chapter && chapter.skills || [];
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      if (typeof list[i] === 'string' && list[i]) out.push(list[i]);
+    }
+    return out;
+  }
+
+  function leafMultiplier(shape) {
+    var value = shape && shape.leaf_scale;
+    if (typeof value !== 'number' || !isFinite(value)) return 1;
+    if (value < LEAF_SCALE_MIN) return LEAF_SCALE_MIN;
+    if (value > LEAF_SCALE_MAX) return LEAF_SCALE_MAX;
+    return value;
+  }
+
+  function drawnLeafScale(shape) {
+    return METRICS.leafScale * leafMultiplier(shape);
+  }
+
+  function leafRadiusOf(scale) {
+    var s = Math.abs(scale);
+    var geom = Math.hypot(SYMBOL_BOX.width, SYMBOL_BOX.height) * 0.5 * s;
+    var glow = 2.7 * (s / METRICS.leafScale);
+    return geom + glow;
+  }
+
   function layout(shape, chaptersByCourse) {
     var trunk = shape.trunk;
     var bounds = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
     var flare = trunk.base_half_width * 2.05;
     include(bounds, -flare, trunk.base_half_width * 0.55);
     include(bounds, flare, -trunk.height - 16);
+    var leafScale = drawnLeafScale(shape);
 
     var limbs = shape.limbs.map(function (limb) {
       var curve = limbCurve(limb, trunk);
@@ -241,7 +328,9 @@
         gap = span / (chapters.length - 1);
       }
       var sideN = norm(-dir.y, dir.x);
-      var leaves = chapters.map(function (chapter, index) {
+      var leafIndex = 0;
+      var flat = [];
+      var twigs = chapters.map(function (chapter, index) {
         var dist = METRICS.leafBase + index * gap;
         var along = {
           x: origin.x + dir.x * dist,
@@ -251,18 +340,72 @@
         var ox = sideN.x * side + dir.x * 0.35;
         var oy = sideN.y * side + dir.y * 0.35;
         var outward = norm(ox, oy);
-        var alpha = Math.atan2(outward.y, outward.x) * 180 / Math.PI;
-        /* Petiole base is the slot. Symbol -Y runs outward: petiole, then the fan. */
-        var reach = METRICS.leafReach * leafMultiplier(shape);
-        include(bounds, along.x + outward.x * reach, along.y + outward.y * reach);
+        var chapterId = chapter.id || ('chapter-' + index);
+        var jitter = twigJitter(shoot.course, chapterId);
+        var twigDir = rotateVec(outward, jitter.angle);
+        var twigLen = METRICS.twigLength * jitter.length;
+        var twigTip = {
+          x: along.x + twigDir.x * twigLen,
+          y: along.y + twigDir.y * twigLen
+        };
+        var twigSamples = [
+          { x: along.x, y: along.y, t: 0 },
+          { x: twigTip.x, y: twigTip.y, t: 1 }
+        ];
+        var twigSide = norm(-twigDir.y, twigDir.x);
+        var skills = skillIdsOf(chapter);
+        var n = skills.length;
+        var cluster = Math.min(twigLen * 0.4, 10);
+        var denom = Math.max(n - 1, 1);
+        var leaves = skills.map(function (skillId, sIndex) {
+          var alongT = n === 1 ? twigLen * 0.92 : (twigLen - cluster) + (sIndex / denom) * cluster;
+          var px = along.x + twigDir.x * alongT;
+          var py = along.y + twigDir.y * alongT;
+          var leafJ = leafJitter(shoot.course, chapterId, skillId);
+          var spread = (sIndex - (n - 1) / 2) * (42 / denom);
+          var sideSign = sIndex % 2 === 0 ? 1 : -1;
+          var raw = norm(
+            twigDir.x + twigSide.x * sideSign * 0.85,
+            twigDir.y + twigSide.y * sideSign * 0.85
+          );
+          var leafDir = rotateVec(raw, spread + leafJ.angle);
+          var alpha = Math.atan2(leafDir.y, leafDir.x) * 180 / Math.PI;
+          var leaf = {
+            x: px,
+            y: py,
+            rot: alpha + 90,
+            scale: leafScale,
+            radius: leafRadiusOf(leafScale),
+            outward: { x: leafDir.x, y: leafDir.y },
+            title: skillId,
+            skillId: skillId,
+            chapterId: chapterId,
+            index: leafIndex,
+            jitter: leafJ.angle,
+            key: shoot.id + '::' + chapterId + '::' + skillId + '::' + sIndex
+          };
+          leafIndex += 1;
+          flat.push(leaf);
+          var reach = leaf.radius;
+          include(bounds, px - reach, py - reach);
+          include(bounds, px + reach, py + reach);
+          return leaf;
+        });
+        include(bounds, along.x, along.y);
+        include(bounds, twigTip.x, twigTip.y);
         return {
-          x: along.x,
-          y: along.y,
-          rot: alpha + 90,
-          scale: drawnLeafScale(shape),
-          outward: { x: outward.x, y: outward.y },
-          title: chapter.title || chapter.id || '',
-          index: index
+          id: shoot.id + '::' + chapterId,
+          chapterId: chapterId,
+          title: chapter.title || chapterId,
+          base: along,
+          tip: twigTip,
+          dir: twigDir,
+          length: twigLen,
+          angle: Math.atan2(twigDir.y, twigDir.x) * 180 / Math.PI,
+          jitterAngle: jitter.angle,
+          jitterLength: jitter.length,
+          samples: twigSamples,
+          leaves: leaves
         };
       });
       samples.forEach(function (p) { include(bounds, p.x, p.y); });
@@ -278,7 +421,8 @@
         tip: tip,
         dir: dir,
         samples: samples,
-        leaves: leaves,
+        twigs: twigs,
+        leaves: flat,
         short: short,
         chapterCount: chapters.length
       });
@@ -291,25 +435,11 @@
   }
 
   /* Symbol space. The petiole base is the origin, and the fan grows toward -Y.
-     leafTransform rotates about that base, then places it on the shoot slot. */
+     leafTransform rotates about that base, then places it on the twig. */
   var PETIOLE_BASE = { x: 0, y: 0 };
   var SYMBOL_BOX = { x: -64, y: -66, width: 128, height: 76 };
   /* Mean of the blade path. Symbol -Y is the outward axis once the leaf is placed. */
   var FAN_CENTROID = { x: 0, y: -41.08 };
-  var LEAF_SCALE_MIN = 0.3;
-  var LEAF_SCALE_MAX = 3;
-
-  function leafMultiplier(shape) {
-    var value = shape && shape.leaf_scale;
-    if (typeof value !== 'number' || !isFinite(value)) return 1;
-    if (value < LEAF_SCALE_MIN) return LEAF_SCALE_MIN;
-    if (value > LEAF_SCALE_MAX) return LEAF_SCALE_MAX;
-    return value;
-  }
-
-  function drawnLeafScale(shape) {
-    return METRICS.leafScale * leafMultiplier(shape);
-  }
 
   var BLADE = "M 0 -16 C -17.4 -18, -35.9 -32.1, -49.8 -19.7 L -51.3 -21.9 L -52.4 -24.2 L -52.7 -26.4 L -52.1 -28.5 L -50.7 -30.4 L -48.5 -32.0 L -46.0 -33.3 L -43.4 -34.4 L -41.0 -35.5 L -39.2 -36.7 L -37.9 -38.2 L -37.2 -40.0 L -36.9 -42.2 L -36.7 -44.6 L -36.5 -47.2 L -35.8 -49.6 L -34.6 -51.6 L -32.7 -53.1 L -30.4 -54.0 L -27.6 -54.2 L -24.7 -54.0 L -21.8 -53.5 L -19.1 -53.1 L -16.7 -52.9 L -14.5 -53.2 L -12.5 -53.7 L -10.4 -54.1 L -8.2 -53.5 L -5.8 -51.5 L -3.5 -48.2 L -1.6 -45.0 L 0.0 -43.7 L 1.6 -45.0 L 3.5 -48.2 L 5.8 -51.5 L 8.2 -53.5 L 10.4 -54.1 L 12.5 -53.7 L 14.5 -53.2 L 16.7 -52.9 L 19.1 -53.1 L 21.8 -53.5 L 24.7 -54.0 L 27.6 -54.2 L 30.4 -54.0 L 32.7 -53.1 L 34.6 -51.6 L 35.8 -49.6 L 36.5 -47.2 L 36.7 -44.6 L 36.9 -42.2 L 37.2 -40.0 L 37.9 -38.2 L 39.2 -36.7 L 41.0 -35.5 L 43.4 -34.4 L 46.0 -33.3 L 48.5 -32.0 L 50.7 -30.4 L 52.1 -28.5 L 52.7 -26.4 L 52.4 -24.2 L 51.3 -21.9 L 49.8 -19.7 C 35.9 -32.1, 17.4 -18, 0 -16 Z";
 
@@ -318,7 +448,43 @@
 
   var PETIOLE = 'M 0 0 C 0.7 -6, -0.5 -12, 0 -18';
 
+  /* Cheap two-lobe fan for leaves that are only a few pixels on screen. No veins. */
+  var SIMPLE_BLADE = 'M 0 -14 C -16 -18 -30 -34 -22 -46 C -12 -42 -6 -36 0 -32 C 6 -36 12 -42 22 -46 C 30 -34 16 -18 0 -14 Z';
+  var SIMPLE_PETIOLE = 'M 0 0 C 0.5 -6 -0.4 -11 0 -16';
+
+  /* Closed spring bud, partly opened. Same origin: the attachment, growing toward -Y.
+     Narrower than the open fan, long enough to read beside it. */
+  var BUD_PETIOLE = 'M 0 0 C 0.7 -5 -0.5 -10 0 -14';
+  var BUD_BODY = 'M 0 -10 C -7 -16 -18 -30 -16 -46 C -14 -56 -6 -62 0 -64 C 6 -62 14 -56 16 -46 C 18 -30 7 -16 0 -10 Z';
+  var BUD_CLEFT = 'M -2.4 -24 C -3.6 -36 -2.8 -50 -0.8 -60 L 0.8 -60 C 2.8 -50 3.6 -36 2.4 -24 C 1.2 -30 0 -34 0 -34 C 0 -34 -1.2 -30 -2.4 -24 Z';
+
+  var SPARKLES = [[-16, -44], [18, -42], [1, -32], [7, -54]];
+  var SPARKLE_R = 2.4;
+
+  var pathCache = null;
+
+  function leafPaths() {
+    if (pathCache) return pathCache;
+    var Ctor = typeof Path2D === 'function' ? Path2D : function PathStub(d) { this.d = d; };
+    pathCache = {
+      blade: new Ctor(BLADE),
+      veins: new Ctor(VEINS),
+      petiole: new Ctor(PETIOLE),
+      simple: new Ctor(SIMPLE_BLADE),
+      simplePetiole: new Ctor(SIMPLE_PETIOLE),
+      bud: new Ctor(BUD_BODY),
+      budCleft: new Ctor(BUD_CLEFT),
+      budPetiole: new Ctor(BUD_PETIOLE),
+      glow: new Ctor(BLADE)
+    };
+    return pathCache;
+  }
+
   function leafSymbols() {
+    var compiled = leafPaths();
+    if (!compiled.blade || !compiled.bud || !compiled.glow || !compiled.simple) {
+      throw new Error('leaf paths');
+    }
     var filled = svgEl('symbol', { id: 'ginkgo-filled', viewBox: symbolViewBox() });
     filled.appendChild(svgEl('path', { class: 'blade', d: BLADE }));
     filled.appendChild(svgEl('path', {
@@ -339,24 +505,42 @@
       'stroke-linecap': 'round'
     }));
 
-    var open = svgEl('symbol', { id: 'ginkgo-open', viewBox: symbolViewBox() });
-    open.appendChild(svgEl('path', {
-      d: BLADE,
+    var simple = svgEl('symbol', { id: 'ginkgo-simple', viewBox: symbolViewBox() });
+    simple.appendChild(svgEl('path', { class: 'blade', d: SIMPLE_BLADE }));
+    simple.appendChild(svgEl('path', {
+      class: 'petiole',
+      d: SIMPLE_PETIOLE,
       fill: 'none',
-      stroke: 'currentColor',
-      'stroke-width': '6',
-      'stroke-dasharray': '14 10',
-      'stroke-linejoin': 'round'
-    }));
-    open.appendChild(svgEl('path', {
-      d: PETIOLE,
-      fill: 'none',
-      stroke: 'currentColor',
-      'stroke-width': '4',
-      'stroke-dasharray': '10 8',
+      stroke: '#4a3018',
+      'stroke-width': '3.2',
       'stroke-linecap': 'round'
     }));
-    return [filled, open];
+
+    var bud = svgEl('symbol', { id: 'ginkgo-bud', viewBox: symbolViewBox() });
+    bud.appendChild(svgEl('path', {
+      class: 'bud',
+      d: BUD_BODY,
+      fill: '#d5efc2',
+      stroke: '#6f9a50',
+      'stroke-width': '2.2',
+      'stroke-linejoin': 'round'
+    }));
+    bud.appendChild(svgEl('path', {
+      class: 'bud-cleft',
+      d: BUD_CLEFT,
+      fill: '#f7fff4',
+      stroke: '#8fbf6e',
+      'stroke-width': '1.1'
+    }));
+    bud.appendChild(svgEl('path', {
+      class: 'petiole',
+      d: BUD_PETIOLE,
+      fill: 'none',
+      stroke: '#6d8f4e',
+      'stroke-width': '3',
+      'stroke-linecap': 'round'
+    }));
+    return [filled, simple, bud];
   }
 
   function ensureDefs(svg) {
@@ -365,8 +549,11 @@
       defs = svgEl('defs');
       svg.insertBefore(defs, svg.firstChild);
     }
-    if (!svg.querySelector('#ginkgo-filled')) {
+    leafPaths();
+    if (!svg.querySelector('#ginkgo-filled') || !svg.querySelector('#ginkgo-simple') || !svg.querySelector('#ginkgo-bud')) {
       leafSymbols().forEach(function (node) { defs.appendChild(node); });
+    }
+    if (!svg.querySelector('#gold-glow')) {
       var glow = svgEl('filter', {
         id: 'gold-glow',
         x: '-40%',
@@ -392,6 +579,13 @@
     grad.appendChild(svgEl('stop', { offset: '0.55', 'stop-color': mid }));
     grad.appendChild(svgEl('stop', { offset: '1', 'stop-color': bot }));
     defs.appendChild(grad);
+  }
+
+  function ensureWood(defs) {
+    if (defs.querySelector('#wood-front')) return;
+    woodGradient(defs, 'wood-deep', '#5a341c', '#3d2414', '#24150d');
+    woodGradient(defs, 'wood-mid', '#8a5a32', '#6a4124', '#3a2416');
+    woodGradient(defs, 'wood-front', '#c0844e', '#7a4e2c', '#4a2c18');
   }
 
   function stemPath(ox, height, baseW, topW, lean) {
@@ -455,22 +649,35 @@
     parent.appendChild(g);
   }
 
+  function limbRibbon(limb) {
+    return ribbon(limb.samples, function (t) { return 28 * (1 - t) + 8 * t; });
+  }
+
+  function shootRibbon(shoot) {
+    return ribbon(shoot.samples, function (t) { return 10 * (1 - t) + 2.4 * t; });
+  }
+
+  function twigRibbon(twig) {
+    return ribbon(twig.samples, function (t) { return 4.2 * (1 - t) + 1.3 * t; });
+  }
+
   function drawLimb(parent, limb, selected) {
     var g = svgEl('g', { 'data-limb': limb.id });
     g.appendChild(svgEl('path', {
-      d: ribbon(limb.samples, function (t) { return 28 * (1 - t) + 8 * t; }),
+      'data-role': 'limb-wood',
+      d: limbRibbon(limb),
       fill: 'url(#wood-mid)',
       stroke: selected ? '#f0d78c' : 'none',
       'stroke-width': selected ? 3 : 0
     }));
     var label = limb.tip;
-      var text = svgEl('text', {
-        class: 'tree-label',
-        x: label.x,
-        y: label.y,
-        'font-size': '15',
-        'pointer-events': 'none',
-        fill: '#f4ecd8',
+    var text = svgEl('text', {
+      class: 'tree-label',
+      x: label.x,
+      y: label.y,
+      'font-size': '15',
+      'pointer-events': 'none',
+      fill: '#f4ecd8',
       stroke: '#070b16',
       'stroke-width': '4',
       'paint-order': 'stroke',
@@ -539,6 +746,83 @@
     return svgEl('use', attrs);
   }
 
+  function fillLeafArt(holder, state, scale, detail) {
+    var art = holder.querySelector('.leaf-art');
+    if (art) art.remove();
+    art = svgEl('g', { class: 'leaf-art', transform: 'scale(' + scale + ')' });
+    if (state === 'pending') {
+      art.appendChild(leafUse('#ginkgo-bud'));
+      holder.removeAttribute('filter');
+    } else if (!detail) {
+      art.appendChild(leafUse('#ginkgo-simple', state === 'gold' ? '#f0c14b' : '#2f9a45'));
+      holder.removeAttribute('filter');
+    } else if (state === 'gold') {
+      art.appendChild(leafUse('#ginkgo-filled', '#f0c14b'));
+      SPARKLES.forEach(function (dot) {
+        art.appendChild(svgEl('circle', {
+          class: 'sparkle',
+          cx: String(dot[0]),
+          cy: String(dot[1]),
+          r: String(SPARKLE_R),
+          fill: '#fff6d0'
+        }));
+      });
+      holder.setAttribute('filter', 'url(#gold-glow)');
+    } else {
+      art.appendChild(leafUse('#ginkgo-filled', '#2f9a45'));
+      holder.removeAttribute('filter');
+    }
+    holder.appendChild(art);
+  }
+
+  function writeLeafPose(node, leaf) {
+    node.setAttribute('transform', leafTransform(leaf));
+    node.setAttribute('data-wx', leaf.x.toFixed(3));
+    node.setAttribute('data-wy', leaf.y.toFixed(3));
+    node.setAttribute('data-wr', leaf.radius.toFixed(3));
+    node.setAttribute('data-scale', String(leaf.scale));
+    var art = node.querySelector('.leaf-art');
+    if (art) art.setAttribute('transform', 'scale(' + leaf.scale + ')');
+  }
+
+  function twigBounds(twig) {
+    var minX = Math.min(twig.base.x, twig.tip.x);
+    var maxX = Math.max(twig.base.x, twig.tip.x);
+    var minY = Math.min(twig.base.y, twig.tip.y);
+    var maxY = Math.max(twig.base.y, twig.tip.y);
+    twig.leaves.forEach(function (leaf) {
+      var r = leaf.radius;
+      if (leaf.x - r < minX) minX = leaf.x - r;
+      if (leaf.y - r < minY) minY = leaf.y - r;
+      if (leaf.x + r > maxX) maxX = leaf.x + r;
+      if (leaf.y + r > maxY) maxY = leaf.y + r;
+    });
+    return { minX: minX - 2, minY: minY - 2, maxX: maxX + 2, maxY: maxY + 2 };
+  }
+
+  function writeBox(node, box) {
+    node.setAttribute('data-x0', box.minX.toFixed(2));
+    node.setAttribute('data-y0', box.minY.toFixed(2));
+    node.setAttribute('data-x1', box.maxX.toFixed(2));
+    node.setAttribute('data-y1', box.maxY.toFixed(2));
+  }
+
+  function makeLeaf(leaf, state) {
+    var holder = svgEl('g', {
+      class: 'leaf leaf-' + state,
+      'data-leaf': leaf.key,
+      'data-skill': leaf.skillId,
+      'data-state': state
+    });
+    writeLeafPose(holder, leaf);
+    if (leaf.title) {
+      var title = svgEl('title');
+      title.textContent = leaf.title;
+      holder.appendChild(title);
+    }
+    return holder;
+  }
+
   function drawShoot(parent, shoot, options) {
     var selected = options && options.selected && options.selected.kind === 'shoot' && options.selected.id === shoot.id;
     var g = svgEl('g', {
@@ -549,6 +833,7 @@
     if (shoot.short) {
       g.appendChild(svgEl('path', {
         class: 'short-flag',
+        'data-role': 'shoot-flag',
         d: ribbon(shoot.samples, function () { return 16; }),
         fill: 'none',
         stroke: '#e7b15a',
@@ -557,49 +842,38 @@
       }));
     }
     g.appendChild(svgEl('path', {
-      d: ribbon(shoot.samples, function (t) { return 10 * (1 - t) + 2.4 * t; }),
+      'data-role': 'shoot-wood',
+      d: shootRibbon(shoot),
       fill: '#6b4428',
       stroke: selected ? '#f0d78c' : 'none',
       'stroke-width': selected ? 2.5 : 0
     }));
-    shoot.leaves.forEach(function (leaf) {
-      var state = leafState(options, shoot, leaf.index);
-      var holder = svgEl('g', {
-        class: 'leaf leaf-' + state,
-        transform: leafTransform(leaf)
+    (shoot.twigs || []).forEach(function (twig) {
+      var tg = svgEl('g', {
+        'data-twig': twig.id,
+        'data-chapter': twig.chapterId
       });
-      if (state === 'gold') holder.setAttribute('filter', 'url(#gold-glow)');
-      if (leaf.title) {
+      writeBox(tg, twigBounds(twig));
+      tg.appendChild(svgEl('path', {
+        'data-role': 'twig-wood',
+        d: twigRibbon(twig),
+        fill: '#9a6840'
+      }));
+      if (twig.title) {
         var title = svgEl('title');
-        title.textContent = leaf.title;
-        holder.appendChild(title);
+        title.textContent = twig.title;
+        tg.appendChild(title);
       }
-      var leafScale = leafDrawScale(leaf);
-      var scaled = svgEl('g', { transform: 'scale(' + leafScale + ')' });
-      if (state === 'pending') {
-        holder.setAttribute('color', '#d7e6bf');
-        scaled.appendChild(leafUse('#ginkgo-open'));
-      } else {
-        scaled.appendChild(leafUse('#ginkgo-filled', state === 'gold' ? '#f0c14b' : '#2f9a45'));
-      }
-      holder.appendChild(scaled);
-      if (state === 'gold') {
-        [[-24, -46], [24, -46], [0, -34]].forEach(function (dot) {
-          holder.appendChild(svgEl('circle', {
-            class: 'sparkle',
-            cx: (dot[0] * leafScale).toFixed(2),
-            cy: (dot[1] * leafScale).toFixed(2),
-            r: (10 * leafScale).toFixed(2),
-            fill: '#fff6d0'
-          }));
-        });
-      }
-      g.appendChild(holder);
+      twig.leaves.forEach(function (leaf) {
+        tg.appendChild(makeLeaf(leaf, leafState(options, shoot, leaf.index)));
+      });
+      g.appendChild(tg);
     });
     var label = options && options.labels && options.labels[shoot.course];
     if (label) {
       var name = svgEl('text', {
         class: 'course-label tree-label',
+        'data-role': 'course-label',
         'pointer-events': 'none',
         x: (shoot.tip.x + shoot.dir.x * 16).toFixed(2),
         y: (shoot.tip.y + shoot.dir.y * 16).toFixed(2),
@@ -616,6 +890,7 @@
     if (shoot.short) {
       var flag = svgEl('text', {
         class: 'short-label tree-label',
+        'data-role': 'short-label',
         'pointer-events': 'none',
         x: (shoot.tip.x - shoot.dir.y * 22).toFixed(2),
         y: (shoot.tip.y + shoot.dir.x * 22).toFixed(2),
@@ -628,6 +903,205 @@
       g.appendChild(flag);
     }
     parent.appendChild(g);
+  }
+
+  function indexNodes(world) {
+    var limbs = {};
+    var shoots = {};
+    var twigs = {};
+    var leaves = {};
+    var limbNodes = world.querySelectorAll('[data-limb]');
+    var shootNodes = world.querySelectorAll('[data-shoot]');
+    var twigNodes = world.querySelectorAll('[data-twig]');
+    var leafNodes = world.querySelectorAll('[data-leaf]');
+    for (var i = 0; i < limbNodes.length; i++) limbs[limbNodes[i].getAttribute('data-limb')] = limbNodes[i];
+    for (var s = 0; s < shootNodes.length; s++) shoots[shootNodes[s].getAttribute('data-shoot')] = shootNodes[s];
+    for (var t = 0; t < twigNodes.length; t++) twigs[twigNodes[t].getAttribute('data-twig')] = twigNodes[t];
+    for (var n = 0; n < leafNodes.length; n++) leaves[leafNodes[n].getAttribute('data-leaf')] = leafNodes[n];
+    return { limbs: limbs, shoots: shoots, twigs: twigs, leaves: leaves };
+  }
+
+  function updatePoses(world, model) {
+    var nodes = indexNodes(world);
+    for (var i = 0; i < model.limbs.length; i++) {
+      var limb = model.limbs[i];
+      var limbNode = nodes.limbs[limb.id];
+      if (!limbNode) return false;
+      var limbWood = limbNode.querySelector('[data-role="limb-wood"]');
+      var limbText = limbNode.querySelector('text');
+      if (!limbWood || !limbText) return false;
+      limbWood.setAttribute('d', limbRibbon(limb));
+      limbText.setAttribute('x', limb.tip.x.toFixed(2));
+      limbText.setAttribute('y', limb.tip.y.toFixed(2));
+    }
+    for (var s = 0; s < model.shoots.length; s++) {
+      var shoot = model.shoots[s];
+      var shootNode = nodes.shoots[shoot.id];
+      if (!shootNode) return false;
+      var wood = shootNode.querySelector('[data-role="shoot-wood"]');
+      if (!wood) return false;
+      wood.setAttribute('d', shootRibbon(shoot));
+      var flagPath = shootNode.querySelector('[data-role="shoot-flag"]');
+      if (shoot.short) {
+        if (!flagPath) return false;
+        flagPath.setAttribute('d', ribbon(shoot.samples, function () { return 16; }));
+      }
+      var course = shootNode.querySelector('[data-role="course-label"]');
+      if (course) {
+        course.setAttribute('x', (shoot.tip.x + shoot.dir.x * 16).toFixed(2));
+        course.setAttribute('y', (shoot.tip.y + shoot.dir.y * 16).toFixed(2));
+      }
+      var shortLabel = shootNode.querySelector('[data-role="short-label"]');
+      if (shortLabel) {
+        shortLabel.setAttribute('x', (shoot.tip.x - shoot.dir.y * 22).toFixed(2));
+        shortLabel.setAttribute('y', (shoot.tip.y + shoot.dir.x * 22).toFixed(2));
+      }
+      var twigs = shoot.twigs || [];
+      for (var t = 0; t < twigs.length; t++) {
+        var twig = twigs[t];
+        var twigNode = nodes.twigs[twig.id];
+        if (!twigNode) return false;
+        var twigWood = twigNode.querySelector('[data-role="twig-wood"]');
+        if (!twigWood) return false;
+        twigWood.setAttribute('d', twigRibbon(twig));
+        writeBox(twigNode, twigBounds(twig));
+        for (var k = 0; k < twig.leaves.length; k++) {
+          var leaf = twig.leaves[k];
+          var leafNode = nodes.leaves[leaf.key];
+          if (!leafNode) return false;
+          writeLeafPose(leafNode, leaf);
+        }
+      }
+    }
+    return true;
+  }
+
+  function mixHash(h, value) {
+    var s = String(value);
+    for (var i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    return h >>> 0;
+  }
+
+  function identityStamp(model, options) {
+    var h = 0x811c9dc5;
+    var sel = options && options.selected;
+    h = mixHash(h, sel ? sel.kind + ':' + sel.id : '');
+    model.limbs.forEach(function (limb) {
+      h = mixHash(h, limb.id);
+      h = mixHash(h, limb.discipline || '');
+    });
+    model.shoots.forEach(function (shoot) {
+      h = mixHash(h, shoot.id);
+      h = mixHash(h, shoot.course || '');
+      h = mixHash(h, shoot.short ? '1' : '0');
+      var label = options && options.labels && options.labels[shoot.course];
+      h = mixHash(h, label || '');
+      (shoot.twigs || []).forEach(function (twig) {
+        h = mixHash(h, twig.id);
+        h = mixHash(h, twig.title || '');
+        twig.leaves.forEach(function (leaf) {
+          h = mixHash(h, leaf.key);
+          h = mixHash(h, leafState(options, shoot, leaf.index));
+        });
+      });
+    });
+    return h.toString(16);
+  }
+
+  function poseStamp(model) {
+    var h = 0x811c9dc5;
+    model.limbs.forEach(function (limb) {
+      h = mixHash(h, limb.base.x.toFixed(2));
+      h = mixHash(h, limb.base.y.toFixed(2));
+      h = mixHash(h, limb.mid.x.toFixed(2));
+      h = mixHash(h, limb.mid.y.toFixed(2));
+      h = mixHash(h, limb.tip.x.toFixed(2));
+      h = mixHash(h, limb.tip.y.toFixed(2));
+    });
+    model.shoots.forEach(function (shoot) {
+      h = mixHash(h, shoot.base.x.toFixed(2));
+      h = mixHash(h, shoot.base.y.toFixed(2));
+      h = mixHash(h, shoot.tip.x.toFixed(2));
+      h = mixHash(h, shoot.tip.y.toFixed(2));
+      (shoot.twigs || []).forEach(function (twig) {
+        h = mixHash(h, twig.base.x.toFixed(2));
+        h = mixHash(h, twig.base.y.toFixed(2));
+        h = mixHash(h, twig.tip.x.toFixed(2));
+        h = mixHash(h, twig.tip.y.toFixed(2));
+        twig.leaves.forEach(function (leaf) {
+          h = mixHash(h, leaf.x.toFixed(2));
+          h = mixHash(h, leaf.y.toFixed(2));
+          h = mixHash(h, leaf.rot.toFixed(2));
+          h = mixHash(h, leaf.scale.toFixed(4));
+        });
+      });
+    });
+    return h.toString(16);
+  }
+
+  function pointOutside(view, x, y, r) {
+    return x + r < view.minX || x - r > view.maxX || y + r < view.minY || y - r > view.maxY;
+  }
+
+  function boxOutside(view, node) {
+    var x0 = parseFloat(node.getAttribute('data-x0'));
+    var y0 = parseFloat(node.getAttribute('data-y0'));
+    var x1 = parseFloat(node.getAttribute('data-x1'));
+    var y1 = parseFloat(node.getAttribute('data-y1'));
+    if (!isFinite(x0) || !isFinite(y0) || !isFinite(x1) || !isFinite(y1)) return false;
+    return x1 < view.minX || x0 > view.maxX || y1 < view.minY || y0 > view.maxY;
+  }
+
+  function setCulled(node, culled) {
+    var was = node.getAttribute('data-culled') === '1';
+    if (was === culled) return;
+    if (culled) {
+      node.setAttribute('data-culled', '1');
+      node.style.display = 'none';
+    } else {
+      node.removeAttribute('data-culled');
+      node.style.display = '';
+    }
+  }
+
+  function applyLod(holder, zoom) {
+    var scale = parseFloat(holder.getAttribute('data-scale'));
+    if (!isFinite(scale)) scale = METRICS.leafScale;
+    var px = Math.abs(scale) * SYMBOL_BOX.width * (zoom || 1);
+    var detail = px >= DETAIL_PX ? '1' : '0';
+    if (holder.getAttribute('data-lod') === detail && holder.querySelector('.leaf-art')) return;
+    holder.setAttribute('data-lod', detail);
+    fillLeafArt(holder, holder.getAttribute('data-state') || 'green', scale, detail === '1');
+  }
+
+  function cullAndLod(world, options) {
+    var view = options && options.view;
+    var zoom = options && options.zoom || 1;
+    var twigs = world.querySelectorAll('[data-twig]');
+    for (var t = 0; t < twigs.length; t++) {
+      setCulled(twigs[t], !!(view && boxOutside(view, twigs[t])));
+    }
+    var leaves = world.querySelectorAll('.leaf');
+    for (var i = 0; i < leaves.length; i++) {
+      var leaf = leaves[i];
+      var x = parseFloat(leaf.getAttribute('data-wx'));
+      var y = parseFloat(leaf.getAttribute('data-wy'));
+      var r = parseFloat(leaf.getAttribute('data-wr'));
+      var outside = !!(view && isFinite(x) && isFinite(y) && pointOutside(view, x, y, isFinite(r) ? r : 0));
+      setCulled(leaf, outside);
+      if (outside) {
+        if (leaf.getAttribute('data-lod') === '1') {
+          leaf.setAttribute('data-lod', '0');
+          var hiddenScale = parseFloat(leaf.getAttribute('data-scale'));
+          fillLeafArt(leaf, leaf.getAttribute('data-state') || 'green', isFinite(hiddenScale) ? hiddenScale : METRICS.leafScale, false);
+        }
+      } else {
+        applyLod(leaf, zoom);
+      }
+    }
   }
 
   /* Screen-pixel font sizes. Call after the camera scale is known. */
@@ -657,14 +1131,7 @@
     return METRICS.leafScale;
   }
 
-  function draw(svg, model, options) {
-    var defs = ensureDefs(svg);
-    syncGoldGlow(svg, modelLeafScale(model));
-    woodGradient(defs, 'wood-deep', '#5a341c', '#3d2414', '#24150d');
-    woodGradient(defs, 'wood-mid', '#8a5a32', '#6a4124', '#3a2416');
-    woodGradient(defs, 'wood-front', '#c0844e', '#7a4e2c', '#4a2c18');
-    var world = svg.querySelector('#treeWorld');
-    if (!world) return;
+  function rebuildWorld(world, model, options) {
     while (world.firstChild) world.removeChild(world.firstChild);
     drawTrunk(world, model.trunk);
     var selectedLimb = options && options.selected && options.selected.kind === 'limb' ? options.selected.id : null;
@@ -674,18 +1141,37 @@
     model.shoots.forEach(function (shoot) {
       drawShoot(world, shoot, options || {});
     });
-    scaleLabels(world, options && options.zoom);
   }
 
-  function mulberry32(seed) {
-    var a = seed >>> 0;
-    return function () {
-      a |= 0;
-      a = a + 0x6D2B79F5 | 0;
-      var t = Math.imul(a ^ a >>> 15, 1 | a);
-      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-      return ((t ^ t >>> 14) >>> 0) / 4294967296;
-    };
+  function draw(svg, model, options) {
+    if (!model) return;
+    var defs = ensureDefs(svg);
+    syncGoldGlow(svg, modelLeafScale(model));
+    ensureWood(defs);
+    var world = svg.querySelector('#treeWorld');
+    if (!world) return;
+    var ident = identityStamp(model, options);
+    var pose = poseStamp(model);
+    if (world.dataset.ident !== ident) {
+      rebuildWorld(world, model, options);
+      world.dataset.ident = ident;
+      world.dataset.pose = pose;
+    } else if (world.dataset.pose !== pose) {
+      if (!updatePoses(world, model)) {
+        rebuildWorld(world, model, options);
+        world.dataset.ident = ident;
+      }
+      world.dataset.pose = pose;
+    }
+    scaleLabels(world, options && options.zoom);
+    cullAndLod(world, options);
+  }
+
+  function cull(svg, options) {
+    var world = svg && svg.querySelector('#treeWorld');
+    if (!world) return;
+    scaleLabels(world, options && options.zoom);
+    cullAndLod(world, options || {});
   }
 
   function drawSky(svg, width, height) {
@@ -719,9 +1205,12 @@
 
   root.GinkgoRender = {
     METRICS: METRICS,
+    LEAF_SCALE_MIN: LEAF_SCALE_MIN,
+    LEAF_SCALE_MAX: LEAF_SCALE_MAX,
     requiredLength: requiredLength,
     layout: layout,
     draw: draw,
+    cull: cull,
     drawSky: drawSky,
     trunkPoint: trunkPoint,
     limbCurve: limbCurve,
@@ -730,6 +1219,9 @@
     distToChain: distToChain,
     leafBasePoint: leafBasePoint,
     leafFanPoint: leafFanPoint,
+    leafPaths: leafPaths,
+    twigJitter: twigJitter,
+    leafJitter: leafJitter,
     closestT: closestT,
     upwardPerp: upwardPerp,
     limbDirection: limbDirection
