@@ -929,6 +929,12 @@ html.night-ui #tutorLog pre,html.night-ui .tutor-draft-preview pre{background:#1
   #quiz.calc-open.tutor-open #quizBody{margin-right:0;padding-bottom:min(68dvh,620px)}
   #tutorLog{min-height:72px}
 }
+@media (max-width:720px) and (max-height:640px){
+  #tutorPanel{height:min(72dvh,520px);max-height:82dvh}
+  #quiz.tutor-open #quizBody{padding-bottom:min(72dvh,520px)}
+  #tutorPanel .tutor-body{padding-bottom:8px}
+  .tutor-tree{min-height:64px;max-height:76px}
+}
 
 /* Live sky. Colors are the variables above. The layer sits behind the tree.
    Clouds drift on the compositor. Stars are one static canvas, no twinkle. */

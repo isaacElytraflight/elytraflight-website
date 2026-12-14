@@ -680,16 +680,21 @@
       }));
     });
     host.append(stage);
-    const current = stage.querySelector('.disc-node.sel');
-    if (current) {
-      const pad = 8;
-      const hostRect = host.getBoundingClientRect();
-      const nodeRect = current.getBoundingClientRect();
-      if (nodeRect.top < hostRect.top + pad) host.scrollTop += nodeRect.top - hostRect.top - pad;
-      else if (nodeRect.bottom > hostRect.bottom - pad) host.scrollTop += nodeRect.bottom - hostRect.bottom + pad;
-      if (nodeRect.left < hostRect.left + pad) host.scrollLeft += nodeRect.left - hostRect.left - pad;
-      else if (nodeRect.right > hostRect.right - pad) host.scrollLeft += nodeRect.right - hostRect.right + pad;
-    }
+    scrollSelectedNode();
+  }
+
+  function scrollSelectedNode() {
+    const host = $('tutorTree');
+    if (!host) return;
+    const current = host.querySelector('.disc-node.sel');
+    if (!current) return;
+    const pad = 8;
+    const hostRect = host.getBoundingClientRect();
+    const nodeRect = current.getBoundingClientRect();
+    if (nodeRect.top < hostRect.top + pad) host.scrollTop += nodeRect.top - hostRect.top - pad;
+    else if (nodeRect.bottom > hostRect.bottom - pad) host.scrollTop += nodeRect.bottom - hostRect.bottom + pad;
+    if (nodeRect.left < hostRect.left + pad) host.scrollLeft += nodeRect.left - hostRect.left - pad;
+    else if (nodeRect.right > hostRect.right - pad) host.scrollLeft += nodeRect.right - hostRect.right + pad;
   }
 
   function renderSelected() {
@@ -702,8 +707,7 @@
       return;
     }
     log.classList.remove('empty');
-    const path = core.discussionPath(state.tree, node.id);
-    const list = path && path.length ? path : [node];
+    const list = core.discussionPair(state.tree, node.id);
     log.replaceChildren();
     list.forEach(item => {
       const bubble = el('div', { class: 'tutor-bubble' + (item.id === node.id ? ' is-selected' : '') });
@@ -779,13 +783,21 @@
     return core.pathMessages(state.tree, parentId);
   }
 
-  function addTreeNode(role, text, parentId) {
-    const added = core.discussionAdd(state.tree, { role: role, text: text, parentId: parentId });
+  function addTreeNode(role, text, parentId, opts) {
+    const spec = { role: role, text: text, parentId: parentId };
+    if (opts && opts.select === false) spec.select = false;
+    const added = core.discussionAdd(state.tree, spec);
     state.tree = added.tree;
     saveTree();
     renderTree();
     renderSelected();
     return added.node;
+  }
+
+  function landReply(text, replyParent, pendingId) {
+    const selected = state.tree.selectedId;
+    const leftForAnother = !!(pendingId && selected && selected !== pendingId);
+    addTreeNode('tutor', text, replyParent, leftForAnother ? { select: false } : null);
   }
 
   async function refreshAuth() {
@@ -910,6 +922,7 @@
     const prior = priorMessages(parentId);
     const note = currentNote(snap);
     const student = addTreeNode('student', text, parentId);
+    const pendingId = student ? student.id : null;
     const url = functionUrl('tutor-proxy');
     const cfg = supabaseCfg();
     let res = null;
@@ -937,19 +950,19 @@
     const data = res ? await readJson(res) : null;
     const replyParent = student ? student.id : parentId;
     if (data && data.error === 'cap') {
-      addTreeNode('tutor', "Today's free tutor allowance is used. It resets tomorrow.", replyParent);
+      landReply("Today's free tutor allowance is used. It resets tomorrow.", replyParent, pendingId);
       return;
     }
     if (data && data.error === 'ip_cap') {
       const note = data.message || "This network's free tutor allowance for today is used. It resets tomorrow.";
-      addTreeNode('tutor', note, replyParent);
+      landReply(note, replyParent, pendingId);
       return;
     }
     if (!res || !res.ok || !data || !data.ok || !data.reply) {
-      addTreeNode('tutor', 'The tutor could not reply.', replyParent);
+      landReply('The tutor could not reply.', replyParent, pendingId);
       return;
     }
-    addTreeNode('tutor', data.reply, replyParent);
+    landReply(data.reply, replyParent, pendingId);
     if (data.report && snap.question && snap.question.id) {
       await fileReport({
         question_id: snap.question.id,
@@ -1012,7 +1025,10 @@
     const observer = new MutationObserver(() => { if (state.open) placeTutor(); });
     observer.observe(quiz, { attributes: true, attributeFilter: ['class'] });
     window.addEventListener('resize', () => {
-      if (state.open) placeTutor();
+      if (state.open) {
+        placeTutor();
+        scrollSelectedNode();
+      }
       fitTutorInput();
     });
   }

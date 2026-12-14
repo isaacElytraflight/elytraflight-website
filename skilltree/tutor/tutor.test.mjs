@@ -584,6 +584,117 @@ test('history sent to the model is only the path to the selected node', () => {
   assert.equal(JSON.stringify(sent).includes('Follow the branch.'), false);
 });
 
+test('the tutor prompt keeps the full ancestor path while the pane shows one pair', () => {
+  let tree = core.emptyDiscussion();
+  let parent = null;
+  const texts = [];
+  const ids = [];
+  for (let i = 0; i < 6; i++) {
+    const text = 'ancestor ' + i;
+    const added = core.discussionAdd(tree, {
+      role: i % 2 ? 'tutor' : 'student',
+      text: text,
+      parentId: parent
+    });
+    tree = added.tree;
+    parent = added.node.id;
+    texts.push(text);
+    ids.push(added.node.id);
+  }
+  const history = JSON.parse(JSON.stringify(core.pathMessages(tree, parent)));
+  assert.deepEqual(history.map(row => row.content), texts);
+  assert.deepEqual(history.map(row => row.role), ['user', 'assistant', 'user', 'assistant', 'user', 'assistant']);
+  const leafPair = JSON.parse(JSON.stringify(core.discussionPair(tree, parent))).map(node => node.text);
+  assert.deepEqual(leafPair, ['ancestor 4', 'ancestor 5']);
+  const rootPair = JSON.parse(JSON.stringify(core.discussionPair(tree, ids[0]))).map(node => node.text);
+  assert.deepEqual(rootPair, ['ancestor 0', 'ancestor 1']);
+  const midPair = JSON.parse(JSON.stringify(core.discussionPair(tree, ids[2]))).map(node => node.text);
+  assert.deepEqual(midPair, ['ancestor 2', 'ancestor 3']);
+  const waiting = core.discussionAdd(tree, { role: 'student', text: 'ancestor 6', parentId: parent });
+  assert.deepEqual(JSON.parse(JSON.stringify(core.discussionPair(waiting.tree, waiting.node.id))).map(node => node.text), ['ancestor 6']);
+  const prompt = JSON.parse(JSON.stringify(core.pathMessages(waiting.tree, waiting.node.parentId))).map(row => row.content);
+  assert.deepEqual(prompt, texts);
+});
+
+test('pruning a late reply keeps the node the student is viewing', () => {
+  let tree = core.emptyDiscussion();
+  let parent = null;
+  let rootId = null;
+  for (let i = 0; i < 78; i++) {
+    const added = core.discussionAdd(tree, {
+      role: i % 2 ? 'tutor' : 'student',
+      text: 'cap ' + i,
+      parentId: parent
+    });
+    tree = added.tree;
+    if (i === 0) rootId = added.node.id;
+    parent = added.node.id;
+  }
+  const side = core.discussionAdd(tree, { role: 'student', text: 'side view', parentId: rootId, select: false });
+  tree = side.tree;
+  const spare = core.discussionAdd(tree, { role: 'student', text: 'spare leaf', parentId: rootId, select: false });
+  tree = spare.tree;
+  assert.equal(tree.nodes.length, 80);
+  const viewing = core.discussionSelect(tree, side.node.id);
+  const extra = core.discussionAdd(viewing, {
+    role: 'tutor',
+    text: 'late reply',
+    parentId: parent,
+    select: false
+  });
+  assert.equal(extra.tree.nodes.length, 80);
+  assert.equal(extra.tree.selectedId, side.node.id);
+  assert.equal(extra.tree.nodes.some(node => node.text === 'side view'), true);
+  assert.equal(extra.tree.nodes.some(node => node.text === 'spare leaf'), false);
+  assert.equal(extra.tree.nodes.some(node => node.text === 'late reply'), true);
+});
+
+test('a full tree keeps the reply shown beside the selected student message', () => {
+  let tree = core.emptyDiscussion();
+  const root = core.discussionAdd(tree, { role: 'student', text: 'old ask', parentId: null });
+  tree = root.tree;
+  const shown = core.discussionAdd(tree, {
+    role: 'tutor',
+    text: 'old reply',
+    parentId: root.node.id,
+    select: false
+  });
+  tree = shown.tree;
+  const spare = core.discussionAdd(tree, {
+    role: 'student',
+    text: 'spare leaf',
+    parentId: root.node.id,
+    select: false
+  });
+  tree = spare.tree;
+  let parent = root.node.id;
+  for (let i = 0; i < 77; i++) {
+    const added = core.discussionAdd(tree, {
+      role: i % 2 ? 'tutor' : 'student',
+      text: 'cap ' + i,
+      parentId: parent
+    });
+    tree = added.tree;
+    parent = added.node.id;
+  }
+  assert.equal(tree.nodes.length, 80);
+  const viewing = core.discussionSelect(tree, root.node.id);
+  const extra = core.discussionAdd(viewing, {
+    role: 'tutor',
+    text: 'late reply',
+    parentId: parent,
+    select: false
+  });
+  const pair = JSON.parse(JSON.stringify(core.discussionPair(extra.tree, extra.tree.selectedId))).map(node => node.text);
+  const reply = extra.tree.nodes.filter(node => node.text === 'old reply')[0];
+  assert.equal(extra.tree.nodes.length, 80);
+  assert.equal(extra.tree.selectedId, root.node.id);
+  assert.deepEqual(pair, ['old ask', 'old reply']);
+  assert.equal(reply.parentId, root.node.id);
+  assert.equal(extra.tree.nodes.some(node => node.text === 'spare leaf'), false);
+  assert.equal(extra.tree.nodes.some(node => node.text === 'late reply'), true);
+});
+
 test('the proxy migration records usage, keeps RLS on, and does not edit questions', () => {
   const sql = fs.readFileSync(path.join(root, 'skilltree', 'supabase', 'migrations', '20261205120000_tutor_usage_and_consent.sql'), 'utf8');
   assert.equal(sql.includes('tutor_usage_daily'), true);

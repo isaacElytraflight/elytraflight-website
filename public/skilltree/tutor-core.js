@@ -510,13 +510,20 @@
       guard += 1;
       const map = discussionMap(nodes);
       const protect = Object.create(null);
-      let cur = keepId;
-      const walked = Object.create(null);
-      while (cur && map[cur] && !walked[cur]) {
-        walked[cur] = 1;
-        protect[cur] = 1;
-        cur = map[cur].parentId;
+      function shield(id) {
+        let cur = id;
+        const walked = Object.create(null);
+        while (cur && map[cur] && !walked[cur]) {
+          walked[cur] = 1;
+          protect[cur] = 1;
+          cur = map[cur].parentId;
+        }
       }
+      shield(keepId);
+      shield(tree.selectedId);
+      // The pane shows this reply beside a selected student message. Keep it
+      // even when it is not an ancestor of the node just added.
+      discussionPair({ nodes: nodes }, tree.selectedId).forEach(node => shield(node.id));
       const victim = nodes.slice().sort((a, b) => a.created - b.created).find(node => !protect[node.id]);
       if (!victim) break;
       nodes = nodes.filter(node => node.id !== victim.id).map(node => {
@@ -596,6 +603,23 @@
     const cap = Number(limit);
     if (Number.isInteger(cap) && cap >= 0 && path.length > cap) return path.slice(path.length - cap);
     return path;
+  }
+
+  // The pane shows one turn: a student message and the tutor reply for that
+  // node. Ancestors stay in the tree and in the prompt, not in this list.
+  function discussionPair(tree, id) {
+    const base = tree && Array.isArray(tree.nodes) ? tree : emptyDiscussion();
+    const map = discussionMap(base.nodes);
+    const node = map[id];
+    if (!node) return [];
+    if (node.role === 'tutor') {
+      const parent = node.parentId ? map[node.parentId] : null;
+      if (parent && parent.role === 'student') return [parent, node];
+      return [node];
+    }
+    const reply = discussionChildren(base.nodes, node.id).find(child => child.role === 'tutor');
+    if (reply) return [node, reply];
+    return [node];
   }
 
   function discussionLayout(tree) {
@@ -1026,6 +1050,7 @@
     discussionAdd: discussionAdd,
     discussionUpdate: discussionUpdate,
     discussionPath: discussionPath,
+    discussionPair: discussionPair,
     discussionLayout: discussionLayout,
     compactNote: compactNote,
     noteFromQuiz: noteFromQuiz,
