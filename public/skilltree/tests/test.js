@@ -14538,7 +14538,8 @@ async function test(name, fn) {
         y: rect.top + view.y + point.y * view.k
       });
       let overlap = null;
-      const limit = Math.max(12 / view.k, 8);
+      const shootHalf = 5;
+      const twigHalf = 2.1;
       const covered = (shootIndex, twigIndex, leafIndex, point) => {
         const shoots = model.shoots;
         const laterLeaf = (row, fromTwig, fromLeaf) => {
@@ -14555,12 +14556,12 @@ async function test(name, fn) {
         if (laterLeaf(row, twigIndex, leafIndex + 1)) return true;
         const twigs = row.twigs || [];
         for (let t = twigIndex + 1; t < twigs.length; t++) {
-          if (R.distToChain(point.x, point.y, twigs[t].samples) < limit) return true;
+          if (R.distToChain(point.x, point.y, twigs[t].samples) <= twigHalf) return true;
         }
         for (let s = shootIndex + 1; s < shoots.length; s++) {
           const other = shoots[s];
-          if (R.distToChain(point.x, point.y, other.samples) < limit) return true;
-          if ((other.twigs || []).some(twig => R.distToChain(point.x, point.y, twig.samples) < limit)) return true;
+          if (R.distToChain(point.x, point.y, other.samples) <= shootHalf) return true;
+          if ((other.twigs || []).some(twig => R.distToChain(point.x, point.y, twig.samples) <= twigHalf)) return true;
           if (laterLeaf(other, 0, 0)) return true;
         }
         return false;

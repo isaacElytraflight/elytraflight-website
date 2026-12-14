@@ -636,9 +636,13 @@
 
   function hitShoot(world) {
     if (!model) return null;
+    /* Grab radius for empty space near wood. The painted ribbon is narrower, and only that covers a leaf. */
     var limit = Math.max(12 / view.k, 8);
+    var shootHalf = 5;
+    var twigHalf = 2.1;
     var shoots = model.shoots;
-    /* Front to back, matching draw order: later shoots cover earlier ones, and a twig's leaves cover that twig. */
+    var near = null;
+    var nearD = limit;
     for (var s = shoots.length - 1; s >= 0; s--) {
       var shoot = shoots[s];
       var twigs = shoot.twigs || [];
@@ -646,18 +650,25 @@
         var twig = twigs[t];
         var leaves = twig.leaves || [];
         for (var i = leaves.length - 1; i >= 0; i--) {
-          var leaf = leaves[i];
-          if (R.leafContains(leaf, world.x, world.y, leafPreviewState(shoot, leaf), view.k)) {
+          if (R.leafContains(leaves[i], world.x, world.y, leafPreviewState(shoot, leaves[i]), view.k)) {
             return { shoot: shoot, d: 0 };
           }
         }
         var twigD = R.distToChain(world.x, world.y, twig.samples);
-        if (twigD < limit) return { shoot: shoot, d: twigD };
+        if (twigD <= twigHalf) return { shoot: shoot, d: twigD };
+        if (twigD < nearD) {
+          nearD = twigD;
+          near = shoot;
+        }
       }
       var wood = R.distToChain(world.x, world.y, shoot.samples);
-      if (wood < limit) return { shoot: shoot, d: wood };
+      if (wood <= shootHalf) return { shoot: shoot, d: wood };
+      if (wood < nearD) {
+        nearD = wood;
+        near = shoot;
+      }
     }
-    return null;
+    return near ? { shoot: near, d: nearD } : null;
   }
 
   function hitLimb(world) {
