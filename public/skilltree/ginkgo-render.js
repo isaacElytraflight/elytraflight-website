@@ -318,6 +318,56 @@
     return out;
   }
 
+  /* One entry per (course, chapter, skill) leaf. A skill in several chapters is one leaf on each twig. */
+  function placementsBySkill(shape, chaptersByCourse, limbById) {
+    var bySkill = Object.create(null);
+    var shoots = shape.shoots || [];
+    for (var i = 0; i < shoots.length; i++) {
+      var shoot = shoots[i];
+      if (!limbById[shoot.limb]) continue;
+      var chapters = (chaptersByCourse && chaptersByCourse[shoot.course]) || [];
+      for (var c = 0; c < chapters.length; c++) {
+        var chapter = chapters[c];
+        var chapterId = chapter.id || ('chapter-' + c);
+        var skills = skillIdsOf(chapter);
+        for (var s = 0; s < skills.length; s++) {
+          var skillId = skills[s];
+          var list = bySkill[skillId];
+          if (!list) bySkill[skillId] = list = [];
+          list.push({ course: shoot.course || '', chapter: chapterId, skill: skillId });
+        }
+      }
+    }
+    return bySkill;
+  }
+
+  function siblingsFor(bySkill, cursor, course, chapter, skill) {
+    var key = course + '\0' + chapter + '\0' + skill;
+    var selfIndex = cursor[key] || 0;
+    cursor[key] = selfIndex + 1;
+    var all = bySkill[skill] || [];
+    var seen = 0;
+    var out = [];
+    for (var i = 0; i < all.length; i++) {
+      var place = all[i];
+      if (place.course === course && place.chapter === chapter && place.skill === skill) {
+        if (seen === selfIndex) {
+          seen += 1;
+          continue;
+        }
+        seen += 1;
+      }
+      out.push({ course: place.course, chapter: place.chapter, skill: place.skill });
+    }
+    out.sort(function (a, b) {
+      if (a.course !== b.course) return a.course < b.course ? -1 : 1;
+      if (a.chapter !== b.chapter) return a.chapter < b.chapter ? -1 : 1;
+      if (a.skill !== b.skill) return a.skill < b.skill ? -1 : 1;
+      return 0;
+    });
+    return out;
+  }
+
   function leafMultiplier(shape) {
     var value = shape && shape.leaf_scale;
     if (typeof value !== 'number' || !isFinite(value)) return 1;
@@ -362,6 +412,8 @@
     });
     var limbById = {};
     limbs.forEach(function (limb) { limbById[limb.id] = limb; });
+    var bySkill = placementsBySkill(shape, chaptersByCourse, limbById);
+    var siblingCursor = Object.create(null);
 
     var shoots = [];
     shape.shoots.forEach(function (shoot) {
@@ -445,6 +497,7 @@
             chapterId: chapterId,
             index: leafIndex,
             jitter: leafJ.angle,
+            siblings: siblingsFor(bySkill, siblingCursor, shoot.course || '', chapterId, skillId),
             key: shoot.id + '::' + chapterId + '::' + skillId + '::' + sIndex
           };
           leafIndex += 1;

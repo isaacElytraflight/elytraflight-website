@@ -14355,22 +14355,67 @@ async function test(name, fn) {
       const byId = {};
       collections.boxes.forEach(box => { byId[box.id] = box; });
       const shape = window.__ginkgoEditor.shape();
-      let skills = 0;
+      const R = window.GinkgoRender;
+      const model = R.layout(shape, window.__ginkgoEditor.chapters());
+      let memberships = 0;
+      const unique = new Set();
       shape.shoots.forEach(shoot => {
         const course = byId[shoot.course];
         (course && course.children || []).forEach(id => {
           const chapter = byId[id];
-          if (chapter && chapter.kind === 'chapter') skills += (chapter.skills || []).length;
+          if (!chapter || chapter.kind !== 'chapter') return;
+          (chapter.skills || []).forEach(skillId => {
+            if (typeof skillId !== 'string' || !skillId) return;
+            memberships += 1;
+            unique.add(skillId);
+          });
         });
+      });
+      const placeKey = place => place.course + '\0' + place.chapter + '\0' + place.skill;
+      const copies = [];
+      model.shoots.forEach(shoot => {
+        (shoot.twigs || []).forEach(twig => {
+          twig.leaves.forEach(leaf => {
+            if (leaf.skillId !== 'lti-circuits') return;
+            copies.push({
+              course: shoot.course,
+              chapter: leaf.chapterId,
+              skill: leaf.skillId,
+              jitter: leaf.jitter,
+              siblings: leaf.siblings || []
+            });
+          });
+        });
+      });
+      const sortPlaces = list => list.map(place => ({ course: place.course, chapter: place.chapter, skill: place.skill }))
+        .sort((a, b) => placeKey(a).localeCompare(placeKey(b)));
+      const siblingOk = copies.every((copy, index) => {
+        const others = sortPlaces(copies.filter((_, i) => i !== index));
+        const listed = sortPlaces(copy.siblings);
+        const listsSelf = copy.siblings.some(place => place.course === copy.course && place.chapter === copy.chapter && place.skill === copy.skill);
+        return !listsSelf && JSON.stringify(listed) === JSON.stringify(others);
       });
       const dom = document.querySelectorAll('.leaf').length;
       const hidden = [...document.querySelectorAll('.leaf')].filter(el => el.getAttribute('data-culled') === '1').length;
-      return { skills, dom, model: window.__ginkgoEditor.leafCount(), hidden };
+      return {
+        memberships,
+        unique: unique.size,
+        dom,
+        model: window.__ginkgoEditor.leafCount(),
+        hidden,
+        copies: copies.length,
+        siblingOk,
+        jitterDiffers: copies.length > 1 && new Set(copies.map(copy => copy.jitter)).size === copies.length
+      };
     });
-    assert.strictEqual(counted.model, counted.skills, 'model leaves ' + counted.model + ' skills ' + counted.skills);
-    assert.strictEqual(counted.dom, counted.skills, 'drawn leaves ' + counted.dom + ' skills ' + counted.skills);
+    assert.ok(counted.memberships > counted.unique, 'memberships ' + counted.memberships + ' unique ' + counted.unique);
+    assert.strictEqual(counted.model, counted.memberships, 'model leaves ' + counted.model + ' memberships ' + counted.memberships);
+    assert.strictEqual(counted.dom, counted.memberships, 'drawn leaves ' + counted.dom + ' memberships ' + counted.memberships);
     assert.strictEqual(counted.hidden, 0, 'fitted view culled ' + counted.hidden + ' leaves');
-    assert.ok(counted.skills > 1000, 'skill leaves ' + counted.skills);
+    assert.ok(counted.memberships > 1000, 'skill leaves ' + counted.memberships);
+    assert.strictEqual(counted.copies, 2, 'lti-circuits leaves ' + counted.copies);
+    assert.strictEqual(counted.siblingOk, true, 'lti-circuits sibling lists ' + counted.copies);
+    assert.strictEqual(counted.jitterDiffers, true, 'lti-circuits jitter stayed distinct');
 
     const paths = await p.evaluate(() => {
       const R = window.GinkgoRender;

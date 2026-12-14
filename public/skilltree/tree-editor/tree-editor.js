@@ -1475,7 +1475,7 @@
               length: twig.length,
               jitterAngle: twig.jitterAngle,
               leaves: twig.leaves.map(function (leaf) {
-                return { id: leaf.skillId, rot: leaf.rot, jitter: leaf.jitter };
+                return { id: leaf.skillId, rot: leaf.rot, jitter: leaf.jitter, siblings: leaf.siblings || [] };
               })
             };
           })
