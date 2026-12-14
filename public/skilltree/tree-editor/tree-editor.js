@@ -663,14 +663,14 @@
           }
         }
         var twigCover = consider(shoot, twig.samples, R.twigRibbonWidth, 0);
-        if (twigCover.hit) return { shoot: shoot, d: twigCover.d };
-      }
-      if (shoot.short) {
-        var flag = consider(shoot, shoot.samples, function () { return 5; }, 0);
-        if (flag.hit) return { shoot: shoot, d: flag.d };
+        if (twigCover.hit) return { shoot: shoot, d: 0 };
       }
       var wood = consider(shoot, shoot.samples, R.shootRibbonWidth, stroke);
-      if (wood.hit) return { shoot: shoot, d: wood.d };
+      if (wood.hit) return { shoot: shoot, d: 0 };
+      if (shoot.short) {
+        var flag = R.chainOutline(world.x, world.y, shoot.samples, function () { return 16; }, 5);
+        if (flag.hit) return { shoot: shoot, d: 0 };
+      }
     }
     return near ? { shoot: near, d: nearD } : null;
   }
@@ -774,11 +774,18 @@
   }
 
   function hitLabel(clientX, clientY) {
-    if (!svg) return false;
+    if (!svg || !svg.createSVGPoint) return false;
     var labels = svg.querySelectorAll('.tree-label');
+    var pt = svg.createSVGPoint();
+    pt.x = clientX;
+    pt.y = clientY;
     for (var i = 0; i < labels.length; i++) {
-      var box = labels[i].getBoundingClientRect();
-      if (clientX >= box.left && clientX <= box.right && clientY >= box.top && clientY <= box.bottom) return true;
+      var text = labels[i];
+      if (!text.getCharNumAtPosition || !text.getScreenCTM) continue;
+      var ctm = text.getScreenCTM();
+      if (!ctm) continue;
+      var local = pt.matrixTransform(ctm.inverse());
+      if (text.getCharNumAtPosition(local) >= 0) return true;
     }
     return false;
   }

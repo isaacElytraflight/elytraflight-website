@@ -14558,7 +14558,7 @@ async function test(name, fn) {
           return false;
         };
         const wood = row => {
-          if (row.short && R.chainCover(point.x, point.y, row.samples, () => 5, 0).hit) return true;
+          if (row.short && R.chainOutline(point.x, point.y, row.samples, () => 16, 5).hit) return true;
           if (R.chainCover(point.x, point.y, row.samples, R.shootRibbonWidth, 0).hit) return true;
           return (row.twigs || []).some(twig => R.chainCover(point.x, point.y, twig.samples, R.twigRibbonWidth, 0).hit);
         };

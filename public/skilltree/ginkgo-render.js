@@ -150,7 +150,7 @@
     return out;
   }
 
-  function distToSeg(px, py, ax, ay, bx, by) {
+  function projectSeg(px, py, ax, ay, bx, by) {
     var dx = bx - ax;
     var dy = by - ay;
     var len2 = dx * dx + dy * dy;
@@ -158,7 +158,11 @@
     u = clamp(u, 0, 1);
     var x = ax + dx * u;
     var y = ay + dy * u;
-    return Math.hypot(px - x, py - y);
+    return { d: Math.hypot(px - x, py - y), u: u };
+  }
+
+  function distToSeg(px, py, ax, ay, bx, by) {
+    return projectSeg(px, py, ax, ay, bx, by).d;
   }
 
   function distToChain(px, py, samples) {
@@ -173,7 +177,13 @@
   function shootRibbonWidth(t) { return 10 * (1 - t) + 2.4 * t; }
   function twigRibbonWidth(t) { return 4.2 * (1 - t) + 1.3 * t; }
 
-  /* True when the point lies on the painted ribbon. widthAt is the full width. pad is extra outside it. */
+  function widthAtProjection(widthAt, a, b, u) {
+    var ta = a.t == null ? 0 : a.t;
+    var tb = b.t == null ? 1 : b.t;
+    return widthAt(ta) * (1 - u) + widthAt(tb) * u;
+  }
+
+  /* True when the point lies on the painted ribbon. widthAt is the full width at t. pad is extra outside it. */
   function chainCover(px, py, samples, widthAt, pad) {
     var best = Infinity;
     var hit = false;
@@ -182,10 +192,26 @@
     for (var i = 1; i < samples.length; i++) {
       var a = samples[i - 1];
       var b = samples[i];
-      var d = distToSeg(px, py, a.x, a.y, b.x, b.y);
-      if (d < best) best = d;
-      var half = (widthAt(a.t == null ? 0 : a.t) + widthAt(b.t == null ? 1 : b.t)) / 4 + extra;
-      if (d <= half) hit = true;
+      var proj = projectSeg(px, py, a.x, a.y, b.x, b.y);
+      if (proj.d < best) best = proj.d;
+      if (proj.d <= widthAtProjection(widthAt, a, b, proj.u) / 2 + extra) hit = true;
+    }
+    return { d: best, hit: hit };
+  }
+
+  /* A stroked outline of the ribbon, such as the short-shoot flag. stroke is the full stroke width. */
+  function chainOutline(px, py, samples, widthAt, stroke) {
+    var best = Infinity;
+    var hit = false;
+    var halfStroke = (stroke || 0) / 2;
+    if (!samples || samples.length < 2) return { d: best, hit: false };
+    for (var i = 1; i < samples.length; i++) {
+      var a = samples[i - 1];
+      var b = samples[i];
+      var proj = projectSeg(px, py, a.x, a.y, b.x, b.y);
+      var gap = Math.abs(proj.d - widthAtProjection(widthAt, a, b, proj.u) / 2);
+      if (gap < best) best = gap;
+      if (gap <= halfStroke) hit = true;
     }
     return { d: best, hit: hit };
   }
@@ -1307,6 +1333,7 @@
     tangentOnCurve: tangentOnCurve,
     distToChain: distToChain,
     chainCover: chainCover,
+    chainOutline: chainOutline,
     shootRibbonWidth: shootRibbonWidth,
     twigRibbonWidth: twigRibbonWidth,
     leafBasePoint: leafBasePoint,
