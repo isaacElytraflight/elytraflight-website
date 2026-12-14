@@ -636,33 +636,28 @@
 
   function hitShoot(world) {
     if (!model) return null;
-    var best = null;
-    var bestRank = Infinity;
-    var bestD = Infinity;
-    model.shoots.forEach(function (shoot) {
-      var limit = Math.max(12 / view.k, 8);
-      var wood = R.distToChain(world.x, world.y, shoot.samples);
-      (shoot.twigs || []).forEach(function (twig) {
+    var limit = Math.max(12 / view.k, 8);
+    var shoots = model.shoots;
+    /* Front to back, matching draw order: later shoots cover earlier ones, and a twig's leaves cover that twig. */
+    for (var s = shoots.length - 1; s >= 0; s--) {
+      var shoot = shoots[s];
+      var twigs = shoot.twigs || [];
+      for (var t = twigs.length - 1; t >= 0; t--) {
+        var twig = twigs[t];
+        var leaves = twig.leaves || [];
+        for (var i = leaves.length - 1; i >= 0; i--) {
+          var leaf = leaves[i];
+          if (R.leafContains(leaf, world.x, world.y, leafPreviewState(shoot, leaf), view.k)) {
+            return { shoot: shoot, d: 0 };
+          }
+        }
         var twigD = R.distToChain(world.x, world.y, twig.samples);
-        if (twigD < wood) wood = twigD;
-      });
-      var onLeaf = false;
-      var leafD = Infinity;
-      (shoot.leaves || []).forEach(function (leaf) {
-        if (!R.leafContains(leaf, world.x, world.y, leafPreviewState(shoot, leaf), view.k)) return;
-        onLeaf = true;
-        var d = Math.hypot(world.x - leaf.x, world.y - leaf.y);
-        if (d < leafD) leafD = d;
-      });
-      /* A point on the drawn leaf outranks wood, even when the petiole is farther than a limb. */
-      var rank = onLeaf ? leafD : (wood < limit ? wood + 1e6 : Infinity);
-      if (rank < bestRank) {
-        bestRank = rank;
-        best = shoot;
-        bestD = onLeaf ? 0 : wood;
+        if (twigD < limit) return { shoot: shoot, d: twigD };
       }
-    });
-    return best ? { shoot: best, d: bestD } : null;
+      var wood = R.distToChain(world.x, world.y, shoot.samples);
+      if (wood < limit) return { shoot: shoot, d: wood };
+    }
+    return null;
   }
 
   function hitLimb(world) {

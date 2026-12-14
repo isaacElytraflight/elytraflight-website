@@ -14538,24 +14538,55 @@ async function test(name, fn) {
         y: rect.top + view.y + point.y * view.k
       });
       let overlap = null;
-      model.shoots.some(row => {
-        const limb = model.limbs.find(item => item.id === row.limb);
-        return (row.leaves || []).some(item => {
-          for (let sy = -22; sy >= -50; sy -= 7) {
-            for (let sx = -40; sx <= 40; sx += 10) {
-              const point = R.leafUserPoint(item, sx, sy);
-              if (!R.leafContains(item, point.x, point.y, 'green', view.k)) continue;
-              const toLimb = R.distToChain(point.x, point.y, limb.samples);
-              const toPetiole = Math.hypot(point.x - item.x, point.y - item.y);
-              if (toLimb + 1 < toPetiole) {
-                overlap = { shootId: row.id, point, toLimb, toPetiole };
-                return true;
-              }
+      const limit = Math.max(12 / view.k, 8);
+      const covered = (shootIndex, twigIndex, leafIndex, point) => {
+        const shoots = model.shoots;
+        const laterLeaf = (row, fromTwig, fromLeaf) => {
+          const twigs = row.twigs || [];
+          for (let t = fromTwig; t < twigs.length; t++) {
+            const leaves = twigs[t].leaves || [];
+            for (let i = t === fromTwig ? fromLeaf : 0; i < leaves.length; i++) {
+              if (R.leafContains(leaves[i], point.x, point.y, 'green', view.k)) return true;
             }
           }
           return false;
-        });
-      });
+        };
+        const row = shoots[shootIndex];
+        if (laterLeaf(row, twigIndex, leafIndex + 1)) return true;
+        const twigs = row.twigs || [];
+        for (let t = twigIndex + 1; t < twigs.length; t++) {
+          if (R.distToChain(point.x, point.y, twigs[t].samples) < limit) return true;
+        }
+        for (let s = shootIndex + 1; s < shoots.length; s++) {
+          const other = shoots[s];
+          if (R.distToChain(point.x, point.y, other.samples) < limit) return true;
+          if ((other.twigs || []).some(twig => R.distToChain(point.x, point.y, twig.samples) < limit)) return true;
+          if (laterLeaf(other, 0, 0)) return true;
+        }
+        return false;
+      };
+      for (let s = model.shoots.length - 1; s >= 0 && !overlap; s--) {
+        const row = model.shoots[s];
+        const limb = model.limbs.find(item => item.id === row.limb);
+        const twigs = row.twigs || [];
+        for (let t = twigs.length - 1; t >= 0 && !overlap; t--) {
+          const leaves = twigs[t].leaves || [];
+          for (let i = leaves.length - 1; i >= 0 && !overlap; i--) {
+            const item = leaves[i];
+            for (let sy = -22; sy >= -50 && !overlap; sy -= 7) {
+              for (let sx = -40; sx <= 40 && !overlap; sx += 10) {
+                const point = R.leafUserPoint(item, sx, sy);
+                if (!R.leafContains(item, point.x, point.y, 'green', view.k)) continue;
+                const toLimb = R.distToChain(point.x, point.y, limb.samples);
+                const toPetiole = Math.hypot(point.x - item.x, point.y - item.y);
+                if (toLimb + 1 < toPetiole && !covered(s, t, i, point)) {
+                  overlap = { shootId: row.id, point, toLimb, toPetiole };
+                }
+              }
+            }
+          }
+        }
+      }
       return {
         shootId: shoot.id,
         length: stored.length,
