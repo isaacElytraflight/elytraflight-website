@@ -791,8 +791,7 @@
     for (var s = shoots.length - 1; s >= 0; s--) {
       var shoot = shoots[s];
       var twigs = shoot.twigs || [];
-      var size = model.style ? model.style.tree_size : 1;
-      var stroke = shoot.id === picked ? 1.25 * size : 0;
+      var stroke = shoot.id === picked ? 1.25 : 0;
       for (var t = twigs.length - 1; t >= 0; t--) {
         var twig = twigs[t];
         var leaves = twig.leaves || [];
@@ -807,9 +806,9 @@
       var wood = consider(shoot, shoot.samples, shoot.widthAt || R.shootRibbonWidth, stroke);
       if (wood.hit) return { shoot: shoot, d: 0 };
       if (shoot.short) {
-        var flagW = shoot.flagWidth == null ? 16 : shoot.flagWidth;
+        var flagAt = shoot.flagWidthAt || function () { return shoot.flagWidth == null ? 16 : shoot.flagWidth; };
         var flagS = shoot.flagStroke == null ? 5 : shoot.flagStroke;
-        var flag = R.chainOutline(world.x, world.y, shoot.samples, function () { return flagW; }, flagS);
+        var flag = R.chainOutline(world.x, world.y, shoot.samples, flagAt, flagS);
         if (flag.hit) return { shoot: shoot, d: 0 };
       }
     }
@@ -820,17 +819,22 @@
     if (!model) return null;
     var best = null;
     var bestD = Infinity;
+    var bestOn = false;
     model.limbs.forEach(function (limb) {
       var limit = Math.max(16 / view.k, 14);
       var widthAt = limb.widthAt || function (t) { return 28 * (1 - t) + 8 * t; };
       var cover = R.chainCover(world.x, world.y, limb.samples, widthAt, 0);
-      var d = R.distToChain(world.x, world.y, limb.samples);
-      if ((cover.hit || d < limit) && d < bestD) {
-        bestD = d;
+      var onWood = cover.hit;
+      if (!onWood && !(cover.d < limit)) return;
+      var better = !best || (onWood && !bestOn) || (onWood === bestOn && cover.d < bestD);
+      if (better) {
         best = limb;
+        bestD = cover.d;
+        bestOn = onWood;
       }
     });
-    return best ? { limb: best, d: bestD } : null;
+    /* Painted limb wood beats a shoot that is only nearby. */
+    return best ? { limb: best, d: bestOn ? 0 : bestD } : null;
   }
 
   function shootGrab(shootId, world) {

@@ -533,8 +533,11 @@
     var metrics = metricsOf(style);
     var bounds = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
     var flare = trunk.base_half_width * 2.05;
-    include(bounds, -flare, trunk.base_half_width * 0.55);
-    include(bounds, flare, -trunk.height - 16 * style.tree_size);
+    var ys = trunk.yScale || 1;
+    var cap = Math.max(16 * style.tree_size, 10 * ys);
+    var root = Math.max(trunk.base_half_width * 0.55, 42 * ys);
+    include(bounds, -flare, root);
+    include(bounds, flare, -trunk.height - cap);
     var leafScale = drawnLeafScale(shape);
     var limbWidth = limbWidthFn(style);
     var shootWidth = shootWidthFn(style);
@@ -698,6 +701,12 @@
         widthAt: shootWidth,
         flagWidth: 16 * style.tree_size,
         flagStroke: 5 * style.tree_size,
+        flagWidthAt: (function (woodAt, pad, stroke) {
+          return function (t) {
+            var outer = woodAt(t) + stroke;
+            return outer > pad ? outer : pad;
+          };
+        })(shootWidth, 16 * style.tree_size, 5 * style.tree_size),
         labelReach: 16 * style.tree_size,
         shortReach: 22 * style.tree_size
       });
@@ -956,9 +965,14 @@
     return (10 * scale) + ' ' + (7 * scale);
   }
 
+  function flagWidthAt(shoot) {
+    if (shoot.flagWidthAt) return shoot.flagWidthAt;
+    var pad = flagWidthOf(shoot);
+    return function () { return pad; };
+  }
+
   function flagRibbon(shoot) {
-    var width = flagWidthOf(shoot);
-    return ribbon(shoot.samples, function () { return width; });
+    return ribbon(shoot.samples, flagWidthAt(shoot));
   }
 
   function twigRibbon(twig) {
@@ -1149,7 +1163,9 @@
       if (leaf.x + r > maxX) maxX = leaf.x + r;
       if (leaf.y + r > maxY) maxY = leaf.y + r;
     });
-    return { minX: minX - 2, minY: minY - 2, maxX: maxX + 2, maxY: maxY + 2 };
+    var pad = 2;
+    if (twig.widthAt) pad = Math.max(pad, twig.widthAt(0) / 2);
+    return { minX: minX - pad, minY: minY - pad, maxX: maxX + pad, maxY: maxY + pad };
   }
 
   function writeBox(node, box) {

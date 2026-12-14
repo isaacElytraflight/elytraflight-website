@@ -29,7 +29,7 @@
   header { position: relative; z-index: 2; }
   header .spacer { flex: 1; }
   header a { color: #d7e6bf; }
-  .proportions { position: relative; }
+  .proportions { position: static; }
   .proportions summary {
     cursor: pointer;
     list-style: none;
@@ -44,13 +44,14 @@
   .proportion-body {
     position: absolute;
     top: calc(100% + 6px);
-    left: 0;
+    right: 14px;
+    left: auto;
     z-index: 3;
     display: flex;
     flex-wrap: wrap;
     gap: 6px 8px;
     align-items: center;
-    width: min(640px, 92vw);
+    width: min(640px, calc(100% - 28px));
     padding: 8px;
     background: #10192b;
     border: 1px solid #314864;
