@@ -15116,6 +15116,328 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
+  async function launchExam(p, boxId, opts) {
+    const result = await p.evaluate((id, options) => window.__skillgrove.timedExam.launch(id, options), boxId, opts || {});
+    if (!result || !result.ok) throw new Error('launch failed ' + JSON.stringify(result));
+    await p.waitForSelector('#exam.open #examGrid');
+    return result;
+  }
+
+  await test('exam sampling spreads across skills and skips coming soon', async () => {
+    const p = await newPage();
+    const report = await p.evaluate(async () => {
+      const sg = window.__skillgrove;
+      const load = async boxId => {
+        const ids = sg.collections.getBoxDescendantSkills(boxId);
+        for (const id of ids) {
+          if (sg.playableIds().includes(id)) await sg.qa.fetchBank(id);
+        }
+      };
+      await load('nlo-tugraz');
+      await load('ee105-ch2');
+      const pools = sg.timedExam.pools('nlo-tugraz');
+      const ch2 = sg.timedExam.pools('ee105-ch2');
+      const ten = sg.timedExam.sample(ch2, 10, () => 0.25);
+      const counts = {};
+      ten.forEach(row => { counts[row.skillId] = (counts[row.skillId] || 0) + 1; });
+      const three = sg.timedExam.sample(ch2, 3, () => 0.25);
+      const synthetic = sg.timedExam.sample([
+        { skillId: 'a', skillName: 'A', questions: [1, 2, 3, 4, 5, 6, 7, 8].map(n => ({ id: 'a' + n })) },
+        { skillId: 'b', skillName: 'B', questions: [1, 2, 3, 4, 5, 6, 7, 8].map(n => ({ id: 'b' + n })) },
+        { skillId: 'c', skillName: 'C', questions: [1, 2, 3, 4, 5, 6, 7, 8].map(n => ({ id: 'c' + n })) },
+        { skillId: 'soon', skillName: 'Soon', questions: [] }
+      ], 10, () => 0.2);
+      const syn = {};
+      synthetic.forEach(row => { syn[row.skillId] = (syn[row.skillId] || 0) + 1; });
+      const order = ch2.map(pool => pool.skillId);
+      const stride = [0, 1, 2].map(i => order[Math.floor(i * order.length / 3)]);
+      return {
+        poolIds: pools.map(pool => pool.skillId),
+        counts,
+        three: [...new Set(three.map(row => row.skillId))].sort(),
+        stride: [...new Set(stride)].sort(),
+        syn
+      };
+    });
+    assert.ok(!report.poolIds.includes('soon-skill'), 'coming-soon skill was sampled');
+    assert.ok(report.poolIds.length >= 1);
+    const vals = Object.values(report.counts);
+    assert.strictEqual(vals.reduce((sum, n) => sum + n, 0), 10);
+    assert.strictEqual(Object.keys(report.counts).length, 5);
+    assert.ok(Math.max(...vals) - Math.min(...vals) <= 1, JSON.stringify(report.counts));
+    assert.deepStrictEqual(report.three, report.stride);
+    assert.strictEqual(report.syn.soon, undefined);
+    const synVals = Object.values(report.syn);
+    assert.strictEqual(synVals.reduce((sum, n) => sum + n, 0), 10);
+    assert.strictEqual(synVals.length, 3);
+    assert.ok(Math.max(...synVals) - Math.min(...synVals) <= 1);
+    await p._ctx.close();
+  });
+
+  await test('exam launch dialog offers scope count and time', async () => {
+    const p = await newPage();
+    await p.click('#treeScopeBtn');
+    await p.waitForSelector('#treeScopeBack:not([hidden]) #scopeToggle');
+    const listOpen = await p.$eval('#scopeToggle', el => el.getAttribute('aria-expanded') === 'true');
+    if (!listOpen) await p.click('#scopeToggle');
+    await p.waitForSelector('#scopePanel:not([hidden]) [data-exam-box="ee105-ucb"]');
+    await p.$eval('#treeScopeBack [data-exam-box="ee105-ucb"]', el => el.scrollIntoView({ block: 'center', inline: 'nearest' }));
+    await p.click('#treeScopeBack [data-exam-box="ee105-ucb"]');
+    await p.waitForSelector('#examSetup #examMinutes');
+    assert.strictEqual(await p.$eval('#examMinutes', el => el.value), '1.5');
+    assert.strictEqual(await p.$eval('input[name="examCount"]:checked', el => el.value), '20');
+    assert.strictEqual(await p.$eval('input[name="examScope"]:checked', el => el.value), 'full');
+    await p.click('input[name="examScope"][value="ee105-ch2"]');
+    await p.click('input[name="examCount"][value="10"]');
+    await p.click('#examStart');
+    await p.waitForSelector('#exam.open #examGrid');
+    const spread = await p.evaluate(() => {
+      const ids = window.__skillgrove.timedExam.snapshot().skillIds;
+      return { n: ids.length, skills: new Set(ids).size };
+    });
+    assert.strictEqual(spread.n, 10);
+    assert.strictEqual(spread.skills, 5);
+    await p._ctx.close();
+  });
+
+  await test('exam timer auto-submits when time runs out', async () => {
+    const p = await newPage();
+    const failed = await p.evaluate(() => {
+      const meta = window.__skillgrove.qa.bankMeta();
+      window.__phasorsFile = meta.phasors.file;
+      meta.phasors.file = 'banks/missing-exam.json';
+      delete window.__skillgrove.qa.bankCache().phasors;
+      return window.__skillgrove.timedExam.launch('ee105-ch2', { count: 4, timeLimitMs: 60000 });
+    });
+    assert.strictEqual(failed.ok, false);
+    assert.strictEqual(failed.reason, 'load');
+    const closed = await p.evaluate(() => ({
+      open: document.getElementById('exam').classList.contains('open'),
+      notice: document.getElementById('examNoticeText').textContent,
+      saved: localStorage.getItem('skilltree.exam.v1')
+    }));
+    assert.strictEqual(closed.open, false);
+    assert.ok(closed.notice.includes('failed to load'), closed.notice);
+    assert.strictEqual(closed.saved, null);
+    await p.evaluate(() => {
+      window.__skillgrove.qa.bankMeta().phasors.file = window.__phasorsFile;
+      delete window.__skillgrove.qa.bankCache().phasors;
+    });
+    await launchExam(p, 'ee105-ch2', { count: 4, timeLimitMs: 1200 });
+    await p.waitForSelector('#examTimeout', { timeout: 5000 });
+    const done = await p.evaluate(() => window.__skillgrove.timedExam.snapshot());
+    assert.strictEqual(done.status, 'done');
+    assert.strictEqual(done.result.reason, 'timeout');
+    assert.strictEqual(done.timers, 0);
+    assert.strictEqual(await p.evaluate(() => localStorage.getItem('skilltree.exam.v1')), null);
+    await launchExam(p, 'ee105-ch2', { count: 4, timeLimitMs: 60000 });
+    assert.strictEqual(await p.evaluate(() => window.__skillgrove.timedExam.snapshot().timers), 1);
+    const raced = await p.evaluate(() => Promise.all([
+      window.__skillgrove.timedExam.launch('ee105-ch2', { count: 4, timeLimitMs: 60000 }),
+      window.__skillgrove.timedExam.launch('ee105-ch8', { count: 4, timeLimitMs: 60000 })
+    ]));
+    assert.strictEqual(raced[0].reason, 'stale');
+    assert.strictEqual(raced[1].ok, true);
+    await p.waitForSelector('#exam.open #examGrid');
+    const after = await p.evaluate(() => window.__skillgrove.timedExam.snapshot());
+    assert.strictEqual(after.timers, 1);
+    assert.strictEqual(after.source.boxId, 'ee105-ch8');
+    const kept = await p.evaluate(() => {
+      const meta = window.__skillgrove.qa.bankMeta();
+      meta.phasors.file = 'banks/missing-exam.json';
+      delete window.__skillgrove.qa.bankCache().phasors;
+      return window.__skillgrove.timedExam.launch('ee105-ch2', { count: 4, timeLimitMs: 60000 }).then(result => {
+        const snap = window.__skillgrove.timedExam.snapshot();
+        return {
+          reason: result && result.reason,
+          boxId: snap && snap.source && snap.source.boxId,
+          status: snap && snap.status,
+          notice: document.getElementById('examNoticeText').textContent
+        };
+      });
+    });
+    assert.strictEqual(kept.reason, 'load');
+    assert.strictEqual(kept.boxId, 'ee105-ch8');
+    assert.strictEqual(kept.status, 'running');
+    assert.ok(kept.notice.includes('failed to load'), kept.notice);
+    await p._ctx.close();
+  });
+
+  await test('exam flag and question navigation', async () => {
+    const p = await newPage();
+    await launchExam(p, 'ee105-ch2', { count: 10, timeLimitMs: 60000 });
+    const cam = await p.evaluate(() => window.__skillgrove.camera());
+    await p.keyboard.press('ArrowRight');
+    await p.click('#examFlag');
+    await p.click('#examGrid button[data-i="4"]');
+    await p.click('#examPrev');
+    const snap = await p.evaluate(() => window.__skillgrove.timedExam.snapshot());
+    assert.strictEqual(snap.index, 3);
+    assert.strictEqual(snap.flagged[1], true);
+    assert.strictEqual(snap.flagged[4], false);
+    await p.keyboard.press('Escape');
+    assert.strictEqual(await p.$eval('#exam', el => el.classList.contains('open')), true);
+    await p.evaluate(() => {
+      document.getElementById('exam').dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 500 }));
+    });
+    const box = await p.$('#exam .qcard');
+    const r = await box.boundingBox();
+    await p.mouse.move(r.x + 20, r.y + 20);
+    await p.mouse.down();
+    await p.mouse.move(r.x + 120, r.y + 80);
+    await p.mouse.up();
+    assert.deepStrictEqual(await p.evaluate(() => window.__skillgrove.camera()), cam);
+    await p.evaluate(() => window.__skillgrove.timedExam.setPrompt(3, 'Compute (y − ŷ)^2 and \\(a+b\\).'));
+    const stem = await p.evaluate(() => {
+      const prompt = document.getElementById('qPrompt');
+      return { text: prompt.textContent, katex: !!prompt.querySelector('.katex') };
+    });
+    assert.ok(stem.text.includes('(y − ŷ)^2'), stem.text);
+    assert.strictEqual(stem.katex, true);
+    await p._ctx.close();
+  });
+
+  await test('exam reload resumes and a corrupt save is discarded', async () => {
+    const p = await newPage();
+    await launchExam(p, 'ee105-ch2', { count: 6, timeLimitMs: 600000 });
+    await p.click('#exam .opt');
+    await p.click('#examGrid button[data-i="4"]');
+    await p.click('#examFlag');
+    const before = await p.evaluate(() => {
+      const snap = window.__skillgrove.timedExam.snapshot();
+      return { endsAt: snap.endsAt, index: snap.index, chosen: snap.chosen[0] };
+    });
+    assert.strictEqual(before.index, 4);
+    assert.notStrictEqual(before.chosen, null);
+    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.waitForSelector('#exam.open #examGrid');
+    const after = await p.evaluate(() => {
+      const snap = window.__skillgrove.timedExam.snapshot();
+      return {
+        index: snap.index,
+        flagged: snap.flagged[4],
+        chosen: snap.chosen[0],
+        endsAt: snap.endsAt,
+        gap: Math.abs(snap.remainingMs - Math.max(0, snap.endsAt - Date.now())),
+        onQuestion: document.getElementById('examQn').textContent
+      };
+    });
+    assert.strictEqual(after.index, 4);
+    assert.strictEqual(after.flagged, true);
+    assert.strictEqual(after.chosen, before.chosen);
+    assert.strictEqual(after.endsAt, before.endsAt);
+    assert.ok(after.gap < 1500, 'timer gap ' + after.gap);
+    assert.ok(after.onQuestion.includes('5'));
+    await p.evaluate(() => localStorage.setItem('skilltree.exam.v1', '{not json'));
+    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.waitForSelector('#examNotice');
+    const discarded = await p.evaluate(() => ({
+      notice: document.getElementById('examNoticeText').textContent,
+      open: document.getElementById('exam').classList.contains('open'),
+      saved: localStorage.getItem('skilltree.exam.v1'),
+      ready: document.getElementById('playableNote').textContent
+    }));
+    assert.ok(discarded.notice.includes('discarded'), discarded.notice);
+    assert.strictEqual(discarded.open, false);
+    assert.strictEqual(discarded.saved, null);
+    assert.ok(discarded.ready.includes('ready'), discarded.ready);
+    await p._ctx.close();
+  });
+
+  await test('exam leaves mastery unchanged', async () => {
+    const p = await newPage();
+    const before = await p.evaluate(() => ({
+      mem: window.__skillgrove.timedExam.mastery(),
+      stored: localStorage.getItem('skilltree.progress.v1')
+    }));
+    await launchExam(p, 'ee105-ch2', { count: 4, timeLimitMs: 60000 });
+    await p.click('#exam .opt');
+    await p.click('#examSubmit');
+    await p.waitForSelector('#examConfirm');
+    const confirm = await p.$eval('#examConfirm', el => el.textContent);
+    assert.ok(confirm.includes('unanswered'), confirm);
+    assert.ok(confirm.includes('flagged'), confirm);
+    await p.click('#examConfirmSubmit');
+    await p.waitForSelector('#examScore');
+    await p.waitForSelector('#examReview .ex');
+    const after = await p.evaluate(() => ({
+      mem: window.__skillgrove.timedExam.mastery(),
+      stored: localStorage.getItem('skilltree.progress.v1'),
+      savedExam: localStorage.getItem('skilltree.exam.v1')
+    }));
+    assert.strictEqual(after.mem, before.mem);
+    assert.strictEqual(after.stored, before.stored);
+    assert.strictEqual(after.savedExam, null);
+    await p._ctx.close();
+  });
+
+  await test('exam hides the tutor', async () => {
+    const p = await newPage();
+    await p.click('#tutorDashBtn');
+    await sleep(300);
+    await launchExam(p, 'ee105-ch2', { count: 4, timeLimitMs: 60000 });
+    const hidden = await p.evaluate(() => {
+      const dash = document.getElementById('tutorDashBtn');
+      const panel = document.getElementById('tutorPanel');
+      const hiddenEl = el => !el || el.hidden || getComputedStyle(el).display === 'none';
+      return {
+        dash: hiddenEl(dash),
+        panel: hiddenEl(panel),
+        tutorBtn: document.getElementById('tutorBtn'),
+        calcBtn: document.getElementById('calcBtn'),
+        feedback: document.querySelector('#exam .fb'),
+        explanation: document.querySelector('#exam .ex')
+      };
+    });
+    assert.strictEqual(hidden.dash, true);
+    assert.strictEqual(hidden.panel, true);
+    assert.strictEqual(hidden.tutorBtn, null);
+    assert.strictEqual(hidden.calcBtn, null);
+    assert.strictEqual(hidden.feedback, null);
+    assert.strictEqual(hidden.explanation, null);
+    await p._ctx.close();
+  });
+
+  await test('exam layout fits at 600px and phone width', async () => {
+    const p = await newPage(null, { viewport: { width: 600, height: 800 } });
+    await launchExam(p, 'ee105-ch2', { count: 10, timeLimitMs: 60000 });
+    const measure = () => p.evaluate(() => {
+      const exam = document.getElementById('exam');
+      const grid = document.getElementById('examGrid');
+      const cells = grid ? [...grid.querySelectorAll('button')] : [];
+      return {
+        overflow: exam.scrollWidth - exam.clientWidth,
+        cells: cells.length,
+        minW: cells.length ? Math.min(...cells.map(b => b.getBoundingClientRect().width)) : 0,
+        minH: cells.length ? Math.min(...cells.map(b => b.getBoundingClientRect().height)) : 0
+      };
+    });
+    const wide = await measure();
+    assert.ok(wide.overflow <= 1, '600 overflow ' + wide.overflow);
+    assert.strictEqual(wide.cells, 10);
+    assert.ok(wide.minW >= 32 && wide.minH >= 32, JSON.stringify(wide));
+    await p.setViewport({ width: 375, height: 700 });
+    await sleep(100);
+    const phone = await measure();
+    assert.ok(phone.overflow <= 1, 'phone overflow ' + phone.overflow);
+    assert.strictEqual(phone.cells, 10);
+    assert.ok(phone.minW >= 32 && phone.minH >= 32, JSON.stringify(phone));
+    await p.click('#examSubmit');
+    await p.click('#examConfirmSubmit');
+    await p.waitForSelector('#examScore');
+    await p.waitForSelector('#examReview');
+    const resultsPhone = await p.evaluate(() => {
+      const exam = document.getElementById('exam');
+      return exam.scrollWidth - exam.clientWidth;
+    });
+    assert.ok(resultsPhone <= 1, 'results phone overflow ' + resultsPhone);
+    await p.setViewport({ width: 600, height: 800 });
+    await sleep(100);
+    const resultsWide = await p.evaluate(() => document.getElementById('exam').scrollWidth - document.getElementById('exam').clientWidth);
+    assert.ok(resultsWide <= 1, 'results 600 overflow ' + resultsWide);
+    await p._ctx.close();
+  });
+
   await browser.close();
 
   console.log('\n=== Test Results ===\n');
