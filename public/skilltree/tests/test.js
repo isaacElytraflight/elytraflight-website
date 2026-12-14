@@ -9232,6 +9232,67 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
+  await test('a deselected pending reply still appears', async () => {
+    const session = {
+      access_token: 'user-access-token',
+      user: { id: '11111111-1111-4111-8111-111111111111', email: 'ada@example.com' }
+    };
+    const p = await newPage(null, { session });
+    await p.click('#tutorDashBtn');
+    await p.waitForSelector('#tutorReady');
+    await p.evaluate(() => {
+      window.__tutorCalls = [];
+      window.__tutorRelease = null;
+      window.__tutorHold = new Promise(resolve => { window.__tutorRelease = resolve; });
+      window.__skillgroveTutorFetch = async (url, opts) => {
+        if (!String(url).includes('/functions/v1/tutor-proxy')) return window.fetch(url, opts);
+        const body = opts && opts.body ? JSON.parse(opts.body) : null;
+        window.__tutorCalls.push({ url: String(url), body: body });
+        await window.__tutorHold;
+        return new Response(JSON.stringify({ ok: true, reply: 'arrived reply' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      };
+    });
+    await p.type('#tutorInput', 'pending ask');
+    await p.click('#tutorSend');
+    await p.waitForFunction(() => {
+      const log = document.getElementById('tutorLog');
+      const sel = document.querySelector('#tutorTree .disc-node.sel');
+      return log && log.textContent.includes('pending ask') && sel && sel.getAttribute('data-role') === 'student';
+    });
+    await p.type('#tutorInput', 'second call');
+    await p.click('#tutorSend');
+    assert.strictEqual(await p.evaluate(() => window.__tutorCalls.length), 1);
+    await p.click('#tutorTree .disc-node.sel');
+    const cleared = await p.evaluate(() => ({
+      selected: document.querySelector('#tutorTree .disc-node.sel'),
+      empty: document.getElementById('tutorLog').classList.contains('empty'),
+      log: document.getElementById('tutorLog').textContent
+    }));
+    assert.strictEqual(cleared.selected, null);
+    assert.strictEqual(cleared.empty, true);
+    assert.ok(!cleared.log.includes('pending ask'), cleared.log);
+    await p.evaluate(() => window.__tutorRelease());
+    await p.waitForFunction(() => document.getElementById('tutorLog').textContent.includes('arrived reply'));
+    const landed = await p.evaluate(() => {
+      const bubbles = [...document.querySelectorAll('#tutorLog .tutor-bubble')].map(el => el.querySelector('.tutor-msg').textContent);
+      const sel = document.querySelector('#tutorTree .disc-node.sel');
+      return {
+        bubbles: bubbles,
+        role: sel ? sel.getAttribute('data-role') : '',
+        panels: document.querySelectorAll('#tutorPanel').length
+      };
+    });
+    assert.strictEqual(landed.bubbles.length, 2);
+    assert.ok(landed.bubbles[0].includes('pending ask'), landed.bubbles[0]);
+    assert.ok(landed.bubbles[1].includes('arrived reply'), landed.bubbles[1]);
+    assert.strictEqual(landed.role, 'tutor');
+    assert.strictEqual(landed.panels, 1);
+    await p._ctx.close();
+  });
+
   await test('saved plan highlights the current session and marks You are here', async () => {
     const p = await newPage();
     await p.click('#todoPlan');

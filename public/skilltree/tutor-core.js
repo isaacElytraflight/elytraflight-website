@@ -521,6 +521,9 @@
       }
       shield(keepId);
       shield(tree.selectedId);
+      // The pane shows this reply beside a selected student message. Keep it
+      // even when it is not an ancestor of the node just added.
+      discussionPair({ nodes: nodes }, tree.selectedId).forEach(node => shield(node.id));
       const victim = nodes.slice().sort((a, b) => a.created - b.created).find(node => !protect[node.id]);
       if (!victim) break;
       nodes = nodes.filter(node => node.id !== victim.id).map(node => {
