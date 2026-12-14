@@ -14756,6 +14756,366 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
+  await test('ginkgo editor tree size halves the skeleton and keeps attachments', async () => {
+    const p = await openGinkgoEditor();
+    const report = await p.evaluate(() => {
+      const editor = window.__ginkgoEditor;
+      const R = window.GinkgoRender;
+      const chapters = editor.chapters();
+      const base = editor.shape();
+      const half = JSON.parse(JSON.stringify(base));
+      half.style.tree_size = 0.5;
+      const fullModel = R.layout(base, chapters);
+      const halfModel = R.layout(half, chapters);
+      const slackOf = (shape, model) => {
+        let worst = 0;
+        const note = d => { if (d > worst) worst = d; };
+        model.limbs.forEach(limb => {
+          const src = shape.limbs.find(row => row.id === limb.id);
+          const onTrunk = R.trunkPoint(model.trunk, src.base_t);
+          note(Math.hypot(limb.base.x - onTrunk.x, limb.base.y - onTrunk.y));
+        });
+        model.shoots.forEach(shoot => {
+          const src = shape.shoots.find(row => row.id === shoot.id);
+          const limb = model.limbs.find(row => row.id === shoot.limb);
+          const onLimb = R.pointOnCurve(limb.curve, src.t);
+          note(Math.hypot(shoot.base.x - onLimb.x, shoot.base.y - onLimb.y));
+          (shoot.twigs || []).forEach(twig => {
+            note(R.distToChain(twig.base.x, twig.base.y, shoot.samples));
+            (twig.leaves || []).forEach(leaf => {
+              const basePoint = R.leafBasePoint(leaf);
+              note(R.distToChain(basePoint.x, basePoint.y, twig.samples));
+            });
+          });
+        });
+        return worst;
+      };
+      const limits = R.STYLE_LIMITS;
+      const probe = (style) => {
+        const shape = JSON.parse(JSON.stringify(base));
+        shape.style = Object.assign({}, shape.style, style);
+        const model = R.layout(shape, chapters);
+        const shoot = model.shoots.find(row => row.course === 'me132') || model.shoots[0];
+        const mid = shoot.samples[Math.floor(shoot.samples.length / 2)];
+        const prev = shoot.samples[Math.max(0, shoot.samples.indexOf(mid) - 1)] || shoot.samples[0];
+        const dx = mid.x - prev.x;
+        const dy = mid.y - prev.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len;
+        const ny = dx / len;
+        const width = shoot.widthAt(mid.t);
+        const outside = { x: mid.x + nx * (width / 2 + 40), y: mid.y + ny * (width / 2 + 40) };
+        const twig = (shoot.twigs || [])[0];
+        const twigHit = twig ? R.chainCover(twig.base.x, twig.base.y, twig.samples, twig.widthAt, 0).hit : false;
+        const limb = model.limbs.find(row => row.id === shoot.limb);
+        const demo = R.layout({
+          version: 1,
+          style: shape.style,
+          trunk: { height: 400, base_half_width: 30, top_half_width: 12 },
+          limbs: [{ id: 'limb', discipline: 'Test', base_t: 0.5, side: 'right', angle: 40, length: 220, bend: 0 }],
+          shoots: [{ id: 's', limb: 'limb', t: 0.45, angle: 25, length: 36, course: 'demo' }]
+        }, { demo: [{ id: 'c', title: 'C', skills: ['a'] }] });
+        const short = demo.shoots[0];
+        const a = short.samples[0];
+        const b = short.samples[1];
+        const sdx = b.x - a.x;
+        const sdy = b.y - a.y;
+        const slen = Math.hypot(sdx, sdy) || 1;
+        const ux = sdx / slen;
+        const uy = sdy / slen;
+        const flagW = short.flagWidth;
+        const outline = point => R.chainOutline(point.x, point.y, short.samples, () => flagW, short.flagStroke).hit;
+        return {
+          slack: slackOf(shape, model),
+          wood: R.chainCover(mid.x, mid.y, shoot.samples, shoot.widthAt, 0).hit,
+          miss: R.chainCover(outside.x, outside.y, shoot.samples, shoot.widthAt, 0).hit,
+          twig: twigHit,
+          limb: R.chainCover(limb.base.x, limb.base.y, limb.samples, limb.widthAt, 0).hit,
+          short: short.short,
+          flagSide: outline({ x: a.x - uy * (flagW / 2), y: a.y + ux * (flagW / 2) }),
+          flagPast: outline({ x: a.x - ux * (flagW / 2 + short.flagStroke), y: a.y - uy * (flagW / 2 + short.flagStroke) }),
+          flagCap: outline({ x: a.x - ux * (short.flagStroke * 0.2), y: a.y - uy * (short.flagStroke * 0.2) })
+        };
+      };
+      const fullBox = ginkgoBox(fullModel);
+      const halfBox = ginkgoBox(halfModel);
+      return {
+        ratio: R.twigRibbonWidth(0) / R.shootRibbonWidth(0),
+        edges: ['minX', 'minY', 'maxX', 'maxY'].map(key => Math.abs(halfBox[key] - fullBox[key] * 0.5)),
+        slackFull: slackOf(base, fullModel),
+        slackHalf: slackOf(half, halfModel),
+        minSize: probe({ tree_size: limits.tree_size[0] }),
+        maxSize: probe({ tree_size: limits.tree_size[1] }),
+        thin: probe({ limb_thickness: limits.limb_thickness[0], shoot_thickness: limits.shoot_thickness[0], twig_thickness: limits.twig_thickness[0] }),
+        thick: probe({ limb_thickness: limits.limb_thickness[1], shoot_thickness: limits.shoot_thickness[1], twig_thickness: limits.twig_thickness[1] })
+      };
+      function ginkgoBox(model) {
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        const add = (x, y) => {
+          if (x < minX) minX = x;
+          if (y < minY) minY = y;
+          if (x > maxX) maxX = x;
+          if (y > maxY) maxY = y;
+        };
+        add(0, 0);
+        add(0, -model.trunk.height);
+        model.limbs.forEach(limb => limb.samples.forEach(pt => add(pt.x, pt.y)));
+        model.shoots.forEach(shoot => {
+          shoot.samples.forEach(pt => add(pt.x, pt.y));
+          (shoot.twigs || []).forEach(twig => {
+            add(twig.base.x, twig.base.y);
+            add(twig.tip.x, twig.tip.y);
+          });
+        });
+        return { minX, minY, maxX, maxY };
+      }
+    });
+    assert.ok(report.ratio >= 0.25 && report.ratio <= 1 / 3, 'twig base is ' + report.ratio + ' of the shoot');
+    report.edges.forEach(edge => assert.ok(edge <= 1, 'skeleton edge is off by ' + edge));
+    assert.ok(report.slackFull <= 1, 'full attachments ' + report.slackFull);
+    assert.ok(report.slackHalf <= 1, 'half attachments ' + report.slackHalf);
+    ['minSize', 'maxSize', 'thin', 'thick'].forEach(name => {
+      const row = report[name];
+      assert.ok(row.slack <= 1, name + ' attachments ' + row.slack);
+      assert.strictEqual(row.wood, true, name + ' misses the shoot center');
+      assert.strictEqual(row.miss, false, name + ' hits outside the shoot');
+      assert.strictEqual(row.twig, true, name + ' misses the twig');
+      assert.strictEqual(row.limb, true, name + ' misses the limb base');
+      assert.strictEqual(row.short, true, name + ' short flag');
+      assert.strictEqual(row.flagSide, true, name + ' flag side');
+      assert.strictEqual(row.flagPast, false, name + ' flag past the end');
+      assert.strictEqual(row.flagCap, true, name + ' flag cap');
+    });
+    await p.evaluate(() => {
+      const input = document.getElementById('styleTreeSize');
+      input.focus();
+      input.value = '0.5';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.blur();
+    });
+    await p.waitForFunction(() => window.__ginkgoEditor.shape().style.tree_size === 0.5);
+    const clicked = await p.evaluate(() => {
+      const editor = window.__ginkgoEditor;
+      const R = window.GinkgoRender;
+      const model = R.layout(editor.shape(), editor.chapters());
+      const shoot = model.shoots.find(row => row.course === 'me132');
+      const mid = shoot.samples[4];
+      const rect = document.getElementById('tree').getBoundingClientRect();
+      const view = editor.view();
+      const limits = R.STYLE_LIMITS;
+      const cases = [
+        { tree_size: limits.tree_size[0] },
+        { tree_size: limits.tree_size[1] },
+        { limb_thickness: limits.limb_thickness[0], shoot_thickness: limits.shoot_thickness[0], twig_thickness: limits.twig_thickness[0], tree_size: 1 },
+        { limb_thickness: limits.limb_thickness[1], shoot_thickness: limits.shoot_thickness[1], twig_thickness: limits.twig_thickness[1], tree_size: 1 }
+      ];
+      return { id: shoot.id, x: rect.left + view.x + mid.x * view.k, y: rect.top + view.y + mid.y * view.k, cases };
+    });
+    for (const style of clicked.cases) {
+      await p.evaluate(next => {
+      const editor = window.__ginkgoEditor;
+      const data = editor.shape();
+      data.leaf_scale = 0.3;
+      data.style = Object.assign({}, data.style, next);
+      editor.finishLoad(editor.beginLoad(), JSON.stringify(data));
+      }, style);
+      const point = await p.evaluate(id => {
+        const editor = window.__ginkgoEditor;
+        const R = window.GinkgoRender;
+        const model = R.layout(editor.shape(), editor.chapters());
+        const shoot = model.shoots.find(row => row.id === id);
+        const along = Math.min(shoot.length * 0.04, 12);
+        const x = shoot.base.x + shoot.dir.x * along;
+        const y = shoot.base.y + shoot.dir.y * along;
+        const rect = document.getElementById('tree').getBoundingClientRect();
+        const view = editor.view();
+        return { x: rect.left + view.x + x * view.k, y: rect.top + view.y + y * view.k };
+      }, clicked.id);
+      await p.mouse.click(point.x, point.y);
+      await p.waitForFunction(id => {
+        const sel = window.__ginkgoEditor.selected();
+        return sel && sel.kind === 'shoot' && sel.id === id;
+      }, {}, clicked.id);
+      const empty = await p.evaluate(() => {
+        const rect = document.getElementById('tree').getBoundingClientRect();
+        return { x: rect.left + 8, y: rect.top + 8 };
+      });
+      await p.mouse.click(empty.x, empty.y);
+      await p.waitForFunction(() => window.__ginkgoEditor.selected() === null);
+    }
+    await p._ctx.close();
+  });
+
+  await test('ginkgo editor style round trip includes a legacy file', async () => {
+    const p = await openGinkgoEditor();
+    const slider = await p.$('#styleTreeSize');
+    await slider.focus();
+    await p.keyboard.press('Delete');
+    await p.keyboard.press('Backspace');
+    await p.keyboard.down('Control');
+    await p.keyboard.press('KeyZ');
+    await p.keyboard.up('Control');
+    const afterKeys = await p.evaluate(() => ({
+      size: window.__ginkgoEditor.shape().style.tree_size,
+      view: window.__ginkgoEditor.view()
+    }));
+    assert.strictEqual(afterKeys.size, 1, 'slider keys edited the tree');
+    const panel = await p.$('#proportions');
+    await p.evaluate(() => { document.getElementById('proportions').open = true; });
+    const box = await panel.boundingBox();
+    const beforeView = afterKeys.view;
+    await p.mouse.move(box.x + 12, box.y + 10);
+    await p.mouse.wheel({ deltaY: -400 });
+    const afterWheel = await p.evaluate(() => window.__ginkgoEditor.view());
+    assert.ok(Math.abs(afterWheel.x - beforeView.x) < 1 && Math.abs(afterWheel.y - beforeView.y) < 1 && Math.abs(afterWheel.k - beforeView.k) < 0.01, 'proportions panel moved the camera');
+    assert.strictEqual(await p.evaluate(() => window.__ginkgoEditor.shape().style.tree_size), 1);
+    await p.evaluate(() => {
+      const input = document.getElementById('styleTreeSize');
+      input.value = '1.5';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.blur();
+    });
+    await p.waitForFunction(() => document.getElementById('styleTreeSizeValue').textContent === '1.50');
+    await p.click('#btnDownload');
+    const exported = JSON.parse(await p.evaluate(() => window.__ginkgoEditor.lastExport));
+    assert.strictEqual(exported.style.tree_size, 1.5);
+    exported.style.tree_size = 0.8;
+    const roundFile = '/tmp/ginkgo-style-round.json';
+    fs.writeFileSync(roundFile, JSON.stringify(exported));
+    await (await p.$('#fileJson')).uploadFile(roundFile);
+    await p.waitForFunction(() => document.getElementById('styleTreeSizeValue').textContent === '0.80');
+    assert.strictEqual(await p.evaluate(() => window.__ginkgoEditor.shape().style.tree_size), 0.8);
+
+    const legacy = JSON.parse(JSON.stringify(exported));
+    delete legacy.style;
+    const clamped = JSON.parse(JSON.stringify(exported));
+    clamped.style.tree_size = 99;
+    const low = JSON.parse(JSON.stringify(exported));
+    low.style.tree_size = 0;
+    const loaded = await p.evaluate((legacyText, highText, lowText) => {
+      const editor = window.__ginkgoEditor;
+      const legacyOk = editor.finishLoad(editor.beginLoad(), legacyText);
+      const legacyStyle = editor.shape().style;
+      const legacyLabel = document.getElementById('styleTreeSizeValue').textContent;
+      const highOk = editor.finishLoad(editor.beginLoad(), highText);
+      const high = editor.shape().style.tree_size;
+      const highLabel = document.getElementById('styleTreeSizeValue').textContent;
+      const lowOk = editor.finishLoad(editor.beginLoad(), lowText);
+      return {
+        legacyOk,
+        legacyStyle,
+        legacyLabel,
+        highOk,
+        high,
+        highLabel,
+        lowOk,
+        low: editor.shape().style.tree_size,
+        lowLabel: document.getElementById('styleTreeSizeValue').textContent
+      };
+    }, JSON.stringify(legacy), JSON.stringify(clamped), JSON.stringify(low));
+    assert.strictEqual(loaded.legacyOk, true);
+    assert.strictEqual(loaded.legacyStyle.tree_size, 1);
+    assert.strictEqual(loaded.legacyStyle.twig_spacing, 1);
+    assert.strictEqual(loaded.legacyLabel, '1.00');
+    assert.strictEqual(loaded.highOk, true);
+    assert.strictEqual(loaded.high, 2.5);
+    assert.strictEqual(loaded.highLabel, '2.50');
+    assert.strictEqual(loaded.lowOk, true);
+    assert.strictEqual(loaded.low, 0.25);
+    assert.strictEqual(loaded.lowLabel, '0.25');
+
+    await p.evaluate(() => {
+      const input = document.getElementById('styleTreeSize');
+      input.value = '1.5';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.blur();
+    });
+    await p.waitForFunction(() => document.getElementById('styleTreeSizeValue').textContent === '1.50');
+    await p.click('#btnResetProportions');
+    await p.waitForFunction(() => document.getElementById('styleTreeSizeValue').textContent === '1.00');
+    assert.strictEqual(await p.evaluate(() => window.__ginkgoEditor.shape().style.tree_size), 1);
+    await p.keyboard.down('Control');
+    await p.keyboard.press('KeyZ');
+    await p.keyboard.up('Control');
+    await p.waitForFunction(() => document.getElementById('styleTreeSizeValue').textContent === '1.50');
+    await p.evaluate(() => { window.confirm = () => true; });
+    await p.click('#btnReset');
+    await p.waitForFunction(() => document.getElementById('styleTreeSizeValue').textContent === '1.00');
+    assert.strictEqual(await p.evaluate(() => window.__ginkgoEditor.shape().style.tree_size), 1);
+    const gens = await p.evaluate(() => [window.__ginkgoEditor.beginLoad(), window.__ginkgoEditor.beginLoad()]);
+    const stale = JSON.parse(JSON.stringify(exported));
+    stale.style.tree_size = 0.5;
+    const fresh = JSON.parse(JSON.stringify(exported));
+    fresh.style.tree_size = 1.25;
+    const raced = await p.evaluate((g1, g2, oldText, newText) => ({
+      ignored: window.__ginkgoEditor.finishLoad(g1, oldText),
+      applied: window.__ginkgoEditor.finishLoad(g2, newText),
+      size: window.__ginkgoEditor.shape().style.tree_size,
+      label: document.getElementById('styleTreeSizeValue').textContent
+    }), gens[0], gens[1], JSON.stringify(stale), JSON.stringify(fresh));
+    assert.strictEqual(raced.ignored, false);
+    assert.strictEqual(raced.applied, true);
+    assert.strictEqual(raced.size, 1.25);
+    assert.strictEqual(raced.label, '1.25');
+    const listeners = await p.evaluate(() => window.__ginkgoEditor.listenerCount);
+    await p.evaluate(() => window.__ginkgoEditor.init());
+    await p.waitForFunction(() => document.documentElement.dataset.ginkgoReady === '1');
+    assert.strictEqual(await p.evaluate(() => window.__ginkgoEditor.listenerCount), listeners);
+    await p._ctx.close();
+  });
+
+  await test('ginkgo editor twig spacing stays on the shoot', async () => {
+    const p = await openGinkgoEditor();
+    const report = await p.evaluate(() => {
+      const editor = window.__ginkgoEditor;
+      const R = window.GinkgoRender;
+      const chapters = editor.chapters();
+      const base = editor.shape();
+      const place = spacing => {
+        const shape = JSON.parse(JSON.stringify(base));
+        shape.style.twig_spacing = spacing;
+        const model = R.layout(shape, chapters);
+        let worst = 0;
+        const rows = model.shoots.map(shoot => {
+          const pos = (shoot.twigs || []).map(twig => {
+            const gap = R.distToChain(twig.base.x, twig.base.y, shoot.samples);
+            if (gap > worst) worst = gap;
+            return (twig.base.x - shoot.base.x) * shoot.dir.x + (twig.base.y - shoot.base.y) * shoot.dir.y;
+          });
+          const span = pos.length ? Math.max(...pos) - Math.min(...pos) : 0;
+          return { course: shoot.course, length: shoot.length, span, pos };
+        });
+        return { worst, rows };
+      };
+      const tight = place(0);
+      const classic = place(1);
+      const full = place(2);
+      const course = 'cs61a';
+      const pick = rows => rows.rows.find(row => row.course === course);
+      return {
+        worst: Math.max(tight.worst, classic.worst, full.worst),
+        tight: pick(tight),
+        classic: pick(classic),
+        full: pick(full)
+      };
+    });
+    assert.ok(report.worst <= 1, 'twig left its shoot by ' + report.worst);
+    assert.notDeepStrictEqual(report.tight.pos, report.classic.pos);
+    assert.notDeepStrictEqual(report.full.pos, report.classic.pos);
+    assert.ok(report.tight.span < report.classic.span, 'tight span ' + report.tight.span + ' classic ' + report.classic.span);
+    assert.ok(report.full.span > report.classic.span, 'full span ' + report.full.span + ' classic ' + report.classic.span);
+    assert.ok(report.full.span > report.full.length * 0.7, 'full span ' + report.full.span + ' of ' + report.full.length);
+    await p.evaluate(() => {
+      const input = document.getElementById('styleTwigSpacing');
+      input.value = '2';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.blur();
+    });
+    await p.waitForFunction(() => document.getElementById('styleTwigSpacingValue').textContent === '2.00');
+    assert.strictEqual(await p.evaluate(() => window.__ginkgoEditor.shape().style.twig_spacing), 2);
+    await p._ctx.close();
+  });
+
   await browser.close();
 
   console.log('\n=== Test Results ===\n');
