@@ -15239,7 +15239,13 @@ async function test(name, fn) {
     assert.strictEqual(done.status, 'done');
     assert.strictEqual(done.result.reason, 'timeout');
     assert.strictEqual(done.timers, 0);
-    assert.strictEqual(await p.evaluate(() => localStorage.getItem('skilltree.exam.v1')), null);
+    const firstSaved = await p.evaluate(() => ({
+      progress: localStorage.getItem('skilltree.exam.v1'),
+      results: JSON.parse(localStorage.getItem('skilltree.exam.results.v1') || 'null')
+    }));
+    assert.strictEqual(firstSaved.progress, null);
+    assert.strictEqual(firstSaved.results && firstSaved.results.result && firstSaved.results.result.reason, 'timeout');
+    assert.strictEqual(typeof (firstSaved.results && firstSaved.results.id), 'string');
     await launchExam(p, 'ee105-ch2', { count: 4, timeLimitMs: 60000 });
     assert.strictEqual(await p.evaluate(() => window.__skillgrove.timedExam.snapshot().timers), 1);
     const raced = await p.evaluate(() => Promise.all([
@@ -15270,11 +15276,33 @@ async function test(name, fn) {
     assert.strictEqual(kept.boxId, 'ee105-ch8');
     assert.strictEqual(kept.status, 'running');
     assert.ok(kept.notice.includes('failed to load'), kept.notice);
+    await p.click('#examLeave');
+    await p.click('#treeScopeBtn');
+    await p.waitForSelector('#treeScopeBack:not([hidden]) #scopeToggle');
+    let listOpen = await p.$eval('#scopeToggle', el => el.getAttribute('aria-expanded') === 'true');
+    if (!listOpen) await p.click('#scopeToggle');
+    await p.waitForSelector('#scopePanel:not([hidden]) [data-exam-box="ee105-ucb"]');
+    await p.$eval('#treeScopeBack [data-exam-box="ee105-ucb"]', el => el.scrollIntoView({ block: 'center', inline: 'nearest' }));
+    await p.click('#treeScopeBack [data-exam-box="ee105-ucb"]');
+    await p.waitForSelector('#modalBack.open #examReplace');
+    await p.click('#examReplace');
+    await p.waitForSelector('#examSetup');
+    const replaced = await p.evaluate(() => ({
+      timers: window.SkillgroveExam.timerCount(),
+      saved: localStorage.getItem('skilltree.exam.v1'),
+      results: localStorage.getItem('skilltree.exam.results.v1'),
+      open: document.getElementById('exam').classList.contains('open')
+    }));
+    assert.strictEqual(replaced.timers, 0);
+    assert.strictEqual(replaced.saved, null);
+    assert.strictEqual(replaced.results, null);
+    assert.strictEqual(replaced.open, false);
+    await p.click('#examCancel');
     await launchExam(p, 'ee105-ch8', { count: 2, timeLimitMs: 20000 });
     await p.click('#examLeave');
     await p.click('#treeScopeBtn');
     await p.waitForSelector('#treeScopeBack:not([hidden]) #scopeToggle');
-    const listOpen = await p.$eval('#scopeToggle', el => el.getAttribute('aria-expanded') === 'true');
+    listOpen = await p.$eval('#scopeToggle', el => el.getAttribute('aria-expanded') === 'true');
     if (!listOpen) await p.click('#scopeToggle');
     await p.waitForSelector('#scopePanel:not([hidden]) [data-exam-box="ee105-ucb"]');
     await p.$eval('#treeScopeBack [data-exam-box="ee105-ucb"]', el => el.scrollIntoView({ block: 'center', inline: 'nearest' }));
@@ -15291,7 +15319,9 @@ async function test(name, fn) {
       setup: !!document.getElementById('examSetup'),
       course: document.getElementById('modal').dataset.examCourse,
       text: document.getElementById('examTimeUp') && document.getElementById('examTimeUp').textContent,
-      pending: localStorage.getItem('skilltree.exam.results.v1'),
+      review: document.getElementById('examReviewResults') && document.getElementById('examReviewResults').textContent,
+      startNew: document.getElementById('examStartNew') && document.getElementById('examStartNew').textContent,
+      pending: JSON.parse(localStorage.getItem('skilltree.exam.results.v1') || 'null'),
       saved: localStorage.getItem('skilltree.exam.v1')
     }));
     assert.strictEqual(left.examOpen, false);
@@ -15300,11 +15330,32 @@ async function test(name, fn) {
     assert.strictEqual(left.setup, false);
     assert.strictEqual(left.course, 'ee105-ucb');
     assert.strictEqual(left.text, 'Time ran out; your exam was submitted');
-    assert.ok(left.pending && left.pending.includes('"reason":"timeout"'), left.pending);
+    assert.strictEqual(left.review, 'Review results');
+    assert.strictEqual(left.startNew, 'Start new exam');
+    assert.strictEqual(left.pending && left.pending.result && left.pending.result.reason, 'timeout');
+    assert.strictEqual(typeof (left.pending && left.pending.id), 'string');
     assert.strictEqual(left.saved, null);
-    await p.click('#examViewResults');
+    await p.click('#examReviewResults');
     await p.waitForSelector('#exam.open #examScore');
-    assert.strictEqual(await p.evaluate(() => localStorage.getItem('skilltree.exam.results.v1')), null);
+    assert.ok(await p.evaluate(() => !!localStorage.getItem('skilltree.exam.results.v1')));
+    await p.click('#examClose');
+    await p.click('#treeScopeBtn');
+    await p.waitForSelector('#treeScopeBack:not([hidden]) #scopeToggle');
+    listOpen = await p.$eval('#scopeToggle', el => el.getAttribute('aria-expanded') === 'true');
+    if (!listOpen) await p.click('#scopeToggle');
+    await p.waitForSelector('#scopePanel:not([hidden]) [data-exam-box="ee105-ucb"]');
+    await p.click('#treeScopeBack [data-exam-box="ee105-ucb"]');
+    await p.waitForSelector('#examReviewResults');
+    await p.click('#examStartNew');
+    await p.waitForSelector('#examSetup');
+    const cleared = await p.evaluate(() => ({
+      timers: window.SkillgroveExam.timerCount(),
+      results: localStorage.getItem('skilltree.exam.results.v1'),
+      saved: localStorage.getItem('skilltree.exam.v1')
+    }));
+    assert.strictEqual(cleared.timers, 0);
+    assert.strictEqual(cleared.results, null);
+    assert.strictEqual(cleared.saved, null);
     await p._ctx.close();
   });
 
@@ -15382,11 +15433,12 @@ async function test(name, fn) {
     const expired = await p.evaluate(() => ({
       open: document.getElementById('exam') && document.getElementById('exam').classList.contains('open'),
       saved: localStorage.getItem('skilltree.exam.v1'),
-      pending: localStorage.getItem('skilltree.exam.results.v1')
+      pending: JSON.parse(localStorage.getItem('skilltree.exam.results.v1') || 'null')
     }));
     assert.strictEqual(expired.open, false);
     assert.strictEqual(expired.saved, null);
-    assert.ok(expired.pending && expired.pending.includes('"reason":"timeout"'), expired.pending);
+    assert.strictEqual(expired.pending && expired.pending.result && expired.pending.result.reason, 'timeout');
+    assert.strictEqual(typeof (expired.pending && expired.pending.id), 'string');
     await p.evaluate(() => localStorage.setItem('skilltree.exam.v1', '{not json'));
     await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
     await p.waitForSelector('#examNotice');
@@ -15422,11 +15474,14 @@ async function test(name, fn) {
     const after = await p.evaluate(() => ({
       mem: window.__skillgrove.timedExam.mastery(),
       stored: localStorage.getItem('skilltree.progress.v1'),
-      savedExam: localStorage.getItem('skilltree.exam.v1')
+      savedExam: localStorage.getItem('skilltree.exam.v1'),
+      results: JSON.parse(localStorage.getItem('skilltree.exam.results.v1') || 'null')
     }));
     assert.strictEqual(after.mem, before.mem);
     assert.strictEqual(after.stored, before.stored);
     assert.strictEqual(after.savedExam, null);
+    assert.strictEqual(after.results && after.results.result && after.results.result.reason, 'submit');
+    assert.strictEqual(typeof (after.results && after.results.id), 'string');
     await p._ctx.close();
   });
 
