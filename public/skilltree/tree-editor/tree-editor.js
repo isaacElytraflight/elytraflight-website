@@ -654,7 +654,7 @@
   }
 
   function leafPreviewState(shoot, leaf) {
-    if (!previewOn) return 'green';
+    if (!previewOn) return comingSoon[leaf.skillId] ? 'pending' : 'green';
     var row = previewStates[shoot.id];
     var state = row && row[leaf.index];
     if (state === 'gold' || state === 'green' || state === 'pending') return state;
@@ -1138,10 +1138,14 @@
     if (catalog && Object.keys(catalog).length) return Promise.resolve(catalog);
     if (!catalogPromise) {
       catalogPromise = fetchJson('../manifest.json').then(function (manifest) {
-        return fetchJson('../' + manifest.collections.file);
-      }).then(function (collections) {
-        var indexed = indexCatalog(collections);
+        return Promise.all([
+          fetchJson('../' + manifest.collections.file),
+          fetchJson('../' + manifest.skills.file)
+        ]);
+      }).then(function (pair) {
+        var indexed = indexCatalog(pair[0]);
         if (Object.keys(indexed).length) catalog = indexed;
+        comingSoon = indexComingSoon(pair[1]);
         return catalog;
       }).catch(function (err) {
         catalogPromise = null;
