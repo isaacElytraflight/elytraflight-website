@@ -3320,11 +3320,13 @@ function setupPanZoom() {
   tv.addEventListener('selectstart', e => e.preventDefault());
   tv.addEventListener('dragstart', e => e.preventDefault());
   tv.addEventListener('pointerdown', e => {
+    if (examOpen) return;
     if (!isMousePointer(e)) { onTouchDown(e); return }
     if (touchPts.size || e.button !== 0 || e.target.closest('.toggle,.clone-tag,.clone-menu,#chLegend')) return;
     drag.on = true; drag.kind = 'mouse'; drag.moved = false; drag.sx = e.clientX; drag.sy = e.clientY; drag.vx = view.x; drag.vy = view.y;
   });
   window.addEventListener('pointermove', e => {
+    if (examOpen) return;
     if (!isMousePointer(e)) { onTouchMove(e); return }
     if (!drag.on || drag.kind !== 'mouse') return;
     const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
@@ -3339,6 +3341,7 @@ function setupPanZoom() {
     if (touchPts.size >= 2 || drag.moved) e.preventDefault();
   }, { passive: false });
   tv.addEventListener('wheel', e => {
+    if (examOpen) return;
     const grid = e.target.closest && e.target.closest('#chLegend .lgrid');
     if (grid && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
       const room = grid.scrollHeight - grid.clientHeight;
@@ -3674,6 +3677,12 @@ function buildControls() {
       setScope([...next]);
     });
     row.append(el('label', {}, input, el('span', { text: scopeOptionLabel(box, depth) })));
+    if (depth === 0 && isCourseLike(box)) {
+      row.append(el('button', {
+        type: 'button', class: 'btn small scope-exam', 'data-exam-box': box.id,
+        onclick: e => { e.preventDefault(); e.stopPropagation(); openExamSetup(box.id); }
+      }, 'Exam'));
+    }
     parentEl.append(row);
     if (chapters) {
       kids.forEach(child => appendBox(child, depth + 1, chapters));
@@ -4431,6 +4440,101 @@ function noteQuizTools() {
   const tutor = window.ElytraTutor;
   if (tutor && typeof tutor.clearDiscussion === 'function') tutor.clearDiscussion();
 }
+function fillQuestionBody(card, it, hooks) {
+  hooks = hooks || {};
+  const q = it.q;
+  const reveal = !!hooks.reveal;
+  const showCheck = !!hooks.showCheck;
+  const call = (name, ...args) => { if (typeof hooks[name] === 'function') hooks[name](...args); };
+  if (q.type === 'mc') {
+    const box = el('div', { class: 'opts', role: 'group', 'aria-labelledby': 'qPrompt' });
+    it.opts.forEach((o, i) => {
+      let cls = 'opt';
+      if (reveal) { if (i === it.ci) cls += ' right'; else if (i === it.chosen) cls += ' wrong' } else if (i === it.chosen) cls += ' sel';
+      box.append(el('button', { class: cls, type: 'button', disabled: reveal, 'data-i': i, 'data-o': it.perm ? it.perm[i] : i, onclick: () => call('onMC', i) }, el('span', { class: 'k', text: 'ABCD'[i] }), el('span', { class: 'ot', math: o })));
+    });
+    card.append(box);
+  } else if (q.type === 'multi') {
+    const box = el('div', { class: 'opts', role: 'group', 'aria-labelledby': 'qPrompt' });
+    it.opts.forEach((o, i) => {
+      const orig = it.perm[i];
+      const picked = it.picks.includes(i);
+      const key = q.correct_indices.includes(orig);
+      let cls = 'opt';
+      if (reveal) { if (key && picked) cls += ' right'; else if (picked || key) cls += ' wrong'; }
+      else if (picked) cls += ' sel';
+      box.append(el('button', { class: cls, type: 'button', disabled: reveal, 'data-i': i, 'aria-pressed': String(picked), onclick: () => call('onMulti', i) }, el('span', { class: 'tick', text: (picked || (reveal && key)) ? '✓' : '' }), el('span', { class: 'ot', math: o })));
+    });
+    card.append(box);
+    if (!reveal) {
+      if (showCheck) card.append(el('div', { class: 'numrow', style: 'margin-top:12px' }, el('button', { class: 'btn primary', id: 'checkBtn', onclick: () => call('onMultiCheck') }, 'Check selection')));
+      card.append(el('div', { class: 'kv', style: 'margin-top:8px', text: 'Select every correct option. The question counts only when the set is exact.' }));
+    }
+  } else if (q.type === 'order') {
+    const box = el('div', { class: 'ord', role: 'list', 'aria-labelledby': 'qPrompt' });
+    it.perm.forEach((orig, i) => {
+      box.append(el('div', { class: 'ordrow', role: 'listitem' },
+        el('span', { class: 'n', text: String(i + 1) }),
+        el('span', { class: 'tx', math: q.steps[orig] }),
+        el('span', { class: 'mv' },
+          el('button', { class: 'btn small', type: 'button', disabled: reveal || i === 0, 'aria-label': 'Move step up', onclick: () => call('onMove', i, -1) }, '↑'),
+          el('button', { class: 'btn small', type: 'button', disabled: reveal || i === it.perm.length - 1, 'aria-label': 'Move step down', onclick: () => call('onMove', i, 1) }, '↓'))));
+    });
+    card.append(box);
+    if (!reveal) {
+      if (showCheck) card.append(el('div', { class: 'numrow', style: 'margin-top:12px' }, el('button', { class: 'btn primary', id: 'checkBtn', onclick: () => call('onOrderCheck') }, 'Check order')));
+      card.append(el('div', { class: 'kv', style: 'margin-top:8px', text: 'Arrange the steps from first to last. The whole order has to be right.' }));
+    }
+  } else if (q.type === 'error') {
+    const box = el('div', { class: 'opts', role: 'group', 'aria-labelledby': 'qPrompt' });
+    q.steps.forEach((step, i) => {
+      let cls = 'opt';
+      if (reveal) { if (i === q.flaw_index) cls += ' right'; else if (i === it.chosen) cls += ' wrong'; }
+      else if (i === it.chosen) cls += ' sel';
+      box.append(el('button', { class: cls, type: 'button', disabled: reveal, 'data-i': i, onclick: () => call('onErrorStep', i) }, el('span', { class: 'k', text: String(i + 1) }), el('span', { class: 'ot', math: step })));
+    });
+    card.append(box);
+    if (q.reasons && q.reasons.length) {
+      card.append(el('div', { class: 'kv', style: 'margin:12px 0 8px', text: 'Why is that step wrong?' }));
+      const reasons = el('div', { class: 'opts', role: 'group', 'aria-label': 'Reason' });
+      it.reasonPerm.forEach((orig, i) => {
+        let cls = 'opt';
+        if (reveal) { if (orig === q.correct_reason) cls += ' right'; else if (i === it.reason) cls += ' wrong'; }
+        else if (i === it.reason) cls += ' sel';
+        reasons.append(el('button', { class: cls, type: 'button', disabled: reveal, onclick: () => { if (!reveal) call('onReason', i); } }, el('span', { class: 'k', text: 'ABCD'[i] || String(i + 1) }), el('span', { class: 'ot', math: q.reasons[orig] })));
+      });
+      card.append(reasons);
+      if (showCheck) card.append(el('div', { class: 'numrow', style: 'margin-top:12px' }, el('button', { class: 'btn primary', id: 'checkBtn', onclick: () => call('onErrorCheck') }, 'Check')));
+    }
+  } else if (q.type === 'symbolic') {
+    const inp = el('input', { type: 'text', id: 'exprIn', autocomplete: 'off', spellcheck: 'false', placeholder: 'Type an expression', disabled: reveal, 'aria-label': 'Your expression' });
+    inp.value = it.text;
+    inp.addEventListener('input', () => call('onText', inp.value));
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (showCheck) call('onExprCheck'); } });
+    const check = (showCheck || reveal) ? el('button', { class: 'btn primary', id: 'checkBtn', disabled: reveal, onclick: () => call('onExprCheck') }, 'Check') : null;
+    card.append(el('div', { class: 'numrow exprrow' }, inp, check));
+    if (!reveal) {
+      const names = q.variables.map(v => v.name).join(', ');
+      const ranges = q.variables.map(v => `${v.name} from ${v.min} to ${v.max}`).join('; ');
+      card.append(el('div', { class: 'kv', style: 'margin-top:8px', text: `Use ${names}. + − * / ^ and parentheses. Functions: sqrt, abs, exp, ln, log, sin, cos, tan. pi and e are constants, log is the natural log, and 2e-3 is a number. Checked at random points (${ranges}).` }));
+      if (hooks.focusInput) setTimeout(() => inp.focus(), 0);
+    }
+  } else if (q.type === 'numeric') {
+    const inp = el('input', { type: 'text', id: 'numIn', autocomplete: 'off', spellcheck: 'false', placeholder: 'Type a number', disabled: reveal, 'aria-label': 'Your answer' + (hasUnit(q.unit) ? ' in ' + mathPlain(q.unit) : '') });
+    inp.value = it.text;
+    inp.addEventListener('input', () => call('onText', inp.value));
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (showCheck) call('onNumCheck'); } });
+    const check = (showCheck || reveal) ? el('button', { class: 'btn primary', id: 'checkBtn', disabled: reveal, onclick: () => call('onNumCheck') }, 'Check') : null;
+    card.append(el('div', { class: 'numrow' }, inp, hasUnit(q.unit) ? el('span', { class: 'u', math: q.unit }) : null, check));
+    if (!reveal) {
+      card.append(el('div', { class: 'kv', style: 'margin-top:8px', text: `Plain numbers or scientific notation (like 2.5e-3) work. Accepted within ±${((q.tolerance != null ? q.tolerance : .02) * 100).toFixed(0)}%.` }));
+      if (hooks.focusInput) setTimeout(() => inp.focus(), 0);
+    }
+  } else {
+    card.append(el('div', { class: 'note warn', text: 'This question type cannot be graded in this build.' }));
+  }
+}
+
 function renderQuiz() {
   const Q = quiz; if (!Q) return;
   noteQuizTools();
@@ -4462,87 +4566,22 @@ function renderQuiz() {
   else card.append(mountQuestionTools(null));
   if (fig) card.append(fig);
   card.append(el('p', { class: 'qp', math: q.prompt, id: 'qPrompt', 'data-qid': q.id }));
-  if (q.type === 'mc') {
-    const box = el('div', { class: 'opts', role: 'group', 'aria-labelledby': 'qPrompt' });
-    it.opts.forEach((o, i) => {
-      let cls = 'opt';
-      if (it.done) { if (i === it.ci) cls += ' right'; else if (i === it.chosen) cls += ' wrong' } else if (i === it.chosen) cls += ' sel';
-      box.append(el('button', { class: cls, type: 'button', disabled: it.done, 'data-i': i, 'data-o': it.perm ? it.perm[i] : i, onclick: () => answerMC(i) }, el('span', { class: 'k', text: 'ABCD'[i] }), el('span', { class: 'ot', math: o })));
-    });
-    card.append(box);
-  } else if (q.type === 'multi') {
-    const box = el('div', { class: 'opts', role: 'group', 'aria-labelledby': 'qPrompt' });
-    it.opts.forEach((o, i) => {
-      const orig = it.perm[i];
-      const picked = it.picks.includes(i);
-      const key = q.correct_indices.includes(orig);
-      let cls = 'opt';
-      if (it.done) { if (key && picked) cls += ' right'; else if (picked || key) cls += ' wrong'; }
-      else if (picked) cls += ' sel';
-      box.append(el('button', { class: cls, type: 'button', disabled: it.done, 'data-i': i, 'aria-pressed': String(picked), onclick: () => toggleMulti(i) }, el('span', { class: 'tick', text: (picked || (it.done && key)) ? '✓' : '' }), el('span', { class: 'ot', math: o })));
-    });
-    card.append(box);
-    if (!it.done) {
-      card.append(el('div', { class: 'numrow', style: 'margin-top:12px' }, el('button', { class: 'btn primary', id: 'checkBtn', onclick: answerMulti }, 'Check selection')));
-      card.append(el('div', { class: 'kv', style: 'margin-top:8px', text: 'Select every correct option. The question counts only when the set is exact.' }));
-    }
-  } else if (q.type === 'order') {
-    const box = el('div', { class: 'ord', role: 'list', 'aria-labelledby': 'qPrompt' });
-    it.perm.forEach((orig, i) => {
-      box.append(el('div', { class: 'ordrow', role: 'listitem' },
-        el('span', { class: 'n', text: String(i + 1) }),
-        el('span', { class: 'tx', math: q.steps[orig] }),
-        el('span', { class: 'mv' },
-          el('button', { class: 'btn small', type: 'button', disabled: it.done || i === 0, 'aria-label': 'Move step up', onclick: () => moveStep(i, -1) }, '↑'),
-          el('button', { class: 'btn small', type: 'button', disabled: it.done || i === it.perm.length - 1, 'aria-label': 'Move step down', onclick: () => moveStep(i, 1) }, '↓'))));
-    });
-    card.append(box);
-    if (!it.done) {
-      card.append(el('div', { class: 'numrow', style: 'margin-top:12px' }, el('button', { class: 'btn primary', id: 'checkBtn', onclick: answerOrder }, 'Check order')));
-      card.append(el('div', { class: 'kv', style: 'margin-top:8px', text: 'Arrange the steps from first to last. The whole order has to be right.' }));
-    }
-  } else if (q.type === 'error') {
-    const box = el('div', { class: 'opts', role: 'group', 'aria-labelledby': 'qPrompt' });
-    q.steps.forEach((step, i) => {
-      let cls = 'opt';
-      if (it.done) { if (i === q.flaw_index) cls += ' right'; else if (i === it.chosen) cls += ' wrong'; }
-      else if (i === it.chosen) cls += ' sel';
-      box.append(el('button', { class: cls, type: 'button', disabled: it.done, 'data-i': i, onclick: () => chooseErrorStep(i) }, el('span', { class: 'k', text: String(i + 1) }), el('span', { class: 'ot', math: step })));
-    });
-    card.append(box);
-    if (q.reasons && q.reasons.length) {
-      card.append(el('div', { class: 'kv', style: 'margin:12px 0 8px', text: 'Why is that step wrong?' }));
-      const reasons = el('div', { class: 'opts', role: 'group', 'aria-label': 'Reason' });
-      it.reasonPerm.forEach((orig, i) => {
-        let cls = 'opt';
-        if (it.done) { if (orig === q.correct_reason) cls += ' right'; else if (i === it.reason) cls += ' wrong'; }
-        else if (i === it.reason) cls += ' sel';
-        reasons.append(el('button', { class: cls, type: 'button', disabled: it.done, onclick: () => { if (!it.done) { it.reason = i; renderQuiz(); } } }, el('span', { class: 'k', text: 'ABCD'[i] || String(i + 1) }), el('span', { class: 'ot', math: q.reasons[orig] })));
-      });
-      card.append(reasons);
-      if (!it.done) card.append(el('div', { class: 'numrow', style: 'margin-top:12px' }, el('button', { class: 'btn primary', id: 'checkBtn', onclick: answerError }, 'Check')));
-    }
-  } else if (q.type === 'symbolic') {
-    const inp = el('input', { type: 'text', id: 'exprIn', autocomplete: 'off', spellcheck: 'false', placeholder: 'Type an expression', disabled: it.done, 'aria-label': 'Your expression' });
-    inp.value = it.text;
-    inp.addEventListener('input', () => it.text = inp.value);
-    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); answerExpr(); } });
-    card.append(el('div', { class: 'numrow exprrow' }, inp, el('button', { class: 'btn primary', id: 'checkBtn', disabled: it.done, onclick: answerExpr }, 'Check')));
-    if (!it.done) {
-      const names = q.variables.map(v => v.name).join(', ');
-      const ranges = q.variables.map(v => `${v.name} from ${v.min} to ${v.max}`).join('; ');
-      card.append(el('div', { class: 'kv', style: 'margin-top:8px', text: `Use ${names}. + − * / ^ and parentheses. Functions: sqrt, abs, exp, ln, log, sin, cos, tan. pi and e are constants, log is the natural log, and 2e-3 is a number. Checked at random points (${ranges}).` }));
-      setTimeout(() => inp.focus(), 0);
-    }
-  } else if (q.type === 'numeric') {
-    const inp = el('input', { type: 'text', id: 'numIn', autocomplete: 'off', spellcheck: 'false', placeholder: 'Type a number', disabled: it.done, 'aria-label': 'Your answer' + (hasUnit(q.unit) ? ' in ' + mathPlain(q.unit) : '') });
-    inp.value = it.text; inp.addEventListener('input', () => it.text = inp.value);
-    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); answerNum() } });
-    card.append(el('div', { class: 'numrow' }, inp, hasUnit(q.unit) ? el('span', { class: 'u', math: q.unit }) : null, el('button', { class: 'btn primary', id: 'checkBtn', disabled: it.done, onclick: answerNum }, 'Check')));
-    if (!it.done) { card.append(el('div', { class: 'kv', style: 'margin-top:8px', text: `Plain numbers or scientific notation (like 2.5e-3) work. Accepted within ±${((q.tolerance != null ? q.tolerance : .02) * 100).toFixed(0)}%.` })); setTimeout(() => inp.focus(), 0) }
-  } else {
-    card.append(el('div', { class: 'note warn', text: 'This question type cannot be graded in this build.' }));
-  }
+  fillQuestionBody(card, it, {
+    reveal: !!it.done,
+    showCheck: !it.done,
+    focusInput: !it.done,
+    onMC: answerMC,
+    onMulti: toggleMulti,
+    onMultiCheck: answerMulti,
+    onMove: moveStep,
+    onOrderCheck: answerOrder,
+    onErrorStep: chooseErrorStep,
+    onErrorCheck: answerError,
+    onReason: i => { if (!it.done) { it.reason = i; renderQuiz(); } },
+    onText: value => { it.text = value; },
+    onNumCheck: answerNum,
+    onExprCheck: answerExpr
+  });
   if (it.done) {
     const ok = it.correct;
     const fb = el('div', { class: 'fb ' + (ok ? 'ok' : 'no'), role: 'status', id: 'feedback' });
@@ -4729,9 +4768,37 @@ function noteGraded(it) {
   if (it.correct) playAnswerSound();
 }
 
+function gradePrepared(it) {
+  const q = it && it.q;
+  if (!q) return false;
+  if (q.type === 'mc') return it.chosen != null && it.chosen === it.ci;
+  if (q.type === 'numeric') return checkNumeric(q, it.text) === true;
+  if (q.type === 'multi') {
+    if (!it.picks || !it.picks.length || !it.perm) return false;
+    const selected = new Set(it.picks.map(i => it.perm[i]));
+    const key = new Set(q.correct_indices || []);
+    return selected.size === key.size && [...selected].every(i => key.has(i));
+  }
+  if (q.type === 'order') return Array.isArray(it.perm) && it.perm.length > 0 && it.perm.every((orig, i) => orig === i);
+  if (q.type === 'error') {
+    if (q.reasons && q.reasons.length) {
+      return it.chosen === q.flaw_index && it.reason != null && it.reasonPerm && it.reasonPerm[it.reason] === q.correct_reason;
+    }
+    return it.chosen === q.flaw_index;
+  }
+  if (q.type === 'symbolic') {
+    if (typeof SkillExpr === 'undefined') return false;
+    try {
+      const r = SkillExpr.grade(q, it.text || '');
+      return !!(r && r.ok && !r.invalid);
+    } catch (e) { return false; }
+  }
+  return false;
+}
+
 function answerMC(i) {
   const it = quiz.items[quiz.i]; if (it.done) return;
-  it.chosen = i; it.done = true; it.correct = (i === it.ci); noteGraded(it); renderQuiz();
+  it.chosen = i; it.done = true; it.correct = gradePrepared(it); noteGraded(it); renderQuiz();
 }
 
 function answerNum() {
@@ -4759,9 +4826,7 @@ function answerMulti() {
   const it = quiz.items[quiz.i];
   if (it.done) return;
   if (!it.picks.length) { toast('Select at least one option.'); return; }
-  const selected = new Set(it.picks.map(i => it.perm[i]));
-  const key = new Set(it.q.correct_indices);
-  lockAnswer(selected.size === key.size && [...selected].every(i => key.has(i)));
+  lockAnswer(gradePrepared(it));
 }
 
 function moveStep(i, dir) {
@@ -4778,7 +4843,7 @@ function moveStep(i, dir) {
 function answerOrder() {
   const it = quiz.items[quiz.i];
   if (it.done) return;
-  lockAnswer(it.perm.every((orig, i) => orig === i));
+  lockAnswer(gradePrepared(it));
 }
 
 function chooseErrorStep(i) {
@@ -4794,7 +4859,7 @@ function answerError() {
   if (it.done) return;
   if (it.chosen == null) { toast('Pick the flawed step.'); return; }
   if (it.reason == null) { toast('Pick a reason.'); return; }
-  lockAnswer(it.chosen === it.q.flaw_index && it.reasonPerm[it.reason] === it.q.correct_reason);
+  lockAnswer(gradePrepared(it));
 }
 
 function answerExpr() {
@@ -4847,6 +4912,15 @@ function finishQuiz() {
   renderQuiz();
 }
 
+function questionExplanation(it, i, label) {
+  const block = el('details', { style: 'background:#fff;border-radius:14px;padding:10px 14px;margin:8px 0;border:2px solid var(--line)', open: it.correct ? null : true },
+    el('summary', { style: 'cursor:pointer;font-weight:650' }, `${it.correct ? '✓' : '✗'} Q${i + 1}` + (label ? ' · ' + label : '')),
+    figureNode(it.q, 'small'), el('p', { class: 'qp', style: 'font-size:14px;margin:8px 0', math: it.q.prompt }),
+    el('div', { style: 'font-weight:700', math: answerLine(it) }),
+    el('div', { class: 'ex', style: 'white-space:pre-wrap;font-size:13.5px', math: it.q.explanation || '' }));
+  return block;
+}
+
 function renderResult(wrap) {
   const Q = quiz, R = Q.result;
   const up = R.after > R.before;
@@ -4879,11 +4953,7 @@ function renderResult(wrap) {
   const ex = el('div', { style: 'margin-top:18px' });
   ex.append(el('h3', { style: 'margin:0 0 8px;font-size:14px;color:var(--ink2)', text: 'Explanations' }));
   Q.items.forEach((it, i) => {
-    const block = el('details', { style: 'background:#fff;border-radius:14px;padding:10px 14px;margin:8px 0;border:2px solid var(--line)', open: it.correct ? null : true },
-      el('summary', { style: 'cursor:pointer;font-weight:650' }, `${it.correct ? '✓' : '✗'} Q${i + 1}`),
-      figureNode(it.q, 'small'), el('p', { class: 'qp', style: 'font-size:14px;margin:8px 0', math: it.q.prompt }),
-      el('div', { style: 'font-weight:700', math: answerLine(it) }),
-      el('div', { class: 'ex', style: 'white-space:pre-wrap;font-size:13.5px', math: it.q.explanation || '' }));
+    const block = questionExplanation(it, i);
     if (window.SkillgroveTelemetry && window.SkillgroveTelemetry.flagControl) block.append(window.SkillgroveTelemetry.flagControl(it.q.id, Q.id, false));
     ex.append(block);
   });
@@ -9287,9 +9357,710 @@ function maybeAutoTour() {
   startTour();
 }
 
+/* ====================== timed exam ====================== */
+let examSession = null;
+let examOpen = false;
+let examGen = 0;
+let examTimerHidden = false;
+let examResumed = false;
+
+function formatExamDuration(ms) {
+  const s = Math.max(0, Math.round((Number(ms) || 0) / 1000));
+  const m = Math.floor(s / 60);
+  const h = Math.floor(m / 60);
+  if (h > 0) return h + ':' + String(m % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  return m + ':' + String(s % 60).padStart(2, '0');
+}
+
+function examMinutesPerQuestion(value) {
+  let minutes = Number(value);
+  if (!Number.isFinite(minutes)) minutes = 1.5;
+  return Math.min(10, Math.max(0.5, minutes));
+}
+
+function examNotice(msg) {
+  let n = $('examNotice');
+  if (!n) {
+    n = el('div', { id: 'examNotice', class: 'exam-notice', role: 'status' });
+    n.append(el('span', { id: 'examNoticeText' }), el('button', { type: 'button', class: 'btn small', onclick: () => { n.hidden = true; } }, 'Dismiss'));
+    document.body.append(n);
+  }
+  const text = $('examNoticeText');
+  if (!msg) { n.hidden = true; if (text) text.textContent = ''; return; }
+  if (text) text.textContent = msg;
+  n.hidden = false;
+}
+
+function haltTreeGesture() {
+  drag.on = false;
+  drag.kind = '';
+  pinch = null;
+  if (touchPts && touchPts.clear) touchPts.clear();
+  if (tv) tv.classList.remove('drag');
+}
+
+function syncExamChrome() {
+  document.body.classList.toggle('exam-on', !!examOpen);
+  const dash = $('tutorDashBtn');
+  if (dash) dash.hidden = !!examOpen;
+  if (examOpen && window.ElytraTutor && window.ElytraTutor.isOpen && window.ElytraTutor.isOpen()) {
+    try { window.ElytraTutor.close(true); } catch (e) { }
+  }
+  if (examOpen) haltTreeGesture();
+}
+
+function ensureExamRoot() {
+  let root = $('exam');
+  if (root) return root;
+  root = el('div', { id: 'exam', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Timed exam' });
+  document.body.append(root);
+  return root;
+}
+
+function examStep(dir) {
+  if (!examSession || examSession.status !== 'running') return;
+  if (dir < 0) examSession.prev(); else examSession.next();
+  renderExam();
+}
+
+function examKeyCapture(e) {
+  if (!examOpen) return;
+  const tag = e.target && e.target.tagName;
+  const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable);
+  if (e.key === 'Escape') {
+    e.stopPropagation();
+    if (mb && mb.classList.contains('open')) closeModal();
+    return;
+  }
+  if (mb && mb.classList.contains('open')) { e.stopPropagation(); return; }
+  if (typing) { e.stopPropagation(); return; }
+  if (e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); examStep(1); return; }
+  if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); examStep(-1); return; }
+  if (examSession && examSession.status === 'running' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const it = examSession.items[examSession.index];
+    if (it && it.q && it.q.type === 'mc' && /^[1-4a-dA-D]$/.test(e.key)) {
+      const i = '1234'.includes(e.key) ? +e.key - 1 : 'abcd'.indexOf(e.key.toLowerCase());
+      if (it.opts && i >= 0 && i < it.opts.length) {
+        e.preventDefault();
+        e.stopPropagation();
+        examSession.answer(examSession.index, { chosen: i });
+        renderExam();
+        return;
+      }
+    }
+  }
+  e.stopPropagation();
+}
+
+function bindExamGuards() {
+  if (bindExamGuards.done) return;
+  bindExamGuards.done = true;
+  document.addEventListener('keydown', examKeyCapture, true);
+  const root = ensureExamRoot();
+  const stop = e => { if (examOpen) e.stopPropagation(); };
+  root.addEventListener('pointerdown', stop);
+  root.addEventListener('pointermove', stop);
+  root.addEventListener('pointerup', stop);
+  root.addEventListener('pointercancel', stop);
+  root.addEventListener('wheel', stop, { passive: true });
+}
+
+function closeExamSurface() {
+  examOpen = false;
+  const root = $('exam');
+  if (root) root.classList.remove('open');
+  syncExamChrome();
+}
+
+function showExamLoading() {
+  examOpen = true;
+  const root = ensureExamRoot();
+  root.classList.add('open');
+  root.dataset.state = 'loading';
+  root.replaceChildren(el('div', { class: 'qwrap' }, el('p', { id: 'examLoading', text: 'Loading questions…' })));
+  syncExamChrome();
+}
+
+function restoreExamSurface() {
+  if (examSession && (examSession.status === 'running' || examSession.status === 'finished')) {
+    examOpen = true;
+    renderExam();
+  } else closeExamSurface();
+}
+
+function paintExamTimer() {
+  const node = $('examTime');
+  if (!node || !examSession) return;
+  node.textContent = formatExamDuration(examSession.remainingMs());
+}
+
+function examCallbacks() {
+  return {
+    grade: gradePrepared,
+    onTick() {
+      if (!examSession || examSession.status !== 'running' || !examOpen) return;
+      paintExamTimer();
+    },
+    onExpire() {
+      finishExam('timeout');
+    }
+  };
+}
+
+function courseExamPools(boxId) {
+  return getBoxDescendantSkills(boxId).filter(isPlayable).map(id => {
+    const questions = bankCache[id];
+    if (!questions || !questions.length) return null;
+    const skill = byId[id];
+    return { skillId: id, skillName: skill ? skill.name : id, questions: questions.slice() };
+  }).filter(Boolean);
+}
+
+function prepareExamItem(row, i) {
+  const prepared = prepareQ(row.question);
+  return {
+    key: (row.key || row.skillId || 'q') + '#' + i,
+    skillId: row.skillId,
+    skillName: row.skillName || row.skillId,
+    q: prepared.q,
+    perm: prepared.perm || null,
+    opts: prepared.opts || null,
+    ci: prepared.ci == null ? null : prepared.ci,
+    reasonPerm: prepared.reasonPerm || null,
+    chosen: null,
+    picks: [],
+    text: '',
+    reason: null,
+    flagged: false,
+    touched: false
+  };
+}
+
+async function startCourseExam(boxId, opts) {
+  opts = opts || {};
+  if (!window.SkillgroveExam) {
+    examNotice('The exam runner did not load, so the exam did not start.');
+    return { ok: false, reason: 'not-ready' };
+  }
+  if (!dataReady || !boxById[boxId]) {
+    examNotice('That course is not available, so the exam did not start.');
+    return { ok: false, reason: 'not-ready' };
+  }
+  const skillIds = getBoxDescendantSkills(boxId).filter(isPlayable);
+  if (!skillIds.length) {
+    examNotice('This scope has no playable skills yet, so the exam did not start.');
+    return { ok: false, reason: 'empty' };
+  }
+  if (examLocked()) {
+    examNotice(examLockMessage());
+    return { ok: false, reason: 'locked' };
+  }
+  const gen = ++examGen;
+  showExamLoading();
+  try {
+    for (const id of skillIds) {
+      if (gen !== examGen) return { ok: false, reason: 'stale' };
+      const bank = await fetchBank(id);
+      if (!bank) throw new Error('No question bank for ' + id);
+    }
+  } catch (e) {
+    if (gen !== examGen) return { ok: false, reason: 'stale' };
+    examNotice('The exam did not start. A question bank failed to load.' + (e && e.message ? ' ' + e.message : ''));
+    restoreExamSurface();
+    return { ok: false, reason: 'load' };
+  }
+  if (gen !== examGen) return { ok: false, reason: 'stale' };
+  if (examLocked()) {
+    examNotice(examLockMessage());
+    restoreExamSurface();
+    return { ok: false, reason: 'locked' };
+  }
+  const pools = courseExamPools(boxId);
+  const requested = Math.max(1, Math.round(Number(opts.count) || 20));
+  const sampled = window.SkillgroveExam.sampleEvenly(pools, requested);
+  if (!sampled.length) {
+    examNotice('This scope has no questions to sample, so the exam did not start.');
+    restoreExamSurface();
+    return { ok: false, reason: 'empty' };
+  }
+  const items = sampled.map(prepareExamItem);
+  let timeLimitMs = Number(opts.timeLimitMs);
+  if (!Number.isFinite(timeLimitMs) || timeLimitMs <= 0) {
+    const minutes = examMinutesPerQuestion(opts.minutesPerQuestion);
+    timeLimitMs = Math.round(minutes * 60 * 1000 * items.length);
+  }
+  const box = boxById[boxId];
+  const session = window.SkillgroveExam.create(items, Object.assign({
+    title: ((box && box.title) || 'Course') + ' exam',
+    source: { kind: 'course', boxId: boxId },
+    timeLimitMs: timeLimitMs
+  }, examCallbacks()));
+  examSession = session;
+  examTimerHidden = false;
+  if (!session.start()) {
+    if (typeof session.dispose === 'function') session.dispose();
+    examSession = null;
+    closeExamSurface();
+    examNotice(examLockMessage());
+    return { ok: false, reason: 'locked' };
+  }
+  examOpen = true;
+  renderExam();
+  if (items.length < requested) examNotice('Only ' + items.length + ' questions were available in this scope.');
+  else examNotice('');
+  return { ok: true, count: items.length, reason: '' };
+}
+
+function examLockMessage() {
+  return (window.SkillgroveExam && window.SkillgroveExam.LOCK_MESSAGE) || 'This exam is open in another tab. Close it there to continue here.';
+}
+
+function examLocked() {
+  return !!(window.SkillgroveExam && window.SkillgroveExam.lockHeldByOther && window.SkillgroveExam.lockHeldByOther());
+}
+
+function loadStoredExam() {
+  if (!window.SkillgroveExam || !window.SkillgroveExam.loadExam) {
+    return { ok: false, discarded: false, reason: 'empty', session: null, expired: false };
+  }
+  return window.SkillgroveExam.loadExam(examCallbacks());
+}
+
+function applyLoadedExam(loaded) {
+  if (!loaded) return null;
+  if (loaded.reason === 'locked') {
+    examNotice(examLockMessage());
+    return null;
+  }
+  if (loaded.discarded) {
+    examNotice('The saved exam was discarded (' + loaded.reason + ').');
+    if (examSession && (examSession.status === 'running' || examSession.status === 'finished')) return examSession;
+    examSession = null;
+    return null;
+  }
+  if (loaded.reason === 'empty' && examSession && (examSession.status === 'running' || examSession.status === 'finished')) {
+    if (examSession.status === 'running' && examSession.remainingMs() <= 0 && typeof examSession.finish === 'function') examSession.finish('timeout');
+    return examSession;
+  }
+  if (examSession && loaded.session && examSession.id === loaded.session.id && (examSession.status === 'running' || examSession.status === 'finished')) {
+    return examSession;
+  }
+  examSession = loaded.session || null;
+  return examSession;
+}
+
+function showLiveExam() {
+  if (!examSession || (examSession.status !== 'running' && examSession.status !== 'finished')) return false;
+  examTimerHidden = false;
+  examOpen = true;
+  renderExam();
+  return true;
+}
+
+function resumeStoredExam() {
+  if (examLocked()) {
+    examNotice(examLockMessage());
+    return;
+  }
+  if (showLiveExam()) return;
+  const session = applyLoadedExam(loadStoredExam());
+  if (!session) {
+    if (examOpen) closeExamSurface();
+    return;
+  }
+  showLiveExam();
+}
+
+function beginNewExam(boxId) {
+  if (examLocked()) {
+    examNotice(examLockMessage());
+    return;
+  }
+  examGen += 1;
+  closeExamSurface();
+  if (examSession && typeof examSession.dispose === 'function') examSession.dispose();
+  examSession = null;
+  if (window.SkillgroveExam && window.SkillgroveExam.clearExam) window.SkillgroveExam.clearExam();
+  openExamSetupForm(boxId || (mEl && mEl.dataset.examCourse) || '');
+}
+
+function openExamSetup(boxId) {
+  closeTreeScope();
+  if (examLocked()) {
+    examNotice(examLockMessage());
+    return;
+  }
+  const session = applyLoadedExam(loadStoredExam());
+  if (!session) {
+    openExamSetupForm(boxId);
+    return;
+  }
+  if (session.status === 'running') {
+    openModal({
+      title: 'Exam in progress',
+      body: el('p', { text: 'A timed exam is still running on this device. The timer keeps going while you are away from it.' }),
+      actions: [
+        { label: 'Resume', kind: 'primary', id: 'examResume', onClick: () => resumeStoredExam() },
+        { label: 'Replace', id: 'examReplace', onClick: () => beginNewExam(boxId) }
+      ]
+    });
+    mEl.dataset.examCourse = boxId;
+    return;
+  }
+  const timedOut = session.result && session.result.reason === 'timeout';
+  openModal({
+    title: timedOut ? 'Time ran out' : 'Submitted',
+    body: el('p', { id: 'examEntryState', text: timedOut ? 'Time ran out' : 'Submitted' }),
+    actions: [
+      { label: 'Review results', kind: 'primary', id: 'examReviewResults', onClick: () => resumeStoredExam() },
+      { label: 'Start new exam', id: 'examStartNew', onClick: () => beginNewExam(boxId) }
+    ]
+  });
+  mEl.dataset.examCourse = boxId;
+}
+
+function openExamSetupForm(boxId) {
+  const box = boxById[boxId];
+  if (!box) { examNotice('That course is not available.'); return; }
+  const units = (box.children || []).map(id => boxById[id]).filter(Boolean);
+  const body = el('div', { id: 'examSetup' });
+  body.append(el('p', { text: 'Questions are sampled across the playable skills in the scope you pick. Coming-soon skills are skipped. This does not change mastery.' }));
+  const scope = el('fieldset', { class: 'exam-field' });
+  scope.append(el('legend', { text: 'Scope' }));
+  const full = el('input', { type: 'radio', name: 'examScope', value: 'full' });
+  full.checked = true;
+  scope.append(el('label', {}, full, ' Full course'));
+  units.forEach(unit => {
+    scope.append(el('label', {}, el('input', { type: 'radio', name: 'examScope', value: unit.id }), ' ' + (unit.title || unit.id)));
+  });
+  const counts = el('fieldset', { class: 'exam-field' });
+  counts.append(el('legend', { text: 'Questions' }));
+  [10, 20, 30].forEach(n => {
+    const input = el('input', { type: 'radio', name: 'examCount', value: String(n) });
+    if (n === 20) input.checked = true;
+    counts.append(el('label', {}, input, ' ' + n));
+  });
+  const minutes = el('input', { id: 'examMinutes', type: 'number', min: '0.5', max: '10', step: '0.5', value: '1.5', 'aria-label': 'Minutes per question' });
+  const preview = el('p', { class: 'kv', id: 'examTimePreview' });
+  const paint = () => {
+    const countEl = body.querySelector('input[name="examCount"]:checked');
+    const count = countEl ? Number(countEl.value) : 20;
+    const per = examMinutesPerQuestion(minutes.value);
+    const total = Math.round(count * per * 10) / 10;
+    preview.textContent = count + ' questions · ' + total + ' minutes at ' + per + ' min each';
+  };
+  minutes.addEventListener('input', paint);
+  counts.addEventListener('change', paint);
+  body.append(scope, counts, el('label', { class: 'exam-minutes', for: 'examMinutes' }, 'Minutes per question'), minutes, preview);
+  paint();
+  body.append(el('button', { type: 'button', class: 'btn primary', id: 'examStart', onclick: () => beginFromSetup(boxId) }, 'Start exam'));
+  openModal({ title: (box.title || 'Course') + ' exam', body, wide: true, actions: [{ label: 'Cancel', id: 'examCancel' }] });
+}
+
+function beginFromSetup(boxId) {
+  const setup = $('examSetup');
+  if (!setup) return;
+  const scopeEl = setup.querySelector('input[name="examScope"]:checked');
+  const countEl = setup.querySelector('input[name="examCount"]:checked');
+  const minutesEl = $('examMinutes');
+  const scopeId = scopeEl && scopeEl.value && scopeEl.value !== 'full' ? scopeEl.value : boxId;
+  const count = countEl ? Number(countEl.value) : 20;
+  const minutes = examMinutesPerQuestion(minutesEl ? minutesEl.value : 1.5);
+  closeModal();
+  startCourseExam(scopeId, { count: count || 20, minutesPerQuestion: minutes });
+}
+
+function leaveExam() {
+  closeExamSurface();
+  if (examSession && examSession.status === 'running') toast('The exam timer keeps running. Open Exam on the course to resume.');
+}
+
+function confirmSubmitExam() {
+  if (!examSession || examSession.status !== 'running') return;
+  const items = examSession.items;
+  const unanswered = items.filter(it => !window.SkillgroveExam.itemAnswered(it)).length;
+  const flagged = items.filter(it => it.flagged).length;
+  const flagText = flagged === 1 ? '1 is flagged.' : flagged + ' are flagged.';
+  openModal({
+    title: 'Submit exam?',
+    body: el('p', { id: 'examConfirm', text: unanswered + ' of ' + items.length + ' questions are unanswered. ' + flagText }),
+    actions: [
+      { label: 'Submit', kind: 'primary', id: 'examConfirmSubmit', onClick: () => finishExam('submit') },
+      { label: 'Keep working', id: 'examConfirmCancel' }
+    ]
+  });
+}
+
+function finishExam(reason) {
+  if ($('examLoading') || finishExam.running) return;
+  finishExam.running = true;
+  try {
+    const why = reason === 'timeout' ? 'timeout' : 'submit';
+    if (examSession && examSession.status === 'running' && typeof examSession.finish === 'function') {
+      examSession.finish(why);
+    }
+    if ($('examConfirm') && mb && mb.classList.contains('open')) closeModal();
+    if (why === 'timeout' && !examOpen) return;
+    if (examOpen && examSession) renderExam();
+  } finally {
+    finishExam.running = false;
+  }
+}
+
+function renderExamQuestion(wrap, session) {
+  const n = session.items.length;
+  const index = session.index;
+  const it = session.items[index];
+  const bar = el('div', { class: 'exam-bar' });
+  bar.append(el('button', { type: 'button', class: 'btn small', id: 'examLeave', onclick: leaveExam }, 'Leave'));
+  bar.append(el('h2', { id: 'examTitle', text: session.title }));
+  const time = el('span', { id: 'examTime', class: 'exam-time' + (examTimerHidden ? ' sr' : ''), role: 'timer' });
+  time.textContent = formatExamDuration(session.remainingMs());
+  bar.append(time);
+  bar.append(el('button', {
+    type: 'button', class: 'btn small', id: 'examTimerToggle', 'aria-pressed': examTimerHidden ? 'true' : 'false',
+    onclick: () => { examTimerHidden = !examTimerHidden; renderExam(); }
+  }, examTimerHidden ? 'Show timer' : 'Hide timer'));
+  bar.append(el('button', {
+    type: 'button', class: 'btn small' + (it.flagged ? ' hot' : ''), id: 'examFlag', 'aria-pressed': it.flagged ? 'true' : 'false',
+    onclick: () => { session.flag(index); renderExam(); }
+  }, it.flagged ? 'Flagged' : 'Flag'));
+  bar.append(el('button', { type: 'button', class: 'btn primary', id: 'examSubmit', onclick: confirmSubmitExam }, 'Submit'));
+  wrap.append(bar);
+  const grid = el('div', { class: 'exam-grid', id: 'examGrid', role: 'navigation', 'aria-label': 'Questions' });
+  session.items.forEach((item, i) => {
+    const answered = window.SkillgroveExam.itemAnswered(item);
+    let cls = 'exam-cell';
+    if (i === index) cls += ' cur';
+    if (answered) cls += ' answered';
+    if (item.flagged) cls += ' flagged';
+    const label = 'Question ' + (i + 1) + (item.flagged ? ', flagged' : '') + (answered ? ', answered' : ', unanswered');
+    grid.append(el('button', {
+      type: 'button', class: cls, 'data-i': String(i), 'aria-label': label, 'aria-current': i === index ? 'true' : 'false',
+      onclick: () => { session.go(i); renderExam(); }
+    }, String(i + 1)));
+  });
+  wrap.append(grid);
+  wrap.append(el('div', { class: 'exam-actions' },
+    el('button', { type: 'button', class: 'btn', id: 'examPrev', disabled: index === 0, onclick: () => { session.prev(); renderExam(); } }, 'Previous'),
+    el('button', { type: 'button', class: 'btn', id: 'examNext', disabled: index === n - 1, onclick: () => { session.next(); renderExam(); } }, 'Next')));
+  const card = el('div', { class: 'qcard' });
+  card.append(el('div', { class: 'qn', id: 'examQn', tabindex: '-1', text: 'Question ' + (index + 1) + ' of ' + n }));
+  const fig = figureNode(it.q);
+  if (fig) card.append(fig);
+  card.append(el('p', { class: 'qp', math: it.q.prompt, id: 'qPrompt', 'data-qid': it.q.id || '' }));
+  try {
+    fillQuestionBody(card, it, {
+      reveal: false,
+      showCheck: false,
+      focusInput: false,
+      onMC: i => { session.answer(index, { chosen: i }); renderExam(); },
+      onMulti: i => {
+        const picks = it.picks.slice();
+        const at = picks.indexOf(i);
+        if (at >= 0) picks.splice(at, 1); else picks.push(i);
+        session.answer(index, { picks: picks });
+        renderExam();
+      },
+      onMove: (i, dir) => {
+        const perm = it.perm.slice();
+        const j = i + dir;
+        if (j < 0 || j >= perm.length) return;
+        const tmp = perm[i]; perm[i] = perm[j]; perm[j] = tmp;
+        session.answer(index, { perm: perm, touched: true });
+        renderExam();
+      },
+      onErrorStep: i => { session.answer(index, { chosen: i }); renderExam(); },
+      onReason: i => { session.answer(index, { reason: i }); renderExam(); },
+      onText: value => { session.answer(index, { text: value }); syncExamCell(index); }
+    });
+  } catch (e) {
+    card.append(el('div', { class: 'note warn', text: 'This question could not be shown.' }));
+  }
+  wrap.append(card);
+}
+
+function renderExamResults(wrap, session) {
+  const result = session.result;
+  const card = el('div', { class: 'qcard result' });
+  card.append(el('div', { class: 'qn', text: 'Exam results' }));
+  card.append(el('h2', { id: 'examTitle', text: session.title }));
+  if (result.reason === 'timeout') card.append(el('div', { class: 'note warn', id: 'examTimeout', text: 'Time is up. The exam was submitted.' }));
+  const pct = result.total ? Math.round(100 * result.correct / result.total) : 0;
+  card.append(el('div', { class: 'big', id: 'examScore', text: result.correct + ' / ' + result.total }));
+  card.append(el('p', { id: 'examPercent', text: pct + '%' }));
+  card.append(el('p', { id: 'examTimeUsed', text: 'Time used: ' + formatExamDuration(result.timeUsedMs) + ' of ' + formatExamDuration(result.timeLimitMs) }));
+  card.append(el('button', { type: 'button', class: 'btn', id: 'examClose', onclick: () => closeExamSurface() }, 'Back to the tree'));
+  wrap.append(card);
+  const missed = el('div', { class: 'qcard', id: 'examMissed' });
+  missed.append(el('h3', { text: 'Missed skills' }));
+  if (!result.missedSkills.length) missed.append(el('p', { text: 'No missed skills.' }));
+  else {
+    const list = el('div', { class: 'exam-miss' });
+    result.missedSkills.forEach(row => {
+      list.append(el('button', {
+        type: 'button', class: 'btn small exam-skill-link', 'data-skill': row.skillId,
+        onclick: () => openSkillFromExam(row.skillId)
+      }, row.skillName + ' · ' + row.missed + ' missed'));
+    });
+    missed.append(list);
+  }
+  wrap.append(missed);
+  const review = el('div', { id: 'examReview' });
+  review.append(el('h3', { style: 'margin:18px 0 8px;font-size:14px;color:var(--ink2)', text: 'Explanations' }));
+  result.items.forEach((it, i) => {
+    const label = (it.skillName || it.skillId) + (it.flagged ? ' · flagged' : '');
+    review.append(questionExplanation(it, i, label));
+  });
+  wrap.append(review);
+}
+
+function renderExam() {
+  const session = examSession;
+  const root = ensureExamRoot();
+  if (!session) { closeExamSurface(); return; }
+  bindExamGuards();
+  root.classList.toggle('open', !!examOpen);
+  root.dataset.state = session.result ? 'results' : 'running';
+  root.setAttribute('aria-label', session.result ? 'Exam results' : 'Timed exam');
+  const marker = session.result ? -2 : session.index;
+  const wrap = el('div', { class: 'qwrap' });
+  if (session.result) renderExamResults(wrap, session);
+  else renderExamQuestion(wrap, session);
+  root.replaceChildren(wrap);
+  if (renderExam.marker !== marker) root.scrollTop = 0;
+  renderExam.marker = marker;
+  syncExamChrome();
+  if (!session.result) paintExamTimer();
+}
+
+function openSkillFromExam(id) {
+  closeExamSurface();
+  if (!byId[id]) { toast('That skill is no longer in the tree.'); return; }
+  if (!selectionIsAll() && !skillInSelection(id)) {
+    const next = new Set(selectedBoxes);
+    (skillToBoxes[id] || []).forEach(boxId => {
+      let cur = boxId;
+      const seen = new Set();
+      while (cur && !seen.has(cur)) { seen.add(cur); next.add(cur); cur = parentOfBox[cur]; }
+    });
+    if (next.size) setScope([...next]);
+  }
+  selectSkill(id, true);
+}
+
+function resumeSavedExam() {
+  if (examResumed || profileStandalone()) return;
+  examResumed = true;
+  if (!window.SkillgroveExam) return;
+  let loaded;
+  try { loaded = loadStoredExam(); }
+  catch (e) {
+    examNotice('The saved exam could not be read, so it was discarded.');
+    return;
+  }
+  const session = applyLoadedExam(loaded);
+  if (examLocked()) {
+    examNotice(examLockMessage());
+    if (examSession && examSession.status === 'running') {
+      if (window.SkillgroveExam.releaseLock) window.SkillgroveExam.releaseLock({ storageKey: examSession.storageKey });
+      if (typeof examSession.dispose === 'function') examSession.dispose();
+      examSession = null;
+    }
+    if (examOpen) closeExamSurface();
+    return;
+  }
+  if (!session) return;
+  if (session.status === 'running' || (session.status === 'finished' && !(loaded && loaded.expired))) showLiveExam();
+}
+
+function syncExamCell(index) {
+  const session = examSession;
+  if (!session || !session.items[index] || !window.SkillgroveExam) return;
+  const cell = document.querySelector('#examGrid button[data-i="' + index + '"]');
+  if (!cell) return;
+  const item = session.items[index];
+  const answered = window.SkillgroveExam.itemAnswered(item);
+  cell.classList.toggle('answered', answered);
+  cell.setAttribute('aria-label', 'Question ' + (index + 1) + (item.flagged ? ', flagged' : '') + (answered ? ', answered' : ', unanswered'));
+}
+
+function bindExamRemote() {
+  if (bindExamRemote.done || !window.SkillgroveExam) return;
+  bindExamRemote.done = true;
+  window.SkillgroveExam.onRemote = function (info) {
+    if (!info) return;
+    if (info.locked) {
+      if (!examSession || examSession.status !== 'running') return;
+      if (info.key && examSession.storageKey && info.key !== examSession.storageKey) return;
+      examNotice(examLockMessage());
+      if (window.SkillgroveExam.releaseLock) window.SkillgroveExam.releaseLock({ storageKey: examSession.storageKey });
+      if (typeof examSession.dispose === 'function') examSession.dispose();
+      examSession = null;
+      if (examOpen) closeExamSurface();
+      return;
+    }
+    if (!info.finished || !examSession || examSession.status !== 'running') return;
+    if (info.finished.sessionId !== examSession.id) return;
+    if (typeof examSession.adoptFinished === 'function') examSession.adoptFinished(info.finished);
+    if (examOpen) renderExam();
+  };
+}
+bindExamRemote();
+
+function resetTimedExam() {
+  examGen += 1;
+  if (examSession && typeof examSession.dispose === 'function') examSession.dispose();
+  examSession = null;
+  closeExamSurface();
+  if (window.SkillgroveExam && window.SkillgroveExam.clearExam) window.SkillgroveExam.clearExam();
+  if (mb && mb.classList.contains('open')) closeModal();
+  examNotice('');
+}
+
+function examSnapshot() {
+  const session = examSession;
+  if (!session) return null;
+  return {
+    open: examOpen,
+    status: session.status,
+    index: session.index,
+    title: session.title,
+    remainingMs: session.remainingMs(),
+    endsAt: session.endsAt,
+    startedAt: session.startedAt,
+    flagged: session.items.map(it => !!it.flagged),
+    answered: session.items.map(it => window.SkillgroveExam.itemAnswered(it)),
+    chosen: session.items.map(it => it.chosen),
+    skillIds: session.items.map(it => it.skillId),
+    source: session.source,
+    timers: window.SkillgroveExam.timerCount(),
+    result: session.result ? {
+      correct: session.result.correct,
+      total: session.result.total,
+      reason: session.result.reason,
+      missed: session.result.missedSkills.map(row => row.skillId)
+    } : null
+  };
+}
+
+function masterySnapshot() {
+  return JSON.stringify({
+    skills: progress.skills,
+    bestAttempts: progress.bestAttempts || null,
+    todo: progress.todo || null,
+    timing: timing
+  });
+}
+
+
 /* ====================== keyboard ====================== */
 function setupKeyboard() {
   document.addEventListener('keydown', e => {
+    if (examOpen) {
+      if (e.key === 'Escape' && mb && mb.classList.contains('open')) closeModal();
+      return;
+    }
     if (e.key === 'Escape') {
       if (cloneLayer && cloneLayer.querySelector('.clone-menu')) { closeCloneMenu(); return; }
       const openFlag = document.querySelector('.qflag-form:not([hidden])');
@@ -9376,6 +10147,7 @@ async function init() {
   
   setupPanZoom();
   setupKeyboard();
+  bindExamGuards();
   
   const profileLink = $('btnProfile');
   if (profileLink) profileLink.addEventListener('click', e => {
@@ -9481,6 +10253,38 @@ async function init() {
       quiz: () => (quiz && !quiz.result) ? { skill_id: quiz.id, round: quiz.round, mode: quiz.mode, q_index: quiz.i, q_count: quiz.items.length } : null
     },
     exams: { list: examsNow, add: addExamRecord, update: updateExamRecord, remove: removeExam, view: (id, today) => { const exam = examsNow().find(e => e.id === id); return exam ? examView(exam, today) : null } },
+    timedExam: {
+      launch: startCourseExam,
+      pools: courseExamPools,
+      sample: (pools, count, rng) => window.SkillgroveExam && window.SkillgroveExam.sampleEvenly(pools, count, rng),
+      snapshot: examSnapshot,
+      mastery: masterySnapshot,
+      storageKey: () => (window.SkillgroveExam && window.SkillgroveExam.STORAGE_KEY) || 'skilltree.exam.v1',
+      submit: () => finishExam('submit'),
+      entry: boxId => openExamSetup(boxId),
+      resume: () => resumeStoredExam(),
+      replace: boxId => beginNewExam(boxId),
+      boot: () => { examResumed = false; resumeSavedExam(); },
+      expire: () => {
+        if (!examSession || (examSession.status !== 'running' && examSession.status !== 'finished')) {
+          applyLoadedExam(loadStoredExam());
+        }
+        finishExam('timeout');
+      },
+      reset: () => resetTimedExam(),
+      fillText: (index, text) => {
+        if (!examSession || !examSession.items[index] || examSession.status !== 'running') return;
+        const item = examSession.items[index];
+        item.q = Object.assign({}, item.q, { type: 'numeric' });
+        examSession.answer(index, { text: text });
+        syncExamCell(index);
+      },
+      setPrompt: (index, text) => {
+        if (!examSession || !examSession.items[index] || !examSession.items[index].q) return;
+        examSession.items[index].q = Object.assign({}, examSession.items[index].q, { prompt: text });
+        renderExam();
+      }
+    },
     openModal, toast, reloadProgress, reloadTiming: loadTiming, refreshAll, toggleGroup,
     onAuthChange: () => {
       syncProfileLink();
@@ -9523,6 +10327,7 @@ async function init() {
       if (loading.parentNode) loading.remove();
     }
   }
+  resumeSavedExam();
   maybeAutoTour();
   if (window.__skillgrove) window.__skillgrove.tourReady = true;
 }
