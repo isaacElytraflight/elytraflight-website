@@ -14184,7 +14184,8 @@ async function test(name, fn) {
         scale: shape.leaf_scale,
         label: document.getElementById('leafScaleValue').textContent,
         dist: R.distToChain(base.x, base.y, shoot.samples),
-        view: window.__ginkgoEditor.view()
+        view: window.__ginkgoEditor.view(),
+        glow: Number(document.querySelector('#gold-glow feGaussianBlur').getAttribute('stdDeviation'))
       };
     });
     const before = await leafBox();
@@ -14222,6 +14223,7 @@ async function test(name, fn) {
     assert.strictEqual(grown.label, '2.00');
     assert.ok(grown.width > before.width * 1.6, 'leaf width ' + before.width + ' -> ' + grown.width);
     assert.ok(grown.dist <= 1, 'scaled base is ' + grown.dist + ' px off the shoot');
+    assert.ok(Math.abs(grown.glow - before.glow * 2) < 0.05, 'gold glow ' + before.glow + ' -> ' + grown.glow);
     await p.evaluate(() => document.getElementById('leafScale').blur());
     await p.keyboard.down('Control');
     await p.keyboard.press('KeyZ');

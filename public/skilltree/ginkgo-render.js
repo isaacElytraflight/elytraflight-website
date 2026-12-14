@@ -640,8 +640,26 @@
     });
   }
 
+  function syncGoldGlow(svg, scale) {
+    var blur = svg.querySelector('#gold-glow feGaussianBlur');
+    if (!blur) return;
+    var ratio = scale / METRICS.leafScale;
+    if (!isFinite(ratio) || ratio <= 0) ratio = 1;
+    blur.setAttribute('stdDeviation', (0.9 * ratio).toFixed(3));
+  }
+
+  function modelLeafScale(model) {
+    var shoots = model && model.shoots || [];
+    for (var i = 0; i < shoots.length; i++) {
+      var leaves = shoots[i].leaves || [];
+      if (leaves.length && isFinite(leaves[0].scale)) return leaves[0].scale;
+    }
+    return METRICS.leafScale;
+  }
+
   function draw(svg, model, options) {
     var defs = ensureDefs(svg);
+    syncGoldGlow(svg, modelLeafScale(model));
     woodGradient(defs, 'wood-deep', '#5a341c', '#3d2414', '#24150d');
     woodGradient(defs, 'wood-mid', '#8a5a32', '#6a4124', '#3a2416');
     woodGradient(defs, 'wood-front', '#c0844e', '#7a4e2c', '#4a2c18');
