@@ -15669,6 +15669,29 @@ async function test(name, fn) {
     });
     assert.ok(stem.text.includes('(y − ŷ)^2'), stem.text);
     assert.strictEqual(stem.katex, true);
+    const typed = await p.evaluate(() => {
+      window.__skillgrove.timedExam.fillText(0, '3.14');
+      const cell = document.querySelector('#examGrid button[data-i="0"]');
+      const on = cell.classList.contains('answered');
+      window.__skillgrove.timedExam.fillText(0, '   ');
+      return { on, off: cell.classList.contains('answered') };
+    });
+    assert.strictEqual(typed.on, true);
+    assert.strictEqual(typed.off, false);
+    const lockedOut = await p.evaluate(() => {
+      const before = localStorage.getItem('skilltree.exam.v1');
+      window.SkillgroveExam.onRemote({ locked: true, key: 'skilltree.exam.v1' });
+      return {
+        open: document.getElementById('exam').classList.contains('open'),
+        notice: document.getElementById('examNoticeText') && document.getElementById('examNoticeText').textContent,
+        snap: window.__skillgrove.timedExam.snapshot(),
+        same: localStorage.getItem('skilltree.exam.v1') === before
+      };
+    });
+    assert.strictEqual(lockedOut.open, false);
+    assert.strictEqual(lockedOut.notice, 'This exam is open in another tab. Close it there to continue here.');
+    assert.strictEqual(lockedOut.snap, null);
+    assert.strictEqual(lockedOut.same, true);
     await p._ctx.close();
   });
 
@@ -15835,6 +15858,23 @@ async function test(name, fn) {
 
   await test('exam storage write failure still grades', async () => {
     const p = await newPage();
+    await launchExam(p, 'ee105-ch2', { count: 4, timeLimitMs: 60000 });
+    await p.evaluate(() => localStorage.removeItem('skilltree.exam.v1'));
+    await p.evaluate(() => window.__skillgrove.timedExam.entry('ee105-ucb'));
+    await p.waitForSelector('#modalBack.open #examResume');
+    const kept = await p.evaluate(() => ({
+      setup: !!document.getElementById('examSetup'),
+      status: window.__skillgrove.timedExam.snapshot().status
+    }));
+    assert.strictEqual(kept.setup, false);
+    assert.strictEqual(kept.status, 'running');
+    await p.click('#examResume');
+    await p.waitForSelector('#exam.open #examGrid');
+    await p.click('#examSubmit');
+    await p.waitForSelector('#examConfirm');
+    await p.evaluate(() => window.__skillgrove.timedExam.expire());
+    await p.waitForSelector('#exam.open #examScore');
+    assert.strictEqual(await p.$('#examConfirm'), null);
     await launchExam(p, 'ee105-ch2', { count: 4, timeLimitMs: 60000 });
     await p.evaluate(() => {
       Storage.prototype.setItem = function () { throw new DOMException('denied', 'QuotaExceededError'); };

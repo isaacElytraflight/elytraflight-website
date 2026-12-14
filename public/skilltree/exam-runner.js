@@ -687,6 +687,8 @@
         migrated = true;
       } else if (legacy && legacy.discarded) {
         return { ok: false, discarded: true, reason: 'corrupt', session: null, expired: false };
+      } else if (active && active.storageKey === key && (active.status === 'running' || active.status === 'finished')) {
+        return { ok: true, discarded: false, reason: '', session: active, expired: false };
       } else {
         return { ok: false, discarded: false, reason: 'empty', session: null, expired: false };
       }

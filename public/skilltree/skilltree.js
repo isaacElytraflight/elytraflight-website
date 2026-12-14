@@ -9637,6 +9637,9 @@ function applyLoadedExam(loaded) {
     examSession = null;
     return null;
   }
+  if (loaded.reason === 'empty' && examSession && (examSession.status === 'running' || examSession.status === 'finished')) {
+    return examSession;
+  }
   if (examSession && loaded.session && examSession.id === loaded.session.id && (examSession.status === 'running' || examSession.status === 'finished')) {
     return examSession;
   }
@@ -9794,7 +9797,7 @@ function finishExam(reason) {
     if (examSession && examSession.status === 'running' && typeof examSession.finish === 'function') {
       examSession.finish(why);
     }
-    if (why !== 'timeout' && $('examConfirm') && mb && mb.classList.contains('open')) closeModal();
+    if ($('examConfirm') && mb && mb.classList.contains('open')) closeModal();
     if (why === 'timeout' && !examOpen) return;
     if (examOpen && examSession) renderExam();
   } finally {
@@ -9867,7 +9870,7 @@ function renderExamQuestion(wrap, session) {
       },
       onErrorStep: i => { session.answer(index, { chosen: i }); renderExam(); },
       onReason: i => { session.answer(index, { reason: i }); renderExam(); },
-      onText: value => { session.answer(index, { text: value }); }
+      onText: value => { session.answer(index, { text: value }); syncExamCell(index); }
     });
   } catch (e) {
     card.append(el('div', { class: 'note warn', text: 'This question could not be shown.' }));
@@ -9963,11 +9966,32 @@ function resumeSavedExam() {
   if (session.status === 'running' || (session.status === 'finished' && !(loaded && loaded.expired))) showLiveExam();
 }
 
+function syncExamCell(index) {
+  const session = examSession;
+  if (!session || !session.items[index] || !window.SkillgroveExam) return;
+  const cell = document.querySelector('#examGrid button[data-i="' + index + '"]');
+  if (!cell) return;
+  const item = session.items[index];
+  const answered = window.SkillgroveExam.itemAnswered(item);
+  cell.classList.toggle('answered', answered);
+  cell.setAttribute('aria-label', 'Question ' + (index + 1) + (item.flagged ? ', flagged' : '') + (answered ? ', answered' : ', unanswered'));
+}
+
 function bindExamRemote() {
   if (bindExamRemote.done || !window.SkillgroveExam) return;
   bindExamRemote.done = true;
   window.SkillgroveExam.onRemote = function (info) {
-    if (!info || !info.finished || !examSession || examSession.status !== 'running') return;
+    if (!info) return;
+    if (info.locked) {
+      if (!examSession || examSession.status !== 'running') return;
+      if (info.key && examSession.storageKey && info.key !== examSession.storageKey) return;
+      examNotice(examLockMessage());
+      if (typeof examSession.dispose === 'function') examSession.dispose();
+      examSession = null;
+      if (examOpen) closeExamSurface();
+      return;
+    }
+    if (!info.finished || !examSession || examSession.status !== 'running') return;
     if (info.finished.sessionId !== examSession.id) return;
     if (typeof examSession.adoptFinished === 'function') examSession.adoptFinished(info.finished);
     if (examOpen) renderExam();
@@ -10239,6 +10263,13 @@ async function init() {
         finishExam('timeout');
       },
       reset: () => resetTimedExam(),
+      fillText: (index, text) => {
+        if (!examSession || !examSession.items[index] || examSession.status !== 'running') return;
+        const item = examSession.items[index];
+        item.q = Object.assign({}, item.q, { type: 'numeric' });
+        examSession.answer(index, { text: text });
+        syncExamCell(index);
+      },
       setPrompt: (index, text) => {
         if (!examSession || !examSession.items[index] || !examSession.items[index].q) return;
         examSession.items[index].q = Object.assign({}, examSession.items[index].q, { prompt: text });
