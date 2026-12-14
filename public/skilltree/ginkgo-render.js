@@ -170,6 +170,26 @@
     return best;
   }
 
+  function shootRibbonWidth(t) { return 10 * (1 - t) + 2.4 * t; }
+  function twigRibbonWidth(t) { return 4.2 * (1 - t) + 1.3 * t; }
+
+  /* True when the point lies on the painted ribbon. widthAt is the full width. pad is extra outside it. */
+  function chainCover(px, py, samples, widthAt, pad) {
+    var best = Infinity;
+    var hit = false;
+    var extra = pad || 0;
+    if (!samples || samples.length < 2) return { d: best, hit: false };
+    for (var i = 1; i < samples.length; i++) {
+      var a = samples[i - 1];
+      var b = samples[i];
+      var d = distToSeg(px, py, a.x, a.y, b.x, b.y);
+      if (d < best) best = d;
+      var half = (widthAt(a.t == null ? 0 : a.t) + widthAt(b.t == null ? 1 : b.t)) / 4 + extra;
+      if (d <= half) hit = true;
+    }
+    return { d: best, hit: hit };
+  }
+
   function closestT(samples, x, y) {
     var best = 0;
     var bestD = Infinity;
@@ -659,11 +679,11 @@
   }
 
   function shootRibbon(shoot) {
-    return ribbon(shoot.samples, function (t) { return 10 * (1 - t) + 2.4 * t; });
+    return ribbon(shoot.samples, shootRibbonWidth);
   }
 
   function twigRibbon(twig) {
-    return ribbon(twig.samples, function (t) { return 4.2 * (1 - t) + 1.3 * t; });
+    return ribbon(twig.samples, twigRibbonWidth);
   }
 
   function drawLimb(parent, limb, selected) {
@@ -1286,6 +1306,9 @@
     pointOnCurve: pointOnCurve,
     tangentOnCurve: tangentOnCurve,
     distToChain: distToChain,
+    chainCover: chainCover,
+    shootRibbonWidth: shootRibbonWidth,
+    twigRibbonWidth: twigRibbonWidth,
     leafBasePoint: leafBasePoint,
     leafFanPoint: leafFanPoint,
     leafUserPoint: leafUserPoint,

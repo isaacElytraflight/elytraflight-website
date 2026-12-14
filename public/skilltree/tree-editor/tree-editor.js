@@ -636,16 +636,24 @@
 
   function hitShoot(world) {
     if (!model) return null;
-    /* Grab radius for empty space near wood. The painted ribbon is narrower, and only that covers a leaf. */
+    /* Grab radius for empty space near wood. Only the painted ribbon covers a leaf. */
     var limit = Math.max(12 / view.k, 8);
-    var shootHalf = 5;
-    var twigHalf = 2.1;
     var shoots = model.shoots;
     var near = null;
     var nearD = limit;
+    var picked = selected && selected.kind === 'shoot' ? selected.id : '';
+    function consider(owner, samples, widthAt, pad) {
+      var cover = R.chainCover(world.x, world.y, samples, widthAt, pad);
+      if (cover.d < nearD) {
+        nearD = cover.d;
+        near = owner;
+      }
+      return cover;
+    }
     for (var s = shoots.length - 1; s >= 0; s--) {
       var shoot = shoots[s];
       var twigs = shoot.twigs || [];
+      var stroke = shoot.id === picked ? 1.25 : 0;
       for (var t = twigs.length - 1; t >= 0; t--) {
         var twig = twigs[t];
         var leaves = twig.leaves || [];
@@ -654,19 +662,15 @@
             return { shoot: shoot, d: 0 };
           }
         }
-        var twigD = R.distToChain(world.x, world.y, twig.samples);
-        if (twigD <= twigHalf) return { shoot: shoot, d: twigD };
-        if (twigD < nearD) {
-          nearD = twigD;
-          near = shoot;
-        }
+        var twigCover = consider(shoot, twig.samples, R.twigRibbonWidth, 0);
+        if (twigCover.hit) return { shoot: shoot, d: twigCover.d };
       }
-      var wood = R.distToChain(world.x, world.y, shoot.samples);
-      if (wood <= shootHalf) return { shoot: shoot, d: wood };
-      if (wood < nearD) {
-        nearD = wood;
-        near = shoot;
+      if (shoot.short) {
+        var flag = consider(shoot, shoot.samples, function () { return 5; }, 0);
+        if (flag.hit) return { shoot: shoot, d: flag.d };
       }
+      var wood = consider(shoot, shoot.samples, R.shootRibbonWidth, stroke);
+      if (wood.hit) return { shoot: shoot, d: wood.d };
     }
     return near ? { shoot: near, d: nearD } : null;
   }
@@ -708,7 +712,7 @@
       return;
     }
     var world = clientToWorld(event.clientX, event.clientY);
-    /* Handles win over shoots, limbs, and labels. Labels never start a drag. */
+    /* Handles win over shoots, limbs, and labels. A label is painted on top and does not drag. */
     var handle = hitHandle(world);
     if (handle) {
       drag = {
@@ -728,6 +732,10 @@
           drag.pointerT = baseGrab.pointerT;
         }
       }
+      return;
+    }
+    if (hitLabel(event.clientX, event.clientY)) {
+      drag = null;
       return;
     }
     /* A twig can reach back toward its limb. The closer wood wins. */
@@ -759,10 +767,6 @@
         x: event.clientX,
         y: event.clientY
       };
-      return;
-    }
-    if (hitLabel(event.clientX, event.clientY)) {
-      drag = null;
       return;
     }
     drag = { kind: 'pan', moved: false, x: event.clientX, y: event.clientY, lastX: event.clientX, lastY: event.clientY };

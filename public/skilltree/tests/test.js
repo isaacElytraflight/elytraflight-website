@@ -14538,8 +14538,13 @@ async function test(name, fn) {
         y: rect.top + view.y + point.y * view.k
       });
       let overlap = null;
-      const shootHalf = 5;
-      const twigHalf = 2.1;
+      const onLabel = point => {
+        const client = toClient(point);
+        return [...document.querySelectorAll('.tree-label')].some(node => {
+          const box = node.getBoundingClientRect();
+          return client.x >= box.left && client.x <= box.right && client.y >= box.top && client.y <= box.bottom;
+        });
+      };
       const covered = (shootIndex, twigIndex, leafIndex, point) => {
         const shoots = model.shoots;
         const laterLeaf = (row, fromTwig, fromLeaf) => {
@@ -14552,17 +14557,19 @@ async function test(name, fn) {
           }
           return false;
         };
+        const wood = row => {
+          if (row.short && R.chainCover(point.x, point.y, row.samples, () => 5, 0).hit) return true;
+          if (R.chainCover(point.x, point.y, row.samples, R.shootRibbonWidth, 0).hit) return true;
+          return (row.twigs || []).some(twig => R.chainCover(point.x, point.y, twig.samples, R.twigRibbonWidth, 0).hit);
+        };
         const row = shoots[shootIndex];
         if (laterLeaf(row, twigIndex, leafIndex + 1)) return true;
         const twigs = row.twigs || [];
         for (let t = twigIndex + 1; t < twigs.length; t++) {
-          if (R.distToChain(point.x, point.y, twigs[t].samples) <= twigHalf) return true;
+          if (R.chainCover(point.x, point.y, twigs[t].samples, R.twigRibbonWidth, 0).hit) return true;
         }
         for (let s = shootIndex + 1; s < shoots.length; s++) {
-          const other = shoots[s];
-          if (R.distToChain(point.x, point.y, other.samples) <= shootHalf) return true;
-          if ((other.twigs || []).some(twig => R.distToChain(point.x, point.y, twig.samples) <= twigHalf)) return true;
-          if (laterLeaf(other, 0, 0)) return true;
+          if (wood(shoots[s]) || laterLeaf(shoots[s], 0, 0)) return true;
         }
         return false;
       };
@@ -14580,7 +14587,7 @@ async function test(name, fn) {
                 if (!R.leafContains(item, point.x, point.y, 'green', view.k)) continue;
                 const toLimb = R.distToChain(point.x, point.y, limb.samples);
                 const toPetiole = Math.hypot(point.x - item.x, point.y - item.y);
-                if (toLimb + 1 < toPetiole && !covered(s, t, i, point)) {
+                if (toLimb + 1 < toPetiole && !covered(s, t, i, point) && !onLabel(point)) {
                   overlap = { shootId: row.id, point, toLimb, toPetiole };
                 }
               }
