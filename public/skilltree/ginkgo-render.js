@@ -734,6 +734,54 @@
     return leafUserPoint(leaf, FAN_CENTROID.x, FAN_CENTROID.y);
   }
 
+  /* Inverse of leafUserPoint. Symbol space, petiole base at the origin, fan toward -Y. */
+  function leafToSymbol(leaf, x, y) {
+    var s = leafDrawScale(leaf);
+    if (!isFinite(s) || s === 0) return null;
+    var dx = x - leaf.x;
+    var dy = y - leaf.y;
+    var rad = leaf.rot * Math.PI / 180;
+    var c = Math.cos(rad);
+    var sn = Math.sin(rad);
+    return {
+      x: (dx * c + dy * sn) / s + PETIOLE_BASE.x,
+      y: (-dx * sn + dy * c) / s + PETIOLE_BASE.y
+    };
+  }
+
+  var leafHitCtx = null;
+
+  function leafHitContext() {
+    if (leafHitCtx) return leafHitCtx;
+    if (typeof document === 'undefined' || typeof Path2D !== 'function') return null;
+    var canvas = document.createElement('canvas');
+    leafHitCtx = canvas.getContext('2d');
+    return leafHitCtx;
+  }
+
+  /* The stem is a stroke, so the filled blade path does not cover it. */
+  function nearPetiole(local, kind) {
+    var tip = kind === 'bud' ? -16 : -18;
+    var half = kind === 'bud' ? 4 : 5;
+    return Math.abs(local.x) <= half && local.y <= 3 && local.y >= tip;
+  }
+
+  function leafContains(leaf, x, y, state, zoom) {
+    var local = leafToSymbol(leaf, x, y);
+    if (!local || !isFinite(local.x) || !isFinite(local.y)) return false;
+    var kind = state === 'pending'
+      ? 'bud'
+      : (Math.abs(leafDrawScale(leaf)) * SYMBOL_BOX.width * (zoom || 1) >= DETAIL_PX ? 'blade' : 'simple');
+    if (nearPetiole(local, kind)) return true;
+    var paths = leafPaths();
+    var path = kind === 'bud' ? paths.bud : kind === 'simple' ? paths.simple : paths.blade;
+    var ctx = leafHitContext();
+    if (ctx && path && typeof ctx.isPointInPath === 'function') return ctx.isPointInPath(path, local.x, local.y);
+    if (kind === 'bud') return Math.abs(local.x) <= 18 && local.y <= -8 && local.y >= -66;
+    if (kind === 'simple') return Math.abs(local.x) <= 32 && local.y <= -12 && local.y >= -48;
+    return Math.abs(local.x) <= 54 && local.y <= -14 && local.y >= -56;
+  }
+
   function symbolViewBox() {
     return SYMBOL_BOX.x + ' ' + SYMBOL_BOX.y + ' ' + SYMBOL_BOX.width + ' ' + SYMBOL_BOX.height;
   }
@@ -1240,6 +1288,8 @@
     distToChain: distToChain,
     leafBasePoint: leafBasePoint,
     leafFanPoint: leafFanPoint,
+    leafUserPoint: leafUserPoint,
+    leafContains: leafContains,
     leafPaths: leafPaths,
     twigJitter: twigJitter,
     leafJitter: leafJitter,

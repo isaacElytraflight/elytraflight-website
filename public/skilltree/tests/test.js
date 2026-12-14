@@ -14528,22 +14528,58 @@ async function test(name, fn) {
       const leaf = shoot.twigs[0].leaves[0];
       const base = R.leafBasePoint(leaf);
       const tip = R.leafFanPoint(leaf);
+      const beside = R.leafUserPoint(leaf, 28, 0);
+      const behind = R.leafUserPoint(leaf, 0, 24);
       const rect = document.getElementById('tree').getBoundingClientRect();
       const view = editor.view();
       const stored = editor.shape().shoots.find(row => row.id === shoot.id);
+      const toClient = point => ({
+        x: rect.left + view.x + point.x * view.k,
+        y: rect.top + view.y + point.y * view.k
+      });
+      let overlap = null;
+      model.shoots.some(row => {
+        const limb = model.limbs.find(item => item.id === row.limb);
+        return (row.leaves || []).some(item => {
+          for (let sy = -22; sy >= -50; sy -= 7) {
+            for (let sx = -40; sx <= 40; sx += 10) {
+              const point = R.leafUserPoint(item, sx, sy);
+              if (!R.leafContains(item, point.x, point.y, 'green', view.k)) continue;
+              const toLimb = R.distToChain(point.x, point.y, limb.samples);
+              const toPetiole = Math.hypot(point.x - item.x, point.y - item.y);
+              if (toLimb + 1 < toPetiole) {
+                overlap = { shootId: row.id, point, toLimb, toPetiole };
+                return true;
+              }
+            }
+          }
+          return false;
+        });
+      });
       return {
         shootId: shoot.id,
         length: stored.length,
         angle: stored.angle,
         dist: Math.hypot(tip.x - base.x, tip.y - base.y),
         radius: leaf.radius,
-        x: rect.left + view.x + tip.x * view.k,
-        y: rect.top + view.y + tip.y * view.k
+        onFan: R.leafContains(leaf, tip.x, tip.y, 'green', view.k),
+        onBeside: R.leafContains(leaf, beside.x, beside.y, 'green', view.k),
+        onBehind: R.leafContains(leaf, behind.x, behind.y, 'green', view.k),
+        client: toClient(tip),
+        overlap: overlap && { shootId: overlap.shootId, client: toClient(overlap.point), toLimb: overlap.toLimb, toPetiole: overlap.toPetiole }
       };
     });
     assert.ok(fan.dist > 12, 'fan is only ' + fan.dist + ' from the petiole');
-    assert.ok(fan.dist <= fan.radius, 'fan centroid is outside the leaf radius');
-    await p.mouse.click(fan.x, fan.y);
+    assert.strictEqual(fan.onFan, true, 'fan centroid misses the drawn leaf');
+    assert.strictEqual(fan.onBeside, false, 'empty space beside the petiole hits the leaf');
+    assert.strictEqual(fan.onBehind, false, 'empty space behind the leaf hits it');
+    assert.ok(fan.overlap, 'no leaf overlaps nearer wood');
+    await p.mouse.click(fan.overlap.client.x, fan.overlap.client.y);
+    await p.waitForFunction(id => {
+      const sel = window.__ginkgoEditor.selected();
+      return sel && sel.kind === 'shoot' && sel.id === id;
+    }, {}, fan.overlap.shootId);
+    await p.mouse.click(fan.client.x, fan.client.y);
     await p.waitForFunction(id => {
       const sel = window.__ginkgoEditor.selected();
       return sel && sel.kind === 'shoot' && sel.id === id;

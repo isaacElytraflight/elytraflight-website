@@ -626,29 +626,40 @@
     return best;
   }
 
+  function leafPreviewState(shoot, leaf) {
+    if (!previewOn) return 'green';
+    var row = previewStates[shoot.id];
+    var state = row && row[leaf.index];
+    if (state === 'gold' || state === 'green' || state === 'pending') return state;
+    return 'green';
+  }
+
   function hitShoot(world) {
     if (!model) return null;
     var best = null;
+    var bestRank = Infinity;
     var bestD = Infinity;
     model.shoots.forEach(function (shoot) {
       var limit = Math.max(12 / view.k, 8);
-      var d = R.distToChain(world.x, world.y, shoot.samples);
+      var wood = R.distToChain(world.x, world.y, shoot.samples);
       (shoot.twigs || []).forEach(function (twig) {
         var twigD = R.distToChain(world.x, world.y, twig.samples);
-        if (twigD < d) d = twigD;
+        if (twigD < wood) wood = twigD;
       });
-      var hit = d < limit;
+      var onLeaf = false;
+      var leafD = Infinity;
       (shoot.leaves || []).forEach(function (leaf) {
-        var leafD = Math.hypot(world.x - leaf.x, world.y - leaf.y);
-        var reach = isFinite(leaf.radius) ? leaf.radius : 0;
-        if (leafD <= reach) {
-          hit = true;
-          if (leafD < d) d = leafD;
-        }
+        if (!R.leafContains(leaf, world.x, world.y, leafPreviewState(shoot, leaf), view.k)) return;
+        onLeaf = true;
+        var d = Math.hypot(world.x - leaf.x, world.y - leaf.y);
+        if (d < leafD) leafD = d;
       });
-      if (hit && d < bestD) {
-        bestD = d;
+      /* A point on the drawn leaf outranks wood, even when the petiole is farther than a limb. */
+      var rank = onLeaf ? leafD : (wood < limit ? wood + 1e6 : Infinity);
+      if (rank < bestRank) {
+        bestRank = rank;
         best = shoot;
+        bestD = onLeaf ? 0 : wood;
       }
     });
     return best ? { shoot: best, d: bestD } : null;
