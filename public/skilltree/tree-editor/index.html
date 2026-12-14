@@ -47,9 +47,12 @@
     height: 100%;
     display: block;
     touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
     background: radial-gradient(ellipse at 50% 100%, #152038 0%, #070d1a 58%, #050812 100%);
     cursor: grab;
   }
+  #tree .tree-label { pointer-events: none; }
   #tree:active { cursor: grabbing; }
   #side {
     width: 300px;
@@ -109,6 +112,7 @@
     <label class="check"><input type="checkbox" id="previewStates"> Preview states</label>
     <button type="button" id="btnDownload">Download tree-shape.json</button>
     <button type="button" id="btnLoad">Load JSON</button>
+    <button type="button" id="btnReset">Reset to seed</button>
     <a href="../">Back to the tree</a>
   </div>
 </header>

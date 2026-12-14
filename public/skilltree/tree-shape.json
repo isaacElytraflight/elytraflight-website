@@ -50,6 +50,15 @@
       "angle": 32,
       "length": 680,
       "bend": 30
+    },
+    {
+      "id": "eng-math",
+      "discipline": "Engineering Mathematics",
+      "base_t": 0.88,
+      "side": "left",
+      "angle": 22,
+      "length": 560,
+      "bend": 18
     }
   ],
   "shoots": [
@@ -88,7 +97,7 @@
     {
       "id": "shoot-ee64",
       "limb": "electrical",
-      "t": 0.14,
+      "t": 0.16,
       "angle": 52,
       "length": 168,
       "course": "ee64"
@@ -96,7 +105,7 @@
     {
       "id": "shoot-ee66",
       "limb": "electrical",
-      "t": 0.288,
+      "t": 0.38,
       "angle": -40,
       "length": 132,
       "course": "ee66"
@@ -104,7 +113,7 @@
     {
       "id": "shoot-ee105-ucb",
       "limb": "electrical",
-      "t": 0.436,
+      "t": 0.6,
       "angle": 52,
       "length": 366,
       "course": "ee105-ucb"
@@ -112,31 +121,15 @@
     {
       "id": "shoot-ee120",
       "limb": "electrical",
-      "t": 0.584,
+      "t": 0.84,
       "angle": -40,
       "length": 204,
       "course": "ee120"
     },
     {
-      "id": "shoot-eecs126",
-      "limb": "electrical",
-      "t": 0.732,
-      "angle": 52,
-      "length": 222,
-      "course": "eecs126"
-    },
-    {
-      "id": "shoot-eecs127",
-      "limb": "electrical",
-      "t": 0.88,
-      "angle": -40,
-      "length": 240,
-      "course": "eecs127"
-    },
-    {
       "id": "shoot-math51",
       "limb": "pure-math",
-      "t": 0.14,
+      "t": 0.16,
       "angle": 52,
       "length": 186,
       "course": "math51"
@@ -144,7 +137,7 @@
     {
       "id": "shoot-math52",
       "limb": "pure-math",
-      "t": 0.325,
+      "t": 0.38,
       "angle": -40,
       "length": 168,
       "course": "math52"
@@ -152,7 +145,7 @@
     {
       "id": "shoot-math53",
       "limb": "pure-math",
-      "t": 0.51,
+      "t": 0.6,
       "angle": 52,
       "length": 204,
       "course": "math53"
@@ -160,16 +153,32 @@
     {
       "id": "shoot-math54",
       "limb": "pure-math",
-      "t": 0.695,
+      "t": 0.84,
       "angle": -40,
       "length": 240,
       "course": "math54"
     },
     {
+      "id": "shoot-eecs126",
+      "limb": "eng-math",
+      "t": 0.18,
+      "angle": -62,
+      "length": 222,
+      "course": "eecs126"
+    },
+    {
+      "id": "shoot-eecs127",
+      "limb": "eng-math",
+      "t": 0.4,
+      "angle": 40,
+      "length": 240,
+      "course": "eecs127"
+    },
+    {
       "id": "shoot-nlo-tugraz",
-      "limb": "pure-math",
-      "t": 0.88,
-      "angle": 52,
+      "limb": "eng-math",
+      "t": 0.62,
+      "angle": -50,
       "length": 258,
       "course": "nlo-tugraz"
     },

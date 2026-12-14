@@ -27,9 +27,9 @@
    is flagged; the flag is amber, never grey, and never a lock.
 
    Courses in the seed are placed by id prefix: math -> Pure Math, physics -> Physics,
-   ee and eecs -> Electrical Eng., me -> Mechanical Eng., cs -> CS. A course with
-   none of those prefixes (today, nlo-tugraz) defaults to Pure Math. Shoots on a
-   limb are ordered intro-first, so a smaller t sits closer to the trunk.
+   ee -> Electrical Eng., me -> Mechanical Eng., cs -> CS.
+   EECS 126, EECS 127, and NLO (nlo-tugraz) sit on Engineering Mathematics.
+   Shoots on a limb are ordered intro-first, so a smaller t sits closer to the trunk.
    CS 61A, 61B, and 61C are the first three shoots on the CS limb.
 */
 (function (root) {
@@ -39,8 +39,10 @@
     leafGap: 18,
     leafBase: 26,
     leafTip: 14,
-    leafScale: 0.22,
-    attachOffset: 8,
+    /* One fifth of the previous fan. Small at fit-to-screen zoom; detail is for zoom. */
+    leafScale: 0.044,
+    /* World-unit reach of the fan past the petiole base, for fit bounds. */
+    leafReach: 5,
     samples: 28
   });
 
@@ -249,15 +251,12 @@
         var ox = sideN.x * side + dir.x * 0.35;
         var oy = sideN.y * side + dir.y * 0.35;
         var outward = norm(ox, oy);
-        var attach = {
-          x: along.x + sideN.x * side * METRICS.attachOffset,
-          y: along.y + sideN.y * side * METRICS.attachOffset
-        };
         var alpha = Math.atan2(outward.y, outward.x) * 180 / Math.PI;
-        include(bounds, attach.x + outward.x * 28, attach.y + outward.y * 28);
+        /* The petiole base is the slot on the shoot. Rotation is about that point. */
+        include(bounds, along.x + outward.x * METRICS.leafReach, along.y + outward.y * METRICS.leafReach);
         return {
-          x: attach.x,
-          y: attach.y,
+          x: along.x,
+          y: along.y,
           rot: alpha + 90,
           title: chapter.title || chapter.id || '',
           index: index
@@ -288,48 +287,27 @@
     return { trunk: trunk, limbs: limbs, shoots: shoots, bounds: bounds };
   }
 
-  var BLADE = [
-    'M 0 -6',
-    'C -16 -14, -34 -30, -46 -48',
-    'C -56 -64, -54 -80, -42 -90',
-    'C -34 -98, -38 -106, -26 -110',
-    'C -16 -114, -14 -100, -10 -94',
-    'C -6 -88, -4 -104, -1 -82',
-    'C 0 -70, 0 -60, 0 -46',
-    'C 0 -60, 0 -70, 1 -82',
-    'C 4 -104, 6 -88, 10 -94',
-    'C 14 -100, 16 -114, 26 -110',
-    'C 38 -106, 34 -98, 42 -90',
-    'C 54 -80, 56 -64, 46 -48',
-    'C 34 -30, 16 -14, 0 -6 Z'
-  ].join(' ');
+  /* Symbol space. The petiole base is the origin, and the fan grows toward -Y.
+     leafTransform rotates about that base, then places it on the shoot slot. */
+  var PETIOLE_BASE = { x: 0, y: 0 };
 
-  var VEINS = [
-    'M 0 -8 L -18 -36',
-    'M -18 -36 L -40 -72',
-    'M -18 -36 L -28 -100',
-    'M 0 -8 L -8 -58',
-    'M -8 -58 L -14 -104',
-    'M -8 -58 L 0 -46',
-    'M 0 -8 L 8 -58',
-    'M 8 -58 L 14 -104',
-    'M 8 -58 L 28 -100',
-    'M 0 -8 L 18 -36',
-    'M 18 -36 L 40 -72'
-  ].join(' ');
+  var BLADE = "M 0 -16 C -17.4 -18, -35.9 -32.1, -49.8 -19.7 L -51.3 -21.9 L -52.4 -24.2 L -52.7 -26.4 L -52.1 -28.5 L -50.7 -30.4 L -48.5 -32.0 L -46.0 -33.3 L -43.4 -34.4 L -41.0 -35.5 L -39.2 -36.7 L -37.9 -38.2 L -37.2 -40.0 L -36.9 -42.2 L -36.7 -44.6 L -36.5 -47.2 L -35.8 -49.6 L -34.6 -51.6 L -32.7 -53.1 L -30.4 -54.0 L -27.6 -54.2 L -24.7 -54.0 L -21.8 -53.5 L -19.1 -53.1 L -16.7 -52.9 L -14.5 -53.2 L -12.5 -53.7 L -10.4 -54.1 L -8.2 -53.5 L -5.8 -51.5 L -3.5 -48.2 L -1.6 -45.0 L 0.0 -43.7 L 1.6 -45.0 L 3.5 -48.2 L 5.8 -51.5 L 8.2 -53.5 L 10.4 -54.1 L 12.5 -53.7 L 14.5 -53.2 L 16.7 -52.9 L 19.1 -53.1 L 21.8 -53.5 L 24.7 -54.0 L 27.6 -54.2 L 30.4 -54.0 L 32.7 -53.1 L 34.6 -51.6 L 35.8 -49.6 L 36.5 -47.2 L 36.7 -44.6 L 36.9 -42.2 L 37.2 -40.0 L 37.9 -38.2 L 39.2 -36.7 L 41.0 -35.5 L 43.4 -34.4 L 46.0 -33.3 L 48.5 -32.0 L 50.7 -30.4 L 52.1 -28.5 L 52.7 -26.4 L 52.4 -24.2 L 51.3 -21.9 L 49.8 -19.7 C 35.9 -32.1, 17.4 -18, 0 -16 Z";
 
-  var PETIOLE = 'M 0 -4 C 1.2 6, -1 12, 0 18';
+  /* Dichotomous veins from the petiole junction. No midrib, so the fan does not read as a feather. */
+  var VEINS = "M -0.6 -16.9 L -11.5 -32.1 M -11.9 -29.8 L -23.9 -43.6 M -8.9 -31.4 L -16.9 -45.3 M -0.4 -17.0 L -6.9 -34.0 M -8.0 -31.8 L -15.9 -47.5 M -4.6 -32.7 L -8.7 -47.8 M -0.1 -17.0 L -2.6 -34.8 M -4.2 -32.8 L -8.3 -49.6 M -0.6 -33.2 L -1.1 -48.7 M 0.1 -17.0 L 2.6 -34.8 M 0.6 -33.2 L 1.2 -50.4 M 4.2 -32.8 L 7.9 -48.0 M 0.4 -17.0 L 6.9 -34.0 M 4.6 -32.7 L 9.1 -49.5 M 8.0 -31.8 L 15.1 -46.0 M 0.6 -16.9 L 11.5 -32.1 M 8.9 -31.4 L 17.8 -46.8 M 11.9 -29.8 L 22.7 -42.2";
+
+  var PETIOLE = 'M 0 0 C 0.7 -6, -0.5 -12, 0 -18';
 
   function leafSymbols() {
-    var filled = svgEl('symbol', { id: 'ginkgo-filled', viewBox: '-60 -120 120 146' });
+    var filled = svgEl('symbol', { id: 'ginkgo-filled', viewBox: '-64 -66 128 76' });
     filled.appendChild(svgEl('path', { class: 'blade', d: BLADE }));
     filled.appendChild(svgEl('path', {
       class: 'veins',
       d: VEINS,
       fill: 'none',
-      stroke: '#3a2a12',
-      'stroke-opacity': '0.45',
-      'stroke-width': '3.4',
+      stroke: '#5a3d14',
+      'stroke-opacity': '0.4',
+      'stroke-width': '6',
       'stroke-linecap': 'round'
     }));
     filled.appendChild(svgEl('path', {
@@ -337,25 +315,25 @@
       d: PETIOLE,
       fill: 'none',
       stroke: '#4a3018',
-      'stroke-width': '4.2',
+      'stroke-width': '3.2',
       'stroke-linecap': 'round'
     }));
 
-    var open = svgEl('symbol', { id: 'ginkgo-open', viewBox: '-60 -120 120 146' });
+    var open = svgEl('symbol', { id: 'ginkgo-open', viewBox: '-64 -66 128 76' });
     open.appendChild(svgEl('path', {
       d: BLADE,
       fill: 'none',
       stroke: 'currentColor',
-      'stroke-width': '2.4',
-      'stroke-dasharray': '7 5',
+      'stroke-width': '6',
+      'stroke-dasharray': '14 10',
       'stroke-linejoin': 'round'
     }));
     open.appendChild(svgEl('path', {
       d: PETIOLE,
       fill: 'none',
       stroke: 'currentColor',
-      'stroke-width': '2.2',
-      'stroke-dasharray': '5 4',
+      'stroke-width': '4',
+      'stroke-dasharray': '10 8',
       'stroke-linecap': 'round'
     }));
     return [filled, open];
@@ -376,7 +354,7 @@
         width: '180%',
         height: '180%'
       });
-      glow.appendChild(svgEl('feGaussianBlur', { stdDeviation: '5', result: 'blur' }));
+      glow.appendChild(svgEl('feGaussianBlur', { stdDeviation: '0.9', result: 'blur' }));
       var merge = svgEl('feMerge');
       merge.appendChild(svgEl('feMergeNode', { in: 'blur' }));
       merge.appendChild(svgEl('feMergeNode', { in: 'SourceGraphic' }));
@@ -466,11 +444,13 @@
       'stroke-width': selected ? 3 : 0
     }));
     var label = limb.tip;
-    var text = svgEl('text', {
-      x: label.x,
-      y: label.y,
-      'font-size': '15',
-      fill: '#f4ecd8',
+      var text = svgEl('text', {
+        class: 'tree-label',
+        x: label.x,
+        y: label.y,
+        'font-size': '15',
+        'pointer-events': 'none',
+        fill: '#f4ecd8',
       stroke: '#070b16',
       'stroke-width': '4',
       'paint-order': 'stroke',
@@ -487,6 +467,31 @@
     var state = row && row[index];
     if (state === 'gold' || state === 'green' || state === 'pending') return state;
     return 'green';
+  }
+
+  /* Same translate / rotate / origin as leafBasePoint. Scale sits on the inner group. */
+  function leafTransform(leaf) {
+    var s = METRICS.leafScale;
+    var ox = (-PETIOLE_BASE.x * s).toFixed(2);
+    var oy = (-PETIOLE_BASE.y * s).toFixed(2);
+    return 'translate(' + leaf.x.toFixed(2) + ' ' + leaf.y.toFixed(2) + ') rotate(' + leaf.rot.toFixed(2) + ') translate(' + ox + ' ' + oy + ')';
+  }
+
+  function leafUserPoint(leaf, x, y) {
+    var s = METRICS.leafScale;
+    var px = (x - PETIOLE_BASE.x) * s;
+    var py = (y - PETIOLE_BASE.y) * s;
+    var rad = leaf.rot * Math.PI / 180;
+    var c = Math.cos(rad);
+    var sn = Math.sin(rad);
+    return {
+      x: leaf.x + px * c - py * sn,
+      y: leaf.y + px * sn + py * c
+    };
+  }
+
+  function leafBasePoint(leaf) {
+    return leafUserPoint(leaf, PETIOLE_BASE.x, PETIOLE_BASE.y);
   }
 
   function drawShoot(parent, shoot, options) {
@@ -516,7 +521,7 @@
       var state = leafState(options, shoot, leaf.index);
       var holder = svgEl('g', {
         class: 'leaf leaf-' + state,
-        transform: 'translate(' + leaf.x.toFixed(2) + ' ' + leaf.y.toFixed(2) + ') rotate(' + leaf.rot.toFixed(2) + ')'
+        transform: leafTransform(leaf)
       });
       if (state === 'gold') holder.setAttribute('filter', 'url(#gold-glow)');
       if (leaf.title) {
@@ -536,12 +541,12 @@
       }
       holder.appendChild(scaled);
       if (state === 'gold') {
-        [[-34, -78], [30, -90], [6, -36]].forEach(function (dot) {
+        [[-24, -46], [24, -46], [0, -34]].forEach(function (dot) {
           holder.appendChild(svgEl('circle', {
             class: 'sparkle',
             cx: (dot[0] * METRICS.leafScale).toFixed(2),
             cy: (dot[1] * METRICS.leafScale).toFixed(2),
-            r: '2.6',
+            r: (10 * METRICS.leafScale).toFixed(2),
             fill: '#fff6d0'
           }));
         });
@@ -551,7 +556,8 @@
     var label = options && options.labels && options.labels[shoot.course];
     if (label) {
       var name = svgEl('text', {
-        class: 'course-label',
+        class: 'course-label tree-label',
+        'pointer-events': 'none',
         x: (shoot.tip.x + shoot.dir.x * 16).toFixed(2),
         y: (shoot.tip.y + shoot.dir.y * 16).toFixed(2),
         fill: '#f6f0e4',
@@ -566,7 +572,8 @@
     }
     if (shoot.short) {
       var flag = svgEl('text', {
-        class: 'short-label',
+        class: 'short-label tree-label',
+        'pointer-events': 'none',
         x: (shoot.tip.x - shoot.dir.y * 22).toFixed(2),
         y: (shoot.tip.y + shoot.dir.x * 22).toFixed(2),
         fill: '#f0c56a',
@@ -660,6 +667,7 @@
     pointOnCurve: pointOnCurve,
     tangentOnCurve: tangentOnCurve,
     distToChain: distToChain,
+    leafBasePoint: leafBasePoint,
     closestT: closestT,
     upwardPerp: upwardPerp,
     limbDirection: limbDirection

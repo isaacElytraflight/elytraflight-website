@@ -28,6 +28,8 @@
   var previewStates = {};
   var previewSeed = 1;
   var lastExport = null;
+  var seedShape = null;
+  var seedNote = '';
   var svg = null;
   var camera = null;
 
@@ -600,6 +602,7 @@
       return;
     }
     var world = clientToWorld(event.clientX, event.clientY);
+    /* Handles win over shoots, limbs, and labels. Labels never start a drag. */
     var handle = hitHandle(world);
     if (handle) {
       drag = {
@@ -649,8 +652,22 @@
       };
       return;
     }
+    if (hitLabel(event.clientX, event.clientY)) {
+      drag = null;
+      return;
+    }
     drag = { kind: 'pan', moved: false, x: event.clientX, y: event.clientY, lastX: event.clientX, lastY: event.clientY };
     pinch = null;
+  }
+
+  function hitLabel(clientX, clientY) {
+    if (!svg) return false;
+    var labels = svg.querySelectorAll('.tree-label');
+    for (var i = 0; i < labels.length; i++) {
+      var box = labels[i].getBoundingClientRect();
+      if (clientX >= box.left && clientX <= box.right && clientY >= box.top && clientY <= box.bottom) return true;
+    }
+    return false;
   }
 
   function startPinch() {
@@ -1055,6 +1072,29 @@
     paintCanvas();
   }
 
+  function resetToSeed() {
+    if (!shape) return;
+    if (!window.confirm('Replace the current tree with the seed? You can undo this.')) return;
+    if (!seedShape) {
+      setStatus('The seed tree is not available.');
+      return;
+    }
+    /* Cancel an older boot or file load that resolves after this replacement. */
+    applyGen++;
+    pushUndo();
+    shape = JSON.parse(JSON.stringify(seedShape));
+    selected = null;
+    arm = null;
+    drag = null;
+    pinch = null;
+    loadError = '';
+    rebuildPreview();
+    autosave();
+    paintAll();
+    fit();
+    setStatus(seedNote ? 'Reset to the seed tree. ' + seedNote : 'Reset to the seed tree.');
+  }
+
   function bind() {
     if (listenersBound) return;
     listenersBound = true;
@@ -1070,6 +1110,7 @@
     document.getElementById('btnLoad').addEventListener('click', function () {
       document.getElementById('fileJson').click();
     });
+    document.getElementById('btnReset').addEventListener('click', resetToSeed);
     document.getElementById('fileJson').addEventListener('change', onFile);
     document.getElementById('previewStates').addEventListener('change', onPreview);
     window.addEventListener('resize', function () {
@@ -1137,6 +1178,15 @@
       if (gen !== applyGen) return;
       var seed = await fetchJson('../tree-shape.json');
       if (gen !== applyGen) return;
+      var seeded = validateShape(seed, catalog);
+      if (gen !== applyGen) return;
+      if (seeded.ok) {
+        seedShape = JSON.parse(JSON.stringify(seeded.shape));
+        seedNote = seeded.note || '';
+      } else {
+        seedShape = null;
+        seedNote = '';
+      }
       var savedText = readSaved();
       var loaded = null;
       var note = '';
@@ -1150,15 +1200,13 @@
         }
       }
       if (!loaded) {
-        var seeded = validateShape(seed, catalog);
-        if (gen !== applyGen) return;
-        if (!seeded.ok) {
-          setStatus(seeded.error);
+        if (!seedShape) {
+          setStatus(seeded.error || 'Could not load the tree.');
           markReady();
           return;
         }
-        loaded = seeded.shape;
-        if (!note) note = seeded.note;
+        loaded = JSON.parse(JSON.stringify(seedShape));
+        if (!note) note = seedNote;
       }
       if (gen !== applyGen) return;
       shape = loaded;
