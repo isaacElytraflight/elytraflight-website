@@ -27,6 +27,7 @@
   var previewOn = false;
   var previewStates = {};
   var previewSeed = 1;
+  var comingSoon = Object.create(null);
   var lastExport = null;
   var seedShape = null;
   var seedNote = '';
@@ -364,11 +365,37 @@
     };
   }
 
+  function indexComingSoon(doc) {
+    var set = Object.create(null);
+    var list = doc && doc.skills || [];
+    list.forEach(function (skill) {
+      if (skill && skill.id && skill.status === 'coming-soon') set[skill.id] = true;
+    });
+    return set;
+  }
+
+  /* Preview off: coming-soon skills are buds, the same as not-ready. Everything else is available. */
+  function restingStates(courseId) {
+    return skillsOf(courseId).map(function (id) {
+      return comingSoon[id] ? 'pending' : 'green';
+    });
+  }
+
   function drawOptions() {
     var labels = {};
     Object.keys(catalog).forEach(function (id) { labels[id] = courseLabel(id); });
+    var states = null;
+    if (shape) {
+      if (previewOn) states = previewStates;
+      else {
+        states = {};
+        shape.shoots.forEach(function (shoot) {
+          states[shoot.id] = restingStates(shoot.course);
+        });
+      }
+    }
     return {
-      states: previewOn ? previewStates : null,
+      states: states,
       selected: selected,
       zoom: view.k,
       labels: labels,
@@ -1349,8 +1376,11 @@
       if (gen !== applyGen) return;
       var collections = await fetchJson('../' + manifest.collections.file);
       if (gen !== applyGen) return;
+      var skillsDoc = await fetchJson('../' + manifest.skills.file);
+      if (gen !== applyGen) return;
       catalog = indexCatalog(collections);
       catalogPromise = Promise.resolve(catalog);
+      comingSoon = indexComingSoon(skillsDoc);
       R.drawSky(svg, svg.clientWidth, svg.clientHeight);
       if (drainPendingLoad()) {
         markReady();

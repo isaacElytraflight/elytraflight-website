@@ -13892,11 +13892,47 @@ async function test(name, fn) {
     assert.strictEqual(await p.$$eval('[data-short="1"]', nodes => nodes.length), 0);
     assert.ok(await p.$$eval('#trunk path', nodes => nodes.length) >= 4);
     assert.ok(await p.$$eval('.star', nodes => nodes.length) >= 40);
-    const greens = await p.$$eval('.leaf-green', nodes => nodes.length);
-    const allLeaves = await p.$$eval('.leaf', nodes => nodes.length);
-    assert.strictEqual(greens, allLeaves);
-    assert.ok(allLeaves > 100);
-    assert.strictEqual(await p.$$eval('.leaf-pending, .sparkle', nodes => nodes.length), 0);
+    const resting = await p.evaluate(async () => {
+      const manifest = await (await fetch('../manifest.json')).json();
+      const doc = await (await fetch('../' + manifest.skills.file)).json();
+      const soon = new Set((doc.skills || []).filter(skill => skill.status === 'coming-soon').map(skill => skill.id));
+      const leaves = [...document.querySelectorAll('.leaf')];
+      let soonLeaves = 0;
+      let soonBuds = 0;
+      let playableGreen = 0;
+      let playableOther = 0;
+      let sparkle = document.querySelectorAll('.sparkle').length;
+      leaves.forEach(leaf => {
+        const id = leaf.getAttribute('data-skill');
+        const state = leaf.getAttribute('data-state');
+        const bud = [...leaf.querySelectorAll('use')].some(node => (node.getAttribute('href') || '').includes('ginkgo-bud'));
+        if (soon.has(id)) {
+          soonLeaves += 1;
+          if (state === 'pending' && bud) soonBuds += 1;
+        } else if (state === 'green' && !bud) {
+          playableGreen += 1;
+        } else {
+          playableOther += 1;
+        }
+      });
+      const sample = document.querySelector('.leaf[data-skill="function-families"]');
+      return {
+        leaves: leaves.length,
+        soonLeaves,
+        soonBuds,
+        playableGreen,
+        playableOther,
+        sparkle,
+        sample: sample ? sample.getAttribute('data-state') : ''
+      };
+    });
+    assert.ok(resting.leaves > 100);
+    assert.ok(resting.soonLeaves > 0, 'coming-soon leaves ' + resting.soonLeaves);
+    assert.strictEqual(resting.soonBuds, resting.soonLeaves, 'coming-soon buds ' + resting.soonBuds + ' of ' + resting.soonLeaves);
+    assert.strictEqual(resting.playableOther, 0, 'playable leaves outside green ' + resting.playableOther);
+    assert.strictEqual(resting.playableGreen + resting.soonLeaves, resting.leaves);
+    assert.strictEqual(resting.sparkle, 0);
+    assert.strictEqual(resting.sample, 'pending');
 
     const corner = await p.evaluate(() => {
       const r = document.getElementById('tree').getBoundingClientRect();
@@ -13915,6 +13951,21 @@ async function test(name, fn) {
     assert.ok(await p.$$eval('.leaf-gold', nodes => nodes.length) > 0);
     assert.ok(await p.$$eval('.leaf-green', nodes => nodes.length) > 0);
     assert.ok(await p.$$eval('.leaf-pending', nodes => nodes.length) > 0);
+    const previewSoon = await p.evaluate(async () => {
+      const manifest = await (await fetch('../manifest.json')).json();
+      const doc = await (await fetch('../' + manifest.skills.file)).json();
+      const soon = new Set((doc.skills || []).filter(skill => skill.status === 'coming-soon').map(skill => skill.id));
+      const counts = { gold: 0, green: 0, pending: 0, leaves: 0 };
+      document.querySelectorAll('.leaf').forEach(leaf => {
+        if (!soon.has(leaf.getAttribute('data-skill'))) return;
+        counts.leaves += 1;
+        const state = leaf.getAttribute('data-state');
+        if (counts[state] != null) counts[state] += 1;
+      });
+      return counts;
+    });
+    assert.strictEqual(previewSoon.leaves, resting.soonLeaves, 'preview hid coming-soon leaves');
+    assert.ok(previewSoon.gold > 0 && previewSoon.green > 0 && previewSoon.pending > 0, JSON.stringify(previewSoon));
     assert.strictEqual(await p.$('#ginkgo-open'), null, 'pending leaves still use a dashed outline');
     const buds = await p.evaluate(() => ({
       pending: document.querySelectorAll('.leaf-pending').length,
