@@ -28,6 +28,8 @@
   var previewStates = {};
   var previewSeed = 1;
   var lastExport = null;
+  var seedShape = null;
+  var seedNote = '';
   var svg = null;
   var camera = null;
 
@@ -65,6 +67,7 @@
   function exportShape(source) {
     return {
       version: 1,
+      leaf_scale: num(source.leaf_scale),
       trunk: {
         height: num(source.trunk.height),
         base_half_width: num(source.trunk.base_half_width),
@@ -96,6 +99,13 @@
 
   function isFiniteNumber(value) {
     return typeof value === 'number' && isFinite(value);
+  }
+
+  function leafScaleOf(value) {
+    if (!isFiniteNumber(value)) return 1;
+    if (value < 0.3) return 0.3;
+    if (value > 3) return 3;
+    return value;
   }
 
   function fail(message) {
@@ -195,6 +205,7 @@
       ok: true,
       shape: {
         version: 1,
+        leaf_scale: leafScaleOf(parsed.leaf_scale),
         trunk: {
           height: trunk.height,
           base_half_width: trunk.base_half_width,
@@ -472,6 +483,25 @@
     ensureSky();
     paintCanvas();
     paintPanel();
+    syncLeafScale();
+  }
+
+  function syncLeafScale() {
+    var input = document.getElementById('leafScale');
+    var label = document.getElementById('leafScaleValue');
+    if (!input || !label || !shape) return;
+    var value = leafScaleOf(shape.leaf_scale);
+    shape.leaf_scale = value;
+    var shown = value.toFixed(2);
+    if (Number(input.value) !== value) input.value = shown;
+    label.textContent = shown;
+  }
+
+  function applyLeafScale(value) {
+    if (!shape) return;
+    shape.leaf_scale = leafScaleOf(value);
+    autosave();
+    paintAll();
   }
 
   function ensurePreview(shootId) {
@@ -600,6 +630,7 @@
       return;
     }
     var world = clientToWorld(event.clientX, event.clientY);
+    /* Handles win over shoots, limbs, and labels. Labels never start a drag. */
     var handle = hitHandle(world);
     if (handle) {
       drag = {
@@ -649,8 +680,22 @@
       };
       return;
     }
+    if (hitLabel(event.clientX, event.clientY)) {
+      drag = null;
+      return;
+    }
     drag = { kind: 'pan', moved: false, x: event.clientX, y: event.clientY, lastX: event.clientX, lastY: event.clientY };
     pinch = null;
+  }
+
+  function hitLabel(clientX, clientY) {
+    if (!svg) return false;
+    var labels = svg.querySelectorAll('.tree-label');
+    for (var i = 0; i < labels.length; i++) {
+      var box = labels[i].getBoundingClientRect();
+      if (clientX >= box.left && clientX <= box.right && clientY >= box.top && clientY <= box.bottom) return true;
+    }
+    return false;
   }
 
   function startPinch() {
@@ -1055,6 +1100,78 @@
     paintCanvas();
   }
 
+  function resetToSeed() {
+    if (!shape) return;
+    if (!window.confirm('Replace the current tree with the seed? You can undo this.')) return;
+    if (!seedShape) {
+      setStatus('The seed tree is not available.');
+      return;
+    }
+    /* Cancel an older boot or file load that resolves after this replacement. */
+    applyGen++;
+    pushUndo();
+    shape = JSON.parse(JSON.stringify(seedShape));
+    selected = null;
+    arm = null;
+    drag = null;
+    pinch = null;
+    loadError = '';
+    rebuildPreview();
+    autosave();
+    paintAll();
+    fit();
+    setStatus(seedNote ? 'Reset to the seed tree. ' + seedNote : 'Reset to the seed tree.');
+  }
+
+  function bindLeafScale() {
+    var input = document.getElementById('leafScale');
+    if (!input || input.dataset.bound === '1') return;
+    input.dataset.bound = '1';
+    var gesture = false;
+    function armUndo() {
+      if (gesture) return;
+      pushUndo();
+      gesture = true;
+    }
+    function endGesture() {
+      gesture = false;
+    }
+    input.addEventListener('pointerdown', armUndo);
+    input.addEventListener('keydown', function (event) {
+      var key = event.key;
+      var undoKey = (event.ctrlKey || event.metaKey) && !event.shiftKey && key.toLowerCase() === 'z';
+      if (key === 'Delete' || key === 'Backspace' || undoKey) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      if (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'ArrowUp' || key === 'ArrowDown' || key === 'Home' || key === 'End') {
+        armUndo();
+      }
+    });
+    input.addEventListener('input', function () {
+      armUndo();
+      applyLeafScale(Number(input.value));
+    });
+    input.addEventListener('pointerup', endGesture);
+    input.addEventListener('pointercancel', endGesture);
+    input.addEventListener('keyup', endGesture);
+    input.addEventListener('change', endGesture);
+    input.addEventListener('blur', endGesture);
+    input.addEventListener('wheel', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }, { passive: false });
+    var tools = document.querySelector('.tools');
+    if (tools && tools.dataset.bound !== '1') {
+      tools.dataset.bound = '1';
+      tools.addEventListener('wheel', function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }, { passive: false });
+    }
+  }
+
   function bind() {
     if (listenersBound) return;
     listenersBound = true;
@@ -1070,8 +1187,10 @@
     document.getElementById('btnLoad').addEventListener('click', function () {
       document.getElementById('fileJson').click();
     });
+    document.getElementById('btnReset').addEventListener('click', resetToSeed);
     document.getElementById('fileJson').addEventListener('change', onFile);
     document.getElementById('previewStates').addEventListener('change', onPreview);
+    bindLeafScale();
     window.addEventListener('resize', function () {
       if (!svg) return;
       R.drawSky(svg, svg.clientWidth, svg.clientHeight);
@@ -1137,6 +1256,15 @@
       if (gen !== applyGen) return;
       var seed = await fetchJson('../tree-shape.json');
       if (gen !== applyGen) return;
+      var seeded = validateShape(seed, catalog);
+      if (gen !== applyGen) return;
+      if (seeded.ok) {
+        seedShape = JSON.parse(JSON.stringify(seeded.shape));
+        seedNote = seeded.note || '';
+      } else {
+        seedShape = null;
+        seedNote = '';
+      }
       var savedText = readSaved();
       var loaded = null;
       var note = '';
@@ -1150,15 +1278,13 @@
         }
       }
       if (!loaded) {
-        var seeded = validateShape(seed, catalog);
-        if (gen !== applyGen) return;
-        if (!seeded.ok) {
-          setStatus(seeded.error);
+        if (!seedShape) {
+          setStatus(seeded.error || 'Could not load the tree.');
           markReady();
           return;
         }
-        loaded = seeded.shape;
-        if (!note) note = seeded.note;
+        loaded = JSON.parse(JSON.stringify(seedShape));
+        if (!note) note = seedNote;
       }
       if (gen !== applyGen) return;
       shape = loaded;
