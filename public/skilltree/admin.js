@@ -323,10 +323,18 @@ function tutorShell(range) {
     el('p', { class: 'meta', id: 'sgTutorStatus', text: 'Loading usage…' }));
 }
 
-function tutorMissing() {
+function tutorMissing(range) {
   return el('section', { class: 'card', id: 'sgTutor' },
     el('h2', { text: 'Professor Ginkgo' }),
+    rangeButtons(range),
     el('p', { class: 'tutor-need', id: 'sgTutorNeed', text: 'Usage dashboard needs the admin_tutor_usage migration' }));
+}
+
+function tutorError(range) {
+  return el('section', { class: 'card', id: 'sgTutor' },
+    el('h2', { text: 'Professor Ginkgo' }),
+    rangeButtons(range),
+    el('p', { class: 'tutor-need', id: 'sgTutorError', text: 'Usage could not be loaded.' }));
 }
 
 function tutorPanel(data, range) {
@@ -383,6 +391,14 @@ function isAdminRefusal(data) {
   return /admins only/i.test(String(data.message || ''));
 }
 
+function isMissingRpc(res, data) {
+  if (res && res.status === 404) return true;
+  if (!data || typeof data !== 'object') return false;
+  if (String(data.code || '') === 'PGRST202') return true;
+  const message = String(data.message || '');
+  return /could not find the function/i.test(message) && /admin_tutor_usage/i.test(message);
+}
+
 async function fetchTutor(range, token) {
   const cfg = window.SKILLTREE_CONFIG && window.SKILLTREE_CONFIG.supabase;
   if (!cfg || !cfg.url || !cfg.anonKey || !token) return { state: 'missing' };
@@ -399,7 +415,7 @@ async function fetchTutor(range, token) {
       referrerPolicy: 'no-referrer'
     });
   } catch (e) {
-    return { state: 'missing' };
+    return { state: 'error' };
   }
   let data = null;
   try { data = await res.json(); } catch (e) { data = null; }
@@ -407,7 +423,8 @@ async function fetchTutor(range, token) {
     try { data = JSON.parse(data); } catch (e) { data = null; }
   }
   if (isAdminRefusal(data)) return { state: 'denied' };
-  if (!res.ok || !data || data.ok !== true) return { state: 'missing' };
+  if (isMissingRpc(res, data)) return { state: 'missing' };
+  if (!res.ok || !data || data.ok !== true) return { state: 'error' };
   return { state: 'ok', data: data };
 }
 
@@ -423,8 +440,12 @@ async function refreshTutor(range) {
     renderDenied();
     return;
   }
+  if (result.state === 'missing') {
+    replaceTutor(tutorMissing(range));
+    return;
+  }
   if (result.state !== 'ok') {
-    replaceTutor(tutorMissing());
+    replaceTutor(tutorError(range));
     return;
   }
   replaceTutor(tutorPanel(result.data, range));

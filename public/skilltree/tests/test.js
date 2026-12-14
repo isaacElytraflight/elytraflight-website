@@ -228,6 +228,10 @@ function respondTutorUsage(req, page, record) {
     send(500, { message: 'db down' });
     return true;
   }
+  if (mode === 'network') {
+    req.abort('failed');
+    return true;
+  }
   const hold = page && page._tutorHold;
   if (hold && hold[key]) {
     page._tutorHeld = page._tutorHeld || [];
@@ -15318,6 +15322,9 @@ async function test(name, fn) {
       assert(box.spend > 80 && box.spend <= box.vw + 1, 'spend chart ' + box.spend + ' at ' + width);
       assert(box.users > 80 && box.users <= box.vw + 1, 'users chart ' + box.users + ' at ' + width);
     }
+    await p.setViewport({ width: 1400, height: 800 });
+    const mainWidth = await p.$eval('main', el => el.getBoundingClientRect().width);
+    assert(mainWidth <= 1100, 'main wider than 1100: ' + mainWidth);
     await p._ctx.close();
   });
 
@@ -15358,12 +15365,32 @@ async function test(name, fn) {
     await missing.waitForSelector('#sgAlerts');
     const missingText = await missing.evaluate(() => document.body.innerText);
     assert(/Usage dashboard needs the admin_tutor_usage migration/.test(missingText));
+    assert(!/Usage could not be loaded/.test(missingText));
     assert(/Usage and question alerts/.test(missingText));
     assert.strictEqual(await missing.$('#sgTutorSpend'), null);
     assert.strictEqual(await missing.$('#sgTutorTotals'), null);
-    assert.strictEqual(await missing.$('#sgRanges'), null);
+    assert(await missing.$('#sgRanges'));
     assert(!/\$0\.00/.test(missingText));
     await missing._ctx.close();
+
+    const down = await newPage(null, { session: tutorSession });
+    down._dashboardBody = dashFixture;
+    down._tutorMode = 'error';
+    await down.goto(ADMIN_URL, { waitUntil: 'networkidle0' });
+    await down.waitForSelector('#sgTutorError');
+    const downText = await down.$eval('#sgTutor', el => el.innerText);
+    assert(/Usage could not be loaded/.test(downText));
+    assert(!/admin_tutor_usage migration/.test(downText));
+    assert.strictEqual(await down.$('#sgTutorSpend'), null);
+    assert.strictEqual(await down.$('#sgTutorTotals'), null);
+    assert(!/\$/.test(downText), downText);
+    down._tutorMode = null;
+    down._tutorBody = () => tutorRich;
+    await down.click('#sgRange7');
+    for (let i = 0; i < 40 && tutorRanges(down).filter(range => range === 7).length < 1; i++) await sleep(40);
+    await down.waitForSelector('#sgTutorSpend');
+    assert(/\$1\.50/.test(await down.evaluate(() => document.body.innerText)));
+    await down._ctx.close();
   });
 
   await test('tutor usage range toggle ignores a late stale response', async () => {
