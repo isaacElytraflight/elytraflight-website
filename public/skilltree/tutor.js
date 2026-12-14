@@ -680,16 +680,21 @@
       }));
     });
     host.append(stage);
-    const current = stage.querySelector('.disc-node.sel');
-    if (current) {
-      const pad = 8;
-      const hostRect = host.getBoundingClientRect();
-      const nodeRect = current.getBoundingClientRect();
-      if (nodeRect.top < hostRect.top + pad) host.scrollTop += nodeRect.top - hostRect.top - pad;
-      else if (nodeRect.bottom > hostRect.bottom - pad) host.scrollTop += nodeRect.bottom - hostRect.bottom + pad;
-      if (nodeRect.left < hostRect.left + pad) host.scrollLeft += nodeRect.left - hostRect.left - pad;
-      else if (nodeRect.right > hostRect.right - pad) host.scrollLeft += nodeRect.right - hostRect.right + pad;
-    }
+    scrollSelectedNode();
+  }
+
+  function scrollSelectedNode() {
+    const host = $('tutorTree');
+    if (!host) return;
+    const current = host.querySelector('.disc-node.sel');
+    if (!current) return;
+    const pad = 8;
+    const hostRect = host.getBoundingClientRect();
+    const nodeRect = current.getBoundingClientRect();
+    if (nodeRect.top < hostRect.top + pad) host.scrollTop += nodeRect.top - hostRect.top - pad;
+    else if (nodeRect.bottom > hostRect.bottom - pad) host.scrollTop += nodeRect.bottom - hostRect.bottom + pad;
+    if (nodeRect.left < hostRect.left + pad) host.scrollLeft += nodeRect.left - hostRect.left - pad;
+    else if (nodeRect.right > hostRect.right - pad) host.scrollLeft += nodeRect.right - hostRect.right + pad;
   }
 
   function renderSelected() {
@@ -790,8 +795,9 @@
   }
 
   function landReply(text, replyParent, pendingId) {
-    const stayed = !!(pendingId && state.tree.selectedId === pendingId);
-    addTreeNode('tutor', text, replyParent, stayed ? null : { select: false });
+    const selected = state.tree.selectedId;
+    const leftForAnother = !!(pendingId && selected && selected !== pendingId);
+    addTreeNode('tutor', text, replyParent, leftForAnother ? { select: false } : null);
   }
 
   async function refreshAuth() {
@@ -1021,7 +1027,7 @@
     window.addEventListener('resize', () => {
       if (state.open) {
         placeTutor();
-        renderTree();
+        scrollSelectedNode();
       }
       fitTutorInput();
     });

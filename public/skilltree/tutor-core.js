@@ -510,13 +510,17 @@
       guard += 1;
       const map = discussionMap(nodes);
       const protect = Object.create(null);
-      let cur = keepId;
-      const walked = Object.create(null);
-      while (cur && map[cur] && !walked[cur]) {
-        walked[cur] = 1;
-        protect[cur] = 1;
-        cur = map[cur].parentId;
+      function shield(id) {
+        let cur = id;
+        const walked = Object.create(null);
+        while (cur && map[cur] && !walked[cur]) {
+          walked[cur] = 1;
+          protect[cur] = 1;
+          cur = map[cur].parentId;
+        }
       }
+      shield(keepId);
+      shield(tree.selectedId);
       const victim = nodes.slice().sort((a, b) => a.created - b.created).find(node => !protect[node.id]);
       if (!victim) break;
       nodes = nodes.filter(node => node.id !== victim.id).map(node => {

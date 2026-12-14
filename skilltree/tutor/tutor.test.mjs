@@ -616,6 +616,39 @@ test('the tutor prompt keeps the full ancestor path while the pane shows one pai
   assert.deepEqual(prompt, texts);
 });
 
+test('pruning a late reply keeps the node the student is viewing', () => {
+  let tree = core.emptyDiscussion();
+  let parent = null;
+  let rootId = null;
+  for (let i = 0; i < 78; i++) {
+    const added = core.discussionAdd(tree, {
+      role: i % 2 ? 'tutor' : 'student',
+      text: 'cap ' + i,
+      parentId: parent
+    });
+    tree = added.tree;
+    if (i === 0) rootId = added.node.id;
+    parent = added.node.id;
+  }
+  const side = core.discussionAdd(tree, { role: 'student', text: 'side view', parentId: rootId, select: false });
+  tree = side.tree;
+  const spare = core.discussionAdd(tree, { role: 'student', text: 'spare leaf', parentId: rootId, select: false });
+  tree = spare.tree;
+  assert.equal(tree.nodes.length, 80);
+  const viewing = core.discussionSelect(tree, side.node.id);
+  const extra = core.discussionAdd(viewing, {
+    role: 'tutor',
+    text: 'late reply',
+    parentId: parent,
+    select: false
+  });
+  assert.equal(extra.tree.nodes.length, 80);
+  assert.equal(extra.tree.selectedId, side.node.id);
+  assert.equal(extra.tree.nodes.some(node => node.text === 'side view'), true);
+  assert.equal(extra.tree.nodes.some(node => node.text === 'spare leaf'), false);
+  assert.equal(extra.tree.nodes.some(node => node.text === 'late reply'), true);
+});
+
 test('the proxy migration records usage, keeps RLS on, and does not edit questions', () => {
   const sql = fs.readFileSync(path.join(root, 'skilltree', 'supabase', 'migrations', '20261205120000_tutor_usage_and_consent.sql'), 'utf8');
   assert.equal(sql.includes('tutor_usage_daily'), true);
