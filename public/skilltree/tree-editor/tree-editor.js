@@ -77,6 +77,12 @@
     return {
       version: 1,
       leaf_scale: num(source.leaf_scale),
+      style: (function () {
+        var style = R.resolveStyle(source);
+        var out = {};
+        Object.keys(style).forEach(function (key) { out[key] = num(style[key]); });
+        return out;
+      })(),
       trunk: {
         height: num(source.trunk.height),
         base_half_width: num(source.trunk.base_half_width),
@@ -233,6 +239,7 @@
       shape: {
         version: 1,
         leaf_scale: leafScaleOf(parsed.leaf_scale),
+        style: R.resolveStyle(parsed),
         trunk: {
           height: trunk.height,
           base_half_width: trunk.base_half_width,
@@ -557,6 +564,110 @@
     paintCanvas();
     paintPanel();
     syncLeafScale();
+    syncStyle();
+  }
+
+  function applyStyleKey(key, raw) {
+    if (!shape || !R.STYLE_LIMITS[key]) return;
+    var style = R.resolveStyle(shape);
+    var value = Math.round(Number(raw) * 100) / 100;
+    style[key] = value;
+    shape.style = R.resolveStyle({ style: style });
+    autosave();
+    paintAll();
+  }
+
+  function syncStyle() {
+    if (!shape) return;
+    var style = R.resolveStyle(shape);
+    shape.style = style;
+    var inputs = document.querySelectorAll('[data-style-key]');
+    for (var i = 0; i < inputs.length; i++) {
+      var input = inputs[i];
+      var key = input.getAttribute('data-style-key');
+      var value = style[key];
+      if (typeof value !== 'number') continue;
+      var shown = value.toFixed(2);
+      var label = document.getElementById(input.id + 'Value');
+      if (label) label.textContent = shown;
+      input.setAttribute('aria-valuetext', shown);
+      var lim = R.STYLE_LIMITS[key];
+      if (lim) {
+        input.min = String(lim[0]);
+        input.max = String(lim[1]);
+        input.step = '0.01';
+      }
+      if (document.activeElement !== input && input.value !== shown) input.value = shown;
+    }
+  }
+
+  function resetProportions() {
+    if (!shape) return;
+    var next = R.resolveStyle({});
+    if (JSON.stringify(R.resolveStyle(shape)) === JSON.stringify(next)) {
+      syncStyle();
+      return;
+    }
+    pushUndo();
+    shape.style = next;
+    autosave();
+    paintAll();
+    setStatus('Proportions reset.');
+  }
+
+  function bindStyleControls() {
+    var root = document.getElementById('proportions');
+    if (!root || root.dataset.bound === '1') return;
+    root.dataset.bound = '1';
+    var gesture = false;
+    function armUndo() {
+      if (gesture) return;
+      pushUndo();
+      gesture = true;
+    }
+    function endGesture() {
+      gesture = false;
+    }
+    var inputs = root.querySelectorAll('[data-style-key]');
+    for (var i = 0; i < inputs.length; i++) {
+      (function (input) {
+        input.addEventListener('pointerdown', armUndo);
+        input.addEventListener('keydown', function (event) {
+          var key = event.key;
+          var undoKey = (event.ctrlKey || event.metaKey) && !event.shiftKey && key.toLowerCase() === 'z';
+          if (key === 'Delete' || key === 'Backspace' || undoKey) {
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+          }
+          if (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'ArrowUp' || key === 'ArrowDown' || key === 'Home' || key === 'End') {
+            armUndo();
+          }
+        });
+        input.addEventListener('input', function () {
+          armUndo();
+          applyStyleKey(input.getAttribute('data-style-key'), input.value);
+        });
+        input.addEventListener('pointerup', endGesture);
+        input.addEventListener('pointercancel', endGesture);
+        input.addEventListener('keyup', endGesture);
+        input.addEventListener('change', endGesture);
+        input.addEventListener('blur', function () {
+          endGesture();
+          syncStyle();
+        });
+        input.addEventListener('wheel', function (event) {
+          event.preventDefault();
+          event.stopPropagation();
+        }, { passive: false });
+      })(inputs[i]);
+    }
+    var reset = document.getElementById('btnResetProportions');
+    if (reset) reset.addEventListener('click', resetProportions);
+    root.addEventListener('wheel', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }, { passive: false });
   }
 
   function syncLeafScale() {
@@ -689,13 +800,15 @@
             return { shoot: shoot, d: 0 };
           }
         }
-        var twigCover = consider(shoot, twig.samples, R.twigRibbonWidth, 0);
+        var twigCover = consider(shoot, twig.samples, twig.widthAt || R.twigRibbonWidth, 0);
         if (twigCover.hit) return { shoot: shoot, d: 0 };
       }
-      var wood = consider(shoot, shoot.samples, R.shootRibbonWidth, stroke);
+      var wood = consider(shoot, shoot.samples, shoot.widthAt || R.shootRibbonWidth, stroke);
       if (wood.hit) return { shoot: shoot, d: 0 };
       if (shoot.short) {
-        var flag = R.chainOutline(world.x, world.y, shoot.samples, function () { return 16; }, 5);
+        var flagAt = shoot.flagWidthAt || function () { return shoot.flagWidth == null ? 16 : shoot.flagWidth; };
+        var flagS = shoot.flagStroke == null ? 5 : shoot.flagStroke;
+        var flag = R.chainOutline(world.x, world.y, shoot.samples, flagAt, flagS);
         if (flag.hit) return { shoot: shoot, d: 0 };
       }
     }
@@ -706,15 +819,22 @@
     if (!model) return null;
     var best = null;
     var bestD = Infinity;
+    var bestOn = false;
     model.limbs.forEach(function (limb) {
       var limit = Math.max(16 / view.k, 14);
-      var d = R.distToChain(world.x, world.y, limb.samples);
-      if (d < limit && d < bestD) {
-        bestD = d;
+      var widthAt = limb.widthAt || function (t) { return 28 * (1 - t) + 8 * t; };
+      var cover = R.chainCover(world.x, world.y, limb.samples, widthAt, 0);
+      var onWood = cover.hit;
+      if (!onWood && !(cover.d < limit)) return;
+      var better = !best || (onWood && !bestOn) || (onWood === bestOn && cover.d < bestD);
+      if (better) {
         best = limb;
+        bestD = cover.d;
+        bestOn = onWood;
       }
     });
-    return best ? { limb: best, d: bestD } : null;
+    /* Painted limb wood beats a shoot that is only nearby. */
+    return best ? { limb: best, d: bestOn ? 0 : bestD } : null;
   }
 
   function shootGrab(shootId, world) {
@@ -887,24 +1007,33 @@
   function dragLimb(id, part, world) {
     var limb = findLimb(id);
     if (!limb || !shape) return;
+    var style = R.resolveStyle(shape);
+    var trunk = R.visualTrunk(shape.trunk, style);
     if (part === 'base') {
-      limb.base_t = clamp(-world.y / shape.trunk.height, 0.02, 0.98);
+      limb.base_t = clamp(-world.y / trunk.height, 0.02, 0.98);
       return;
     }
     if (part === 'tip') {
-      var base = R.trunkPoint(shape.trunk, limb.base_t);
+      var base = R.trunkPoint(trunk, limb.base_t);
       var dx = world.x - base.x;
       var dy = world.y - base.y;
-      limb.length = clamp(Math.hypot(dx, dy), 48, 4000);
+      limb.length = clamp(Math.hypot(dx, dy) / style.tree_size, 48, 4000);
       if (Math.abs(dx) > 0.5) limb.side = dx >= 0 ? 'right' : 'left';
       limb.angle = Math.atan2(Math.abs(dx), -dy) * 180 / Math.PI;
       return;
     }
     if (part === 'mid') {
-      var curve = R.limbCurve(limb, shape.trunk);
+      var visual = {
+        base_t: limb.base_t,
+        side: limb.side,
+        angle: limb.angle,
+        length: limb.length * style.tree_size,
+        bend: limb.bend * style.tree_size
+      };
+      var curve = R.limbCurve(visual, trunk);
       var vx = world.x - curve.chordMid.x;
       var vy = world.y - curve.chordMid.y;
-      limb.bend = clamp(2 * (vx * curve.perp.x + vy * curve.perp.y), -400, 400);
+      limb.bend = clamp(2 * (vx * curve.perp.x + vy * curve.perp.y) / style.tree_size, -400, 400);
     }
   }
 
@@ -928,7 +1057,8 @@
     while (rel > 180) rel -= 360;
     while (rel < -180) rel += 360;
     shoot.angle = rel;
-    shoot.length = clamp(Math.hypot(world.x - origin.x, world.y - origin.y), 36, 4000);
+    var treeSize = R.resolveStyle(shape).tree_size;
+    shoot.length = clamp(Math.hypot(world.x - origin.x, world.y - origin.y) / treeSize, 36, 4000);
   }
 
   function onPointerUp(event) {
@@ -1318,6 +1448,7 @@
     document.getElementById('fileJson').addEventListener('change', onFile);
     document.getElementById('previewStates').addEventListener('change', onPreview);
     bindLeafScale();
+    bindStyleControls();
     window.addEventListener('resize', function () {
       if (!svg) return;
       R.drawSky(svg, svg.clientWidth, svg.clientHeight);
@@ -1458,9 +1589,8 @@
   function pointForShoot(id, along) {
     var shoot = model && model.shoots.find(function (item) { return item.id === id; });
     if (!shoot) return null;
-    var source = findShoot(id);
     var u = along == null ? 0.45 : along;
-    return worldToClient(shoot.base.x + shoot.dir.x * source.length * u, shoot.base.y + shoot.dir.y * source.length * u);
+    return worldToClient(shoot.base.x + shoot.dir.x * shoot.length * u, shoot.base.y + shoot.dir.y * shoot.length * u);
   }
 
   function pointForHandle(kind, id, part) {

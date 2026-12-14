@@ -16,6 +16,13 @@
    {
      "version": 1,
      "leaf_scale": optional number, drawn multiplier clamped to 0.3..30,
+     "style": optional proportions. Missing or invalid keys use the defaults below.
+       tree_size, trunk_width, trunk_height, limb_thickness, shoot_thickness,
+       twig_thickness, and leaf_spacing default to 1.
+       twig_spacing defaults to 1, which keeps today's gaps. 0 packs a shoot's
+       twigs into a tight cluster; the maximum spreads them along the whole shoot.
+       tree_size scales the trunk, limbs, shoots, and twigs — lengths and widths —
+       uniformly about the trunk base.
      "trunk": { "height": number > 0, "base_half_width": number > 0, "top_half_width": number > 0 },
      "limbs": [{ "id", "discipline", "base_t": 0..1 up the trunk, "side": "left"|"right",
                  "angle": degrees, "length": number > 0, "bend": number }],
@@ -175,7 +182,8 @@
   }
 
   function shootRibbonWidth(t) { return 10 * (1 - t) + 2.4 * t; }
-  function twigRibbonWidth(t) { return 4.2 * (1 - t) + 1.3 * t; }
+  /* About 30% of the shoot's base width, tapering toward the tip. */
+  function twigRibbonWidth(t) { return 3 * (1 - t) + 0.93 * t; }
 
   function widthAtProjection(widthAt, a, b, u) {
     var ta = a.t == null ? 0 : a.t;
@@ -387,16 +395,163 @@
     return geom + glow;
   }
 
+  var STYLE_KEYS = [
+    'tree_size',
+    'trunk_width',
+    'trunk_height',
+    'limb_thickness',
+    'shoot_thickness',
+    'twig_thickness',
+    'leaf_spacing',
+    'twig_spacing'
+  ];
+
+  var STYLE_DEFAULTS = {
+    tree_size: 1,
+    trunk_width: 1,
+    trunk_height: 1,
+    limb_thickness: 1,
+    shoot_thickness: 1,
+    twig_thickness: 1,
+    leaf_spacing: 1,
+    twig_spacing: 1
+  };
+
+  var STYLE_LIMITS = {
+    tree_size: [0.25, 2.5],
+    trunk_width: [0.25, 2.5],
+    trunk_height: [0.25, 2.5],
+    limb_thickness: [0.25, 2.5],
+    shoot_thickness: [0.25, 2.5],
+    twig_thickness: [0.25, 2.5],
+    leaf_spacing: [0.25, 3],
+    twig_spacing: [0, 2]
+  };
+
+  function resolveStyle(shape) {
+    var raw = shape && shape.style;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) raw = {};
+    var out = {};
+    for (var i = 0; i < STYLE_KEYS.length; i++) {
+      var key = STYLE_KEYS[i];
+      var value = raw[key];
+      var lim = STYLE_LIMITS[key];
+      if (typeof value !== 'number' || !isFinite(value)) value = STYLE_DEFAULTS[key];
+      if (value < lim[0]) value = lim[0];
+      if (value > lim[1]) value = lim[1];
+      out[key] = value;
+    }
+    return out;
+  }
+
+  function visualTrunk(trunk, style) {
+    var resolved = style && typeof style.tree_size === 'number' ? style : resolveStyle({ style: style });
+    return {
+      height: trunk.height * resolved.tree_size * resolved.trunk_height,
+      base_half_width: trunk.base_half_width * resolved.tree_size * resolved.trunk_width,
+      top_half_width: trunk.top_half_width * resolved.tree_size * resolved.trunk_width,
+      xScale: resolved.tree_size * resolved.trunk_width,
+      yScale: resolved.tree_size * resolved.trunk_height
+    };
+  }
+
+  function metricsOf(style) {
+    var s = style.tree_size;
+    return {
+      leafBase: METRICS.leafBase * s,
+      leafTip: METRICS.leafTip * s,
+      leafGap: METRICS.leafGap * s,
+      twigLength: METRICS.twigLength * s,
+      clusterCap: 10 * s
+    };
+  }
+
+  function limbWidthFn(style) {
+    var scale = style.tree_size * style.limb_thickness;
+    return function (t) { return (28 * (1 - t) + 8 * t) * scale; };
+  }
+
+  function shootWidthFn(style) {
+    var scale = style.tree_size * style.shoot_thickness;
+    return function (t) { return shootRibbonWidth(t) * scale; };
+  }
+
+  function twigWidthFn(style) {
+    var scale = style.tree_size * style.twig_thickness;
+    return function (t) { return twigRibbonWidth(t) * scale; };
+  }
+
+  /* Distances from the shoot base. spacing 1 is the historical gap, then clamped onto the shoot. */
+  function twigDistances(count, shootLen, style) {
+    var m = metricsOf(style);
+    var gap = m.leafGap;
+    var need = count <= 0 ? m.leafBase : m.leafBase + m.leafTip + Math.max(count - 1, 0) * m.leafGap;
+    if (count > 1 && shootLen + 0.5 < need) {
+      gap = Math.max(shootLen - m.leafBase - m.leafTip, m.leafGap) / (count - 1);
+    }
+    var classic = [];
+    for (var i = 0; i < count; i++) classic.push(m.leafBase + i * gap);
+    var spacing = style.twig_spacing;
+    var raw = classic;
+    if (count > 0 && spacing !== 1) {
+      raw = [];
+      if (spacing < 1) {
+        var tightStart = Math.min(m.leafBase * 0.35, shootLen);
+        var tightSpan = Math.min(m.leafGap * 0.35, shootLen * 0.12);
+        var tightGap = count > 1 ? tightSpan / (count - 1) : 0;
+        for (var t = 0; t < count; t++) {
+          var tight = tightStart + t * tightGap;
+          raw.push(tight + (classic[t] - tight) * spacing);
+        }
+      } else {
+        var inset = Math.min(m.leafBase * 0.2, shootLen * 0.08);
+        var end = Math.max(shootLen - inset, inset);
+        var fullGap = count > 1 ? (end - inset) / (count - 1) : 0;
+        var span = STYLE_LIMITS.twig_spacing[1] - 1;
+        var u = span ? (spacing - 1) / span : 1;
+        if (u < 0) u = 0;
+        if (u > 1) u = 1;
+        for (var f = 0; f < count; f++) {
+          var full = count === 1 ? Math.min(Math.max(m.leafBase, inset), shootLen) : inset + f * fullGap;
+          raw.push(classic[f] + (full - classic[f]) * u);
+        }
+      }
+    }
+    var out = [];
+    for (var k = 0; k < raw.length; k++) {
+      var d = raw[k];
+      if (d < 0) d = 0;
+      if (d > shootLen) d = shootLen;
+      out.push(d);
+    }
+    return out;
+  }
+
   function layout(shape, chaptersByCourse) {
-    var trunk = shape.trunk;
+    var style = resolveStyle(shape);
+    var trunk = visualTrunk(shape.trunk, style);
+    var metrics = metricsOf(style);
     var bounds = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
     var flare = trunk.base_half_width * 2.05;
-    include(bounds, -flare, trunk.base_half_width * 0.55);
-    include(bounds, flare, -trunk.height - 16);
+    var ys = trunk.yScale || 1;
+    var cap = Math.max(16 * style.tree_size, 10 * ys);
+    var root = Math.max(trunk.base_half_width * 0.55, 42 * ys);
+    include(bounds, -flare, root);
+    include(bounds, flare, -trunk.height - cap);
     var leafScale = drawnLeafScale(shape);
+    var limbWidth = limbWidthFn(style);
+    var shootWidth = shootWidthFn(style);
+    var twigWidth = twigWidthFn(style);
 
     var limbs = shape.limbs.map(function (limb) {
-      var curve = limbCurve(limb, trunk);
+      var drawn = {
+        base_t: limb.base_t,
+        side: limb.side,
+        angle: limb.angle,
+        length: limb.length * style.tree_size,
+        bend: limb.bend * style.tree_size
+      };
+      var curve = limbCurve(drawn, trunk);
       var samples = sampleCurve(curve);
       samples.forEach(function (p) { include(bounds, p.x, p.y); });
       return {
@@ -407,7 +562,8 @@
         samples: samples,
         base: curve.s,
         tip: curve.e,
-        mid: pointOnCurve(curve, 0.5)
+        mid: pointOnCurve(curve, 0.5),
+        widthAt: limbWidth
       };
     });
     var limbById = {};
@@ -423,30 +579,27 @@
       var tangent = tangentOnCurve(limb.curve, shoot.t);
       var rad = Math.atan2(tangent.y, tangent.x) + shoot.angle * Math.PI / 180;
       var dir = { x: Math.cos(rad), y: Math.sin(rad) };
-      var tip = { x: origin.x + dir.x * shoot.length, y: origin.y + dir.y * shoot.length };
+      var visualLen = shoot.length * style.tree_size;
+      var tip = { x: origin.x + dir.x * visualLen, y: origin.y + dir.y * visualLen };
       var samples = [];
       var steps = 8;
       for (var i = 0; i <= steps; i++) {
         var u = i / steps;
         samples.push({
-          x: origin.x + dir.x * shoot.length * u,
-          y: origin.y + dir.y * shoot.length * u,
+          x: origin.x + dir.x * visualLen * u,
+          y: origin.y + dir.y * visualLen * u,
           t: u
         });
       }
       var chapters = (chaptersByCourse && chaptersByCourse[shoot.course]) || [];
-      var need = requiredLength(chapters.length);
-      var short = shoot.length + 0.5 < need;
-      var gap = METRICS.leafGap;
-      if (short && chapters.length > 1) {
-        var span = Math.max(shoot.length - METRICS.leafBase - METRICS.leafTip, METRICS.leafGap);
-        gap = span / (chapters.length - 1);
-      }
+      var need = requiredLength(chapters.length) * style.tree_size;
+      var short = visualLen + 0.5 < need;
+      var dists = twigDistances(chapters.length, visualLen, style);
       var sideN = norm(-dir.y, dir.x);
       var leafIndex = 0;
       var flat = [];
       var twigs = chapters.map(function (chapter, index) {
-        var dist = METRICS.leafBase + index * gap;
+        var dist = dists[index];
         var along = {
           x: origin.x + dir.x * dist,
           y: origin.y + dir.y * dist
@@ -458,7 +611,7 @@
         var chapterId = chapter.id || ('chapter-' + index);
         var jitter = twigJitter(shoot.course, chapterId);
         var twigDir = rotateVec(outward, jitter.angle);
-        var twigLen = METRICS.twigLength * jitter.length;
+        var twigLen = metrics.twigLength * jitter.length;
         var twigTip = {
           x: along.x + twigDir.x * twigLen,
           y: along.y + twigDir.y * twigLen
@@ -470,10 +623,13 @@
         var twigSide = norm(-twigDir.y, twigDir.x);
         var skills = skillIdsOf(chapter);
         var n = skills.length;
-        var cluster = Math.min(twigLen * 0.4, 10);
+        var baseCluster = Math.min(twigLen * 0.4, metrics.clusterCap);
+        var cluster = Math.min(twigLen * 0.92, baseCluster * style.leaf_spacing);
         var denom = Math.max(n - 1, 1);
         var leaves = skills.map(function (skillId, sIndex) {
           var alongT = n === 1 ? twigLen * 0.92 : (twigLen - cluster) + (sIndex / denom) * cluster;
+          if (alongT < 0) alongT = 0;
+          if (alongT > twigLen) alongT = twigLen;
           var px = along.x + twigDir.x * alongT;
           var py = along.y + twigDir.y * alongT;
           var leafJ = leafJitter(shoot.course, chapterId, skillId);
@@ -521,7 +677,8 @@
           jitterAngle: jitter.angle,
           jitterLength: jitter.length,
           samples: twigSamples,
-          leaves: leaves
+          leaves: leaves,
+          widthAt: twigWidth
         };
       });
       samples.forEach(function (p) { include(bounds, p.x, p.y); });
@@ -532,7 +689,7 @@
         course: shoot.course,
         t: shoot.t,
         angle: shoot.angle,
-        length: shoot.length,
+        length: visualLen,
         base: origin,
         tip: tip,
         dir: dir,
@@ -540,14 +697,25 @@
         twigs: twigs,
         leaves: flat,
         short: short,
-        chapterCount: chapters.length
+        chapterCount: chapters.length,
+        widthAt: shootWidth,
+        flagWidth: 16 * style.tree_size,
+        flagStroke: 5 * style.tree_size,
+        flagWidthAt: (function (woodAt, pad, stroke) {
+          return function (t) {
+            var outer = woodAt(t) + stroke;
+            return outer > pad ? outer : pad;
+          };
+        })(shootWidth, 16 * style.tree_size, 5 * style.tree_size),
+        labelReach: 16 * style.tree_size,
+        shortReach: 22 * style.tree_size
       });
     });
 
     if (!isFinite(bounds.minX)) {
-      bounds = { minX: -200, minY: -trunk.height, maxX: 200, maxY: 40 };
+      bounds = { minX: -200 * style.tree_size, minY: -trunk.height, maxX: 200 * style.tree_size, maxY: 40 * style.tree_size };
     }
-    return { trunk: trunk, limbs: limbs, shoots: shoots, bounds: bounds };
+    return { trunk: trunk, limbs: limbs, shoots: shoots, bounds: bounds, style: style };
   }
 
   /* Symbol space. The petiole base is the origin, and the fan grows toward -Y.
@@ -704,9 +872,10 @@
     woodGradient(defs, 'wood-front', '#c0844e', '#7a4e2c', '#4a2c18');
   }
 
-  function stemPath(ox, height, baseW, topW, lean) {
+  function stemPath(ox, height, baseW, topW, lean, yScale) {
+    if (!yScale) yScale = 1;
     var topY = -height;
-    var botY = 16;
+    var botY = 16 * yScale;
     var topL = ox - topW + lean;
     var topR = ox + topW + lean;
     var botL = ox - baseW;
@@ -719,13 +888,15 @@
       'Q', midL, midY, botL, botY,
       'Q', ox, botY + baseW * 0.42, botR, botY,
       'Q', midR, midY, topR, topY,
-      'Q', ox + lean, topY - 10, topL, topY,
+      'Q', ox + lean, topY - 10 * yScale, topL, topY,
       'Z'
     ].join(' ');
   }
 
   function trunkStamp(trunk) {
-    return trunk.height.toFixed(2) + ':' + trunk.base_half_width.toFixed(2) + ':' + trunk.top_half_width.toFixed(2);
+    var yScale = trunk.yScale || 1;
+    var xScale = trunk.xScale || 1;
+    return trunk.height.toFixed(2) + ':' + trunk.base_half_width.toFixed(2) + ':' + trunk.top_half_width.toFixed(2) + ':' + yScale.toFixed(3) + ':' + xScale.toFixed(3);
   }
 
   function drawTrunk(parent, trunk) {
@@ -733,27 +904,29 @@
     var H = trunk.height;
     var bw = trunk.base_half_width;
     var tw = trunk.top_half_width;
+    var ys = trunk.yScale || 1;
+    var xs = trunk.xScale || 1;
     var buttress = svgEl('path', {
       d: [
-        'M', -bw * 1.95, 10,
-        'C', -bw * 1.15, -70, -bw * 0.35, -110, 0, -48,
-        'C', bw * 0.35, -110, bw * 1.15, -70, bw * 1.95, 10,
-        'C', bw * 0.7, 42, -bw * 0.7, 42, -bw * 1.95, 10,
+        'M', -bw * 1.95, 10 * ys,
+        'C', -bw * 1.15, -70 * ys, -bw * 0.35, -110 * ys, 0, -48 * ys,
+        'C', bw * 0.35, -110 * ys, bw * 1.15, -70 * ys, bw * 1.95, 10 * ys,
+        'C', bw * 0.7, 42 * ys, -bw * 0.7, 42 * ys, -bw * 1.95, 10 * ys,
         'Z'
       ].join(' '),
       fill: 'url(#wood-deep)'
     });
     g.appendChild(buttress);
     g.appendChild(svgEl('path', {
-      d: stemPath(-bw * 0.28, H * 0.9, bw * 0.62, tw * 0.7, -16),
+      d: stemPath(-bw * 0.28, H * 0.9, bw * 0.62, tw * 0.7, -16 * xs, ys),
       fill: 'url(#wood-deep)'
     }));
     g.appendChild(svgEl('path', {
-      d: stemPath(bw * 0.34, H * 0.78, bw * 0.5, tw * 0.55, 18),
+      d: stemPath(bw * 0.34, H * 0.78, bw * 0.5, tw * 0.55, 18 * xs, ys),
       fill: 'url(#wood-mid)'
     }));
     g.appendChild(svgEl('path', {
-      d: stemPath(0, H, bw * 0.78, tw, 6),
+      d: stemPath(0, H, bw * 0.78, tw, 6 * xs, ys),
       fill: 'url(#wood-front)'
     }));
     var bark = svgEl('g', { fill: 'none', stroke: '#2a160e', 'stroke-opacity': '0.28', 'stroke-width': '1.4', 'stroke-linecap': 'round' });
@@ -771,15 +944,39 @@
   }
 
   function limbRibbon(limb) {
-    return ribbon(limb.samples, function (t) { return 28 * (1 - t) + 8 * t; });
+    var widthAt = limb.widthAt || function (t) { return 28 * (1 - t) + 8 * t; };
+    return ribbon(limb.samples, widthAt);
   }
 
   function shootRibbon(shoot) {
-    return ribbon(shoot.samples, shootRibbonWidth);
+    return ribbon(shoot.samples, shoot.widthAt || shootRibbonWidth);
+  }
+
+  function flagWidthOf(shoot) {
+    return shoot.flagWidth == null ? 16 : shoot.flagWidth;
+  }
+
+  function flagStrokeOf(shoot) {
+    return shoot.flagStroke == null ? 5 : shoot.flagStroke;
+  }
+
+  function flagDashOf(shoot) {
+    var scale = flagWidthOf(shoot) / 16;
+    return (10 * scale) + ' ' + (7 * scale);
+  }
+
+  function flagWidthAt(shoot) {
+    if (shoot.flagWidthAt) return shoot.flagWidthAt;
+    var pad = flagWidthOf(shoot);
+    return function () { return pad; };
+  }
+
+  function flagRibbon(shoot) {
+    return ribbon(shoot.samples, flagWidthAt(shoot));
   }
 
   function twigRibbon(twig) {
-    return ribbon(twig.samples, twigRibbonWidth);
+    return ribbon(twig.samples, twig.widthAt || twigRibbonWidth);
   }
 
   function drawLimb(parent, limb, selected) {
@@ -966,7 +1163,9 @@
       if (leaf.x + r > maxX) maxX = leaf.x + r;
       if (leaf.y + r > maxY) maxY = leaf.y + r;
     });
-    return { minX: minX - 2, minY: minY - 2, maxX: maxX + 2, maxY: maxY + 2 };
+    var pad = 2;
+    if (twig.widthAt) pad = Math.max(pad, twig.widthAt(0) / 2);
+    return { minX: minX - pad, minY: minY - pad, maxX: maxX + pad, maxY: maxY + pad };
   }
 
   function writeBox(node, box) {
@@ -1003,11 +1202,11 @@
       g.appendChild(svgEl('path', {
         class: 'short-flag',
         'data-role': 'shoot-flag',
-        d: ribbon(shoot.samples, function () { return 16; }),
+        d: flagRibbon(shoot),
         fill: 'none',
         stroke: '#e7b15a',
-        'stroke-width': '5',
-        'stroke-dasharray': '10 7'
+        'stroke-width': String(flagStrokeOf(shoot)),
+        'stroke-dasharray': flagDashOf(shoot)
       }));
     }
     g.appendChild(svgEl('path', {
@@ -1044,8 +1243,8 @@
         class: 'course-label tree-label',
         'data-role': 'course-label',
         'pointer-events': 'none',
-        x: (shoot.tip.x + shoot.dir.x * 16).toFixed(2),
-        y: (shoot.tip.y + shoot.dir.y * 16).toFixed(2),
+        x: (shoot.tip.x + shoot.dir.x * (shoot.labelReach == null ? 16 : shoot.labelReach)).toFixed(2),
+        y: (shoot.tip.y + shoot.dir.y * (shoot.labelReach == null ? 16 : shoot.labelReach)).toFixed(2),
         fill: '#f6f0e4',
         stroke: '#070b16',
         'stroke-width': '4',
@@ -1061,8 +1260,8 @@
         class: 'short-label tree-label',
         'data-role': 'short-label',
         'pointer-events': 'none',
-        x: (shoot.tip.x - shoot.dir.y * 22).toFixed(2),
-        y: (shoot.tip.y + shoot.dir.x * 22).toFixed(2),
+        x: (shoot.tip.x - shoot.dir.y * (shoot.shortReach == null ? 22 : shoot.shortReach)).toFixed(2),
+        y: (shoot.tip.y + shoot.dir.x * (shoot.shortReach == null ? 22 : shoot.shortReach)).toFixed(2),
         fill: '#f0c56a',
         'font-size': '13',
         'font-family': 'system-ui, sans-serif',
@@ -1124,17 +1323,21 @@
       var flagPath = shootNode.querySelector('[data-role="shoot-flag"]');
       if (shoot.short) {
         if (!flagPath) return false;
-        flagPath.setAttribute('d', ribbon(shoot.samples, function () { return 16; }));
+        flagPath.setAttribute('d', flagRibbon(shoot));
+        flagPath.setAttribute('stroke-width', String(flagStrokeOf(shoot)));
+        flagPath.setAttribute('stroke-dasharray', flagDashOf(shoot));
       }
       var course = shootNode.querySelector('[data-role="course-label"]');
       if (course) {
-        course.setAttribute('x', (shoot.tip.x + shoot.dir.x * 16).toFixed(2));
-        course.setAttribute('y', (shoot.tip.y + shoot.dir.y * 16).toFixed(2));
+        var reach = shoot.labelReach == null ? 16 : shoot.labelReach;
+        course.setAttribute('x', (shoot.tip.x + shoot.dir.x * reach).toFixed(2));
+        course.setAttribute('y', (shoot.tip.y + shoot.dir.y * reach).toFixed(2));
       }
       var shortLabel = shootNode.querySelector('[data-role="short-label"]');
       if (shortLabel) {
-        shortLabel.setAttribute('x', (shoot.tip.x - shoot.dir.y * 22).toFixed(2));
-        shortLabel.setAttribute('y', (shoot.tip.y + shoot.dir.x * 22).toFixed(2));
+        var side = shoot.shortReach == null ? 22 : shoot.shortReach;
+        shortLabel.setAttribute('x', (shoot.tip.x - shoot.dir.y * side).toFixed(2));
+        shortLabel.setAttribute('y', (shoot.tip.y + shoot.dir.x * side).toFixed(2));
       }
       var twigs = shoot.twigs || [];
       for (var t = 0; t < twigs.length; t++) {
@@ -1193,6 +1396,12 @@
 
   function poseStamp(model) {
     var h = 0x811c9dc5;
+    if (model.style) {
+      for (var s = 0; s < STYLE_KEYS.length; s++) {
+        h = mixHash(h, STYLE_KEYS[s]);
+        h = mixHash(h, Number(model.style[STYLE_KEYS[s]]).toFixed(4));
+      }
+    }
     if (model.trunk) {
       h = mixHash(h, model.trunk.height.toFixed(2));
       h = mixHash(h, model.trunk.base_half_width.toFixed(2));
@@ -1393,6 +1602,10 @@
     LEAF_SCALE_MIN: LEAF_SCALE_MIN,
     LEAF_SCALE_MAX: LEAF_SCALE_MAX,
     requiredLength: requiredLength,
+    resolveStyle: resolveStyle,
+    visualTrunk: visualTrunk,
+    STYLE_DEFAULTS: STYLE_DEFAULTS,
+    STYLE_LIMITS: STYLE_LIMITS,
     layout: layout,
     draw: draw,
     cull: cull,

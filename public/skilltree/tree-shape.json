@@ -1,6 +1,16 @@
 {
   "version": 1,
   "leaf_scale": 1.0,
+  "style": {
+    "tree_size": 1,
+    "trunk_width": 1,
+    "trunk_height": 1,
+    "limb_thickness": 1,
+    "shoot_thickness": 1,
+    "twig_thickness": 1,
+    "leaf_spacing": 1,
+    "twig_spacing": 1
+  },
   "trunk": {
     "height": 820,
     "base_half_width": 96,
