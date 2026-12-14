@@ -10,6 +10,7 @@ let started = false;
 let usageGen = 0;
 let usageRange = 30;
 let usageReady = false;
+let usageInFlight = false;
 
 function el(tag, props) {
   const node = document.createElement(tag);
@@ -434,9 +435,11 @@ async function refreshTutor(range) {
   const sessionGen = viewGen;
   const token = appliedToken;
   usageRange = range;
+  usageInFlight = true;
   markRange(range);
   const result = await fetchTutor(range, token);
   if (gen !== usageGen || sessionGen !== viewGen) return;
+  usageInFlight = false;
   if (result.state === 'denied') {
     usageReady = false;
     renderDenied();
@@ -465,7 +468,7 @@ function onMainClick(e) {
     range = Number(raw);
     if (range !== 7 && range !== 30 && range !== 90) return;
   }
-  if (range === usageRange && usageReady) return;
+  if (range === usageRange && (usageReady || usageInFlight)) return;
   refreshTutor(range);
 }
 

@@ -15395,6 +15395,28 @@ async function test(name, fn) {
     await down._ctx.close();
   });
 
+  await test('tutor usage same-range click during a request keeps the in-flight success', async () => {
+    const p = await newPage(null, { session: tutorSession });
+    p._dashboardBody = dashFixture;
+    p._tutorHold = { '30': true };
+    p._tutorBody = () => tutorRich;
+    await p.goto(ADMIN_URL, { waitUntil: 'domcontentloaded' });
+    await p.waitForSelector('#sgTutorStatus');
+    for (let i = 0; i < 50 && !(p._tutorHeld || []).some(item => item.range === '30'); i++) await sleep(40);
+    const held = (p._tutorHeld || []).find(item => item.range === '30');
+    assert(held, 'the first usage request was not held');
+    p._tutorMode = 'error';
+    await p.click('#sgRange30');
+    await sleep(250);
+    assert.strictEqual(tutorRanges(p).filter(range => range === 30).length, 1);
+    p._tutorMode = null;
+    held.respond(tutorRich);
+    await p.waitForSelector('#sgTutorSpend');
+    assert.strictEqual(await p.$('#sgTutorError'), null);
+    assert(/\$1\.50/.test(await p.evaluate(() => document.body.innerText)));
+    await p._ctx.close();
+  });
+
   await test('tutor usage range toggle ignores a late stale response', async () => {
     const thirty = tutorSlice('thirty@example.com', 3, '2026-12-10');
     const seven = tutorSlice('seven@example.com', 0.2, '2026-12-08');
