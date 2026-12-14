@@ -9638,6 +9638,7 @@ function applyLoadedExam(loaded) {
     return null;
   }
   if (loaded.reason === 'empty' && examSession && (examSession.status === 'running' || examSession.status === 'finished')) {
+    if (examSession.status === 'running' && examSession.remainingMs() <= 0 && typeof examSession.finish === 'function') examSession.finish('timeout');
     return examSession;
   }
   if (examSession && loaded.session && examSession.id === loaded.session.id && (examSession.status === 'running' || examSession.status === 'finished')) {
@@ -9986,6 +9987,7 @@ function bindExamRemote() {
       if (!examSession || examSession.status !== 'running') return;
       if (info.key && examSession.storageKey && info.key !== examSession.storageKey) return;
       examNotice(examLockMessage());
+      if (window.SkillgroveExam.releaseLock) window.SkillgroveExam.releaseLock({ storageKey: examSession.storageKey });
       if (typeof examSession.dispose === 'function') examSession.dispose();
       examSession = null;
       if (examOpen) closeExamSurface();

@@ -127,7 +127,7 @@
     writeLock(key);
     if (!heartbeats[key]) {
       heartbeats[key] = setInterval(function () {
-        if (otherTabHolds(key)) {
+        if (otherTabHolds(key) || !active || active.storageKey !== key || active.status !== 'running') {
           releaseLock(key);
           return;
         }
@@ -688,6 +688,10 @@
       } else if (legacy && legacy.discarded) {
         return { ok: false, discarded: true, reason: 'corrupt', session: null, expired: false };
       } else if (active && active.storageKey === key && (active.status === 'running' || active.status === 'finished')) {
+        if (active.status === 'running' && active.remainingMs() <= 0) {
+          active.finish('timeout');
+          return { ok: true, discarded: false, reason: '', session: active, expired: true };
+        }
         return { ok: true, discarded: false, reason: '', session: active, expired: false };
       } else {
         return { ok: false, discarded: false, reason: 'empty', session: null, expired: false };
@@ -850,7 +854,12 @@
       var cb = root.SkillgroveExam && root.SkillgroveExam.onRemote;
       if (typeof cb !== 'function') return;
       if (e.key.slice(-5) === '.lock') {
-        if (otherTabHolds(key)) cb({ locked: true, key: key });
+        var incoming = null;
+        if (e.newValue) {
+          try { incoming = JSON.parse(e.newValue); } catch (err) { incoming = null; }
+        }
+        var foreign = !!(incoming && incoming.tabId && incoming.tabId !== tabId && Date.now() - Number(incoming.at) < LOCK_STALE_MS);
+        if (otherTabHolds(key) || foreign) cb({ locked: true, key: key });
         return;
       }
       var finished = null;

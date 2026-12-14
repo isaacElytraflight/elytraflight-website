@@ -15680,18 +15680,30 @@ async function test(name, fn) {
     assert.strictEqual(typed.off, false);
     const lockedOut = await p.evaluate(() => {
       const before = localStorage.getItem('skilltree.exam.v1');
+      const foreign = JSON.stringify({ tabId: 'other-tab', at: Date.now() });
+      localStorage.setItem('skilltree.exam.v1.lock', foreign);
       window.SkillgroveExam.onRemote({ locked: true, key: 'skilltree.exam.v1' });
-      return {
-        open: document.getElementById('exam').classList.contains('open'),
-        notice: document.getElementById('examNoticeText') && document.getElementById('examNoticeText').textContent,
-        snap: window.__skillgrove.timedExam.snapshot(),
-        same: localStorage.getItem('skilltree.exam.v1') === before
-      };
+      const held = localStorage.getItem('skilltree.exam.v1.lock');
+      localStorage.removeItem('skilltree.exam.v1.lock');
+      return new Promise(resolve => {
+        setTimeout(() => {
+          resolve({
+            open: document.getElementById('exam').classList.contains('open'),
+            notice: document.getElementById('examNoticeText') && document.getElementById('examNoticeText').textContent,
+            snap: window.__skillgrove.timedExam.snapshot(),
+            same: localStorage.getItem('skilltree.exam.v1') === before,
+            held,
+            after: localStorage.getItem('skilltree.exam.v1.lock')
+          });
+        }, 1200);
+      });
     });
     assert.strictEqual(lockedOut.open, false);
     assert.strictEqual(lockedOut.notice, 'This exam is open in another tab. Close it there to continue here.');
     assert.strictEqual(lockedOut.snap, null);
     assert.strictEqual(lockedOut.same, true);
+    assert.strictEqual(lockedOut.held, JSON.stringify({ tabId: 'other-tab', at: JSON.parse(lockedOut.held).at }));
+    assert.strictEqual(lockedOut.after, null);
     await p._ctx.close();
   });
 
@@ -15875,6 +15887,27 @@ async function test(name, fn) {
     await p.evaluate(() => window.__skillgrove.timedExam.expire());
     await p.waitForSelector('#exam.open #examScore');
     assert.strictEqual(await p.$('#examConfirm'), null);
+    await launchExam(p, 'ee105-ch2', { count: 4, timeLimitMs: 60000 });
+    const expired = await p.evaluate(() => {
+      const snap = window.__skillgrove.timedExam.snapshot();
+      localStorage.removeItem('skilltree.exam.v1');
+      const now = Date.now;
+      Date.now = () => snap.endsAt + 1000;
+      window.__skillgrove.timedExam.entry('ee105-ucb');
+      const view = {
+        resume: !!document.getElementById('examResume'),
+        entry: document.getElementById('examEntryState') && document.getElementById('examEntryState').textContent,
+        status: window.__skillgrove.timedExam.snapshot().status,
+        reason: window.__skillgrove.timedExam.snapshot().result && window.__skillgrove.timedExam.snapshot().result.reason
+      };
+      Date.now = now;
+      document.getElementById('modalBack').classList.remove('open');
+      return view;
+    });
+    assert.strictEqual(expired.resume, false);
+    assert.strictEqual(expired.entry, 'Time ran out');
+    assert.strictEqual(expired.status, 'finished');
+    assert.strictEqual(expired.reason, 'timeout');
     await launchExam(p, 'ee105-ch2', { count: 4, timeLimitMs: 60000 });
     await p.evaluate(() => {
       Storage.prototype.setItem = function () { throw new DOMException('denied', 'QuotaExceededError'); };
