@@ -9004,6 +9004,234 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
+  await test('a response-tree node shows only its own message pair', async () => {
+    const session = {
+      access_token: 'user-access-token',
+      user: { id: '11111111-1111-4111-8111-111111111111', email: 'ada@example.com' }
+    };
+    const p = await newPage({ version: 1, skills: {}, nightMode: 'light' }, { session, viewport: { width: 1280, height: 800 } });
+    fs.mkdirSync('/opt/cursor/artifacts', { recursive: true });
+    await p.evaluate(() => {
+      localStorage.setItem('skilltree.tutor.tree.v1', JSON.stringify({
+        seq: 8,
+        nodes: [
+          { id: 'n1', role: 'student', text: 'root ask', parentId: null, created: 1 },
+          { id: 'n2', role: 'tutor', text: 'root reply', parentId: 'n1', created: 2 },
+          { id: 'n3', role: 'student', text: 'mid ask', parentId: 'n2', created: 3 },
+          { id: 'n4', role: 'tutor', text: 'See \\(a^2\\).', parentId: 'n3', created: 4 },
+          { id: 'n5', role: 'student', text: 'leaf ask', parentId: 'n4', created: 5 },
+          { id: 'n6', role: 'tutor', text: 'leaf reply', parentId: 'n5', created: 6 },
+          { id: 'n7', role: 'student', text: 'other ask', parentId: 'n2', created: 7 },
+          { id: 'n8', role: 'tutor', text: 'other reply', parentId: 'n7', created: 8 }
+        ],
+        selectedId: 'n6',
+        branchTipId: 'n6'
+      }));
+    });
+    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.click('#tutorDashBtn');
+    await p.waitForSelector('#tutorTree .disc-node.sel');
+
+    async function shown(page) {
+      return page.evaluate(() => {
+        const bubbles = [...document.querySelectorAll('#tutorLog .tutor-bubble')].map(el => ({
+          who: el.querySelector('.tutor-who').textContent,
+          text: el.querySelector('.tutor-msg').textContent,
+          katex: el.querySelectorAll('.katex').length
+        }));
+        const sel = document.querySelector('#tutorTree .disc-node.sel');
+        return {
+          bubbles: bubbles,
+          log: document.getElementById('tutorLog').textContent,
+          selected: sel ? sel.getAttribute('data-id') : '',
+          panels: document.querySelectorAll('#tutorPanel').length
+        };
+      });
+    }
+    function pairOnly(view, ask, reply, katex) {
+      assert.strictEqual(view.bubbles.length, reply ? 2 : 1, JSON.stringify(view.bubbles));
+      assert.strictEqual(view.bubbles[0].who, 'You');
+      assert.ok(view.bubbles[0].text.includes(ask), view.bubbles[0].text);
+      if (reply) {
+        assert.strictEqual(view.bubbles[1].who, 'Professor Ginkgo');
+        assert.ok(view.bubbles[1].text.includes(reply), view.bubbles[1].text);
+        assert.ok(view.bubbles[1].katex >= katex, JSON.stringify(view.bubbles[1]));
+      }
+    }
+
+    const leaf = await shown(p);
+    pairOnly(leaf, 'leaf ask', 'leaf reply', 0);
+    assert.strictEqual(leaf.selected, 'n6');
+    assert.ok(!leaf.log.includes('root ask') && !leaf.log.includes('mid ask') && !leaf.log.includes('other ask'), leaf.log);
+
+    const still = await p.evaluate(() => {
+      window.__keyHits = 0;
+      document.addEventListener('keydown', () => { window.__keyHits += 1; }, true);
+      return {
+        transform: document.getElementById('world').style.transform,
+        drag: document.getElementById('treeView').classList.contains('drag')
+      };
+    });
+    await p.click('#tutorTree .disc-node[data-id="n1"]');
+    const afterClick = await p.evaluate(() => ({
+      transform: document.getElementById('world').style.transform,
+      drag: document.getElementById('treeView').classList.contains('drag'),
+      keys: window.__keyHits,
+      pressed: document.querySelector('#tutorTree .disc-node[data-id="n1"]').getAttribute('aria-pressed')
+    }));
+    assert.strictEqual(afterClick.keys, 0);
+    assert.strictEqual(afterClick.drag, false);
+    assert.strictEqual(afterClick.transform, still.transform);
+    assert.strictEqual(afterClick.pressed, 'true');
+    const root = await shown(p);
+    pairOnly(root, 'root ask', 'root reply', 0);
+    assert.strictEqual(root.selected, 'n1');
+    assert.ok(!root.log.includes('mid ask') && !root.log.includes('leaf ask') && !root.log.includes('other ask'), root.log);
+    assert.strictEqual(root.bubbles[0].katex + root.bubbles[1].katex, 0);
+
+    await p.click('#tutorTree .disc-node[data-id="n3"]');
+    const mid = await shown(p);
+    pairOnly(mid, 'mid ask', 'See', 1);
+    assert.strictEqual(mid.selected, 'n3');
+    assert.ok(!mid.log.includes('root ask') && !mid.log.includes('leaf ask') && !mid.log.includes('other ask'), mid.log);
+    const desk = await p.$eval('#tutorPanel', el => {
+      const r = el.getBoundingClientRect();
+      return { x: Math.max(0, r.x), y: Math.max(0, r.y), width: Math.ceil(r.width), height: Math.ceil(r.height) };
+    });
+    await p.screenshot({ path: '/opt/cursor/artifacts/tutor-node-pair-desktop.png', clip: desk });
+
+    await p.setViewport({ width: 390, height: 600 });
+    await p.evaluate(() => document.documentElement.classList.add('night-ui'));
+    await sleep(200);
+    const phone = await p.evaluate(() => {
+      const panel = document.getElementById('tutorPanel');
+      const box = panel.getBoundingClientRect();
+      const offenders = [];
+      panel.querySelectorAll('#tutorLog, .tutor-bubble, .tutor-msg').forEach(el => {
+        const r = el.getBoundingClientRect();
+        if (r.width < 2) return;
+        if (r.right > box.right + 1 || r.left < box.left - 1) offenders.push(el.id || el.className);
+      });
+      const log = document.getElementById('tutorLog').textContent;
+      return {
+        offenders: offenders,
+        scroll: panel.scrollWidth,
+        client: panel.clientWidth,
+        night: document.documentElement.classList.contains('night-ui'),
+        log: log
+      };
+    });
+    assert.deepStrictEqual(phone.offenders, [], JSON.stringify(phone));
+    assert.ok(phone.scroll <= phone.client + 1, JSON.stringify(phone));
+    assert.strictEqual(phone.night, true);
+    assert.ok(phone.log.includes('mid ask') && !phone.log.includes('root ask') && !phone.log.includes('leaf ask'), phone.log);
+    const pairVisible = await p.evaluate(() => {
+      const body = document.querySelector('#tutorPanel .tutor-body').getBoundingClientRect();
+      return [...document.querySelectorAll('#tutorLog .tutor-bubble')].map(bubble => {
+        const r = bubble.getBoundingClientRect();
+        return {
+          ok: r.top >= body.top - 1 && r.bottom <= body.bottom + 1 && r.height > 8,
+          top: Math.round(r.top),
+          bottom: Math.round(r.bottom),
+          bodyTop: Math.round(body.top),
+          bodyBottom: Math.round(body.bottom)
+        };
+      });
+    });
+    assert.deepStrictEqual(pairVisible.map(row => row.ok), [true, true], JSON.stringify(pairVisible));
+    const sheet = await p.$eval('#tutorPanel', el => {
+      const r = el.getBoundingClientRect();
+      return { x: Math.max(0, r.x), y: Math.max(0, r.y), width: Math.ceil(r.width), height: Math.ceil(r.height) };
+    });
+    await p.screenshot({ path: '/opt/cursor/artifacts/tutor-node-pair-390.png', clip: sheet });
+    await p.evaluate(() => document.documentElement.classList.remove('night-ui'));
+    await p.setViewport({ width: 1280, height: 800 });
+
+    await p.click('#tutorTree .disc-node[data-id="n8"]');
+    const other = await shown(p);
+    pairOnly(other, 'other ask', 'other reply', 0);
+    assert.ok(!other.log.includes('mid ask') && !other.log.includes('root ask') && !other.log.includes('leaf ask'), other.log);
+    assert.strictEqual(other.bubbles[0].katex + other.bubbles[1].katex, 0);
+    await p.click('#tutorTree .disc-node[data-id="n6"]');
+    const back = await shown(p);
+    pairOnly(back, 'leaf ask', 'leaf reply', 0);
+    assert.ok(!back.log.includes('other ask') && !back.log.includes('mid ask'), back.log);
+
+    await p.evaluate(() => {
+      window.__tutorCalls = [];
+      window.__skillgroveTutorFetch = async (url, opts) => {
+        if (!String(url).includes('/functions/v1/tutor-proxy')) return window.fetch(url, opts);
+        const body = opts && opts.body ? JSON.parse(opts.body) : null;
+        window.__tutorCalls.push({ url: String(url), body: body });
+        return new Response(JSON.stringify({ ok: true, reply: 'fresh reply' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      };
+    });
+    await p.type('#tutorInput', 'new ask');
+    await p.click('#tutorSend');
+    await p.waitForFunction(() => document.getElementById('tutorLog').textContent.includes('fresh reply'));
+    const history = await p.evaluate(() => window.__tutorCalls[0].body.history.map(row => row.content));
+    assert.deepStrictEqual(history, ['root ask', 'root reply', 'mid ask', 'See \\(a^2\\).', 'leaf ask', 'leaf reply']);
+    const fresh = await shown(p);
+    pairOnly(fresh, 'new ask', 'fresh reply', 0);
+    assert.ok(!fresh.log.includes('root ask') && !fresh.log.includes('leaf ask') && !fresh.log.includes('mid ask'), fresh.log);
+
+    await p.evaluate(() => {
+      window.__tutorRelease = null;
+      window.__tutorHold = new Promise(resolve => { window.__tutorRelease = resolve; });
+      window.__skillgroveTutorFetch = async (url, opts) => {
+        if (!String(url).includes('/functions/v1/tutor-proxy')) return window.fetch(url, opts);
+        const body = opts && opts.body ? JSON.parse(opts.body) : null;
+        window.__tutorCalls.push({ url: String(url), body: body });
+        await window.__tutorHold;
+        return new Response(JSON.stringify({ ok: true, reply: 'late reply' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      };
+    });
+    await p.type('#tutorInput', 'late ask');
+    await p.click('#tutorSend');
+    await p.waitForFunction(() => window.__tutorCalls.length === 2);
+    const second = await p.evaluate(() => window.__tutorCalls[1].body.history.map(row => row.content));
+    assert.ok(second.indexOf('root ask') === 0 && second.indexOf('new ask') > 0 && second.indexOf('fresh reply') > 0, second.join(' | '));
+    assert.strictEqual(second.length, 8);
+    await p.click('#tutorTree .disc-node[data-id="n4"]');
+    await p.click('#tutorClose');
+    await p.click('#tutorDashBtn');
+    await p.waitForSelector('#tutorPanel:not([hidden]) #tutorLog');
+    const rerender = await shown(p);
+    pairOnly(rerender, 'mid ask', 'See', 1);
+    assert.strictEqual(rerender.selected, 'n4');
+    assert.strictEqual(rerender.panels, 1);
+    assert.ok(!rerender.log.includes('late ask') && !rerender.log.includes('fresh reply') && !rerender.log.includes('root ask'), rerender.log);
+    await p.evaluate(() => window.__tutorRelease());
+    await p.waitForFunction(() => {
+      const raw = localStorage.getItem('skilltree.tutor.tree.v1');
+      return raw && JSON.parse(raw).nodes.some(node => node.text === 'late reply');
+    });
+    const landed = await shown(p);
+    pairOnly(landed, 'mid ask', 'See', 1);
+    assert.strictEqual(landed.selected, 'n4');
+    assert.ok(!landed.log.includes('late ask') && !landed.log.includes('late reply') && !landed.log.includes('new ask'), landed.log);
+
+    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.click('#tutorDashBtn');
+    await p.waitForSelector('#tutorTree .disc-node.sel');
+    const reloaded = await shown(p);
+    pairOnly(reloaded, 'mid ask', 'See', 1);
+    assert.strictEqual(reloaded.selected, 'n4');
+    assert.strictEqual(reloaded.panels, 1);
+    assert.ok(!reloaded.log.includes('late ask') && !reloaded.log.includes('leaf ask') && !reloaded.log.includes('root ask'), reloaded.log);
+    await p.click('#tutorTree .disc-node[data-id="n1"]');
+    const once = await shown(p);
+    pairOnly(once, 'root ask', 'root reply', 0);
+    assert.strictEqual(once.selected, 'n1');
+    await p._ctx.close();
+  });
+
   await test('saved plan highlights the current session and marks You are here', async () => {
     const p = await newPage();
     await p.click('#todoPlan');

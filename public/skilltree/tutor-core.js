@@ -598,6 +598,23 @@
     return path;
   }
 
+  // The pane shows one turn: a student message and the tutor reply for that
+  // node. Ancestors stay in the tree and in the prompt, not in this list.
+  function discussionPair(tree, id) {
+    const base = tree && Array.isArray(tree.nodes) ? tree : emptyDiscussion();
+    const map = discussionMap(base.nodes);
+    const node = map[id];
+    if (!node) return [];
+    if (node.role === 'tutor') {
+      const parent = node.parentId ? map[node.parentId] : null;
+      if (parent && parent.role === 'student') return [parent, node];
+      return [node];
+    }
+    const reply = discussionChildren(base.nodes, node.id).find(child => child.role === 'tutor');
+    if (reply) return [node, reply];
+    return [node];
+  }
+
   function discussionLayout(tree) {
     const base = discussionNormalize(tree);
     if (!base.nodes.length) return { width: 0, height: 0, nodes: [], edges: [] };
@@ -1026,6 +1043,7 @@
     discussionAdd: discussionAdd,
     discussionUpdate: discussionUpdate,
     discussionPath: discussionPath,
+    discussionPair: discussionPair,
     discussionLayout: discussionLayout,
     compactNote: compactNote,
     noteFromQuiz: noteFromQuiz,

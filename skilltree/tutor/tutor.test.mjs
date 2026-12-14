@@ -584,6 +584,38 @@ test('history sent to the model is only the path to the selected node', () => {
   assert.equal(JSON.stringify(sent).includes('Follow the branch.'), false);
 });
 
+test('the tutor prompt keeps the full ancestor path while the pane shows one pair', () => {
+  let tree = core.emptyDiscussion();
+  let parent = null;
+  const texts = [];
+  const ids = [];
+  for (let i = 0; i < 6; i++) {
+    const text = 'ancestor ' + i;
+    const added = core.discussionAdd(tree, {
+      role: i % 2 ? 'tutor' : 'student',
+      text: text,
+      parentId: parent
+    });
+    tree = added.tree;
+    parent = added.node.id;
+    texts.push(text);
+    ids.push(added.node.id);
+  }
+  const history = JSON.parse(JSON.stringify(core.pathMessages(tree, parent)));
+  assert.deepEqual(history.map(row => row.content), texts);
+  assert.deepEqual(history.map(row => row.role), ['user', 'assistant', 'user', 'assistant', 'user', 'assistant']);
+  const leafPair = JSON.parse(JSON.stringify(core.discussionPair(tree, parent))).map(node => node.text);
+  assert.deepEqual(leafPair, ['ancestor 4', 'ancestor 5']);
+  const rootPair = JSON.parse(JSON.stringify(core.discussionPair(tree, ids[0]))).map(node => node.text);
+  assert.deepEqual(rootPair, ['ancestor 0', 'ancestor 1']);
+  const midPair = JSON.parse(JSON.stringify(core.discussionPair(tree, ids[2]))).map(node => node.text);
+  assert.deepEqual(midPair, ['ancestor 2', 'ancestor 3']);
+  const waiting = core.discussionAdd(tree, { role: 'student', text: 'ancestor 6', parentId: parent });
+  assert.deepEqual(JSON.parse(JSON.stringify(core.discussionPair(waiting.tree, waiting.node.id))).map(node => node.text), ['ancestor 6']);
+  const prompt = JSON.parse(JSON.stringify(core.pathMessages(waiting.tree, waiting.node.parentId))).map(row => row.content);
+  assert.deepEqual(prompt, texts);
+});
+
 test('the proxy migration records usage, keeps RLS on, and does not edit questions', () => {
   const sql = fs.readFileSync(path.join(root, 'skilltree', 'supabase', 'migrations', '20261205120000_tutor_usage_and_consent.sql'), 'utf8');
   assert.equal(sql.includes('tutor_usage_daily'), true);
