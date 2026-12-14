@@ -637,11 +637,16 @@
         var twigD = R.distToChain(world.x, world.y, twig.samples);
         if (twigD < d) d = twigD;
       });
-      shoot.leaves.forEach(function (leaf) {
+      var hit = d < limit;
+      (shoot.leaves || []).forEach(function (leaf) {
         var leafD = Math.hypot(world.x - leaf.x, world.y - leaf.y);
-        if (leafD < d) d = leafD;
+        var reach = isFinite(leaf.radius) ? leaf.radius : 0;
+        if (leafD <= reach) {
+          hit = true;
+          if (leafD < d) d = leafD;
+        }
       });
-      if (d < limit && d < bestD) {
+      if (hit && d < bestD) {
         bestD = d;
         best = shoot;
       }
@@ -1257,6 +1262,7 @@
     window.addEventListener('resize', function () {
       if (!svg) return;
       R.drawSky(svg, svg.clientWidth, svg.clientHeight);
+      if (model) R.cull(svg, drawOptions());
     });
   }
 

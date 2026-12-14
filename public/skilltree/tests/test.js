@@ -14474,6 +14474,90 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
+  await test('ginkgo editor trunk, resize, and large leaves stay in sync', async () => {
+    const p = await openGinkgoEditor();
+    const resized = await p.evaluate(() => {
+      const stage = document.getElementById('stage');
+      const hidden = () => [...document.querySelectorAll('.leaf')].filter(el => el.getAttribute('data-culled') === '1').length;
+      const before = hidden();
+      stage.style.flex = '0 0 180px';
+      stage.style.width = '180px';
+      window.dispatchEvent(new Event('resize'));
+      const shrunk = hidden();
+      stage.style.flex = '';
+      stage.style.width = '';
+      window.dispatchEvent(new Event('resize'));
+      return { before, shrunk, restored: hidden(), listeners: window.__ginkgoEditor.listenerCount };
+    });
+    assert.strictEqual(resized.before, 0, 'fitted view started with hidden leaves');
+    assert.ok(resized.shrunk > resized.before, 'narrow stage still showed every leaf');
+    assert.strictEqual(resized.restored, 0, 'widening the stage left ' + resized.restored + ' leaves hidden');
+    assert.strictEqual(resized.listeners, 1);
+
+    const trunk = await p.evaluate(() => {
+      const editor = window.__ginkgoEditor;
+      const group = document.querySelector('#trunk');
+      const before = group.getAttribute('data-trunk');
+      const beforePath = group.querySelector('path').getAttribute('d');
+      const data = editor.shape();
+      data.trunk.base_half_width += 12;
+      data.trunk.top_half_width += 4;
+      const ok = editor.finishLoad(editor.beginLoad(), JSON.stringify(data));
+      const afterGroup = document.querySelector('#trunk');
+      return {
+        ok,
+        before,
+        after: afterGroup.getAttribute('data-trunk'),
+        pathChanged: beforePath !== afterGroup.querySelector('path').getAttribute('d')
+      };
+    });
+    assert.strictEqual(trunk.ok, true);
+    assert.notStrictEqual(trunk.after, trunk.before, 'trunk stamp stayed ' + trunk.before);
+    assert.strictEqual(trunk.pathChanged, true);
+    await p.keyboard.down('Control');
+    await p.keyboard.press('KeyZ');
+    await p.keyboard.up('Control');
+    await p.waitForFunction(prev => document.querySelector('#trunk').getAttribute('data-trunk') === prev, {}, trunk.before);
+
+    await setGinkgoLeafScale(p, 30);
+    const fan = await p.evaluate(() => {
+      const editor = window.__ginkgoEditor;
+      const R = window.GinkgoRender;
+      const model = R.layout(editor.shape(), editor.chapters());
+      const shoot = model.shoots.find(row => row.course === 'cs61a');
+      const leaf = shoot.twigs[0].leaves[0];
+      const base = R.leafBasePoint(leaf);
+      const tip = R.leafFanPoint(leaf);
+      const rect = document.getElementById('tree').getBoundingClientRect();
+      const view = editor.view();
+      const stored = editor.shape().shoots.find(row => row.id === shoot.id);
+      return {
+        shootId: shoot.id,
+        length: stored.length,
+        angle: stored.angle,
+        dist: Math.hypot(tip.x - base.x, tip.y - base.y),
+        radius: leaf.radius,
+        x: rect.left + view.x + tip.x * view.k,
+        y: rect.top + view.y + tip.y * view.k
+      };
+    });
+    assert.ok(fan.dist > 12, 'fan is only ' + fan.dist + ' from the petiole');
+    assert.ok(fan.dist <= fan.radius, 'fan centroid is outside the leaf radius');
+    await p.mouse.click(fan.x, fan.y);
+    await p.waitForFunction(id => {
+      const sel = window.__ginkgoEditor.selected();
+      return sel && sel.kind === 'shoot' && sel.id === id;
+    }, {}, fan.shootId);
+    const stored = await p.evaluate(id => {
+      const shoot = window.__ginkgoEditor.shape().shoots.find(row => row.id === id);
+      return shoot ? { length: shoot.length, angle: shoot.angle } : null;
+    }, fan.shootId);
+    assert.ok(stored);
+    assert.strictEqual(stored.length, fan.length);
+    assert.strictEqual(stored.angle, fan.angle);
+    await p._ctx.close();
+  });
+
   await browser.close();
 
   console.log('\n=== Test Results ===\n');

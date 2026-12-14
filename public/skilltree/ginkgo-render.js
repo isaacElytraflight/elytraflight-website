@@ -608,8 +608,12 @@
     ].join(' ');
   }
 
+  function trunkStamp(trunk) {
+    return trunk.height.toFixed(2) + ':' + trunk.base_half_width.toFixed(2) + ':' + trunk.top_half_width.toFixed(2);
+  }
+
   function drawTrunk(parent, trunk) {
-    var g = svgEl('g', { id: 'trunk' });
+    var g = svgEl('g', { id: 'trunk', 'data-trunk': trunkStamp(trunk) });
     var H = trunk.height;
     var bw = trunk.base_half_width;
     var tw = trunk.top_half_width;
@@ -647,6 +651,7 @@
     });
     g.appendChild(bark);
     parent.appendChild(g);
+    return g;
   }
 
   function limbRibbon(limb) {
@@ -921,7 +926,18 @@
     return { limbs: limbs, shoots: shoots, twigs: twigs, leaves: leaves };
   }
 
+  function updateTrunk(world, trunk) {
+    var stamp = trunkStamp(trunk);
+    var g = world.querySelector('#trunk');
+    if (g && g.getAttribute('data-trunk') === stamp) return true;
+    if (g) g.remove();
+    g = drawTrunk(world, trunk);
+    if (world.firstChild !== g) world.insertBefore(g, world.firstChild);
+    return !!g;
+  }
+
   function updatePoses(world, model) {
+    if (!model.trunk || !updateTrunk(world, model.trunk)) return false;
     var nodes = indexNodes(world);
     for (var i = 0; i < model.limbs.length; i++) {
       var limb = model.limbs[i];
@@ -1013,6 +1029,11 @@
 
   function poseStamp(model) {
     var h = 0x811c9dc5;
+    if (model.trunk) {
+      h = mixHash(h, model.trunk.height.toFixed(2));
+      h = mixHash(h, model.trunk.base_half_width.toFixed(2));
+      h = mixHash(h, model.trunk.top_half_width.toFixed(2));
+    }
     model.limbs.forEach(function (limb) {
       h = mixHash(h, limb.base.x.toFixed(2));
       h = mixHash(h, limb.base.y.toFixed(2));
