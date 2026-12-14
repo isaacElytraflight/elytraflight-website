@@ -1,6 +1,8 @@
 /**
  * Offline day-to-night crossfade stays bounded, stop/mute go silent,
- * and a night render stays within 1.5 dB RMS of day, including a second render.
+ * and a night render stays within 4.5 dB unweighted RMS of day, including a second render.
+ * The tight check is integrated LUFS in test-music.js. This window is the old 1.5 dB
+ * plus the night trim that matches perceived loudness.
  * Run: node public/skilltree/tests/test-music-render.js
  */
 const assert = require('assert');
@@ -261,7 +263,7 @@ async function main() {
       assert.ok(row.peak < PEAK_CEILING, 'level peak ' + row.peak + ' ceiling ' + PEAK_CEILING);
     }
     const delta = Math.abs(data.night.db - data.day.db);
-    assert.ok(delta <= 1.5, 'night rms ' + data.night.db.toFixed(2) + ' dB, day rms ' + data.day.db.toFixed(2) + ' dB, delta ' + delta.toFixed(2));
+    assert.ok(delta <= 4.5, 'night rms ' + data.night.db.toFixed(2) + ' dB, day rms ' + data.day.db.toFixed(2) + ' dB, delta ' + delta.toFixed(2));
     const again = Math.abs(data.nightAgain.db - data.night.db);
     assert.ok(again <= 0.05, 'second night render ' + data.nightAgain.db.toFixed(3) + ' dB vs ' + data.night.db.toFixed(3) + ' dB');
     console.log('music render ok', 'peak', data.fade.peak.toFixed(4), 'day', data.day.db.toFixed(2), 'night', data.night.db.toFixed(2), 'again', data.nightAgain.db.toFixed(2), 'stop', data.stopped.after.peak, 'mute', data.muted.after.peak);
