@@ -393,11 +393,18 @@
     return METRICS.leafScale * leafMultiplier(shape);
   }
 
-  function leafRadiusOf(scale) {
+  function leafRadiusOf(scale, state) {
     var s = Math.abs(scale);
-    var geom = Math.hypot(SYMBOL_BOX.width, SYMBOL_BOX.height) * 0.5 * s;
-    var glow = 2.7 * (s / METRICS.leafScale);
-    return geom + glow;
+    if (!isFinite(s)) s = METRICS.leafScale;
+    var geom = stageGeometry(state || 'green');
+    var ratio = s / METRICS.leafScale;
+    if (!isFinite(ratio) || ratio <= 0) ratio = 1;
+    if (geom.legacyRadius) {
+      return Math.hypot(SYMBOL_BOX.width, SYMBOL_BOX.height) * 0.5 * s + 2.7 * ratio;
+    }
+    var half = Math.hypot(geom.bounds.w, geom.bounds.h) * 0.5 * s;
+    var glow = geom.glow ? 2.7 * ratio : 0;
+    return half + glow + 3 * s;
   }
 
   var STYLE_KEYS = [
@@ -620,7 +627,7 @@
     return out;
   }
 
-  function layout(shape, chaptersByCourse) {
+  function layout(shape, chaptersByCourse, options) {
     var style = resolveStyle(shape);
     var trunk = visualTrunk(shape.trunk, style);
     var metrics = metricsOf(style);
@@ -739,7 +746,7 @@
             y: py,
             rot: alpha + 90,
             scale: leafScale,
-            radius: leafRadiusOf(leafScale),
+            radius: leafRadiusOf(leafScale, leafState(options, shoot, leafIndex)),
             outward: { x: leafDir.x, y: leafDir.y },
             title: skillId,
             skillId: skillId,
@@ -830,16 +837,164 @@
   var SIMPLE_BLADE = 'M 0 -14 C -16 -18 -30 -34 -22 -46 C -12 -42 -6 -36 0 -32 C 6 -36 12 -42 22 -46 C 30 -34 16 -18 0 -14 Z';
   var SIMPLE_PETIOLE = 'M 0 0 C 0.5 -6 -0.4 -11 0 -16';
 
-  /* Closed spring bud, partly opened. Same origin: the attachment, growing toward -Y.
-     Narrower than the open fan, long enough to read beside it. */
-  var BUD_PETIOLE = 'M 0 0 C 0.7 -5 -0.5 -10 0 -14';
-  var BUD_BODY = 'M 0 -10 C -7 -16 -18 -30 -16 -46 C -14 -56 -6 -62 0 -64 C 6 -62 14 -56 16 -46 C 18 -30 7 -16 0 -10 Z';
-  var BUD_CLEFT = 'M -2.4 -24 C -3.6 -36 -2.8 -50 -0.8 -60 L 0.8 -60 C 2.8 -50 3.6 -36 2.4 -24 C 1.2 -30 0 -34 0 -34 C 0 -34 -1.2 -30 -2.4 -24 Z';
+  /* Coming soon: a closed brown winter bud. Pointed and narrow, so it does not
+     read as the round green bud. Same origin, and it stays inside the symbol box. */
+  var BUD_PETIOLE = 'M 0 0 C 0.4 -5 -0.3 -9 0 -13';
+  var BUD_BODY = 'M 0 -11 C -5.5 -20 -10 -34 -7 -48 C -5 -58 -2 -63 0 -64 C 2 -63 5 -58 7 -48 C 10 -34 5.5 -20 0 -11 Z';
+  var BUD_SCALES = 'M -6 -24 L 0 -30 L 6 -24 M -4.6 -38 L 0 -46 L 4.6 -38 M -3 -50 L 0 -58 L 3 -50';
+
+  /* Unpracticed and not-ready: a closed green bud, rounder and fatter than winter. */
+  var CLOSED_PETIOLE = 'M 0 0 C 0.45 -4 -0.35 -8 0 -12';
+  var CLOSED_BODY = 'M 0 -14 C -9 -16 -12 -24 -9 -30 C -6 -34 -3 -36 0 -36 C 3 -36 6 -34 9 -30 C 12 -24 9 -16 0 -14 Z M 0 -28 C -11 -30 -14 -38 -11 -44 C -8 -49 -4 -51 0 -51 C 4 -51 8 -49 11 -44 C 14 -38 11 -30 0 -28 Z M 0 -42 C -7 -44 -9 -50 -6 -55 C -4 -58 -2 -59 0 -59 C 2 -58 4 -58 6 -55 C 9 -50 7 -44 0 -42 Z';
+  var CLOSED_SCALES = 'M -5 -22 C -2 -20 2 -20 5 -22 M -6 -34 C -2 -32 2 -32 6 -34 M -4 -46 C -1 -44 1 -44 4 -46';
+
+  /* Practiced: spur-bud scales peeling back, with two leaf tips coming out. */
+  var BURST_PETIOLE = 'M 0 0 C 0.5 -5 -0.4 -9 0 -13';
+  var BURST_SCALES = 'M -1 -12 C -10 -16 -18 -30 -15 -44 C -11 -34 -5 -22 -1 -16 Z M 1 -12 C 10 -16 18 -30 15 -44 C 11 -34 5 -22 1 -16 Z';
+  var BURST_TIPS = 'M -1.5 -28 C -12 -33 -16 -46 -8 -52 C -4 -44 -2 -38 -1 -32 Z M 1.5 -28 C 12 -33 16 -46 8 -52 C 4 -44 2 -38 1 -32 Z';
+
+  /* Level 1: a half-opened fan. Narrower than the full blade, notch still visible. */
+  var HALF_PETIOLE = 'M 0 0 C 0.4 -6 -0.3 -11 0 -16';
+  var HALF_BLADE = 'M 0 -16 C -9 -18 -22 -30 -26 -22 C -29 -32 -22 -42 -14 -46 C -8 -39 -4 -35 0 -33 C 4 -35 8 -39 14 -46 C 22 -42 29 -32 26 -22 C 22 -30 9 -18 0 -16 Z';
+  var HALF_VEINS = 'M 0 -17 L -7 -34 M 0 -17 L 0 -32 M 0 -17 L 7 -34 M -5 -24 L -11 -40 M 5 -24 L 11 -40';
 
   var SPARKLES = [[-16, -44], [18, -42], [1, -32], [7, -54]];
-  var SPARKLE_R = 2.4;
+  var SPARKLE_R = 1.5;
 
   var pathCache = null;
+  var spriteCache = Object.create(null);
+  var STAGE_LIST = ['unpracticed', 'ready', 'practiced', 'level1', 'level2', 'mastered', 'soon'];
+
+  /* One lookup for every drawn stage. Phase 1 passes a skill state in; gold, green,
+     and pending stay as the editor's older names for the same shapes. */
+  function stageGeometry(state) {
+    if (!stageGeometry.table) {
+      stageGeometry.table = {
+        unpracticed: {
+          key: 'unpracticed',
+          art: 'closed',
+          symbol: '#ginkgo-closed',
+          hit: 'closed',
+          kind: 'bud',
+          floatSparkle: false,
+          staticSparkle: false,
+          glow: false,
+          legacyRadius: false,
+          bounds: { x: -14, y: -59, w: 28, h: 59 }
+        },
+        ready: {
+          key: 'ready',
+          art: 'closed',
+          symbol: '#ginkgo-closed',
+          hit: 'closed',
+          kind: 'bud',
+          floatSparkle: true,
+          staticSparkle: false,
+          glow: false,
+          legacyRadius: false,
+          bounds: { x: -14, y: -59, w: 28, h: 59 }
+        },
+        practiced: {
+          key: 'practiced',
+          art: 'burst',
+          symbol: '#ginkgo-burst',
+          hit: 'burst',
+          kind: 'burst',
+          floatSparkle: false,
+          staticSparkle: false,
+          glow: false,
+          legacyRadius: false,
+          bounds: { x: -18, y: -52, w: 36, h: 52 }
+        },
+        level1: {
+          key: 'level1',
+          art: 'half',
+          symbol: '#ginkgo-half',
+          hit: 'half',
+          kind: 'half',
+          fill: '#5eae52',
+          floatSparkle: false,
+          staticSparkle: false,
+          glow: false,
+          legacyRadius: false,
+          bounds: { x: -29, y: -46, w: 58, h: 46 }
+        },
+        level2: {
+          key: 'level2',
+          art: 'fan',
+          symbol: '#ginkgo-filled',
+          simple: '#ginkgo-simple',
+          hit: 'blade',
+          simpleHit: 'simple',
+          kind: 'fan',
+          fill: '#2f9a45',
+          floatSparkle: false,
+          staticSparkle: false,
+          glow: false,
+          legacyRadius: true,
+          bounds: { x: -53, y: -54, w: 106, h: 54 }
+        },
+        mastered: {
+          key: 'mastered',
+          art: 'fan',
+          symbol: '#ginkgo-filled',
+          simple: '#ginkgo-simple',
+          hit: 'blade',
+          simpleHit: 'simple',
+          kind: 'fan',
+          fill: '#f0c14b',
+          floatSparkle: false,
+          staticSparkle: true,
+          glow: true,
+          legacyRadius: true,
+          bounds: { x: -53, y: -54, w: 106, h: 54 }
+        },
+        soon: {
+          key: 'soon',
+          art: 'winter',
+          symbol: '#ginkgo-bud',
+          hit: 'bud',
+          kind: 'bud',
+          floatSparkle: false,
+          staticSparkle: false,
+          glow: false,
+          legacyRadius: false,
+          bounds: { x: -10, y: -64, w: 20, h: 64 }
+        }
+      };
+    }
+    var key = state;
+    if (key === 'not-ready' || key === 'notready') key = 'unpracticed';
+    else if (key === 'level-1') key = 'level1';
+    else if (key === 'green' || key === 'level-2') key = 'level2';
+    else if (key === 'gold') key = 'mastered';
+    else if (key === 'pending' || key === 'coming' || key === 'coming-soon') key = 'soon';
+    return stageGeometry.table[key] || stageGeometry.table.level2;
+  }
+
+  function demoStage(skillId) {
+    return STAGE_LIST[hashString(String(skillId)) % STAGE_LIST.length];
+  }
+
+  function deviceRatio() {
+    var dpr = typeof window !== 'undefined' ? window.devicePixelRatio : 1;
+    if (!isFinite(dpr) || dpr <= 0) return 1;
+    return dpr;
+  }
+
+  function scaleBucket(scale, dpr, treeSize) {
+    var px = Math.abs(scale) * (dpr || 1) * (treeSize || 1);
+    if (!isFinite(px) || px <= 0) px = METRICS.leafScale;
+    var bucket = Math.round(Math.log(px / METRICS.leafScale) / Math.log(1.5));
+    if (bucket < -8) bucket = -8;
+    if (bucket > 24) bucket = 24;
+    return bucket;
+  }
+
+  function treeSizeOf(svg) {
+    var n = parseFloat(svg && svg.getAttribute('data-tree-size'));
+    return isFinite(n) && n > 0 ? n : 1;
+  }
 
   function leafPaths() {
     if (pathCache) return pathCache;
@@ -851,8 +1006,12 @@
       simple: new Ctor(SIMPLE_BLADE),
       simplePetiole: new Ctor(SIMPLE_PETIOLE),
       bud: new Ctor(BUD_BODY),
-      budCleft: new Ctor(BUD_CLEFT),
+      budScales: new Ctor(BUD_SCALES),
       budPetiole: new Ctor(BUD_PETIOLE),
+      closed: new Ctor(CLOSED_BODY),
+      closedPetiole: new Ctor(CLOSED_PETIOLE),
+      burst: new Ctor(BURST_SCALES + ' ' + BURST_TIPS),
+      half: new Ctor(HALF_BLADE),
       glow: new Ctor(BLADE)
     };
     return pathCache;
@@ -860,7 +1019,7 @@
 
   function leafSymbols() {
     var compiled = leafPaths();
-    if (!compiled.blade || !compiled.bud || !compiled.glow || !compiled.simple) {
+    if (!compiled.blade || !compiled.bud || !compiled.glow || !compiled.simple || !compiled.closed || !compiled.burst || !compiled.half) {
       throw new Error('leaf paths');
     }
     var filled = svgEl('symbol', { id: 'ginkgo-filled', viewBox: symbolViewBox() });
@@ -898,27 +1057,101 @@
     bud.appendChild(svgEl('path', {
       class: 'bud',
       d: BUD_BODY,
-      fill: '#d5efc2',
-      stroke: '#6f9a50',
+      fill: '#8a5a32',
+      stroke: '#4a2c16',
       'stroke-width': '2.2',
       'stroke-linejoin': 'round'
     }));
     bud.appendChild(svgEl('path', {
-      class: 'bud-cleft',
-      d: BUD_CLEFT,
-      fill: '#f7fff4',
-      stroke: '#8fbf6e',
-      'stroke-width': '1.1'
+      class: 'bud-scale',
+      d: BUD_SCALES,
+      fill: 'none',
+      stroke: '#e4c39a',
+      'stroke-width': '1.7',
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round'
     }));
     bud.appendChild(svgEl('path', {
       class: 'petiole',
       d: BUD_PETIOLE,
       fill: 'none',
-      stroke: '#6d8f4e',
+      stroke: '#6b4a2a',
       'stroke-width': '3',
       'stroke-linecap': 'round'
     }));
-    return [filled, simple, bud];
+
+    var closed = svgEl('symbol', { id: 'ginkgo-closed', viewBox: symbolViewBox() });
+    closed.appendChild(svgEl('path', {
+      class: 'bud',
+      d: CLOSED_BODY,
+      fill: '#3f8f46',
+      stroke: '#1e5a28',
+      'stroke-width': '2.2',
+      'stroke-linejoin': 'round'
+    }));
+    closed.appendChild(svgEl('path', {
+      class: 'bud-scale',
+      d: CLOSED_SCALES,
+      fill: 'none',
+      stroke: '#d7f5c8',
+      'stroke-width': '1.5',
+      'stroke-linecap': 'round'
+    }));
+    closed.appendChild(svgEl('path', {
+      class: 'petiole',
+      d: CLOSED_PETIOLE,
+      fill: 'none',
+      stroke: '#2f6b32',
+      'stroke-width': '3',
+      'stroke-linecap': 'round'
+    }));
+
+    var burst = svgEl('symbol', { id: 'ginkgo-burst', viewBox: symbolViewBox() });
+    burst.appendChild(svgEl('path', {
+      class: 'bud-scale',
+      d: BURST_SCALES,
+      fill: '#6ea85a',
+      stroke: '#2f6a32',
+      'stroke-width': '1.6',
+      'stroke-linejoin': 'round'
+    }));
+    burst.appendChild(svgEl('path', {
+      class: 'leaf-tip',
+      d: BURST_TIPS,
+      fill: '#b6e38a',
+      stroke: '#3d8a40',
+      'stroke-width': '1.3',
+      'stroke-linejoin': 'round'
+    }));
+    burst.appendChild(svgEl('path', {
+      class: 'petiole',
+      d: BURST_PETIOLE,
+      fill: 'none',
+      stroke: '#3d6b34',
+      'stroke-width': '3',
+      'stroke-linecap': 'round'
+    }));
+
+    var half = svgEl('symbol', { id: 'ginkgo-half', viewBox: symbolViewBox() });
+    half.appendChild(svgEl('path', { class: 'blade', d: HALF_BLADE }));
+    half.appendChild(svgEl('path', {
+      class: 'veins',
+      d: HALF_VEINS,
+      fill: 'none',
+      stroke: '#2d5a24',
+      'stroke-opacity': '0.45',
+      'stroke-width': '2.4',
+      'stroke-linecap': 'round'
+    }));
+    half.appendChild(svgEl('path', {
+      class: 'petiole',
+      d: HALF_PETIOLE,
+      fill: 'none',
+      stroke: '#4a3018',
+      'stroke-width': '3.2',
+      'stroke-linecap': 'round'
+    }));
+    return [filled, simple, bud, closed, burst, half];
   }
 
   function ensureDefs(svg) {
@@ -928,8 +1161,10 @@
       svg.insertBefore(defs, svg.firstChild);
     }
     leafPaths();
-    if (!svg.querySelector('#ginkgo-filled') || !svg.querySelector('#ginkgo-simple') || !svg.querySelector('#ginkgo-bud')) {
-      leafSymbols().forEach(function (node) { defs.appendChild(node); });
+    if (!svg.querySelector('#ginkgo-filled') || !svg.querySelector('#ginkgo-simple') || !svg.querySelector('#ginkgo-bud') || !svg.querySelector('#ginkgo-closed') || !svg.querySelector('#ginkgo-burst') || !svg.querySelector('#ginkgo-half')) {
+      leafSymbols().forEach(function (node) {
+        if (!svg.querySelector('#' + node.id)) defs.appendChild(node);
+      });
     }
     if (!svg.querySelector('#gold-glow')) {
       var glow = svgEl('filter', {
@@ -1104,8 +1339,10 @@
   function leafState(options, shoot, index) {
     var row = options && options.states && options.states[shoot.id];
     var state = row && row[index];
-    if (state === 'gold' || state === 'green' || state === 'pending') return state;
-    return 'green';
+    if (typeof state !== 'string' || !state) return 'green';
+    var geom = stageGeometry(state);
+    if (geom.key === 'level2' && state !== 'level2' && state !== 'green' && state !== 'level-2') return 'green';
+    return state;
   }
 
   /* Same translate / rotate / origin as leafBasePoint. Scale sits on the inner group. */
@@ -1168,25 +1405,25 @@
 
   /* The stem is a stroke, so the filled blade path does not cover it. */
   function nearPetiole(local, kind) {
-    var tip = kind === 'bud' ? -16 : -18;
-    var half = kind === 'bud' ? 4 : 5;
+    var tip = kind === 'blade' || kind === 'simple' || kind === 'half' ? -18 : -14;
+    var half = kind === 'blade' || kind === 'simple' ? 5 : 3.5;
     return Math.abs(local.x) <= half && local.y <= 3 && local.y >= tip;
   }
 
   function leafContains(leaf, x, y, state, zoom) {
     var local = leafToSymbol(leaf, x, y);
     if (!local || !isFinite(local.x) || !isFinite(local.y)) return false;
-    var kind = state === 'pending'
-      ? 'bud'
-      : (Math.abs(leafDrawScale(leaf)) * SYMBOL_BOX.width * (zoom || 1) >= DETAIL_PX ? 'blade' : 'simple');
+    var geom = stageGeometry(state);
+    var detail = Math.abs(leafDrawScale(leaf)) * SYMBOL_BOX.width * (zoom || 1) >= DETAIL_PX;
+    var kind = geom.kind === 'fan' && !detail ? geom.simpleHit : geom.hit;
     if (nearPetiole(local, kind)) return true;
-    var paths = leafPaths();
-    var path = kind === 'bud' ? paths.bud : kind === 'simple' ? paths.simple : paths.blade;
+    var path = leafPaths()[kind];
     var ctx = leafHitContext();
     if (ctx && path && typeof ctx.isPointInPath === 'function') return ctx.isPointInPath(path, local.x, local.y);
-    if (kind === 'bud') return Math.abs(local.x) <= 18 && local.y <= -8 && local.y >= -66;
-    if (kind === 'simple') return Math.abs(local.x) <= 32 && local.y <= -12 && local.y >= -48;
-    return Math.abs(local.x) <= 54 && local.y <= -14 && local.y >= -56;
+    var box = geom.kind === 'fan' && !detail
+      ? { x: -32, y: -48, w: 64, h: 48 }
+      : geom.bounds;
+    return local.x >= box.x && local.x <= box.x + box.w && local.y >= box.y && local.y <= box.y + box.h;
   }
 
   function symbolViewBox() {
@@ -1207,31 +1444,34 @@
   }
 
   function fillLeafArt(holder, state, scale, detail) {
+    var geom = stageGeometry(state);
     var art = holder.querySelector('.leaf-art');
     if (art) art.remove();
     art = svgEl('g', { class: 'leaf-art', transform: 'scale(' + scale + ')' });
-    if (state === 'pending') {
-      art.appendChild(leafUse('#ginkgo-bud'));
-      holder.removeAttribute('filter');
-    } else if (!detail) {
-      art.appendChild(leafUse('#ginkgo-simple', state === 'gold' ? '#f0c14b' : '#2f9a45'));
-      holder.removeAttribute('filter');
-    } else if (state === 'gold') {
-      art.appendChild(leafUse('#ginkgo-filled', '#f0c14b'));
-      SPARKLES.forEach(function (dot) {
-        art.appendChild(svgEl('circle', {
-          class: 'sparkle',
-          cx: String(dot[0]),
-          cy: String(dot[1]),
-          r: String(SPARKLE_R),
-          fill: '#fff6d0'
-        }));
-      });
-      holder.setAttribute('filter', 'url(#gold-glow)');
+    if (geom.kind === 'fan' && !detail) {
+      art.appendChild(leafUse(geom.simple || '#ginkgo-simple', geom.fill));
+    } else if (geom.kind === 'fan' || geom.kind === 'half') {
+      art.appendChild(leafUse(geom.symbol, geom.fill));
+      if (detail && geom.staticSparkle) {
+        SPARKLES.forEach(function (dot) {
+          art.appendChild(svgEl('circle', {
+            class: 'sparkle',
+            cx: String(dot[0]),
+            cy: String(dot[1]),
+            r: String(SPARKLE_R),
+            fill: '#fff6d0',
+            opacity: '0.8'
+          }));
+        });
+      }
     } else {
-      art.appendChild(leafUse('#ginkgo-filled', '#2f9a45'));
-      holder.removeAttribute('filter');
+      art.appendChild(leafUse(geom.symbol));
     }
+    if (detail && geom.glow) holder.setAttribute('filter', 'url(#gold-glow)');
+    else holder.removeAttribute('filter');
+    if (geom.floatSparkle) holder.setAttribute('data-sparkle', 'float');
+    else holder.removeAttribute('data-sparkle');
+    holder.setAttribute('data-art', geom.art);
     holder.appendChild(art);
   }
 
@@ -1243,6 +1483,8 @@
     node.setAttribute('data-scale', String(leaf.scale));
     var art = node.querySelector('.leaf-art');
     if (art) art.setAttribute('transform', 'scale(' + leaf.scale + ')');
+    var sparks = node.querySelector('.bud-sparkles');
+    if (sparks) sparks.setAttribute('transform', 'scale(' + leaf.scale + ')');
   }
 
   function twigBounds(twig) {
@@ -1633,6 +1875,7 @@
 
   function draw(svg, model, options) {
     if (!model) return;
+    if (model.style && isFinite(model.style.tree_size)) svg.setAttribute('data-tree-size', String(model.style.tree_size));
     var defs = ensureDefs(svg);
     syncGoldGlow(svg, modelLeafScale(model));
     ensureWood(defs);
@@ -1653,6 +1896,7 @@
     }
     scaleLabels(world, options && options.zoom);
     cullAndLod(world, options);
+    syncSparkles(svg);
   }
 
   function cull(svg, options) {
@@ -1660,6 +1904,7 @@
     if (!world) return;
     scaleLabels(world, options && options.zoom);
     cullAndLod(world, options || {});
+    syncSparkles(svg);
   }
 
   function drawSky(svg, width, height) {
@@ -1689,6 +1934,241 @@
         opacity: (0.18 + bright * 0.45).toFixed(2)
       }));
     }
+  }
+
+  var sparkle = {
+    raf: 0,
+    starts: 0,
+    svg: null,
+    paused: false,
+    listening: false,
+    mq: null,
+    reason: ''
+  };
+
+  function motionReduced() {
+    return !!(sparkle.mq && sparkle.mq.matches);
+  }
+
+  function tearDownSparkles(reason) {
+    if (sparkle.raf) {
+      cancelAnimationFrame(sparkle.raf);
+      sparkle.raf = 0;
+    }
+    sparkle.paused = false;
+    sparkle.reason = reason || '';
+    if (typeof document === 'undefined') return;
+    var groups = document.querySelectorAll('#tree .bud-sparkles');
+    for (var i = 0; i < groups.length; i++) {
+      if (groups[i].parentNode) groups[i].parentNode.removeChild(groups[i]);
+    }
+  }
+
+  function ensureSparkleListeners() {
+    if (sparkle.listening || typeof document === 'undefined' || typeof window === 'undefined') return;
+    sparkle.listening = true;
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) tearDownSparkles('hidden');
+      else syncSparkles(sparkle.svg);
+    });
+    window.addEventListener('pagehide', function () { tearDownSparkles('pagehide'); });
+    window.addEventListener('pageshow', function () { syncSparkles(sparkle.svg); });
+    if (typeof window.matchMedia !== 'function') return;
+    var mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    sparkle.mq = mq;
+    var onMotion = function () {
+      if (mq.matches) {
+        sparkle.paused = true;
+        if (sparkle.raf) {
+          cancelAnimationFrame(sparkle.raf);
+          sparkle.raf = 0;
+        }
+        sparkle.reason = 'reduced-motion';
+        if (sparkle.svg && !document.hidden) freezeSparkles();
+      } else {
+        sparkle.paused = false;
+        syncSparkles(sparkle.svg);
+      }
+    };
+    if (mq.addEventListener) mq.addEventListener('change', onMotion);
+    else if (mq.addListener) mq.addListener(onMotion);
+  }
+
+  function sparkleSprite(scale, dpr, treeSize) {
+    var bucket = scaleBucket(scale, dpr, treeSize);
+    var key = bucket + ':' + (Math.round((dpr || 1) * 100) / 100);
+    if (spriteCache[key]) return spriteCache[key];
+    var keys = Object.keys(spriteCache);
+    if (keys.length >= 16) delete spriteCache[keys[0]];
+    var px = Math.max(4, Math.min(48, Math.round(8 * (dpr || 1))));
+    var canvas = document.createElement('canvas');
+    canvas.width = px;
+    canvas.height = px;
+    var ctx = canvas.getContext('2d');
+    var sprite = { url: '', bucket: bucket, px: px };
+    if (ctx) {
+      var g = ctx.createRadialGradient(px / 2, px / 2, 0, px / 2, px / 2, px / 2);
+      g.addColorStop(0, 'rgba(255, 252, 230, 1)');
+      g.addColorStop(0.45, 'rgba(210, 245, 170, 0.9)');
+      g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, px, px);
+      sprite.url = canvas.toDataURL();
+    }
+    spriteCache[key] = sprite;
+    return sprite;
+  }
+
+  function visibleFloatBuds(svg) {
+    if (!svg) return [];
+    var nodes = svg.querySelectorAll('.leaf[data-sparkle="float"]');
+    var out = [];
+    for (var i = 0; i < nodes.length; i++) {
+      var leaf = nodes[i];
+      var group = leaf.querySelector('.bud-sparkles');
+      if (leaf.getAttribute('data-culled') === '1') {
+        if (group && group.parentNode) group.parentNode.removeChild(group);
+        continue;
+      }
+      if (out.length >= 36) {
+        if (group && group.parentNode) group.parentNode.removeChild(group);
+        continue;
+      }
+      out.push(leaf);
+    }
+    return out;
+  }
+
+  function clearStaleSparkles(svg) {
+    var groups = svg.querySelectorAll('.bud-sparkles');
+    for (var i = 0; i < groups.length; i++) {
+      var leaf = groups[i].parentNode;
+      if (!leaf || leaf.getAttribute('data-sparkle') !== 'float' || leaf.getAttribute('data-culled') === '1') {
+        leaf.removeChild(groups[i]);
+      }
+    }
+  }
+
+  function ensureParticles(leaf, sprite) {
+    var group = leaf.querySelector('.bud-sparkles');
+    var scale = leaf.getAttribute('data-scale') || '1';
+    var token = sprite.bucket + ':' + sprite.px;
+    if (group && group.getAttribute('data-bucket') === token && group.childNodes.length) {
+      group.setAttribute('transform', 'scale(' + scale + ')');
+      return group;
+    }
+    if (group && group.parentNode) group.parentNode.removeChild(group);
+    group = svgEl('g', {
+      class: 'bud-sparkles',
+      'data-bucket': token,
+      transform: 'scale(' + scale + ')',
+      'pointer-events': 'none'
+    });
+    var key = leaf.getAttribute('data-leaf') || leaf.getAttribute('data-skill') || 'leaf';
+    var seed = hashString(key) / 4294967296;
+    for (var i = 0; i < 4; i++) {
+      var phase = (seed + i * 0.23) % 1;
+      var dot = svgEl('image', {
+        class: 'bud-sparkle',
+        'data-phase': phase.toFixed(4),
+        href: sprite.url,
+        width: '7',
+        height: '7',
+        x: '0',
+        y: '-16',
+        opacity: '0',
+        'pointer-events': 'none'
+      });
+      group.appendChild(dot);
+    }
+    leaf.appendChild(group);
+    return group;
+  }
+
+  function stepSparkles(now) {
+    if (!sparkle.svg) return;
+    var nodes = sparkle.svg.querySelectorAll('.leaf[data-sparkle="float"] .bud-sparkle');
+    for (var i = 0; i < nodes.length; i++) {
+      var node = nodes[i];
+      var phase = parseFloat(node.getAttribute('data-phase')) || 0;
+      var life = ((now / 1700) + phase) % 1;
+      var alpha = Math.sin(life * Math.PI);
+      var rise = 8 + life * 26;
+      var sway = Math.sin(now / 420 + phase * 6.283185307) * (2 + life * 4);
+      node.setAttribute('x', (sway - 3.5).toFixed(2));
+      node.setAttribute('y', (-12 - rise).toFixed(2));
+      node.setAttribute('opacity', alpha.toFixed(3));
+    }
+  }
+
+  function freezeSparkles() {
+    stepSparkles(900);
+  }
+
+  function startSparkleLoop() {
+    if (sparkle.raf) return;
+    if (motionReduced()) return;
+    if (typeof document !== 'undefined' && document.hidden) return;
+    sparkle.starts += 1;
+    sparkle.reason = 'running';
+    sparkle.raf = requestAnimationFrame(sparkleFrame);
+  }
+
+  function sparkleFrame(now) {
+    if (!sparkle.svg || (typeof document !== 'undefined' && document.hidden) || motionReduced()) {
+      sparkle.raf = 0;
+      if (typeof document !== 'undefined' && document.hidden) tearDownSparkles('hidden');
+      else sparkle.paused = motionReduced();
+      return;
+    }
+    var buds = visibleFloatBuds(sparkle.svg);
+    if (!buds.length) {
+      sparkle.raf = 0;
+      sparkle.reason = 'offscreen';
+      return;
+    }
+    stepSparkles(now);
+    sparkle.raf = requestAnimationFrame(sparkleFrame);
+  }
+
+  function syncSparkles(svg) {
+    if (!svg) return;
+    sparkle.svg = svg;
+    ensureSparkleListeners();
+    if (typeof document !== 'undefined' && document.hidden) {
+      tearDownSparkles('hidden');
+      return;
+    }
+    clearStaleSparkles(svg);
+    var buds = visibleFloatBuds(svg);
+    if (!buds.length) {
+      if (sparkle.raf) {
+        cancelAnimationFrame(sparkle.raf);
+        sparkle.raf = 0;
+      }
+      sparkle.paused = false;
+      sparkle.reason = 'offscreen';
+      return;
+    }
+    var dpr = deviceRatio();
+    var treeSize = treeSizeOf(svg);
+    for (var i = 0; i < buds.length; i++) {
+      var scale = parseFloat(buds[i].getAttribute('data-scale'));
+      var sprite = sparkleSprite(isFinite(scale) ? scale : METRICS.leafScale, dpr, treeSize);
+      ensureParticles(buds[i], sprite);
+    }
+    if (motionReduced()) {
+      sparkle.paused = true;
+      if (sparkle.raf) {
+        cancelAnimationFrame(sparkle.raf);
+        sparkle.raf = 0;
+      }
+      sparkle.reason = 'reduced-motion';
+      freezeSparkles();
+      return;
+    }
+    sparkle.paused = false;
+    startSparkleLoop();
   }
 
   root.GinkgoRender = {
@@ -1722,7 +2202,16 @@
     leafFanPoint: leafFanPoint,
     leafUserPoint: leafUserPoint,
     leafContains: leafContains,
+    leafRadiusOf: leafRadiusOf,
     leafPaths: leafPaths,
+    stageGeometry: stageGeometry,
+    demoStage: demoStage,
+    scaleBucket: scaleBucket,
+    syncSparkles: syncSparkles,
+    sparkleRunning: function () { return sparkle.raf !== 0; },
+    sparkleStarts: function () { return sparkle.starts; },
+    sparklePaused: function () { return !!sparkle.paused; },
+    sparkleReason: function () { return sparkle.reason; },
     twigJitter: twigJitter,
     leafJitter: leafJitter,
     closestT: closestT,
