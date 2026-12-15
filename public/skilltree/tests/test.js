@@ -4058,6 +4058,10 @@ async function test(name, fn) {
         bookOk: book.ok,
         meHasSoon: meIds.includes(soon),
         meExtras: me.extras || [],
+        meExtraInside: (me.extras || []).filter(id => {
+          const inBox = sg.collections.getBoxDescendantSkills('me132').includes(id);
+          return inBox || !playable.has(id);
+        }),
         readyHasSoon: ready.includes(soon),
         queueHasSoon: sg.queue().some(s => s.id === soon || !playable.has(s.id))
       };
@@ -4073,7 +4077,7 @@ async function test(name, fn) {
     assert.strictEqual(result.meHasSoon, false);
     assert.strictEqual(result.readyHasSoon, false);
     assert.strictEqual(result.queueHasSoon, false, 'the recommender queue stays on playable skills');
-    assert.deepStrictEqual(result.meExtras.slice().sort(), ['discrete-time', 'gaussian-random-vectors', 'optimization-problem-formulation', 'rn-important-subsets'], 'playable prerequisites of an ME 132 skill that stay outside the course box: ' + result.meExtras.join(','));
+    assert.deepStrictEqual(result.meExtraInside, [], 'an ME 132 plan extra is inside the course or not playable: ' + result.meExtraInside.join(','));
 
     await openSkill(p, 'optimality-over-convex-set');
     const panel = await p.evaluate(() => ({

@@ -282,19 +282,19 @@ test('blended exam plans interleave and never pass an exam date', () => {
   const eeRows = [0, 1, 2, 3].map(i => ({ practiced: ['shared', 'ee' + i], challenges: [{ id: 'eeC' + i, from: 1 }] }));
   const meRows = [0, 1, 2, 3].map(i => ({ practiced: ['shared', 'me' + i], challenges: [{ id: 'meC' + i, from: 1 }] }));
   const sessions = Sim.mergeExamSessionPlans([
-    { examId: 'ee105', examDate: eeDate, savedIndex: 0, today, rows: eeRows },
-    { examId: 'me132', examDate: meDate, savedIndex: 1, today, rows: meRows }
+    { examId: 'early', examDate: eeDate, savedIndex: 0, today, rows: eeRows },
+    { examId: 'later', examDate: meDate, savedIndex: 1, today, rows: meRows }
   ]);
-  const ee = sessions.filter(s => s.examId === 'ee105');
-  const me = sessions.filter(s => s.examId === 'me132');
+  const ee = sessions.filter(s => s.examId === 'early');
+  const me = sessions.filter(s => s.examId === 'later');
   assert(ee.length > 0 && me.length > 0);
-  assert(ee.every(s => s.date < eeDate), 'an EE105 session lands on or after its exam');
-  assert(me.every(s => s.date < meDate), 'an ME132 session lands on or after its exam');
-  assert(me.some(s => s.date <= ee[ee.length - 1].date), 'ME132 should appear before EE105 is finished');
+  assert(ee.every(s => s.date < eeDate), 'an early-exam session lands on or after its exam');
+  assert(me.every(s => s.date < meDate), 'a later-exam session lands on or after its exam');
+  assert(me.some(s => s.date <= ee[ee.length - 1].date), 'the later exam should appear before the earlier one is finished');
   assert.strictEqual(me[0].date, ee[0].date, 'both exams start on the early study days');
   const shared = sessions.filter(s => s.items.some(it => it.type === 'skill' && it.id === 'shared'));
   assert.strictEqual(shared.length, 1);
-  assert.strictEqual(shared[0].examId, 'ee105');
+  assert.strictEqual(shared[0].examId, 'early');
   const dates = sessions.map(s => s.date);
   const sorted = dates.slice().sort();
   assert.deepStrictEqual(dates, sorted, 'sessions are ordered by date');
@@ -629,81 +629,222 @@ test('dropping a part renumbers today’s daily block ids', () => {
   assert.strictEqual(again.changed, false);
 });
 
-test('outside prerequisites: ignore, Level 2, and master on EE105 + ME132', () => {
-  const pub = path.join(__dirname, '..');
-  const manifest = JSON.parse(fs.readFileSync(path.join(pub, 'manifest.json'), 'utf8'));
-  const data = JSON.parse(fs.readFileSync(path.join(pub, manifest.skills.file), 'utf8'));
-  const collections = JSON.parse(fs.readFileSync(path.join(pub, manifest.collections.file), 'utf8'));
-  const byId = {};
-  data.skills.forEach(s => { byId[s.id] = s; });
-  const banks = data.banks || {};
-  const playable = id => !!(banks[id] && banks[id].rounds && banks[id].rounds[1] > 0);
-  const lookup = {
-    prereqs: id => (byId[id] && byId[id].prereqs) || [],
-    playable,
-    top: id => {
-      const rounds = (banks[id] && banks[id].rounds) || {};
-      let t = 0;
-      while (rounds[t + 1] > 0) t++;
-      return t;
+function graphProblems(prereqs) {
+  const ids = new Set(Object.keys(prereqs));
+  const problems = [];
+  const visiting = new Set();
+  const visited = new Set();
+  function walk(id, stack) {
+    if (!ids.has(id)) {
+      problems.push('missing ' + id);
+      return;
     }
-  };
-  const boxById = {};
-  (collections.boxes || []).forEach(box => { boxById[box.id] = box; });
-  const desc = boxId => {
-    const box = boxById[boxId];
-    if (!box) return [];
-    return [...new Set([...(box.skills || []).filter(id => byId[id]), ...(box.children || []).flatMap(desc)])];
-  };
-  const union = new Set([...desc('ee105-ucb'), ...desc('me132')]);
-  const finish = mode => {
-    const exams = [
-      { id: 'me', box: 'me132', date: '2026-12-14' },
-      { id: 'ee', box: 'ee105-ucb', date: '2026-12-18' }
-    ];
-    const graphs = [];
-    const plans = [];
-    const scope = [];
-    const seen = new Set();
-    exams.forEach((exam, index) => {
-      const g = Sim.planSkillGraph(desc(exam.box).filter(playable), lookup, mode);
-      graphs.push(g);
-      g.ids.forEach(id => { if (!seen.has(id)) { seen.add(id); scope.push(id); } });
-      const start = {};
-      g.ids.forEach(id => { start[id] = 0; });
-      const result = Sim.simulate(g, start, { practiceMin: 10, challengeMin: 10 });
-      plans.push({ examId: exam.id, examDate: exam.date, savedIndex: index, today: '2026-12-07', rows: result.rows });
+    if (visited.has(id)) return;
+    if (visiting.has(id)) {
+      problems.push('cycle ' + stack.concat(id).join(' -> '));
+      return;
+    }
+    visiting.add(id);
+    for (const pre of prereqs[id] || []) walk(pre, stack.concat(id));
+    visiting.delete(id);
+    visited.add(id);
+  }
+  for (const id of ids) walk(id, []);
+  return problems;
+}
+
+function outsidePlayable(prereqOf, playable, targets) {
+  const target = new Set(targets);
+  const out = [];
+  const seen = new Set();
+  const stack = targets.slice();
+  while (stack.length) {
+    const id = stack.pop();
+    for (const pre of prereqOf(id) || []) {
+      if (!playable(pre) || target.has(pre) || seen.has(pre)) continue;
+      seen.add(pre);
+      out.push(pre);
+      stack.push(pre);
+    }
+  }
+  return out.sort();
+}
+
+function planModeFaults(mode, targets, lookup, graph) {
+  const faults = [];
+  const target = new Set(targets);
+  const prereqOf = lookup.prereqs;
+  const playable = lookup.playable || (() => true);
+  const topOf = lookup.top || (() => 4);
+  const closure = new Set(outsidePlayable(prereqOf, playable, targets));
+  if (mode === 'ignore') {
+    if ((graph.extras || []).length) faults.push('ignore listed an extra');
+    (graph.ids || []).forEach(id => {
+      if (!target.has(id)) faults.push('ignore scheduled ' + id);
     });
-    const merged = Sim.mergeExamSessionPlans(plans);
-    const tier = {};
-    scope.forEach(id => { tier[id] = 0; });
-    merged.forEach(s => s.items.forEach(it => {
-      if (it.type === 'skill') tier[it.id] = Math.max(tier[it.id] || 0, 1);
-      else tier[it.id] = Math.max(tier[it.id] || 0, (it.from || 0) + 1);
-    }));
-    const counts = [0, 0, 0, 0, 0];
-    scope.forEach(id => counts[tier[id]]++);
-    return { counts, extras: Sim.untargetedExtras(graphs), merged };
+  }
+  if (mode === 'level2' || mode === 'master') {
+    (graph.extras || []).forEach(id => {
+      if (target.has(id) || !closure.has(id)) faults.push(id + ' is not an outside prerequisite');
+    });
+    closure.forEach(id => {
+      if ((graph.extras || []).indexOf(id) < 0) faults.push('missing outside prerequisite ' + id);
+    });
+  }
+  if (mode === 'master') {
+    (graph.ids || []).forEach(id => {
+      const top = topOf(id);
+      if (top > Sim.READY_TIER && graph.maxTier[id] === Sim.READY_TIER) faults.push(id + ' left at Level 2');
+    });
+  }
+  if (mode === 'level2') {
+    (graph.extras || []).forEach(id => {
+      const cap = Math.min(Sim.READY_TIER, topOf(id));
+      if (graph.maxTier[id] !== cap) faults.push(id + ' Level 2 cap is ' + graph.maxTier[id]);
+    });
+  }
+  return faults;
+}
+
+function fixtureLookup(prereqs) {
+  return {
+    prereqs: id => prereqs[id] || [],
+    playable: id => Object.prototype.hasOwnProperty.call(prereqs, id),
+    top: () => 4
+  };
+}
+
+test('outside prerequisites on a synthetic two-course graph', () => {
+  const prereqs = {
+    alpha: ['out'],
+    beta: ['deep'],
+    shared: [],
+    out: ['deep'],
+    deep: [],
+    solo: ['out']
+  };
+  const lookup = fixtureLookup(prereqs);
+  const courseA = ['alpha', 'shared'];
+  const courseB = ['beta', 'shared'];
+  const targets = [...new Set([...courseA, ...courseB])];
+  const finish = mode => {
+    const first = Sim.planSkillGraph(targets, lookup, mode);
+    const second = Sim.planSkillGraph(targets, lookup, mode);
+    assert.deepStrictEqual(second, first, mode + ' second call');
+    const start = {};
+    first.ids.forEach(id => { start[id] = 0; });
+    const result = Sim.simulate(first, start, { practiceMin: 1, challengeMin: 1 });
+    const again = Sim.simulate(first, start, { practiceMin: 1, challengeMin: 1 });
+    assert.deepStrictEqual(again.endCounts, result.endCounts, mode + ' simulate second call');
+    return { graph: first, result, faults: planModeFaults(mode, targets, lookup, first) };
   };
   const ignore = finish('ignore');
-  ignore.merged.forEach(s => s.items.forEach(it => {
-    assert(union.has(it.id), 'ignore scheduled an outside prerequisite: ' + it.id);
-  }));
-  assert.deepStrictEqual(ignore.extras, []);
-  assert.deepStrictEqual(ignore.counts, [0, 0, 0, 0, 161]);
+  assert.deepStrictEqual(ignore.faults, []);
+  assert.deepStrictEqual(ignore.graph.extras, []);
+  assert.deepStrictEqual(ignore.graph.ids.slice().sort(), ['alpha', 'beta', 'shared']);
+  assert.strictEqual(ignore.result.endCounts[3], 0);
   const level2 = finish('level2');
-  assert.deepStrictEqual(level2.counts, [0, 0, 0, 9, 161]);
-  assert.deepStrictEqual(level2.extras.slice().sort(), [
-    'discrete-time', 'free-body-diagram', 'gaussian-random-vectors', 'newton-first-law',
-    'newton-second-law', 'one-dimensional-motion', 'optimization-problem-formulation', 'rn-important-subsets',
-    'simple-harmonic-motion'
-  ]);
+  assert.deepStrictEqual(level2.faults, []);
+  assert.deepStrictEqual(level2.graph.extras.slice().sort(), ['deep', 'out']);
+  assert.strictEqual(level2.graph.ids.indexOf('solo'), -1);
+  assert.strictEqual(level2.result.endCounts[3], level2.graph.extras.length);
+  assert.strictEqual(level2.result.endCounts[4], targets.length);
   const master = finish('master');
-  assert.strictEqual(master.counts[3], 0, 'Level 2');
-  assert.strictEqual(master.counts[4], 170);
-  assert.deepStrictEqual(master.counts, [0, 0, 0, 0, 170]);
-  const targets = desc('me132').filter(playable);
-  assert.deepStrictEqual(Sim.planSkillGraph(targets, lookup, 'nope').extras, Sim.planSkillGraph(targets, lookup, 'level2').extras);
+  assert.deepStrictEqual(master.faults, []);
+  assert.strictEqual(master.result.endCounts[3], 0, 'master leaves 0 at Level 2');
+  assert.strictEqual(master.result.endCounts[4], master.graph.ids.length);
+  assert.deepStrictEqual(
+    Sim.planSkillGraph(targets, lookup, 'nope').extras,
+    Sim.planSkillGraph(targets, lookup, 'level2').extras
+  );
+});
+
+test('structural plan checks catch a missing prerequisite, a cycle, and a bad mode', () => {
+  const missing = graphProblems({ alpha: ['ghost'] });
+  assert(missing.some(item => item.indexOf('missing ghost') === 0), missing.join('; '));
+  const cycle = graphProblems({ alpha: ['beta'], beta: ['alpha'] });
+  assert(cycle.some(item => item.indexOf('cycle ') === 0), cycle.join('; '));
+  const prereqs = { core: ['out'], out: [] };
+  const lookup = fixtureLookup(prereqs);
+  const capped = {
+    ids: ['core', 'out'],
+    extras: ['out'],
+    maxTier: { core: 4, out: Sim.READY_TIER }
+  };
+  const left = planModeFaults('master', ['core'], lookup, capped);
+  assert(left.some(item => item.indexOf('out left at Level 2') === 0), left.join('; '));
+  const stray = {
+    ids: ['core', 'stray'],
+    extras: ['stray'],
+    maxTier: { core: 4, stray: Sim.READY_TIER }
+  };
+  const invented = planModeFaults('level2', ['core'], lookup, stray);
+  assert(invented.some(item => item.indexOf('stray is not an outside prerequisite') === 0), invented.join('; '));
+  assert.deepStrictEqual(graphProblems(prereqs), []);
+  assert.deepStrictEqual(planModeFaults('master', ['core'], lookup, Sim.planSkillGraph(['core'], lookup, 'master')), []);
+  assert.deepStrictEqual(planModeFaults('level2', ['core'], lookup, Sim.planSkillGraph(['core'], lookup, 'level2')), []);
+});
+
+test('authoring graph modes stay structural, including a second call', () => {
+  const src = path.join(__dirname, '..', '..', '..', 'skilltree');
+  const data = JSON.parse(fs.readFileSync(path.join(src, 'skills.json'), 'utf8'));
+  const collections = JSON.parse(fs.readFileSync(path.join(src, 'collections.json'), 'utf8'));
+  const prereqs = {};
+  const playableOf = {};
+  data.skills.forEach(skill => {
+    prereqs[skill.id] = skill.prereqs || [];
+    playableOf[skill.id] = skill.status !== 'coming-soon';
+  });
+  assert.deepStrictEqual(graphProblems(prereqs), []);
+  const lookup = {
+    prereqs: id => prereqs[id] || [],
+    playable: id => !!playableOf[id],
+    top: () => 4
+  };
+  const byId = {};
+  (collections.boxes || []).forEach(box => { byId[box.id] = box; });
+  const childIds = new Set();
+  (collections.boxes || []).forEach(box => (box.children || []).forEach(id => childIds.add(id)));
+  function skillsInBox(box) {
+    const out = [];
+    const seen = new Set();
+    function add(id) {
+      if (seen.has(id)) return;
+      seen.add(id);
+      out.push(id);
+    }
+    (box.skills || []).forEach(add);
+    (box.children || []).forEach(id => {
+      assert(byId[id], 'missing child box ' + id);
+      skillsInBox(byId[id]).forEach(add);
+    });
+    return out;
+  }
+  let checked = 0;
+  (collections.boxes || []).filter(box => !childIds.has(box.id)).forEach(box => {
+    const targets = skillsInBox(box).filter(id => playableOf[id]);
+    if (!targets.length) return;
+    checked++;
+    ['ignore', 'level2', 'master'].forEach(mode => {
+      const first = Sim.planSkillGraph(targets, lookup, mode);
+      const second = Sim.planSkillGraph(targets, lookup, mode);
+      assert.deepStrictEqual(second.extras, first.extras, mode + ' second call');
+      assert.deepStrictEqual(planModeFaults(mode, targets, lookup, first), []);
+      const start = {};
+      first.ids.forEach(id => { start[id] = 0; });
+      const result = Sim.simulate(first, start, { practiceMin: 1, challengeMin: 1 });
+      assert.strictEqual(result.ok, true, mode + ' plan stuck');
+      if (mode === 'master') assert.strictEqual(result.endCounts[3], 0, 'master leaves 0 at Level 2');
+      if (mode === 'level2') {
+        assert.strictEqual(result.endCounts[3], first.extras.length, 'Level 2 holds exactly the outside prerequisites');
+        first.extras.forEach(id => {
+          assert.strictEqual(targets.indexOf(id), -1);
+          assert(playableOf[id]);
+        });
+      }
+    });
+  });
+  assert(checked > 0, 'no course box to check');
 });
 
 test('an earlier exam extra that a later exam targets is not left at Level 2', () => {

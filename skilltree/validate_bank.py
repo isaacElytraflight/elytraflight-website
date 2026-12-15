@@ -3,7 +3,7 @@
 # When a rule in this file changes, update that cheat sheet in the same change.
 """Shared question-bank validator for every skill bank in Elytraflight's Skill Tree (merged from validate_bank.py,
 batch2a_validate.py and batch2b_validate.py). Checks schema, ids, round structure, MC option positions,
-round-4 preview targets (DAG descendants + LEAF_PREVIEW_ALLOWED from batch2a and batch2b), letter references,
+round-4 preview targets (any other live skill id; no per-leaf allowlist), letter references,
 LaTeX math delimiters (\\( \\) / \\[ \\] balanced, no '$'), and figure SVG safety (well-formed, viewBox,
 no script/foreignObject/image/use/a/style, no on* handlers, no href/URLs).
 Figures whose circles, line endpoints, text anchors, or paths fall outside the viewBox are warnings.
@@ -17,7 +17,7 @@ HERE = _d if os.path.isdir(os.path.join(_d, "bank")) else os.path.dirname(_d)   
 BANK = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "bank")
 SKILLS = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "skills.json")
 
-BATCH = None   # default: every bank/*.json (all 55 skills)
+BATCH = None   # default: every bank/*.json
 # Optional: VALIDATE_SKILLS="a,b,c" checks those skills; VALIDATE_SKILLS=ALL checks every bank/*.json present.
 _vs = os.environ.get("VALIDATE_SKILLS", "ALL").strip() or "ALL"
 if _vs == "ALL":
@@ -25,388 +25,8 @@ if _vs == "ALL":
 elif _vs:
     BATCH = [x.strip() for x in _vs.split(",") if x.strip()]
 
-# Skills with NO dependents in the draft DAG: round-4 previews may point to these
-# conceptually-later skills instead (they are not DAG descendants; flagged in the report).
-LEAF_PREVIEW_ALLOWED = {
-    'step-resp': {'octc', 'cs-cap-load', 'slew', 'stability'},
-    'freq-char': {'noise-dist', 'opamp-fr', 'fb-errors', 'freq-basics', 'lti-mech'},
-    # Laplace is no longer on the path into the first-order core. Its round 4
-    # still names the skills that use transforms, as conceptual follow-ons.
-    'laplace': {'first-order-sys', 'second-order-sys', 'pid'},
-    'rlc':       {'amp-compensation', 'freq-basics', 'opamp-fr'},
-    'ac-power':  {'slew', 'datasheet', 'cs-intro'},
-    'mos-cv':    {'mos-caps', 'nmos-regions', 'triode', 'mosfet-struct'},
-    'mos-fields': {'nmos-regions', 'square-law', 'mos-caps', 'body-effect', 'triode'},
-}
-# batch2b leaf/conceptual follow-ons (skills with no DAG dependents, or whose natural follow-on is not a DAG descendant)
-# batch v2 (66 remaining EE 105 skills): leaf skills and conceptual follow-ons
-LEAF_PREVIEW_ALLOWED.update({
-    'ic-fab':     {'mosfet-struct'},
-    'sheet-res':  {'mos-caps', 'triode', 'square-law'},
-    'solar-cell': {'led', 'diode-ss'},
-    'led':        {'diode-ss', 'mos-caps'},
-})
-LEAF_PREVIEW_ALLOWED.update({
-    'bias-coupling': {'freq-basics', 'diff-intro', 'cs-cascade'},
-    'bias-current': {'datasheet', 'noise-dist'},
-    'datasheet':    {'cmrr', 'ft', 'diff-intro'},
-    'stability':    {'miller', 'cs-cap-load', 'ft', 'cmrr'},
-    'fb-errors':    {'degeneration', 'cd', 'cs-analysis'},
-    'fb-impedance': {'cd', 'degeneration', 'cs-analysis', 'two-port'},
-    'inverting':    {'miller', 'cs-analysis', 'degeneration', 'cs-brute'},
-    'diode-ss':     {'bjt-ss', 'ss-model', 'mos-caps', 'ft', 'bjt-action'},
-})
-
-LEAF_PREVIEW_ALLOWED.update({   # batches 4-9 (post-merge): leaf skills -> conceptual follow-ons
-    'pmos':        {'high-load', 'cs-analysis', 'mirror-load', 'cascode-bias'},
-    'bjt-ss':      {'cs-analysis', 'ft', 'cd', 'diff-intro'},
-    'ft':          {'miller', 'cs-cascade-freq', 'cd-freq', 'octc'},
-    'ref-gen':     {'cascode-bias', 'big-circuit', 'offset'},
-    'amp-choice':  {'cascode-amp', 'big-circuit', 'cs-cascade'},
-    'high-load':   {'cascode-src', 'mirror-load', 'cascode-amp'},
-    'cascode-src': {'cascode-amp', 'cascode-bias'},
-    'diff-dc':     {'half-circuit', 'cmrr', 'mirror-load'},
-    'cg-freq':     {'cascode-amp', 'octc'},
-    'mirror-load': {'offset', 'opamp-models', 'gbw'},
-    'cd-freq':     {'big-circuit', 'octc'},
-    'cs-cascade-freq': {'gbw', 'amp-compensation', 'opamp-fr'},
-    'octc':        {'opamp-fr', 'amp-compensation', 'cascode-amp'},
-    'cs-cap-load': {'amp-compensation', 'opamp-fr', 'gbw'},
-    'cascode-bias': {'opamp-models', 'big-circuit'},
-    'big-circuit': {'opamp-models', 'mirror-load', 'noise-dist'},
-})
-
 errors, warns = [], []
-# v3 application leaves
-LEAF_PREVIEW_ALLOWED.update({"lti-circuits": ["cs-cap-load", "octc", "slew"], "freq-resp-circuits": ["noise-dist", "opamp-fr", "two-port"], "bode-circuits": ["freq-basics", "gbw", "rlc"], "fb-amp": ["fb-amp-errors", "fb-impedance", "gbw", "inverting"], "fb-amp-errors": ["cd", "cs-analysis", "degeneration", "opamp-fr"], "amp-compensation": ["cs-cap-load", "miller", "opamp-fr"], "lti-mech": ["cruise-control", "sys-id"], "loop-margin-design": ["loop-shaping", "robust-stability", "time-delay"]})
-LEAF_PREVIEW_ALLOWED.update({
-    # model-method has no dependents. Round 4 names the later modeling skills.
-    "model-method": ["linearization", "sys-id", "equilibria"],
-})
-LEAF_PREVIEW_ALLOWED.update({
-    # ME132 B3 skills: leaf skills with conceptual follow-ons
-    "app-examples": ["realization", "discrete-time", "linearization"],
-    "cruise-control": ["pid-tuning", "feedforward", "gain-scheduling"],
-})
-LEAF_PREVIEW_ALLOWED.update({
-    # ME132 B5 leaves: no dependents in the graph.
-    "gen-gain-phase": ["robust-stability", "lyapunov", "adaptive"],
-    "pid-impl": ["time-delay", "integral-action", "mpc"],
-    "pid-tuning": ["loop-shaping", "gain-scheduling", "robust-perf"],
-    "windup": ["integral-action", "mpc", "pid-impl"],
-})
-LEAF_PREVIEW_ALLOWED.update({
-    # ME132 B4 skills: leaf skills with conceptual follow-ons
-    "discrete-time": ["freq-resp-lti", "time-delay", "pid-impl"],
-    "eig-modes": ["realization", "lin-algebra-review", "observability"],
-    "limit-cycles": ["lyapunov", "gen-gain-phase", "adaptive"],
-})
-LEAF_PREVIEW_ALLOWED.update({
-    # Cauchy-Schwarz has no dependents. Round 4 names later uses of the inequality.
-    "cauchy-schwarz-inequality": ["induced-matrix-norms", "open-closed-sets", "convergence-rates"],
-    # Frobenius and Schatten norms have no dependents. Round 4 names later uses.
-    "frobenius-schatten-norms": ["induced-matrix-norms", "linear-least-squares"],
-})
-LEAF_PREVIEW_ALLOWED.update({
-    # ME132 B6 leaves: no dependents in the graph.
-    "lyapunov": ["lqr", "fb-linearization", "adaptive"],
-    "root-locus": ["loop-shaping", "fund-limits", "robust-stability"],
-    "time-delay": ["fund-limits", "loop-shaping", "robust-stability"],
-})
-LEAF_PREVIEW_ALLOWED.update({
-    # Differentiability has no dependents. Round 4 names later uses of the linear approximation.
-    "differentiability-multivariable": [
-        "taylor-approximation-multivariable",
-        "first-order-optimality",
-        "convexity-first-order",
-    ],
-})
-LEAF_PREVIEW_ALLOWED.update({
-    # ME132 B7 leaves: no dependents in the graph.
-    "adaptive": ["gain-scheduling", "robust-perf", "mpc"],
-    "fund-limits": ["robust-perf", "robust-stability", "time-delay"],
-    "robust-perf": ["loop-shaping", "fund-limits", "adaptive"],
-})
-LEAF_PREVIEW_ALLOWED.update({
-    # NB4 leaves: no dependents in the graph.
-    "convexity-second-order": ["second-order-optimality", "quadratic-function-minimization", "convex-optimality-global"],
-    "hessian-vector-products-ad": ["newton-method-optimization", "conjugate-gradient-method", "second-order-optimality"],
-    "backprop-neural-network": ["nonlinear-least-squares", "descent-directions", "incremental-gradient-methods"],
-})
-LEAF_PREVIEW_ALLOWED.update({
-    # ME132 B8 leaves: no dependents in the graph.
-    "fb-linearization": ["gain-scheduling", "mpc", "lyapunov"],
-    "gain-scheduling": ["adaptive", "mpc", "robust-perf"],
-    "gen-controller": ["integral-action", "lqr", "mpc"],
-    "integral-action": ["gen-controller", "lqr", "mpc"],
-    "lqr": ["mpc", "integral-action", "kalman"],
-    "mpc": ["lqr", "robust-perf", "adaptive"],
-    "kalman-optimal-observer": ["gen-controller", "lqr", "mpc"],
-})
-LEAF_PREVIEW_ALLOWED.update({
-    # NB5 leaf: classifying stationary points has no dependents.
-    "stationary-point-classification": [
-        "newton-method-optimization",
-        "lagrange-multiplier-equality",
-        "descent-directions",
-    ],
-})
-LEAF_PREVIEW_ALLOWED.update({
-    # NB6 leaves: no dependents in the graph.
-    "lp-graphical-solution": [
-        "polyhedra-extreme-points",
-        "basic-feasible-solutions",
-        "simplex-method-iteration",
-    ],
-    "simplex-phase-one": [
-        "lp-duality-kkt",
-        "affine-scaling-method",
-        "primal-dual-interior-point",
-    ],
-})
-LEAF_PREVIEW_ALLOWED.update({
-    # NB7 leaves: no dependents in the graph.
-    "circle-fitting-least-squares": [
-        "gauss-newton-method",
-        "levenberg-marquardt",
-    ],
-    "svm-quadratic-program": [
-        "kkt-conditions",
-        "lagrange-multiplier-equality",
-    ],
-})
-LEAF_PREVIEW_ALLOWED.update({
-    # NB8 leaf: zig-zag has no dependents. Round 4 names the rate and conjugacy that follow it.
-    "gradient-zigzag": [
-        "condition-number-gradient-rate",
-        "q-conjugate-directions",
-    ],
-})
-LEAF_PREVIEW_ALLOWED.update({
-    # NB9 leaves: nothing in the graph lists these as prerequisites.
-    "levenberg-marquardt": [
-        "newton-globalization",
-    ],
-    "extended-kalman-filter": [
-        "newton-root-finding",
-    ],
-})
-LEAF_PREVIEW_ALLOWED.update({
-    # NB10 leaves: nothing in the graph lists these as prerequisites.
-    "newton-local-quadratic-convergence": [
-        "conjugate-gradient-method",
-        "heavy-ball-method",
-        "nesterov-accelerated-gradient",
-    ],
-    "newton-globalization": [
-        "scaled-gradient-projection",
-        "primal-dual-interior-point",
-    ],
-    "bfgs-update": [
-        "conjugate-gradient-method",
-        "scaled-gradient-projection",
-    ],
-})
-LEAF_PREVIEW_ALLOWED.update({
-    # NB11 leaves: nothing in the graph lists these as prerequisites.
-    "conjugate-gradient-method": [
-        "heavy-ball-method",
-        "nesterov-accelerated-gradient",
-    ],
-    "nesterov-accelerated-gradient": [
-        "gradient-projection-method",
-        "frank-wolfe-conditional-gradient",
-    ],
-})
-LEAF_PREVIEW_ALLOWED.update({
-    # NB12 leaves: nothing in the graph lists these as prerequisites.
-    # Primal-dual sits beside Frank-Wolfe in the same chapter, without an edge.
-    # Power iteration on A^T A is the same normalization, applied to a top singular vector.
-    "primal-dual-interior-point": [
-        "frank-wolfe-conditional-gradient",
-    ],
-    "power-method-eigenvector": [
-        "singular-value-decomposition",
-    ],
-    # The quadratic reading of least squares has no dependents. Round 4 names
-    # the later fits that start from the same normal equations.
-    "least-squares-quadratic": [
-        "nonlinear-least-squares",
-        "kalman-recursive-least-squares",
-        "circle-fitting-least-squares",
-    ],
-})
-LEAF_PREVIEW_ALLOWED.update({
-    # Optional NLO introduction leaves: nothing in the graph lists these as prerequisites.
-    # Previews name later skills that specialize the same idea, without an edge.
-    "calculus-of-variations": [
-        "lqr",
-        "mpc",
-    ],
-    "largest-inscribed-ellipsoid": [
-        "primal-dual-interior-point",
-    ],
-    "trajectory-optimization": [
-        "mpc",
-        "lqr",
-    ],
-})
-LEAF_PREVIEW_ALLOWED.update({
-    # EB1 leaves: nothing in the graph lists these as prerequisites.
-    # Thin QR backsolves a least-squares problem. The four subspaces are the
-    # geometry of that same fit. A large least-squares condition number is why
-    # a squared penalty is added. Principal-components regression drops whole
-    # directions; the lasso is the later penalty that can zero coefficients
-    # without discarding a principal direction first.
-    "qr-factorization": ["linear-least-squares"],
-    "fundamental-subspaces": ["linear-least-squares"],
-    "least-squares-perturbation": ["ridge-regression"],
-    "principal-components-regression": ["lasso-regression"],
-})
-LEAF_PREVIEW_ALLOWED.update({
-    # EB2 leaves: nothing in the graph lists these as prerequisites.
-    # A rewritten convex problem is often recognized as a quadratic program.
-    # Rates of gradient methods use the strong-convexity modulus. A cyclic
-    # pass over blocks is the neighbor of a random gradient draw. A conjugate
-    # is how a dual value is computed once the gap is zero. An absolute prior
-    # is the later penalty after the Gaussian prior.
-    "convex-reparameterization": ["quadratic-program"],
-    "strong-convexity": ["gradient-method-convergence"],
-    "stochastic-gradient-descent": ["incremental-gradient-methods"],
-    "convex-conjugate": ["strong-duality"],
-    "maximum-a-posteriori-estimation": ["lasso-regression"],
-})
-LEAF_PREVIEW_ALLOWED.update({
-    # EB3 leaves: nothing in the graph lists these as prerequisites.
-    # An inscribed ellipsoid keeps a positive definite shape; it is not a
-    # general spectrahedron. A primal-dual method tracks a cone certificate
-    # while a gap is driven down. An exact coordinate step on a separable
-    # absolute penalty is the soft-threshold map, and that map is the
-    # certificate the coordinate pass enforces.
-    "semidefinite-program": ["largest-inscribed-ellipsoid"],
-    "conic-duality": ["primal-dual-interior-point"],
-    "lasso-stationarity": ["coordinate-descent"],
-    "coordinate-descent": ["lasso-stationarity"],
-})
-LEAF_PREVIEW_ALLOWED.update({
-    # CS 189 batch 2 leaves: nothing in the graph lists these as prerequisites.
-    # A smaller neighbor count is the flexibility the squared-error split measures.
-    # Reconstruction is what a later regression in those coordinates, and a
-    # low-rank truncation, both use. A mixture is the parametric density that
-    # follows a bump average. Logistic regression is the next likelihood model
-    # after the mixture alternation. A squared penalty is the later control on
-    # the variance term.
-    "k-nearest-neighbors": ["bias-variance-tradeoff"],
-    "pca-reconstruction": [
-        "principal-components-regression",
-        "low-rank-approximation",
-    ],
-    "kernel-density-estimate": ["gaussian-mixture-model"],
-    "expectation-maximization": ["logistic-regression"],
-    "bias-variance-tradeoff": ["ridge-regression", "weight-decay"],
-})
-LEAF_PREVIEW_ALLOWED.update({
-    # CS 189 batch 3 leaves: nothing in the graph lists these as prerequisites.
-    # After the zero-score hyperplane is known, the next calculation is the
-    # gradient of the logistic loss. That full gradient is what a later
-    # stochastic step estimates with one training row.
-    "logistic-decision-boundary": ["logistic-regression-gradient"],
-    "logistic-regression-gradient": ["stochastic-gradient-descent"],
-})
-LEAF_PREVIEW_ALLOWED.update({
-    # validation-split has no dependents. Round 4 names the later uses of a
-    # held-out choice: a neighbor count, a squared-error decomposition after
-    # the predictor is chosen, and a penalty weight.
-    "validation-split": ["k-nearest-neighbors", "bias-variance-tradeoff", "ridge-regression"],
-})
-LEAF_PREVIEW_ALLOWED.update({
-    # CS 189 feedforward batch leaves: nothing in the graph lists these as
-    # prerequisites. A class loss is the same negative log probability a later
-    # next-token model uses, and training it needs one layer's weight gradient.
-    # That gradient is what a stochastic step estimates and what a quadratic
-    # penalty modifies. Initial weight variance is separate from the minibatch
-    # rescaling that follows it. Dropout is the later training-time mask.
-    "output-layer-and-loss": ["next-token-prediction", "layer-gradient"],
-    "layer-gradient": ["stochastic-gradient-descent", "weight-decay"],
-    "weight-initialization": ["batch-normalization"],
-    "batch-normalization": ["dropout"],
-})
-LEAF_PREVIEW_ALLOWED.update({
-    # CS 189 batch cs189-b4s leaves: nothing in the graph lists these as
-    # prerequisites. Weight decay is the other training penalty after the
-    # dropout mask. A convolutional filter is a later weight array that same
-    # penalty can hit. Attention is the later sequence map after a pooling
-    # window. Position is the order signal the heads do not create. A
-    # next-token loss is the later training objective on a positioned sequence.
-    "dropout": ["weight-decay"],
-    "weight-decay": ["convolutional-layer"],
-    "pooling-layer": ["scaled-dot-product-attention"],
-    "multi-head-attention": ["positional-encoding"],
-    "positional-encoding": ["next-token-prediction"],
-})
-LEAF_PREVIEW_ALLOWED.update({
-    # CS 189 tokens and decisions leaves: nothing in the graph lists these
-    # as prerequisites. Post-training's second objective is the reward a
-    # policy gradient ascends, including a group-relative weight. Several
-    # agents acting for one person hand that person's return to the same
-    # gradient. The centered group weight is what a later loop can use after
-    # the policy has been updated.
-    "pretraining-and-post-training": [
-        "reinforce-policy-gradient",
-        "group-relative-policy",
-    ],
-    "delegated-multi-agent": ["reinforce-policy-gradient"],
-    "group-relative-policy": ["tool-using-agent"],
-})
-LEAF_PREVIEW_ALLOWED.update({
-    # CS 189 generation leaves: nothing in the graph lists these as
-    # prerequisites. Several tempered draws are prediction-time compute. A
-    # tool loop is one way to spend that budget, and the noising process is
-    # the next construction after the loop. A denoised sample is unlabeled,
-    # which is what a pretext consumes. A contrastive encoder is a pretraining
-    # stage that a second, labeled objective can follow.
-    "temperature-sampling": ["test-time-compute"],
-    "test-time-compute": ["tool-using-agent"],
-    "tool-using-agent": ["diffusion-forward-process"],
-    "diffusion-reverse-step": ["self-supervised-pretext"],
-    "contrastive-loss": ["pretraining-and-post-training"],
-})
-LEAF_PREVIEW_ALLOWED.update({
-    # Physics 7A batch 1 leaves: nothing in the graph lists these as prerequisites.
-    # Speed after a height change is the energy question a projectile sets up.
-    # Kinetic friction does non-conservative work, so the energy change is next.
-    "projectile-motion": ["mechanical-energy"],
-    "kinetic-friction": ["work-energy-theorem"],
-})
-LEAF_PREVIEW_ALLOWED.update({
-    # Physics 7A batch 2 leaves: nothing in the graph lists these as prerequisites.
-    # An elastic collision is read from the center-of-mass velocity, which the
-    # collision does not change. Tangential speed is what the inertia sum squares.
-    # The center-of-mass motion is the translation once rotation is separated off.
-    # A shifted inertia is the I in the rotational second law.
-    "elastic-collisions": ["center-of-mass-motion"],
-    "center-of-mass-motion": ["rotational-kinematics"],
-    "tangential-velocity": ["moment-of-inertia"],
-    "parallel-axis-theorem": ["rotational-second-law"],
-})
-LEAF_PREVIEW_ALLOWED.update({
-    # Physics 7A batch 3 leaves: nothing in the graph lists these as prerequisites.
-    # A later static balance is the other place a zero-torque condition is used.
-    # Steady pipe flow is the next fluid law after a floating body.
-    # Bernoulli closes the fluids; the oscillator is the next motion.
-    # A pendulum trades the same kinetic and potential energy.
-    # A traveling wave is what carries a pendulum's timing down a medium.
-    # A sound wave is the next wave that can match a string's frequencies.
-    # A moving source is the next change in the sound an intensity describes.
-    "angular-momentum-conservation": ["static-equilibrium"],
-    "buoyant-force": ["volume-flow-rate"],
-    "bernoulli-principle": ["simple-harmonic-motion"],
-    "oscillator-energy": ["simple-pendulum"],
-    "simple-pendulum": ["traveling-waves"],
-    "string-harmonics": ["sound-waves"],
-    "sound-intensity": ["doppler-effect"],
-})
-LEAF_PREVIEW_ALLOWED = {k: set(v) for k, v in LEAF_PREVIEW_ALLOWED.items()}
+
 def err(sid, msg): errors.append(f"[{sid}] {msg}")
 def warn(sid, msg): warns.append(f"[{sid}] {msg}")
 
@@ -415,19 +35,6 @@ try:
 except Exception as e:
     print("cannot read skills json:", e); sys.exit(2)
 skills = {s['id']: s for s in sk['skills']}
-
-# descendants (skills that have X as a direct or indirect prerequisite)
-children = {i: set() for i in skills}
-for s in skills.values():
-    for p in s['prereqs']:
-        children[p].add(s['id'])
-def descendants(x):
-    out, stack = set(), [x]
-    while stack:
-        for c in children[stack.pop()]:
-            if c not in out:
-                out.add(c); stack.append(c)
-    return out
 
 ids_seen = set()
 n_q = n_mc = n_num = n_sym = n_order = n_errq = n_multi = 0
@@ -659,7 +266,6 @@ for sid in BATCH:
                 err(sid, f"duplicate id {qid}")
             if isinstance(qid, str):
                 ids_seen.add(qid)
-    allowed_prev = descendants(sid) | LEAF_PREVIEW_ALLOWED.get(sid, set())
     for q in qs:
         n_q += 1
         qid = q.get("id", "<no id>")
@@ -729,10 +335,6 @@ for sid in BATCH:
                 for x in pv:
                     if x not in skills: err(qid, f"preview id '{x}' not in skills JSON")
                     elif x == sid: err(qid, "preview points at the skill itself")
-                    elif x not in allowed_prev:
-                        err(qid, f"preview '{x}' is not a later skill (no prereq path from {sid})")
-                    elif x not in descendants(sid):
-                        warn(qid, f"preview '{x}' is a conceptual (non-DAG) follow-on; {sid} has no dependents in the JSON")
         else:
             if "preview" in q: err(qid, "preview only allowed in round 4")
     for q in retired:

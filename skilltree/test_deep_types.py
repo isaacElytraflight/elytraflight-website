@@ -170,15 +170,17 @@ def bank_with(sid, replacement, slot=(1, 1)):
     return {"skill_id": sid, "version": 1, "questions": questions}
 
 
-def skills_doc(sid):
-    return {"skills": [
+def skills_doc(sid, extra=None):
+    rows = [
         {"id": "core", "name": "Core", "chapter": 1, "prereqs": []},
         {"id": sid, "name": "Fixture", "chapter": 1, "prereqs": ["core"]},
         {"id": "later", "name": "Later", "chapter": 1, "prereqs": [sid]},
-    ]}
+    ]
+    rows.extend(extra or [])
+    return {"skills": rows}
 
 
-def run_schema(bank):
+def run_schema(bank, extra=None):
     tmp = tempfile.mkdtemp(prefix="sg-deep-")
     try:
         sid = bank["skill_id"]
@@ -186,7 +188,7 @@ def run_schema(bank):
             json.dump(bank, f)
         skills = os.path.join(tmp, "skills.json")
         with open(skills, "w", encoding="utf-8") as f:
-            json.dump(skills_doc(sid), f)
+            json.dump(skills_doc(sid, extra), f)
         env = os.environ.copy()
         env["VALIDATE_SKILLS"] = sid
         proc = subprocess.run(
@@ -255,6 +257,28 @@ def test_schema():
     check("schema rejects unit 1", code != 0 and "(unitless)" in text)
 
 
+def _preview_bank(sid, target):
+    bank = bank_with(sid, numeric_q(sid, 1, 1))
+    for q in bank["questions"]:
+        if q["round"] == 4:
+            q["preview"] = [target]
+    return bank
+
+
+def test_preview_allowlist_gone():
+    """A live preview id needs no per-leaf allowlist, even when it is not a descendant."""
+    aside = [{"id": "aside", "name": "Aside", "chapter": 1, "prereqs": []}]
+    bank = _preview_bank("fixture", "aside")
+    first, first_text = run_schema(bank, aside)
+    second, second_text = run_schema(bank, aside)
+    check("preview non-descendant passes", first == 0 and "OK" in first_text)
+    check("preview second call matches", second == first and ("OK" in second_text) == ("OK" in first_text))
+    code, text = run_schema(_preview_bank("fixture", "not-in-catalog"))
+    check("preview missing id fails", code != 0 and "not in skills JSON" in text)
+    code, text = run_schema(_preview_bank("fixture", "fixture"))
+    check("preview self fails", code != 0 and "itself" in text)
+
+
 def test_quota():
     check("quota 12", deep_quota(12) == 3)
     check("quota 8", deep_quota(8) == 2)
@@ -290,6 +314,7 @@ def main():
     test_node_parity()
     test_cas()
     test_schema()
+    test_preview_allowlist_gone()
     test_quota()
     print("deep-type checks passed")
 
