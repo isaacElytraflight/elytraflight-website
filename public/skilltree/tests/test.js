@@ -15565,6 +15565,38 @@ async function test(name, fn) {
     assert.ok(afterKeys.twig > beforeWheel.twig, 'arrow key did not move the twig slider');
     assert.ok(Math.abs(afterKeys.view.k - beforeWheel.view.k) < 0.01, 'slider keys moved the camera');
 
+    const gaps = await p.evaluate(() => {
+      const editor = window.__ginkgoEditor;
+      const R = window.GinkgoRender;
+      const input = document.getElementById('styleTwigSpacing');
+      input.value = '2';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.blur();
+      const style = editor.shape().style;
+      const model = R.layout(editor.shape(), editor.chapters());
+      let sum = 0;
+      let n = 0;
+      model.shoots.forEach(shoot => {
+        const count = (shoot.twigs || []).length;
+        if (count < 2) return;
+        sum += R.twigGapUnits(style, shoot.length, count);
+        n += 1;
+      });
+      const mean = n ? sum / n : 0;
+      const linear = R.METRICS.leafGap * style.tree_size * 2;
+      const shown = document.getElementById('styleTwigSpacingCm').textContent;
+      input.value = '1';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.blur();
+      return {
+        shown,
+        measured: R.formatCentimeters(mean),
+        linear: R.formatCentimeters(linear)
+      };
+    });
+    assert.strictEqual(gaps.shown, gaps.measured);
+    assert.notStrictEqual(gaps.shown, gaps.linear);
+
     const longHit = await p.evaluate(() => {
       const editor = window.__ginkgoEditor;
       const R = window.GinkgoRender;

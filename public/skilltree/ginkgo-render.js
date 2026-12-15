@@ -496,12 +496,58 @@
       var baseCluster = Math.min(twigLen * 0.4, 10 * size);
       return Math.min(twigLen * 0.92, baseCluster * resolved.leaf_spacing);
     }
-    if (key === 'twig_spacing') return METRICS.leafGap * size * resolved.twig_spacing;
     return 0;
   }
 
+  /* Mean center-to-center gap from the same placement as the drawn twigs. */
+  function twigGapUnits(style, shootLen, count) {
+    var dists = twigDistances(count, shootLen, style);
+    if (!dists || dists.length < 2) return 0;
+    var sum = 0;
+    for (var i = 1; i < dists.length; i++) sum += dists[i] - dists[i - 1];
+    return sum / (dists.length - 1);
+  }
+
   function leafUnits(leafScale) {
-    return SYMBOL_BOX.height * METRICS.leafScale * leafMultiplier({ leaf_scale: leafScale });
+    var ink = LEAF_INK_HEIGHT > 0 ? LEAF_INK_HEIGHT : 1;
+    return ink * METRICS.leafScale * leafMultiplier({ leaf_scale: leafScale });
+  }
+
+  /* Vertical span of the drawn fan, sampled along the blade curves. */
+  function inkHeight(d) {
+    var tokens = d.match(/[MLCZ]|-?\d*\.?\d+/g);
+    var i = 0;
+    var y = 0;
+    var minY = Infinity;
+    var maxY = -Infinity;
+    function add(py) {
+      if (py < minY) minY = py;
+      if (py > maxY) maxY = py;
+    }
+    while (tokens && i < tokens.length) {
+      var cmd = tokens[i++];
+      if (cmd === 'Z' || cmd === 'z') continue;
+      if (cmd === 'M' || cmd === 'L') {
+        i += 1;
+        y = +tokens[i++];
+        add(y);
+        continue;
+      }
+      if (cmd === 'C') {
+        var y1 = +tokens[i + 1];
+        var y2 = +tokens[i + 3];
+        var y3 = +tokens[i + 5];
+        i += 6;
+        for (var s = 0; s <= 16; s++) {
+          var u = s / 16;
+          var v = 1 - u;
+          add(v * v * v * y + 3 * v * v * u * y1 + 3 * v * u * u * y2 + u * u * u * y3);
+        }
+        y = y3;
+      }
+    }
+    var height = maxY - minY;
+    return isFinite(height) && height > 0 ? height : 0;
   }
 
   function formatCentimeters(units) {
@@ -780,6 +826,7 @@
   var PETIOLE = 'M 0 0 C 0.7 -6, -0.5 -12, 0 -18';
 
   /* Cheap two-lobe fan for leaves that are only a few pixels on screen. No veins. */
+  var LEAF_INK_HEIGHT = inkHeight(BLADE);
   var SIMPLE_BLADE = 'M 0 -14 C -16 -18 -30 -34 -22 -46 C -12 -42 -6 -36 0 -32 C 6 -36 12 -42 22 -46 C 30 -34 16 -18 0 -14 Z';
   var SIMPLE_PETIOLE = 'M 0 0 C 0.5 -6 -0.4 -11 0 -16';
 
@@ -1652,6 +1699,7 @@
     requiredLength: requiredLength,
     resolveStyle: resolveStyle,
     controlUnits: controlUnits,
+    twigGapUnits: twigGapUnits,
     leafUnits: leafUnits,
     formatCentimeters: formatCentimeters,
     visualTrunk: visualTrunk,

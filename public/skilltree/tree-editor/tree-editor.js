@@ -577,6 +577,19 @@
     paintAll();
   }
 
+  function drawnTwigGap(style) {
+    if (!model || !model.shoots) return 0;
+    var sum = 0;
+    var n = 0;
+    model.shoots.forEach(function (shoot) {
+      var count = shoot.twigs ? shoot.twigs.length : 0;
+      if (count < 2) return;
+      sum += R.twigGapUnits(style, shoot.length, count);
+      n += 1;
+    });
+    return n ? sum / n : 0;
+  }
+
   function syncStyle() {
     if (!shape) return;
     var style = R.resolveStyle(shape);
@@ -590,7 +603,8 @@
       var shown = value.toFixed(2);
       var label = document.getElementById(input.id + 'Value');
       if (label) label.textContent = shown;
-      var cmText = R.formatCentimeters(R.controlUnits(key, style, shape.trunk));
+      var units = key === 'twig_spacing' ? drawnTwigGap(style) : R.controlUnits(key, style, shape.trunk);
+      var cmText = R.formatCentimeters(units);
       var cm = document.getElementById(input.id + 'Cm');
       if (cm) cm.textContent = cmText;
       input.setAttribute('aria-valuetext', shown + ', ' + cmText);
