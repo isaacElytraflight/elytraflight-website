@@ -1025,6 +1025,7 @@ function computeLayouts() { computeTreeLayout(); computeGroupedLayout() }
 let world, tv, edgesSvg, edgeHiSvg, edgeHiG, edgeHiMask, panel;
 const panelOpen = () => panel && panel.classList.contains('open');
 let view = { x: 20, y: 20, s: 1 }, selected = null, hoverId = null, quizOpen = false;
+let quizEpoch = 0, treeDirty = false, treeFlushQueued = false, pendingPopId = null;
 let layoutMode = 'tree', curPos = {}, morphRaf = 0;
 let rowMode = 'methodical';
 const filter = { playable: true, view: 'tree' };
@@ -1931,9 +1932,11 @@ function viewAnimating() {
 }
 
 function followEdgeHi() {
+  if (quizOpen) { treeDirty = true; return; }
   if (edgeHiFollow || !viewAnimating()) return;
   const step = () => {
     edgeHiFollow = 0;
+    if (quizOpen) { treeDirty = true; return; }
     if (!viewAnimating()) { refreshEdgeHi(); return; }
     const id = highlightId();
     if (!id) {
@@ -2001,6 +2004,7 @@ function setupEdgeHi() {
 }
 
 function drawEdgeHi(id) {
+  if (quizOpen) { treeDirty = true; return; }
   if (!edgeHiG) return;
   syncEdgeHiMask();
   const NS = 'http://www.w3.org/2000/svg';
@@ -2060,6 +2064,7 @@ function drawEdgeHi(id) {
 }
 
 function refreshEdgeHi() {
+  if (quizOpen) { treeDirty = true; return; }
   const id = highlightId();
   if (!id) {
     if (edgeHiG && (edgeHiG.childNodes.length || (edgeHiMask && edgeHiMask.childNodes.length))) drawEdgeHi(null);
@@ -2070,6 +2075,7 @@ function refreshEdgeHi() {
 }
 
 function applyEdgeHighlight() {
+  if (quizOpen) { treeDirty = true; return; }
   if (gestureHot()) { scheduleGestureView.edgeDirty = true; return; }
   // #world is one scaled composited layer. Toggling #edges.active and painting
   // stroke / stroke-width / opacity on its paths invalidates that whole layer.
@@ -3794,7 +3800,27 @@ function setScope(ids, opts) {
   sgEmit('focus', { all: selectionIsAll(), boxes: selectionIsAll() ? [] : selectedInOrder() });
 }
 
+function scheduleTreeFlush() {
+  if (treeFlushQueued) return;
+  treeFlushQueued = true;
+  queueMicrotask(() => {
+    treeFlushQueued = false;
+    if (quizOpen) return;
+    const popId = pendingPopId;
+    const dirty = treeDirty;
+    if (!dirty && !popId) return;
+    pendingPopId = null;
+    treeDirty = false;
+    if (dirty) refreshAll();
+    if (!popId) return;
+    document.querySelectorAll('.tile[data-id="' + popId + '"]').forEach(t => {
+      t.classList.add('pop');
+      setTimeout(() => t.classList.remove('pop'), 900);
+    });
+  });
+}
 function refreshAll() {
+  if (quizOpen) { treeDirty = true; return; }
   document.querySelectorAll('.tile[data-id]').forEach(refreshTile);
   renderStats();
   $('qCount').textContent = queue().length;
@@ -4094,6 +4120,7 @@ function prepareQ(q) {
 
 async function doStartQuiz(id, round, mode) {
   if (bankLoading) return;
+  const epoch = quizEpoch;
   if (mode === 'practice' || mode === 'challenge') {
     stopQuizSounds();
     primeQuizSound();
@@ -4113,6 +4140,7 @@ async function doStartQuiz(id, round, mode) {
     } catch (e) {
       bankLoading = false;
       if (btn) { btn.disabled = false; btn.textContent = 'Retry loading'; }
+      if (epoch !== quizEpoch) return;
       openModal({
         title: 'Failed to load questions',
         body: el('p', { text: `Could not load the question bank for this skill: ${e.message || e}. Check your network connection and try again.` }),
@@ -4123,9 +4151,9 @@ async function doStartQuiz(id, round, mode) {
     bankLoading = false;
   }
   
+  if (epoch !== quizEpoch) return;
   const qs = bankCache[id].filter(q => q.round === round);
   if (!qs.length) { toast('No questions for this round.'); return; }
-  
   startQuiz(id, round, mode, qs);
 }
 
@@ -4199,25 +4227,30 @@ function showPlacementSummary() {
   const place = progress.placement || {};
   quiz = { id: place.current, mode: 'diagnostic', items: [], i: 0, result: null, summary: true, t0: Date.now() };
   quizOpen = true;
+  document.body.classList.add('quiz-open');
   if (quizEl) quizEl.classList.add('open');
   document.body.style.overflow = 'hidden';
   closeModal();
   if (panelOpen()) { panel.classList.remove('open'); panel.setAttribute('aria-hidden', 'true'); }
-  renderQuiz();
+  try { renderQuiz(); }
+  catch (e) { closeQuizUI(); throw e; }
 }
 
 async function openDiagnosticQuestion(id) {
   resetDiagInfo();
+  const epoch = quizEpoch;
   const guide = document.getElementById('diagInfoToggle');
   if (guide) guide.disabled = true;
   if (!byId[id] || !window.PlacementNav) { showPlacementSummary(); return; }
   let bank;
   try { bank = await fetchBank(id); }
   catch (e) {
+    if (epoch !== quizEpoch) return;
     toast('Could not load that question. You can come back later.');
     showPlacementSummary();
     return;
   }
+  if (epoch !== quizEpoch) return;
   const qs = (bank || []).filter(q => q.round === 1);
   const place = progress.placement || { visited: [], current: null, paused: false, done: false };
   const visited = (place.visited || []).slice();
@@ -4236,6 +4269,7 @@ async function openDiagnosticQuestion(id) {
   syncPlaceButton();
   // Clear again after the bank load. A click during the wait must not stick.
   resetDiagInfo();
+  if (epoch !== quizEpoch) return;
   startQuiz(id, 1, 'diagnostic', [qs[0]]);
 }
 
@@ -4365,11 +4399,23 @@ function renderPlacementSummaryBody() {
 }
 
 function startQuiz(id, round, mode, qs) {
+  quizEpoch++;
   quiz = { id, round, mode, items: qs.map(prepareQ), i: 0, result: null, t0: Date.now() };
-  quizOpen = true; quizEl.classList.add('open'); document.body.style.overflow = 'hidden';
-  closeModal(); renderPanel(); renderQuiz();
-  if (panelOpen()) { panel.classList.remove('open'); panel.setAttribute('aria-hidden', 'true') }
-  if (mode !== 'diagnostic') sgEmit('quiz_start', { skill_id: id, round: round, mode: mode, q_count: qs.length });
+  quizOpen = true;
+  document.body.classList.add('quiz-open');
+  quizEl.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  try {
+    closeModal(); renderPanel(); renderQuiz();
+    if (panelOpen()) { panel.classList.remove('open'); panel.setAttribute('aria-hidden', 'true') }
+    if (mode !== 'diagnostic') sgEmit('quiz_start', { skill_id: id, round: round, mode: mode, q_count: qs.length });
+  } catch (e) {
+    closeQuizUI();
+    // renderPanel ran while the quiz was open, so it showed the in-quiz note
+    // and left out the start button. Rebuild it now that the quiz is gone.
+    renderPanel();
+    throw e;
+  }
 }
 
 function parseNum(s) {
@@ -4598,7 +4644,20 @@ function renderQuiz() {
     wrap.append(diagnosticInfo());
     wrap.append(diagnosticActions());
   }
-  if (it.done) { const nb = $('nextBtn'); nb && nb.focus({ preventScroll: true }); setTimeout(() => { const f = card.querySelector('.fb'); f && f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, 50) }
+  if (it.done) {
+    const nb = $('nextBtn');
+    if (nb) {
+      const stamp = Q.i;
+      const quizId = Q.id;
+      requestAnimationFrame(() => {
+        if (!quizOpen || !quiz || quiz.result || quiz.id !== quizId || quiz.i !== stamp) return;
+        const btn = $('nextBtn');
+        if (!btn || !btn.isConnected) return;
+        btn.focus({ preventScroll: true });
+      });
+    }
+    setTimeout(() => { const f = card.querySelector('.fb'); f && f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, 50);
+  }
 }
 
 /* Quiz sounds are synthesized here. No audio files and no remote host.
@@ -4877,13 +4936,14 @@ function answerExpr() {
 }
 
 function nextQ() {
+  if (!quiz || quiz.result) return;
   if (quiz.i < quiz.items.length - 1) { quiz.i++; renderQuiz(); quizEl.scrollTop = 0; return }
   finishQuiz();
 }
 
 function finishQuiz() {
   const Q = quiz;
-  if (!Q || Q.mode === 'diagnostic') return;
+  if (!Q || Q.result || Q.mode === 'diagnostic') return;
   const n = Q.items.length, correct = Q.items.filter(i => i.correct).length;
   const passed = Q.round === 1 ? true : correct >= need(n);
   sgEmit('quiz_finish', { skill_id: Q.id, round: Q.round, mode: Q.mode, score: correct, n_total: n, passed: !!passed });
@@ -4905,7 +4965,7 @@ function finishQuiz() {
   Q.result = { correct, n, passed, before, after };
   refreshAll();
   if (after > before) {
-    document.querySelectorAll(`.tile[data-id="${Q.id}"]`).forEach(t => { t.classList.add('pop'); setTimeout(() => t.classList.remove('pop'), 900) });
+    pendingPopId = Q.id;
     confetti();
   }
   if (passed) playRoundSound();
@@ -4967,11 +5027,14 @@ function closeQuizUI() {
   dropCalcFields();
   dropCalcFnFields();
   if (window.ElytraTutor && window.ElytraTutor.close) window.ElytraTutor.close(false);
+  if (quizOpen) quizEpoch++;
   quiz = null; quizOpen = false;
+  document.body.classList.remove('quiz-open');
   quizToolKey = '';
   quizEl.classList.remove('open', 'calc-open', 'tutor-open');
   quizEl.innerHTML = '';
   document.body.style.overflow = '';
+  scheduleTreeFlush();
 }
 function exitQuiz(id) { closeQuizUI(); selectSkill(id, true) }
 
@@ -10196,7 +10259,7 @@ async function init() {
     plan: (scratch, scope) => runPlan(!!scratch, scope), planState: () => planState,
     ready: () => skills.filter(s => isReady(s.id)).map(s => s.id), playableIds: () => playable.map(s => s.id),
     retired: () => (DATA && DATA.retired) || {},
-    qa: { bankMeta: () => bankMeta, bankCache: () => bankCache, fetchBank, prepareQ, renderQuiz, setQuiz: q => { quiz = q }, closeQuizUI, openQuiz: () => quizEl.classList.add('open'), figureNode, katexErrors: () => window.__katexErrors },
+    qa: { bankMeta: () => bankMeta, bankCache: () => bankCache, fetchBank, prepareQ, renderQuiz, setQuiz: q => { quiz = q }, startQuiz, closeQuizUI, openQuiz: () => quizEl.classList.add('open'), figureNode, katexErrors: () => window.__katexErrors },
     explainers: { meta: () => explainerMeta, cache: () => explainerCache, fetch: fetchExplainer, has: hasExplainer, open: openExplainer, fill: fillExplainerBody },
     lights: { mode: () => lightsMode, threshold: LIGHTS_THRESHOLD, minZoom: MINS, dotFactor: lightDotFactor, setScale: s => { view.s = s; applyView(); } },
     camera: () => ({ x: view.x, y: view.y, s: view.s }),

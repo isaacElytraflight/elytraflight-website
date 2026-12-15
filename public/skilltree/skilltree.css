@@ -68,7 +68,7 @@ a.btn{text-decoration:none;color:inherit}
 .sw::before{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--f,0%);background:rgba(108,92,231,.55)}
 .sw.t0{border:2px dashed #b9c0cf}
 .sw.t4::before{background:rgba(108,92,231,.85)}
-.sw.ready{border:2px dashed #6c5ce7;box-shadow:0 0 0 3px rgba(108,92,231,.2)}
+.sw.ready{border:2px dashed #6c5ce7;--c:#6c5ce7;--cs:rgba(108,92,231,.5);overflow:visible}
 .sw.soon{border:2px dashed #cfd4df;background:repeating-linear-gradient(135deg,#f6f7fa 0 4px,#e8ebf1 4px 8px)}
 .sep{width:1px;height:20px;background:var(--line);margin:0 4px}
 select{font:inherit;border:2px solid var(--line);background:#fff;border-radius:10px;padding:5px 8px;max-width:230px}
@@ -224,19 +224,36 @@ main{flex:1;position:relative;min-height:0}
 .t4 .fill{background:var(--cs2)}
 .t4 .nm{padding-right:16px}
 .t4 .star{display:block;position:absolute;right:6px;top:3px;color:#ffb400;font-size:15px;text-shadow:0 1px 0 #fff,0 0 4px #fff}
-.ready{border-style:dashed;border-color:var(--c);animation:glow 2.2s ease-in-out infinite}
+.ready{border-style:dashed;border-color:var(--c)}
 .ready .tag{background:var(--c);color:var(--tc)}
-@keyframes glow{0%,100%{box-shadow:0 0 0 0 var(--cs)}50%{box-shadow:0 0 0 7px transparent}}
+/* Sign-in, profile, and the legend swatch. A box-shadow keyframe repaints the
+   element every frame. The same pulse is opacity and scale on a ring. */
+.ready:not(.tile){position:relative}
+.ready:not(.tile)::after{content:"";position:absolute;inset:-6px;border-radius:18px;border:2px solid var(--cs);pointer-events:none;opacity:.8;transform:scale(.96);animation:glow 2.2s ease-in-out infinite}
+.sw.ready::after{border-radius:12px}
+@keyframes glow{0%,100%{opacity:.8;transform:scale(.96)}50%{opacity:0;transform:scale(1.08)}}
 /* The card pulse is a compositor opacity/scale, not a box-shadow repaint.
    Ready cards have no fill, so the ring may extend past the rounded corner. */
-.tile.ready{animation:none;overflow:visible}
+.tile.ready{overflow:visible}
 .tile.ready::after{content:"";position:absolute;inset:-6px;border-radius:18px;border:2px solid var(--cs);pointer-events:none;opacity:.8;transform:scale(.96);animation:ready-ring 2.2s ease-in-out infinite}
 @keyframes ready-ring{0%,100%{opacity:.8;transform:scale(.96)}50%{opacity:0;transform:scale(1.08)}}
+/* content-visibility:hidden does not stop a ::after animation. Offscreen
+   cards (the cull class) keep the ring defined and do not run it. A hovered
+   or focused card is drawn, so its ring may run. */
+#world .tile.offscreen:not(:hover):not(:focus):not(:focus-visible)::after{animation:none}
 .tile.light-mode.ready::after{content:none;animation:none}
-/* `*` does not match ::after, so the global reduced-motion rule never reaches this ring. */
+/* `*` does not match ::before or ::after, so reduced motion has to name the rings. */
 @media (prefers-reduced-motion:reduce){
   .tile.ready::after{animation:none;opacity:.8;transform:none}
+  .ready:not(.tile)::after{animation:none;opacity:0;transform:none}
 }
+/* The quiz covers the tree. Freeze decorative motion so hidden rings, clouds,
+   and the sign-in pulse do not keep painting under the page. */
+body.quiz-open .tile.ready::after,
+body.quiz-open .ready:not(.tile)::after,
+body.quiz-open #skyClouds .cloud,
+body.quiz-open .tile.t4.light-mode .light-dot,
+body.quiz-open .tile.t4.light-mode .light-dot::after{animation-play-state:paused}
 .soon{border-style:dashed;border-color:#ccd1dd;background:repeating-linear-gradient(135deg,#f7f8fb 0 8px,#eceff5 8px 16px);color:#7c869b}
 .soon .tag{background:#dfe3ec;color:#667089}
 .soon .pips i{opacity:.5}
@@ -429,7 +446,8 @@ header #btnSignIn.ready,
 header #btnProfile.ready{--c:var(--accent);--cs:rgba(108,92,231,.5)}
 @media (prefers-reduced-motion:reduce){
   header #btnSignIn.ready,
-  header #btnProfile.ready{box-shadow:0 0 0 3px rgba(108,92,231,.2)}
+  header #btnProfile.ready,
+  .sw.ready{box-shadow:0 0 0 3px rgba(108,92,231,.2)}
 }
 .user-email{font-size:12px;font-weight:600;color:var(--ink2);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sync-status{font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px}
