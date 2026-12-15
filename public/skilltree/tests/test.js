@@ -17808,6 +17808,123 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
+  await test('zoomed-out canvas paints on change and idles', async () => {
+    const p = await newPage();
+    await showAll(p);
+    const paints = () => p.evaluate(() => window.__skillgrove.canvas.stats().paints);
+    const countRaf = ms => p.evaluate(ms => new Promise(resolve => {
+      let n = 0;
+      const orig = window.requestAnimationFrame;
+      window.requestAnimationFrame = function (fn) {
+        n++;
+        return orig.call(window, fn);
+      };
+      setTimeout(() => {
+        window.requestAnimationFrame = orig;
+        resolve(n);
+      }, ms);
+    }), ms);
+
+    await p.evaluate(() => window.__skillgrove.lights.setScale(0.2));
+    await sleep(500);
+    assert.strictEqual(await p.evaluate(() => window.__skillgrove.lights.mode()), true, 'scale 0.2 is zoomed out');
+    assert.strictEqual(await p.evaluate(() => document.getElementById('treeView').classList.contains('canvas-on')), true, 'zoomed-out tree is on the canvas');
+    const idle = await countRaf(2000);
+    assert.strictEqual(idle, 0, 'idle zoomed-out canvas scheduled ' + idle + ' frames');
+    const held = await paints();
+    await sleep(200);
+    assert.strictEqual(await paints(), held, 'idle canvas kept painting');
+
+    const beforePan = await paints();
+    const spot = await p.$eval('#treeView', el => {
+      const r = el.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + Math.min(140, r.height / 2) };
+    });
+    await p.mouse.move(spot.x, spot.y);
+    await p.mouse.down();
+    await p.mouse.move(spot.x + 70, spot.y + 46, { steps: 6 });
+    await p.mouse.up();
+    await sleep(400);
+    const afterPan = await paints();
+    assert(afterPan > beforePan, 'pan did not repaint (' + beforePan + ' -> ' + afterPan + ')');
+
+    await p.evaluate(() => window.__skillgrove.lights.setScale(1));
+    await sleep(400);
+    assert.strictEqual(await p.evaluate(() => window.__skillgrove.lights.mode()), false, 'scale 1 leaves zoomed-out mode');
+    await p.evaluate(() => window.__skillgrove.lights.setScale(0.2));
+    await sleep(500);
+    const again = await countRaf(2000);
+    assert.strictEqual(again, 0, 're-entering zoomed-out mode scheduled ' + again + ' frames');
+
+    const hiddenBefore = await paints();
+    await p.evaluate(() => {
+      window.__tabHidden = true;
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => !!window.__tabHidden });
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => window.__tabHidden ? 'hidden' : 'visible' });
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.__skillgrove.lights.setScale(0.16);
+    });
+    await sleep(400);
+    assert.strictEqual(await paints(), hiddenBefore, 'a hidden tab painted the canvas');
+    await p.evaluate(() => {
+      window.__tabHidden = false;
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await sleep(400);
+    assert(await paints() > hiddenBefore, 'showing the tab did not paint');
+
+    await p.evaluate(() => {
+      Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => 2 });
+      const book = document.getElementById('todoBook');
+      if (book) book.style.visibility = 'hidden';
+      window.__skillgrove.lights.setScale(0.2);
+    });
+    await sleep(400);
+    const store = await p.evaluate(() => {
+      const canvas = document.getElementById('treeCanvas');
+      const tv = document.getElementById('treeView');
+      return { dpr: window.devicePixelRatio, canvasW: canvas.width, cssW: tv.clientWidth, ratio: canvas.width / tv.clientWidth };
+    });
+    assert.strictEqual(store.dpr, 2, 'DPR override did not stick');
+    assert(Math.abs(store.ratio - 1.5) < 0.02, 'backing store DPR is ' + store.ratio + ' (canvas ' + store.canvasW + ', css ' + store.cssW + ')');
+    const aim = await p.evaluate(() => {
+      const tv = document.getElementById('treeView');
+      const vr = tv.getBoundingClientRect();
+      const tiles = [...document.querySelectorAll('#world .tile')];
+      tiles.sort((a, b) => parseFloat(a.style.top) - parseFloat(b.style.top) || parseFloat(a.style.left) - parseFloat(b.style.left));
+      const tile = tiles[Math.floor(tiles.length * 0.45)];
+      const r = tile.getBoundingClientRect();
+      return {
+        id: tile.dataset.id,
+        dx: (vr.left + vr.width / 2) - (r.left + r.width / 2),
+        dy: (vr.top + vr.height / 2) - (r.top + r.height / 2),
+        sx: vr.left + vr.width / 2,
+        sy: vr.top + vr.height / 2
+      };
+    });
+    await p.mouse.move(aim.sx, aim.sy);
+    await p.mouse.down();
+    await p.mouse.move(aim.sx + aim.dx, aim.sy + aim.dy, { steps: 4 });
+    await p.mouse.up();
+    await sleep(300);
+    const hit = await p.evaluate(() => {
+      const tv = document.getElementById('treeView').getBoundingClientRect();
+      const x = tv.left + tv.width / 2, y = tv.top + tv.height / 2;
+      const el = document.elementFromPoint(x, y);
+      const tile = el && el.closest ? el.closest('.tile') : null;
+      return { id: tile ? tile.dataset.id : '', x, y, top: el ? (el.id || el.className || el.tagName) : 'none' };
+    });
+    assert.strictEqual(hit.id, aim.id, 'center hit ' + hit.top + ' instead of ' + aim.id);
+    await p.mouse.click(hit.x, hit.y);
+    await sleep(150);
+    const selected = await p.evaluate(() => {
+      const tile = document.querySelector('#world .tile.sel');
+      return tile ? tile.dataset.id : '';
+    });
+    assert.strictEqual(selected, aim.id, 'click selected ' + selected);
+    await p._ctx.close();
+  });
+
   await browser.close();
 
   console.log('\n=== Test Results ===\n');
