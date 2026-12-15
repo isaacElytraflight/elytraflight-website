@@ -24,6 +24,7 @@ import shutil
 from pathlib import Path
 
 from video_gate import video_error
+from practice_exam import collect_practice_exams
 
 REPO = Path(__file__).parent.parent.parent
 SRC = REPO / "skilltree"
@@ -280,6 +281,12 @@ def main():
     skills_filename = f"skills.{skills_hash}.json"
     (OUT / skills_filename).write_bytes(skills_bytes)
     
+    practice_meta, practice_errors = collect_practice_exams(
+        SRC / "practice-exams", skill_ids, OUT / "practice-exams")
+    for msg in practice_errors:
+        print(f"Error: {msg}", file=sys.stderr)
+    errors += len(practice_errors)
+
     manifest = {
         "version": 1,
         "generated": __import__("datetime").datetime.utcnow().isoformat() + "Z",
@@ -290,6 +297,7 @@ def main():
         "collections": collections_meta,
         "banks": banks_meta,
         "explainers": explainers_meta,
+        "practiceExams": practice_meta,
     }
     (OUT / "manifest.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False),
