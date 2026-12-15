@@ -2098,6 +2098,7 @@ function applyEdgeHighlight() {
 
 const MINS = .1;
 const LIGHTS_THRESHOLD = 0.38;
+const CANVAS_DPR_CAP = 1.5;
 /* Layout px per screen px. 12 is above 1/MINS so normal zoom is unclamped,
    and a scale below the minimum cannot inflate the dot without bound. */
 const LIGHT_INV_MAX = 12;
@@ -2185,7 +2186,9 @@ function scheduleInteract() {
 }
 
 let treeCanvas = null;
-let treeCanvasStats = { dots: 0, edges: 0, regions: 0, twinkle: false };
+let treeCanvasStats = { dots: 0, edges: 0, regions: 0, twinkle: false, paints: 0 };
+let canvasGeom = null;
+let canvasGeomGen = 0;
 const TREE_CELL = 240;
 
 function ensureTreeCanvas() {
@@ -2383,6 +2386,7 @@ function canvasDotColor(id, tier) {
 }
 
 function canvasMotionOn() {
+  if (document.hidden) return false;
   if (tv && tv.classList.contains('interacting')) return false;
   return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
@@ -2390,7 +2394,7 @@ function canvasMotionOn() {
 function paintCanvas(scene) {
   const canvas = ensureTreeCanvas();
   if (!canvas || !tv) return { dots: 0, edges: 0, regions: 0 };
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = Math.min(window.devicePixelRatio || 1, CANVAS_DPR_CAP);
   const w = tv.clientWidth, h = tv.clientHeight;
   if (w < 2 || h < 2) return treeCanvasStats;
   const pw = Math.max(1, Math.round(w * dpr)), ph = Math.max(1, Math.round(h * dpr));
@@ -2404,7 +2408,10 @@ function paintCanvas(scene) {
   const ctx = canvas.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
-  if (!scene.show) return { dots: 0, edges: 0, regions: 0 };
+  if (!scene.show) {
+    treeCanvasStats = { dots: 0, edges: 0, regions: 0, twinkle: false, paints: (treeCanvasStats.paints || 0) + 1 };
+    return treeCanvasStats;
+  }
   const s = scene.s, tx = scene.tx, ty = scene.ty;
   const margin = 96 / Math.max(s, 0.02);
   const x0 = (0 - tx) / s - margin, y0 = (0 - ty) / s - margin;
@@ -2450,7 +2457,7 @@ function paintCanvas(scene) {
   const radius = 7 * lightDotFactor(s);
   const dots = scene.index ? queryTreeCells(scene.index, x0, y0, x1, y1) : [];
   const grouped = Object.create(null);
-  const pulse = scene.twinkle ? (Math.sin(performance.now() / 480) + 1) / 2 : 0;
+  // Full alpha. A sine pulse on mastered dots was an idle animation frame.
   const night = skyNightUI();
   for (let i = 0; i < dots.length; i++) {
     const d = dots[i];
@@ -2458,34 +2465,33 @@ function paintCanvas(scene) {
     if (sx < -radius || sy < -radius || sx > w + radius || sy > h + radius) continue;
     let color = d.color || canvasDotColor(d.id, d.tier);
     if (d.dim) color = night ? '#d5dce8' : '#c5cad3';
-    const key = (d.tier >= 4 && scene.twinkle ? 't' : '') + color;
-    (grouped[key] || (grouped[key] = [])).push(sx, sy, d.tier >= 4 && scene.twinkle ? 0.78 + pulse * 0.22 : 1);
+    (grouped[color] || (grouped[color] = [])).push(sx, sy);
   }
   const keys = Object.keys(grouped);
   let drawn = 0;
+  ctx.globalAlpha = 1;
   for (let k = 0; k < keys.length; k++) {
     const arr = grouped[keys[k]];
-    const tw = keys[k].charAt(0) === 't';
-    ctx.globalAlpha = tw ? arr[2] : 1;
-    ctx.fillStyle = tw ? keys[k].slice(1) : keys[k];
+    ctx.fillStyle = keys[k];
     ctx.beginPath();
-    for (let i = 0; i < arr.length; i += 3) {
+    for (let i = 0; i < arr.length; i += 2) {
       ctx.moveTo(arr[i] + radius, arr[i + 1]);
       ctx.arc(arr[i], arr[i + 1], radius, 0, 6.283185307179586);
       drawn++;
     }
     ctx.fill();
-    ctx.globalAlpha = 1;
     ctx.lineWidth = Math.max(1, radius * 0.22);
     ctx.strokeStyle = night ? 'rgba(255,255,255,.92)' : 'rgba(20,24,36,.75)';
     ctx.stroke();
   }
-  treeCanvasStats = { dots: drawn, edges, regions, twinkle: !!scene.twinkle && drawn > 0 };
+  treeCanvasStats = { dots: drawn, edges, regions, twinkle: !!scene.twinkle && drawn > 0, paints: (treeCanvasStats.paints || 0) + 1 };
   return treeCanvasStats;
 }
 
-function canvasScene(twinkle) {
+function canvasGeometry() {
   const L = curL();
+  const night = skyNightUI();
+  if (canvasGeom && canvasGeom.L === L && canvasGeom.night === night && canvasGeom.gen === canvasGeomGen) return canvasGeom;
   const blobs = [];
   const edges = [];
   if (L && L.blobs) {
@@ -2508,13 +2514,21 @@ function canvasScene(twinkle) {
     edges.push({
       x0: A.x + (A.w || TW) / 2, y0: A.y + (A.h || TH) / 2,
       x1: B.x + (B.w || TW) / 2, y1: B.y + (B.h || TH) / 2,
-      color: skyNightUI() ? nightEdgeColor(e.to) : rgba(chColor(getSkillColorIndex(e.to)), 0.35)
+      color: night ? nightEdgeColor(e.to) : rgba(chColor(getSkillColorIndex(e.to)), 0.35)
     });
   }
-  return {
-    show: true, s: view.s, tx: view.x, ty: view.y, twinkle,
+  canvasGeom = {
+    L, night, gen: canvasGeomGen,
     index: L ? treeItems(L) : { cell: TREE_CELL, cols: {} },
     edges, blobs
+  };
+  return canvasGeom;
+}
+function canvasScene(twinkle) {
+  const g = canvasGeometry();
+  return {
+    show: true, s: view.s, tx: view.x, ty: view.y, twinkle,
+    index: g.index, edges: g.edges, blobs: g.blobs
   };
 }
 
@@ -2546,22 +2560,16 @@ function syncCanvasPicture() {
   if (!tv) return;
   const on = canvasPicture();
   const was = tv.classList.contains('canvas-on');
+  if (document.hidden && on) {
+    scheduleTreeCanvas.deferred = true;
+    return;
+  }
+  if (document.hidden) scheduleTreeCanvas.deferred = true;
   if (on) {
     paintCanvas(canvasScene(canvasMotionOn()));
     if (!was) tv.classList.add('canvas-on');
-    if (canvasMotionOn() && !worldCameraMoving() && !scheduleTreeCanvas.loop) {
-      scheduleTreeCanvas.loop = true;
-      const loop = () => {
-        if (!canvasPicture() || !canvasMotionOn() || worldCameraMoving()) {
-          scheduleTreeCanvas.loop = false;
-          return;
-        }
-        paintCanvas(canvasScene(true));
-        requestAnimationFrame(loop);
-      };
-      requestAnimationFrame(loop);
-    }
   } else if (was) {
+    stopCanvasFollow();
     tv.classList.add('canvas-handoff');
     tv.classList.remove('canvas-on');
     if (treeCanvas) treeCanvas.style.display = 'none';
@@ -2569,13 +2577,24 @@ function syncCanvasPicture() {
   }
 }
 
+function stopCanvasFollow() {
+  if (followCanvasCamera.frame) cancelAnimationFrame(followCanvasCamera.frame);
+  followCanvasCamera.frame = 0;
+  followCanvasCamera.on = false;
+}
 function followCanvasCamera() {
   if (followCanvasCamera.on) return;
+  if (document.hidden) {
+    scheduleTreeCanvas.deferred = true;
+    return;
+  }
   followCanvasCamera.on = true;
   const step = () => {
-    if (!tv || !tv.classList.contains('canvas-on') || !canvasPicture() || !worldCameraMoving()) {
+    followCanvasCamera.frame = 0;
+    if (document.hidden || !tv || !tv.classList.contains('canvas-on') || !canvasPicture() || !worldCameraMoving()) {
       followCanvasCamera.on = false;
-      if (canvasPicture()) scheduleTreeCanvas();
+      if (document.hidden) scheduleTreeCanvas.deferred = true;
+      else if (canvasPicture()) scheduleTreeCanvas();
       return;
     }
     const cam = readWorldCamera();
@@ -2584,9 +2603,9 @@ function followCanvasCamera() {
     scene.tx = cam.tx;
     scene.ty = cam.ty;
     paintCanvas(scene);
-    requestAnimationFrame(step);
+    followCanvasCamera.frame = requestAnimationFrame(step);
   };
-  requestAnimationFrame(step);
+  followCanvasCamera.frame = requestAnimationFrame(step);
 }
 
 function presentCanvas() {
@@ -2602,16 +2621,42 @@ function presentCanvas() {
 }
 
 function scheduleTreeCanvas() {
+  if (document.hidden) {
+    scheduleTreeCanvas.deferred = true;
+    return;
+  }
   if (scheduleTreeCanvas.queued) return;
   scheduleTreeCanvas.queued = true;
-  requestAnimationFrame(() => {
+  scheduleTreeCanvas.frame = requestAnimationFrame(() => {
     scheduleTreeCanvas.queued = false;
+    scheduleTreeCanvas.frame = 0;
+    if (document.hidden) {
+      scheduleTreeCanvas.deferred = true;
+      return;
+    }
     if (worldCameraMoving() && tv && tv.classList.contains('canvas-on') && canvasPicture()) {
       followCanvasCamera();
       return;
     }
     syncCanvasPicture();
   });
+}
+function onCanvasVisibility() {
+  if (document.hidden) {
+    if (scheduleTreeCanvas.frame) cancelAnimationFrame(scheduleTreeCanvas.frame);
+    scheduleTreeCanvas.frame = 0;
+    scheduleTreeCanvas.queued = false;
+    stopCanvasFollow();
+    scheduleTreeCanvas.deferred = true;
+    return;
+  }
+  if (tv && tv.classList.contains('canvas-handoff') && !canvasPicture()) {
+    tv.classList.remove('canvas-handoff');
+  }
+  if (scheduleTreeCanvas.deferred || canvasPicture()) {
+    scheduleTreeCanvas.deferred = false;
+    scheduleTreeCanvas();
+  }
 }
 
 function benchCanvas(count) {
@@ -3821,6 +3866,7 @@ function scheduleTreeFlush() {
   });
 }
 function refreshAll() {
+  canvasGeomGen++;
   if (quizOpen) { treeDirty = true; return; }
   document.querySelectorAll('.tile[data-id]').forEach(refreshTile);
   renderStats();
@@ -10632,6 +10678,7 @@ async function init() {
       scheduleTreeCanvas();
     }
   });
+  document.addEventListener('visibilitychange', onCanvasVisibility);
   setupChrome();
   const loading = $('loadingOverlay');
   
