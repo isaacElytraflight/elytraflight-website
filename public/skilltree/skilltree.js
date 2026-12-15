@@ -2560,15 +2560,11 @@ function syncCanvasPicture() {
   if (!tv) return;
   const on = canvasPicture();
   const was = tv.classList.contains('canvas-on');
-  if (document.hidden) {
+  if (document.hidden && on) {
     scheduleTreeCanvas.deferred = true;
-    if (!on && was) {
-      stopCanvasFollow();
-      tv.classList.remove('canvas-on');
-      if (treeCanvas) treeCanvas.style.display = 'none';
-    }
     return;
   }
+  if (document.hidden) scheduleTreeCanvas.deferred = true;
   if (on) {
     paintCanvas(canvasScene(canvasMotionOn()));
     if (!was) tv.classList.add('canvas-on');
@@ -2653,6 +2649,9 @@ function onCanvasVisibility() {
     stopCanvasFollow();
     scheduleTreeCanvas.deferred = true;
     return;
+  }
+  if (tv && tv.classList.contains('canvas-handoff') && !canvasPicture()) {
+    tv.classList.remove('canvas-handoff');
   }
   if (scheduleTreeCanvas.deferred || canvasPicture()) {
     scheduleTreeCanvas.deferred = false;

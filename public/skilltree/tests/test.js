@@ -17902,6 +17902,43 @@ async function test(name, fn) {
     assert(await paints() > hiddenBefore, 'showing the tab did not paint');
 
     await p.evaluate(() => {
+      window.__tabHidden = true;
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.__skillgrove.lights.setScale(1);
+      const tv = document.getElementById('treeView');
+      const tile = document.querySelector('#world .tile:not(.dim):not(.boxdim)') || document.querySelector('#world .tile');
+      window.__hiddenExit = {
+        on: tv.classList.contains('canvas-on'),
+        handoff: tv.classList.contains('canvas-handoff'),
+        opacity: getComputedStyle(tile).opacity,
+        transition: getComputedStyle(tile).transitionProperty
+      };
+    });
+    const hiddenExit = await p.evaluate(() => window.__hiddenExit);
+    assert.strictEqual(hiddenExit.on, false, 'hidden zoom-in left the canvas up');
+    assert.strictEqual(hiddenExit.handoff, true, 'hidden zoom-in skipped the handoff guard');
+    assert.strictEqual(hiddenExit.opacity, '1', 'tiles stayed transparent without a snap, opacity ' + hiddenExit.opacity);
+    await p.evaluate(() => {
+      window.__tabHidden = false;
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await sleep(50);
+    const shown = await p.evaluate(() => {
+      const tv = document.getElementById('treeView');
+      const tile = document.querySelector('#world .tile:not(.dim):not(.boxdim)') || document.querySelector('#world .tile');
+      return {
+        on: tv.classList.contains('canvas-on'),
+        handoff: tv.classList.contains('canvas-handoff'),
+        opacity: getComputedStyle(tile).opacity,
+        lights: window.__skillgrove.lights.mode()
+      };
+    });
+    assert.strictEqual(shown.lights, false, 'scale 1 is not lights mode');
+    assert.strictEqual(shown.on, false, 'canvas stayed on after the tab returned');
+    assert.strictEqual(shown.handoff, false, 'handoff stayed after the tab returned');
+    assert.strictEqual(shown.opacity, '1', 'tiles faded instead of showing, opacity ' + shown.opacity);
+
+    await p.evaluate(() => {
       Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => 2 });
       const book = document.getElementById('todoBook');
       if (book) book.style.visibility = 'hidden';
