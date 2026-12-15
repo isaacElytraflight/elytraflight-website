@@ -73,6 +73,11 @@
  *   most 1. When count is smaller than the number of pools, pools are
  *   chosen with an even stride (not only the first skills). rng defaults
  *   to Math.random and should return a number in [0, 1).
+ * planEvenly(entries, count) -> { rows, total }
+ *   entries: [{ skillId, skillName, questionCount }] or pools with questions.
+ *   The per-skill take counts match sampleEvenly, using lengths only, so a
+ *   caller can fetch the banks that receive a question. Row order matches
+ *   the input. take is 0 when the stride skips that skill.
  *
  * itemAnswered(item) -> boolean
  *   Order questions count only after the learner moves a step. The current
@@ -174,9 +179,20 @@
     return typeof key === 'string' && key ? key : STORAGE_KEY;
   }
 
+  function skillTags(list) {
+    if (!Array.isArray(list) || !list.length) return null;
+    var tags = [];
+    list.forEach(function (skill) {
+      if (!skill || skill.skillId == null || skill.skillId === '') return;
+      var id = String(skill.skillId);
+      tags.push({ skillId: id, skillName: skill.skillName == null ? id : String(skill.skillName) });
+    });
+    return tags.length ? tags : null;
+  }
+
   function copyItem(item) {
     item = item || {};
-    return {
+    var copy = {
       key: item.key == null ? '' : String(item.key),
       skillId: item.skillId == null ? '' : String(item.skillId),
       skillName: item.skillName == null ? String(item.skillId || '') : String(item.skillName),
@@ -193,6 +209,9 @@
       touched: !!item.touched,
       correct: item.correct == null ? undefined : !!item.correct
     };
+    var tags = skillTags(item.skills);
+    if (tags) copy.skills = tags;
+    return copy;
   }
 
   function itemAnswered(item) {
@@ -337,16 +356,26 @@
     };
   }
 
+  function skillRowsOf(item) {
+    if (item && Array.isArray(item.skills) && item.skills.length) return item.skills;
+    if (!item || item.skillId == null || item.skillId === '') return [];
+    return [{ skillId: item.skillId, skillName: item.skillName }];
+  }
+
   function missedSkills(items) {
     var map = new Map();
     items.forEach(function (item) {
-      var row = map.get(item.skillId);
-      if (!row) {
-        row = { skillId: item.skillId, skillName: item.skillName, missed: 0, total: 0 };
-        map.set(item.skillId, row);
-      }
-      row.total += 1;
-      if (!item.correct) row.missed += 1;
+      skillRowsOf(item).forEach(function (skill) {
+        var id = skill && skill.skillId != null ? String(skill.skillId) : '';
+        if (!id) return;
+        var row = map.get(id);
+        if (!row) {
+          row = { skillId: id, skillName: skill.skillName || id, missed: 0, total: 0 };
+          map.set(id, row);
+        }
+        row.total += 1;
+        if (!item.correct) row.missed += 1;
+      });
     });
     var out = [];
     map.forEach(function (row) { if (row.missed > 0) out.push(row); });
@@ -631,7 +660,7 @@
     var limit = Number(data.result.timeLimitMs);
     if (!Number.isFinite(limit) || limit <= 0) limit = 60000;
     var used = Number(data.result.timeUsedMs);
-    if (!Number.isFinite(used) || used < 0 || used > limit) used = Math.min(limit, Math.max(0, used || 0));
+    if (!Number.isFinite(used) || used < 0) used = 0;
     var startedAt = Date.now() - limit;
     progress.status = 'finished';
     progress.reason = reason;
@@ -797,34 +826,39 @@
     return a;
   }
 
-  function sampleEvenly(pools, count, rng) {
-    rng = typeof rng === 'function' ? rng : Math.random;
-    var usable = (pools || []).filter(function (pool) {
-      return pool && Array.isArray(pool.questions) && pool.questions.length;
-    });
-    var n = usable.length;
+  function entryCount(entry) {
+    if (!entry) return 0;
+    if (Array.isArray(entry.questions)) return entry.questions.length;
+    var n = Number(entry.questionCount);
+    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  }
+
+  function allocateEvenly(lengths, count) {
+    var n = lengths.length;
     var want = Math.max(0, Math.round(Number(count) || 0));
-    if (!n || !want) return [];
-    var bags = usable.map(function (pool) { return shuffleWith(pool.questions, rng); });
-    var available = bags.reduce(function (sum, bag) { return sum + bag.length; }, 0);
+    var take = lengths.map(function () { return 0; });
+    if (!n || !want) return take;
+    var available = 0;
+    for (var a = 0; a < n; a++) available += lengths[a];
     var left = Math.min(want, available);
-    var take = bags.map(function () { return 0; });
     if (left <= n) {
-      var stride = [];
-      for (var s = 0; s < left; s++) stride.push(Math.floor(s * n / left));
-      stride.forEach(function (index) { if (take[index] < bags[index].length) take[index] += 1; });
+      for (var s = 0; s < left; s++) {
+        var index = Math.floor(s * n / left);
+        if (take[index] < lengths[index]) take[index] += 1;
+      }
     } else {
       var base = Math.floor(left / n);
       var rem = left % n;
-      for (var i = 0; i < n; i++) take[i] = Math.min(base + (i < rem ? 1 : 0), bags[i].length);
+      for (var i = 0; i < n; i++) take[i] = Math.min(base + (i < rem ? 1 : 0), lengths[i]);
     }
-    var short = left - take.reduce(function (sum, k) { return sum + k; }, 0);
+    var short = left;
+    for (var t = 0; t < n; t++) short -= take[t];
     var guard = 0;
     while (short > 0 && guard < n * left + n) {
       guard += 1;
       var moved = false;
       for (var k = 0; k < n && short > 0; k++) {
-        if (take[k] < bags[k].length) {
+        if (take[k] < lengths[k]) {
           take[k] += 1;
           short -= 1;
           moved = true;
@@ -832,6 +866,37 @@
       }
       if (!moved) break;
     }
+    return take;
+  }
+
+  function planEvenly(entries, count) {
+    var usable = [];
+    (entries || []).forEach(function (entry) {
+      var n = entryCount(entry);
+      if (!entry || n <= 0 || entry.skillId == null || entry.skillId === '') return;
+      usable.push({
+        skillId: String(entry.skillId),
+        skillName: entry.skillName || String(entry.skillId),
+        questionCount: n
+      });
+    });
+    var take = allocateEvenly(usable.map(function (row) { return row.questionCount; }), count);
+    var total = 0;
+    var rows = usable.map(function (row, i) {
+      total += take[i];
+      return { skillId: row.skillId, skillName: row.skillName, questionCount: row.questionCount, take: take[i] };
+    });
+    return { rows: rows, total: total };
+  }
+
+  function sampleEvenly(pools, count, rng) {
+    rng = typeof rng === 'function' ? rng : Math.random;
+    var usable = (pools || []).filter(function (pool) {
+      return pool && Array.isArray(pool.questions) && pool.questions.length;
+    });
+    if (!usable.length || Math.max(0, Math.round(Number(count) || 0)) === 0) return [];
+    var bags = usable.map(function (pool) { return shuffleWith(pool.questions, rng); });
+    var take = allocateEvenly(bags.map(function (bag) { return bag.length; }), count);
     var groups = take.map(function (countK, index) {
       var pool = usable[index];
       var rows = [];
@@ -903,6 +968,7 @@
     lockHeldByOther: function (config) { return foreignTakeover(storageKey(config)); },
     releaseLock: function (config) { releaseLock(storageKey(config)); },
     sampleEvenly: sampleEvenly,
+    planEvenly: planEvenly,
     itemAnswered: itemAnswered,
     timerCount: function () { return liveTimers; },
     validateSave: validateSave
