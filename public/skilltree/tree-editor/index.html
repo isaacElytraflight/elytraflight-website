@@ -82,7 +82,7 @@
     }
   }
   .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  button, .check {
+  button, .check, select.leaf-stage {
     font: inherit;
     color: #f4ecd8;
     background: #1a2740;
@@ -90,6 +90,7 @@
     border-radius: 8px;
     padding: 6px 10px;
   }
+  select.leaf-stage { padding: 6px 8px; }
   button { cursor: pointer; }
   button:hover { background: #243656; }
   .check { display: flex; gap: 6px; align-items: center; }
@@ -218,6 +219,19 @@
         <button type="button" id="btnResetProportions">Reset proportions</button>
       </div>
     </details>
+    <label class="check">Leaf stage
+      <select id="leafStage" class="leaf-stage" aria-label="Leaf stage" autocomplete="off">
+        <option value="auto">Auto</option>
+        <option value="demo">Demo mix</option>
+        <option value="unpracticed">Unpracticed</option>
+        <option value="ready">Ready unpracticed</option>
+        <option value="practiced">Practiced</option>
+        <option value="level1">Level 1</option>
+        <option value="level2">Level 2</option>
+        <option value="mastered">Mastered</option>
+        <option value="soon">Coming soon</option>
+      </select>
+    </label>
     <label class="check"><input type="checkbox" id="previewStates"> Preview states</label>
     <button type="button" id="btnDownload">Download tree-shape.json</button>
     <button type="button" id="btnLoad">Load JSON</button>
