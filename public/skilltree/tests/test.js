@@ -17729,7 +17729,7 @@ async function test(name, fn) {
   });
 
   await test('a failed quiz start restores the skill panel', async () => {
-    const p = await newPage(browser);
+    const p = await newPage();
     try {
       await openSkill(p, 'bode');
       const failed = await p.evaluate(() => {
