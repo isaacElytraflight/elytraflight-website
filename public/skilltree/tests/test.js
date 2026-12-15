@@ -16517,24 +16517,37 @@ async function test(name, fn) {
     const p = await newPage();
     const failed = await p.evaluate(() => {
       const meta = window.__skillgrove.qa.bankMeta();
-      window.__phasorsFile = meta.phasors.file;
-      meta.phasors.file = 'banks/missing-exam.json';
-      delete window.__skillgrove.qa.bankCache().phasors;
+      const cache = window.__skillgrove.qa.bankCache();
+      const ids = window.__skillgrove.collections.getBoxDescendantSkills('ee105-ch2');
+      window.__examBankRestore = {};
+      ids.forEach(id => {
+        if (!meta[id]) return;
+        window.__examBankRestore[id] = meta[id].file;
+        meta[id].file = 'banks/missing-exam.json';
+        delete cache[id];
+      });
       return window.__skillgrove.timedExam.launch('ee105-ch2', { count: 4, timeLimitMs: 60000 });
     });
     assert.strictEqual(failed.ok, false);
     assert.strictEqual(failed.reason, 'load');
     const closed = await p.evaluate(() => ({
       open: document.getElementById('exam').classList.contains('open'),
-      notice: document.getElementById('examNoticeText').textContent,
+      error: (document.getElementById('examLoadError') || {}).textContent || '',
+      retry: !!document.getElementById('examRetry'),
       saved: localStorage.getItem('skilltree.exam.v1')
     }));
-    assert.strictEqual(closed.open, false);
-    assert.ok(closed.notice.includes('failed to load'), closed.notice);
+    assert.strictEqual(closed.open, true);
+    assert.strictEqual(closed.retry, true);
+    assert.ok(closed.error.includes('failed to load'), closed.error);
     assert.strictEqual(closed.saved, null);
+    await p.click('#examLoadCancel');
     await p.evaluate(() => {
-      window.__skillgrove.qa.bankMeta().phasors.file = window.__phasorsFile;
-      delete window.__skillgrove.qa.bankCache().phasors;
+      const meta = window.__skillgrove.qa.bankMeta();
+      const cache = window.__skillgrove.qa.bankCache();
+      Object.keys(window.__examBankRestore || {}).forEach(id => {
+        if (meta[id]) meta[id].file = window.__examBankRestore[id];
+        delete cache[id];
+      });
     });
     await launchExam(p, 'ee105-ch2', { count: 4, timeLimitMs: 1200 });
     await p.waitForSelector('#examTimeout', { timeout: 5000 });
@@ -16564,8 +16577,15 @@ async function test(name, fn) {
     assert.strictEqual(after.source.boxId, 'ee105-ch8');
     const kept = await p.evaluate(() => {
       const meta = window.__skillgrove.qa.bankMeta();
-      meta.phasors.file = 'banks/missing-exam.json';
-      delete window.__skillgrove.qa.bankCache().phasors;
+      const cache = window.__skillgrove.qa.bankCache();
+      const ids = window.__skillgrove.collections.getBoxDescendantSkills('ee105-ch2');
+      window.__examBankRestore = {};
+      ids.forEach(id => {
+        if (!meta[id]) return;
+        window.__examBankRestore[id] = meta[id].file;
+        meta[id].file = 'banks/missing-exam.json';
+        delete cache[id];
+      });
       return window.__skillgrove.timedExam.launch('ee105-ch2', { count: 4, timeLimitMs: 60000 }).then(result => {
         const snap = window.__skillgrove.timedExam.snapshot();
         return {
@@ -16580,6 +16600,14 @@ async function test(name, fn) {
     assert.strictEqual(kept.boxId, 'ee105-ch8');
     assert.strictEqual(kept.status, 'running');
     assert.ok(kept.notice.includes('failed to load'), kept.notice);
+    await p.evaluate(() => {
+      const meta = window.__skillgrove.qa.bankMeta();
+      const cache = window.__skillgrove.qa.bankCache();
+      Object.keys(window.__examBankRestore || {}).forEach(id => {
+        if (meta[id]) meta[id].file = window.__examBankRestore[id];
+        delete cache[id];
+      });
+    });
     await p.click('#examLeave');
     await p.click('#treeScopeBtn');
     await p.waitForSelector('#treeScopeBack:not([hidden]) #scopeToggle');
@@ -17922,6 +17950,475 @@ async function test(name, fn) {
       return tile ? tile.dataset.id : '';
     });
     assert.strictEqual(selected, aim.id, 'click selected ' + selected);
+    await p._ctx.close();
+  });
+
+  const PRACTICE_EXAM = JSON.parse(fs.readFileSync(path.join(FIXTURE, 'practice-exams', 'sample.json'), 'utf8'));
+
+  await test('exam load speed distribution matches sampleEvenly', async () => {
+    const p = await newPage();
+    const report = await p.evaluate(() => {
+      const sg = window.__skillgrove.timedExam;
+      const pool = (id, n) => ({
+        skillId: id,
+        skillName: id,
+        questions: Array.from({ length: n }, (_, i) => ({ id: id + '-' + i }))
+      });
+      const pools = [pool('s0', 8), pool('s1', 1), pool('s2', 0), pool('s3', 3), pool('s4', 8), pool('s5', 2)];
+      const seq = rows => rows.map(row => row.skillId);
+      const hist = ids => {
+        const out = {};
+        ids.forEach(id => { out[id] = (out[id] || 0) + 1; });
+        return out;
+      };
+      return [1, 2, 3, 6, 10, 30].map(count => {
+        const full = sg.sample(pools, count, () => 0.17);
+        const plan = sg.plan(pools.map(row => ({
+          skillId: row.skillId,
+          skillName: row.skillName,
+          questionCount: row.questions.length
+        })), count);
+        const reduced = pools.filter(row => {
+          const planned = plan.rows.find(item => item.skillId === row.skillId);
+          return planned && planned.take > 0;
+        });
+        const fast = sg.sample(reduced, count, () => 0.83);
+        const fullIds = seq(full);
+        const counts = hist(fullIds);
+        const takeOk = plan.rows.every(row => (counts[row.skillId] || 0) === row.take);
+        return {
+          count: count,
+          takeOk: takeOk,
+          same: JSON.stringify(fullIds) === JSON.stringify(seq(fast)),
+          skipped: !fullIds.includes('s2')
+        };
+      });
+    });
+    report.forEach(row => {
+      assert.strictEqual(row.takeOk, true, 'counts ' + row.count);
+      assert.strictEqual(row.same, true, 'order ' + row.count);
+      assert.strictEqual(row.skipped, true, 'empty pool ' + row.count);
+    });
+    await p._ctx.close();
+  });
+
+  await test('exam load speed concurrency cap', async () => {
+    const p = await newPage();
+    const report = await p.evaluate(async () => {
+      const q = { id: 'n', type: 'numeric', prompt: 'How many marks are on the line?', answer: 2, tolerance: 0.01, explanation: 'Two marks.' };
+      const sg = window.__skillgrove.timedExam;
+      sg.resetFetchPeak();
+      let active = 0;
+      let peak = 0;
+      sg.setBankFetch(async () => {
+        active += 1;
+        peak = Math.max(peak, active);
+        await new Promise(resolve => setTimeout(resolve, 40));
+        active -= 1;
+        return [q];
+      });
+      sg.installScope({ boxId: 'course-alpha', title: 'Alpha', skills: Array.from({ length: 20 }, (_, i) => ({ id: 'alpha-' + i, name: 'Alpha ' + i, questionCount: 4 })) });
+      const result = await sg.launch('course-alpha', { count: 6, timeLimitMs: 60000 });
+      return { ok: result.ok, peak: peak, reported: sg.fetchPeak(), text: document.getElementById('examLoading') ? document.getElementById('examLoading').textContent : '' };
+    });
+    assert.strictEqual(report.ok, true);
+    assert.ok(report.peak <= 6 && report.peak >= 6, 'peak ' + report.peak);
+    assert.ok(report.reported <= 6 && report.reported >= 2, 'reported ' + report.reported);
+    await p._ctx.close();
+  });
+
+  await test('exam load speed late reply after cancel', async () => {
+    const p = await newPage();
+    await p.evaluate(() => {
+      const q = { id: 'n', type: 'numeric', prompt: 'How many marks are on the line?', answer: 2, tolerance: 0.01, explanation: 'Two marks.' };
+      const sg = window.__skillgrove.timedExam;
+      window.__gate = new Promise(resolve => { window.__release = resolve; });
+      sg.setBankFetch(() => window.__gate.then(() => [q]));
+      sg.installScope({ boxId: 'course-alpha', title: 'Alpha', skills: Array.from({ length: 4 }, (_, i) => ({ id: 'alpha-' + i, name: 'Alpha ' + i, questionCount: 4 })) });
+      window.__pending = sg.launch('course-alpha', { count: 4, timeLimitMs: 60000 });
+    });
+    await p.waitForSelector('#examLoading');
+    const mid = await p.$eval('#examLoading', el => el.textContent);
+    assert.ok(/^Loading questions \d+\/\d+$/.test(mid), mid);
+    await p.click('#examLoadCancel');
+    const result = await p.evaluate(async () => {
+      window.__release([]);
+      return window.__pending;
+    });
+    assert.strictEqual(result.reason, 'stale');
+    const after = await p.evaluate(() => ({
+      open: document.getElementById('exam').classList.contains('open'),
+      saved: localStorage.getItem('skilltree.exam.v1'),
+      timers: window.SkillgroveExam.timerCount()
+    }));
+    assert.strictEqual(after.open, false);
+    assert.strictEqual(after.saved, null);
+    assert.strictEqual(after.timers, 0);
+    await p._ctx.close();
+  });
+
+  await test('exam load speed failed fetch resamples or retries', async () => {
+    const p = await newPage();
+    const resampled = await p.evaluate(async () => {
+      const q = { id: 'n', type: 'numeric', prompt: 'How many marks are on the line?', answer: 2, tolerance: 0.01, explanation: 'Two marks.' };
+      const sg = window.__skillgrove.timedExam;
+      sg.setBankFetch(async id => {
+        if (id === 'alpha-2') throw new Error('missing bank');
+        return [q];
+      });
+      sg.installScope({ boxId: 'course-alpha', title: 'Alpha', skills: Array.from({ length: 6 }, (_, i) => ({ id: 'alpha-' + i, name: 'Alpha ' + i, questionCount: 4 })) });
+      const result = await sg.launch('course-alpha', { count: 4, timeLimitMs: 60000 });
+      const ids = sg.snapshot().skillIds;
+      return { ok: result.ok, count: result.count, used: ids.includes('alpha-2'), n: ids.length };
+    });
+    assert.strictEqual(resampled.ok, true);
+    assert.strictEqual(resampled.count, 4);
+    assert.strictEqual(resampled.used, false);
+    assert.strictEqual(resampled.n, 4);
+    await p.evaluate(() => window.__skillgrove.timedExam.reset());
+    const failed = await p.evaluate(async () => {
+      const sg = window.__skillgrove.timedExam;
+      sg.setBankFetch(async () => { throw new Error('missing bank'); });
+      return sg.launch('course-alpha', { count: 4, timeLimitMs: 60000 });
+    });
+    assert.strictEqual(failed.ok, false);
+    assert.strictEqual(failed.reason, 'load');
+    assert.strictEqual(await p.$eval('#examLoadError', el => el.textContent.includes('failed to load')), true);
+    assert.strictEqual(await p.evaluate(() => localStorage.getItem('skilltree.exam.v1')), null);
+    await p.evaluate(() => {
+      const q = { id: 'n', type: 'numeric', prompt: 'How many marks are on the line?', answer: 2, tolerance: 0.01, explanation: 'Two marks.' };
+      window.__skillgrove.timedExam.setBankFetch(async () => [q]);
+    });
+    await p.click('#examRetry');
+    await p.waitForSelector('#exam.open #examGrid');
+    const started = await p.evaluate(() => window.__skillgrove.timedExam.snapshot());
+    assert.strictEqual(started.status, 'running');
+    assert.strictEqual(started.skillIds.length, 4);
+    await p._ctx.close();
+  });
+
+  await test('exam load speed second start', async () => {
+    const p = await newPage();
+    const raced = await p.evaluate(async () => {
+      const q = { id: 'n', type: 'numeric', prompt: 'How many marks are on the line?', answer: 2, tolerance: 0.01, explanation: 'Two marks.' };
+      const sg = window.__skillgrove.timedExam;
+      sg.setBankFetch(async () => {
+        await new Promise(resolve => setTimeout(resolve, 30));
+        return [q];
+      });
+      let calls = 0;
+      sg.setBankFetch(async (id) => {
+        calls += 1;
+        await new Promise(resolve => setTimeout(resolve, 30));
+        return [0, 1, 2, 3].map(n => ({ id: id + '-' + n, type: 'numeric', prompt: 'How many marks are on the line?', answer: n, tolerance: 0.01, explanation: 'Counted.' }));
+      });
+      sg.installScope({ boxId: 'course-alpha', title: 'Alpha', skills: Array.from({ length: 4 }, (_, i) => ({ id: 'alpha-' + i, name: 'Alpha ' + i, questionCount: 4 })) });
+      sg.entry('course-alpha');
+      document.querySelector('#examSetup input[name="examCount"][value="10"]').checked = true;
+      const button = document.getElementById('examStart');
+      button.click();
+      document.querySelector('#examSetup input[name="examCount"][value="30"]').checked = true;
+      button.click();
+      await new Promise(resolve => setTimeout(resolve, 250));
+      const snap = sg.snapshot();
+      return { calls: calls, timers: window.SkillgroveExam.timerCount(), status: snap && snap.status, count: snap ? snap.skillIds.length : 0 };
+    });
+    assert.strictEqual(raced.calls, 4);
+    assert.strictEqual(raced.count, 16);
+    assert.strictEqual(raced.timers, 1);
+    assert.strictEqual(raced.status, 'running');
+    await p._ctx.close();
+  });
+
+  await test('exam load speed reload mid-load', async () => {
+    const p = await newPage();
+    await p.evaluate(() => {
+      const sg = window.__skillgrove.timedExam;
+      sg.setBankFetch(() => new Promise(() => {}));
+      sg.installScope({ boxId: 'course-alpha', title: 'Alpha', skills: Array.from({ length: 4 }, (_, i) => ({ id: 'alpha-' + i, name: 'Alpha ' + i, questionCount: 4 })) });
+      sg.launch('course-alpha', { count: 4, timeLimitMs: 60000 });
+    });
+    await p.waitForSelector('#examLoading');
+    assert.strictEqual(await p.evaluate(() => localStorage.getItem('skilltree.exam.v1')), null);
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.timedExam);
+    const after = await p.evaluate(() => ({
+      open: !!(document.getElementById('exam') && document.getElementById('exam').classList.contains('open')),
+      saved: localStorage.getItem('skilltree.exam.v1')
+    }));
+    assert.strictEqual(after.open, false);
+    assert.strictEqual(after.saved, null);
+    await p._ctx.close();
+  });
+
+  await test('exam review page lists practice skills', async () => {
+    const p = await newPage(null, { viewport: { width: 390, height: 600 } });
+    await p.evaluate(doc => {
+      const sg = window.__skillgrove.timedExam;
+      sg.installScope({
+        boxId: 'course-alpha',
+        title: 'Alpha',
+        skills: [
+          { id: 'alpha-one', name: 'Alpha One', questionCount: 4 },
+          { id: 'alpha-two', name: 'Alpha Two', questionCount: 4 }
+        ]
+      });
+      sg.installPractice([{ id: doc.id, title: doc.title, courseId: doc.course_id, doc: doc }]);
+      sg.entry('course-alpha');
+    }, PRACTICE_EXAM);
+    await p.waitForSelector('#examPracticeList [data-practice="alpha-practice"]');
+    await p.click('#examPracticeList [data-practice="alpha-practice"]');
+    await p.waitForSelector('#exam.open #qPrompt');
+    const prompt = await p.$eval('#qPrompt', el => el.textContent);
+    assert.ok(prompt.includes('warm-up line'), prompt);
+    await p.evaluate(() => window.__skillgrove.timedExam.submit());
+    await p.waitForSelector('#examReviewPage #examScore');
+    const links = await p.$$eval('.exam-skill-link', els => els.map(el => el.textContent));
+    assert.ok(links.includes('Alpha One'), links.join('|'));
+    assert.ok(links.includes('Alpha Two'), links.join('|'));
+    const shared = await p.evaluate(() => {
+      const nodes = Array.from(document.querySelectorAll('#examReviewPage .qp'));
+      return nodes.some(node => node.textContent.includes('A bridge uses both supports'));
+    });
+    assert.strictEqual(shared, true);
+    const layout = await p.evaluate(() => {
+      const exam = document.getElementById('exam');
+      const panel = document.getElementById('panel');
+      return {
+        overflow: exam.scrollWidth - exam.clientWidth,
+        examZ: Number(getComputedStyle(exam).zIndex),
+        panelZ: Number(getComputedStyle(panel).zIndex)
+      };
+    });
+    assert.ok(layout.overflow <= 1, 'overflow ' + layout.overflow);
+    assert.ok(layout.examZ > layout.panelZ, layout.examZ + ' vs ' + layout.panelZ);
+    await p.screenshot({ path: '/opt/cursor/artifacts/exam-review-390.png' });
+    await p._ctx.close();
+  });
+
+  await test('exam review page keeps practice skills by key', async () => {
+    const p = await newPage();
+    const checked = await p.evaluate(async doc => {
+      const sg = window.__skillgrove.timedExam;
+      sg.installScope({
+        boxId: 'course-alpha',
+        title: 'Alpha',
+        skills: [
+          { id: 'alpha-one', name: 'Alpha One', questionCount: 4 },
+          { id: 'alpha-two', name: 'Alpha Two', questionCount: 4 }
+        ]
+      });
+      sg.installPractice([{ id: doc.id, courseId: doc.course_id, doc: doc }]);
+      await sg.startPractice(doc.id);
+      const saved = JSON.parse(localStorage.getItem('skilltree.exam.v1'));
+      const part = saved.questions.find(q => q.key && q.key.indexOf('super-bridge:super-b#') === 0);
+      const stored = part && part.skills ? part.skills.map(s => s.skillId) : [];
+      sg.boot();
+      sg.submit();
+      const missed = (sg.snapshot().result.missed || []).slice();
+      const flipped = JSON.parse(JSON.stringify(doc));
+      flipped.questions.reverse();
+      sg.installPractice([{ id: flipped.id, courseId: flipped.course_id, doc: flipped }]);
+      await sg.openReview();
+      const details = Array.from(document.querySelectorAll('#examReview details'));
+      const linksAfter = (prompt) => {
+        const block = details.find(el => el.textContent.includes(prompt));
+        const next = block ? block.nextElementSibling : null;
+        if (!next) return [];
+        return Array.from(next.querySelectorAll('.exam-skill-link')).map(el => el.getAttribute('data-skill'));
+      };
+      return { stored: stored, missed: missed, bridge: linksAfter('whole bridge'), warm: linksAfter('warm-up') };
+    }, PRACTICE_EXAM);
+    assert.deepEqual(checked.stored, ['alpha-one', 'alpha-two']);
+    assert.ok(checked.missed.includes('alpha-two'), checked.missed.join('|'));
+    assert.deepEqual(checked.bridge.slice().sort(), ['alpha-one', 'alpha-two']);
+    assert.deepEqual(checked.warm, ['alpha-one']);
+    await p._ctx.close();
+  });
+
+  await test('exam review page failed load', async () => {
+    const p = await newPage();
+    const saved = await p.evaluate(async doc => {
+      const sg = window.__skillgrove.timedExam;
+      sg.installScope({
+        boxId: 'course-alpha',
+        title: 'Alpha',
+        skills: [{ id: 'alpha-one', name: 'Alpha One', questionCount: 4 }, { id: 'alpha-two', name: 'Alpha Two', questionCount: 4 }]
+      });
+      sg.installPractice([{ id: doc.id, courseId: doc.course_id, doc: doc }]);
+      await sg.startPractice(doc.id);
+      sg.submit();
+      return localStorage.getItem('skilltree.exam.v1');
+    }, PRACTICE_EXAM);
+    assert.ok(saved);
+    const review = await p.evaluate(async () => {
+      const sg = window.__skillgrove.timedExam;
+      sg.setPracticeFetch(() => Promise.reject(new Error('missing practice exam')));
+      return sg.openReview();
+    });
+    assert.strictEqual(review.ok, false);
+    assert.strictEqual(review.reason, 'load');
+    assert.strictEqual(review.saved, false);
+    assert.strictEqual(await p.evaluate(() => localStorage.getItem('skilltree.exam.v1')), saved);
+    assert.ok((await p.$eval('#examReviewError', el => el.textContent)).includes('Nothing was saved'));
+    await p._ctx.close();
+  });
+
+  await test('exam review page before data is ready', async () => {
+    const p = await newPage();
+    const before = await p.evaluate(async doc => {
+      const sg = window.__skillgrove.timedExam;
+      sg.installScope({
+        boxId: 'course-alpha',
+        title: 'Alpha',
+        skills: [{ id: 'alpha-one', name: 'Alpha One', questionCount: 4 }, { id: 'alpha-two', name: 'Alpha Two', questionCount: 4 }]
+      });
+      sg.installPractice([{ id: doc.id, courseId: doc.course_id, doc: doc }]);
+      await sg.startPractice(doc.id);
+      sg.submit();
+      const raw = localStorage.getItem('skilltree.exam.v1');
+      const data = JSON.parse(raw);
+      data.questions.forEach(q => { q.skillName = ''; });
+      localStorage.setItem('skilltree.exam.v1', JSON.stringify(data));
+      sg.holdCatalog(true);
+      return localStorage.getItem('skilltree.exam.v1');
+    }, PRACTICE_EXAM);
+    const review = await p.evaluate(() => window.__skillgrove.timedExam.openReview());
+    assert.strictEqual(review.saved, false);
+    assert.strictEqual(await p.evaluate(() => localStorage.getItem('skilltree.exam.v1')), before);
+    assert.ok(await p.$('#examReviewPage #examScore'));
+    await p._ctx.close();
+  });
+
+  await test('exam review page does not save a default', async () => {
+    const p = await newPage();
+    const empty = await p.evaluate(async () => {
+      const sg = window.__skillgrove.timedExam;
+      sg.reset();
+      const first = await sg.openReview();
+      const second = await sg.openReview();
+      return {
+        first: first.reason,
+        second: second.reason,
+        saved: localStorage.getItem('skilltree.exam.v1'),
+        legacy: localStorage.getItem('skilltree.exam.results.v1'),
+        empty: document.getElementById('examReviewEmpty').textContent
+      };
+    });
+    assert.strictEqual(empty.first, 'empty');
+    assert.strictEqual(empty.second, 'empty');
+    assert.strictEqual(empty.saved, null);
+    assert.strictEqual(empty.legacy, null);
+    assert.ok(empty.empty.includes('No saved exam'));
+    const legacy = await p.evaluate(() => {
+      const item = {
+        key: 'q0', skillId: 'alpha-one', skillName: 'Alpha One',
+        q: { id: 'n', type: 'numeric', prompt: 'How many marks are on the line?', answer: 2, tolerance: 0.01, explanation: 'Two marks.' },
+        perm: null, opts: null, ci: null, reasonPerm: null
+      };
+      const newer = {
+        version: 1, sessionId: 'newer-session', status: 'finished', reason: 'submit',
+        config: { title: 'Newer', source: { kind: 'course', boxId: 'course-alpha' }, timeLimitMs: 60000, startedAt: Date.now() - 60000, index: 0 },
+        questions: [item],
+        answers: [{ chosen: null, picks: [], text: '2', reason: null, perm: null, touched: false }],
+        flags: [false], endsAt: Date.now(),
+        result: { correct: 1, total: 1, score: 1, timeUsedMs: 1500, timeLimitMs: 60000, reason: 'submit', missedSkills: [], corrects: [true] }
+      };
+      localStorage.setItem('skilltree.exam.v1', JSON.stringify(newer));
+      localStorage.setItem('skilltree.exam.results.v1', JSON.stringify({
+        v: 1, id: 'legacy-time', title: 'Legacy exam', source: { kind: 'course', boxId: 'course-alpha' },
+        items: [Object.assign({ chosen: null, picks: [], text: '2', reason: null, flagged: false, touched: false, correct: true }, item)],
+        result: { correct: 1, total: 1, score: 1, timeUsedMs: 90000, timeLimitMs: 60000, reason: 'submit', missedSkills: [] }
+      }));
+      window.__skillgrove.timedExam.reset();
+      localStorage.setItem('skilltree.exam.v1', JSON.stringify(newer));
+      localStorage.setItem('skilltree.exam.results.v1', JSON.stringify({
+        v: 1, id: 'legacy-time', title: 'Legacy exam', source: { kind: 'course', boxId: 'course-alpha' },
+        items: [Object.assign({ chosen: null, picks: [], text: '2', reason: null, flagged: false, touched: false, correct: true }, item)],
+        result: { correct: 1, total: 1, score: 1, timeUsedMs: 90000, timeLimitMs: 60000, reason: 'submit', missedSkills: [] }
+      }));
+      return window.__skillgrove.timedExam.openReview();
+    });
+    const kept = await p.evaluate(() => {
+      const data = JSON.parse(localStorage.getItem('skilltree.exam.v1'));
+      return { id: data.sessionId, used: data.result.timeUsedMs, legacy: localStorage.getItem('skilltree.exam.results.v1') };
+    });
+    assert.strictEqual(legacy.saved, false);
+    assert.strictEqual(kept.id, 'newer-session');
+    assert.strictEqual(kept.used, 1500);
+    assert.strictEqual(kept.legacy, null);
+    await p.evaluate(() => {
+      localStorage.removeItem('skilltree.exam.v1');
+      const item = {
+        key: 'q0', skillId: 'alpha-one', skillName: 'Alpha One',
+        q: { id: 'n', type: 'numeric', prompt: 'How many marks are on the line?', answer: 2, tolerance: 0.01, explanation: 'Two marks.' },
+        perm: null, opts: null, ci: null, reasonPerm: null,
+        chosen: null, picks: [], text: '2', reason: null, flagged: false, touched: false, correct: true
+      };
+      localStorage.setItem('skilltree.exam.results.v1', JSON.stringify({
+        v: 1, id: 'legacy-only', title: 'Legacy exam', source: { kind: 'course', boxId: 'course-alpha' },
+        items: [item],
+        result: { correct: 1, total: 1, score: 1, timeUsedMs: 90000, timeLimitMs: 60000, reason: 'submit', missedSkills: [] }
+      }));
+      window.__skillgrove.timedExam.reset();
+      localStorage.removeItem('skilltree.exam.v1');
+      localStorage.setItem('skilltree.exam.results.v1', JSON.stringify({
+        v: 1, id: 'legacy-only', title: 'Legacy exam', source: { kind: 'course', boxId: 'course-alpha' },
+        items: [item],
+        result: { correct: 1, total: 1, score: 1, timeUsedMs: 90000, timeLimitMs: 60000, reason: 'submit', missedSkills: [] }
+      }));
+    });
+    await p.evaluate(() => window.__skillgrove.timedExam.openReview());
+    const migrated = await p.evaluate(() => {
+      const data = JSON.parse(localStorage.getItem('skilltree.exam.v1'));
+      return data && data.result && data.result.timeUsedMs;
+    });
+    assert.strictEqual(migrated, 90000);
+    await p._ctx.close();
+  });
+
+  await test('exam review page drops a stale save', async () => {
+    const p = await newPage();
+    const outcome = await p.evaluate(async doc => {
+      const sg = window.__skillgrove.timedExam;
+      sg.installScope({
+        boxId: 'course-alpha',
+        title: 'Alpha',
+        skills: [{ id: 'alpha-one', name: 'Alpha One', questionCount: 4 }, { id: 'alpha-two', name: 'Alpha Two', questionCount: 4 }]
+      });
+      sg.installPractice([{ id: doc.id, courseId: doc.course_id, doc: doc }]);
+      await sg.startPractice(doc.id);
+      sg.submit();
+      const data = JSON.parse(localStorage.getItem('skilltree.exam.v1'));
+      data.questions.forEach(q => { q.skillName = ''; });
+      localStorage.setItem('skilltree.exam.v1', JSON.stringify(data));
+      let release;
+      const gate = new Promise(resolve => { release = resolve; });
+      window.__commitWaiting = false;
+      sg.holdReviewSave({
+        then(resolve, reject) {
+          window.__commitWaiting = true;
+          return gate.then(resolve, reject);
+        }
+      });
+      const first = sg.openReview();
+      const started = Date.now();
+      while (!window.__commitWaiting && Date.now() - started < 2000) {
+        await new Promise(resolve => setTimeout(resolve, 10));
+      }
+      const stored = JSON.parse(localStorage.getItem('skilltree.exam.v1'));
+      stored.sessionId = 'newer-session';
+      localStorage.setItem('skilltree.exam.v1', JSON.stringify(stored));
+      document.getElementById('examReviewCancel').click();
+      release();
+      const result = await first;
+      const after = JSON.parse(localStorage.getItem('skilltree.exam.v1'));
+      return { reason: result.reason, id: after.sessionId, name: after.questions[0].skillName, waited: window.__commitWaiting };
+    }, PRACTICE_EXAM);
+    assert.strictEqual(outcome.waited, true);
+    assert.strictEqual(outcome.reason, 'stale');
+    assert.strictEqual(outcome.id, 'newer-session');
+    assert.strictEqual(outcome.name, '');
     await p._ctx.close();
   });
 
