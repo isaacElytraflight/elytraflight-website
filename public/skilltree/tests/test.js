@@ -18079,6 +18079,46 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
+  await test('exam review page keeps practice skills by key', async () => {
+    const p = await newPage();
+    const checked = await p.evaluate(async doc => {
+      const sg = window.__skillgrove.timedExam;
+      sg.installScope({
+        boxId: 'course-alpha',
+        title: 'Alpha',
+        skills: [
+          { id: 'alpha-one', name: 'Alpha One', questionCount: 4 },
+          { id: 'alpha-two', name: 'Alpha Two', questionCount: 4 }
+        ]
+      });
+      sg.installPractice([{ id: doc.id, courseId: doc.course_id, doc: doc }]);
+      await sg.startPractice(doc.id);
+      const saved = JSON.parse(localStorage.getItem('skilltree.exam.v1'));
+      const part = saved.questions.find(q => q.key && q.key.indexOf('super-bridge:super-b#') === 0);
+      const stored = part && part.skills ? part.skills.map(s => s.skillId) : [];
+      sg.boot();
+      sg.submit();
+      const missed = (sg.snapshot().result.missed || []).slice();
+      const flipped = JSON.parse(JSON.stringify(doc));
+      flipped.questions.reverse();
+      sg.installPractice([{ id: flipped.id, courseId: flipped.course_id, doc: flipped }]);
+      await sg.openReview();
+      const details = Array.from(document.querySelectorAll('#examReview details'));
+      const linksAfter = (prompt) => {
+        const block = details.find(el => el.textContent.includes(prompt));
+        const next = block ? block.nextElementSibling : null;
+        if (!next) return [];
+        return Array.from(next.querySelectorAll('.exam-skill-link')).map(el => el.getAttribute('data-skill'));
+      };
+      return { stored: stored, missed: missed, bridge: linksAfter('whole bridge'), warm: linksAfter('warm-up') };
+    }, PRACTICE_EXAM);
+    assert.deepEqual(checked.stored, ['alpha-one', 'alpha-two']);
+    assert.ok(checked.missed.includes('alpha-two'), checked.missed.join('|'));
+    assert.deepEqual(checked.bridge.slice().sort(), ['alpha-one', 'alpha-two']);
+    assert.deepEqual(checked.warm, ['alpha-one']);
+    await p._ctx.close();
+  });
+
   await test('exam review page failed load', async () => {
     const p = await newPage();
     const saved = await p.evaluate(async doc => {

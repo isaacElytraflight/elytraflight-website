@@ -9997,11 +9997,19 @@ async function startPracticeExam(examId) {
   return { ok: true, count: items.length, reason: '' };
 }
 
+function practicePartKey(key) {
+  const text = key == null ? '' : String(key);
+  const cut = text.lastIndexOf('#');
+  if (cut <= 0) return text;
+  return /^\d+$/.test(text.slice(cut + 1)) ? text.slice(0, cut) : text;
+}
+
 function applyPracticeTags(session, doc) {
   if (!session || !doc || !catalogReadyForReview()) return;
-  const rows = practiceRows(doc);
-  session.items.forEach((item, i) => {
-    const row = rows[i];
+  const byKey = new Map();
+  practiceRows(doc).forEach(row => { if (row && row.key) byKey.set(row.key, row); });
+  session.items.forEach(item => {
+    const row = byKey.get(practicePartKey(item && item.key));
     if (!row || !row.skills || !row.skills.length) return;
     item.skills = row.skills.map(skill => ({
       skillId: skill.skillId,

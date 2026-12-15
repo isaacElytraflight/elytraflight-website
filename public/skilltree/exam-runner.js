@@ -255,17 +255,19 @@
 
   function splitItem(item) {
     var copy = copyItem(item);
+    var question = {
+      key: copy.key,
+      skillId: copy.skillId,
+      skillName: copy.skillName,
+      q: copy.q,
+      perm: copy.perm,
+      opts: copy.opts,
+      ci: copy.ci,
+      reasonPerm: copy.reasonPerm
+    };
+    if (copy.skills) question.skills = copy.skills;
     return {
-      question: {
-        key: copy.key,
-        skillId: copy.skillId,
-        skillName: copy.skillName,
-        q: copy.q,
-        perm: copy.perm,
-        opts: copy.opts,
-        ci: copy.ci,
-        reasonPerm: copy.reasonPerm
-      },
+      question: question,
       answer: {
         chosen: copy.chosen,
         picks: copy.picks,

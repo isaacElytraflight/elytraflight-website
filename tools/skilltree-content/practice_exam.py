@@ -90,10 +90,22 @@ def _check_node(node, label, seen, skill_ids, nested):
     errors.extend(_check_skills(node, label, skill_ids))
     if kind == "numeric" and not isinstance(node.get("answer"), (int, float)):
         errors.append("%s: numeric needs a number answer" % label)
-    if kind == "mc":
+    if kind == "mc" or kind == "multi":
         options = node.get("options")
         if not isinstance(options, list) or len(options) < 2:
-            errors.append("%s: mc needs options" % label)
+            errors.append("%s: %s needs options" % (label, kind))
+        elif kind == "mc":
+            ci = node.get("correct_index")
+            if isinstance(ci, bool) or not isinstance(ci, int) or ci < 0 or ci >= len(options):
+                errors.append("%s: mc needs a correct_index inside options" % label)
+        else:
+            indices = node.get("correct_indices")
+            if (
+                not isinstance(indices, list)
+                or not indices
+                or any(isinstance(i, bool) or not isinstance(i, int) or i < 0 or i >= len(options) for i in indices)
+            ):
+                errors.append("%s: multi needs correct_indices inside options" % label)
     return errors
 
 
@@ -105,6 +117,7 @@ def collect_practice_exams(folder, skill_ids, out_dir):
         return {}, []
     errors = []
     docs = []
+    seen_ids = set()
     for path in sorted(folder.glob("*.json")):
         try:
             doc = json.loads(path.read_text(encoding="utf-8"))
@@ -113,8 +126,14 @@ def collect_practice_exams(folder, skill_ids, out_dir):
             continue
         found = validate_practice_exam(doc, skill_ids)
         errors.extend("%s: %s" % (path.name, item) for item in found)
-        if not found:
-            docs.append(doc)
+        if found:
+            continue
+        exam_id = doc.get("id")
+        if exam_id in seen_ids:
+            errors.append("%s: doubled exam id %s" % (path.name, exam_id))
+            continue
+        seen_ids.add(exam_id)
+        docs.append(doc)
     if errors:
         return {}, errors
     out_dir.mkdir(parents=True, exist_ok=True)
