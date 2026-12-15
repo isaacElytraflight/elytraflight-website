@@ -1056,6 +1056,9 @@ html.night-ui .tile.light-mode .light-dot{box-shadow:0 0 0 calc(1.5px * var(--li
 .exam-minutes{display:flex;align-items:center;gap:8px;font-weight:750;margin:8px 0}
 #examMinutes{width:5.2em;font:inherit;padding:6px 8px;border:2px solid var(--line);border-radius:10px}
 .exam-notice{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:90;display:flex;gap:10px;align-items:center;max-width:min(560px,calc(100vw - 24px));background:#fff4d6;border:1px solid #e7c56a;color:#6a4b00;border-radius:12px;padding:8px 12px;font-weight:700;font-size:13px;box-shadow:var(--shadow)}
+#examLoading,#examLoadError,#examReviewStatus,#examReviewEmpty,#examReviewError{overflow-wrap:anywhere}
+.exam-practice{width:100%;text-align:left;white-space:normal}
+.exam-skill-link{max-width:100%;white-space:normal;text-align:left}
 body.exam-on #tutorDashBtn,body.exam-on #tutorPanel,body.exam-on #tutorBtn,body.exam-on #calcBtn{display:none !important}
 @media (max-width:600px){
   #exam .qwrap{padding:12px 10px 36px}

@@ -52,6 +52,7 @@ async function loadManifest() {
     
     bankMeta = DATA.banks || {};
     explainerMeta = DATA.explainers || {};
+    installPracticeIndex(manifest.practiceExams || {});
     dataReady = true;
     return true;
   } catch (e) {
@@ -9426,6 +9427,16 @@ let examOpen = false;
 let examGen = 0;
 let examTimerHidden = false;
 let examResumed = false;
+let examLaunch = null;
+let examBankFetch = null;
+let examFetchActive = 0;
+let examFetchPeak = 0;
+let practiceExamMeta = {};
+let practiceFetch = null;
+let reviewGen = 0;
+let reviewHoldCatalog = false;
+let reviewGate = null;
+const EXAM_FETCH_LIMIT = 6;
 
 function formatExamDuration(ms) {
   const s = Math.max(0, Math.round((Number(ms) || 0) / 1000));
@@ -9535,13 +9546,194 @@ function closeExamSurface() {
   syncExamChrome();
 }
 
-function showExamLoading() {
+function installPracticeIndex(listed) {
+  practiceExamMeta = {};
+  Object.keys(listed || {}).forEach(id => {
+    const row = listed[id] || {};
+    practiceExamMeta[id] = {
+      id: id,
+      title: row.title || id,
+      courseId: row.courseId || row.course_id || '',
+      file: row.file || '',
+      questionCount: row.questionCount || 0,
+      doc: null
+    };
+  });
+}
+
+function installExamScope(spec) {
+  const boxId = spec && spec.boxId;
+  if (!boxId) return;
+  const skills = Array.isArray(spec.skills) ? spec.skills : [];
+  boxById[boxId] = { id: boxId, title: spec.title || boxId, skills: skills.map(skill => skill.id), children: [] };
+  skills.forEach(skill => {
+    if (!skill || !skill.id) return;
+    byId[skill.id] = { id: skill.id, name: skill.name || skill.id, prereqs: [] };
+    const count = Math.max(0, Math.round(Number(skill.questionCount) || 0));
+    bankMeta[skill.id] = { file: 'banks/' + skill.id + '.json', questionCount: count, rounds: { 1: count } };
+    delete bankCache[skill.id];
+  });
+}
+
+function installPracticeExams(list) {
+  (list || []).forEach(row => {
+    if (!row || !row.id) return;
+    const doc = row.doc || null;
+    practiceExamMeta[row.id] = {
+      id: row.id,
+      title: row.title || doc && doc.title || row.id,
+      courseId: row.courseId || row.course_id || (doc && doc.course_id) || '',
+      file: row.file || '',
+      questionCount: row.questionCount || practicePartCount(doc),
+      doc: doc
+    };
+  });
+}
+
+function practicePartCount(doc) {
+  if (!doc || !Array.isArray(doc.questions)) return 0;
+  let n = 0;
+  doc.questions.forEach(q => {
+    if (!q) return;
+    if (q.type === 'super') n += Array.isArray(q.parts) ? q.parts.length : 0;
+    else n += 1;
+  });
+  return n;
+}
+
+function practiceRows(doc) {
+  const rows = [];
+  (doc && doc.questions || []).forEach((q, index) => {
+    if (!q) return;
+    if (q.type === 'super') {
+      (q.parts || []).forEach(part => rows.push(practiceRow(part, q, rows.length)));
+    } else rows.push(practiceRow(q, null, index));
+  });
+  return rows;
+}
+
+function practiceRow(q, shared, index) {
+  const ids = Array.isArray(q.skills) ? q.skills.map(id => String(id)) : [];
+  const skills = ids.filter(Boolean).map(id => ({
+    skillId: id,
+    skillName: (byId[id] && byId[id].name) || id
+  }));
+  const skillId = skills.length ? skills[0].skillId : 'practice';
+  const skillName = skills.length ? skills.map(skill => skill.skillName).join(', ') : skillId;
+  const prompt = shared && shared.prompt ? shared.prompt + '\n\n' + (q.prompt || '') : (q.prompt || '');
+  const question = Object.assign({}, q, { prompt: prompt });
+  delete question.skills;
+  delete question.parts;
+  if (shared && shared.figure && !question.figure) {
+    question.figure = shared.figure;
+    question.figure_alt = shared.figure_alt || '';
+  }
+  const key = (shared && shared.id ? shared.id + ':' : '') + (q.id || index);
+  return { skillId: skillId, skillName: skillName, skills: skills, question: question, key: key };
+}
+
+function examsForCourse(boxId) {
+  return Object.keys(practiceExamMeta).map(id => practiceExamMeta[id]).filter(row => row && row.courseId === boxId);
+}
+
+function paintExamProgress(loaded, total) {
+  const node = $('examLoading');
+  if (!node) return;
+  node.textContent = 'Loading questions ' + loaded + '/' + total;
+}
+
+function showExamLoading(loaded, total) {
   examOpen = true;
   const root = ensureExamRoot();
   root.classList.add('open');
   root.dataset.state = 'loading';
-  root.replaceChildren(el('div', { class: 'qwrap' }, el('p', { id: 'examLoading', text: 'Loading questions…' })));
+  const wrap = el('div', { class: 'qwrap' });
+  wrap.append(el('p', { id: 'examLoading', text: 'Loading questions ' + (loaded || 0) + '/' + (total || 0) }));
+  wrap.append(el('div', { class: 'exam-actions' },
+    el('button', { type: 'button', class: 'btn', id: 'examLoadCancel', onclick: () => cancelExamLoad() }, 'Cancel')));
+  root.replaceChildren(wrap);
   syncExamChrome();
+}
+
+function showExamLoadError(text) {
+  examOpen = true;
+  const root = ensureExamRoot();
+  root.classList.add('open');
+  root.dataset.state = 'error';
+  const wrap = el('div', { class: 'qwrap' });
+  wrap.append(el('p', { id: 'examLoadError', text: text }));
+  wrap.append(el('div', { class: 'exam-actions' },
+    el('button', { type: 'button', class: 'btn primary', id: 'examRetry', onclick: () => retryExamLoad() }, 'Retry'),
+    el('button', { type: 'button', class: 'btn', id: 'examLoadCancel', onclick: () => cancelExamLoad() }, 'Back')));
+  root.replaceChildren(wrap);
+  syncExamChrome();
+}
+
+function cancelExamLoad() {
+  examGen += 1;
+  reviewGen += 1;
+  examLaunch = null;
+  if (examSession && (examSession.status === 'running' || examSession.status === 'finished')) restoreExamSurface();
+  else closeExamSurface();
+}
+
+function retryExamLoad() {
+  const job = examLaunch;
+  if (!job) { closeExamSurface(); return; }
+  if (job.kind === 'practice') startPracticeExam(job.examId);
+  else startCourseExam(job.boxId, job.opts || {});
+}
+
+function failExamLoad(gen, detail, lead) {
+  if (gen !== examGen) return { ok: false, reason: 'stale' };
+  const text = (lead || 'The exam did not start. A question bank failed to load.') + (detail ? ' ' + detail : '');
+  if (examSession && (examSession.status === 'running' || examSession.status === 'finished')) {
+    examNotice(text);
+    restoreExamSurface();
+    return { ok: false, reason: 'load' };
+  }
+  examNotice('');
+  showExamLoadError(text);
+  return { ok: false, reason: 'load' };
+}
+
+async function readExamBank(skillId) {
+  if (bankCache[skillId] && bankCache[skillId].length) return bankCache[skillId];
+  if (examBankFetch) return examBankFetch(skillId);
+  return fetchBank(skillId);
+}
+
+async function fetchExamBanks(ids, gen, onStep) {
+  const loaded = new Map();
+  const failed = [];
+  let cursor = 0;
+  const limit = Math.min(EXAM_FETCH_LIMIT, ids.length);
+  async function one(id) {
+    examFetchActive += 1;
+    if (examFetchActive > examFetchPeak) examFetchPeak = examFetchActive;
+    try {
+      const bank = await readExamBank(id);
+      if (gen !== examGen) return;
+      if (!Array.isArray(bank) || !bank.length) failed.push(id);
+      else loaded.set(id, bank);
+    } catch (e) {
+      if (gen !== examGen) return;
+      failed.push(id);
+    } finally {
+      examFetchActive = Math.max(0, examFetchActive - 1);
+    }
+    if (gen === examGen && onStep) onStep();
+  }
+  async function worker() {
+    while (gen === examGen) {
+      const i = cursor;
+      cursor += 1;
+      if (i >= ids.length) return;
+      await one(ids[i]);
+    }
+  }
+  if (limit > 0) await Promise.all(Array.from({ length: limit }, () => worker()));
+  return { loaded: loaded, failed: failed };
 }
 
 function restoreExamSurface() {
@@ -9581,7 +9773,7 @@ function courseExamPools(boxId) {
 
 function prepareExamItem(row, i) {
   const prepared = prepareQ(row.question);
-  return {
+  const item = {
     key: (row.key || row.skillId || 'q') + '#' + i,
     skillId: row.skillId,
     skillName: row.skillName || row.skillId,
@@ -9597,6 +9789,19 @@ function prepareExamItem(row, i) {
     flagged: false,
     touched: false
   };
+  if (row.skills && row.skills.length) item.skills = row.skills.map(skill => ({
+    skillId: String(skill.skillId),
+    skillName: skill.skillName || String(skill.skillId)
+  }));
+  return item;
+}
+
+function examEntries(skillIds, failedIds) {
+  return skillIds.map(id => ({
+    skillId: id,
+    skillName: (byId[id] && byId[id].name) || id,
+    questionCount: failedIds.has(id) ? 0 : ((bankMeta[id] && bankMeta[id].questionCount) || 0)
+  }));
 }
 
 async function startCourseExam(boxId, opts) {
@@ -9619,18 +9824,59 @@ async function startCourseExam(boxId, opts) {
     return { ok: false, reason: 'locked' };
   }
   const gen = ++examGen;
-  showExamLoading();
-  try {
-    for (const id of skillIds) {
-      if (gen !== examGen) return { ok: false, reason: 'stale' };
-      const bank = await fetchBank(id);
-      if (!bank) throw new Error('No question bank for ' + id);
+  examFetchPeak = 0;
+  const requested = Math.max(1, Math.round(Number(opts.count) || 20));
+  examLaunch = { kind: 'course', boxId: boxId, opts: Object.assign({ count: requested }, opts) };
+  await Promise.resolve();
+  if (gen !== examGen) return { ok: false, reason: 'stale' };
+  closeModal();
+  const failedIds = new Set();
+  const readyBanks = new Map();
+  skillIds.forEach(id => {
+    if (bankCache[id] && bankCache[id].length) readyBanks.set(id, bankCache[id]);
+  });
+  const catalogTotal = examEntries(skillIds, failedIds).reduce((sum, row) => sum + row.questionCount, 0);
+  const target = Math.min(requested, catalogTotal);
+  showExamLoading(0, target);
+  const paint = () => {
+    if (gen !== examGen || !window.SkillgroveExam) return;
+    const plan = window.SkillgroveExam.planEvenly(examEntries(skillIds, failedIds), requested);
+    let ready = 0;
+    plan.rows.forEach(row => { if (row.take > 0 && readyBanks.has(row.skillId)) ready += row.take; });
+    paintExamProgress(ready, plan.total || target);
+  };
+  let guard = 0;
+  let sampled = [];
+  while (gen === examGen && guard < skillIds.length + 2) {
+    guard += 1;
+    const plan = window.SkillgroveExam.planEvenly(examEntries(skillIds, failedIds), requested);
+    const need = [];
+    plan.rows.forEach(row => {
+      if (row.take > 0 && !readyBanks.has(row.skillId)) need.push(row.skillId);
+    });
+    paint();
+    if (!need.length) {
+      if (failedIds.size && plan.total < target) return failExamLoad(gen, '');
+      const pools = plan.rows.filter(row => row.take > 0).map(row => ({
+        skillId: row.skillId,
+        skillName: row.skillName,
+        questions: readyBanks.get(row.skillId).slice()
+      }));
+      sampled = window.SkillgroveExam.sampleEvenly(pools, requested);
+      if (failedIds.size && sampled.length < target) return failExamLoad(gen, '');
+      break;
     }
-  } catch (e) {
+    const batch = await fetchExamBanks(need, gen, paint);
     if (gen !== examGen) return { ok: false, reason: 'stale' };
-    examNotice('The exam did not start. A question bank failed to load.' + (e && e.message ? ' ' + e.message : ''));
-    restoreExamSurface();
-    return { ok: false, reason: 'load' };
+    let progressed = false;
+    batch.failed.forEach(id => {
+      if (!failedIds.has(id)) { failedIds.add(id); progressed = true; }
+    });
+    batch.loaded.forEach((bank, id) => {
+      readyBanks.set(id, bank);
+      progressed = true;
+    });
+    if (!progressed) return failExamLoad(gen, '');
   }
   if (gen !== examGen) return { ok: false, reason: 'stale' };
   if (examLocked()) {
@@ -9638,9 +9884,6 @@ async function startCourseExam(boxId, opts) {
     restoreExamSurface();
     return { ok: false, reason: 'locked' };
   }
-  const pools = courseExamPools(boxId);
-  const requested = Math.max(1, Math.round(Number(opts.count) || 20));
-  const sampled = window.SkillgroveExam.sampleEvenly(pools, requested);
   if (!sampled.length) {
     examNotice('This scope has no questions to sample, so the exam did not start.');
     restoreExamSurface();
@@ -9672,6 +9915,197 @@ async function startCourseExam(boxId, opts) {
   if (items.length < requested) examNotice('Only ' + items.length + ' questions were available in this scope.');
   else examNotice('');
   return { ok: true, count: items.length, reason: '' };
+}
+
+function catalogReadyForReview() {
+  return !!dataReady && !reviewHoldCatalog;
+}
+
+async function fetchPracticeDoc(examId) {
+  const meta = practiceExamMeta[examId];
+  if (!meta) throw new Error('missing practice exam');
+  if (practiceFetch) return practiceFetch(examId, meta);
+  if (meta.doc) return meta.doc;
+  if (!meta.file) throw new Error('missing practice exam');
+  const res = await fetch(BASE_URL + meta.file);
+  if (!res.ok) throw new Error(meta.file + ': ' + res.status);
+  const doc = await res.json();
+  meta.doc = doc;
+  return doc;
+}
+
+async function startPracticeExam(examId) {
+  if (!window.SkillgroveExam) {
+    examNotice('The exam runner did not load, so the exam did not start.');
+    return { ok: false, reason: 'not-ready' };
+  }
+  const meta = practiceExamMeta[examId];
+  if (!meta) {
+    examNotice('That practice exam is not available, so the exam did not start.');
+    return { ok: false, reason: 'missing' };
+  }
+  if (examLocked()) {
+    examNotice(examLockMessage());
+    return { ok: false, reason: 'locked' };
+  }
+  const gen = ++examGen;
+  examLaunch = { kind: 'practice', examId: examId };
+  await Promise.resolve();
+  if (gen !== examGen) return { ok: false, reason: 'stale' };
+  closeModal();
+  const total = meta.questionCount || practicePartCount(meta.doc) || 1;
+  showExamLoading(0, total);
+  let doc = null;
+  try {
+    doc = await fetchPracticeDoc(examId);
+  } catch (e) {
+    if (gen !== examGen) return { ok: false, reason: 'stale' };
+    return failExamLoad(gen, '', 'The practice exam did not load.');
+  }
+  if (gen !== examGen) return { ok: false, reason: 'stale' };
+  if (!dataReady) {
+    examNotice('The course catalog is not ready, so the exam did not start.');
+    restoreExamSurface();
+    return { ok: false, reason: 'early' };
+  }
+  const rows = practiceRows(doc);
+  if (!rows.length) {
+    examNotice('This practice exam has no questions, so it did not start.');
+    restoreExamSurface();
+    return { ok: false, reason: 'empty' };
+  }
+  paintExamProgress(rows.length, rows.length);
+  const items = rows.map(prepareExamItem);
+  const minutes = examMinutesPerQuestion(1.5);
+  const session = window.SkillgroveExam.create(items, Object.assign({
+    title: (doc && doc.title) || meta.title || 'Practice exam',
+    source: { kind: 'practice', examId: examId, courseId: meta.courseId || (doc && doc.course_id) || '' },
+    timeLimitMs: Math.round(minutes * 60 * 1000 * items.length)
+  }, examCallbacks()));
+  examSession = session;
+  examTimerHidden = false;
+  if (!session.start()) {
+    if (typeof session.dispose === 'function') session.dispose();
+    examSession = null;
+    closeExamSurface();
+    examNotice(examLockMessage());
+    return { ok: false, reason: 'locked' };
+  }
+  examOpen = true;
+  renderExam();
+  examNotice('');
+  return { ok: true, count: items.length, reason: '' };
+}
+
+function applyPracticeTags(session, doc) {
+  if (!session || !doc || !catalogReadyForReview()) return;
+  const rows = practiceRows(doc);
+  session.items.forEach((item, i) => {
+    const row = rows[i];
+    if (!row || !row.skills || !row.skills.length) return;
+    item.skills = row.skills.map(skill => ({
+      skillId: skill.skillId,
+      skillName: (byId[skill.skillId] && byId[skill.skillId].name) || skill.skillName
+    }));
+    item.skillId = item.skills[0].skillId;
+    item.skillName = item.skills.map(skill => skill.skillName).join(', ');
+  });
+}
+
+async function commitReviewLabels(session, gen) {
+  if (gen !== reviewGen || !catalogReadyForReview() || !session || !session.id || !window.SkillgroveExam) return false;
+  const key = window.SkillgroveExam.STORAGE_KEY;
+  let raw = '';
+  try { raw = localStorage.getItem(key) || ''; } catch (e) { return false; }
+  if (!raw) return false;
+  let data = null;
+  try { data = JSON.parse(raw); } catch (e) { return false; }
+  const fill = (record) => {
+    if (!record || record.version !== 1 || record.sessionId !== session.id || record.status !== 'finished') return false;
+    let changed = false;
+    (record.questions || []).forEach(q => {
+      if (!q || !q.skillId || q.skillName) return;
+      const name = byId[q.skillId] && byId[q.skillId].name;
+      if (!name || name === q.skillId) return;
+      q.skillName = name;
+      changed = true;
+    });
+    return changed;
+  };
+  if (!fill(data)) return false;
+  if (reviewGate) await reviewGate;
+  if (gen !== reviewGen || !catalogReadyForReview()) return false;
+  let again = '';
+  try { again = localStorage.getItem(key) || ''; } catch (e) { return false; }
+  let current = null;
+  try { current = again ? JSON.parse(again) : null; } catch (e) { return false; }
+  if (!fill(current)) return false;
+  try { localStorage.setItem(key, JSON.stringify(current)); } catch (e) { return false; }
+  return true;
+}
+
+function reviewStorage() {
+  try { return localStorage.getItem(window.SkillgroveExam.STORAGE_KEY) || ''; }
+  catch (e) { return ''; }
+}
+
+function dismissReview() {
+  reviewGen += 1;
+  closeExamSurface();
+}
+
+async function openExamReview() {
+  const gen = ++reviewGen;
+  const before = reviewStorage();
+  examOpen = true;
+  const root = ensureExamRoot();
+  root.classList.add('open');
+  root.dataset.state = 'review-loading';
+  root.replaceChildren(el('div', { class: 'qwrap', id: 'examReviewPage' },
+    el('p', { id: 'examReviewStatus', text: 'Loading review…' }),
+    el('button', { type: 'button', class: 'btn', id: 'examReviewCancel', onclick: () => dismissReview() }, 'Back')));
+  syncExamChrome();
+  const loaded = loadStoredExam();
+  if (gen !== reviewGen) return { ok: false, reason: 'stale', saved: reviewStorage() !== before };
+  const session = loaded && loaded.session;
+  if (session && session.status === 'running') {
+    if (gen !== reviewGen) return { ok: false, reason: 'stale', saved: false };
+    examSession = session;
+    renderExam();
+    return { ok: true, reason: 'running', saved: reviewStorage() !== before };
+  }
+  if (!session || session.status !== 'finished') {
+    if (gen !== reviewGen) return { ok: false, reason: 'stale', saved: false };
+    root.dataset.state = 'review';
+    root.replaceChildren(el('div', { class: 'qwrap', id: 'examReviewPage' },
+      el('p', { id: 'examReviewEmpty', text: 'No saved exam to review.' }),
+      el('button', { type: 'button', class: 'btn', id: 'examClose', onclick: () => dismissReview() }, 'Back to the tree')));
+    return { ok: false, reason: 'empty', saved: reviewStorage() !== before };
+  }
+  examSession = session;
+  const source = session.source || {};
+  if (source.kind === 'practice' && source.examId) {
+    try {
+      const doc = await fetchPracticeDoc(source.examId);
+      if (gen !== reviewGen) return { ok: false, reason: 'stale', saved: reviewStorage() !== before };
+      applyPracticeTags(session, doc);
+    } catch (e) {
+      if (gen !== reviewGen) return { ok: false, reason: 'stale', saved: reviewStorage() !== before };
+      root.dataset.state = 'review';
+      root.replaceChildren(el('div', { class: 'qwrap', id: 'examReviewPage' },
+        el('p', { id: 'examReviewError', text: 'The review did not load. Nothing was saved.' }),
+        el('button', { type: 'button', class: 'btn primary', id: 'examReviewRetry', onclick: () => openExamReview() }, 'Retry'),
+        el('button', { type: 'button', class: 'btn', id: 'examClose', onclick: () => dismissReview() }, 'Back to the tree')));
+      return { ok: false, reason: 'load', saved: reviewStorage() !== before };
+    }
+  }
+  if (gen !== reviewGen) return { ok: false, reason: 'stale', saved: reviewStorage() !== before };
+  const wrote = await commitReviewLabels(session, gen);
+  if (gen !== reviewGen) return { ok: false, reason: 'stale', saved: wrote };
+  renderExam();
+  const page = $('exam');
+  if (page) page.dataset.state = 'review';
+  return { ok: true, reason: catalogReadyForReview() ? '' : 'early', saved: !!wrote };
 }
 
 function examLockMessage() {
@@ -9775,7 +10209,7 @@ function openExamSetup(boxId) {
     title: timedOut ? 'Time ran out' : 'Submitted',
     body: el('p', { id: 'examEntryState', text: timedOut ? 'Time ran out' : 'Submitted' }),
     actions: [
-      { label: 'Review results', kind: 'primary', id: 'examReviewResults', onClick: () => resumeStoredExam() },
+      { label: 'Review results', kind: 'primary', id: 'examReviewResults', onClick: () => openExamReview() },
       { label: 'Start new exam', id: 'examStartNew', onClick: () => beginNewExam(boxId) }
     ]
   });
@@ -9816,21 +10250,41 @@ function openExamSetupForm(boxId) {
   counts.addEventListener('change', paint);
   body.append(scope, counts, el('label', { class: 'exam-minutes', for: 'examMinutes' }, 'Minutes per question'), minutes, preview);
   paint();
+  appendPracticeChoices(body, boxId);
   body.append(el('button', { type: 'button', class: 'btn primary', id: 'examStart', onclick: () => beginFromSetup(boxId) }, 'Start exam'));
   openModal({ title: (box.title || 'Course') + ' exam', body, wide: true, actions: [{ label: 'Cancel', id: 'examCancel' }] });
 }
 
+function appendPracticeChoices(body, boxId) {
+  const rows = examsForCourse(boxId);
+  if (!rows.length) return;
+  const list = el('fieldset', { class: 'exam-field', id: 'examPracticeList' });
+  list.append(el('legend', { text: 'Practice exams' }));
+  rows.forEach(row => {
+    list.append(el('button', {
+      type: 'button', class: 'btn exam-practice', 'data-practice': row.id,
+      onclick: () => { startPracticeExam(row.id); }
+    }, row.title || row.id));
+  });
+  body.append(list);
+}
+
 function beginFromSetup(boxId) {
   const setup = $('examSetup');
-  if (!setup) return;
-  const scopeEl = setup.querySelector('input[name="examScope"]:checked');
-  const countEl = setup.querySelector('input[name="examCount"]:checked');
-  const minutesEl = $('examMinutes');
-  const scopeId = scopeEl && scopeEl.value && scopeEl.value !== 'full' ? scopeEl.value : boxId;
-  const count = countEl ? Number(countEl.value) : 20;
-  const minutes = examMinutesPerQuestion(minutesEl ? minutesEl.value : 1.5);
-  closeModal();
-  startCourseExam(scopeId, { count: count || 20, minutesPerQuestion: minutes });
+  let scopeId = boxId;
+  let opts = null;
+  if (setup) {
+    const scopeEl = setup.querySelector('input[name="examScope"]:checked');
+    const countEl = setup.querySelector('input[name="examCount"]:checked');
+    const minutesEl = $('examMinutes');
+    scopeId = scopeEl && scopeEl.value && scopeEl.value !== 'full' ? scopeEl.value : boxId;
+    const count = countEl ? Number(countEl.value) : 20;
+    opts = { count: count || 20, minutesPerQuestion: examMinutesPerQuestion(minutesEl ? minutesEl.value : 1.5) };
+  } else if (examLaunch && examLaunch.kind === 'course') {
+    scopeId = examLaunch.boxId;
+    opts = examLaunch.opts;
+  } else return;
+  return startCourseExam(scopeId, opts || {});
 }
 
 function leaveExam() {
@@ -9972,8 +10426,21 @@ function renderExamResults(wrap, session) {
   const review = el('div', { id: 'examReview' });
   review.append(el('h3', { style: 'margin:18px 0 8px;font-size:14px;color:var(--ink2)', text: 'Explanations' }));
   result.items.forEach((it, i) => {
-    const label = (it.skillName || it.skillId) + (it.flagged ? ' · flagged' : '');
+    const names = it.skills && it.skills.length
+      ? it.skills.map(skill => skill.skillName || skill.skillId).join(', ')
+      : (it.skillName || it.skillId);
+    const label = names + (it.flagged ? ' · flagged' : '');
     review.append(questionExplanation(it, i, label));
+    if (it.skills && it.skills.length) {
+      const links = el('div', { class: 'exam-miss' });
+      it.skills.forEach(skill => {
+        links.append(el('button', {
+          type: 'button', class: 'btn small exam-skill-link', 'data-skill': skill.skillId,
+          onclick: () => openSkillFromExam(skill.skillId)
+        }, skill.skillName || skill.skillId));
+      });
+      review.append(links);
+    }
   });
   wrap.append(review);
 }
@@ -9987,7 +10454,7 @@ function renderExam() {
   root.dataset.state = session.result ? 'results' : 'running';
   root.setAttribute('aria-label', session.result ? 'Exam results' : 'Timed exam');
   const marker = session.result ? -2 : session.index;
-  const wrap = el('div', { class: 'qwrap' });
+  const wrap = el('div', { class: 'qwrap', id: session.result ? 'examReviewPage' : 'examRun' });
   if (session.result) renderExamResults(wrap, session);
   else renderExamQuestion(wrap, session);
   root.replaceChildren(wrap);
@@ -10073,6 +10540,7 @@ bindExamRemote();
 
 function resetTimedExam() {
   examGen += 1;
+  reviewGen += 1;
   if (examSession && typeof examSession.dispose === 'function') examSession.dispose();
   examSession = null;
   closeExamSurface();
@@ -10320,6 +10788,18 @@ async function init() {
       launch: startCourseExam,
       pools: courseExamPools,
       sample: (pools, count, rng) => window.SkillgroveExam && window.SkillgroveExam.sampleEvenly(pools, count, rng),
+      plan: (entries, count) => window.SkillgroveExam && window.SkillgroveExam.planEvenly(entries, count),
+      fetchPeak: () => examFetchPeak,
+      resetFetchPeak: () => { examFetchPeak = 0; examFetchActive = 0; },
+      setBankFetch: fn => { examBankFetch = typeof fn === 'function' ? fn : null; },
+      installScope: installExamScope,
+      installPractice: installPracticeExams,
+      startPractice: startPracticeExam,
+      openReview: openExamReview,
+      holdCatalog: on => { reviewHoldCatalog = !!on; },
+      holdReviewSave: gate => { reviewGate = gate || null; },
+      setPracticeFetch: fn => { practiceFetch = typeof fn === 'function' ? fn : null; },
+      cancelLoad: cancelExamLoad,
       snapshot: examSnapshot,
       mastery: masterySnapshot,
       storageKey: () => (window.SkillgroveExam && window.SkillgroveExam.STORAGE_KEY) || 'skilltree.exam.v1',
