@@ -51,7 +51,9 @@
     flex-wrap: wrap;
     gap: 6px 8px;
     align-items: center;
-    width: min(640px, calc(100% - 28px));
+    width: min(720px, calc(100% - 28px));
+    max-height: min(70vh, 520px);
+    overflow: auto;
     padding: 8px;
     background: #10192b;
     border: 1px solid #314864;
@@ -66,20 +68,20 @@
   }
   .proportion-body input[type="range"] { width: 92px; accent-color: #d7e6bf; }
   .proportion-body span { min-width: 2.8em; font-variant-numeric: tabular-nums; }
-  .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .leaf-size {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 13px;
-    color: #f4ecd8;
-    background: #1a2740;
-    border: 1px solid #314864;
-    border-radius: 8px;
-    padding: 4px 10px;
+  .proportion-body .cm { min-width: 4.6em; color: #b7c3d6; }
+  @media (max-width: 420px) {
+    .proportion-body {
+      position: fixed;
+      top: auto;
+      bottom: 8px;
+      right: 8px;
+      left: 8px;
+      width: auto;
+      max-height: calc(100vh - 16px);
+      z-index: 4;
+    }
   }
-  .leaf-size input { width: 110px; accent-color: #d7e6bf; }
-  .leaf-size span { min-width: 3.6em; font-variant-numeric: tabular-nums; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   button, .check {
     font: inherit;
     color: #f4ecd8;
@@ -160,44 +162,58 @@
   <div class="spacer"></div>
   <div class="tools">
     <button type="button" id="btnAddLimb">Add limb</button>
-    <label class="leaf-size">Leaf size
-      <input id="leafScale" type="range" min="0" max="1000" step="1" value="261" data-scale-min="0.3" data-scale-max="30" aria-label="Leaf size">
-      <span id="leafScaleValue">1.00</span>
-    </label>
     <details class="proportions" id="proportions">
       <summary>Proportions</summary>
       <div class="proportion-body">
         <label>Tree size
-          <input id="styleTreeSize" type="range" data-style-key="tree_size" min="0.25" max="2.5" step="0.01" value="1" aria-label="Tree size">
+          <input id="styleTreeSize" type="range" data-style-key="tree_size" min="0.1" max="2.5" step="0.01" value="1" aria-label="Tree size">
           <span id="styleTreeSizeValue">1.00</span>
+          <span id="styleTreeSizeCm" class="cm">30 cm</span>
         </label>
         <label>Trunk width
           <input id="styleTrunkWidth" type="range" data-style-key="trunk_width" min="0.25" max="2.5" step="0.01" value="1" aria-label="Trunk width">
           <span id="styleTrunkWidthValue">1.00</span>
+          <span id="styleTrunkWidthCm" class="cm">30 cm</span>
         </label>
         <label>Trunk height
           <input id="styleTrunkHeight" type="range" data-style-key="trunk_height" min="0.25" max="2.5" step="0.01" value="1" aria-label="Trunk height">
           <span id="styleTrunkHeightValue">1.00</span>
+          <span id="styleTrunkHeightCm" class="cm">128.1 cm</span>
         </label>
         <label>Limb thickness
           <input id="styleLimbThickness" type="range" data-style-key="limb_thickness" min="0.25" max="2.5" step="0.01" value="1" aria-label="Limb thickness">
           <span id="styleLimbThicknessValue">1.00</span>
+          <span id="styleLimbThicknessCm" class="cm">4.38 cm</span>
         </label>
         <label>Shoot thickness
           <input id="styleShootThickness" type="range" data-style-key="shoot_thickness" min="0.25" max="2.5" step="0.01" value="1" aria-label="Shoot thickness">
           <span id="styleShootThicknessValue">1.00</span>
+          <span id="styleShootThicknessCm" class="cm">1.56 cm</span>
         </label>
         <label>Twig thickness
           <input id="styleTwigThickness" type="range" data-style-key="twig_thickness" min="0.25" max="2.5" step="0.01" value="1" aria-label="Twig thickness">
           <span id="styleTwigThicknessValue">1.00</span>
+          <span id="styleTwigThicknessCm" class="cm">0.47 cm</span>
+        </label>
+        <label>Twig length
+          <input id="styleTwigLength" type="range" data-style-key="twig_length" min="0.5" max="2.5" step="0.01" value="1.25" aria-label="Twig length" title="One length for every twig. 1.25 is a little longer than the original twigs.">
+          <span id="styleTwigLengthValue">1.25</span>
+          <span id="styleTwigLengthCm" class="cm">4.30 cm</span>
         </label>
         <label>Leaf spacing
           <input id="styleLeafSpacing" type="range" data-style-key="leaf_spacing" min="0.25" max="3" step="0.01" value="1" aria-label="Leaf spacing">
           <span id="styleLeafSpacingValue">1.00</span>
+          <span id="styleLeafSpacingCm" class="cm">1.56 cm</span>
         </label>
         <label>Twig spacing
-          <input id="styleTwigSpacing" type="range" data-style-key="twig_spacing" min="0" max="2" step="0.01" value="1" aria-label="Twig spacing" title="1 keeps today's spacing. 0 packs twigs together. 2 fills the shoot.">
+          <input id="styleTwigSpacing" type="range" data-style-key="twig_spacing" min="0" max="2" step="0.01" value="1" aria-label="Twig spacing" title="Nominal chapter gap. 1 keeps today's spacing. 0 packs twigs together. 2 fills the shoot.">
           <span id="styleTwigSpacingValue">1.00</span>
+          <span id="styleTwigSpacingCm" class="cm">2.81 cm</span>
+        </label>
+        <label class="leaf-size">Leaf size
+          <input id="leafScale" type="range" min="0" max="1000" step="1" value="261" data-scale-min="0.3" data-scale-max="30" aria-label="Leaf size">
+          <span id="leafScaleValue">1.00</span>
+          <span id="leafScaleCm" class="cm">0.52 cm</span>
         </label>
         <button type="button" id="btnResetProportions">Reset proportions</button>
       </div>

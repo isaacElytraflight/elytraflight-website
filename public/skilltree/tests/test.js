@@ -14638,13 +14638,14 @@ async function test(name, fn) {
     const afterKeys = await leafBox();
     assert.strictEqual(afterKeys.scale, 1, 'slider keys edited the tree');
     assert.ok(Math.abs(afterKeys.view.k - before.view.k) < 0.01, 'slider keys moved the camera');
-    const sizeLabel = await p.$('.leaf-size');
+    await p.evaluate(() => { document.getElementById('proportions').open = true; });
+    const sizeLabel = await p.$('#proportions .leaf-size');
     const sizeBox = await sizeLabel.boundingBox();
     await p.mouse.move(sizeBox.x + sizeBox.width / 2, sizeBox.y + sizeBox.height / 2);
     await p.mouse.wheel({ deltaY: -400 });
-    await p.mouse.move(sizeBox.x + 16, sizeBox.y + sizeBox.height / 2);
+    await p.mouse.move(sizeBox.x + 4, sizeBox.y + sizeBox.height / 2);
     await p.mouse.down();
-    await p.mouse.move(sizeBox.x + 48, sizeBox.y + 4, { steps: 4 });
+    await p.mouse.move(sizeBox.x + 16, sizeBox.y + sizeBox.height / 2, { steps: 4 });
     await p.mouse.up();
     const afterTools = await leafBox();
     assert.strictEqual(afterTools.scale, 1, 'toolbar wheel changed the leaf size');
@@ -15365,13 +15366,14 @@ async function test(name, fn) {
     assert.strictEqual(loaded.legacyOk, true);
     assert.strictEqual(loaded.legacyStyle.tree_size, 1);
     assert.strictEqual(loaded.legacyStyle.twig_spacing, 1);
+    assert.strictEqual(loaded.legacyStyle.twig_length, 1.25);
     assert.strictEqual(loaded.legacyLabel, '1.00');
     assert.strictEqual(loaded.highOk, true);
     assert.strictEqual(loaded.high, 2.5);
     assert.strictEqual(loaded.highLabel, '2.50');
     assert.strictEqual(loaded.lowOk, true);
-    assert.strictEqual(loaded.low, 0.25);
-    assert.strictEqual(loaded.lowLabel, '0.25');
+    assert.strictEqual(loaded.low, 0.1);
+    assert.strictEqual(loaded.lowLabel, '0.10');
 
     await p.evaluate(() => {
       const input = document.getElementById('styleTreeSize');
@@ -15462,6 +15464,362 @@ async function test(name, fn) {
     });
     await p.waitForFunction(() => document.getElementById('styleTwigSpacingValue').textContent === '2.00');
     assert.strictEqual(await p.evaluate(() => window.__ginkgoEditor.shape().style.twig_spacing), 2);
+    await p._ctx.close();
+  });
+
+  await test('ginkgo editor twig length scales hits and keeps legacy settings', async () => {
+    const p = await openGinkgoEditor();
+    const initial = await p.evaluate(() => {
+      const editor = window.__ginkgoEditor;
+      const R = window.GinkgoRender;
+      const shape = editor.shape();
+      const model = R.layout(shape, editor.chapters());
+      const twig = model.shoots.find(row => (row.twigs || []).length).twigs[0];
+      const nominal = twig.length / twig.jitterLength;
+      const cms = [...document.querySelectorAll('#proportions .cm')].map(el => el.textContent);
+      const camera = getComputedStyle(document.getElementById('camera'));
+      return {
+        twig: shape.style.twig_length,
+        nominal,
+        base: R.METRICS.twigLength,
+        treeCm: document.getElementById('styleTreeSizeCm').textContent,
+        twigCm: document.getElementById('styleTwigLengthCm').textContent,
+        leafCm: document.getElementById('leafScaleCm').textContent,
+        expectedTree: R.formatCentimeters(R.controlUnits('tree_size', shape.style, shape.trunk)),
+        expectedTwig: R.formatCentimeters(R.controlUnits('twig_length', shape.style, shape.trunk)),
+        expectedLeaf: R.formatCentimeters(R.leafUnits(shape.leaf_scale)),
+        cms,
+        leafInside: !!document.querySelector('#proportions .leaf-size'),
+        leafOutside: !!document.querySelector('header .tools > .leaf-size'),
+        transition: camera.transitionDuration,
+        z: getComputedStyle(document.querySelector('.proportion-body')).zIndex,
+        open: document.getElementById('proportions').open
+      };
+    });
+    assert.strictEqual(initial.twig, 1.25);
+    assert.ok(initial.nominal > initial.base * 1.2, 'nominal twig ' + initial.nominal);
+    assert.strictEqual(initial.treeCm, '30 cm');
+    assert.strictEqual(initial.treeCm, initial.expectedTree);
+    assert.strictEqual(initial.twigCm, initial.expectedTwig);
+    assert.strictEqual(initial.leafCm, initial.expectedLeaf);
+    assert.strictEqual(initial.cms.length, 10);
+    initial.cms.forEach(text => assert.ok(/cm$/.test(text), text));
+    assert.strictEqual(initial.leafInside, true);
+    assert.strictEqual(initial.leafOutside, false);
+    assert.strictEqual(initial.open, false);
+    assert.ok(initial.transition === '0s' || initial.transition === '0s, 0s', initial.transition);
+    assert.strictEqual(initial.z, '3');
+
+    const hidden = await p.evaluate(() => {
+      const input = document.getElementById('styleTwigLength');
+      const before = window.__ginkgoEditor.view();
+      input.value = '2';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.blur();
+      const view = window.__ginkgoEditor.view();
+      return {
+        open: document.getElementById('proportions').open,
+        twig: window.__ginkgoEditor.shape().style.twig_length,
+        label: document.getElementById('styleTwigLengthValue').textContent,
+        cm: document.getElementById('styleTwigLengthCm').textContent,
+        moved: Math.abs(view.x - before.x) + Math.abs(view.y - before.y) + Math.abs(view.k - before.k)
+      };
+    });
+    assert.strictEqual(hidden.open, false);
+    assert.strictEqual(hidden.twig, 2);
+    assert.strictEqual(hidden.label, '2.00');
+    assert.ok(hidden.moved < 0.01, 'hidden slider moved the camera');
+
+    await p.evaluate(() => { document.getElementById('proportions').open = true; });
+    const slider = await p.$('#styleTwigLength');
+    const sliderBox = await slider.boundingBox();
+    const beforeWheel = await p.evaluate(() => ({
+      twig: window.__ginkgoEditor.shape().style.twig_length,
+      view: window.__ginkgoEditor.view()
+    }));
+    await p.mouse.move(sliderBox.x + sliderBox.width / 2, sliderBox.y + sliderBox.height / 2);
+    await p.mouse.wheel({ deltaY: -400 });
+    const cmLabel = await p.$('#styleTwigLengthCm');
+    const cmBox = await cmLabel.boundingBox();
+    await p.mouse.move(cmBox.x + 4, cmBox.y + cmBox.height / 2);
+    await p.mouse.down();
+    await p.mouse.move(cmBox.x + 12, cmBox.y + cmBox.height / 2, { steps: 3 });
+    await p.mouse.up();
+    const afterPointer = await p.evaluate(() => ({
+      twig: window.__ginkgoEditor.shape().style.twig_length,
+      view: window.__ginkgoEditor.view()
+    }));
+    assert.strictEqual(afterPointer.twig, beforeWheel.twig, 'slider wheel or pointer edited the twig');
+    assert.ok(Math.abs(afterPointer.view.x - beforeWheel.view.x) < 1 && Math.abs(afterPointer.view.y - beforeWheel.view.y) < 1 && Math.abs(afterPointer.view.k - beforeWheel.view.k) < 0.01, 'slider pointer moved the camera');
+    await slider.focus();
+    await p.keyboard.press('ArrowRight');
+    await p.keyboard.press('Delete');
+    await p.keyboard.press('Backspace');
+    await p.keyboard.down('Control');
+    await p.keyboard.press('KeyZ');
+    await p.keyboard.up('Control');
+    const afterKeys = await p.evaluate(() => ({
+      twig: window.__ginkgoEditor.shape().style.twig_length,
+      view: window.__ginkgoEditor.view()
+    }));
+    assert.ok(afterKeys.twig > beforeWheel.twig, 'arrow key did not move the twig slider');
+    assert.ok(Math.abs(afterKeys.view.k - beforeWheel.view.k) < 0.01, 'slider keys moved the camera');
+
+    const longHit = await p.evaluate(() => {
+      const editor = window.__ginkgoEditor;
+      const R = window.GinkgoRender;
+      document.getElementById('proportions').open = false;
+      const data = editor.shape();
+      data.style.twig_length = R.STYLE_LIMITS.twig_length[1];
+      editor.finishLoad(editor.beginLoad(), JSON.stringify(data));
+      const model = R.layout(editor.shape(), editor.chapters());
+      const bounds = model.bounds;
+      let chosen = null;
+      model.shoots.forEach(shoot => {
+        (shoot.twigs || []).forEach(twig => {
+          if (chosen) return;
+          const x = twig.base.x + (twig.tip.x - twig.base.x) * 0.35;
+          const y = twig.base.y + (twig.tip.y - twig.base.y) * 0.35;
+          if (!R.chainCover(x, y, twig.samples, twig.widthAt, 0).hit) return;
+          const leafHit = (twig.leaves || []).some(leaf => R.leafContains(leaf, x, y, 'green', 1));
+          if (leafHit) return;
+          chosen = { shootId: shoot.id, x, y, len: twig.length };
+        });
+      });
+      const box = document.querySelector('[data-twig]');
+      const glow = Number(document.querySelector('#gold-glow feGaussianBlur').getAttribute('stdDeviation'));
+      return {
+        chosen,
+        glow,
+        span: bounds.maxX - bounds.minX + (bounds.maxY - bounds.minY),
+        cull: box ? Number(box.getAttribute('data-x1')) - Number(box.getAttribute('data-x0')) : 0
+      };
+    });
+    assert.ok(longHit.chosen, 'no clear point on a long twig');
+    await p.mouse.move(0, 0);
+    const zoomed = await p.evaluate(point => {
+      const rect = document.getElementById('tree').getBoundingClientRect();
+      const view = window.__ginkgoEditor.view();
+      return { x: rect.left + view.x + point.x * view.k, y: rect.top + view.y + point.y * view.k };
+    }, longHit.chosen);
+    await p.mouse.move(zoomed.x, zoomed.y);
+    for (let i = 0; i < 6; i++) await p.mouse.wheel({ deltaY: -250 });
+    const longClient = await p.evaluate(point => {
+      const rect = document.getElementById('tree').getBoundingClientRect();
+      const view = window.__ginkgoEditor.view();
+      return { x: rect.left + view.x + point.x * view.k, y: rect.top + view.y + point.y * view.k, k: view.k };
+    }, longHit.chosen);
+    assert.ok(longClient.k > 1, 'zoom did not enlarge the twig');
+    await p.mouse.click(longClient.x, longClient.y);
+    await p.waitForFunction(id => {
+      const sel = window.__ginkgoEditor.selected();
+      return sel && sel.kind === 'shoot' && sel.id === id;
+    }, {}, longHit.chosen.shootId);
+    await p.evaluate(() => {
+      const input = document.getElementById('styleTwigLength');
+      input.value = '2.2';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.blur();
+    });
+    assert.strictEqual(await p.evaluate(() => window.__ginkgoEditor.selected().id), longHit.chosen.shootId);
+
+    const scaled = await p.evaluate(() => {
+      const editor = window.__ginkgoEditor;
+      const R = window.GinkgoRender;
+      const data = editor.shape();
+      data.style.tree_size = 0.1;
+      data.style.twig_length = R.STYLE_LIMITS.twig_length[1];
+      data.leaf_scale = 1;
+      editor.finishLoad(editor.beginLoad(), JSON.stringify(data));
+      const model = R.layout(editor.shape(), editor.chapters());
+      const full = R.layout(Object.assign({}, data, { style: Object.assign({}, data.style, { tree_size: 1 }) }), editor.chapters());
+      let leafHit = null;
+      for (let s = model.shoots.length - 1; s >= 0 && !leafHit; s--) {
+        const shoot = model.shoots[s];
+        const twigs = shoot.twigs || [];
+        for (let t = twigs.length - 1; t >= 0 && !leafHit; t--) {
+          const leaves = twigs[t].leaves || [];
+          for (let i = leaves.length - 1; i >= 0; i--) {
+            const leaf = leaves[i];
+            const at = R.leafUserPoint(leaf, 0, -24);
+            if (!R.leafContains(leaf, at.x, at.y, 'green', 1)) continue;
+            leafHit = { shootId: shoot.id, x: at.x, y: at.y };
+            break;
+          }
+        }
+      }
+      const shoot = model.shoots.find(row => (row.twigs || []).length);
+      const width = shoot.widthAt(0);
+      const fullWidth = full.shoots.find(row => row.id === shoot.id).widthAt(0);
+      const glow = Number(document.querySelector('#gold-glow feGaussianBlur').getAttribute('stdDeviation'));
+      const box = document.querySelector('[data-twig]');
+      const cull = Number(box.getAttribute('data-x1')) - Number(box.getAttribute('data-x0'));
+      return {
+        leafHit,
+        width,
+        fullWidth,
+        glow,
+        cull,
+        span: model.bounds.maxX - model.bounds.minX,
+        label: document.getElementById('styleTreeSizeValue').textContent,
+        cm: document.getElementById('styleTreeSizeCm').textContent
+      };
+    });
+    assert.ok(scaled.leafHit, 'no leaf contains its fan center at tree size 0.1');
+    assert.ok(Math.abs(scaled.width - scaled.fullWidth * 0.1) < 0.05, 'hit width ' + scaled.width + ' vs ' + scaled.fullWidth);
+    assert.ok(Math.abs(scaled.glow - longHit.glow) < 0.05, 'tree size changed the leaf glow');
+    assert.ok(scaled.cull < longHit.cull, 'cull box did not shrink at tree size 0.1');
+    assert.ok(scaled.span < longHit.span, 'fit bounds did not shrink');
+    assert.strictEqual(scaled.label, '0.10');
+    assert.strictEqual(scaled.cm, '3.00 cm');
+    const leafClient = await p.evaluate(point => {
+      const rect = document.getElementById('tree').getBoundingClientRect();
+      const view = window.__ginkgoEditor.view();
+      return { x: rect.left + view.x + point.x * view.k, y: rect.top + view.y + point.y * view.k };
+    }, scaled.leafHit);
+    await p.mouse.move(leafClient.x, leafClient.y);
+    for (let i = 0; i < 4; i++) await p.mouse.wheel({ deltaY: -250 });
+    const leafZoomed = await p.evaluate(point => {
+      const rect = document.getElementById('tree').getBoundingClientRect();
+      const view = window.__ginkgoEditor.view();
+      return { x: rect.left + view.x + point.x * view.k, y: rect.top + view.y + point.y * view.k };
+    }, scaled.leafHit);
+    await p.mouse.click(leafZoomed.x, leafZoomed.y);
+    await p.waitForFunction(id => {
+      const sel = window.__ginkgoEditor.selected();
+      return sel && sel.kind === 'shoot' && sel.id === id;
+    }, {}, scaled.leafHit.shootId);
+
+    const kept = await p.evaluate(() => {
+      const editor = window.__ginkgoEditor;
+      const present = editor.shape();
+      present.style.twig_length = 1;
+      present.style.tree_size = 0.25;
+      const presentOk = editor.finishLoad(editor.beginLoad(), JSON.stringify(present));
+      const presentStyle = editor.shape().style;
+      const legacy = editor.shape();
+      legacy.style.tree_size = 0.2;
+      delete legacy.style.twig_length;
+      localStorage.setItem('skilltree.ginkgo-editor.v1', JSON.stringify(legacy));
+      document.getElementById('proportions').open = false;
+      const listeners = editor.listenerCount;
+      const boot = document.documentElement.dataset.ginkgoBoot;
+      editor.init();
+      return { presentOk, presentStyle, listeners, boot };
+    });
+    assert.strictEqual(kept.presentOk, true);
+    assert.strictEqual(kept.presentStyle.twig_length, 1);
+    assert.strictEqual(kept.presentStyle.tree_size, 0.25);
+    await p.waitForFunction(prev => document.documentElement.dataset.ginkgoBoot !== prev && document.documentElement.dataset.ginkgoReady === '1', {}, kept.boot);
+    const restored = await p.evaluate(() => {
+      const editor = window.__ginkgoEditor;
+      const shape = editor.shape();
+      const saved = JSON.parse(localStorage.getItem('skilltree.ginkgo-editor.v1'));
+      document.getElementById('proportions').open = true;
+      const label = document.getElementById('styleTwigLengthValue').textContent;
+      const sizeLabel = document.getElementById('styleTreeSizeValue').textContent;
+      document.getElementById('proportions').open = false;
+      return {
+        twig: shape.style.twig_length,
+        size: shape.style.tree_size,
+        savedTwig: saved.style.twig_length,
+        savedSize: saved.style.tree_size,
+        listeners: editor.listenerCount,
+        bound: document.getElementById('proportions').dataset.bound,
+        label,
+        sizeLabel,
+        open: document.getElementById('proportions').open
+      };
+    });
+    assert.strictEqual(restored.twig, 1.25);
+    assert.strictEqual(restored.size, 0.2);
+    assert.strictEqual(restored.savedTwig, 1.25);
+    assert.strictEqual(restored.savedSize, 0.2);
+    assert.strictEqual(restored.listeners, kept.listeners);
+    assert.strictEqual(restored.bound, '1');
+    assert.strictEqual(restored.label, '1.25');
+    assert.strictEqual(restored.sizeLabel, '0.20');
+    assert.strictEqual(restored.open, false);
+    await p.evaluate(() => { document.getElementById('proportions').open = true; });
+    await p.evaluate(() => {
+      const input = document.getElementById('styleTwigLength');
+      input.value = '1.8';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.blur();
+    });
+    assert.strictEqual(await p.evaluate(() => window.__ginkgoEditor.shape().style.twig_length), 1.8);
+
+    const raced = await p.evaluate(() => {
+      const editor = window.__ginkgoEditor;
+      const gens = [editor.beginLoad(), editor.beginLoad()];
+      const stale = editor.shape();
+      stale.style.twig_length = 0.5;
+      const fresh = JSON.parse(JSON.stringify(stale));
+      fresh.style.twig_length = 1.8;
+      return {
+        ignored: editor.finishLoad(gens[0], JSON.stringify(stale)),
+        applied: editor.finishLoad(gens[1], JSON.stringify(fresh)),
+        twig: editor.shape().style.twig_length,
+        label: document.getElementById('styleTwigLengthValue').textContent,
+        bad: editor.finishLoad(editor.beginLoad(), '{')
+      };
+    });
+    assert.strictEqual(raced.ignored, false);
+    assert.strictEqual(raced.applied, true);
+    assert.strictEqual(raced.twig, 1.8);
+    assert.strictEqual(raced.label, '1.80');
+    assert.strictEqual(raced.bad, false);
+    assert.strictEqual(await p.evaluate(() => window.__ginkgoEditor.shape().style.twig_length), 1.8);
+
+    const failedSave = await p.evaluate(() => {
+      const before = localStorage.getItem('skilltree.ginkgo-editor.v1');
+      const proto = Storage.prototype.setItem;
+      Storage.prototype.setItem = function () { throw new Error('quota'); };
+      try {
+        const input = document.getElementById('styleTwigLength');
+        input.value = '2.4';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.blur();
+        return {
+          twig: window.__ginkgoEditor.shape().style.twig_length,
+          status: document.getElementById('status').textContent,
+          stored: localStorage.getItem('skilltree.ginkgo-editor.v1') === before
+        };
+      } finally {
+        Storage.prototype.setItem = proto;
+      }
+    });
+    assert.strictEqual(failedSave.twig, 2.4);
+    assert.ok(failedSave.status.includes('autosave'), failedSave.status);
+    assert.strictEqual(failedSave.stored, true);
+
+    await p.setViewport({ width: 390, height: 600 });
+    await p.evaluate(() => { document.getElementById('proportions').open = true; });
+    const phone = await p.evaluate(() => {
+      const popup = document.querySelector('.proportion-body');
+      const slider = document.getElementById('styleTwigLength');
+      slider.scrollIntoView({ block: 'center', inline: 'nearest' });
+      const box = popup.getBoundingClientRect();
+      const sliderBox = slider.getBoundingClientRect();
+      const hit = document.elementFromPoint(sliderBox.left + sliderBox.width / 2, sliderBox.top + sliderBox.height / 2);
+      return {
+        left: box.left,
+        right: box.right,
+        top: box.top,
+        bottom: box.bottom,
+        width: window.innerWidth,
+        height: window.innerHeight,
+        z: getComputedStyle(popup).zIndex,
+        hit: hit && hit.closest && hit.closest('#proportions') ? 'popup' : '',
+        sliderTop: sliderBox.top,
+        sliderBottom: sliderBox.bottom
+      };
+    });
+    assert.ok(phone.left >= -1 && phone.right <= phone.width + 1, JSON.stringify(phone));
+    assert.ok(phone.top >= -1 && phone.bottom <= phone.height + 1, JSON.stringify(phone));
+    assert.strictEqual(phone.z, '4');
+    assert.strictEqual(phone.hit, 'popup');
+    assert.ok(phone.sliderTop >= -1 && phone.sliderBottom <= phone.height + 1, JSON.stringify(phone));
     await p._ctx.close();
   });
 
