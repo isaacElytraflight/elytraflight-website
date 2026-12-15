@@ -3,6 +3,18 @@
   'use strict';
 
   var STORAGE_KEY = 'skilltree.ginkgo-editor.v1';
+  var STAGE_KEY = 'skilltree.ginkgo-editor.leaf-stage.v1';
+  var STAGE_VALUES = {
+    auto: true,
+    demo: true,
+    unpracticed: true,
+    ready: true,
+    practiced: true,
+    level1: true,
+    level2: true,
+    mastered: true,
+    soon: true
+  };
   var DEFAULT_SHOOT_LENGTH = 150;
   var R = window.GinkgoRender;
 
@@ -27,6 +39,11 @@
   var previewOn = false;
   var previewStates = {};
   var previewSeed = 1;
+  var leafStage = 'auto';
+  var stageReady = false;
+  var stageDirty = false;
+  var stageLoadGen = 0;
+  var stageRecord = null;
   var comingSoon = Object.create(null);
   var lastExport = null;
   var seedShape = null;
@@ -323,7 +340,7 @@
       model = null;
       return;
     }
-    model = R.layout(shape, chaptersByCourse());
+    model = R.layout(shape, chaptersByCourse(), drawOptions());
   }
 
   function applyCamera() {
@@ -393,7 +410,14 @@
     Object.keys(catalog).forEach(function (id) { labels[id] = courseLabel(id); });
     var states = null;
     if (shape) {
-      if (previewOn) states = previewStates;
+      if (leafStage === 'demo' || (leafStage !== 'auto' && STAGE_VALUES[leafStage])) {
+        states = {};
+        shape.shoots.forEach(function (shoot) {
+          states[shoot.id] = skillsOf(shoot.course).map(function (id) {
+            return leafStage === 'demo' ? R.demoStage(id) : leafStage;
+          });
+        });
+      } else if (previewOn) states = previewStates;
       else {
         states = {};
         shape.shoots.forEach(function (shoot) {
@@ -786,6 +810,8 @@
   }
 
   function leafPreviewState(shoot, leaf) {
+    if (leafStage === 'demo') return R.demoStage(leaf.skillId);
+    if (leafStage !== 'auto' && STAGE_VALUES[leafStage]) return leafStage;
     if (!previewOn) return comingSoon[leaf.skillId] ? 'pending' : 'green';
     var row = previewStates[shoot.id];
     var state = row && row[leaf.index];
@@ -1350,6 +1376,7 @@
     selected = null;
     arm = null;
     rebuildPreview();
+    finishStageBoot();
     autosave();
     paintAll();
     fit();
@@ -1380,6 +1407,90 @@
     if (previewOn) rebuildPreview();
     else previewStates = {};
     paintCanvas();
+  }
+
+  function stageFromRecord(record) {
+    if (!record || record.invalid) return 'auto';
+    if (typeof record.stage !== 'string' || !STAGE_VALUES[record.stage]) return 'auto';
+    return record.stage;
+  }
+
+  function readStageRecord() {
+    try {
+      var text = localStorage.getItem(STAGE_KEY);
+      if (text == null) return null;
+      var parsed = JSON.parse(text);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return { invalid: true };
+      return parsed;
+    } catch (err) {
+      return { invalid: true };
+    }
+  }
+
+  function applyStageRecord(record) {
+    stageRecord = record;
+    leafStage = stageFromRecord(record);
+    var select = document.getElementById('leafStage');
+    if (select && select.value !== leafStage) select.value = leafStage;
+  }
+
+  function saveLeafStage() {
+    if (!stageReady || !STAGE_VALUES[leafStage]) return;
+    try {
+      var next = { stage: leafStage };
+      localStorage.setItem(STAGE_KEY, JSON.stringify(next));
+      stageRecord = next;
+      stageDirty = false;
+    } catch (err) {
+      stageDirty = true;
+      setStatus('Could not save the leaf stage in this browser.');
+    }
+  }
+
+  function finishStageBoot() {
+    if (stageDirty) {
+      stageReady = true;
+      saveLeafStage();
+      return;
+    }
+    if (!stageReady) applyStageRecord(readStageRecord());
+    stageReady = true;
+  }
+
+  function loadLeafStage(gen) {
+    if (typeof gen === 'number' && gen !== stageLoadGen) return false;
+    if (stageDirty) return false;
+    var before = null;
+    try { before = localStorage.getItem(STAGE_KEY); } catch (err) { before = null; }
+    applyStageRecord(readStageRecord());
+    var after = null;
+    try { after = localStorage.getItem(STAGE_KEY); } catch (err) { after = null; }
+    if (stageReady && shape) paintCanvas();
+    return before === after;
+  }
+
+  function beginStageLoad() {
+    return ++stageLoadGen;
+  }
+
+  function onLeafStage() {
+    var select = document.getElementById('leafStage');
+    var value = select && select.value;
+    if (!value || !STAGE_VALUES[value]) return;
+    leafStage = value;
+    if (!stageReady) {
+      stageDirty = true;
+      return;
+    }
+    stageDirty = false;
+    saveLeafStage();
+    paintCanvas();
+  }
+
+  function onStageStorage(event) {
+    if (!event || event.key !== STAGE_KEY || !stageReady || stageDirty) return;
+    applyStageRecord(readStageRecord());
+    if (shape) paintCanvas();
   }
 
   function resetToSeed() {
@@ -1478,6 +1589,8 @@
     document.getElementById('btnReset').addEventListener('click', resetToSeed);
     document.getElementById('fileJson').addEventListener('change', onFile);
     document.getElementById('previewStates').addEventListener('change', onPreview);
+    document.getElementById('leafStage').addEventListener('change', onLeafStage);
+    window.addEventListener('storage', onStageStorage);
     bindLeafScale();
     bindStyleControls();
     window.addEventListener('resize', function () {
@@ -1579,6 +1692,7 @@
       if (!loaded) {
         if (!seedShape) {
           setStatus(seeded.error || 'Could not load the tree.');
+          finishStageBoot();
           markReady();
           return;
         }
@@ -1586,6 +1700,7 @@
         if (!note) note = seedNote;
       }
       if (gen !== applyGen) return;
+      finishStageBoot();
       shape = loaded;
       undo = [];
       selected = null;
@@ -1606,6 +1721,7 @@
     } catch (err) {
       if (gen !== applyGen) return;
       setStatus('Could not load the tree.');
+      finishStageBoot();
       markReady();
     }
   }
@@ -1686,7 +1802,11 @@
     clientPointForShoot: pointForShoot,
     clientPointForHandle: pointForHandle,
     beginLoad: beginLoad,
-    finishLoad: finishLoad
+    finishLoad: finishLoad,
+    leafStage: function () { return leafStage; },
+    beginStageLoad: beginStageLoad,
+    loadLeafStage: loadLeafStage,
+    stageKey: function () { return STAGE_KEY; }
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
