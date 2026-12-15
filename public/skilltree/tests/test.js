@@ -6144,11 +6144,13 @@ async function test(name, fn) {
       document.getElementById('treeView').classList.remove('interacting');
       const btn = document.getElementById('btnSignIn');
       const tile = document.querySelector('#world .tile.ready');
+      if (tile) tile.classList.remove('offscreen');
       const btnCss = getComputedStyle(btn);
       return {
         label: btn.textContent.trim(),
         profileReady: document.getElementById('btnProfile').classList.contains('ready'),
         animation: btnCss.animationName,
+        glow: getComputedStyle(btn, '::after').animationName,
         tileAnimation: tile ? getComputedStyle(tile).animationName : '',
         tileRing: tile ? getComputedStyle(tile, '::after').animationName : '',
         borderStyle: btnCss.borderStyle
@@ -6156,7 +6158,8 @@ async function test(name, fn) {
     });
     assert.strictEqual(signedOut.label, 'Sign in');
     assert.strictEqual(signedOut.profileReady, false);
-    assert.strictEqual(signedOut.animation, 'glow');
+    assert.strictEqual(signedOut.animation, 'none');
+    assert.strictEqual(signedOut.glow, 'glow');
     assert.strictEqual(signedOut.tileAnimation, 'none');
     assert.strictEqual(signedOut.tileRing, 'ready-ring');
     assert.strictEqual(signedOut.borderStyle, 'dashed');
@@ -6167,21 +6170,25 @@ async function test(name, fn) {
     const reduced = await p.evaluate(() => {
       window.__skillgrove.lights.setScale(1);
       document.getElementById('treeView').classList.remove('interacting');
-      const css = getComputedStyle(document.getElementById('btnSignIn'));
+      const btn = document.getElementById('btnSignIn');
+      const css = getComputedStyle(btn);
       const tile = document.querySelector('#world .tile.ready');
+      if (tile) tile.classList.remove('offscreen');
       return {
         animation: css.animationName,
+        glow: getComputedStyle(btn, '::after').animationName,
         shadow: css.boxShadow,
         borderStyle: css.borderStyle,
         tileRing: tile ? getComputedStyle(tile, '::after').animationName : ''
       };
     });
     assert.strictEqual(reduced.animation, 'none', reduced.animation);
+    assert.strictEqual(reduced.glow, 'none', reduced.glow);
     assert.strictEqual(reduced.tileRing, 'none', reduced.tileRing);
     assert.strictEqual(reduced.borderStyle, 'dashed');
     assert(/3px/.test(reduced.shadow), reduced.shadow);
     await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
-    assert.strictEqual(await p.evaluate(() => getComputedStyle(document.getElementById('btnSignIn')).animationName), 'glow');
+    assert.strictEqual(await p.evaluate(() => getComputedStyle(document.getElementById('btnSignIn'), '::after').animationName), 'glow');
 
     p._holdOwnProfile = true;
     p._heldOwnProfiles = [];
@@ -6202,7 +6209,7 @@ async function test(name, fn) {
     p._holdOwnProfile = false;
     p._heldOwnProfiles.splice(0).forEach(fn => fn());
     await p.waitForSelector('#btnProfile.ready');
-    assert.strictEqual(await p.evaluate(() => getComputedStyle(document.getElementById('btnProfile')).animationName), 'glow');
+    assert.strictEqual(await p.evaluate(() => getComputedStyle(document.getElementById('btnProfile'), '::after').animationName), 'glow');
     await p._ctx.close();
 
     const open = await newPage(null, { session, profileMode: 'ready' });
@@ -17102,6 +17109,135 @@ async function test(name, fn) {
     assert.strictEqual(await p.$eval('#sgRange90', el => el.getAttribute('aria-pressed')), 'false');
     assert.strictEqual(await p.$eval('#sgTutorSpend [data-cost]', el => el.getAttribute('data-cost')), '0.2');
     assert.deepStrictEqual(tutorRanges(p), [30, 90, 7]);
+    await p._ctx.close();
+  });
+
+  await test('quiz-open class tracks start, finish, close, reload, and a second open', async () => {
+    const p = await newPage();
+    await openSkill(p, 'bode');
+    await p.click('#startBtn');
+    await p.waitForSelector('#quiz.open');
+    const paused = await p.evaluate(() => {
+      window.__skillgrove.reloadProgress();
+      const tile = document.querySelector('#world .tile.ready') || document.querySelector('#world .tile[data-id="bode"]');
+      if (tile) tile.classList.remove('offscreen');
+      const cloud = document.querySelector('#skyClouds .cloud');
+      return {
+        open: document.body.classList.contains('quiz-open'),
+        ring: tile ? getComputedStyle(tile, '::after').animationPlayState : '',
+        cloud: cloud ? getComputedStyle(cloud).animationPlayState : ''
+      };
+    });
+    assert.strictEqual(paused.open, true, 'reloadProgress during the quiz leaves the cover on');
+    assert.strictEqual(paused.ring, 'paused', paused.ring);
+    assert.strictEqual(paused.cloud, 'paused', paused.cloud);
+
+    const deferred = await p.evaluate(() => {
+      const tile = document.querySelector('#world .tile[data-id="bode"]');
+      const tl = tile.querySelector('.tl');
+      tl.textContent = 'STALE';
+      let runs = 0;
+      new MutationObserver(() => { runs++; }).observe(tl, { childList: true, characterData: true, subtree: true });
+      window.__skillgrove.refreshAll();
+      window.__skillgrove.refreshAll();
+      const mid = { runs, text: tl.textContent };
+      window.__skillgrove.qa.closeQuizUI();
+      const qs = window.__skillgrove.qa.bankCache().bode.filter(q => q.round === 1).slice(0, 1);
+      window.__skillgrove.qa.startQuiz('bode', 1, 'practice', qs);
+      return { mid, after: { runs, text: tl.textContent, open: document.body.classList.contains('quiz-open') }, qs: qs.length };
+    });
+    assert.strictEqual(deferred.qs, 1);
+    assert.strictEqual(deferred.mid.runs, 0, 'a refresh during the quiz does not rebuild tiles');
+    assert.strictEqual(deferred.mid.text, 'STALE');
+    assert.strictEqual(deferred.after.runs, 0, 'reopening in the same turn keeps the deferred refresh');
+    assert.strictEqual(deferred.after.text, 'STALE');
+    assert.strictEqual(deferred.after.open, true);
+    await p.evaluate(() => window.__skillgrove.qa.closeQuizUI());
+    const flushed = await p.evaluate(() => {
+      const tl = document.querySelector('#world .tile[data-id="bode"] .tl');
+      return { text: tl ? tl.textContent : '', open: document.body.classList.contains('quiz-open') };
+    });
+    assert.notStrictEqual(flushed.text, 'STALE', 'leaving applies the deferred refresh');
+    assert.strictEqual(flushed.open, false);
+    const twice = await p.evaluate(() => {
+      const tl = document.querySelector('#world .tile[data-id="bode"] .tl');
+      let runs = 0;
+      new MutationObserver(() => { runs++; }).observe(tl, { childList: true, characterData: true, subtree: true });
+      window.__skillgrove.qa.closeQuizUI();
+      return runs;
+    });
+    assert.strictEqual(twice, 0, 'a second close does not refresh again');
+
+    await openSkill(p, 'bode');
+    await p.click('#startBtn');
+    await p.waitForSelector('#quiz.open');
+    assert.strictEqual(await p.evaluate(() => document.body.classList.contains('quiz-open')), true, 'a second open sets the cover');
+    await p.reload({ waitUntil: 'networkidle0' });
+    assert.strictEqual(await p.evaluate(() => document.body.classList.contains('quiz-open')), false, 'reload mid-quiz restores the tree without the cover');
+
+    await openSkill(p, 'bode');
+    await p.click('#startBtn');
+    await p.waitForSelector('#quiz.open .opt');
+    for (let i = 0; i < 3; i++) {
+      await p.waitForSelector('#quiz .opt:not([disabled])');
+      await p.click('#quiz .opt');
+      await p.waitForSelector('#nextBtn');
+      if (i === 2) {
+        await p.evaluate(() => {
+          const btn = document.getElementById('nextBtn');
+          btn.click();
+          btn.click();
+        });
+      } else await p.click('#nextBtn');
+    }
+    await p.waitForSelector('#resBack');
+    const finished = await p.evaluate(() => ({
+      open: document.body.classList.contains('quiz-open'),
+      history: JSON.parse(localStorage.getItem('skilltree.progress.v1')).skills.bode.history.length
+    }));
+    assert.strictEqual(finished.open, true, 'results stay covered until the quiz closes');
+    assert.strictEqual(finished.history, 1, 'a second See results click does not record another attempt');
+    await p.click('#resBack');
+    await p.waitForFunction(() => !document.body.classList.contains('quiz-open'));
+    assert.strictEqual(await p.$('#quiz.open'), null);
+    await p._ctx.close();
+  });
+
+  await test('reduced motion disables decorative tree animations', async () => {
+    const p = await newPage();
+    await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+    await p.reload({ waitUntil: 'networkidle0' });
+    const reduced = await p.evaluate(() => {
+      const tile = document.querySelector('#world .tile.ready') || document.querySelector('#world .tile');
+      if (tile) tile.classList.remove('offscreen');
+      const cloud = document.querySelector('#skyClouds .cloud');
+      const sw = document.querySelector('.sw.ready');
+      return {
+        ring: tile ? getComputedStyle(tile, '::after').animationName : 'missing',
+        cloud: cloud ? getComputedStyle(cloud).animationName : 'missing',
+        swatch: sw ? getComputedStyle(sw, '::after').animationName : 'missing'
+      };
+    });
+    assert.strictEqual(reduced.ring, 'none', reduced.ring);
+    assert.strictEqual(reduced.cloud, 'none', reduced.cloud);
+    assert.strictEqual(reduced.swatch, 'none', reduced.swatch);
+    await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
+    await p.select('#nightMode', 'dark');
+    const motion = await p.evaluate(() => {
+      window.__skillgrove.lights.setScale(1);
+      document.getElementById('treeView').classList.remove('interacting');
+      const tile = document.querySelector('#world .tile.ready') || document.querySelector('#world .tile');
+      if (!tile) return { ring: 'missing', off: 'missing', cloud: 'missing' };
+      tile.classList.remove('offscreen');
+      const on = getComputedStyle(tile, '::after').animationName;
+      tile.classList.add('offscreen');
+      const off = getComputedStyle(tile, '::after').animationName;
+      const cloud = document.querySelector('#skyClouds .cloud');
+      return { ring: on, off, cloud: cloud ? getComputedStyle(cloud).animationName : 'missing' };
+    });
+    assert.strictEqual(motion.ring, 'ready-ring', motion.ring);
+    assert.strictEqual(motion.off, 'none', motion.off);
+    assert.strictEqual(motion.cloud, 'sky-cloud', motion.cloud);
     await p._ctx.close();
   });
 
