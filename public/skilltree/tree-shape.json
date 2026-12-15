@@ -1,16 +1,16 @@
 {
   "version": 1,
-  "leaf_scale": 1.0,
+  "leaf_scale": 8.81,
   "style": {
     "tree_size": 1,
     "trunk_width": 1,
-    "trunk_height": 1,
-    "limb_thickness": 1,
-    "shoot_thickness": 1,
-    "twig_thickness": 1,
-    "twig_length": 1.25,
-    "leaf_spacing": 1,
-    "twig_spacing": 1
+    "trunk_height": 1.44,
+    "limb_thickness": 1.68,
+    "shoot_thickness": 1.27,
+    "twig_thickness": 0.99,
+    "twig_length": 2.5,
+    "leaf_spacing": 3,
+    "twig_spacing": 2
   },
   "trunk": {
     "height": 820,
@@ -23,41 +23,41 @@
       "discipline": "Mechanical Eng.",
       "base_t": 0.22,
       "side": "right",
-      "angle": 82,
-      "length": 440,
-      "bend": -18
+      "angle": 79.5059,
+      "length": 536.1282,
+      "bend": -134.9205
     },
     {
       "id": "physics",
       "discipline": "Physics",
       "base_t": 0.36,
       "side": "left",
-      "angle": 72,
-      "length": 520,
-      "bend": 18
+      "angle": 70.731,
+      "length": 613.5707,
+      "bend": -164.1665
     },
     {
       "id": "electrical",
       "discipline": "Electrical Eng.",
-      "base_t": 0.5,
+      "base_t": 0.4202,
       "side": "right",
-      "angle": 58,
-      "length": 720,
-      "bend": 24
+      "angle": 58.7234,
+      "length": 554.8899,
+      "bend": -65.7155
     },
     {
       "id": "pure-math",
       "discipline": "Pure Math",
-      "base_t": 0.66,
+      "base_t": 0.5676,
       "side": "left",
       "angle": 44,
       "length": 640,
-      "bend": 36
+      "bend": -171.6545
     },
     {
       "id": "cs",
       "discipline": "CS",
-      "base_t": 0.82,
+      "base_t": 0.6923,
       "side": "right",
       "angle": 32,
       "length": 680,
@@ -66,28 +66,28 @@
     {
       "id": "eng-math",
       "discipline": "Engineering Mathematics",
-      "base_t": 0.88,
+      "base_t": 0.7702,
       "side": "left",
-      "angle": 22,
-      "length": 560,
-      "bend": 18
+      "angle": 36.9094,
+      "length": 879.4297,
+      "bend": 218.0129
     }
   ],
   "shoots": [
     {
       "id": "shoot-me132",
       "limb": "mechanical",
-      "t": 0.46,
-      "angle": 52,
-      "length": 204,
+      "t": 0.6843,
+      "angle": -56.0506,
+      "length": 306.7853,
       "course": "me132"
     },
     {
       "id": "shoot-physics7a",
       "limb": "physics",
-      "t": 0.14,
-      "angle": 52,
-      "length": 222,
+      "t": 0.2471,
+      "angle": 57.1345,
+      "length": 275.2659,
       "course": "physics7a"
     },
     {
@@ -101,15 +101,15 @@
     {
       "id": "shoot-physics7c",
       "limb": "physics",
-      "t": 0.88,
-      "angle": 52,
-      "length": 222,
+      "t": 0.7729,
+      "angle": 26.6786,
+      "length": 292.206,
       "course": "physics7c"
     },
     {
       "id": "shoot-ee64",
       "limb": "electrical",
-      "t": 0.16,
+      "t": 0.3029,
       "angle": 52,
       "length": 168,
       "course": "ee64"
@@ -117,26 +117,18 @@
     {
       "id": "shoot-ee66",
       "limb": "electrical",
-      "t": 0.38,
-      "angle": -40,
-      "length": 132,
+      "t": 0.5229,
+      "angle": -81.8334,
+      "length": 186.9482,
       "course": "ee66"
     },
     {
       "id": "shoot-ee105-ucb",
       "limb": "electrical",
-      "t": 0.6,
-      "angle": 52,
-      "length": 366,
+      "t": 0.97,
+      "angle": -14.9618,
+      "length": 401.6409,
       "course": "ee105-ucb"
-    },
-    {
-      "id": "shoot-ee120",
-      "limb": "electrical",
-      "t": 0.84,
-      "angle": -40,
-      "length": 204,
-      "course": "ee120"
     },
     {
       "id": "shoot-math51",
@@ -150,89 +142,97 @@
       "id": "shoot-math52",
       "limb": "pure-math",
       "t": 0.38,
-      "angle": -40,
-      "length": 168,
+      "angle": -47.7349,
+      "length": 203.7528,
       "course": "math52"
     },
     {
       "id": "shoot-math53",
       "limb": "pure-math",
       "t": 0.6,
-      "angle": 52,
-      "length": 204,
+      "angle": 42.4244,
+      "length": 241.0947,
       "course": "math53"
     },
     {
       "id": "shoot-math54",
       "limb": "pure-math",
       "t": 0.84,
-      "angle": -40,
-      "length": 240,
+      "angle": -55.0366,
+      "length": 418.6283,
       "course": "math54"
     },
     {
       "id": "shoot-eecs126",
       "limb": "eng-math",
       "t": 0.18,
-      "angle": -62,
-      "length": 222,
+      "angle": -31.1435,
+      "length": 351.5597,
       "course": "eecs126"
     },
     {
       "id": "shoot-eecs127",
       "limb": "eng-math",
-      "t": 0.4,
-      "angle": 40,
-      "length": 240,
+      "t": 0.4357,
+      "angle": 31.1948,
+      "length": 313.3051,
       "course": "eecs127"
     },
     {
       "id": "shoot-nlo-tugraz",
       "limb": "eng-math",
-      "t": 0.62,
-      "angle": -50,
-      "length": 258,
+      "t": 0.6557,
+      "angle": -59.9031,
+      "length": 399.795,
       "course": "nlo-tugraz"
     },
     {
       "id": "shoot-cs61a",
       "limb": "cs",
-      "t": 0.14,
-      "angle": 52,
-      "length": 240,
+      "t": 0.0686,
+      "angle": 37.1513,
+      "length": 357.4658,
       "course": "cs61a"
     },
     {
       "id": "shoot-cs61b",
       "limb": "cs",
       "t": 0.325,
-      "angle": -40,
-      "length": 204,
+      "angle": -42.1873,
+      "length": 378.0009,
       "course": "cs61b"
     },
     {
       "id": "shoot-cs61c",
       "limb": "cs",
       "t": 0.51,
-      "angle": 52,
-      "length": 240,
+      "angle": 36.1924,
+      "length": 266.8415,
       "course": "cs61c"
     },
     {
       "id": "shoot-cs70",
       "limb": "cs",
-      "t": 0.695,
-      "angle": -40,
-      "length": 276,
+      "t": 0.7307,
+      "angle": -57.1859,
+      "length": 375.2437,
       "course": "cs70"
     },
     {
       "id": "shoot-cs189",
       "limb": "cs",
-      "t": 0.88,
-      "angle": 52,
-      "length": 186,
+      "t": 0.9157,
+      "angle": 28.2245,
+      "length": 301.7177,
       "course": "cs189"
+    },
+    {
+      "id": "shoot-ee120",
+      "limb": "eng-math",
+      "t": 0.7857,
+      "angle": 57.6042,
+      "length": 249.722,
+      "course": "ee120"
     }
   ]
 }
