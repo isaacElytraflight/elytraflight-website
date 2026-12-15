@@ -1,0 +1,43 @@
+{
+  "id": "alpha-practice",
+  "version": 1,
+  "course_id": "course-alpha",
+  "title": "Alpha practice exam",
+  "license": "CC BY-SA 4.0",
+  "questions": [
+    {
+      "id": "warm",
+      "skills": ["alpha-one"],
+      "type": "numeric",
+      "prompt": "How many marks are on the warm-up line?",
+      "answer": 2,
+      "tolerance": 0.01,
+      "explanation": "The warm-up line has two marks."
+    },
+    {
+      "id": "super-bridge",
+      "type": "super",
+      "prompt": "A bridge uses both supports.",
+      "parts": [
+        {
+          "id": "super-a",
+          "skills": ["alpha-one"],
+          "type": "numeric",
+          "prompt": "How many supports does the near side use?",
+          "answer": 1,
+          "tolerance": 0.01,
+          "explanation": "The near side uses one support."
+        },
+        {
+          "id": "super-b",
+          "skills": ["alpha-one", "alpha-two"],
+          "type": "numeric",
+          "prompt": "How many supports does the whole bridge use?",
+          "answer": 3,
+          "tolerance": 0.01,
+          "explanation": "The whole bridge uses three supports."
+        }
+      ]
+    }
+  ]
+}
