@@ -1,0 +1,51 @@
+# Agent rules
+
+The file map is `docs/agent-map.md`. Bank and gate rules are `docs/validator-cheatsheet.md`. Content batches start from `docs/agent-briefs/content-batch-template.md`. This page is the rules those docs must keep.
+
+## Content versus tests
+
+Tests never overlap content. Real-content tests keep structural invariants only: every prerequisite exists, the graph has no cycle, master leaves 0 skills at Level 2, and every Level 2 extra is a real outside prerequisite. Planner behavior is tested on a synthetic graph built inside the test, with no live skill id, name, or count.
+
+A correct content pull request that cannot pass a gate is a tooling bug. Report it. Do not patch the validator, the tests, or the shared tools in the content pull request.
+
+Content pull requests never edit UI, CSS, JS, Puppeteer tests, or shared tooling, including `skilltree/validate_bank.py`, `tools/skilltree-content/validate_bank.py`, `public/skilltree/tests/test-merge.js`, `write_batch_docs.py`, and `run_gates.py` timeouts. They run only:
+
+```bash
+python3 tools/skilltree-content/build.py
+python3 tools/skilltree-content/run_gates.py --batch <id> --summary --no-browser
+```
+
+and the batch verifier. The gate command runs in the foreground. Do not start it under tmux and poll. A browser-suite failure is out of scope.
+
+Round-4 `preview` targets are other live skill ids. There is no per-leaf allowlist.
+
+## Pre-push self-review
+
+Before every push, put a states × disruptions table in the pull request. States are the modes and data shapes the change touches. Disruptions are reload, a second tab, timeout, a failed save, a late async reply, and a second call. Each cell is the outcome. Add a test for any surprising cell.
+
+For each new toggle, mode, or lifecycle path, note what it tears down and what a second call, a reload, or a hidden document does. Add one second-call test.
+
+## Run budget
+
+- `bash tools/skilltree-content/show.sh <file> <function>` once. Do not re-read a range, a file you just edited, or `skilltree.js`. Name functions, not line numbers.
+- `bash tools/skilltree-content/find.sh <pattern> <directory>`. For the app, pass `public/skilltree`. For banks and docs, pass `skilltree/` or `docs/`. Never glob the repo root.
+- `git diff --stat` or `git diff -U0 | head -60`. No whole diffs and no process lists.
+- UI tests go through `bash tools/skilltree-content/ui_test.sh`, targeted, never the full gate or browser suite. Do not rerun a timed-out suite by hand. No debug logging. At most 3 screenshots. `timeout 60` on every ad-hoc browser or Puppeteer script.
+- Reproduce an audio bug only with `node public/skilltree/tests/test-music-render.js` or `node tools/space-music/render.mjs`.
+- Merge `origin/main` once, immediately before the final `bash tools/skilltree-content/wait_bugbot.sh <sha> <pr>`.
+- `bash tools/skilltree-content/bump_tokens.sh` once, on the final commit. Do not hand-edit `?v=` tokens in `public/skilltree/index.html`. If `bump_tokens.sh` would change that file and the task says to leave it untouched, do not commit the token change.
+
+## Bugbot
+
+There is no round cap. On `FINDINGS`, fix and run `wait_bugbot.sh` again until the latest head is clean. Stop on `TIMEOUT` or `TOO_LARGE` (exit 3). A finding in a file you did not author that arrived via merge: reply `out of scope, arrived via merge`.
+
+Before pushing, check the touched areas:
+
+- A re-render does not leave a stale mode, selection, or error. Sync accepts a legacy shape and does not clamp-overwrite a newer record. Never save defaults before data is ready, especially `is_public`. In-flight saves are generation-checked, and a check after `await` drops a stale reply. Errors clear on restart. Test a failed load and a load that returns before data is ready.
+- Layout at 390×600, including z-index. `#panel` and chrome changes run the tour tests at about 600px height and at phone width.
+- `AudioContext`, oscillators, and the gesture that starts them: what a second call, a reload, and a hidden document tear down.
+- Pointer, wheel, and widget-key routing share a lookup key. A canvas transition commits with the model. Hit testing uses drawn geometry, scale, and paint order (topmost wins), never culling bounds, and is tested on a large or scaled item. A new size or scale also scales hit pads, culling, glow, and fit bounds.
+- File load finishes before the catalog is treated as ready. Parser tests cover an empty, doubled, trailing, and nested delimiter.
+- Supabase grants are explicit and caps fail closed.
+- Figures match the stem's direction, angles, distance order, and submerged fraction. No label sits on a body. Formulas use explicit parentheses. A corrected bank claim updates the `skills.json` summary.
+- A change to `write_batch_docs.py` is run in all three modes (no `--batch`, a ready batch, and a partial batch).

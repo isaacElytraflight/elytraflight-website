@@ -63,7 +63,7 @@ Open course work is one GitHub issue per roadmap id, titled `[SG-xxx] <title>`. 
 - Fixed structure, e.g. 4 rounds × 3 questions:
   - round 1 is practice
   - middle rounds are spaced mastery challenges (pass at 2 of 3; failing never lowers a level)
-  - the final round asks application questions with preview links to descendant skills
+  - the final round asks application questions with preview links to other live skills. The id does not have to be a descendant, and there is no per-leaf allowlist.
 - Explanations work the answer and say why tempting wrong answers fail. No option letters.
 - Types, all auto-graded. Each one is simply correct or incorrect. Mastery thresholds do not change.
   - **Multiple choice:** 4 options, balanced positions, real-mistake distractors.
@@ -137,7 +137,7 @@ Open course work is one GitHub issue per roadmap id, titled `[SG-xxx] <title>`. 
 
 ## 11. Ship
 - Build into hashed content files plus a manifest, and load them lazily.
-- Content changes get their own pull requests. If merging deploys, check the live site afterwards.
+- Content changes get their own pull requests. Tests never overlap that content: a correct content pull request that cannot pass is a tooling bug to report, not a test or validator edit in the content pull request. If merging deploys, check the live site afterwards.
 - Never put secrets in briefs or repos.
 
 ## 12. Brief template

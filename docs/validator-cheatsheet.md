@@ -56,7 +56,7 @@ At least 25% of the bank, `deep_quota(n) = ceil(3n/12)`, must be `symbolic`, `or
 
 ## Preview and leaves
 
-Round 4 needs a non-empty `preview` list of other skill ids. Each id is a DAG descendant, or it is listed for this skill in `LEAF_PREVIEW_ALLOWED` inside `skilltree/validate_bank.py`. `preview only allowed in round 4` — drop `preview` on rounds 1–3. `round 4 needs non-empty 'preview' list` — add descendant ids. `preview '<id>' is not a later skill (no prereq path from …)` — point at a real later skill, or, when the skill has no dependents, add that skill and its follow-ons to `LEAF_PREVIEW_ALLOWED`. `preview points at the skill itself` and `preview id '…' not in skills JSON` — use a different live id. A conceptual follow-on warns and still passes: `preview '…' is a conceptual (non-DAG) follow-on`.
+Round 4 needs a non-empty `preview` list of other live skill ids. The id is in the skill graph and is not the skill itself. It does not have to be a DAG descendant, and there is no per-leaf allowlist. `preview only allowed in round 4` — drop `preview` on rounds 1–3. `round 4 needs non-empty 'preview' list` — add live ids. `preview points at the skill itself` and `preview id '…' not in skills JSON` — use a different live id.
 
 ## Figures, bounds, and labels
 
@@ -64,7 +64,7 @@ Round 4 needs a non-empty `preview` list of other skill ids. Each id is a DAG de
 
 `figure-bounds` fails the batch when geometry leaves the viewBox (0.51 slack): line endpoints, circle and ellipse extents, rectangle corners, polyline and polygon points, path commands including arc bulge, and **text anchors** (labels). `figure line outside viewBox at (x, y) (+N more); viewBox …` — move the point or enlarge the viewBox. Axis titles drawn about 16px outside the plot need that padding inside the viewBox. The schema step only warns; the figure-bounds step fails.
 
-Feedback figures (the `test-content` labeling checks) put `r` left of the summing junction and `e` to its right, mark the reference `+`, and mark the return `−` when the alt says subtract or `+` when it says added at the input. A disturbance is a second summer **after** the forward blocks, labeled `d`, with arrowheads at least 40px apart. Alt text names the block count it draws (`Two` / `Three`) and does not reveal the answer.
+Feedback figures that draw both `r` and `e` put `r` left of the summing junction and `e` to its right, mark the reference `+`, and mark the return `−` when the alt says subtract or `+` when it says added at the input. A disturbance drawn with a `d` label is a second summer **after** the forward blocks, with arrowheads at least 40px apart. `test-content` checks those figures by the labels they draw. It does not name a skill or a question id. When a figure uses one rectangle per block, alt text that says `Two blocks` or `Three blocks` matches that count. The block-count checker is exercised on a synthetic figure.
 
 ## Reference gate
 

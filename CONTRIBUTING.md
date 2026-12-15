@@ -87,6 +87,8 @@ Add `--summary` to print a pass/fail table instead of every gate's log line. Whe
 
 That runs the build, schema, video URL, reference, graph, domain, deep-quota, dedupe, numeric verifier, figure bounds, strict KaTeX, `test-content`, `test-merge`, and `test-migrate`. The full Puppeteer suite is skipped when every path changed against `origin/main` is content (question banks, explainers, the skill graph, and their sources), and it runs otherwise. `--browser` and `--no-browser` override that, and the command prints why. There is no separate content CI workflow. This command is the gate. Add `--docs` only when that batch should regenerate the changelog, the brief, the report, and `docs/content-versions.json`. Every pull request, content or UI, still ends with one short browser smoke check: load the tree, open one changed skill, and take 1–2 screenshots.
 
+Tests never overlap content. `test-content` and `test-merge` lock structure: every prerequisite exists, the graph has no cycle, master leaves 0 skills at Level 2, and every Level 2 extra is a real outside prerequisite. They do not lock skill ids, names, or counts. Planner behavior is covered by a synthetic graph inside `test-merge.js`. A content pull request that is structured correctly and still fails is a tooling bug. Report it. Do not edit `skilltree/validate_bank.py`, `public/skilltree/tests/test-merge.js`, Puppeteer tests, or other shared tooling in that pull request. Content work runs `build.py`, `run_gates.py --batch <id> --summary --no-browser` in the foreground, and the batch verifier. A browser-suite failure on a content pull request is out of scope.
+
 `tools/skilltree-content/verbatim_gate.py` is the shingle check for copied wording. It is not part of `run_gates.py` yet, because the source texts stay outside the repo. The copyright rules below apply whether or not that command is running.
 
 ## Branches and pull requests
@@ -114,7 +116,7 @@ Agents follow this in the same run that opened the pull request. Do not end the 
 gh pr merge <n> --squash --admin --match-head-commit <sha>
 ```
 
-- On `FINDINGS`, fix them, push, and run `wait_bugbot.sh` again. At most two fix rounds. If findings remain after the second fix round, or the line is `TIMEOUT` or `TOO_LARGE` (exit 3), do not merge. Stop and report to the owner.
+- On `FINDINGS`, fix them, push, and run `wait_bugbot.sh` again. There is no round cap: keep fixing until the latest head is clean. If the line is `TIMEOUT` or `TOO_LARGE` (exit 3), do not merge. Stop and report to the owner. A finding in a file you did not author that arrived via merge: reply `out of scope, arrived via merge`.
 
 `CLEAN` means the check finished with no findings. `SKIPPED` means the check completed as skipped. `SKIPPED-CLEAN` means this head was skipped because no file changed since the last review, and that review succeeded. It is mergeable on the same terms as `CLEAN`. A check-run result that says the pull request is too large to review is `FINDINGS`, not `CLEAN`, `SKIPPED`, or `SKIPPED-CLEAN`. `TOO_LARGE` (exit 3) means Bugbot posted that the pull request is too large and created no check-run. Do not merge. Stop and report to the owner.
 
