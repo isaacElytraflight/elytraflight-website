@@ -402,9 +402,16 @@
     if (geom.legacyRadius) {
       return Math.hypot(SYMBOL_BOX.width, SYMBOL_BOX.height) * 0.5 * s + 2.7 * ratio;
     }
-    var half = Math.hypot(geom.bounds.w, geom.bounds.h) * 0.5 * s;
+    /* The petiole base is the origin, not the center of the drawn box. */
+    var box = geom.bounds;
+    var reach = Math.max(
+      Math.hypot(box.x, box.y),
+      Math.hypot(box.x + box.w, box.y),
+      Math.hypot(box.x, box.y + box.h),
+      Math.hypot(box.x + box.w, box.y + box.h)
+    );
     var glow = geom.glow ? 2.7 * ratio : 0;
-    return half + glow + 3 * s;
+    return reach * s + glow + 3 * s;
   }
 
   var STYLE_KEYS = [

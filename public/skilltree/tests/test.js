@@ -15911,7 +15911,17 @@ async function test(name, fn) {
         expectedSoon: R.leafRadiusOf(soonLeaf.scale, 'soon'),
         fanRadius: fanLeaf.radius,
         expectedFan: R.leafRadiusOf(fanLeaf.scale, 'green'),
-        sameScale: soonLeaf.scale === fanLeaf.scale
+        sameScale: soonLeaf.scale === fanLeaf.scale,
+        covers: ['soon', 'unpracticed', 'practiced', 'level1'].every(name => {
+          const box = R.stageGeometry(name).bounds;
+          const reach = Math.max(
+            Math.hypot(box.x, box.y),
+            Math.hypot(box.x + box.w, box.y),
+            Math.hypot(box.x, box.y + box.h),
+            Math.hypot(box.x + box.w, box.y + box.h)
+          );
+          return R.leafRadiusOf(R.METRICS.leafScale, name) + 1e-9 >= reach * R.METRICS.leafScale;
+        })
       };
     });
     const rows = mapped.rows;
@@ -15947,6 +15957,7 @@ async function test(name, fn) {
     assert.ok(Math.abs(mapped.soonRadius - mapped.expectedSoon) < 1e-6, 'soon cull radius');
     assert.ok(Math.abs(mapped.fanRadius - mapped.expectedFan) < 1e-6, 'fan cull radius');
     assert.strictEqual(mapped.sameScale, true);
+    assert.strictEqual(mapped.covers, true);
 
     const clip = await p.evaluate(() => {
       const svgNS = 'http://www.w3.org/2000/svg';
@@ -16309,6 +16320,67 @@ async function test(name, fn) {
     assert.strictEqual(secondTab.stage, 'level2');
     assert.strictEqual(secondTab.stored, JSON.stringify({ stage: 'level2' }));
     await other.close();
+
+    await p.evaluateOnNewDocument(() => {
+      const orig = window.fetch.bind(window);
+      window.fetch = function (url, opts) {
+        if (String(url).indexOf('tree-shape.json') !== -1) {
+          return new Promise(resolve => { window.__releaseSeed = resolve; });
+        }
+        return orig(url, opts);
+      };
+    });
+    await p.evaluate(storageKey => localStorage.setItem(storageKey, JSON.stringify({ stage: 'level2' })), key);
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await p.waitForFunction(() => typeof window.__releaseSeed === 'function');
+    const won = await p.evaluate(() => {
+      const editor = window.__ginkgoEditor;
+      const saved = localStorage.getItem('skilltree.ginkgo-editor.v1');
+      const applied = editor.finishLoad(editor.beginLoad(), saved);
+      const sample = document.querySelector('.leaf');
+      return {
+        applied,
+        stage: editor.leafStage(),
+        shown: document.getElementById('leafStage').value,
+        state: sample ? sample.getAttribute('data-state') : ''
+      };
+    });
+    assert.strictEqual(won.applied, true);
+    assert.strictEqual(won.stage, 'level2');
+    assert.strictEqual(won.shown, 'level2');
+    assert.strictEqual(won.state, 'level2');
+    await p.select('#leafStage', 'practiced');
+    const savedAfterWin = await p.evaluate(storageKey => localStorage.getItem(storageKey), key);
+    assert.strictEqual(savedAfterWin, JSON.stringify({ stage: 'practiced' }));
+    await p.evaluate(() => {
+      if (typeof window.__releaseSeed === 'function') {
+        window.__releaseSeed({ ok: false, status: 404, json: () => Promise.reject(new Error('missing')) });
+      }
+    });
+
+    await p.evaluateOnNewDocument(() => {
+      const orig = window.fetch.bind(window);
+      window.fetch = function (url, opts) {
+        if (String(url).indexOf('tree-shape.json') !== -1) {
+          return Promise.resolve({ ok: false, status: 404, json: () => Promise.reject(new Error('missing')) });
+        }
+        return orig(url, opts);
+      };
+    });
+    await p.evaluate(storageKey => localStorage.setItem(storageKey, JSON.stringify({ stage: 'level2' })), key);
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await p.waitForFunction(() => document.documentElement.dataset.ginkgoReady === '1');
+    const failedBoot = await p.evaluate(storageKey => ({
+      shown: document.getElementById('leafStage').value,
+      stage: window.__ginkgoEditor.leafStage(),
+      stored: localStorage.getItem(storageKey)
+    }), key);
+    assert.strictEqual(failedBoot.shown, 'level2');
+    assert.strictEqual(failedBoot.stage, 'level2');
+    assert.strictEqual(failedBoot.stored, JSON.stringify({ stage: 'level2' }));
+    await p.select('#leafStage', 'mastered');
+    const savedAfterFailure = await p.evaluate(storageKey => localStorage.getItem(storageKey), key);
+    assert.strictEqual(savedAfterFailure, JSON.stringify({ stage: 'mastered' }));
     await p._ctx.close();
   });
 

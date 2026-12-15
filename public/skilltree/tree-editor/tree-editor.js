@@ -1376,6 +1376,7 @@
     selected = null;
     arm = null;
     rebuildPreview();
+    finishStageBoot();
     autosave();
     paintAll();
     fit();
@@ -1645,7 +1646,6 @@
 
   async function boot() {
     var gen = ++applyGen;
-    var stageSeen = stageLoadGen;
     bootSerial++;
     loadError = '';
     document.documentElement.dataset.ginkgoReady = '0';
@@ -1692,6 +1692,7 @@
       if (!loaded) {
         if (!seedShape) {
           setStatus(seeded.error || 'Could not load the tree.');
+          finishStageBoot();
           markReady();
           return;
         }
@@ -1699,7 +1700,7 @@
         if (!note) note = seedNote;
       }
       if (gen !== applyGen) return;
-      if (stageLoadGen === stageSeen) finishStageBoot();
+      finishStageBoot();
       shape = loaded;
       undo = [];
       selected = null;
@@ -1720,6 +1721,7 @@
     } catch (err) {
       if (gen !== applyGen) return;
       setStatus('Could not load the tree.');
+      finishStageBoot();
       markReady();
     }
   }
