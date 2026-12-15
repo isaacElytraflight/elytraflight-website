@@ -3,7 +3,7 @@
 # When a rule in this file changes, update that cheat sheet in the same change.
 """Shared question-bank validator for every skill bank in Elytraflight's Skill Tree (merged from validate_bank.py,
 batch2a_validate.py and batch2b_validate.py). Checks schema, ids, round structure, MC option positions,
-round-4 preview targets (DAG descendants + LEAF_PREVIEW_ALLOWED from batch2a and batch2b), letter references,
+round-4 preview targets (any other live skill id; no per-leaf allowlist), letter references,
 LaTeX math delimiters (\\( \\) / \\[ \\] balanced, no '$'), and figure SVG safety (well-formed, viewBox,
 no script/foreignObject/image/use/a/style, no on* handlers, no href/URLs).
 Usage: python3 validate_bank.py [bank_dir] [skills.json];  VALIDATE_SKILLS="a,b" limits the set (default ALL).
@@ -15,7 +15,7 @@ HERE = _d if os.path.isdir(os.path.join(_d, "bank")) else os.path.dirname(_d)   
 BANK = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "bank")
 SKILLS = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "skills.json")
 
-BATCH = None   # default: every bank/*.json (all 55 skills)
+BATCH = None   # default: every bank/*.json
 # Optional: VALIDATE_SKILLS="a,b,c" checks those skills; VALIDATE_SKILLS=ALL checks every bank/*.json present.
 _vs = os.environ.get("VALIDATE_SKILLS", "ALL").strip() or "ALL"
 if _vs == "ALL":
@@ -23,58 +23,8 @@ if _vs == "ALL":
 elif _vs:
     BATCH = [x.strip() for x in _vs.split(",") if x.strip()]
 
-# Skills with NO dependents in the draft DAG: round-4 previews may point to these
-# conceptually-later skills instead (they are not DAG descendants; flagged in the report).
-LEAF_PREVIEW_ALLOWED = {
-    'step-resp': {'octc', 'cs-cap-load', 'slew', 'stability'},
-    'freq-char': {'noise-dist', 'opamp-fr', 'fb-errors', 'freq-basics'},
-    'rlc':       {'amp-compensation', 'freq-basics', 'opamp-fr'},
-    'ac-power':  {'slew', 'datasheet', 'cs-intro'},
-    'mos-cv':    {'mos-caps', 'nmos-regions', 'triode', 'mosfet-struct'},
-    'mos-fields': {'nmos-regions', 'square-law', 'mos-caps', 'body-effect', 'triode'},
-}
-# batch2b leaf/conceptual follow-ons (skills with no DAG dependents, or whose natural follow-on is not a DAG descendant)
-# batch v2 (66 remaining EE 105 skills): leaf skills and conceptual follow-ons
-LEAF_PREVIEW_ALLOWED.update({
-    'ic-fab':     {'mosfet-struct'},
-    'sheet-res':  {'mos-caps', 'triode', 'square-law'},
-    'solar-cell': {'led', 'diode-ss'},
-    'led':        {'diode-ss', 'mos-caps'},
-})
-LEAF_PREVIEW_ALLOWED.update({
-    'bias-coupling': {'freq-basics', 'diff-intro', 'cs-cascade'},
-    'bias-current': {'datasheet', 'noise-dist'},
-    'datasheet':    {'cmrr', 'ft', 'diff-intro'},
-    'stability':    {'miller', 'cs-cap-load', 'ft', 'cmrr'},
-    'fb-errors':    {'degeneration', 'cd', 'cs-analysis'},
-    'fb-impedance': {'cd', 'degeneration', 'cs-analysis', 'two-port'},
-    'inverting':    {'miller', 'cs-analysis', 'degeneration', 'cs-brute'},
-    'diode-ss':     {'bjt-ss', 'ss-model', 'mos-caps', 'ft', 'bjt-action'},
-})
-
-LEAF_PREVIEW_ALLOWED.update({   # batches 4-9 (post-merge): leaf skills -> conceptual follow-ons
-    'pmos':        {'high-load', 'cs-analysis', 'mirror-load', 'cascode-bias'},
-    'bjt-ss':      {'cs-analysis', 'ft', 'cd', 'diff-intro'},
-    'ft':          {'miller', 'cs-cascade-freq', 'cd-freq', 'octc'},
-    'ref-gen':     {'cascode-bias', 'big-circuit', 'offset'},
-    'amp-choice':  {'cascode-amp', 'big-circuit', 'cs-cascade'},
-    'high-load':   {'cascode-src', 'mirror-load', 'cascode-amp'},
-    'cascode-src': {'cascode-amp', 'cascode-bias'},
-    'diff-dc':     {'half-circuit', 'cmrr', 'mirror-load'},
-    'cg-freq':     {'cascode-amp', 'octc'},
-    'mirror-load': {'offset', 'opamp-models', 'gbw'},
-    'cd-freq':     {'big-circuit', 'octc'},
-    'cs-cascade-freq': {'gbw', 'amp-compensation', 'opamp-fr'},
-    'octc':        {'opamp-fr', 'amp-compensation', 'cascode-amp'},
-    'cs-cap-load': {'amp-compensation', 'opamp-fr', 'gbw'},
-    'cascode-bias': {'opamp-models', 'big-circuit'},
-    'big-circuit': {'opamp-models', 'mirror-load', 'noise-dist'},
-})
-
 errors, warns = [], []
-# v3 application leaves
-LEAF_PREVIEW_ALLOWED.update({"lti-circuits": ["cs-cap-load", "octc", "slew"], "freq-resp-circuits": ["noise-dist", "opamp-fr", "two-port"], "bode-circuits": ["freq-basics", "gbw", "rlc"], "fb-amp": ["fb-amp-errors", "fb-impedance", "gbw", "inverting"], "fb-amp-errors": ["cd", "cs-analysis", "degeneration", "opamp-fr"], "amp-compensation": ["cs-cap-load", "miller", "opamp-fr"], "lti-mech": ["cruise-control", "second-order-sys", "sys-id"], "loop-margin-design": ["loop-shaping", "robust-stability", "time-delay"]})
-LEAF_PREVIEW_ALLOWED = {k: set(v) for k, v in LEAF_PREVIEW_ALLOWED.items()}
+
 def err(sid, msg): errors.append(f"[{sid}] {msg}")
 def warn(sid, msg): warns.append(f"[{sid}] {msg}")
 
@@ -83,19 +33,6 @@ try:
 except Exception as e:
     print("cannot read skills json:", e); sys.exit(2)
 skills = {s['id']: s for s in sk['skills']}
-
-# descendants (skills that have X as a direct or indirect prerequisite)
-children = {i: set() for i in skills}
-for s in skills.values():
-    for p in s['prereqs']:
-        children[p].add(s['id'])
-def descendants(x):
-    out, stack = set(), [x]
-    while stack:
-        for c in children[stack.pop()]:
-            if c not in out:
-                out.add(c); stack.append(c)
-    return out
 
 ids_seen = set()
 n_q = n_mc = n_num = 0
@@ -156,7 +93,6 @@ for sid in BATCH:
     got_ids = {q.get("id") for q in qs}
     if got_ids != expected_ids:
         err(sid, f"id set mismatch: missing {sorted(expected_ids - got_ids)}, extra {sorted(x for x in got_ids - expected_ids if x)}")
-    allowed_prev = descendants(sid) | LEAF_PREVIEW_ALLOWED.get(sid, set())
     for q in qs:
         n_q += 1
         qid = q.get("id", "<no id>")
@@ -214,10 +150,6 @@ for sid in BATCH:
                 for x in pv:
                     if x not in skills: err(qid, f"preview id '{x}' not in skills JSON")
                     elif x == sid: err(qid, "preview points at the skill itself")
-                    elif x not in allowed_prev:
-                        err(qid, f"preview '{x}' is not a later skill (no prereq path from {sid})")
-                    elif x not in descendants(sid):
-                        warn(qid, f"preview '{x}' is a conceptual (non-DAG) follow-on; {sid} has no dependents in the JSON")
         else:
             if "preview" in q: err(qid, "preview only allowed in round 4")
     for r in (1, 2, 3, 4):

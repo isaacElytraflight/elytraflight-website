@@ -4,6 +4,22 @@ Read this file once before opening anything else. Then open only the path you ne
 
 A content batch reads `docs/validator-cheatsheet.md` next. That page is the bank, explainer, and gate rules. Do not open `skilltree/validate_bank.py`, `tools/skilltree-content/validate_bank.py`, `run_gates.py`, `write_batch_docs.py`, or a gate module to learn a rule.
 
+## Content versus tests
+
+Tests never overlap content. A correct content pull request that cannot pass a gate is a tooling bug: report it, and do not patch the validator, the tests, or the shared tools in that pull request. Content pull requests never edit UI, CSS, JS, Puppeteer tests, or shared tooling, including `skilltree/validate_bank.py`, `tools/skilltree-content/validate_bank.py`, `public/skilltree/tests/test-merge.js`, `write_batch_docs.py`, and `run_gates.py` timeouts. They run only `python3 tools/skilltree-content/build.py`, `python3 tools/skilltree-content/run_gates.py --batch <id> --summary --no-browser` in the foreground (no tmux polling), and the batch verifier. A browser-suite failure is out of scope.
+
+Real-content tests keep structural invariants: every prerequisite exists, the graph has no cycle, master leaves 0 skills at Level 2, and every Level 2 extra is a real outside prerequisite. Planner behavior is tested on a synthetic graph built inside the test, with no live skill id, name, or count. Round-4 `preview` ids are other live skills. There is no per-leaf allowlist.
+
+## Run budget
+
+- `bash tools/skilltree-content/show.sh <file> <function>` once. Do not re-read a range, a file you just edited, or `public/skilltree/skilltree.js`. Name functions, not line numbers.
+- `bash tools/skilltree-content/find.sh <pattern> <directory>`. For the app, the directory is `public/skilltree`. For banks and docs, pass `skilltree/` or `docs/`. Never glob the repo root.
+- `git diff --stat` or `git diff -U0 | head -60`. No whole diffs and no process lists.
+- UI checks go through `bash tools/skilltree-content/ui_test.sh` with one test-name regex. Never the full gate or the browser suite. A timeout is final: do not rerun it by hand. No debug logging. At most 3 screenshots. Prefix every ad-hoc browser or Puppeteer script with `timeout 60`.
+- Reproduce an audio bug only with `node public/skilltree/tests/test-music-render.js` or `node tools/space-music/render.mjs`.
+- Merge `origin/main` once, immediately before the final `bash tools/skilltree-content/wait_bugbot.sh`. `bash tools/skilltree-content/bump_tokens.sh` runs once, on the final commit. Do not change `public/skilltree/index.html` `?v=` tokens by hand.
+- There is no Bugbot round cap. On `FINDINGS`, fix and run `wait_bugbot.sh` again until the latest head is clean. Stop on `TIMEOUT` or `TOO_LARGE` (exit 3). A finding in a file you did not author that arrived via merge: reply `out of scope, arrived via merge`.
+
 ## UI
 
 The live sidebar is the to-do list (`#todoBook`), the course scope picker, and the skill panel (`#panel`). Edit the three served files. No generator writes them.
@@ -118,11 +134,16 @@ Mechanical bank edits (small, predictable, scripted changes across existing bank
 
 Walk this list before the final push. A content batch copies [`docs/agent-briefs/content-batch-template.md`](agent-briefs/content-batch-template.md) and still checks the content rows here.
 
+Before every push, put a states × disruptions table in the pull request. States are the modes and data shapes this change touches. Disruptions are reload, a second tab, timeout, a failed save, a late async reply, and a second call. Each cell is the outcome. Add a test for any surprising cell. For each new toggle, mode, or lifecycle path, note what it tears down and what a second call, a reload, or a hidden document does, and add one second-call test.
+
 - [ ] **FIG (content):** Figure geometry and labels match the problem values. For every figure, check direction (weights down, rotation sense, launch path), angles, distance ordering, and float/submerge fractions against the stem's numbers. No label overlaps a drawn body, no clipping, and no answer leakage in the figure or its alt text.
-- [ ] **Hit testing (tree editor):** Hit tests use the same geometry, scale, and paint order as the drawing. Topmost painted item wins. Pointer, wheel, and key routing agree on that target. Never reuse culling bounds as hit areas. Test a click on a visible point of a large or scaled item, including extreme scale values.
-- [ ] **Failed/early load:** Test a failed load and a load before data is ready. Fail closed: Save stays disabled or never writes defaults (especially `is_public`). In-flight saves are generation-checked, and a late async load does not overwrite newer state with a stale result. Errors are cleared on restart. A second init or load call adds no duplicate listeners.
+- [ ] **Hit testing (tree editor):** Hit tests use the drawn geometry, scale, and paint order. Topmost painted item wins. Pointer, wheel, and widget-key routing use that same lookup key. Never reuse culling bounds as hit areas. Test a click on a visible point of a large or scaled item, including extreme scale values. A canvas transition commits with the model.
+- [ ] **Failed/early load:** Test a failed load and a load before data is ready. Fail closed: Save stays disabled or never writes defaults (especially `is_public`). A re-render drops a stale mode, selection, or error. Sync accepts a legacy shape and does not clamp-overwrite a newer record. In-flight saves are generation-checked, and a check after `await` drops a stale reply. Errors are cleared on restart. A second init or load call adds no duplicate listeners.
 - [ ] **Scale params:** When adding a size, scale, or thickness parameter, clamp and validate it. Find every consumer of that geometry (hit pads, culling pads, glow, fit bounds, labels, flags) and scale it too. Everything follows the scaled geometry.
-- [ ] **Tour/panel (UI):** Any change to `#panel` placement or chrome runs the tour tests at ~600px height, at 600px width, and at phone width. The tour avoids `#panel` and refreshes on camera move and `setView`.
+- [ ] **Tour/panel (UI):** Any change to `#panel` placement or chrome runs the tour tests at ~600px height, at 600px width, at phone width, and at 390×600, including z-index where chrome overlaps. The tour avoids `#panel` and refreshes on camera move and `setView`.
+- [ ] **Audio lifecycle:** Creating an `AudioContext` or oscillator also defines the gesture that starts it, and what a second call, a reload, and a hidden document tear down.
+- [ ] **Startup and parsers:** File load finishes before the catalog is treated as ready. Parser tests include an empty delimiter, a doubled delimiter, a trailing delimiter, and a nested delimiter.
+- [ ] **Supabase:** Grants are explicit and caps fail closed.
 - [ ] **Stem wording (content):** Question stems are balanced and unambiguous. Write formulas with explicit parentheses, e.g. `(y − ŷ)^2`, never "the square of A minus B".
 - [ ] **Summary sync (content):** When a bank or explainer claim is corrected, update the skill summary in `skills.json` in the same PR. Regenerate the gate summary and the batch docs so they stay in sync with the content.
 - [ ] **Tooling:** Changes to `write_batch_docs.py` are run in all three modes below, and each mode that writes a batch still updates `docs/CHANGELOG.md` and `docs/content-versions.json` (changelog upsert keeps other batches; a version row already listed stays, and a higher version updates that row):

@@ -36,7 +36,7 @@ Search with `bash tools/skilltree-content/find.sh <pattern> [path...]`. With no 
 
 Iterate with the slice generator and verifier. On the candidate, run `python3 tools/skilltree-content/run_gates.py --batch <batch-id> --docs --summary` once. See Gates for the `--docs` rewrite and the summary table. A content-only pull request skips Puppeteer; one short smoke check is enough.
 
-After pushing, run `bash tools/skilltree-content/wait_bugbot.sh <head sha> <pr>` in that same run and do not end the run until it returns. Always pass the PR number. On `TOO_LARGE` (exit 3) do not merge; stop and report to the owner. `mergeStateStatus` stays `BLOCKED` / `REVIEW_REQUIRED` because the `main` ruleset requires an approving review. Merge only on `CLEAN`, `SKIPPED`, or `SKIPPED-CLEAN`, with the gates passing and the pull request mergeable: `gh pr merge <n> --squash --admin --match-head-commit <sha>`. Without `--admin` the merge fails. On `FINDINGS`, fix and wait again, at most two fix rounds. Recurring catches: invalid symbolic sample ranges, non-unique order chains, ambiguous wording, a prompt name that differs from the graded name (`K_p` vs `Kp`), and over-strong claims.
+After pushing, run `bash tools/skilltree-content/wait_bugbot.sh <head sha> <pr>` in that same run and do not end the run until it returns. Always pass the PR number. On `TOO_LARGE` (exit 3) do not merge; stop and report to the owner. `mergeStateStatus` stays `BLOCKED` / `REVIEW_REQUIRED` because the `main` ruleset requires an approving review. Merge only on `CLEAN`, `SKIPPED`, or `SKIPPED-CLEAN`, with the gates passing and the pull request mergeable: `gh pr merge <n> --squash --admin --match-head-commit <sha>`. Without `--admin` the merge fails. On `FINDINGS`, fix and wait again, with no round cap, until the latest head is clean. Recurring catches: invalid symbolic sample ranges, non-unique order chains, ambiguous wording, a prompt name that differs from the graded name (`K_p` vs `Kp`), and over-strong claims.
 
 Mechanical bank edits (small, predictable, scripted changes across existing banks, e.g. normalizing a field value, with no new questions or wording changes) skip Bugbot: merge with `--squash --admin --match-head-commit <sha>` once `run_gates.py --summary` passes and the PR is mergeable, and say "Bugbot skipped: mechanical bank edit" in the PR body. Bugbot still runs for code, tooling and new or reworded content.
 
@@ -63,7 +63,7 @@ Read `docs/agent-map.md` first. Then read each file below once. Do not re-read a
 - `order(rnd, prompt, steps, explanation)`: steps in the correct order. The quiz shuffles them.
 - `find_error(rnd, prompt, steps, flaw, explanation, reasons=..., correct_reason=...)`: `flaw` is the 0-based index of the one wrong step.
 - `multi(rnd, prompt, options, correct, explanation)`: `correct` is every correct index. Grading is all-or-nothing.
-- Round 4 needs `preview`, a list of descendant skill ids. A skill with no descendants needs an entry in `LEAF_PREVIEW_ALLOWED` inside `skilltree/validate_bank.py`.
+- Round 4 needs `preview`, a list of other live skill ids. The id is in the graph and is not the skill itself. It does not have to be a descendant, and there is no per-leaf allowlist in `skilltree/validate_bank.py`.
 - `save_explainer(sid, title, sections)` writes `skilltree/explainers/<id>.json`. Sections are idea, key equations, worked example, pitfalls, where this leads. 250–500 words, at least one figure, and the worked example uses none of that skill's quiz numbers.
 
 `deep_quota(n)` is `ceil(3n/12)`, at least 25% rounded up. A 12-question bank needs at least 3 questions of type symbolic, order, error, or multi.
@@ -132,7 +132,7 @@ gh pr merge <n> --squash --admin --match-head-commit <sha>
 
 The repository deletes the head branch. `CLEAN` means the check finished with no findings. `SKIPPED` means the check completed as skipped. `SKIPPED-CLEAN` means this head was skipped because no file changed since the last review, and that review succeeded. It is mergeable on the same terms as `CLEAN`. A check-run result that says the pull request is too large to review is `FINDINGS`, not `CLEAN`, `SKIPPED`, or `SKIPPED-CLEAN`. `TOO_LARGE` (exit 3) means Bugbot posted that the pull request is too large and created no check-run. Do not merge. Stop and report to the owner.
 
-On `FINDINGS`, fix them, push, and run `wait_bugbot.sh` again. At most two fix rounds. A text-only fix does not need another full gate run. If findings are still open after the second fix round, or the line is `TIMEOUT` or `TOO_LARGE`, do not merge. Stop and report the result to the owner.
+On `FINDINGS`, fix them, push, and run `wait_bugbot.sh` again. There is no round cap: keep fixing until the latest head is clean. A text-only fix does not need another full gate run. If the line is `TIMEOUT` or `TOO_LARGE`, do not merge. Stop and report the result to the owner. A finding in a file you did not author that arrived via merge: reply `out of scope, arrived via merge`.
 
 Mechanical bank edits (small, predictable, scripted changes across existing banks, e.g. normalizing a field value, with no new questions or wording changes) skip Bugbot: merge with `--squash --admin --match-head-commit <sha>` once `run_gates.py --summary` passes and the PR is mergeable, and say "Bugbot skipped: mechanical bank edit" in the PR body. Bugbot still runs for code, tooling and new or reworded content.
 
@@ -142,8 +142,9 @@ Outside contributors do not self-merge. Branch protection on `main` uses a rules
 
 ## Efficiency
 
-- Read `docs/agent-map.md` first, then `docs/validator-cheatsheet.md`. Do not open validator or gate source. Do not re-read a file you just edited. See Working habits below.
-- Never grep or glob over `public/skilltree/banks`, `public/skilltree/explainers`, or the whole repo. Use `bash tools/skilltree-content/find.sh`.
+- Read `docs/agent-map.md` first, then `docs/validator-cheatsheet.md`. Do not open validator or gate source. Do not re-read a file you just edited, a range you already printed, or `skilltree.js`. Read a function once with `bash tools/skilltree-content/show.sh` and name the function, not a line number. See Working habits below.
+- Never grep or glob over `public/skilltree/banks`, `public/skilltree/explainers`, or the whole repo. Use `bash tools/skilltree-content/find.sh <pattern> <directory>` with an explicit directory: `public/skilltree` for the app, `skilltree/` or `docs/` otherwise.
+- Review a change with `git diff --stat` or `git diff -U0 | head -60`. Do not print a whole diff or a process list. UI tests go through `bash tools/skilltree-content/ui_test.sh`, targeted only. A content batch does not run the full browser suite. Do not rerun a suite that timed out. At most 3 screenshots. `timeout 60` on every ad-hoc browser script. No debug logging.
 - Do not search the web unless the brief asks.
 - Use the shared helpers. Do not paste a new bank writer or numeric-check loop.
 - Focused tests while working, then one `run_gates.py --batch <id> --docs --summary` at the end. Read that table, not a full gate log.

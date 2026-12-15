@@ -21,7 +21,13 @@ Edit only this batch's files:
 - batch docs: `docs/batches/<batch-id>.json`, the brief and report `write_batch_docs.py` writes for this id, and the changelog and version rows that command updates
 - build outputs of `python3 tools/skilltree-content/build.py` and of `run_gates.py` for this batch (hashed served files, `docs/catalog-snapshot.json`, `docs/gates/<batch-id>.json`)
 
-No CSS, JS, `index.html`, `test.js`, `write_batch_docs.py`, or `run_gates.py` edits. Do not edit `skilltree/deep_quota_grandfather.json`.
+Tests never overlap content. A test may lock structure (every prerequisite exists, no cycle, master leaves 0 skills at Level 2, every Level 2 extra is a real outside prerequisite). It must not lock skill ids, names, or counts. Planner behavior belongs on a synthetic graph inside the test.
+
+A content change that is structured correctly and still fails a gate is a tooling bug. Report it. Do not patch the validator, the tests, or the shared tools in the content pull request.
+
+Content PRs never edit UI, CSS, JS, Puppeteer tests, or shared tooling. That includes `skilltree/validate_bank.py`, `tools/skilltree-content/validate_bank.py`, `public/skilltree/tests/test-merge.js`, `public/skilltree/tests/test.js`, `write_batch_docs.py`, and `run_gates.py` timeouts. Do not edit `skilltree/deep_quota_grandfather.json`.
+
+Run only `python3 tools/skilltree-content/build.py`, `python3 tools/skilltree-content/run_gates.py --batch <id> --summary --no-browser` (foreground, no tmux polling), and the batch verifier.
 
 ## Gates and commands
 
@@ -31,7 +37,7 @@ No CSS, JS, `index.html`, `test.js`, `write_batch_docs.py`, or `run_gates.py` ed
 - Prefix any ad-hoc browser or screenshot command with `timeout 60`.
 - Run `bash tools/skilltree-content/bump_tokens.sh` once, on the final commit only.
 - Merge `origin/main` at most once, immediately before the final `wait_bugbot.sh`. Do not merge main in the middle of a Bugbot loop. Use `tools/skilltree-content/sync_main.sh` when available.
-- Run `bash tools/skilltree-content/wait_bugbot.sh <sha> <pr>` in the foreground and wait until it returns. `SKIPPED-CLEAN` is clean. Stop on `BUGBOT_TOO_LARGE_TO_REVIEW` or `TIMEOUT`.
+- Run `bash tools/skilltree-content/wait_bugbot.sh <sha> <pr>` in the foreground and wait until it returns. `SKIPPED-CLEAN` is clean. There is no Bugbot round cap: on `FINDINGS`, fix and run it again until the latest head is clean. Stop on `BUGBOT_TOO_LARGE_TO_REVIEW` or `TIMEOUT`.
 - A Bugbot finding in a file you did not author, including one that arrived via merge: do not edit it. Reply on the thread with `out of scope, arrived via merge`, list it as a follow-up, and stop.
 - No force-push and no rebase. No deploy, no SQL, and no secrets. Do not merge.
 
@@ -43,7 +49,13 @@ No CSS, JS, `index.html`, `test.js`, `write_batch_docs.py`, or `run_gates.py` ed
 - Learner-facing text is original and copyright-safe. Do not copy or closely paraphrase a textbook, reader, slides, homework, exam, or solution.
 - Prerequisites are listed on the skill and are enough for the bank. Each question stem is self-contained: it states the values it needs and does not refer to another question.
 - The verifier is independent: `skilltree/verify_<batch-id>.py` does not import the generator, and it prints `0 mismatches`.
-- Before the final push, walk the content rows of the pre-push checklist in `docs/agent-map.md` (FIG, stem parentheses, summary sync).
+- Before the final push, walk the pre-push checklist in `docs/agent-map.md` (FIG, stem parentheses, summary sync, and the Bugbot rows for the files you touched).
+- Before every push, put a states × disruptions table in the pull request. States are the modes and data shapes you touched. Disruptions are reload, a second tab, timeout, a failed save, a late async reply, and a second call. Each cell is the outcome. Add a test for any surprising cell. For each new toggle, mode, or lifecycle path, note what it tears down and what a second call, a reload, or a hidden document does, and add one second-call test.
+- Read a symbol once with `bash tools/skilltree-content/show.sh`. Do not re-read a range, a file you just edited, or `skilltree.js`. Name functions, not line numbers.
+- Search with `bash tools/skilltree-content/find.sh <pattern> public/skilltree` (or `skilltree/` and `docs/` by explicit path). Never glob the repo root.
+- Review with `git diff --stat` or `git diff -U0 | head -60`. Do not print a whole diff or a process list.
+- UI tests go through `bash tools/skilltree-content/ui_test.sh`, one targeted name, never the full gate or browser suite. Do not rerun a timed-out suite by hand. No debug logging. At most 3 screenshots.
+- Reproduce an audio bug only with `node public/skilltree/tests/test-music-render.js` or `node tools/space-music/render.mjs`.
 
 ## Deliverables
 
