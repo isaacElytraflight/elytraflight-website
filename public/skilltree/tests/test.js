@@ -17203,6 +17203,48 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
+  await test('a failed quiz start restores the skill panel', async () => {
+    const p = await newPage(browser);
+    try {
+      await openSkill(p, 'bode');
+      const failed = await p.evaluate(() => {
+        try {
+          window.__skillgrove.qa.startQuiz('no-such-skill', 1, 'practice', [{ prompt: 'x' }]);
+          return { threw: false };
+        } catch (e) {
+          const panel = document.getElementById('panel');
+          return {
+            threw: true,
+            msg: String(e && e.message || e),
+            open: document.body.classList.contains('quiz-open'),
+            quiz: document.getElementById('quiz').classList.contains('open'),
+            start: !!document.getElementById('startBtn'),
+            note: !!(panel && panel.textContent.includes('Finish or leave the current quiz')),
+            panelOpen: !!(panel && panel.classList.contains('open'))
+          };
+        }
+      });
+      assert.strictEqual(failed.threw, true, failed.msg || 'startQuiz should throw for an unknown skill');
+      assert.ok(/id/.test(failed.msg), 'the throw is from rendering the missing skill, after the panel was rebuilt: ' + failed.msg);
+      assert.strictEqual(failed.open, false, 'a failed start clears the cover');
+      assert.strictEqual(failed.quiz, false, 'a failed start closes the overlay');
+      assert.strictEqual(failed.note, false, 'the in-quiz note does not stay on the panel');
+      assert.strictEqual(failed.start, true, 'the start button is back');
+      assert.strictEqual(failed.panelOpen, true, 'the panel stays open');
+      await p.evaluate(async () => {
+        await window.__skillgrove.qa.fetchBank('bode');
+        const qs = window.__skillgrove.qa.bankCache().bode.filter(q => q.round === 1).slice(0, 1);
+        if (!qs.length) throw new Error('bode bank was empty');
+        window.__skillgrove.qa.startQuiz('bode', 1, 'practice', qs);
+      });
+      assert.strictEqual(await p.evaluate(() => document.body.classList.contains('quiz-open')), true, 'a later start still opens');
+      await p.evaluate(() => window.__skillgrove.qa.closeQuizUI());
+      assert.strictEqual(await p.evaluate(() => document.body.classList.contains('quiz-open')), false);
+    } finally {
+      await p._ctx.close();
+    }
+  });
+
   await test('reduced motion disables decorative tree animations', async () => {
     const p = await newPage();
     await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);

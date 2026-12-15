@@ -4411,6 +4411,9 @@ function startQuiz(id, round, mode, qs) {
     if (mode !== 'diagnostic') sgEmit('quiz_start', { skill_id: id, round: round, mode: mode, q_count: qs.length });
   } catch (e) {
     closeQuizUI();
+    // renderPanel ran while the quiz was open, so it showed the in-quiz note
+    // and left out the start button. Rebuild it now that the quiz is gone.
+    renderPanel();
     throw e;
   }
 }
