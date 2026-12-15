@@ -8,6 +8,7 @@
     "limb_thickness": 1,
     "shoot_thickness": 1,
     "twig_thickness": 1,
+    "twig_length": 1.25,
     "leaf_spacing": 1,
     "twig_spacing": 1
   },

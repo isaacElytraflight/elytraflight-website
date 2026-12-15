@@ -577,6 +577,19 @@
     paintAll();
   }
 
+  function drawnTwigGap(style) {
+    if (!model || !model.shoots) return 0;
+    var sum = 0;
+    var n = 0;
+    model.shoots.forEach(function (shoot) {
+      var count = shoot.twigs ? shoot.twigs.length : 0;
+      if (count < 2) return;
+      sum += R.twigGapUnits(style, shoot.length, count);
+      n += 1;
+    });
+    return n ? sum / n : 0;
+  }
+
   function syncStyle() {
     if (!shape) return;
     var style = R.resolveStyle(shape);
@@ -590,7 +603,11 @@
       var shown = value.toFixed(2);
       var label = document.getElementById(input.id + 'Value');
       if (label) label.textContent = shown;
-      input.setAttribute('aria-valuetext', shown);
+      var units = key === 'twig_spacing' ? drawnTwigGap(style) : R.controlUnits(key, style, shape.trunk);
+      var cmText = R.formatCentimeters(units);
+      var cm = document.getElementById(input.id + 'Cm');
+      if (cm) cm.textContent = cmText;
+      input.setAttribute('aria-valuetext', shown + ', ' + cmText);
       var lim = R.STYLE_LIMITS[key];
       if (lim) {
         input.min = String(lim[0]);
@@ -665,7 +682,8 @@
     var reset = document.getElementById('btnResetProportions');
     if (reset) reset.addEventListener('click', resetProportions);
     root.addEventListener('wheel', function (event) {
-      event.preventDefault();
+      var slider = event.target && event.target.getAttribute && event.target.getAttribute('type') === 'range';
+      if (slider) event.preventDefault();
       event.stopPropagation();
     }, { passive: false });
   }
@@ -678,7 +696,10 @@
     shape.leaf_scale = value;
     var shown = value.toFixed(2);
     label.textContent = shown;
-    input.setAttribute('aria-valuetext', shown + '×');
+    var cmText = R.formatCentimeters(R.leafUnits(value));
+    var cm = document.getElementById('leafScaleCm');
+    if (cm) cm.textContent = cmText;
+    input.setAttribute('aria-valuetext', shown + '×, ' + cmText);
     input.setAttribute('aria-valuemin', String(LEAF_SCALE_MIN));
     input.setAttribute('aria-valuemax', String(LEAF_SCALE_MAX));
     if (document.activeElement !== input) {
@@ -772,10 +793,17 @@
     return 'green';
   }
 
+  function treeScale() {
+    var s = model && model.style && model.style.tree_size;
+    if (typeof s !== 'number' || !isFinite(s) || s <= 0) return 1;
+    return s;
+  }
+
   function hitShoot(world) {
     if (!model) return null;
-    /* Grab radius for empty space near wood. Only the painted ribbon covers a leaf. */
-    var limit = Math.max(12 / view.k, 8);
+    /* Grab radius for empty space near wood. The floor scales with the tree.
+       Only the painted ribbon covers a leaf. */
+    var limit = Math.max(12 / view.k, 8 * treeScale());
     var shoots = model.shoots;
     var near = null;
     var nearD = limit;
@@ -791,7 +819,7 @@
     for (var s = shoots.length - 1; s >= 0; s--) {
       var shoot = shoots[s];
       var twigs = shoot.twigs || [];
-      var stroke = shoot.id === picked ? 1.25 : 0;
+        var stroke = shoot.id === picked ? 1.25 * treeScale() : 0;
       for (var t = twigs.length - 1; t >= 0; t--) {
         var twig = twigs[t];
         var leaves = twig.leaves || [];
@@ -821,7 +849,7 @@
     var bestD = Infinity;
     var bestOn = false;
     model.limbs.forEach(function (limb) {
-      var limit = Math.max(16 / view.k, 14);
+      var limit = Math.max(16 / view.k, 14 * treeScale());
       var widthAt = limb.widthAt || function (t) { return 28 * (1 - t) + 8 * t; };
       var cover = R.chainCover(world.x, world.y, limb.samples, widthAt, 0);
       var onWood = cover.hit;
@@ -1423,6 +1451,9 @@
     if (tools && tools.dataset.bound !== '1') {
       tools.dataset.bound = '1';
       tools.addEventListener('wheel', function (event) {
+        var popup = event.target && event.target.closest && event.target.closest('.proportion-body');
+        var slider = event.target && event.target.getAttribute && event.target.getAttribute('type') === 'range';
+        if (popup && !slider && popup.scrollHeight > popup.clientHeight + 1) return;
         event.preventDefault();
         event.stopPropagation();
       }, { passive: false });

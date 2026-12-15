@@ -19,10 +19,15 @@
      "style": optional proportions. Missing or invalid keys use the defaults below.
        tree_size, trunk_width, trunk_height, limb_thickness, shoot_thickness,
        twig_thickness, and leaf_spacing default to 1.
+       twig_length defaults to 1.25, one multiplier for every twig, a little
+       longer than the original 22-unit twigs. It scales twig length, the leaves
+       on those twigs, hit ribbons, cull boxes, and fit bounds.
        twig_spacing defaults to 1, which keeps today's gaps. 0 packs a shoot's
        twigs into a tight cluster; the maximum spreads them along the whole shoot.
        tree_size scales the trunk, limbs, shoots, and twigs — lengths and widths —
-       uniformly about the trunk base.
+       uniformly about the trunk base. Its minimum is 0.1.
+       CM_PER_UNIT converts drawing units to centimeters so the seed trunk base
+       is 30 cm across at tree size 1 and trunk width 1.
      "trunk": { "height": number > 0, "base_half_width": number > 0, "top_half_width": number > 0 },
      "limbs": [{ "id", "discipline", "base_t": 0..1 up the trunk, "side": "left"|"right",
                  "angle": degrees, "length": number > 0, "bend": number }],
@@ -402,6 +407,7 @@
     'limb_thickness',
     'shoot_thickness',
     'twig_thickness',
+    'twig_length',
     'leaf_spacing',
     'twig_spacing'
   ];
@@ -413,20 +419,25 @@
     limb_thickness: 1,
     shoot_thickness: 1,
     twig_thickness: 1,
+    twig_length: 1.25,
     leaf_spacing: 1,
     twig_spacing: 1
   };
 
   var STYLE_LIMITS = {
-    tree_size: [0.25, 2.5],
+    tree_size: [0.1, 2.5],
     trunk_width: [0.25, 2.5],
     trunk_height: [0.25, 2.5],
     limb_thickness: [0.25, 2.5],
     shoot_thickness: [0.25, 2.5],
     twig_thickness: [0.25, 2.5],
+    twig_length: [0.5, 2.5],
     leaf_spacing: [0.25, 3],
     twig_spacing: [0, 2]
   };
+
+  /* Seed trunk base is 2 * 96 drawing units. That width is 30 cm at tree size 1. */
+  var CM_PER_UNIT = 30 / 192;
 
   function resolveStyle(shape) {
     var raw = shape && shape.style;
@@ -457,13 +468,95 @@
 
   function metricsOf(style) {
     var s = style.tree_size;
+    var twig = style.twig_length;
+    if (typeof twig !== 'number' || !isFinite(twig)) twig = STYLE_DEFAULTS.twig_length;
     return {
       leafBase: METRICS.leafBase * s,
       leafTip: METRICS.leafTip * s,
       leafGap: METRICS.leafGap * s,
-      twigLength: METRICS.twigLength * s,
+      twigLength: METRICS.twigLength * s * twig,
       clusterCap: 10 * s
     };
+  }
+
+  /* Nominal drawn length, in world units, for one proportions control. */
+  function controlUnits(key, style, trunk) {
+    var resolved = style && typeof style.tree_size === 'number' ? style : resolveStyle({ style: style });
+    var size = resolved.tree_size;
+    var base = trunk && trunk.base_half_width > 0 ? trunk.base_half_width : 96;
+    var height = trunk && trunk.height > 0 ? trunk.height : 820;
+    if (key === 'tree_size' || key === 'trunk_width') return base * 2 * size * resolved.trunk_width;
+    if (key === 'trunk_height') return height * size * resolved.trunk_height;
+    if (key === 'limb_thickness') return 28 * size * resolved.limb_thickness;
+    if (key === 'shoot_thickness') return shootRibbonWidth(0) * size * resolved.shoot_thickness;
+    if (key === 'twig_thickness') return twigRibbonWidth(0) * size * resolved.twig_thickness;
+    if (key === 'twig_length') return METRICS.twigLength * size * resolved.twig_length;
+    if (key === 'leaf_spacing') {
+      var twigLen = METRICS.twigLength * size * resolved.twig_length;
+      var baseCluster = Math.min(twigLen * 0.4, 10 * size);
+      return Math.min(twigLen * 0.92, baseCluster * resolved.leaf_spacing);
+    }
+    return 0;
+  }
+
+  /* Mean center-to-center gap from the same placement as the drawn twigs. */
+  function twigGapUnits(style, shootLen, count) {
+    var dists = twigDistances(count, shootLen, style);
+    if (!dists || dists.length < 2) return 0;
+    var sum = 0;
+    for (var i = 1; i < dists.length; i++) sum += dists[i] - dists[i - 1];
+    return sum / (dists.length - 1);
+  }
+
+  function leafUnits(leafScale) {
+    var ink = LEAF_INK_HEIGHT > 0 ? LEAF_INK_HEIGHT : 1;
+    return ink * METRICS.leafScale * leafMultiplier({ leaf_scale: leafScale });
+  }
+
+  /* Vertical span of the drawn fan, sampled along the blade curves. */
+  function inkHeight(d) {
+    var tokens = d.match(/[MLCZ]|-?\d*\.?\d+/g);
+    var i = 0;
+    var y = 0;
+    var minY = Infinity;
+    var maxY = -Infinity;
+    function add(py) {
+      if (py < minY) minY = py;
+      if (py > maxY) maxY = py;
+    }
+    while (tokens && i < tokens.length) {
+      var cmd = tokens[i++];
+      if (cmd === 'Z' || cmd === 'z') continue;
+      if (cmd === 'M' || cmd === 'L') {
+        i += 1;
+        y = +tokens[i++];
+        add(y);
+        continue;
+      }
+      if (cmd === 'C') {
+        var y1 = +tokens[i + 1];
+        var y2 = +tokens[i + 3];
+        var y3 = +tokens[i + 5];
+        i += 6;
+        for (var s = 0; s <= 16; s++) {
+          var u = s / 16;
+          var v = 1 - u;
+          add(v * v * v * y + 3 * v * v * u * y1 + 3 * v * u * u * y2 + u * u * u * y3);
+        }
+        y = y3;
+      }
+    }
+    var height = maxY - minY;
+    return isFinite(height) && height > 0 ? height : 0;
+  }
+
+  function formatCentimeters(units) {
+    var cm = units * CM_PER_UNIT;
+    if (!isFinite(cm) || cm < 0) cm = 0;
+    var rounded = Math.round(cm * 100) / 100;
+    if (rounded >= 10 && Math.abs(rounded - Math.round(rounded)) < 0.001) return Math.round(rounded) + ' cm';
+    if (rounded >= 10) return (Math.round(rounded * 10) / 10).toFixed(1) + ' cm';
+    return rounded.toFixed(2) + ' cm';
   }
 
   function limbWidthFn(style) {
@@ -486,7 +579,7 @@
     var m = metricsOf(style);
     var gap = m.leafGap;
     var need = count <= 0 ? m.leafBase : m.leafBase + m.leafTip + Math.max(count - 1, 0) * m.leafGap;
-    if (count > 1 && shootLen + 0.5 < need) {
+    if (count > 1 && shootLen + 0.5 * style.tree_size < need) {
       gap = Math.max(shootLen - m.leafBase - m.leafTip, m.leafGap) / (count - 1);
     }
     var classic = [];
@@ -593,7 +686,7 @@
       }
       var chapters = (chaptersByCourse && chaptersByCourse[shoot.course]) || [];
       var need = requiredLength(chapters.length) * style.tree_size;
-      var short = visualLen + 0.5 < need;
+      var short = visualLen + 0.5 * style.tree_size < need;
       var dists = twigDistances(chapters.length, visualLen, style);
       var sideN = norm(-dir.y, dir.x);
       var leafIndex = 0;
@@ -733,6 +826,7 @@
   var PETIOLE = 'M 0 0 C 0.7 -6, -0.5 -12, 0 -18';
 
   /* Cheap two-lobe fan for leaves that are only a few pixels on screen. No veins. */
+  var LEAF_INK_HEIGHT = inkHeight(BLADE);
   var SIMPLE_BLADE = 'M 0 -14 C -16 -18 -30 -34 -22 -46 C -12 -42 -6 -36 0 -32 C 6 -36 12 -42 22 -46 C 30 -34 16 -18 0 -14 Z';
   var SIMPLE_PETIOLE = 'M 0 0 C 0.5 -6 -0.4 -11 0 -16';
 
@@ -1599,10 +1693,15 @@
 
   root.GinkgoRender = {
     METRICS: METRICS,
+    CM_PER_UNIT: CM_PER_UNIT,
     LEAF_SCALE_MIN: LEAF_SCALE_MIN,
     LEAF_SCALE_MAX: LEAF_SCALE_MAX,
     requiredLength: requiredLength,
     resolveStyle: resolveStyle,
+    controlUnits: controlUnits,
+    twigGapUnits: twigGapUnits,
+    leafUnits: leafUnits,
+    formatCentimeters: formatCentimeters,
     visualTrunk: visualTrunk,
     STYLE_DEFAULTS: STYLE_DEFAULTS,
     STYLE_LIMITS: STYLE_LIMITS,
