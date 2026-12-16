@@ -9784,11 +9784,21 @@ function bindExamGuards() {
   root.addEventListener('wheel', stop, { passive: true });
 }
 
+function markExamResultsSeen() {
+  const session = examSession;
+  if (!session || session.status !== 'finished' || session.resultsSeen === true) return;
+  session.resultsSeen = true;
+  const saved = typeof session.persist === 'function' ? session.persist() : false;
+  if (saved !== true) session.resultsSeen = false;
+}
+
 function closeExamSurface() {
+  const showingResults = examOpen && examSession && examSession.status === 'finished';
   examOpen = false;
   const root = $('exam');
   if (root) root.classList.remove('open');
   syncExamChrome();
+  if (showingResults) markExamResultsSeen();
 }
 
 function installPracticeIndex(listed) {
@@ -10715,6 +10725,7 @@ function renderExam() {
   renderExam.marker = marker;
   syncExamChrome();
   if (!session.result) paintExamTimer();
+  if (examOpen && session.status === 'finished') markExamResultsSeen();
 }
 
 function openSkillFromExam(id) {
@@ -10754,7 +10765,8 @@ function resumeSavedExam() {
     return;
   }
   if (!session) return;
-  if (session.status === 'running' || (session.status === 'finished' && !(loaded && loaded.expired))) showLiveExam();
+  const showFinished = session.status === 'finished' && !(loaded && loaded.expired) && session.resultsSeen !== true;
+  if (session.status === 'running' || showFinished) showLiveExam();
 }
 
 function syncExamCell(index) {
