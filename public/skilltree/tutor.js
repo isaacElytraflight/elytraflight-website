@@ -320,6 +320,16 @@
     const log = $('tutorLog');
     const box = tutorInputBox(input);
     const cap = tutorInputCap(input);
+    // A single line that already fits does not need the height:0 measurement,
+    // which forces layout on every key. A wrapped line, or a tall field that
+    // should shrink back, still falls through.
+    if (!input.value.includes('\n')) {
+      const style = getComputedStyle(input);
+      const line = parseFloat(style.lineHeight) || 0;
+      const pad = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+      const one = line + pad + (box.borderBox ? box.border : 0);
+      if (one > 0 && input.scrollHeight <= line + pad + 1 && input.offsetHeight <= one + 1) return;
+    }
     const before = input.offsetHeight;
     input.style.height = '0px';
     // scrollHeight stops at the padding edge. A border-box height has to add the
@@ -474,6 +484,17 @@
     appendTutorParts(node, core.tutorMessageParts(text));
   }
 
+  function scheduleDraftPreview() {
+    const input = $('tutorInput');
+    const text = input ? input.value : '';
+    if (!core.tutorMessageHasMath(text)) {
+      clearTimeout(scheduleDraftPreview.t);
+      refreshDraftPreview();
+      return;
+    }
+    clearTimeout(scheduleDraftPreview.t);
+    scheduleDraftPreview.t = setTimeout(refreshDraftPreview, 150);
+  }
   function refreshDraftPreview() {
     const preview = $('tutorDraftPreview');
     const input = $('tutorInput');
@@ -531,7 +552,7 @@
       el('form', { id: 'tutorForm', class: 'tutor-compose' }, [
         el('div', { id: 'tutorDraftPreview', class: 'tutor-draft-preview', hidden: true, 'aria-label': 'Equation preview' }),
         el('div', { class: 'tutor-compose-row' }, [
-          el('textarea', { id: 'tutorInput', rows: '1', maxlength: '2000', placeholder: 'Write a message', autocomplete: 'off', 'aria-label': 'Message Professor Ginkgo' }),
+          el('textarea', { id: 'tutorInput', rows: '1', maxlength: '2000', placeholder: 'Write a message', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Message Professor Ginkgo' }),
           el('button', { type: 'button', class: 'btn small', id: 'tutorEq', 'aria-label': 'Insert equation', 'aria-expanded': 'false', title: 'Insert equation' }, 'Eq'),
           el('button', { type: 'submit', class: 'btn primary small', id: 'tutorSend' }, 'Send')
         ]),
@@ -581,7 +602,7 @@
     });
     input.addEventListener('input', () => {
       fitTutorInput();
-      refreshDraftPreview();
+      scheduleDraftPreview();
     });
     document.body.append(panel);
   }
