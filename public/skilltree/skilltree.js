@@ -1194,6 +1194,10 @@ const panelOpen = () => panel && panel.classList.contains('open');
 let view = { x: 20, y: 20, s: 1 }, selected = null, hoverId = null, quizOpen = false;
 let quizEpoch = 0, treeDirty = false, treeFlushQueued = false, pendingPopId = null;
 let layoutMode = 'tree', curPos = {}, morphRaf = 0;
+const tileByKey = new Map();
+let cloneHotKey = '';
+const edgeByKey = new Map();
+const parkedNodes = new Map();
 let rowMode = 'methodical';
 const filter = { playable: true, view: 'tree' };
 let selectedBoxes = new Set();
@@ -1251,22 +1255,11 @@ function buildTile(s, st, boxId) {
   const ci = (boxId && boxById[boxId] && boxById[boxId].color_index != null) ? boxById[boxId].color_index : getSkillColorIndex(s.id);
   const b = el('button', { class: 'tile' + (st ? ' st' : ''), 'data-id': s.id, style: colorVars(ci) + `;--shimmer-delay:${shimmerDelay}`, type: 'button', title: s.name },
     el('span', { class: 'fill' }), el('span', { class: 'nm name', text: s.name }),
-    el('span', { class: 'meta sub' }, el('span', { class: 'pips' }, [0, 1, 2, 3].map(() => el('i'))), el('span', { class: 'tl' }), el('span', { class: 'tag' })),
+    el('span', { class: 'meta sub' }, el('span', { class: 'pips', 'aria-hidden': 'true' }), el('span', { class: 'tl' }), el('span', { class: 'tag' })),
     el('span', { class: 'star', 'aria-hidden': 'true', text: '★' }),
     el('span', { class: 'extstar', 'aria-hidden': 'true', text: '☆' }),
     el('span', { class: 'light', 'aria-hidden': 'true' }, el('span', { class: 'light-dot' })));
   if (boxId) b.dataset.box = boxId;
-  b.addEventListener('click', () => { if (drag.moved) return; selectSkill(s.id); });
-  b.addEventListener('mouseenter', () => { hoverId = s.id; applyEdgeHighlight() });
-  b.addEventListener('mouseleave', () => { hoverId = null; applyEdgeHighlight() });
-  b.addEventListener('focus', () => {
-    hoverId = s.id;
-    // The cull class would skip the card's paint. Drop it in this turn so a
-    // keyboard focus, including one that lands off screen, still draws.
-    if (b.classList.contains('offscreen')) b.classList.remove('offscreen');
-    applyEdgeHighlight();
-  });
-  b.addEventListener('blur', () => { hoverId = null; applyEdgeHighlight() });
   return b;
 }
 
@@ -1293,14 +1286,13 @@ function scopeForPlan() {
 function refreshTile(b) {
   const id = b.dataset.id, s = byId[id], t = tierOf(id), soon = !isPlayable(id), ready = isReady(id);
   const st = b.classList.contains('st');
-  const hot = b.classList.contains('clone-hot');
+  const hot = cloneHotKey !== '' && (b.dataset.place || b.dataset.id) === cloneHotKey;
   const boxDimmed = !tileInScope(b);
   const lightMode = b.classList.contains('light-mode');
   const offscreen = b.classList.contains('offscreen');
   const benchCard = b.classList.contains('bench-card');
   b.className = 'tile' + (st ? ' st' : '') + ' t' + t + (soon ? ' soon' : '') + (ready ? ' ready' : '') + (selected === id ? ' sel' : '') + (boxDimmed ? ' boxdim' : '') + (lightMode ? ' light-mode' : '') + (hot ? ' clone-hot' : '') + (offscreen ? ' offscreen' : '') + (benchCard ? ' bench-card' : '');
   b.style.setProperty('--fill', FILL[t] + '%');
-  b.querySelectorAll('.pips i').forEach((p, i) => p.classList.toggle('on', t > i));
   b.querySelector('.tl').textContent = soon ? '' : TIERS[t];
   const tag = b.querySelector('.tag'); tag.textContent = soon ? 'SOON' : (ready ? 'READY' : ''); tag.style.display = (soon || ready) ? '' : 'none';
   const gaps = (!soon && t === 0 && !ready) ? prereqGaps(id).length : 0;
@@ -1427,6 +1419,7 @@ function syncCloneTags() {
     list.forEach(p => {
       const n = L.nodes[p.key];
       if (!n) return;
+      if (!treeMountAll() && !(world && world.classList.contains('morphing')) && !tileByKey.has(p.key)) return;
       const btn = el('button', {
         type: 'button', class: 'clone-tag', 'data-place': p.key, 'data-id': sid,
         title: list.length + ' copies of this skill',
@@ -1454,6 +1447,7 @@ function syncStubs() {
   stubLayer.innerHTML = '';
   const stubs = (curL() && curL().stubs) || [];
   stubs.forEach(st => {
+    if (!treeMountAll() && !(world && world.classList.contains('morphing')) && !tileByKey.has(st.key)) return;
     const names = st.hidden.map(id => (byId[id] && byId[id].name) || id).join(', ');
     const n = curL().nodes[st.key];
     const node = el('div', {
@@ -1492,6 +1486,9 @@ function retargetTile(tile, place, starts) {
   tile.dataset.place = place.key;
   if (place.boxId) tile.dataset.box = place.boxId;
   else delete tile.dataset.box;
+  if (oldKey !== place.key && tileByKey.get(oldKey) === tile) tileByKey.delete(oldKey);
+  if (oldKey !== place.key && oldKey === cloneHotKey) tile.classList.remove('clone-hot');
+  tileByKey.set(place.key, tile);
   if (oldKey !== place.key) applyTileColor(tile, place.skillId, place.boxId);
 }
 
@@ -1562,15 +1559,22 @@ function syncTiles() {
       claim(bestT, bestP);
     }
   });
-  existing.forEach(t => { if (!claimed.has(t)) t.remove(); });
+  existing.forEach(t => {
+    if (claimed.has(t)) return;
+    const key = t.dataset.place || t.dataset.id;
+    if (tileByKey.get(key) === t) tileByKey.delete(key);
+    t.remove();
+  });
   places.forEach(p => {
     if (placed.has(p.key)) return;
+    if (!treeMountAll()) return;
     const s = byId[p.skillId];
     if (!s) return;
     const tile = buildTile(s, false, p.boxId);
     tile.dataset.place = p.key;
     if (lightsMode) tile.classList.add('light-mode');
     world.append(tile);
+    tileByKey.set(p.key, tile);
     const dest = destOf(p.key);
     let best = null, bestD = Infinity;
     Object.keys(starts).forEach(k => {
@@ -1597,17 +1601,12 @@ function syncTiles() {
 }
 
 function syncEdges() {
-  edgeEls.splice(0).forEach(e => { e.path.remove(); e.dot.remove(); });
-  const NS = 'http://www.w3.org/2000/svg';
-  const list = layoutMode === 'grouped' ? ((layout.grouped && layout.grouped.edges) || []) : ((layout.tree && layout.tree.edges) || []);
-  list.forEach(e => {
-    const path = document.createElementNS(NS, 'path');
-    const dot = document.createElementNS(NS, 'circle');
-    dot.setAttribute('r', '3.2');
-    path.style.setProperty('--edge', edgeColorVar(e.to));
-    edgesSvg.append(path, dot);
-    edgeEls.push({ from: e.from, to: e.to, fromKey: e.fromKey, toKey: e.toKey, path, dot });
-  });
+  dropAllEdges();
+  const list = (curL() && curL().edges) || [];
+  if (treeMountAll()) list.forEach(e => mountEdgeRecord(e, curL()));
+  else virtualizeEdges(cameraNow());
+  edgeEls.length = 0;
+  edgeByKey.forEach(rec => edgeEls.push(rec));
 }
 
 function rectsOverlap(a, b, gap) {
@@ -1925,10 +1924,12 @@ function showLayout(mode, animated) {
     });
   };
   const finish = () => {
-    keys.forEach(key => {
-      const pos = L.nodes[key];
+    const nodes = L.nodes || {};
+    Object.keys(nodes).forEach(key => {
+      const pos = nodes[key];
       if (pos) curPos[key] = { x: pos.x, y: pos.y };
     });
+    Object.keys(curPos).forEach(key => { if (!nodes[key]) delete curPos[key]; });
     placeTiles(curPos);
     drawEdges(true);
     edgesSvg.classList.remove('morph'); world.classList.remove('morphing'); world.dataset.morphing = '0';
@@ -1942,8 +1943,19 @@ function showLayout(mode, animated) {
     scheduleTreeCull();
   };
   if (!animated || reducedMotion()) { finish(); return }
-  // Cards move on their own during a morph. A cull built from the old grid
-  // would hide one that is sliding through the viewport.
+  // Tiles that will not animate must not keep the previous mode's coordinates.
+  // Virtualization treats curPos as current and would cull the new spot.
+  const moving = new Set(keys);
+  const nodes = L.nodes || {};
+  Object.keys(nodes).forEach(key => {
+    if (moving.has(key)) return;
+    const pos = nodes[key];
+    if (pos) curPos[key] = { x: pos.x, y: pos.y };
+  });
+  Object.keys(curPos).forEach(key => { if (!nodes[key]) delete curPos[key]; });
+  // Cards move on their own during a morph. Mount the whole graph for the
+  // ease, then the settle cull drops everything outside the viewport again.
+  if (!treeMountAll()) { mountAllTreeNodes(); syncStubs(); syncCloneTags(); }
   revealCulled();
   world.classList.add('morphing'); world.dataset.morphing = '1'; edgesSvg.classList.add('morph');
   syncCanvasPicture();
@@ -3004,8 +3016,332 @@ function setOffscreen(el, off) {
 /* Zoomed-in cards and strokes outside the viewport (plus a margin) skip
    paint. The grid is the same 240px index the lights canvas uses. The work
    runs in one rAF per pan or zoom, not on the pointer event itself. */
+function treeMountAll() {
+  return window.__skillgroveMountAll === true;
+}
+function nodeById(id) {
+  const live = document.getElementById(id);
+  if (live) return live;
+  for (const node of parkedNodes.keys()) if (node.id === id) return node;
+  return null;
+}
+function fieldTyping(node) {
+  if (!node || !node.tagName) return false;
+  const tag = node.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!node.isContentEditable;
+}
+function bindTileEvents() {
+  if (bindTileEvents.done) return;
+  bindTileEvents.done = true;
+  const tileOf = e => e.target && e.target.closest && e.target.closest('.tile');
+  document.addEventListener('click', e => {
+    const b = tileOf(e);
+    if (!b || b.classList.contains('bench-card')) return;
+    if (drag.moved && b.closest('#world')) return;
+    selectSkill(b.dataset.id);
+  });
+  document.addEventListener('pointerover', e => {
+    const b = tileOf(e);
+    if (!b || b.classList.contains('st') || b.classList.contains('bench-card')) return;
+    const from = e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.tile');
+    if (from === b) return;
+    hoverId = b.dataset.id;
+    if (b.classList.contains('offscreen')) b.classList.remove('offscreen');
+    applyEdgeHighlight();
+  });
+  document.addEventListener('pointerout', e => {
+    const b = tileOf(e);
+    if (!b || b.classList.contains('st') || b.classList.contains('bench-card')) return;
+    const to = e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.tile');
+    if (to === b) return;
+    if (hoverId === b.dataset.id) { hoverId = null; applyEdgeHighlight(); }
+  });
+  document.addEventListener('focusin', e => {
+    if (fieldTyping(e.target)) document.body.classList.add('field-focus');
+    const b = tileOf(e);
+    if (!b || b.classList.contains('st') || b.classList.contains('bench-card')) return;
+    hoverId = b.dataset.id;
+    if (b.classList.contains('offscreen')) b.classList.remove('offscreen');
+    applyEdgeHighlight();
+  });
+  document.addEventListener('focusout', e => {
+    const b = e.target && e.target.closest && e.target.closest('.tile');
+    if (b && !b.classList.contains('st') && !b.classList.contains('bench-card') && hoverId === b.dataset.id) {
+      hoverId = null;
+      applyEdgeHighlight();
+    }
+    requestAnimationFrame(() => {
+      document.body.classList.toggle('field-focus', fieldTyping(document.activeElement));
+    });
+  });
+}
+function camRect(cam) {
+  if (!tv || !tv.isConnected) return null;
+  const s = cam && cam.s > 0 && isFinite(cam.s) ? cam.s : (view.s > 0 ? view.s : 1);
+  const tx = cam && isFinite(cam.tx) ? cam.tx : view.x;
+  const ty = cam && isFinite(cam.ty) ? cam.ty : view.y;
+  const w = tv.clientWidth, h = tv.clientHeight;
+  if (w < 2 || h < 2) return null;
+  const margin = Math.max(TW * 2, TH * 2, (w * 0.5) / s, (h * 0.5) / s);
+  return { x0: (0 - tx) / s - margin, y0: (0 - ty) / s - margin, x1: (w - tx) / s + margin, y1: (h - ty) / s + margin, margin };
+}
+function unionRect(a, b) {
+  if (!a) return b;
+  if (!b) return a;
+  return { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1), margin: Math.max(a.margin || 0, b.margin || 0) };
+}
+function rectHitsNode(n, rect) {
+  const w = n.w || TW, h = n.h || TH;
+  return n.x + w >= rect.x0 && n.x <= rect.x1 && n.y + h >= rect.y0 && n.y <= rect.y1;
+}
+function edgeKeyOf(e) {
+  return (e.fromKey || e.from) + '>' + (e.toKey || e.to);
+}
+function edgeHits(e, L, rect) {
+  const A = L.nodes[e.fromKey || e.from], B = L.nodes[e.toKey || e.to];
+  if (!A || !B) return false;
+  let x0 = Math.min(A.x, B.x), y0 = Math.min(A.y, B.y);
+  let x1 = Math.max(A.x + (A.w || TW), B.x + (B.w || TW));
+  let y1 = Math.max(A.y + (A.h || TH), B.y + (B.h || TH));
+  const mids = L.mids && L.mids[edgeKeyOf(e)];
+  if (mids) for (let i = 0; i < mids.length; i++) {
+    x0 = Math.min(x0, mids[i][0]); y0 = Math.min(y0, mids[i][1]);
+    x1 = Math.max(x1, mids[i][0]); y1 = Math.max(y1, mids[i][1]);
+  }
+  return x1 >= rect.x0 && x0 <= rect.x1 && y1 >= rect.y0 && y0 <= rect.y1;
+}
+function dropAllEdges() {
+  edgeByKey.forEach(e => { e.path.remove(); e.dot.remove(); });
+  edgeByKey.clear();
+  edgeEls.length = 0;
+}
+function mountEdgeRecord(e, L) {
+  const key = edgeKeyOf(e);
+  let rec = edgeByKey.get(key);
+  if (!rec) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const path = document.createElementNS(NS, 'path');
+    const dot = document.createElementNS(NS, 'circle');
+    dot.setAttribute('r', '3.2');
+    path.style.setProperty('--edge', edgeColorVar(e.to));
+    const scopeOn = selectedBoxes.size > 0 && !selectionIsAll();
+    if (scopeOn && !skillInSelection(e.from) && !skillInSelection(e.to)) {
+      path.classList.add('fdim');
+      dot.classList.add('fdim');
+    }
+    edgesSvg.append(path, dot);
+    rec = { from: e.from, to: e.to, fromKey: e.fromKey || e.from, toKey: e.toKey || e.to, path, dot };
+    edgeByKey.set(key, rec);
+  }
+  const layoutNow = L || curL();
+  if (layoutNow) {
+    const from = layoutNow.nodes[rec.fromKey], to = layoutNow.nodes[rec.toKey];
+    if (from && to) setEdge(rec, routedD(rec, layoutNow));
+  }
+  return rec;
+}
+function refreshEdgeList() {
+  edgeEls.length = 0;
+  edgeByKey.forEach(rec => edgeEls.push(rec));
+}
+function mountTileFor(place, L) {
+  if (!place || !world) return null;
+  let tile = tileByKey.get(place.key);
+  if (tile && !tile.isConnected) { tileByKey.delete(place.key); tile = null; }
+  if (!tile) {
+    const s = byId[place.skillId];
+    if (!s) return null;
+    tile = buildTile(s, false, place.boxId);
+    tile.dataset.place = place.key;
+    if (lightsMode) tile.classList.add('light-mode');
+    world.append(tile);
+    tileByKey.set(place.key, tile);
+    if (place.key === cloneHotKey) tile.classList.add('clone-hot');
+    refreshTile(tile);
+  } else if (place.key === cloneHotKey) tile.classList.add('clone-hot');
+  const dest = (curPos && curPos[place.key]) || (L && L.nodes && L.nodes[place.key]);
+  if (dest) { tile.style.left = dest.x + 'px'; tile.style.top = dest.y + 'px'; }
+  return tile;
+}
+function virtualizeEdges(cam, rect) {
+  const L = curL();
+  const list = (L && L.edges) || [];
+  const box = rect === undefined ? camRect(cam || cameraNow()) : rect;
+  const want = new Set();
+  for (let i = 0; i < list.length; i++) {
+    const e = list[i];
+    if (!box || edgeHits(e, L, box)) want.add(edgeKeyOf(e));
+  }
+  edgeByKey.forEach((rec, key) => {
+    if (want.has(key)) return;
+    rec.path.remove();
+    rec.dot.remove();
+    edgeByKey.delete(key);
+  });
+  for (let i = 0; i < list.length; i++) {
+    const e = list[i];
+    if (want.has(edgeKeyOf(e))) mountEdgeRecord(e, L);
+  }
+  refreshEdgeList();
+  return edgeEls.length;
+}
+function wantedPlaceKeys(rect) {
+  const L = curL();
+  const places = (L && L.places) || [];
+  const keys = new Set();
+  for (let i = 0; i < places.length; i++) {
+    const p = places[i];
+    const n = (curPos && curPos[p.key]) || (L.nodes && L.nodes[p.key]);
+    if (!rect || (n && rectHitsNode(n, rect))) keys.add(p.key);
+  }
+  const active = document.activeElement;
+  if (active && active.classList && active.classList.contains('tile') && world && world.contains(active)) {
+    keys.add(active.dataset.place || active.dataset.id);
+  }
+  return keys;
+}
+function mountPlacesInRect(rect) {
+  const L = curL();
+  if (!L || !world || !world.isConnected) return;
+  const want = wantedPlaceKeys(rect);
+  const places = L.places || [];
+  let added = 0;
+  for (let i = 0; i < places.length; i++) {
+    if (!want.has(places[i].key)) continue;
+    const had = tileByKey.has(places[i].key);
+    if (mountTileFor(places[i], L) && !had) added++;
+  }
+  virtualizeEdges(null, rect);
+  if (added) {
+    if ((L.stubs || []).length) syncStubs();
+    if (layoutMode === 'grouped') syncCloneTags();
+  }
+  if (labelLayer) world.append(labelLayer);
+  if (stubLayer) world.append(stubLayer);
+  if (cloneLayer) world.append(cloneLayer);
+}
+function mountAllTreeNodes() {
+  const L = curL();
+  if (!L || !world) return;
+  const places = L.places || [];
+  for (let i = 0; i < places.length; i++) mountTileFor(places[i], L);
+  const list = L.edges || [];
+  for (let i = 0; i < list.length; i++) mountEdgeRecord(list[i], L);
+  refreshEdgeList();
+  if (labelLayer) world.append(labelLayer);
+  if (stubLayer) world.append(stubLayer);
+  if (cloneLayer) world.append(cloneLayer);
+}
+function virtualizeTree(cam) {
+  if (!world || !tv || !world.isConnected || !tv.isConnected) return { painted: 0, edges: 0, parked: true };
+  const L = curL();
+  if (!L) return { painted: 0, edges: 0 };
+  const rect = world.classList.contains('morphing') ? null : camRect(cam || cameraNow());
+  const want = wantedPlaceKeys(rect);
+  const drop = [];
+  tileByKey.forEach((tile, key) => { if (!want.has(key)) drop.push(key); });
+  for (let i = 0; i < drop.length; i++) {
+    const tile = tileByKey.get(drop[i]);
+    tileByKey.delete(drop[i]);
+    if (tile) tile.remove();
+  }
+  const places = L.places || [];
+  let painted = 0;
+  let added = 0;
+  for (let i = 0; i < places.length; i++) {
+    if (!want.has(places[i].key)) continue;
+    const had = tileByKey.has(places[i].key);
+    if (mountTileFor(places[i], L)) painted++;
+    if (!had) added++;
+  }
+  const edges = virtualizeEdges(null, rect);
+  if (drop.length || added) {
+    if ((L.stubs || []).length) syncStubs();
+    if (layoutMode === 'grouped') syncCloneTags();
+  }
+  if (labelLayer) world.append(labelLayer);
+  if (stubLayer) world.append(stubLayer);
+  if (cloneLayer) world.append(cloneLayer);
+  return { painted, edges, margin: rect && rect.margin };
+}
+function releaseTreeDom() {
+  tileByKey.forEach(tile => tile.remove());
+  tileByKey.clear();
+  dropAllEdges();
+  if (stubLayer) stubLayer.replaceChildren();
+  if (cloneLayer) cloneLayer.querySelectorAll('.clone-tag').forEach(n => n.remove());
+  const grid = nodeById('gridView');
+  if (grid && grid.childNodes.length) grid.replaceChildren();
+  gridReady = false;
+}
+function parkNode(node) {
+  if (!node || !node.isConnected) return;
+  parkedNodes.set(node, { parent: node.parentNode, next: node.nextSibling });
+  node.remove();
+}
+function unparkNode(node) {
+  const spot = parkedNodes.get(node);
+  if (!node || node.isConnected) { if (node) parkedNodes.delete(node); return; }
+  if (!spot || !spot.parent) return;
+  const next = spot.next && spot.next.parentNode === spot.parent ? spot.next : null;
+  spot.parent.insertBefore(node, next);
+  parkedNodes.delete(node);
+}
+function treeCovered() {
+  if (document.body.classList.contains('quiz-open')) return true;
+  if (document.body.classList.contains('exam-on')) return true;
+  if (quizEl && (quizEl.classList.contains('open') || quizEl.classList.contains('tutor-open'))) return true;
+  const exam = document.getElementById('exam');
+  if (exam && !exam.hidden && exam.childNodes.length) return true;
+  const profile = document.getElementById('profilePage');
+  if (profile && !profile.hidden) return true;
+  const tutor = document.getElementById('tutorPanel');
+  if (tutor && !tutor.hidden) return true;
+  return false;
+}
+function syncTreeMount() {
+  const cover = treeCovered();
+  document.body.classList.toggle('static-view', cover);
+  const sky = document.getElementById('sky');
+  const grid = nodeById('gridView');
+  if (cover) {
+    if ((tv && tv.isConnected) || (grid && grid.isConnected)) releaseTreeDom();
+    parkNode(tv);
+    parkNode(grid);
+    if (sky) sky.hidden = true;
+    document.documentElement.classList.add('sky-paused');
+    return;
+  }
+  const wasParked = !!(tv && !tv.isConnected);
+  unparkNode(tv);
+  unparkNode(grid);
+  if (sky) sky.hidden = false;
+  if (!document.hidden) document.documentElement.classList.remove('sky-paused');
+  if (wasParked && tv && tv.isConnected) {
+    if (filter.view === 'grid') ensureGrid();
+    if (treeMountAll()) {
+      syncTiles();
+      syncEdges();
+      const L = curL();
+      placeTiles(Object.keys(curPos).length ? curPos : (L && L.nodes) || {});
+    }
+    applyView();
+    scheduleTreeCull();
+  }
+}
+function watchSurfaces() {
+  if (watchSurfaces.done) return;
+  watchSurfaces.done = true;
+  const mo = new MutationObserver(() => syncTreeMount());
+  mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  const profile = document.getElementById('profilePage');
+  if (profile) mo.observe(profile, { attributes: true, attributeFilter: ['hidden'] });
+  if (quizEl) mo.observe(quizEl, { attributes: true, attributeFilter: ['class'] });
+  document.addEventListener('skilltree-tutor-layout', syncTreeMount);
+}
 function cullZoomed(cam, scope) {
   if (!world || !tv) return { painted: 0, edges: 0 };
+  if (!treeMountAll()) return virtualizeTree(cam);
   const active = !lightsMode && !world.classList.contains('morphing') && !(tv.classList.contains('canvas-on') && canvasPicture());
   if (!active && !(scope && scope.force)) {
     revealCulled();
@@ -3288,8 +3624,9 @@ function animateView(fn) {
   if (animateView.queued) return;
   animateView.queued = true;
   world.classList.add('preanim');
+  const startCam = { s: view.s, tx: view.x, ty: view.y };
   // One frame before the transform, so the ease is not left pending.
-  revealCulled();
+  if (treeMountAll()) revealCulled();
   requestAnimationFrame(() => {
     animateView.queued = false;
     const run = animateView.fn;
@@ -3297,6 +3634,7 @@ function animateView(fn) {
     world.classList.add('anim');
     worldAnimLive = true;
     run();
+    if (!treeMountAll()) mountPlacesInRect(unionRect(camRect(startCam), camRect({ s: view.s, tx: view.x, ty: view.y })));
     clearTimeout(animateView.t);
     animateView.t = setTimeout(() => {
       world.classList.remove('anim');
@@ -3402,14 +3740,16 @@ function panToKey(key) {
 
 function focusTile(id) {
   const hit = nodeFor(id); if (!hit) return;
+  cloneHotKey = '';
   world.querySelectorAll('.tile.clone-hot').forEach(t => t.classList.remove('clone-hot'));
   panToKey(hit.key);
 }
 
 function focusPlace(key) {
   if (!curL().nodes[key]) return;
+  cloneHotKey = key;
   world.querySelectorAll('.tile.clone-hot').forEach(t => t.classList.remove('clone-hot'));
-  const tile = [...world.querySelectorAll('.tile')].find(t => (t.dataset.place || t.dataset.id) === key);
+  const tile = tileByKey.get(key);
   if (tile) tile.classList.add('clone-hot');
   panToKey(key);
 }
@@ -4122,7 +4462,13 @@ function writeUi(patch) {
   try { localStorage.setItem(UIKEY, JSON.stringify(Object.assign({}, readUi(), patch))); } catch (e) { }
 }
 function setView(v) {
-  filter.view = v; $('treeView').hidden = v !== 'tree'; $('gridView').hidden = v !== 'grid'; $('btnGroup').hidden = v !== 'tree';
+  filter.view = v;
+  const tree = tv || nodeById('treeView');
+  const grid = nodeById('gridView');
+  if (tree) tree.hidden = v !== 'tree';
+  if (grid) grid.hidden = v !== 'grid';
+  const groupBtn = $('btnGroup');
+  if (groupBtn) groupBtn.hidden = v !== 'tree';
   placeGround();
   $('vTree').setAttribute('aria-pressed', String(v === 'tree')); $('vGrid').setAttribute('aria-pressed', String(v === 'grid'));
   writeUi({ view: v });
@@ -4649,6 +4995,7 @@ function startQuiz(id, round, mode, qs) {
   quizOpen = true;
   document.body.classList.add('quiz-open');
   quizEl.classList.add('open');
+  syncTreeMount();
   document.body.style.overflow = 'hidden';
   try {
     closeModal(); renderPanel(); renderQuiz();
@@ -5279,6 +5626,7 @@ function closeQuizUI() {
   quizEl.classList.remove('open', 'calc-open', 'tutor-open');
   quizEl.innerHTML = '';
   document.body.style.overflow = '';
+  syncTreeMount();
   scheduleTreeFlush();
 }
 function exitQuiz(id) { closeQuizUI(); selectSkill(id, true) }
@@ -8886,6 +9234,7 @@ function showProfileLayer(mode) {
   if (view) view.hidden = mode !== 'public';
   const title = mode === 'edit' ? "Profile — Elytraflight's Skill Tree" : "Elytraflight's Skill Tree";
   if (profileStandalone() && mode === 'edit') document.title = title;
+  syncTreeMount();
 }
 function clearPublicView() {
   const priv = $('profilePrivateOnly');
@@ -9726,6 +10075,7 @@ function syncExamChrome() {
     try { window.ElytraTutor.close(true); } catch (e) { }
   }
   if (examOpen) haltTreeGesture();
+  syncTreeMount();
 }
 
 function ensureExamRoot() {
@@ -10964,6 +11314,8 @@ async function init() {
   openSkillFromUrl();
   
   setupPanZoom();
+  bindTileEvents();
+  watchSurfaces();
   setupKeyboard();
   bindExamGuards();
   
@@ -11003,6 +11355,13 @@ async function init() {
   window.__skillgrove = {
     version: APP_VERSION, storageOK: () => storageOK, layout: () => layout, mode: () => layoutMode,
     rows: () => rowMode,
+    dom: () => ({
+      tiles: document.querySelectorAll('#world .tile').length,
+      edges: document.querySelectorAll('#edges *').length,
+      places: ((curL() && curL().places) || []).length,
+      parked: !!(tv && !tv.isConnected),
+      scope: document.querySelectorAll('#treeScopeBack *').length
+    }),
     setRows: mode => { setRowMode(mode, false); return rowMode; },
     layoutSource: () => layoutSource,
     layoutKey: (ids, edges, mode) => layoutCacheKey(ids, edges, knownRowMode(mode) || 'methodical'),
@@ -11023,6 +11382,7 @@ async function init() {
     explainers: { meta: () => explainerMeta, cache: () => explainerCache, fetch: fetchExplainer, has: hasExplainer, open: openExplainer, fill: fillExplainerBody },
     lights: { mode: () => lightsMode, threshold: LIGHTS_THRESHOLD, minZoom: MINS, dotFactor: lightDotFactor, setScale: s => { view.s = s; applyView(); } },
     camera: () => ({ x: view.x, y: view.y, s: view.s }),
+    focus: id => { focusTile(id); return id; },
     canvas: {
       stats: () => treeCanvasStats,
       twinkle: () => ({ on: !!(lightsMode && canvasMotionOn()), lower: false }),
@@ -11163,6 +11523,7 @@ async function init() {
     }
   }
   resumeSavedExam();
+  syncTreeMount();
   maybeAutoTour();
   if (window.__skillgrove) window.__skillgrove.tourReady = true;
 }

@@ -915,6 +915,16 @@ async function newPage(seed, opts = {}) {
   if (!opts.showTour) {
     await p.evaluateOnNewDocument(() => { window.__skillgroveSkipTour = true; });
   }
+  if (!opts.virtual) {
+    await p.evaluateOnNewDocument(() => { window.__skillgroveMountAll = true; });
+  }
+  if (opts.quizEarly) {
+    await p.evaluateOnNewDocument(() => {
+      const arm = () => { if (document.body) document.body.classList.add('quiz-open'); };
+      if (document.body) arm();
+      else document.addEventListener('DOMContentLoaded', arm);
+    });
+  }
   
   if (seed || opts.ui) {
     await p.goto(BASE_URL);
@@ -4113,7 +4123,7 @@ async function test(name, fn) {
         tier: stored.bode && stored.bode.tier,
         boxes,
         fill: tiles.map(t => t.style.getPropertyValue('--fill')),
-        pips: tiles.map(t => t.querySelectorAll('.pips i.on').length)
+        pips: tiles.map(t => { const m = t.className.match(/\bt(\d)\b/); return m ? Number(m[1]) : -1; })
       };
     });
     assert.deepStrictEqual(shared.places, ['bode@ee105-ucb', 'bode@me132']);
@@ -17948,54 +17958,54 @@ async function test(name, fn) {
     await p.waitForSelector('#quiz.open');
     const paused = await p.evaluate(() => {
       window.__skillgrove.reloadProgress();
-      const tile = document.querySelector('#world .tile.ready') || document.querySelector('#world .tile[data-id="bode"]');
-      if (tile) tile.classList.remove('offscreen');
       const cloud = document.querySelector('#skyClouds .cloud');
+      const running = document.getAnimations().filter(a => a.playState === 'running').length;
       return {
         open: document.body.classList.contains('quiz-open'),
-        ring: tile ? getComputedStyle(tile, '::after').animationPlayState : '',
+        parked: window.__skillgrove.dom().parked,
+        tiles: document.querySelectorAll('#world .tile').length,
+        running,
         cloud: cloud ? getComputedStyle(cloud).animationPlayState : ''
       };
     });
     assert.strictEqual(paused.open, true, 'reloadProgress during the quiz leaves the cover on');
-    assert.strictEqual(paused.ring, 'paused', paused.ring);
+    assert.strictEqual(paused.parked, true, 'the tree is unmounted while the quiz is open');
+    assert.strictEqual(paused.tiles, 0, 'unmounted tiles leave the document');
+    assert.strictEqual(paused.running, 0, 'no animation keeps running under the quiz');
     assert.strictEqual(paused.cloud, 'paused', paused.cloud);
 
     const deferred = await p.evaluate(() => {
-      const tile = document.querySelector('#world .tile[data-id="bode"]');
-      const tl = tile.querySelector('.tl');
-      tl.textContent = 'STALE';
-      let runs = 0;
-      new MutationObserver(() => { runs++; }).observe(tl, { childList: true, characterData: true, subtree: true });
       window.__skillgrove.refreshAll();
       window.__skillgrove.refreshAll();
-      const mid = { runs, text: tl.textContent };
+      const mid = {
+        parked: window.__skillgrove.dom().parked,
+        tiles: document.querySelectorAll('#world .tile').length
+      };
       window.__skillgrove.qa.closeQuizUI();
       const qs = window.__skillgrove.qa.bankCache().bode.filter(q => q.round === 1).slice(0, 1);
       window.__skillgrove.qa.startQuiz('bode', 1, 'practice', qs);
-      return { mid, after: { runs, text: tl.textContent, open: document.body.classList.contains('quiz-open') }, qs: qs.length };
+      return { mid, after: { parked: window.__skillgrove.dom().parked, open: document.body.classList.contains('quiz-open') }, qs: qs.length };
     });
     assert.strictEqual(deferred.qs, 1);
-    assert.strictEqual(deferred.mid.runs, 0, 'a refresh during the quiz does not rebuild tiles');
-    assert.strictEqual(deferred.mid.text, 'STALE');
-    assert.strictEqual(deferred.after.runs, 0, 'reopening in the same turn keeps the deferred refresh');
-    assert.strictEqual(deferred.after.text, 'STALE');
+    assert.strictEqual(deferred.mid.tiles, 0, 'a refresh during the quiz does not rebuild tiles');
+    assert.strictEqual(deferred.mid.parked, true);
+    assert.strictEqual(deferred.after.parked, true, 'reopening in the same turn keeps the tree parked');
     assert.strictEqual(deferred.after.open, true);
     await p.evaluate(() => window.__skillgrove.qa.closeQuizUI());
     const flushed = await p.evaluate(() => {
       const tl = document.querySelector('#world .tile[data-id="bode"] .tl');
-      return { text: tl ? tl.textContent : '', open: document.body.classList.contains('quiz-open') };
+      return { text: tl ? tl.textContent : '', open: document.body.classList.contains('quiz-open'), parked: window.__skillgrove.dom().parked };
     });
-    assert.notStrictEqual(flushed.text, 'STALE', 'leaving applies the deferred refresh');
+    assert.notStrictEqual(flushed.text, '', 'leaving rebuilds the tile');
     assert.strictEqual(flushed.open, false);
+    assert.strictEqual(flushed.parked, false, 'leaving mounts the tree again');
     const twice = await p.evaluate(() => {
       const tl = document.querySelector('#world .tile[data-id="bode"] .tl');
-      let runs = 0;
-      new MutationObserver(() => { runs++; }).observe(tl, { childList: true, characterData: true, subtree: true });
+      const before = tl ? tl.textContent : '';
       window.__skillgrove.qa.closeQuizUI();
-      return runs;
+      return { before, after: tl ? tl.textContent : '' };
     });
-    assert.strictEqual(twice, 0, 'a second close does not refresh again');
+    assert.strictEqual(twice.before, twice.after, 'a second close does not refresh again');
 
     await openSkill(p, 'bode');
     await p.click('#startBtn');
@@ -18894,6 +18904,200 @@ async function test(name, fn) {
     assert.strictEqual(picked.again, 'cache');
     assert.deepStrictEqual(picked.pos, old.pos);
     assert.strictEqual(picked.crossings, old.crossings);
+    await p._ctx.close();
+  });
+
+  await test('virtual tiles stay in the viewport and focus mounts a far skill', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true });
+    await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.dom && window.__skillgrove.dom().places > 100 && window.__skillgrove.dom().tiles > 0);
+    const home = await p.evaluate(() => {
+      const dom = window.__skillgrove.dom();
+      const tiles = [...document.querySelectorAll('#world .tile')];
+      const tv = document.getElementById('treeView').getBoundingClientRect();
+      const margin = 8;
+      const outside = tiles.filter(t => {
+        const r = t.getBoundingClientRect();
+        return r.right < tv.left - 900 || r.left > tv.right + 900 || r.bottom < tv.top - 900 || r.top > tv.bottom + 900;
+      }).length;
+      const sample = tiles[0];
+      return {
+        tiles: dom.tiles,
+        places: dom.places,
+        edges: dom.edges,
+        outside,
+        pips: sample ? sample.querySelectorAll('.pips i').length : -1,
+        kids: sample ? sample.querySelectorAll('*').length : -1
+      };
+    });
+    assert.ok(home.places > 500, 'layout still lists every skill');
+    assert.ok(home.tiles < home.places / 2, 'viewport mounts ' + home.tiles + ' of ' + home.places);
+    assert.ok(home.edges < 2000, 'svg edges are virtualized, ' + home.edges);
+    assert.strictEqual(home.outside, 0, 'mounted cards stay inside the cull margin');
+    assert.strictEqual(home.pips, 0, 'pips are one element');
+    assert.ok(home.kids < 14, 'tile markup is slimmer, ' + home.kids);
+    const cam = await p.evaluate(() => window.__skillgrove.camera());
+    const far = await p.evaluate(() => {
+      const sg = window.__skillgrove;
+      const nodes = sg.layout().tree.nodes;
+      const ids = Object.keys(nodes);
+      let best = ids[0], bestX = -Infinity;
+      ids.forEach(id => { if (nodes[id].x > bestX) { bestX = nodes[id].x; best = id; } });
+      sg.focus(best);
+      return best;
+    });
+    await sleep(700);
+    const brought = await p.evaluate(id => {
+      const tile = document.querySelector('#world .tile[data-id="' + id + '"]');
+      if (tile) tile.click();
+      const panel = document.getElementById('panel');
+      return {
+        mounted: !!tile,
+        open: !!(panel && panel.classList.contains('open')),
+        title: (document.getElementById('panelTitle') || {}).textContent || ''
+      };
+    }, far);
+    assert.strictEqual(brought.mounted, true, 'focus mounts ' + far);
+    assert.strictEqual(brought.open, true, 'clicking the mounted tile opens the panel');
+    assert.ok(brought.title.length > 0, brought.title);
+    const back = await p.evaluate(() => window.__skillgrove.camera());
+    assert.ok(Math.abs(back.x - cam.x) > 50 || Math.abs(back.s - cam.s) > 0.01, 'focus moves the camera');
+    await p.evaluate(async () => {
+      const sg = window.__skillgrove;
+      const id = sg.playableIds()[0];
+      await sg.qa.fetchBank(id);
+      const qs = sg.qa.bankCache()[id].filter(q => q && q.round === 1).slice(0, 1);
+      sg.qa.startQuiz(id, qs[0] && qs[0].round || 1, 'practice', qs);
+    });
+    await sleep(50);
+    const parked = await p.evaluate(() => window.__skillgrove.dom());
+    assert.strictEqual(parked.parked, true, 'a second surface parks the tree');
+    assert.strictEqual(parked.tiles, 0);
+    await p.setViewport({ width: 900, height: 700 });
+    await sleep(50);
+    const still = await p.evaluate(() => window.__skillgrove.dom().parked);
+    assert.strictEqual(still, true, 'resize while parked leaves the tree unmounted');
+    await p.evaluate(() => window.__skillgrove.qa.closeQuizUI());
+    await p.evaluate(() => window.__skillgrove.qa.closeQuizUI());
+    await sleep(50);
+    const restored = await p.evaluate(() => window.__skillgrove.dom());
+    assert.strictEqual(restored.parked, false, 'close mounts the tree again');
+    assert.ok(restored.tiles > 0, 'tiles return after close');
+    await p._ctx.close();
+  });
+
+  await test('static views run zero animations and a focused field pauses the tree', async () => {
+    const p = await newPage(null, { virtual: true });
+    await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.dom().tiles > 0);
+    const live = await p.evaluate(() => document.getAnimations().filter(a => a.playState === 'running').length);
+    assert.ok(live > 0, 'the open tree still animates');
+    await p.focus('#nightMode');
+    const typing = await p.evaluate(() => {
+      const ring = document.querySelector('#world .tile.ready');
+      return {
+        focus: document.body.classList.contains('field-focus'),
+        ring: ring ? getComputedStyle(ring, '::after').animationPlayState : 'none'
+      };
+    });
+    assert.strictEqual(typing.focus, true, 'a focused select pauses tree motion');
+    if (typing.ring !== 'none') assert.strictEqual(typing.ring, 'paused', typing.ring);
+    await p.evaluate(() => document.getElementById('nightMode').blur());
+    await sleep(30);
+    await p.evaluate(() => { document.body.classList.add('exam-on'); });
+    await sleep(30);
+    const exam = await p.evaluate(() => ({
+      parked: window.__skillgrove.dom().parked,
+      running: document.getAnimations().filter(a => a.playState === 'running').length,
+      sky: document.getElementById('sky').hidden
+    }));
+    assert.strictEqual(exam.parked, true);
+    assert.strictEqual(exam.sky, true, 'the sky is hidden while the exam is open');
+    assert.strictEqual(exam.running, 0, 'exam view has no running animation');
+    await p.evaluate(() => { document.body.classList.remove('exam-on'); });
+    await sleep(30);
+    assert.strictEqual(await p.evaluate(() => window.__skillgrove.dom().parked), false, 'clearing the exam mounts the tree');
+    await p.click('#tutorDashBtn');
+    await p.waitForSelector('#tutorInput');
+    const tutor = await p.evaluate(() => ({
+      spellcheck: document.getElementById('tutorInput').spellcheck,
+      parked: window.__skillgrove.dom().parked,
+      running: document.getAnimations().filter(a => a.playState === 'running').map(a => {
+        const el = a.effect && a.effect.target;
+        const id = el && el.id ? '#' + el.id : '';
+        const cls = el && el.className && el.className.baseVal === undefined ? '.' + String(el.className).trim().replace(/\s+/g, '.') : '';
+        return (id + cls).slice(0, 60) + ' ' + (a.animationName || a.transitionProperty || a.constructor.name);
+      })
+    }));
+    assert.strictEqual(tutor.spellcheck, false);
+    assert.strictEqual(tutor.parked, true, 'the tutor unmounts the tree');
+    assert.deepStrictEqual(tutor.running, [], 'the tutor view has no running animation');
+    await p.type('#tutorInput', 'hello');
+    const plain = await p.evaluate(() => document.getElementById('tutorDraftPreview').hidden);
+    assert.strictEqual(plain, true, 'plain text does not open the math preview');
+    await p.evaluate(() => {
+      const input = document.getElementById('tutorInput');
+      input.value = '\\(x\\)';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const immediate = await p.evaluate(() => document.getElementById('tutorDraftPreview').hidden);
+    assert.strictEqual(immediate, true, 'math preview waits for the debounce');
+    await sleep(220);
+    const later = await p.evaluate(() => document.getElementById('tutorDraftPreview').hidden);
+    assert.strictEqual(later, false, 'math preview renders after the debounce');
+    await p.click('#tutorClose');
+    await sleep(30);
+    assert.strictEqual(await p.evaluate(() => window.__skillgrove.dom().parked), false, 'closing the tutor restores the tree');
+    await p._ctx.close();
+  });
+
+  await test('quiz-open before the catalog arrives still parks the tree', async () => {
+    const p = await newPage(null, { virtual: true, quizEarly: true });
+    await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.dom && window.__skillgrove.dom().parked);
+    const early = await p.evaluate(() => window.__skillgrove.dom());
+    assert.strictEqual(early.parked, true, 'a quiz flag set before init parks the tree');
+    assert.strictEqual(early.tiles, 0);
+    const running = await p.evaluate(() => document.getAnimations().filter(a => a.playState === 'running').length);
+    assert.strictEqual(running, 0, 'the early quiz has no running animation');
+    await p.evaluate(() => { document.body.classList.remove('quiz-open'); });
+    await p.waitForFunction(() => !window.__skillgrove.dom().parked);
+    assert.ok(await p.evaluate(() => window.__skillgrove.dom().tiles) > 0, 'clearing the early flag rebuilds the viewport');
+    await p._ctx.close();
+  });
+
+  await test('virtual tour stays on screen at phone width and at 600px height', async () => {
+    const p = await newPage(null, { showTour: true, virtual: true, realTree: true, viewport: { width: 390, height: 600 } });
+    await tourReady(p);
+    await p.waitForSelector('#tourCard');
+    let frame = await tourFrame(p);
+    assert.strictEqual(frame.title, 'Skill tree');
+    assertTourInView(frame, 'virtual phone');
+    const dom = await p.evaluate(() => window.__skillgrove.dom());
+    assert.ok(dom.tiles > 0 && dom.tiles < dom.places, 'the tour runs against a virtualized tree');
+    await p.setViewport({ width: 1100, height: 600 });
+    await sleep(200);
+    frame = await tourFrame(p);
+    assert.strictEqual(frame.vh, 600, 'height stays 600');
+    assertTourInView(frame, 'virtual 600px height');
+    await p._ctx.close();
+  });
+
+  await test('a virtual row change keeps mounted tiles on the new nodes', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true });
+    await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.dom().tiles > 0);
+    const out = await p.evaluate(() => {
+      const sg = window.__skillgrove;
+      sg.setRows('adventurous');
+      const nodes = sg.layout().tree.nodes;
+      const tiles = [...document.querySelectorAll('#world .tile')];
+      const stale = tiles.filter(t => {
+        const n = nodes[t.dataset.place || t.dataset.id];
+        if (!n) return true;
+        return Math.abs(parseFloat(t.style.left) - n.x) > 1 || Math.abs(parseFloat(t.style.top) - n.y) > 1;
+      }).map(t => t.dataset.id);
+      return { tiles: tiles.length, stale, rows: sg.rows() };
+    });
+    assert.strictEqual(out.rows, 'adventurous');
+    assert.ok(out.tiles > 0, 'the row change leaves a viewport of tiles');
+    assert.deepStrictEqual(out.stale, [], 'mounted tiles sit on the new layout');
     await p._ctx.close();
   });
 
