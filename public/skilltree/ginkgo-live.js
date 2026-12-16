@@ -230,16 +230,37 @@
     return best;
   }
 
-  function seenLine(x, y) {
+  function crossesView(x1, y1, x2, y2) {
     if (!svg) return true;
     var size = clientSize();
-    var sx = view.x + x * view.k;
-    var sy = view.y + y * view.k;
-    return sx >= -80 && sy >= -80 && sx <= size.w + 80 && sy <= size.h + 80;
+    var ax = view.x + x1 * view.k;
+    var ay = view.y + y1 * view.k;
+    var bx = view.x + x2 * view.k;
+    var by = view.y + y2 * view.k;
+    var minX = -80, minY = -80, maxX = size.w + 80, maxY = size.h + 80;
+    var dx = bx - ax, dy = by - ay;
+    var p = [-dx, dx, -dy, dy];
+    var q = [ax - minX, maxX - ax, ay - minY, maxY - ay];
+    var u1 = 0, u2 = 1;
+    for (var i = 0; i < 4; i++) {
+      if (Math.abs(p[i]) < 1e-9) {
+        if (q[i] < 0) return false;
+      } else {
+        var t = q[i] / p[i];
+        if (p[i] < 0) {
+          if (t > u2) return false;
+          if (t > u1) u1 = t;
+        } else {
+          if (t < u1) return false;
+          if (t < u2) u2 = t;
+        }
+      }
+    }
+    return u1 <= u2;
   }
 
   function addLine(x1, y1, x2, y2, kind) {
-    if (!seenLine(x1, y1) && !seenLine(x2, y2)) return;
+    if (!crossesView(x1, y1, x2, y2)) return;
     var sw = (3 / (view.k || 1)).toFixed(2);
     links.appendChild(svgEl('line', {
       x1: x1.toFixed(2),
@@ -405,6 +426,21 @@
     api.select(leaf.skillId);
   }
 
+  function onPointerCancel(e) {
+    delete pointers[e.pointerId];
+    if (pointerCount() === 0) {
+      drag = null;
+      pinch = null;
+      return;
+    }
+    if (pointerCount() === 1) {
+      var id = Object.keys(pointers)[0];
+      var left = pointers[id];
+      drag = { x: view.x, y: view.y, cx: left.x, cy: left.y, moved: true };
+      pinch = null;
+    }
+  }
+
   function onWheel(e) {
     if (covered) return;
     if (e.target && e.target.closest && e.target.closest('.zoomctl')) return;
@@ -431,11 +467,26 @@
     svg.addEventListener('pointerdown', onPointerDown);
     svg.addEventListener('pointermove', onPointerMove);
     svg.addEventListener('pointerup', onPointerUp);
-    svg.addEventListener('pointercancel', onPointerUp);
+    svg.addEventListener('pointercancel', onPointerCancel);
     svg.addEventListener('wheel', onWheel, { passive: false });
-    window.addEventListener('resize', function () {
+  }
+
+  function watchSize(host) {
+    var paintSize = function () {
       if (!covered && model) paint();
-    });
+    };
+    if (window.ResizeObserver) {
+      var lastW = -1, lastH = -1;
+      new ResizeObserver(function () {
+        var w = host.clientWidth, h = host.clientHeight;
+        if (w === lastW && h === lastH) return;
+        lastW = w;
+        lastH = h;
+        paintSize();
+      }).observe(host);
+      return;
+    }
+    window.addEventListener('resize', paintSize);
   }
 
   function ensureStage() {
@@ -461,6 +512,7 @@
     var hint = host.querySelector('.hint');
     if (hint) hint.textContent = 'Foundations at the bottom, growing upward · drag or scroll to pan · Ctrl/⌘ + scroll or +/− to zoom · click a leaf';
     bind();
+    watchSize(host);
   }
 
   function pauseMotion() {
@@ -468,6 +520,7 @@
       clearTimeout(rememberTimer);
       rememberTimer = 0;
     }
+    if (api && api.writeCamera) api.writeCamera({ x: rounds(view.x), y: rounds(view.y), k: rounds(view.k) });
     drag = null;
     pinch = null;
     pointers = {};

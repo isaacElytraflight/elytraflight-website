@@ -19320,6 +19320,20 @@ async function test(name, fn) {
     assert.strictEqual(phone.zoom, true, 'zoom controls stay on screen at 390×600');
     await p.setViewport({ width: 1280, height: 800 });
     await p.evaluate(() => window.GinkgoLive.highlight('sinusoid-resp', true));
+    const gesture = await p.evaluate(() => {
+      const svg = document.getElementById('ginkgoTree');
+      const before = (JSON.parse(localStorage.getItem('skilltree.ui.v1') || '{}').ginkgo || {}).y;
+      svg.dispatchEvent(new WheelEvent('wheel', { deltaY: 80, clientX: 400, clientY: 300, bubbles: true, cancelable: true }));
+      window.GinkgoLive.setCovered(true);
+      const saved = (JSON.parse(localStorage.getItem('skilltree.ui.v1') || '{}').ginkgo || {}).y;
+      window.GinkgoLive.setCovered(false);
+      const point = window.GinkgoLive.clientPoint('sinusoid-resp');
+      svg.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 7, clientX: point.x, clientY: point.y, bubbles: true, button: 0 }));
+      svg.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 7, clientX: point.x, clientY: point.y, bubbles: true }));
+      return { moved: saved !== before, panel: document.getElementById('panel').classList.contains('open') };
+    });
+    assert.strictEqual(gesture.moved, true, 'covering the tree keeps the latest pan');
+    assert.strictEqual(gesture.panel, false, 'a cancelled press does not open the panel');
     const point = await p.evaluate(() => window.GinkgoLive.clientPoint('sinusoid-resp'));
     assert.ok(point && point.x > 0 && point.y > 0, JSON.stringify(point));
     await p.mouse.click(point.x, point.y);
