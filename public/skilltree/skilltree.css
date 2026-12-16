@@ -211,12 +211,16 @@ main{flex:1;position:relative;min-height:0}
 .tile>*:not(.fill){position:relative;z-index:1}
 .tile .nm{font-size:11.3px;line-height:1.2;font-weight:650;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .tile .meta{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:750;color:var(--ink2)}
-.pips{display:inline-flex;gap:3px}
-.pips i{width:8px;height:8px;border-radius:50%;border:1.5px solid rgba(29,36,51,.35);background:rgba(255,255,255,.7)}
-.pips i.on{background:var(--c);border-color:rgba(29,36,51,.75);box-shadow:0 0 0 1px rgba(255,255,255,.8)}
+/* Four mastery pips are one box. Shadows paint the dots, so a card does not
+   carry four extra elements. The first N dots fill as the tier class climbs. */
+.pips{display:inline-block;width:8px;height:8px;margin-right:33px;border-radius:50%;vertical-align:-1px;background:rgba(255,255,255,.7);box-shadow:0 0 0 1.5px rgba(29,36,51,.35),11px 0 0 0 rgba(255,255,255,.7),11px 0 0 1.5px rgba(29,36,51,.35),22px 0 0 0 rgba(255,255,255,.7),22px 0 0 1.5px rgba(29,36,51,.35),33px 0 0 0 rgba(255,255,255,.7),33px 0 0 1.5px rgba(29,36,51,.35)}
+.t1 .pips{background:var(--c);box-shadow:0 0 0 1.5px rgba(29,36,51,.75),0 0 0 2.5px rgba(255,255,255,.8),11px 0 0 0 rgba(255,255,255,.7),11px 0 0 1.5px rgba(29,36,51,.35),22px 0 0 0 rgba(255,255,255,.7),22px 0 0 1.5px rgba(29,36,51,.35),33px 0 0 0 rgba(255,255,255,.7),33px 0 0 1.5px rgba(29,36,51,.35)}
+.t2 .pips{background:var(--c);box-shadow:0 0 0 1.5px rgba(29,36,51,.75),0 0 0 2.5px rgba(255,255,255,.8),11px 0 0 0 var(--c),11px 0 0 1.5px rgba(29,36,51,.75),11px 0 0 2.5px rgba(255,255,255,.8),22px 0 0 0 rgba(255,255,255,.7),22px 0 0 1.5px rgba(29,36,51,.35),33px 0 0 0 rgba(255,255,255,.7),33px 0 0 1.5px rgba(29,36,51,.35)}
+.t3 .pips{background:var(--c);box-shadow:0 0 0 1.5px rgba(29,36,51,.75),0 0 0 2.5px rgba(255,255,255,.8),11px 0 0 0 var(--c),11px 0 0 1.5px rgba(29,36,51,.75),11px 0 0 2.5px rgba(255,255,255,.8),22px 0 0 0 var(--c),22px 0 0 1.5px rgba(29,36,51,.75),22px 0 0 2.5px rgba(255,255,255,.8),33px 0 0 0 rgba(255,255,255,.7),33px 0 0 1.5px rgba(29,36,51,.35)}
+.t4 .pips{background:var(--c);box-shadow:0 0 0 1.5px rgba(29,36,51,.75),0 0 0 2.5px rgba(255,255,255,.8),11px 0 0 0 var(--c),11px 0 0 1.5px rgba(29,36,51,.75),11px 0 0 2.5px rgba(255,255,255,.8),22px 0 0 0 var(--c),22px 0 0 1.5px rgba(29,36,51,.75),22px 0 0 2.5px rgba(255,255,255,.8),33px 0 0 0 var(--c),33px 0 0 1.5px rgba(29,36,51,.75),33px 0 0 2.5px rgba(255,255,255,.8)}
 .tile .tag{margin-left:auto;font-size:9.5px;font-weight:800;border-radius:99px;padding:1px 6px;letter-spacing:.03em}
 .t0{border-style:dashed;border-color:#b3bbcc}
-.t0 .pips i{border-color:#b3bbcc}
+.t0 .pips{box-shadow:0 0 0 1.5px #b3bbcc,11px 0 0 0 rgba(255,255,255,.7),11px 0 0 1.5px #b3bbcc,22px 0 0 0 rgba(255,255,255,.7),22px 0 0 1.5px #b3bbcc,33px 0 0 0 rgba(255,255,255,.7),33px 0 0 1.5px #b3bbcc}
 .star{display:none}
 .extstar{display:none}
 .tile.ext-prereq .extstar{display:block;position:absolute;left:6px;top:2px;color:#5b4fd6;font-size:14px;text-shadow:0 1px 0 #fff}
@@ -249,14 +253,29 @@ main{flex:1;position:relative;min-height:0}
 }
 /* The quiz covers the tree. Freeze decorative motion so hidden rings, clouds,
    and the sign-in pulse do not keep painting under the page. */
+/* Static surfaces and a focused field freeze every decorative loop, including
+   ::before/::after, which `*` does not match. play-state stays paused so a
+   ring that is still in the tree does not keep a running animation. */
 body.quiz-open .tile.ready::after,
 body.quiz-open .ready:not(.tile)::after,
 body.quiz-open #skyClouds .cloud,
 body.quiz-open .tile.t4.light-mode .light-dot,
-body.quiz-open .tile.t4.light-mode .light-dot::after{animation-play-state:paused}
+body.quiz-open .tile.t4.light-mode .light-dot::after,
+body.static-view .tile.ready::after,
+body.static-view .ready:not(.tile)::after,
+body.static-view #skyClouds .cloud,
+body.static-view .tile.t4.light-mode .light-dot,
+body.static-view .tile.t4.light-mode .light-dot::after,
+body.field-focus .tile.ready::after,
+body.field-focus .ready:not(.tile)::after,
+body.field-focus #skyClouds .cloud,
+body.field-focus .tile.t4.light-mode .light-dot,
+body.field-focus .tile.t4.light-mode .light-dot::after{animation-play-state:paused !important}
+body.static-view,
+body.static-view *{transition:none !important}
 .soon{border-style:dashed;border-color:#ccd1dd;background:repeating-linear-gradient(135deg,#f7f8fb 0 8px,#eceff5 8px 16px);color:#7c869b}
 .soon .tag{background:#dfe3ec;color:#667089}
-.soon .pips i{opacity:.5}
+.soon .pips{opacity:.5}
 .tile.sel{outline:3.5px solid #2f7bff;outline-offset:2px;z-index:6}
 .tile.dim{opacity:.22}
 .tile.collapsed-hide{display:none!important}
