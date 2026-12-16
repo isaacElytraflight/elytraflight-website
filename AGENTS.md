@@ -2,6 +2,14 @@
 
 The file map is `docs/agent-map.md`. Bank and gate rules are `docs/validator-cheatsheet.md`. Content batches start from `docs/agent-briefs/content-batch-template.md`. This page is the rules those docs must keep.
 
+**This file is the single source of truth for coding-agent rules.** A brief says "follow AGENTS.md" and adds only what is specific to the job: the goal, the files and symbols to read, the scope, and the states to self-review. Every rule here applies unless the brief explicitly overrides it. New standing rules are added here (and to `docs/agent-map.md` or the content batch template where relevant), never only in a brief.
+
+## Finishing a pull request
+
+- Do not merge. When the latest head is Bugbot-clean, report the pull request number, the head sha, the states × disruptions table, and any measured numbers to the manager who briefed you.
+- Deliver the best result for the fewest tokens without weakening correctness: reuse shared helpers, run targeted tests only, and do not commit logs or verbose output, run `npm install`, or poll.
+- Changes to `public/skilltree/index.html` `?v=` tokens never run in parallel with another open pull request that also bumps them.
+
 ## Content versus tests
 
 Tests never overlap content. Real-content tests keep structural invariants only: every prerequisite exists, the graph has no cycle, master leaves 0 skills at Level 2, and every Level 2 extra is a real outside prerequisite. Planner behavior is tested on a synthetic graph built inside the test, with no live skill id, name, or count.
