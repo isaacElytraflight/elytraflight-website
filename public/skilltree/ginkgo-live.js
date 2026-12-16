@@ -427,10 +427,12 @@
   }
 
   function onPointerCancel(e) {
+    var moved = (drag && drag.moved) || !!pinch;
     delete pointers[e.pointerId];
     if (pointerCount() === 0) {
       drag = null;
       pinch = null;
+      if (moved) remember();
       return;
     }
     if (pointerCount() === 1) {
@@ -516,11 +518,12 @@
   }
 
   function pauseMotion() {
+    var pending = !!rememberTimer || (drag && drag.moved) || !!pinch;
     if (rememberTimer) {
       clearTimeout(rememberTimer);
       rememberTimer = 0;
     }
-    if (api && api.writeCamera) api.writeCamera({ x: rounds(view.x), y: rounds(view.y), k: rounds(view.k) });
+    if (pending && api && api.writeCamera) api.writeCamera({ x: rounds(view.x), y: rounds(view.y), k: rounds(view.k) });
     drag = null;
     pinch = null;
     pointers = {};

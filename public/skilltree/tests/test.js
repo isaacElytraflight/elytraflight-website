@@ -19330,10 +19330,20 @@ async function test(name, fn) {
       const point = window.GinkgoLive.clientPoint('sinusoid-resp');
       svg.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 7, clientX: point.x, clientY: point.y, bubbles: true, button: 0 }));
       svg.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 7, clientX: point.x, clientY: point.y, bubbles: true }));
-      return { moved: saved !== before, panel: document.getElementById('panel').classList.contains('open') };
+      const parked = (JSON.parse(localStorage.getItem('skilltree.ui.v1') || '{}').ginkgo || {}).y;
+      svg.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 8, clientX: 80, clientY: 80, bubbles: true, button: 0 }));
+      svg.dispatchEvent(new PointerEvent('pointermove', { pointerId: 8, clientX: 160, clientY: 140, bubbles: true }));
+      svg.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 8, clientX: 160, clientY: 140, bubbles: true }));
+      const cancelled = (JSON.parse(localStorage.getItem('skilltree.ui.v1') || '{}').ginkgo || {}).y;
+      return {
+        moved: saved !== before,
+        panel: document.getElementById('panel').classList.contains('open'),
+        cancelSaved: cancelled !== parked
+      };
     });
     assert.strictEqual(gesture.moved, true, 'covering the tree keeps the latest pan');
     assert.strictEqual(gesture.panel, false, 'a cancelled press does not open the panel');
+    assert.strictEqual(gesture.cancelSaved, true, 'a cancelled pan is saved');
     const point = await p.evaluate(() => window.GinkgoLive.clientPoint('sinusoid-resp'));
     assert.ok(point && point.x > 0 && point.y > 0, JSON.stringify(point));
     await p.mouse.click(point.x, point.y);
