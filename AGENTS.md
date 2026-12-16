@@ -47,6 +47,8 @@ For each new toggle, mode, or lifecycle path, note what it tears down and what a
 - Merge `origin/main` once, immediately before the final `bash tools/skilltree-content/wait_bugbot.sh <sha> <pr>`.
 - `bash tools/skilltree-content/bump_tokens.sh` once, on the final commit. Do not hand-edit `?v=` tokens in `public/skilltree/index.html`. If `bump_tokens.sh` would change that file and the task says to leave it untouched, do not commit the token change.
 
+- `public/skilltree/tree-shape.json` is Isaac's hand-made export from the Ginkgo tree editor. Never edit its values (trunk, limbs, shoots, twigs) unless the task explicitly says to (Isaac, Dec 16, after #351 changed his limb proportions). Fix how things look in the renderer, or ask. Tests must not depend on the real shape's values; use small fixture shapes.
+
 ## Performance
 
 - Static views run zero animations. While a quiz, exam, results/review screen, or the dashboard/profile is open, `document.getAnimations().filter(a => a.playState === 'running')` must be empty: no infinite CSS keyframes, transitions left running, or rAF loops behind it (Isaac, Dec 15). Any change to those views or to the tree's animations keeps the UI test that asserts this passing, and a new view gets the same assertion.
