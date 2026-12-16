@@ -52,6 +52,10 @@ Run only `python3 tools/skilltree-content/build.py`, `python3 tools/skilltree-co
 - Before the final push, walk the pre-push checklist in `docs/agent-map.md` (FIG, stem parentheses, summary sync, and the Bugbot rows for the files you touched).
 - Before every push, put a states × disruptions table in the pull request. States are the modes and data shapes you touched. Disruptions are reload, a second tab, timeout, a failed save, a late async reply, and a second call. Each cell is the outcome. Add a test for any surprising cell. For each new toggle, mode, or lifecycle path, note what it tears down and what a second call, a reload, or a hidden document does, and add one second-call test.
 - Read a symbol once with `bash tools/skilltree-content/show.sh`. Do not re-read a range, a file you just edited, or `skilltree.js`. Name functions, not line numbers.
+- Orientation is capped: the brief names the exact files and symbols to read. Read those with `show.sh` and start editing within about 15 tool calls. Do not survey the repo first (Dec 15 audit, #344).
+- Never start a dev server or static server by hand. `ui_test.sh` starts and stops its own (#344).
+- Run `wait_bugbot.sh`; do not read its source (#344).
+- Read each file at most once per symbol. Do not re-open the same test or source file to re-check something you already read (#344).
 - Search with `bash tools/skilltree-content/find.sh <pattern> public/skilltree` (or `skilltree/` and `docs/` by explicit path). Never glob the repo root.
 - Review with `git diff --stat` or `git diff -U0 | head -60`. Do not print a whole diff or a process list.
 - UI tests go through `bash tools/skilltree-content/ui_test.sh`, one targeted name, never the full gate or browser suite. Do not rerun a timed-out suite by hand. No debug logging. At most 3 screenshots.
