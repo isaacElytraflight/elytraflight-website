@@ -47,6 +47,11 @@ For each new toggle, mode, or lifecycle path, note what it tears down and what a
 - Merge `origin/main` once, immediately before the final `bash tools/skilltree-content/wait_bugbot.sh <sha> <pr>`.
 - `bash tools/skilltree-content/bump_tokens.sh` once, on the final commit. Do not hand-edit `?v=` tokens in `public/skilltree/index.html`. If `bump_tokens.sh` would change that file and the task says to leave it untouched, do not commit the token change.
 
+## Performance
+
+- Static views run zero animations. While a quiz, exam, results/review screen, or the dashboard/profile is open, `document.getAnimations().filter(a => a.playState === 'running')` must be empty: no infinite CSS keyframes, transitions left running, or rAF loops behind it (Isaac, Dec 15). Any change to those views or to the tree's animations keeps the UI test that asserts this passing, and a new view gets the same assertion.
+- Prefer unmounting large surfaces that are not visible (for example the tree while a quiz is open) over hiding them with CSS (Isaac, Dec 15).
+
 ## Bugbot
 
 There is no round cap. On `FINDINGS`, fix and run `wait_bugbot.sh` again until the latest head is clean. Stop on `TIMEOUT` or `TOO_LARGE` (exit 3). A finding in a file you did not author that arrived via merge: reply `out of scope, arrived via merge`.

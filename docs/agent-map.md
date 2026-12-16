@@ -136,6 +136,8 @@ Mechanical bank edits (small, predictable, scripted changes across existing bank
 
 ## Pre-push checklist
 
+- Static views (quiz, exam, results/review, dashboard/profile) have zero running animations; see AGENTS.md Performance.
+
 Walk this list before the final push. A content batch copies [`docs/agent-briefs/content-batch-template.md`](agent-briefs/content-batch-template.md) and still checks the content rows here.
 
 Before every push, put a states × disruptions table in the pull request. States are the modes and data shapes this change touches. Disruptions are reload, a second tab, timeout, a failed save, a late async reply, and a second call. Each cell is the outcome. Add a test for any surprising cell. For each new toggle, mode, or lifecycle path, note what it tears down and what a second call, a reload, or a hidden document does, and add one second-call test.
