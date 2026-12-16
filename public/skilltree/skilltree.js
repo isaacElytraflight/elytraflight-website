@@ -1195,6 +1195,7 @@ let view = { x: 20, y: 20, s: 1 }, selected = null, hoverId = null, quizOpen = f
 let quizEpoch = 0, treeDirty = false, treeFlushQueued = false, pendingPopId = null;
 let layoutMode = 'tree', curPos = {}, morphRaf = 0;
 const tileByKey = new Map();
+let cloneHotKey = '';
 const edgeByKey = new Map();
 const parkedNodes = new Map();
 let rowMode = 'methodical';
@@ -1922,10 +1923,12 @@ function showLayout(mode, animated) {
     });
   };
   const finish = () => {
-    keys.forEach(key => {
-      const pos = L.nodes[key];
+    const nodes = L.nodes || {};
+    Object.keys(nodes).forEach(key => {
+      const pos = nodes[key];
       if (pos) curPos[key] = { x: pos.x, y: pos.y };
     });
+    Object.keys(curPos).forEach(key => { if (!nodes[key]) delete curPos[key]; });
     placeTiles(curPos);
     drawEdges(true);
     edgesSvg.classList.remove('morph'); world.classList.remove('morphing'); world.dataset.morphing = '0';
@@ -1939,6 +1942,16 @@ function showLayout(mode, animated) {
     scheduleTreeCull();
   };
   if (!animated || reducedMotion()) { finish(); return }
+  // Tiles that will not animate must not keep the previous mode's coordinates.
+  // Virtualization treats curPos as current and would cull the new spot.
+  const moving = new Set(keys);
+  const nodes = L.nodes || {};
+  Object.keys(nodes).forEach(key => {
+    if (moving.has(key)) return;
+    const pos = nodes[key];
+    if (pos) curPos[key] = { x: pos.x, y: pos.y };
+  });
+  Object.keys(curPos).forEach(key => { if (!nodes[key]) delete curPos[key]; });
   // Cards move on their own during a morph. Mount the whole graph for the
   // ease, then the settle cull drops everything outside the viewport again.
   if (!treeMountAll()) { mountAllTreeNodes(); syncStubs(); syncCloneTags(); }
@@ -3142,8 +3155,9 @@ function mountTileFor(place, L) {
     if (lightsMode) tile.classList.add('light-mode');
     world.append(tile);
     tileByKey.set(place.key, tile);
+    if (place.key === cloneHotKey) tile.classList.add('clone-hot');
     refreshTile(tile);
-  }
+  } else if (place.key === cloneHotKey) tile.classList.add('clone-hot');
   const dest = (curPos && curPos[place.key]) || (L && L.nodes && L.nodes[place.key]);
   if (dest) { tile.style.left = dest.x + 'px'; tile.style.top = dest.y + 'px'; }
   return tile;
@@ -3190,8 +3204,17 @@ function mountPlacesInRect(rect) {
   if (!L || !world || !world.isConnected) return;
   const want = wantedPlaceKeys(rect);
   const places = L.places || [];
-  for (let i = 0; i < places.length; i++) if (want.has(places[i].key)) mountTileFor(places[i], L);
+  let added = 0;
+  for (let i = 0; i < places.length; i++) {
+    if (!want.has(places[i].key)) continue;
+    const had = tileByKey.has(places[i].key);
+    if (mountTileFor(places[i], L) && !had) added++;
+  }
   virtualizeEdges(null, rect);
+  if (added) {
+    if ((L.stubs || []).length) syncStubs();
+    if (layoutMode === 'grouped') syncCloneTags();
+  }
   if (labelLayer) world.append(labelLayer);
   if (stubLayer) world.append(stubLayer);
   if (cloneLayer) world.append(cloneLayer);
@@ -3716,14 +3739,16 @@ function panToKey(key) {
 
 function focusTile(id) {
   const hit = nodeFor(id); if (!hit) return;
+  cloneHotKey = '';
   world.querySelectorAll('.tile.clone-hot').forEach(t => t.classList.remove('clone-hot'));
   panToKey(hit.key);
 }
 
 function focusPlace(key) {
   if (!curL().nodes[key]) return;
+  cloneHotKey = key;
   world.querySelectorAll('.tile.clone-hot').forEach(t => t.classList.remove('clone-hot'));
-  const tile = [...world.querySelectorAll('.tile')].find(t => (t.dataset.place || t.dataset.id) === key);
+  const tile = tileByKey.get(key);
   if (tile) tile.classList.add('clone-hot');
   panToKey(key);
 }

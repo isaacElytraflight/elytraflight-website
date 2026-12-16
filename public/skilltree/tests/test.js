@@ -19080,6 +19080,27 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
+  await test('a virtual row change keeps mounted tiles on the new nodes', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true });
+    await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.dom().tiles > 0);
+    const out = await p.evaluate(() => {
+      const sg = window.__skillgrove;
+      sg.setRows('adventurous');
+      const nodes = sg.layout().tree.nodes;
+      const tiles = [...document.querySelectorAll('#world .tile')];
+      const stale = tiles.filter(t => {
+        const n = nodes[t.dataset.place || t.dataset.id];
+        if (!n) return true;
+        return Math.abs(parseFloat(t.style.left) - n.x) > 1 || Math.abs(parseFloat(t.style.top) - n.y) > 1;
+      }).map(t => t.dataset.id);
+      return { tiles: tiles.length, stale, rows: sg.rows() };
+    });
+    assert.strictEqual(out.rows, 'adventurous');
+    assert.ok(out.tiles > 0, 'the row change leaves a viewport of tiles');
+    assert.deepStrictEqual(out.stale, [], 'mounted tiles sit on the new layout');
+    await p._ctx.close();
+  });
+
   await test('b1 a second row-mode call keeps the tree', async () => {
     const p = await newPage(null);
     const out = await p.evaluate(() => {

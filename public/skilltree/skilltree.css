@@ -271,8 +271,18 @@ body.field-focus .ready:not(.tile)::after,
 body.field-focus #skyClouds .cloud,
 body.field-focus .tile.t4.light-mode .light-dot,
 body.field-focus .tile.t4.light-mode .light-dot::after{animation-play-state:paused !important}
-body.static-view,
-body.static-view *{transition:none !important}
+body.static-view #sky,
+body.static-view #sky *,
+body.static-view #treeView,
+body.static-view #treeView *,
+body.static-view #gridView,
+body.static-view #gridView *,
+body.static-view #panel,
+body.static-view #panel *,
+body.static-view header,
+body.static-view header *,
+body.static-view #chromeBar,
+body.static-view #chromeBar *{transition:none !important}
 .soon{border-style:dashed;border-color:#ccd1dd;background:repeating-linear-gradient(135deg,#f7f8fb 0 8px,#eceff5 8px 16px);color:#7c869b}
 .soon .tag{background:#dfe3ec;color:#667089}
 .soon .pips{opacity:.5}
