@@ -28,6 +28,10 @@ For each new toggle, mode, or lifecycle path, note what it tears down and what a
 ## Run budget
 
 - `bash tools/skilltree-content/show.sh <file> <function>` once. Do not re-read a range, a file you just edited, or `skilltree.js`. Name functions, not line numbers.
+- Orientation is capped: the brief names the exact files and symbols to read. Read those with `show.sh` and start editing within about 15 tool calls. Do not survey the repo first (Dec 15 audit, #344).
+- Never start a dev server or static server by hand. `ui_test.sh` starts and stops its own (#344).
+- Run `wait_bugbot.sh`; do not read its source (#344).
+- Read each file at most once per symbol. Do not re-open the same test or source file to re-check something you already read (#344).
 - `bash tools/skilltree-content/find.sh <pattern> <directory>`. For the app, pass `public/skilltree`. For banks and docs, pass `skilltree/` or `docs/`. Never glob the repo root.
 - `git diff --stat` or `git diff -U0 | head -60`. No whole diffs and no process lists.
 - UI tests go through `bash tools/skilltree-content/ui_test.sh`, targeted, never the full gate or browser suite. Do not rerun a timed-out suite by hand. No debug logging. At most 3 screenshots. `timeout 60` on every ad-hoc browser or Puppeteer script.
