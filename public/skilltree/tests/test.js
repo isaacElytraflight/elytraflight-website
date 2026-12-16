@@ -19186,6 +19186,232 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
+  await test('ginkgo flag off leaves the classic tree unchanged', async () => {
+    const p = await newPage(null, { virtual: true, viewport: { width: 390, height: 600 } });
+    await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.dom().places > 0);
+    const gate = await p.evaluate(() => {
+      const names = performance.getEntriesByType('resource').map(entry => entry.name);
+      return {
+        ui: document.documentElement.dataset.ui || '',
+        render: typeof window.GinkgoRender,
+        live: typeof window.GinkgoLive,
+        stage: !!document.getElementById('ginkgoTree'),
+        tiles: document.querySelectorAll('#world .tile').length,
+        hint: (document.querySelector('#treeView .hint') || {}).textContent || '',
+        requested: names.filter(name => /ginkgo-|tree-shape\.json/.test(name))
+      };
+    });
+    assert.strictEqual(gate.ui, '');
+    assert.strictEqual(gate.render, 'undefined');
+    assert.strictEqual(gate.live, 'undefined');
+    assert.strictEqual(gate.stage, false);
+    assert.ok(gate.tiles >= 0);
+    assert.ok(await p.evaluate(() => window.__skillgrove.dom().places > 0), 'the classic layout is still built');
+    assert.ok(gate.hint.includes('click a tile'), gate.hint);
+    assert.deepStrictEqual(gate.requested, []);
+    await p._ctx.close();
+  });
+
+  await test('ginkgo live tree draws saved progress and parks for a quiz', async () => {
+    const seed = T({
+      'lti-def': { tier: 4, history: [] },
+      'sinusoid-resp': { tier: 2, history: [] },
+      'rc-lpf': { tier: 1, history: [] }
+    });
+    const p = await newPage(null, { virtual: true, viewport: { width: 1280, height: 800 } });
+    await p.evaluateOnNewDocument(payload => {
+      localStorage.setItem('skilltree.progress.v1', payload);
+      if (sessionStorage.getItem('ginkgoCatalogReleased')) return;
+      const orig = window.fetch.bind(window);
+      let release;
+      window.__ginkgoHold = new Promise(resolve => { release = resolve; });
+      window.__releaseCatalog = () => {
+        sessionStorage.setItem('ginkgoCatalogReleased', '1');
+        if (release) release();
+        release = null;
+      };
+      window.fetch = function (url, opts) {
+        const name = String(url);
+        if (name.includes('skills.')) return window.__ginkgoHold.then(() => orig(url, opts));
+        return orig(url, opts);
+      };
+    }, JSON.stringify(seed));
+    const nav = p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await p.waitForFunction(() => window.GinkgoLive, { timeout: 15000 });
+    const early = await p.evaluate(() => ({
+      ui: document.documentElement.dataset.ui || '',
+      leaves: document.querySelectorAll('#ginkgoTree .leaf').length,
+      ready: !!(window.__skillgrove && window.__skillgrove.dom)
+    }));
+    assert.strictEqual(early.ui, 'ginkgo', 'the flag is set before the catalog is ready');
+    assert.strictEqual(early.leaves, 0, 'no leaves draw before the catalog is ready');
+    assert.strictEqual(early.ready, false);
+    const earlySkills = await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('skilltree.progress.v1')).skills).sort());
+    assert.deepStrictEqual(earlySkills, ['lti-def', 'rc-lpf', 'sinusoid-resp']);
+    await p.evaluate(() => window.__releaseCatalog());
+    await nav;
+    await p.waitForFunction(() => document.querySelectorAll('#ginkgoTree .leaf').length > 20, { timeout: 20000 });
+    const drawn = await p.evaluate(() => {
+      const states = id => [...document.querySelectorAll('#ginkgoTree .leaf[data-skill="' + id + '"]')].map(el => el.getAttribute('data-state') + ':' + el.getAttribute('data-art'));
+      const allowed = ['unpracticed', 'ready', 'practiced', 'level1', 'level2', 'mastered', 'soon'];
+      const bad = [...document.querySelectorAll('#ginkgoTree .leaf')].filter(el => allowed.indexOf(el.getAttribute('data-state')) < 0).length;
+      const skills = JSON.parse(localStorage.getItem('skilltree.progress.v1')).skills;
+      return {
+        bad,
+        tiles: document.querySelectorAll('#world .tile').length,
+        lti: states('lti-def'),
+        sinusoid: states('sinusoid-resp'),
+        rc: states('rc-lpf'),
+        circuits: states('lti-circuits'),
+        ready: states('cx-exp'),
+        soon: states('soon-skill'),
+        copies: (() => {
+          const boxes = window.__skillgrove.collections.data().boxes;
+          const by = {};
+          boxes.forEach(box => { by[box.id] = box; });
+          const placed = new Set([...document.querySelectorAll('#ginkgoTree [data-course]')].map(el => el.getAttribute('data-course')));
+          let n = 0;
+          boxes.forEach(box => {
+            if (box.kind !== 'course' || !placed.has(box.id)) return;
+            (box.children || []).forEach(id => {
+              const child = by[id];
+              if (child && (child.skills || []).includes('lti-def')) n += 1;
+            });
+          });
+          return n;
+        })(),
+        tiers: {
+          lti: skills['lti-def'].tier,
+          sinusoid: skills['sinusoid-resp'].tier,
+          rc: skills['rc-lpf'].tier
+        },
+        skillKeys: Object.keys(skills).sort()
+      };
+    });
+    assert.strictEqual(drawn.bad, 0, 'every leaf uses a real state');
+    assert.strictEqual(drawn.tiles, 0, 'the classic tree stays unmounted');
+    assert.ok(drawn.copies >= 2, 'shared skills are placed on more than one course');
+    assert.strictEqual(drawn.lti.length, drawn.copies, 'each course copy is its own leaf');
+    assert.ok(drawn.lti.every(s => s === 'mastered:fan'), drawn.lti.join(','));
+    assert.ok(drawn.sinusoid.length > 0 && drawn.sinusoid.every(s => s === 'level1:half'), drawn.sinusoid.join(','));
+    assert.ok(drawn.rc.length > 0 && drawn.rc.every(s => s === 'practiced:burst'), drawn.rc.join(','));
+    assert.ok(drawn.circuits.length > 0 && drawn.circuits.every(s => s === 'unpracticed:closed'), drawn.circuits.join(','));
+    assert.ok(drawn.ready.length > 0 && drawn.ready.every(s => s === 'ready:closed'), drawn.ready.join(','));
+    assert.ok(drawn.soon.length > 0 && drawn.soon.every(s => s === 'soon:winter'), drawn.soon.join(','));
+    assert.deepStrictEqual(drawn.tiers, { lti: 4, sinusoid: 2, rc: 1 });
+    assert.deepStrictEqual(drawn.skillKeys, ['lti-def', 'rc-lpf', 'sinusoid-resp']);
+    await p.setViewport({ width: 390, height: 600 });
+    await p.evaluate(() => window.GinkgoLive.home(false));
+    const phone = await p.evaluate(() => {
+      const stage = document.getElementById('ginkgoStage').getBoundingClientRect();
+      const zoom = document.querySelector('.zoomctl').getBoundingClientRect();
+      const view = document.getElementById('treeView').getBoundingClientRect();
+      return {
+        leaves: document.querySelectorAll('#ginkgoTree .leaf').length,
+        w: stage.width,
+        h: stage.height,
+        viewH: view.height,
+        zoom: zoom.width > 0 && zoom.bottom <= window.innerHeight + 1
+      };
+    });
+    assert.ok(phone.leaves > 20, 'phone width still draws the tree');
+    assert.ok(phone.w > 300 && phone.w <= 390, String(phone.w));
+    assert.ok(phone.h > 40 && Math.abs(phone.h - phone.viewH) < 2, JSON.stringify(phone));
+    assert.strictEqual(phone.zoom, true, 'zoom controls stay on screen at 390×600');
+    await p.setViewport({ width: 1280, height: 800 });
+    await p.evaluate(() => window.GinkgoLive.highlight('sinusoid-resp', true));
+    const gesture = await p.evaluate(() => {
+      const svg = document.getElementById('ginkgoTree');
+      const before = (JSON.parse(localStorage.getItem('skilltree.ui.v1') || '{}').ginkgo || {}).y;
+      svg.dispatchEvent(new WheelEvent('wheel', { deltaY: 80, clientX: 400, clientY: 300, bubbles: true, cancelable: true }));
+      window.GinkgoLive.setCovered(true);
+      const saved = (JSON.parse(localStorage.getItem('skilltree.ui.v1') || '{}').ginkgo || {}).y;
+      window.GinkgoLive.setCovered(false);
+      const point = window.GinkgoLive.clientPoint('sinusoid-resp');
+      svg.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 7, clientX: point.x, clientY: point.y, bubbles: true, button: 0 }));
+      svg.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 7, clientX: point.x, clientY: point.y, bubbles: true }));
+      const parked = (JSON.parse(localStorage.getItem('skilltree.ui.v1') || '{}').ginkgo || {}).y;
+      svg.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 8, clientX: 80, clientY: 80, bubbles: true, button: 0 }));
+      svg.dispatchEvent(new PointerEvent('pointermove', { pointerId: 8, clientX: 160, clientY: 140, bubbles: true }));
+      svg.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 8, clientX: 160, clientY: 140, bubbles: true }));
+      const cancelled = (JSON.parse(localStorage.getItem('skilltree.ui.v1') || '{}').ginkgo || {}).y;
+      return {
+        moved: saved !== before,
+        panel: document.getElementById('panel').classList.contains('open'),
+        cancelSaved: cancelled !== parked
+      };
+    });
+    assert.strictEqual(gesture.moved, true, 'covering the tree keeps the latest pan');
+    assert.strictEqual(gesture.panel, false, 'a cancelled press does not open the panel');
+    assert.strictEqual(gesture.cancelSaved, true, 'a cancelled pan is saved');
+    const point = await p.evaluate(() => window.GinkgoLive.clientPoint('sinusoid-resp'));
+    assert.ok(point && point.x > 0 && point.y > 0, JSON.stringify(point));
+    await p.mouse.click(point.x, point.y);
+    await p.mouse.click(point.x, point.y);
+    await p.waitForSelector('#panel.open #panelTitle');
+    const opened = await p.evaluate(() => ({
+      title: document.getElementById('panelTitle').textContent,
+      trees: document.querySelectorAll('#ginkgoTree').length,
+      strokes: [...document.querySelectorAll('#ginkgoLinks line')].map(el => el.getAttribute('stroke'))
+    }));
+    assert.strictEqual(opened.trees, 1, 'a second tap does not build a second tree');
+    assert.ok(opened.title.includes('Sinusoidal steady state'), opened.title);
+    assert.ok(opened.strokes.includes('#2f7bff'), 'prerequisite lines are blue');
+    assert.ok(opened.strokes.includes('#ff7a59'), 'follow-up lines are orange');
+    const beforeQuiz = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.progress.v1')).skills);
+    await p.click('#startBtn');
+    await p.waitForSelector('#quiz.open');
+    const parked = await p.evaluate(() => ({
+      connected: !!(document.getElementById('ginkgoTree') && document.getElementById('ginkgoTree').isConnected),
+      parked: window.__skillgrove.dom().parked,
+      running: document.getAnimations().filter(a => a.playState === 'running').length,
+      spark: window.GinkgoRender.sparkleRunning()
+    }));
+    assert.strictEqual(parked.connected, false, 'the quiz unmounts the ginkgo stage');
+    assert.strictEqual(parked.parked, true);
+    assert.strictEqual(parked.running, 0, 'a quiz runs no animations');
+    assert.strictEqual(parked.spark, false);
+    await p.evaluate(() => window.__skillgrove.qa.closeQuizUI());
+    await p.evaluate(() => window.__skillgrove.qa.closeQuizUI());
+    await p.waitForFunction(() => document.getElementById('ginkgoTree') && document.getElementById('ginkgoTree').isConnected);
+    const afterQuiz = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.progress.v1')).skills);
+    assert.deepStrictEqual(afterQuiz, beforeQuiz);
+    await p.evaluate(() => window.GinkgoLive.highlight('cx-exp', true));
+    await p.waitForFunction(() => window.GinkgoRender.sparkleRunning(), { timeout: 3000 });
+    await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+    await p.evaluate(() => window.GinkgoLive.refresh());
+    const reduced = await p.evaluate(() => ({
+      paused: window.GinkgoRender.sparklePaused(),
+      running: window.GinkgoRender.sparkleRunning(),
+      reason: window.GinkgoRender.sparkleReason()
+    }));
+    assert.strictEqual(reduced.running, false);
+    assert.strictEqual(reduced.paused, true);
+    assert.strictEqual(reduced.reason, 'reduced-motion');
+    await p.evaluate(() => window.GinkgoLive.zoomAt(1.2, 200, 200));
+    const cam = await p.evaluate(() => window.GinkgoLive.camera());
+    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.waitForFunction(() => window.GinkgoLive && document.querySelectorAll('#ginkgoTree .leaf').length > 20, { timeout: 20000 });
+    const restored = await p.evaluate(() => {
+      const ui = JSON.parse(localStorage.getItem('skilltree.ui.v1') || '{}');
+      return {
+        cam: window.GinkgoLive.camera(),
+        ui: !!(ui.ginkgo && typeof ui.ginkgo.k === 'number'),
+        extra: localStorage.getItem('skilltree.ginkgo.v1'),
+        flag: document.documentElement.dataset.ui || ''
+      };
+    });
+    assert.strictEqual(restored.flag, 'ginkgo');
+    assert.strictEqual(restored.ui, true);
+    assert.strictEqual(restored.extra, null);
+    assert.ok(Math.abs(restored.cam.k - cam.k) < 0.02, restored.cam.k + ' vs ' + cam.k);
+    await p.goto(BASE_URL + '?ui=ginkgo&skill=sinusoid-resp', { waitUntil: 'networkidle0', timeout: 30000 });
+    await p.waitForSelector('#panel.open #panelTitle');
+    const linked = await p.evaluate(() => document.getElementById('panelTitle').textContent);
+    assert.ok(linked.includes('Sinusoidal steady state'), linked);
+    await p._ctx.close();
+  });
+
   await browser.close();
 
   console.log('\n=== Test Results ===\n');
