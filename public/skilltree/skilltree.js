@@ -9787,13 +9787,28 @@ function bindExamGuards() {
 function markExamResultsSeen() {
   const session = examSession;
   if (!session || session.status !== 'finished' || session.resultsSeen === true) return;
+  const key = session.storageKey || (window.SkillgroveExam && window.SkillgroveExam.STORAGE_KEY) || 'skilltree.exam.v1';
+  let raw = null;
+  try { raw = localStorage.getItem(key); }
+  catch (e) { return; }
+  let data = null;
+  try { data = raw ? JSON.parse(raw) : null; }
+  catch (e) { return; }
+  if (!data || data.sessionId !== session.id || data.status !== 'finished') return;
+  if (data.resultsSeen === true) {
+    session.resultsSeen = true;
+    return;
+  }
+  data.resultsSeen = true;
+  try {
+    if (localStorage.getItem(key) !== raw) return;
+    localStorage.setItem(key, JSON.stringify(data));
+  } catch (e) { return; }
   session.resultsSeen = true;
-  const saved = typeof session.persist === 'function' ? session.persist() : false;
-  if (saved !== true) session.resultsSeen = false;
 }
 
 function closeExamSurface() {
-  const showingResults = examOpen && examSession && examSession.status === 'finished';
+  const showingResults = examOpen && examSession && examSession.status === 'finished' && !!$('examScore');
   examOpen = false;
   const root = $('exam');
   if (root) root.classList.remove('open');
