@@ -18459,6 +18459,139 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
+  await test('b1 grid stays unbuilt until it is opened', async () => {
+    const p = await newPage(null);
+    const before = await p.evaluate(() => ({
+      tiles: document.querySelectorAll('#gridView .tile').length,
+      sections: document.querySelectorAll('#gridView .gsec').length,
+      hidden: document.getElementById('gridView').hidden
+    }));
+    assert.strictEqual(before.tiles, 0);
+    assert.strictEqual(before.sections, 0);
+    assert.strictEqual(before.hidden, true);
+    await p.evaluate(() => document.getElementById('vGrid').click());
+    const opened = await p.evaluate(() => ({
+      tiles: document.querySelectorAll('#gridView .tile').length,
+      sections: document.querySelectorAll('#gridView .gsec').length,
+      hidden: document.getElementById('gridView').hidden
+    }));
+    assert.ok(opened.tiles > 0);
+    assert.ok(opened.sections > 0);
+    assert.strictEqual(opened.hidden, false);
+    await p.evaluate(() => document.getElementById('vGrid').click());
+    const again = await p.evaluate(() => document.querySelectorAll('#gridView .gsec').length);
+    assert.strictEqual(again, opened.sections);
+    await p._ctx.close();
+  });
+
+  await test('b1 scope change leaves an unopened grid empty', async () => {
+    const p = await newPage(null);
+    await p.evaluate(() => window.__skillgrove.collections.setSelected(['ee105-ucb']));
+    const empty = await p.evaluate(() => document.querySelectorAll('#gridView .tile').length);
+    assert.strictEqual(empty, 0);
+    await p.evaluate(() => document.getElementById('vGrid').click());
+    const opened = await p.evaluate(() => {
+      const secs = [...document.querySelectorAll('#gridView .gsec')];
+      return {
+        tiles: document.querySelectorAll('#gridView .tile').length,
+        hiddenSections: secs.filter(sec => sec.style.display === 'none').length,
+        shown: secs.filter(sec => sec.style.display !== 'none').length
+      };
+    });
+    assert.ok(opened.tiles > 0);
+    assert.ok(opened.hiddenSections > 0);
+    assert.ok(opened.shown > 0);
+    await p._ctx.close();
+  });
+
+  await test('b1 scope change rebuilds an open grid', async () => {
+    const p = await newPage(null);
+    await p.evaluate(() => document.getElementById('vGrid').click());
+    const first = await p.evaluateHandle(() => document.querySelector('#gridView .tile'));
+    const before = await p.evaluate(() => document.querySelectorAll('#gridView .gsec').length);
+    await p.evaluate(() => window.__skillgrove.collections.setSelected(['ee105-ucb']));
+    const connected = await p.evaluate(el => el.isConnected, first);
+    const after = await p.evaluate(() => ({
+      sections: document.querySelectorAll('#gridView .gsec').length,
+      tiles: document.querySelectorAll('#gridView .tile').length
+    }));
+    assert.strictEqual(connected, false);
+    assert.strictEqual(after.sections, before);
+    assert.ok(after.tiles > 0);
+    await p.evaluate(() => window.__skillgrove.collections.setSelected(['ee105-ucb']));
+    const twice = await p.evaluate(() => document.querySelectorAll('#gridView .gsec').length);
+    assert.strictEqual(twice, before);
+    await p._ctx.close();
+  });
+
+  await test('b1 reload with the grid view builds it', async () => {
+    const p = await newPage(null, { ui: { view: 'grid' } });
+    const state = await p.evaluate(() => ({
+      tiles: document.querySelectorAll('#gridView .tile').length,
+      hidden: document.getElementById('gridView').hidden
+    }));
+    assert.ok(state.tiles > 0);
+    assert.strictEqual(state.hidden, false);
+    await p._ctx.close();
+  });
+
+  await test('b1 layout positions match the classic minimiser', async () => {
+    const { classicLayout } = require('./layout-classic.js');
+    const Sim = require('../simcore.js');
+    const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+    const edges = [['a', 'd'], ['b', 'e'], ['c', 'd'], ['a', 'f'], ['e', 'h'], ['d', 'g'], ['b', 'g'], ['c', 'h'], ['f', 'h']];
+    const p = await newPage(null);
+    for (const mode of ['balanced', 'adventurous', 'methodical']) {
+      const live = await p.evaluate((ids, edges, mode) => window.__skillgrove.layoutPositions(ids, edges, mode), ids, edges, mode);
+      const again = await p.evaluate((ids, edges, mode) => window.__skillgrove.layoutPositions(ids, edges, mode), ids, edges, mode);
+      assert.deepStrictEqual(again, live);
+      const old = classicLayout(ids, edges, mode, Sim.assignRowLayers);
+      assert.deepStrictEqual(live.pos, old.pos);
+      assert.deepStrictEqual(live.mids, old.mids);
+      assert.strictEqual(live.crossings, old.crossings);
+      const scopeIds = ['a', 'e', 'h', 'c'];
+      const scopeEdges = edges.filter(([from, to]) => scopeIds.includes(from) && scopeIds.includes(to));
+      const scoped = await p.evaluate((ids, edges, mode) => window.__skillgrove.layoutPositions(ids, edges, mode), scopeIds, scopeEdges, mode);
+      const oldScope = classicLayout(scopeIds, scopeEdges, mode, Sim.assignRowLayers);
+      assert.deepStrictEqual(scoped.pos, oldScope.pos);
+      assert.deepStrictEqual(scoped.mids, oldScope.mids);
+    }
+    const old = classicLayout(ids, edges, 'balanced', Sim.assignRowLayers);
+    const picked = await p.evaluate((ids, edges, oldPos) => {
+      const sg = window.__skillgrove;
+      const key = sg.layoutKey(ids, edges, 'balanced');
+      sg.installLayoutCache('balanced', key + 'x', oldPos);
+      const stale = sg.layoutPick(ids, edges, 'balanced');
+      sg.installLayoutCache('balanced', key, oldPos);
+      const hit = sg.layoutPick(ids, edges, 'balanced');
+      const again = sg.layoutPick(ids, edges, 'balanced');
+      return { stale: stale.source, hit: hit.source, again: again.source, pos: hit.pos, crossings: hit.crossings };
+    }, ids, edges, old);
+    assert.strictEqual(picked.stale, 'live');
+    assert.strictEqual(picked.hit, 'cache');
+    assert.strictEqual(picked.again, 'cache');
+    assert.deepStrictEqual(picked.pos, old.pos);
+    assert.strictEqual(picked.crossings, old.crossings);
+    await p._ctx.close();
+  });
+
+  await test('b1 a second row-mode call keeps the tree', async () => {
+    const p = await newPage(null);
+    const out = await p.evaluate(() => {
+      const sg = window.__skillgrove;
+      const source = sg.layoutSource();
+      sg.setRows('adventurous');
+      const width = sg.layout().tree.w;
+      sg.setRows('adventurous');
+      return { source, rows: sg.rows(), width, again: sg.layout().tree.w, grid: document.querySelectorAll('#gridView .tile').length };
+    });
+    assert.strictEqual(out.source, 'live');
+    assert.strictEqual(out.rows, 'adventurous');
+    assert.strictEqual(out.again, out.width);
+    assert.strictEqual(out.grid, 0);
+    await p._ctx.close();
+  });
+
   await browser.close();
 
   console.log('\n=== Test Results ===\n');

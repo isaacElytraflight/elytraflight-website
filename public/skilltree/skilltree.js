@@ -431,9 +431,9 @@ function layeredLayout(ids, edges) {
     for (let l = layerOf[p] + 1; l < layerOf[c]; l++) { const k = nodes.length; nodes.push({ real: false, layer: l, up: [], down: [], w: DW, wt: 3 }); mids.push(k); link(prev, k); prev = k }
     link(prev, nid[c]); chains.push({ key: p + '>' + c, mids });
   });
-  const pos = new Array(nodes.length).fill(0);
+  const pos = new Int32Array(nodes.length);
   let ord = Array.from({ length: nl }, () => []);
-  const reindex = l => ord[l].forEach((k, i) => pos[k] = i);
+  const reindex = l => { const row = ord[l]; for (let i = 0; i < row.length; i++) pos[row[i]] = i; };
   const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
   function init(rev) {
     ord = Array.from({ length: nl }, () => []);
@@ -446,41 +446,122 @@ function layeredLayout(ids, edges) {
       ord[l] = ks2.map((k, i) => [k, i]).sort((a, b) => key.get(a[0]) - key.get(b[0]) || a[1] - b[1]).map(a => a[0]); reindex(l);
     }
   }
-  function layerCross(l) {
-    const es = []; ord[l].forEach(u => nodes[u].down.forEach(v => es.push([pos[u], pos[v]])));
-    let c = 0; for (let i = 0; i < es.length; i++) for (let j = i + 1; j < es.length; j++) if ((es[i][0] - es[j][0]) * (es[i][1] - es[j][1]) < 0) c++; return c;
+  const gen = new Array(nl).fill(0);
+  const nCross = Math.max(0, nl - 1);
+  const crossCache = new Array(nCross).fill(-1);
+  const crossStamp = new Array(nCross).fill(-1);
+  const upOff = new Int32Array(nodes.length), upLen = new Int32Array(nodes.length);
+  const downOff = new Int32Array(nodes.length), downLen = new Int32Array(nodes.length);
+  let uc = 0, dc = 0;
+  for (let k = 0; k < nodes.length; k++) { uc += nodes[k].up.length; dc += nodes[k].down.length; }
+  const upNbr = new Int32Array(uc), downNbr = new Int32Array(dc);
+  let uo = 0, ddo = 0;
+  for (let k = 0; k < nodes.length; k++) {
+    upOff[k] = uo; upLen[k] = nodes[k].up.length;
+    for (let i = 0; i < nodes[k].up.length; i++) upNbr[uo++] = nodes[k].up[i];
+    downOff[k] = ddo; downLen[k] = nodes[k].down.length;
+    for (let i = 0; i < nodes[k].down.length; i++) downNbr[ddo++] = nodes[k].down[i];
   }
-  const total = () => { let c = 0; for (let l = 0; l < nl - 1; l++) c += layerCross(l); return c };
+  function layerCross(l) {
+    const row = ord[l];
+    const pu = [], pv = [];
+    for (let i = 0; i < row.length; i++) {
+      const u = row[i], p = pos[u], o = downOff[u], n = o + downLen[u];
+      for (let d = o; d < n; d++) { pu.push(p); pv.push(pos[downNbr[d]]); }
+    }
+    const n = pu.length;
+    if (n < 2) return 0;
+    const order = new Array(n);
+    for (let i = 0; i < n; i++) order[i] = i;
+    order.sort((i, j) => pu[i] - pu[j] || pv[i] - pv[j]);
+    let maxV = 0;
+    for (let i = 0; i < n; i++) if (pv[i] > maxV) maxV = pv[i];
+    const bit = new Int32Array(maxV + 2);
+    let inv = 0;
+    for (let i = 0; i < n; i++) {
+      const v = pv[order[i]];
+      let q = 0;
+      for (let x = v + 1; x > 0; x -= x & -x) q += bit[x];
+      inv += i - q;
+      for (let x = v + 1; x < bit.length; x += x & -x) bit[x]++;
+    }
+    return inv;
+  }
+  function cachedCross(l) {
+    const stamp = gen[l] * 1000003 + gen[l + 1];
+    if (crossStamp[l] === stamp && crossCache[l] >= 0) return crossCache[l];
+    const c = layerCross(l);
+    crossStamp[l] = stamp;
+    crossCache[l] = c;
+    return c;
+  }
+  const total = () => { let c = 0; for (let l = 0; l < nCross; l++) c += cachedCross(l); return c; };
   function sweep(down) {
     for (let s = 0; s < nl - 1; s++) {
       const l = down ? s + 1 : nl - 2 - s, nb = down ? 'up' : 'down';
       const key = new Map(ord[l].map(k => [k, nodes[k][nb].length ? mean(nodes[k][nb].map(m => pos[m])) : pos[k]]));
-      ord[l] = ord[l].map((k, i) => [k, i]).sort((a, b) => key.get(a[0]) - key.get(b[0]) || a[1] - b[1]).map(a => a[0]); reindex(l);
+      const next = ord[l].map((k, i) => [k, i]).sort((a, b) => key.get(a[0]) - key.get(b[0]) || a[1] - b[1]).map(a => a[0]);
+      let same = next.length === ord[l].length;
+      for (let i = 0; same && i < next.length; i++) if (next[i] !== ord[l][i]) same = false;
+      ord[l] = next;
+      if (!same) { reindex(l); gen[l]++; }
     }
-  }
-  function pairCross(u, v) {
-    let c = 0;
-    for (const nb of ['up', 'down']) for (const a of nodes[u][nb]) for (const b of nodes[v][nb]) if (pos[a] > pos[b]) c++;
-    return c;
   }
   function transpose() {
     let improved = true, guard = 0;
+    const dirty = new Array(nl).fill(true);
     while (improved && guard++ < 12) {
       improved = false;
+      const swapped = new Array(nl).fill(false);
       for (let l = 0; l < nl; l++) {
-        for (let i = 0; i < ord[l].length - 1; i++) {
-          const u = ord[l][i], v = ord[l][i + 1];
-          if (pairCross(u, v) > pairCross(v, u)) { ord[l][i] = v; ord[l][i + 1] = u; pos[v] = i; pos[u] = i + 1; improved = true }
+        if (!dirty[l]) continue;
+        const row = ord[l];
+        for (let i = 0; i < row.length - 1; i++) {
+          const u = row[i], v = row[i + 1];
+          let uv = 0, vu = 0;
+          const u0 = upOff[u], ul = u0 + upLen[u], v0 = upOff[v], vl = v0 + upLen[v];
+          for (let a = u0; a < ul; a++) {
+            const pa = pos[upNbr[a]];
+            for (let b = v0; b < vl; b++) {
+              const d = pa - pos[upNbr[b]];
+              if (d > 0) uv++; else if (d < 0) vu++;
+            }
+          }
+          const d0 = downOff[u], dl = d0 + downLen[u], e0 = downOff[v], el = e0 + downLen[v];
+          for (let a = d0; a < dl; a++) {
+            const pa = pos[downNbr[a]];
+            for (let b = e0; b < el; b++) {
+              const d = pa - pos[downNbr[b]];
+              if (d > 0) uv++; else if (d < 0) vu++;
+            }
+          }
+          if (uv > vu) { row[i] = v; row[i + 1] = u; pos[v] = i; pos[u] = i + 1; improved = true; swapped[l] = true; }
         }
       }
+      for (let l = 0; l < nl; l++) dirty[l] = swapped[l] || (l > 0 && swapped[l - 1]) || (l + 1 < nl && swapped[l + 1]);
+      for (let l = 0; l < nl; l++) if (swapped[l]) gen[l]++;
     }
   }
   let best = null, bestC = Infinity;
+  const sameOrd = (a, b) => {
+    if (!a || a.length !== b.length) return false;
+    for (let l = 0; l < a.length; l++) {
+      const A = a[l], B = b[l];
+      if (A.length !== B.length) return false;
+      for (let i = 0; i < A.length; i++) if (A[i] !== B[i]) return false;
+    }
+    return true;
+  };
   for (const rev of [false, true]) {
     init(rev);
+    gen.fill(0); crossCache.fill(-1); crossStamp.fill(-1);
+    let prev = null, still = 0;
     for (let it = 0; it < 30; it++) {
       sweep(it % 2 === 0); transpose();
-      const c = total(); if (c < bestC) { bestC = c; best = ord.map(a => a.slice()) }
+      const c = total(); if (c < bestC) { bestC = c; best = ord.map(a => a.slice()); }
+      still = sameOrd(prev, ord) ? still + 1 : 0;
+      if (still >= 2) break;
+      prev = ord.map(a => a.slice());
     }
   }
   ord = best; for (let l = 0; l < nl; l++) reindex(l);
@@ -612,11 +693,91 @@ function hiddenPrereqsOf(skillId, visible) {
   return (s.prereqs || []).filter(id => byId[id] && !visible.has(id));
 }
 
+let layoutBank = null;
+let layoutSource = 'live';
+
+function layoutCacheKey(ids, edges, mode) {
+  let h1 = 0x811c9dc5 >>> 0;
+  let h2 = 0x9e3779b9 >>> 0;
+  const mix = (s) => {
+    h1 ^= 124; h1 = Math.imul(h1, 0x01000193);
+    h2 ^= 124; h2 = Math.imul(h2, 0x01000193);
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      h1 ^= c; h1 = Math.imul(h1, 0x01000193);
+      h2 ^= c; h2 = Math.imul(h2, 0x01000193);
+    }
+  };
+  mix(mode);
+  mix(TW + ',' + TH + ',' + GX + ',' + GYR + ',' + DW + ',' + DGAP);
+  for (let i = 0; i < ids.length; i++) mix(ids[i]);
+  for (let i = 0; i < edges.length; i++) mix(edges[i][0] + '>' + edges[i][1]);
+  return (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
+}
+
+function expandCachedLayout(raw) {
+  const pos = {}, layerOf = {}, step = TH + GYR;
+  for (const id in raw.pos) {
+    const xy = raw.pos[id];
+    pos[id] = { x: xy[0], y: xy[1] };
+    layerOf[id] = Math.round(xy[1] / step);
+  }
+  return { pos, mids: raw.mids || {}, w: raw.w, h: raw.h, nl: raw.nl, crossings: raw.crossings, layerOf };
+}
+
+function adoptLayoutBank(raw) {
+  layoutBank = null;
+  if (!raw || !raw.modes) return;
+  const bank = {};
+  for (const mode of ['balanced', 'adventurous', 'methodical']) {
+    const rec = raw.modes[mode];
+    if (!rec || typeof rec.key !== 'string' || !rec.pos) continue;
+    bank[mode] = { key: rec.key, layout: expandCachedLayout(rec) };
+  }
+  layoutBank = bank;
+}
+
+function lookupLayoutCache(ids, edges, mode) {
+  const rec = layoutBank && layoutBank[mode];
+  if (!rec || rec.key !== layoutCacheKey(ids, edges, mode)) return null;
+  return rec.layout;
+}
+
+function installLayoutCache(mode, key, layout) {
+  const name = knownRowMode(mode) || mode;
+  if (!layoutBank) layoutBank = {};
+  layoutBank[name] = { key, layout };
+}
+
+function layoutPositionsFor(ids, edges, mode) {
+  const prev = rowMode;
+  const next = knownRowMode(mode) || 'methodical';
+  rowMode = next;
+  try {
+    const r = layeredLayout(ids, edges);
+    return { pos: r.pos, mids: r.mids, w: r.w, h: r.h, nl: r.nl, crossings: r.crossings, layerOf: r.layerOf };
+  } finally { rowMode = prev; }
+}
+
+function layoutPickFor(ids, edges, mode) {
+  const prev = rowMode;
+  const next = knownRowMode(mode) || 'methodical';
+  rowMode = next;
+  try {
+    const hit = lookupLayoutCache(ids, edges, next);
+    if (hit) return { source: 'cache', pos: hit.pos, mids: hit.mids, w: hit.w, h: hit.h, nl: hit.nl, crossings: hit.crossings, layerOf: hit.layerOf };
+    const r = layeredLayout(ids, edges);
+    return { source: 'live', pos: r.pos, mids: r.mids, w: r.w, h: r.h, nl: r.nl, crossings: r.crossings, layerOf: r.layerOf };
+  } finally { rowMode = prev; }
+}
+
 function computeTreeLayout() {
   const ids = visibleSkillIds();
   const idset = new Set(ids);
   const edges = allEdges.filter(([p, c]) => idset.has(p) && idset.has(c));
-  const r = ids.length ? layeredLayout(ids, edges) : { pos: {}, mids: {}, w: 200, h: 120, nl: 0, crossings: 0, layerOf: {} };
+  const cached = lookupLayoutCache(ids, edges, rowMode);
+  layoutSource = cached ? 'cache' : 'live';
+  const r = cached || (ids.length ? layeredLayout(ids, edges) : { pos: {}, mids: {}, w: 200, h: 120, nl: 0, crossings: 0, layerOf: {} });
   const nodes = {}, mids = {};
   for (const id in r.pos) nodes[id] = { x: r.pos[id].x + WPAD, y: (r.h - r.pos[id].y - TH) + WPAD };
   for (const k in r.mids) mids[k] = r.mids[k].map(pt => [pt[0] + WPAD, (r.h - pt[1]) + WPAD]);
@@ -1910,15 +2071,20 @@ function worldView() {
   return { x: parseFloat(m[1]), y: parseFloat(m[2]), s: parseFloat(m[3]) };
 }
 
+let worldAnimLive = false;
+
 function worldTransformAnim() {
-  if (typeof document.getAnimations !== 'function') return false;
-  const anims = document.getAnimations();
+  // getAnimations walks every shimmer on the tree. Startup never starts the
+  // world transform, so skip the walk until animateView arms one.
+  if (!worldAnimLive || !world || typeof world.getAnimations !== 'function') return false;
+  const anims = world.getAnimations();
   for (let i = 0; i < anims.length; i++) {
     const a = anims[i];
     if (!a.effect || a.effect.target !== world) continue;
     if (a.playState === 'finished' || a.playState === 'idle') continue;
     if (a.transitionProperty === 'transform') return true;
   }
+  if (!world.classList.contains('anim')) worldAnimLive = false;
   return false;
 }
 
@@ -3124,6 +3290,7 @@ function animateView(fn) {
     const run = animateView.fn;
     world.classList.remove('preanim');
     world.classList.add('anim');
+    worldAnimLive = true;
     run();
     clearTimeout(animateView.t);
     animateView.t = setTimeout(() => {
@@ -3415,6 +3582,24 @@ function setupPanZoom() {
 }
 
 /* ====================== grid view ====================== */
+let gridReady = false;
+
+function fillChapterCounts() {
+  document.querySelectorAll('[data-ct]').forEach(e => {
+    const box = boxById[e.dataset.ct];
+    if (!box) return;
+    const l = (box.skills || []).filter(id => byId[id]);
+    const p = l.filter(id => isPlayable(id)).length;
+    const c = l.filter(id => tierOf(id) > 0).length;
+    e.textContent = `${c}/${l.length} colored in` + (p ? ` · ${p} playable` : '');
+  });
+}
+
+function paintGridTiles() {
+  document.querySelectorAll('#gridView .tile[data-id]').forEach(refreshTile);
+  fillChapterCounts();
+}
+
 function buildGrid() {
   const g = $('gridView'); g.innerHTML = '';
   for (const ch of allChapterBoxes()) {
@@ -3423,6 +3608,19 @@ function buildGrid() {
       el('div', { class: 'hd' }, el('span', { class: 'cpill', text: chapterPillText(ch) }), el('b', { text: ch.title }), el('span', { class: 'ct', 'data-ct': ch.id })),
       el('div', { class: 'ggrid' }, list.map(s => buildTile(s, true, ch.id)))));
   }
+  gridReady = true;
+}
+
+function ensureGrid() {
+  if (gridReady) return;
+  buildGrid();
+  paintGridTiles();
+}
+
+function rebuildGridIfReady() {
+  if (!gridReady) return;
+  buildGrid();
+  paintGridTiles();
 }
 
 /* A partial focus lists only chapters inside that selection (the same boxes the
@@ -3838,6 +4036,7 @@ function setScope(ids, opts) {
   updateBlobsDOM();
   legendBuild();
   if (world) showLayout(layoutMode, false);
+  rebuildGridIfReady();
   refreshAll();
   refreshOpenPlan();
   syncScopePicker();
@@ -3871,14 +4070,7 @@ function refreshAll() {
   document.querySelectorAll('.tile[data-id]').forEach(refreshTile);
   renderStats();
   $('qCount').textContent = queue().length;
-  document.querySelectorAll('[data-ct]').forEach(e => {
-    const box = boxById[e.dataset.ct];
-    if (!box) return;
-    const l = (box.skills || []).filter(id => byId[id]);
-    const p = l.filter(id => isPlayable(id)).length;
-    const c = l.filter(id => tierOf(id) > 0).length;
-    e.textContent = `${c}/${l.length} colored in` + (p ? ` · ${p} playable` : '');
-  });
+  fillChapterCounts();
   applyBoxFilter(); applyGridFilter(); applyEdgeHighlight();
   syncScopePicker();
   renderTodo();
@@ -3929,6 +4121,7 @@ function setView(v) {
   placeGround();
   $('vTree').setAttribute('aria-pressed', String(v === 'tree')); $('vGrid').setAttribute('aria-pressed', String(v === 'grid'));
   writeUi({ view: v });
+  if (v === 'grid') ensureGrid();
   applyGridFilter();
   scheduleTreeCanvas();
   scheduleTreeCull();
@@ -7387,6 +7580,7 @@ function afterImport(msg) {
     writeFocusUrl();
   }
   if (world) { computeLayouts(); updateBlobsDOM(); legendBuild(); applySavedLayout(false); }
+  rebuildGridIfReady();
   refreshAll();
   syncFocusPrompt();
   // The import button's click is still bubbling. Opening the checklist in this
@@ -7425,7 +7619,7 @@ function resetProgress() {
       if (playableOnly != null) progress.playableOnly = playableOnly;
       applyPlayablePref();
       syncPlayableControl();
-      saveProgress(); legendBuild(); refreshAll(); if (selected) renderPanel(); toast('Progress reset.');
+      saveProgress(); legendBuild(); rebuildGridIfReady(); refreshAll(); if (selected) renderPanel(); toast('Progress reset.');
     } }]
   });
 }
@@ -10681,7 +10875,7 @@ async function init() {
   document.addEventListener('visibilitychange', onCanvasVisibility);
   setupChrome();
   const loading = $('loadingOverlay');
-  
+  const layoutPromise = fetch(BASE_URL + 'layout-precompute.json').then(r => r.ok ? r.json() : null).catch(() => null);
   const ok = await loadManifest();
   
   if (!ok) {
@@ -10689,7 +10883,7 @@ async function init() {
     return;
   }
   
-  if (!profileStandalone()) loading.remove();
+  const keepLoading = !profileStandalone();
   
   initData();
   playable = skills.filter(s => isPlayable(s.id));
@@ -10722,13 +10916,19 @@ async function init() {
     if (savedRows) rowMode = savedRows;
     if (savedUi.rows !== rowMode) writeUi({ rows: rowMode });
   }
-  buildTree(); buildGrid(); legendBuild(); buildControls();
+  adoptLayoutBank(await layoutPromise);
+  buildTree(); legendBuild(); buildControls();
   if (selectedBoxes.size === 0) scopePanelOpen = true;
   syncScopePicker();
   syncFocusPrompt();
+  // The loading cover is still up. Yield so placing the tree and homing the
+  // camera are separate turns, each under the long-task budget.
+  await new Promise(r => setTimeout(r, 0));
   applySavedLayout(false);
+  await new Promise(r => setTimeout(r, 0));
   refreshAll(); setView(filter.view);
   goHome(false);
+  if (keepLoading) loading.remove();
   openSkillFromUrl();
   
   setupPanZoom();
@@ -10772,6 +10972,11 @@ async function init() {
     version: APP_VERSION, storageOK: () => storageOK, layout: () => layout, mode: () => layoutMode,
     rows: () => rowMode,
     setRows: mode => { setRowMode(mode, false); return rowMode; },
+    layoutSource: () => layoutSource,
+    layoutKey: (ids, edges, mode) => layoutCacheKey(ids, edges, knownRowMode(mode) || 'methodical'),
+    layoutPositions: (ids, edges, mode) => layoutPositionsFor(ids, edges, mode),
+    layoutPick: (ids, edges, mode) => layoutPickFor(ids, edges, mode),
+    installLayoutCache: (mode, key, layout) => installLayoutCache(mode, key, layout),
     readyOrder: () => readySkillsOrdered().map(s => s.id),
     planLayers: scope => {
       const g = planGraph(scope === undefined ? null : scope);
