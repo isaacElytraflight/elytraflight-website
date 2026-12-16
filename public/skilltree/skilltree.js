@@ -1286,7 +1286,7 @@ function scopeForPlan() {
 function refreshTile(b) {
   const id = b.dataset.id, s = byId[id], t = tierOf(id), soon = !isPlayable(id), ready = isReady(id);
   const st = b.classList.contains('st');
-  const hot = b.classList.contains('clone-hot');
+  const hot = cloneHotKey !== '' && (b.dataset.place || b.dataset.id) === cloneHotKey;
   const boxDimmed = !tileInScope(b);
   const lightMode = b.classList.contains('light-mode');
   const offscreen = b.classList.contains('offscreen');
@@ -1487,6 +1487,7 @@ function retargetTile(tile, place, starts) {
   if (place.boxId) tile.dataset.box = place.boxId;
   else delete tile.dataset.box;
   if (oldKey !== place.key && tileByKey.get(oldKey) === tile) tileByKey.delete(oldKey);
+  if (oldKey !== place.key && oldKey === cloneHotKey) tile.classList.remove('clone-hot');
   tileByKey.set(place.key, tile);
   if (oldKey !== place.key) applyTileColor(tile, place.skillId, place.boxId);
 }
