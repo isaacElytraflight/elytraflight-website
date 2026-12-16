@@ -354,7 +354,8 @@
       answers: answers,
       flags: flags,
       endsAt: session.endsAt,
-      result: result
+      result: result,
+      resultsSeen: session.resultsSeen === true
     };
   }
 
@@ -425,8 +426,8 @@
     };
 
     session.persist = function () {
-      if (session.status !== 'running' && session.status !== 'finished') return;
-      saveExam(session);
+      if (session.status !== 'running' && session.status !== 'finished') return false;
+      return saveExam(session);
     };
 
     session.clearSave = function () {
@@ -452,6 +453,7 @@
           items: session.items
         };
       }
+      if (record && record.resultsSeen === true) session.resultsSeen = true;
       releaseLock(session.storageKey);
       return session.result;
     };
@@ -608,6 +610,7 @@
       session.status = 'running';
       session.result = null;
     }
+    session.resultsSeen = record.resultsSeen === true;
     return session;
   }
 
@@ -698,16 +701,17 @@
   }
 
   function saveExam(session) {
-    if (!session || (session.status !== 'running' && session.status !== 'finished')) return;
+    if (!session || (session.status !== 'running' && session.status !== 'finished')) return false;
     var key = session.storageKey || STORAGE_KEY;
     try {
       var existing = null;
       try { existing = JSON.parse(localStorage.getItem(key) || 'null'); }
       catch (e) { existing = null; }
-      if (existing && existing.sessionId && session.id && existing.sessionId !== session.id && session !== active) return;
-      if (existing && existing.status === 'finished' && (existing.reason === 'submit' || existing.reason === 'timeout') && existing.sessionId === session.id && session.status === 'running') return;
+      if (existing && existing.sessionId && session.id && existing.sessionId !== session.id && session !== active) return false;
+      if (existing && existing.status === 'finished' && (existing.reason === 'submit' || existing.reason === 'timeout') && existing.sessionId === session.id && session.status === 'running') return false;
       localStorage.setItem(key, JSON.stringify(recordFromSession(session)));
-    } catch (e) { }
+      return true;
+    } catch (e) { return false; }
   }
 
   function clearExam(config) {
