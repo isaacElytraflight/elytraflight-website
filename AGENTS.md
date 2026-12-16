@@ -51,6 +51,8 @@ For each new toggle, mode, or lifecycle path, note what it tears down and what a
 
 - Static views run zero animations. While a quiz, exam, results/review screen, or the dashboard/profile is open, `document.getAnimations().filter(a => a.playState === 'running')` must be empty: no infinite CSS keyframes, transitions left running, or rAF loops behind it (Isaac, Dec 15). Any change to those views or to the tree's animations keeps the UI test that asserts this passing, and a new view gets the same assertion.
 - Prefer unmounting large surfaces that are not visible (for example the tree while a quiz is open) over hiding them with CSS (Isaac, Dec 15).
+- Do not build large DOM until it is needed (Isaac, Dec 16). Any surface with many elements (roughly 100+), such as popups, modals, scope lists, collapsed sections, or off-screen lists, is built when the user first opens or expands it, not at page load, and is released again if it is large and closed. Tests open or expand the surface before querying its rows instead of relying on hidden pre-built DOM.
+- Cache intelligently so lazy building stays fast (Isaac, Dec 16). Cache fetched data and computed results (parsed JSON, layout, derived lists) in memory, keyed so they invalidate when the inputs change, so reopening a surface rebuilds DOM from cached data without refetching or recomputing. Prefetch or warm the cache during idle time when a surface is likely to be opened soon. Keep caches bounded, and do not keep detached DOM alive as a "cache".
 
 ## Bugbot
 
