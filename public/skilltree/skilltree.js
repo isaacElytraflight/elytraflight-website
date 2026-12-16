@@ -535,7 +535,12 @@ function layeredLayout(ids, edges) {
               if (d > 0) uv++; else if (d < 0) vu++;
             }
           }
-          if (uv > vu) { row[i] = v; row[i + 1] = u; pos[v] = i; pos[u] = i + 1; improved = true; swapped[l] = true; }
+          if (uv > vu) {
+            row[i] = v; row[i + 1] = u; pos[v] = i; pos[u] = i + 1;
+            improved = true; swapped[l] = true;
+            // This pass still scans higher layers, and their parent positions just changed.
+            if (l + 1 < nl) dirty[l + 1] = true;
+          }
         }
       }
       for (let l = 0; l < nl; l++) dirty[l] = swapped[l] || (l > 0 && swapped[l - 1]) || (l + 1 < nl && swapped[l + 1]);
