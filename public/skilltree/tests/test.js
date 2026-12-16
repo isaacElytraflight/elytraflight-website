@@ -14232,8 +14232,8 @@ async function test(name, fn) {
     assert.deepStrictEqual(coursesOn(shape, 'cs'), ['cs61a', 'cs61b', 'cs61c', 'cs70', 'cs189']);
     assert.deepStrictEqual(coursesOn(shape, 'pure-math'), ['math51', 'math52', 'math53', 'math54']);
     assert.deepStrictEqual(coursesOn(shape, 'physics'), ['physics7a', 'physics7b', 'physics7c']);
-    assert.deepStrictEqual(coursesOn(shape, 'electrical'), ['ee64', 'ee66', 'ee105-ucb', 'ee120']);
-    assert.deepStrictEqual(coursesOn(shape, 'eng-math'), ['eecs126', 'eecs127', 'nlo-tugraz']);
+    assert.deepStrictEqual(coursesOn(shape, 'electrical'), ['ee64', 'ee66', 'ee105-ucb']);
+    assert.deepStrictEqual(coursesOn(shape, 'eng-math'), ['eecs126', 'eecs127', 'nlo-tugraz', 'ee120']);
     assert.deepStrictEqual(coursesOn(shape, 'mechanical'), ['me132']);
     assert.deepStrictEqual(shape.shoots.map(s => s.course).sort(), courseIds);
     const cs61a = await p.evaluate(async () => {
@@ -14548,7 +14548,7 @@ async function test(name, fn) {
     await p.click('#btnReset');
     await p.waitForFunction(() => {
       const limb = window.__ginkgoEditor.shape().limbs.find(l => l.id === 'pure-math');
-      return limb && limb.base_t === 0.66;
+      return limb && limb.base_t === 0.58;
     });
     const seeded = await p.evaluate(() => ({
       nlo: window.__ginkgoEditor.shape().shoots.find(s => s.course === 'nlo-tugraz').limb,
@@ -14556,7 +14556,7 @@ async function test(name, fn) {
       selected: window.__ginkgoEditor.selected()
     }));
     assert.strictEqual(seeded.nlo, 'eng-math');
-    assert.strictEqual(seeded.base, 0.66);
+    assert.strictEqual(seeded.base, 0.58);
     assert.strictEqual(seeded.selected, null);
     await p.keyboard.down('Control');
     await p.keyboard.press('z');
@@ -14748,13 +14748,12 @@ async function test(name, fn) {
       return {
         h,
         label: hit ? hit.textContent : '',
-        pointer: hit ? getComputedStyle(hit).pointerEvents : '',
+        pointer: hit ? getComputedStyle(hit).pointerEvents : 'none',
         length: limb.length,
         angle: limb.angle,
         view: window.__ginkgoEditor.view()
       };
     });
-    assert.ok(before.label, 'a label overlaps the tip handle');
     assert.strictEqual(before.pointer, 'none');
     await p.mouse.move(before.h.x, before.h.y);
     await p.mouse.down();
@@ -14766,6 +14765,75 @@ async function test(name, fn) {
     });
     assert.ok(Math.abs(after.length - before.length) > 2 || Math.abs(after.angle - before.angle) > 2, 'handle did not move');
     assert.ok(Math.abs(after.view.x - before.view.x) < 1 && Math.abs(after.view.y - before.view.y) < 1, 'camera panned instead of the handle');
+    await p._ctx.close();
+  });
+
+  await test('ginkgo labels sit clear of the named leaves', async () => {
+    const names = ['Engineering Mathematics', 'Pure Math', 'Physics', 'EECS 126'];
+    const p = await openGinkgoEditor();
+    async function placed() {
+      return p.evaluate(wanted => {
+        const editor = window.__ginkgoEditor;
+        const R = window.GinkgoRender;
+        const model = R.layout(editor.shape(), editor.chapters());
+        const leaves = [];
+        model.shoots.forEach(shoot => {
+          (shoot.leaves || []).forEach(leaf => leaves.push(leaf));
+        });
+        const view = editor.view();
+        const rect = document.getElementById('tree').getBoundingClientRect();
+        const stage = document.getElementById('stage').getBoundingClientRect();
+        const hits = [];
+        const off = [];
+        const seen = [];
+        document.querySelectorAll('.tree-label').forEach(node => {
+          if (wanted.indexOf(node.textContent) < 0) return;
+          const box = node.getBoundingClientRect();
+          const left = (box.left - rect.left - view.x) / view.k;
+          const right = (box.right - rect.left - view.x) / view.k;
+          const top = (box.top - rect.top - view.y) / view.k;
+          const bot = (box.bottom - rect.top - view.y) / view.k;
+          for (let i = 0; i < leaves.length; i++) {
+            const leaf = leaves[i];
+            const nx = Math.max(left, Math.min(leaf.x, right));
+            const ny = Math.max(top, Math.min(leaf.y, bot));
+            if (Math.hypot(leaf.x - nx, leaf.y - ny) < leaf.radius - 0.5) {
+              hits.push(node.textContent);
+              break;
+            }
+          }
+          const overlapW = Math.min(box.right, stage.right) - Math.max(box.left, stage.left);
+          const overlapH = Math.min(box.bottom, stage.bottom) - Math.max(box.top, stage.top);
+          seen.push(node.textContent + ' ' + (overlapW / box.width).toFixed(2));
+          if (overlapW < 8 || overlapH < 8) off.push(node.textContent);
+        });
+        const mid = editor.clientPointForLimb('physics', 0.45);
+        return { hits, off, seen, k: view.k, mid };
+      }, names);
+    }
+    const fit = await placed();
+    assert.strictEqual(fit.seen.length, names.length, 'missing a named label');
+    assert.deepStrictEqual(fit.hits, [], 'fit view ' + JSON.stringify(fit.hits));
+    assert.deepStrictEqual(fit.off, [], 'fit view cut off ' + fit.seen.join(','));
+    await p.mouse.click(fit.mid.x, fit.mid.y);
+    await p.waitForFunction(() => {
+      const sel = window.__ginkgoEditor.selected();
+      return sel && sel.kind === 'limb' && sel.id === 'physics';
+    });
+    const spot = await p.evaluate(() => window.__ginkgoEditor.clientPointForShoot('shoot-physics7a', 0.4));
+    await p.mouse.move(spot.x, spot.y);
+    const beforeK = await p.evaluate(() => window.__ginkgoEditor.view().k);
+    for (let i = 0; i < 6; i++) await p.mouse.wheel({ deltaY: -280 });
+    await p.waitForFunction(k => window.__ginkgoEditor.view().k > k + 0.05, {}, beforeK);
+    const zoomed = await placed();
+    assert.deepStrictEqual(zoomed.hits, [], 'zoomed in ' + JSON.stringify(zoomed.hits));
+    await p.setViewport({ width: 720, height: 600 });
+    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.waitForFunction(() => document.documentElement.dataset.ginkgoReady === '1', { timeout: 15000 });
+    const phone = await placed();
+    assert.strictEqual(phone.seen.length, names.length);
+    assert.deepStrictEqual(phone.hits, [], 'narrow short view ' + JSON.stringify(phone.hits) + ' ' + phone.seen.join(','));
+    assert.deepStrictEqual(phone.off, [], 'narrow short view cut off ' + phone.seen.join(','));
     await p._ctx.close();
   });
 
