@@ -634,6 +634,38 @@
     return out;
   }
 
+  /* Text grows away from the trunk, from a point just outside the local leaves. */
+  function labelOutward(x, dirX) {
+    var side = Math.abs(x) >= 24 ? x : dirX;
+    return side < 0 ? { x: -1, y: 0 } : { x: 1, y: 0 };
+  }
+
+  function labelClearPoint(origin, outward, leaves) {
+    var best = origin.x * outward.x + origin.y * outward.y;
+    for (var i = 0; i < leaves.length; i++) {
+      var leaf = leaves[i];
+      var proj = leaf.x * outward.x + leaf.y * outward.y + leaf.radius + 10;
+      if (proj > best) best = proj;
+    }
+    var base = origin.x * outward.x + origin.y * outward.y;
+    var dist = best - base;
+    if (dist < 8) dist = 8;
+    return {
+      x: origin.x + outward.x * dist,
+      y: origin.y + outward.y * dist,
+      ox: outward.x,
+      oy: outward.y,
+      anchor: outward.x < 0 ? 'end' : 'start'
+    };
+  }
+
+  function includeLabel(bounds, clear, chars) {
+    var room = 48 + chars * 11;
+    include(bounds, clear.x, clear.y);
+    include(bounds, clear.x + clear.ox * room, clear.y - 20);
+    include(bounds, clear.x + clear.ox * room, clear.y + 16);
+  }
+
   function layout(shape, chaptersByCourse, options) {
     var style = resolveStyle(shape);
     var trunk = visualTrunk(shape.trunk, style);
@@ -817,6 +849,51 @@
         labelReach: 16 * style.tree_size,
         shortReach: 22 * style.tree_size
       });
+    });
+
+    var allLeaves = [];
+    shoots.forEach(function (shoot) {
+      (shoot.leaves || []).forEach(function (leaf) { allLeaves.push(leaf); });
+    });
+    function leavesOnLine(y) {
+      var out = [];
+      for (var i = 0; i < allLeaves.length; i++) {
+        var leaf = allLeaves[i];
+        if (Math.abs(leaf.y - y) < leaf.radius + 72) out.push(leaf);
+      }
+      return out;
+    }
+    limbs.forEach(function (limb) {
+      var dir = tangentOnCurve(limb.curve, 1);
+      limb.labelClear = labelClearPoint(limb.tip, labelOutward(limb.tip.x, dir.x), leavesOnLine(limb.tip.y));
+      includeLabel(bounds, limb.labelClear, (limb.discipline || limb.id).length);
+    });
+    function labelBox(clear, chars) {
+      var span = 24 + chars * 16;
+      var x0 = clear.ox < 0 ? clear.x - span : clear.x;
+      var x1 = clear.ox < 0 ? clear.x : clear.x + span;
+      return { x0: x0, x1: x1, y0: clear.y - 20, y1: clear.y + 16 };
+    }
+    function boxesHit(a, b) {
+      return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+    }
+    var placed = limbs.map(function (limb) {
+      return labelBox(limb.labelClear, (limb.discipline || limb.id).length);
+    });
+    shoots.forEach(function (shoot) {
+      var chars = String(shoot.course || '').length + 2;
+      var origin = { x: shoot.tip.x, y: shoot.tip.y };
+      var outward = labelOutward(shoot.tip.x, shoot.dir.x);
+      var clear = labelClearPoint(origin, outward, leavesOnLine(origin.y));
+      var guard = 0;
+      while (guard < 8 && placed.some(function (box) { return boxesHit(box, labelBox(clear, chars)); })) {
+        origin = { x: shoot.tip.x, y: origin.y - 44 };
+        clear = labelClearPoint(origin, outward, leavesOnLine(origin.y));
+        guard += 1;
+      }
+      shoot.labelClear = clear;
+      placed.push(labelBox(clear, chars));
+      includeLabel(bounds, shoot.labelClear, chars);
     });
 
     if (!isFinite(bounds.minX)) {
@@ -1201,6 +1278,21 @@
     defs.appendChild(grad);
   }
 
+  /* One vertical color field so the trunk, joints, and limbs share a height. */
+  function alignWood(defs, trunk) {
+    if (!trunk) return;
+    var top = -trunk.height - Math.max(trunk.top_half_width || 16, 12) * 2.6;
+    ['wood-deep', 'wood-mid', 'wood-front'].forEach(function (id) {
+      var grad = defs.querySelector('#' + id);
+      if (!grad) return;
+      grad.setAttribute('gradientUnits', 'userSpaceOnUse');
+      grad.setAttribute('x1', '0');
+      grad.setAttribute('x2', '0');
+      grad.setAttribute('y1', String(top));
+      grad.setAttribute('y2', '28');
+    });
+  }
+
   function ensureWood(defs) {
     if (defs.querySelector('#wood-front')) return;
     woodGradient(defs, 'wood-deep', '#5a341c', '#3d2414', '#24150d');
@@ -1208,23 +1300,116 @@
     woodGradient(defs, 'wood-front', '#c0844e', '#7a4e2c', '#4a2c18');
   }
 
-  function stemPath(ox, height, baseW, topW, lean, yScale) {
+  /* Wide at the roots, narrowing through the upper trunk, with a rounded leader. */
+  function trunkProfile(ox, height, baseW, topW, lean, yScale) {
     if (!yScale) yScale = 1;
     var topY = -height;
     var botY = 16 * yScale;
-    var topL = ox - topW + lean;
-    var topR = ox + topW + lean;
-    var botL = ox - baseW;
-    var botR = ox + baseW;
-    var midY = -height * 0.46;
-    var midL = ox - (baseW * 0.55 + topW * 0.45) + lean * 0.35;
-    var midR = ox + (baseW * 0.55 + topW * 0.45) + lean * 0.35;
+    var midW = baseW * 0.62 + topW * 0.05;
+    var neckW = baseW * 0.3 + topW * 0.35;
+    var crown = Math.max(topW * 2.6, 20 * yScale);
+    return {
+      topY: topY,
+      botY: botY,
+      crown: crown,
+      ox: ox,
+      lean: lean,
+      baseW: baseW,
+      topL: ox - topW + lean,
+      topR: ox + topW + lean,
+      botL: ox - baseW,
+      botR: ox + baseW,
+      midL: ox - midW + lean * 0.22,
+      midR: ox + midW + lean * 0.22,
+      neckL: ox - neckW + lean * 0.62,
+      neckR: ox + neckW + lean * 0.62,
+      midY: -height * 0.34,
+      neckY: -height * 0.7
+    };
+  }
+
+  function frontProfile(trunk) {
+    var xs = trunk.xScale || 1;
+    var ys = trunk.yScale || 1;
+    return trunkProfile(0, trunk.height, trunk.base_half_width * 0.78, trunk.top_half_width, 6 * xs, ys);
+  }
+
+  function bez3(a, b, c, d, t) {
+    var u = 1 - t;
+    return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d;
+  }
+
+  function profilePath(profile) {
+    var p = profile;
     return [
-      'M', topL, topY,
-      'Q', midL, midY, botL, botY,
-      'Q', ox, botY + baseW * 0.42, botR, botY,
-      'Q', midR, midY, topR, topY,
-      'Q', ox + lean, topY - 10 * yScale, topL, topY,
+      'M', p.topL, p.topY,
+      'C', p.neckL, p.neckY, p.midL, p.midY, p.botL, p.botY,
+      'Q', p.ox, p.botY + p.baseW * 0.35, p.botR, p.botY,
+      'C', p.midR, p.midY, p.neckR, p.neckY, p.topR, p.topY,
+      'Q', p.ox + p.lean, p.topY - p.crown, p.topL, p.topY,
+      'Z'
+    ].join(' ');
+  }
+
+  /* x of the front silhouette at world y. side is -1 (left) or +1 (right). */
+  function trunkSideX(trunk, y, side) {
+    var p = frontProfile(trunk);
+    var y0 = p.botY;
+    var y1 = p.midY;
+    var y2 = p.neckY;
+    var y3 = p.topY;
+    var x0 = side < 0 ? p.botL : p.botR;
+    var x1 = side < 0 ? p.midL : p.midR;
+    var x2 = side < 0 ? p.neckL : p.neckR;
+    var x3 = side < 0 ? p.topL : p.topR;
+    if (y >= y0) return x0;
+    if (y <= y3) return x3;
+    var lo = 0;
+    var hi = 1;
+    for (var i = 0; i < 18; i++) {
+      var mid = (lo + hi) / 2;
+      if (bez3(y0, y1, y2, y3, mid) > y) lo = mid;
+      else hi = mid;
+    }
+    return bez3(x0, x1, x2, x3, (lo + hi) / 2);
+  }
+
+  /* Shoulder from the trunk silhouette into the limb, same wood as the trunk front. */
+  function limbJointPath(limb, trunk) {
+    var dir = tangentOnCurve(limb.curve, 0);
+    var side = dir.x < 0 ? -1 : 1;
+    var w0 = limb.widthAt(0) / 2;
+    var u = Math.min(0.42, limbExitT(limb, trunk) * 1.35);
+    var at = pointOnCurve(limb.curve, u);
+    var tan = tangentOnCurve(limb.curve, u);
+    var nx = -tan.y;
+    var ny = tan.x;
+    var w = limb.widthAt(u) / 2;
+    var edgeA = { x: at.x + nx * w, y: at.y + ny * w };
+    var edgeB = { x: at.x - nx * w, y: at.y - ny * w };
+    var upper = edgeA.y <= edgeB.y ? edgeA : edgeB;
+    var lower = edgeA.y <= edgeB.y ? edgeB : edgeA;
+    var spread = Math.max(w0 * 1.45, 20);
+    var top = { x: trunkSideX(trunk, limb.base.y - spread, side), y: limb.base.y - spread };
+    var bot = { x: trunkSideX(trunk, limb.base.y + spread, side), y: limb.base.y + spread };
+    var reach = w0 * 0.9;
+    var bulge = w0 * 0.7;
+    var upperOut = upper === edgeA ? 1 : -1;
+    var cUpper = {
+      x: upper.x - tan.x * reach + nx * upperOut * bulge,
+      y: upper.y - tan.y * reach + ny * upperOut * bulge
+    };
+    var cLower = {
+      x: lower.x - tan.x * reach - nx * upperOut * bulge,
+      y: lower.y - tan.y * reach - ny * upperOut * bulge
+    };
+    function f(v) { return v.toFixed(2); }
+    return [
+      'M', f(top.x), f(top.y),
+      'C', f(top.x), f(top.y + spread * 0.35), f(cUpper.x), f(cUpper.y), f(upper.x), f(upper.y),
+      'L', f(lower.x), f(lower.y),
+      'C', f(cLower.x), f(cLower.y), f(bot.x), f(bot.y - spread * 0.35), f(bot.x), f(bot.y),
+      'C', f(bot.x * 0.35), f(bot.y), f(top.x * 0.35), f(top.y), f(top.x), f(top.y),
       'Z'
     ].join(' ');
   }
@@ -1254,15 +1439,15 @@
     });
     g.appendChild(buttress);
     g.appendChild(svgEl('path', {
-      d: stemPath(-bw * 0.28, H * 0.9, bw * 0.62, tw * 0.7, -16 * xs, ys),
+      d: profilePath(trunkProfile(-bw * 0.28, H * 0.9, bw * 0.62, tw * 0.7, -16 * xs, ys)),
       fill: 'url(#wood-deep)'
     }));
     g.appendChild(svgEl('path', {
-      d: stemPath(bw * 0.34, H * 0.78, bw * 0.5, tw * 0.55, 18 * xs, ys),
+      d: profilePath(trunkProfile(bw * 0.34, H * 0.78, bw * 0.5, tw * 0.55, 18 * xs, ys)),
       fill: 'url(#wood-mid)'
     }));
     g.appendChild(svgEl('path', {
-      d: stemPath(0, H, bw * 0.78, tw, 6 * xs, ys),
+      d: profilePath(frontProfile(trunk)),
       fill: 'url(#wood-front)'
     }));
     var bark = svgEl('g', { fill: 'none', stroke: '#2a160e', 'stroke-opacity': '0.28', 'stroke-width': '1.4', 'stroke-linecap': 'round' });
@@ -1279,9 +1464,37 @@
     return g;
   }
 
-  function limbRibbon(limb) {
+  /* Where the limb centerline has left the trunk. The ribbon starts here; the joint covers the cap. */
+  function limbExitT(limb, trunk) {
+    var dir = tangentOnCurve(limb.curve, 0);
+    var side = dir.x < 0 ? -1 : 1;
+    var chord = Math.hypot(limb.tip.x - limb.base.x, limb.tip.y - limb.base.y) || 1;
+    var w0 = (limb.widthAt ? limb.widthAt(0) : 28) / 2;
+    var radius = Math.abs(trunkSideX(trunk, limb.base.y, side));
+    var exit = radius / Math.max(Math.abs(dir.x), 0.32);
+    var u = (exit + w0 * 0.35) / chord;
+    if (u < 0.06) u = 0.06;
+    if (u > 0.3) u = 0.3;
+    return u;
+  }
+
+  function limbRibbon(limb, trunk) {
     var widthAt = limb.widthAt || function (t) { return 28 * (1 - t) + 8 * t; };
-    return ribbon(limb.samples, widthAt);
+    var samples = limb.samples;
+    if (trunk && samples && samples.length) {
+      var start = limbExitT(limb, trunk);
+      var cut = [];
+      for (var i = 0; i < samples.length; i++) {
+        if (samples[i].t < start) continue;
+        if (!cut.length) {
+          var p = pointOnCurve(limb.curve, start);
+          cut.push({ x: p.x, y: p.y, t: start });
+        }
+        cut.push(samples[i]);
+      }
+      if (cut.length >= 2) samples = cut;
+    }
+    return ribbon(samples, widthAt);
   }
 
   function shootRibbon(shoot) {
@@ -1315,16 +1528,34 @@
     return ribbon(twig.samples, twig.widthAt || twigRibbonWidth);
   }
 
-  function drawLimb(parent, limb, selected) {
+  function applyLabelClear(text, clear) {
+    text.setAttribute('data-clear-x', clear.x.toFixed(2));
+    text.setAttribute('data-clear-y', clear.y.toFixed(2));
+    text.setAttribute('data-clear-ox', String(clear.ox));
+    text.setAttribute('data-clear-oy', String(clear.oy));
+    text.setAttribute('text-anchor', clear.anchor || 'middle');
+    text.setAttribute('dominant-baseline', 'central');
+  }
+
+  function drawLimb(parent, limb, selected, trunk) {
     var g = svgEl('g', { 'data-limb': limb.id });
     g.appendChild(svgEl('path', {
       'data-role': 'limb-wood',
-      d: limbRibbon(limb),
-      fill: 'url(#wood-mid)',
+      d: limbRibbon(limb, trunk),
+      fill: 'url(#wood-front)',
       stroke: selected ? '#f0d78c' : 'none',
       'stroke-width': selected ? 3 : 0
     }));
-    var label = limb.tip;
+    if (trunk) {
+      g.appendChild(svgEl('path', {
+        'data-role': 'limb-joint',
+        d: limbJointPath(limb, trunk),
+        fill: 'url(#wood-front)',
+        stroke: 'none',
+        'pointer-events': 'none'
+      }));
+    }
+    var label = limb.labelClear || { x: limb.tip.x, y: limb.tip.y, ox: 0, oy: 0, anchor: 'middle' };
     var text = svgEl('text', {
       class: 'tree-label',
       x: label.x,
@@ -1336,8 +1567,10 @@
       'stroke-width': '4',
       'paint-order': 'stroke',
       'font-family': 'system-ui, sans-serif',
-      'text-anchor': 'middle'
+      'text-anchor': label.anchor || 'middle',
+      'dominant-baseline': 'central'
     });
+    if (limb.labelClear) applyLabelClear(text, limb.labelClear);
     text.textContent = limb.discipline || limb.id;
     g.appendChild(text);
     parent.appendChild(g);
@@ -1582,19 +1815,23 @@
     });
     var label = options && options.labels && options.labels[shoot.course];
     if (label) {
+      var clear = shoot.labelClear;
+      var reach = shoot.labelReach == null ? 16 : shoot.labelReach;
       var name = svgEl('text', {
         class: 'course-label tree-label',
         'data-role': 'course-label',
         'pointer-events': 'none',
-        x: (shoot.tip.x + shoot.dir.x * (shoot.labelReach == null ? 16 : shoot.labelReach)).toFixed(2),
-        y: (shoot.tip.y + shoot.dir.y * (shoot.labelReach == null ? 16 : shoot.labelReach)).toFixed(2),
+        x: clear ? clear.x.toFixed(2) : (shoot.tip.x + shoot.dir.x * reach).toFixed(2),
+        y: clear ? clear.y.toFixed(2) : (shoot.tip.y + shoot.dir.y * reach).toFixed(2),
         fill: '#f6f0e4',
         stroke: '#070b16',
         'stroke-width': '4',
         'paint-order': 'stroke',
         'font-family': 'system-ui, sans-serif',
-        'text-anchor': 'middle'
+        'text-anchor': clear ? (clear.anchor || 'middle') : 'middle',
+        'dominant-baseline': 'central'
       });
+      if (clear) applyLabelClear(name, clear);
       name.textContent = label;
       g.appendChild(name);
     }
@@ -1652,9 +1889,15 @@
       var limbWood = limbNode.querySelector('[data-role="limb-wood"]');
       var limbText = limbNode.querySelector('text');
       if (!limbWood || !limbText) return false;
-      limbWood.setAttribute('d', limbRibbon(limb));
-      limbText.setAttribute('x', limb.tip.x.toFixed(2));
-      limbText.setAttribute('y', limb.tip.y.toFixed(2));
+      limbWood.setAttribute('d', limbRibbon(limb, model.trunk));
+      var joint = limbNode.querySelector('[data-role="limb-joint"]');
+      if (!joint) return false;
+      joint.setAttribute('d', limbJointPath(limb, model.trunk));
+      if (limb.labelClear) applyLabelClear(limbText, limb.labelClear);
+      else {
+        limbText.setAttribute('x', limb.tip.x.toFixed(2));
+        limbText.setAttribute('y', limb.tip.y.toFixed(2));
+      }
     }
     for (var s = 0; s < model.shoots.length; s++) {
       var shoot = model.shoots[s];
@@ -1672,9 +1915,12 @@
       }
       var course = shootNode.querySelector('[data-role="course-label"]');
       if (course) {
-        var reach = shoot.labelReach == null ? 16 : shoot.labelReach;
-        course.setAttribute('x', (shoot.tip.x + shoot.dir.x * reach).toFixed(2));
-        course.setAttribute('y', (shoot.tip.y + shoot.dir.y * reach).toFixed(2));
+        if (shoot.labelClear) applyLabelClear(course, shoot.labelClear);
+        else {
+          var reach = shoot.labelReach == null ? 16 : shoot.labelReach;
+          course.setAttribute('x', (shoot.tip.x + shoot.dir.x * reach).toFixed(2));
+          course.setAttribute('y', (shoot.tip.y + shoot.dir.y * reach).toFixed(2));
+        }
       }
       var shortLabel = shootNode.querySelector('[data-role="short-label"]');
       if (shortLabel) {
@@ -1848,6 +2094,12 @@
       var base = text.classList.contains('short-label') ? 12 : 13;
       text.setAttribute('font-size', String(base / k));
       if (text.getAttribute('stroke')) text.setAttribute('stroke-width', String(3.5 / k));
+      if (text.getAttribute('data-clear-ox') == null) return;
+      var pad = (base * 0.45 + 6) / k;
+      var x = +text.getAttribute('data-clear-x') + (+text.getAttribute('data-clear-ox')) * pad;
+      var y = +text.getAttribute('data-clear-y') + (+text.getAttribute('data-clear-oy')) * pad;
+      text.setAttribute('x', x.toFixed(2));
+      text.setAttribute('y', y.toFixed(2));
     });
   }
 
@@ -1873,7 +2125,7 @@
     drawTrunk(world, model.trunk);
     var selectedLimb = options && options.selected && options.selected.kind === 'limb' ? options.selected.id : null;
     model.limbs.forEach(function (limb) {
-      drawLimb(world, limb, limb.id === selectedLimb);
+      drawLimb(world, limb, limb.id === selectedLimb, model.trunk);
     });
     model.shoots.forEach(function (shoot) {
       drawShoot(world, shoot, options || {});
@@ -1886,6 +2138,7 @@
     var defs = ensureDefs(svg);
     syncGoldGlow(svg, modelLeafScale(model));
     ensureWood(defs);
+    alignWood(defs, model.trunk);
     var world = svg.querySelector('#treeWorld');
     if (!world) return;
     var ident = identityStamp(model, options);
