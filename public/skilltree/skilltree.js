@@ -128,6 +128,13 @@ async function fetchExplainer(skillId) {
 
 /* ====================== constants & helpers ====================== */
 const KEY='skilltree.progress.v1', UIKEY='skilltree.ui.v1';
+function ginkgoFlag() {
+  try { return new URLSearchParams(location.search).get('ui') === 'ginkgo'; }
+  catch (e) { return false; }
+}
+function ginkgoOwnsTree() {
+  return document.documentElement.dataset.ui === 'ginkgo';
+}
 const PLAN_SCOPE_KEY='skilltree.planscope.v1';
 const OUTSIDE_KEY='skilltree.outsideprereqs.v1';
 /* Short aliases for course boxes whose ids are longer than the link token.
@@ -1496,6 +1503,7 @@ function retargetTile(tile, place, starts) {
 // position and keeps the focused or hovered node. Extra clones are new tiles
 // that start at the nearest old position of that skill.
 function syncTiles() {
+  if (ginkgoOwnsTree()) return {};
   const places = (curL() && curL().places) || [];
   const L = curL();
   const existing = [...world.querySelectorAll('.tile:not(.st)')];
@@ -1601,6 +1609,7 @@ function syncTiles() {
 }
 
 function syncEdges() {
+  if (ginkgoOwnsTree()) { edgeEls.length = 0; return; }
   dropAllEdges();
   const list = (curL() && curL().edges) || [];
   if (treeMountAll()) list.forEach(e => mountEdgeRecord(e, curL()));
@@ -1895,6 +1904,11 @@ function syncViewport() {
 }
 
 function showLayout(mode, animated) {
+  if (ginkgoOwnsTree()) {
+    layoutMode = mode;
+    if (tv) tv.dataset.mode = mode;
+    return;
+  }
   cancelAnimationFrame(morphRaf);
   layoutMode = mode;
   const starts = syncTiles() || {};
@@ -2804,6 +2818,7 @@ function presentCanvas() {
 }
 
 function scheduleTreeCanvas() {
+  if (ginkgoOwnsTree()) return;
   if (document.hidden) {
     scheduleTreeCanvas.deferred = true;
     return;
@@ -3201,6 +3216,7 @@ function wantedPlaceKeys(rect) {
   return keys;
 }
 function mountPlacesInRect(rect) {
+  if (ginkgoOwnsTree()) return;
   const L = curL();
   if (!L || !world || !world.isConnected) return;
   const want = wantedPlaceKeys(rect);
@@ -3233,6 +3249,7 @@ function mountAllTreeNodes() {
   if (cloneLayer) world.append(cloneLayer);
 }
 function virtualizeTree(cam) {
+  if (ginkgoOwnsTree()) return { painted: 0, edges: 0 };
   if (!world || !tv || !world.isConnected || !tv.isConnected) return { painted: 0, edges: 0, parked: true };
   const L = curL();
   if (!L) return { painted: 0, edges: 0 };
@@ -3310,6 +3327,7 @@ function syncTreeMount() {
     parkNode(grid);
     if (sky) sky.hidden = true;
     document.documentElement.classList.add('sky-paused');
+    if (ginkgoOwnsTree() && window.GinkgoLive) window.GinkgoLive.setCovered(true);
     return;
   }
   const wasParked = !!(tv && !tv.isConnected);
@@ -3317,6 +3335,10 @@ function syncTreeMount() {
   unparkNode(grid);
   if (sky) sky.hidden = false;
   if (!document.hidden) document.documentElement.classList.remove('sky-paused');
+  if (ginkgoOwnsTree()) {
+    if (window.GinkgoLive) window.GinkgoLive.setCovered(!!(tv && tv.hidden));
+    return;
+  }
   if (wasParked && tv && tv.isConnected) {
     if (filter.view === 'grid') ensureGrid();
     if (treeMountAll()) {
@@ -3381,6 +3403,7 @@ function cullZoomed(cam, scope) {
 }
 
 function scheduleTreeCull() {
+  if (ginkgoOwnsTree()) return;
   if (scheduleTreeCull.suspend || scheduleTreeCull.queued) return;
   scheduleTreeCull.queued = true;
   requestAnimationFrame(() => {
@@ -3583,6 +3606,7 @@ function markWheelGesture() {
   }, 160);
 }
 function applyView(opts) {
+  if (ginkgoOwnsTree()) return;
   clampPan();
   scheduleInteract();
   world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.s})`;
@@ -3700,6 +3724,10 @@ function groupedFrameBox() {
 }
 
 function goHome(anim) {
+  if (ginkgoOwnsTree() && window.GinkgoLive) {
+    window.GinkgoLive.home(!anim);
+    return;
+  }
   let box; const L = curL();
   if (layoutMode === 'grouped') {
     box = groupedFrameBox();
@@ -3721,9 +3749,13 @@ function goHome(anim) {
   anim ? animateView(f) : f();
 }
 
-function goFit() { const L = curL(); animateView(() => { fitBox(0, 0, L.w, L.h, 1); applyView() }) }
+function goFit() {
+  if (ginkgoOwnsTree() && window.GinkgoLive) { window.GinkgoLive.fit(); return; }
+  const L = curL(); animateView(() => { fitBox(0, 0, L.w, L.h, 1); applyView() });
+}
 
 function zoomAt(f, cx, cy, gesture) {
+  if (ginkgoOwnsTree() && window.GinkgoLive) { window.GinkgoLive.zoomAt(f, cx, cy); return; }
   const ns = Math.max(MINS, Math.min(1.8, view.s * f)), k = ns / view.s;
   view.x = cx - (cx - view.x) * k; view.y = cy - (cy - view.y) * k; view.s = ns;
   if (gesture) scheduleGestureView();
@@ -3884,6 +3916,7 @@ function setupPanZoom() {
   tv.addEventListener('selectstart', e => e.preventDefault());
   tv.addEventListener('dragstart', e => e.preventDefault());
   tv.addEventListener('pointerdown', e => {
+    if (ginkgoOwnsTree()) return;
     if (examOpen) return;
     if (!isMousePointer(e)) { onTouchDown(e); return }
     if (touchPts.size || e.button !== 0 || e.target.closest('.toggle,.clone-tag,.clone-menu,#chLegend')) return;
@@ -3905,6 +3938,7 @@ function setupPanZoom() {
     if (touchPts.size >= 2 || drag.moved) e.preventDefault();
   }, { passive: false });
   tv.addEventListener('wheel', e => {
+    if (ginkgoOwnsTree()) return;
     if (examOpen) return;
     const grid = e.target.closest && e.target.closest('#chLegend .lgrid');
     if (grid && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
@@ -4428,6 +4462,7 @@ function refreshAll() {
     scrollPlanCurrent();
   }
   if (tourActive) tourLayout();
+  if (ginkgoOwnsTree() && window.GinkgoLive) window.GinkgoLive.refresh();
 }
 
 function renderStats() {
@@ -4472,6 +4507,7 @@ function setView(v) {
   placeGround();
   $('vTree').setAttribute('aria-pressed', String(v === 'tree')); $('vGrid').setAttribute('aria-pressed', String(v === 'grid'));
   writeUi({ view: v });
+  if (ginkgoOwnsTree() && window.GinkgoLive) window.GinkgoLive.setCovered(v !== 'tree' || treeCovered());
   if (v === 'grid') ensureGrid();
   applyGridFilter();
   scheduleTreeCanvas();
@@ -4496,6 +4532,7 @@ function selectSkill(id, focus) {
   }
   if (opened) sgEmit('skill_open', { skill_id: id });
   if (tourActive) tourLayout();
+  if (ginkgoOwnsTree() && window.GinkgoLive) window.GinkgoLive.highlight(id, !!focus);
 }
 
 function placePanel() {
@@ -4512,6 +4549,7 @@ function closePanel() {
   selected = null; document.querySelectorAll('.tile[data-id]').forEach(refreshTile); applyEdgeHighlight();
   if (was && !quizOpen) { const vis = [...document.querySelectorAll(`.tile[data-id="${was}"]`)].find(x => x.offsetParent); vis && vis.focus({ preventScroll: true }) }
   if (tourActive) tourLayout();
+  if (ginkgoOwnsTree() && window.GinkgoLive) window.GinkgoLive.highlight('', false);
 }
 
 function tierPill(id) {
@@ -11245,8 +11283,112 @@ function setupKeyboard() {
   });
 }
 
+/* ====================== ginkgo (?ui=ginkgo) ====================== */
+let ginkgoReady = null;
+
+function ginkgoAsset(file) {
+  const tpl = document.getElementById('ginkgoAssets');
+  const frag = tpl && tpl.content;
+  if (!frag) return file + '?v=0';
+  const nodes = frag.querySelectorAll('[src],[href]');
+  for (const node of nodes) {
+    const raw = node.getAttribute('src') || node.getAttribute('href') || '';
+    if (raw === file || raw.startsWith(file + '?')) return raw;
+  }
+  return file + '?v=0';
+}
+
+function loadGinkgoScript(src) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = src;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error(src));
+    document.body.appendChild(script);
+  });
+}
+
+function loadGinkgoAssets() {
+  const shapeUrl = ginkgoAsset('tree-shape.json');
+  const scripts = loadGinkgoScript(ginkgoAsset('ginkgo-render.js'))
+    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-live.js')));
+  const shapePromise = fetch(BASE_URL + shapeUrl).then(res => {
+    if (!res.ok) throw new Error('tree-shape ' + res.status);
+    return res.json();
+  });
+  return Promise.all([scripts, shapePromise]).then(pair => pair[1]);
+}
+
+function ginkgoChapters() {
+  const courses = {};
+  const boxes = (COLLECTIONS && COLLECTIONS.boxes) || [];
+  for (const box of boxes) {
+    if (!box || box.kind !== 'course') continue;
+    const chapters = [];
+    for (const childId of box.children || []) {
+      const child = boxById[childId];
+      if (!child || child.kind !== 'chapter') continue;
+      const ids = [];
+      for (const skillId of child.skills || []) {
+        if (typeof skillId === 'string' && skillId) ids.push(skillId);
+      }
+      chapters.push({ id: child.id, title: child.title || child.id, skills: ids });
+    }
+    courses[box.id] = chapters;
+  }
+  return courses;
+}
+
+function ginkgoLabels() {
+  const labels = {};
+  const boxes = (COLLECTIONS && COLLECTIONS.boxes) || [];
+  for (const box of boxes) {
+    if (!box || box.kind !== 'course') continue;
+    labels[box.id] = box.tab_title || box.title || box.id;
+  }
+  return labels;
+}
+
+function ginkgoState(id) {
+  if (!byId[id] || !isPlayable(id)) return 'soon';
+  const tier = tierOf(id);
+  if (tier >= 4) return 'mastered';
+  if (tier === 3) return 'level2';
+  if (tier === 2) return 'level1';
+  if (tier === 1) return 'practiced';
+  if (isReady(id)) return 'ready';
+  return 'unpracticed';
+}
+
+function ginkgoCamera() {
+  const saved = readUi().ginkgo;
+  if (!saved || typeof saved !== 'object') return null;
+  if (!Number.isFinite(saved.x) || !Number.isFinite(saved.y) || !Number.isFinite(saved.k)) return null;
+  return { x: saved.x, y: saved.y, k: saved.k };
+}
+
+function ginkgoHooks() {
+  return {
+    ready: () => !!(dataReady && byId),
+    chapters: ginkgoChapters,
+    labels: ginkgoLabels,
+    stateOf: ginkgoState,
+    prereqs: id => (byId[id] && byId[id].prereqs) || [],
+    dependents: id => dependents[id] || [],
+    select: id => selectSkill(id, false),
+    writeCamera: cam => writeUi({ ginkgo: cam }),
+    readCamera: ginkgoCamera,
+    host: () => tv
+  };
+}
+
 /* ====================== init ====================== */
 async function init() {
+  const wantGinkgo = ginkgoFlag() && !profileStandalone();
+  if (wantGinkgo) {
+    document.documentElement.dataset.ui = 'ginkgo';
+    ginkgoReady = loadGinkgoAssets();
+  }
   syncCalcWidthFromStore();
   document.addEventListener('skillgrove-sky', ev => {
     if (ev.detail && ev.detail.nightChanged) {
@@ -11261,6 +11403,7 @@ async function init() {
   const ok = await loadManifest();
   
   if (!ok) {
+    if (wantGinkgo) delete document.documentElement.dataset.ui;
     loading.innerHTML = `<div style="text-align:center;padding:40px"><h2 style="color:#e5484d">Failed to load</h2><p>${loadError}</p><button class="btn primary" onclick="location.reload()">Retry</button></div>`;
     return;
   }
@@ -11307,6 +11450,16 @@ async function init() {
   // camera are separate turns, each under the long-task budget.
   await new Promise(r => setTimeout(r, 0));
   applySavedLayout(false);
+  if (wantGinkgo) {
+    try {
+      const shape = await ginkgoReady;
+      if (!window.GinkgoLive || !shape) throw new Error('ginkgo');
+      window.GinkgoLive.start(ginkgoHooks(), shape);
+    } catch (e) {
+      delete document.documentElement.dataset.ui;
+      showLayout(layoutMode, false);
+    }
+  }
   await new Promise(r => setTimeout(r, 0));
   refreshAll(); setView(filter.view);
   goHome(false);

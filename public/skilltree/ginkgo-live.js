@@ -1,0 +1,543 @@
+/* Read-only live Ginkgo tree. Loaded only with ?ui=ginkgo.
+   Calls the page's tierOf / isReady / isPlayable / prereqGaps through the
+   hooks it is given. It does not write progress or add progress keys.
+   Camera memory goes through readCamera / writeCamera (skilltree.ui.v1). */
+(function (root) {
+  'use strict';
+
+  var NS = 'http://www.w3.org/2000/svg';
+  var TAP = 8;
+  var IN = '#2f7bff';
+  var OUT = '#ff7a59';
+
+  var api = null;
+  var shape = null;
+  var model = null;
+  var svg = null;
+  var camera = null;
+  var world = null;
+  var links = null;
+  var view = { x: 40, y: 40, k: 0.2 };
+  var covered = false;
+  var bound = false;
+  var anchorId = '';
+  var anchorKey = '';
+  var leafByKey = {};
+  var leavesBySkill = {};
+  var pointers = {};
+  var drag = null;
+  var pinch = null;
+  var rememberTimer = 0;
+
+  function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
+
+  function svgEl(name, attrs) {
+    var node = document.createElementNS(NS, name);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (key) {
+        node.setAttribute(key, attrs[key]);
+      });
+    }
+    return node;
+  }
+
+  function rounds(n) { return Math.round(n * 100) / 100; }
+
+  function stateRows() {
+    var rows = {};
+    if (!shape || !api) return rows;
+    var chapters = api.chapters() || {};
+    (shape.shoots || []).forEach(function (shoot) {
+      var list = chapters[shoot.course] || [];
+      var row = [];
+      list.forEach(function (chapter) {
+        var skills = chapter && chapter.skills || [];
+        for (var i = 0; i < skills.length; i++) {
+          if (typeof skills[i] === 'string' && skills[i]) row.push(api.stateOf(skills[i]));
+        }
+      });
+      rows[shoot.id] = row;
+    });
+    return rows;
+  }
+
+  function indexLeaves() {
+    leafByKey = {};
+    leavesBySkill = {};
+    if (!model) return;
+    (model.shoots || []).forEach(function (shoot) {
+      (shoot.leaves || []).forEach(function (leaf) {
+        leafByKey[leaf.key] = leaf;
+        var list = leavesBySkill[leaf.skillId];
+        if (!list) leavesBySkill[leaf.skillId] = list = [];
+        list.push(leaf);
+      });
+    });
+  }
+
+  function relayout() {
+    if (!shape || !api || !root.GinkgoRender) return;
+    model = root.GinkgoRender.layout(shape, api.chapters(), { states: stateRows() });
+    indexLeaves();
+  }
+
+  function viewport() {
+    var w = Math.max(1, svg ? svg.clientWidth : 1);
+    var h = Math.max(1, svg ? svg.clientHeight : 1);
+    var k = view.k || 1;
+    var pad = 240 / k;
+    return {
+      minX: (0 - view.x) / k - pad,
+      minY: (0 - view.y) / k - pad,
+      maxX: (w - view.x) / k + pad,
+      maxY: (h - view.y) / k + pad
+    };
+  }
+
+  function drawOptions() {
+    return {
+      states: stateRows(),
+      zoom: view.k,
+      labels: api && api.labels ? api.labels() : {},
+      view: viewport()
+    };
+  }
+
+  function applyCamera() {
+    if (!camera) return;
+    camera.setAttribute('transform', 'translate(' + view.x + ' ' + view.y + ') scale(' + view.k + ')');
+  }
+
+  function remember() {
+    if (!api || !api.writeCamera || covered) return;
+    api.writeCamera({ x: rounds(view.x), y: rounds(view.y), k: rounds(view.k) });
+  }
+
+  function rememberSoon() {
+    if (rememberTimer) clearTimeout(rememberTimer);
+    rememberTimer = setTimeout(function () {
+      rememberTimer = 0;
+      remember();
+    }, 160);
+  }
+
+  function clientSize() {
+    return {
+      w: Math.max(1, svg && svg.clientWidth || 1),
+      h: Math.max(1, svg && svg.clientHeight || 1)
+    };
+  }
+
+  function paint() {
+    if (!svg || !model || covered || !root.GinkgoRender) return;
+    root.GinkgoRender.draw(svg, model, drawOptions());
+    drawLinks();
+  }
+
+  function restore() {
+    var cam = api && api.readCamera && api.readCamera();
+    if (!cam) return false;
+    view.x = cam.x;
+    view.y = cam.y;
+    view.k = clamp(cam.k, 0.05, 8);
+    applyCamera();
+    paint();
+    return true;
+  }
+
+  function fit() {
+    if (!model || !svg || covered) return;
+    var b = model.bounds;
+    var pad = 48;
+    var size = clientSize();
+    var bw = Math.max(1, b.maxX - b.minX);
+    var bh = Math.max(1, b.maxY - b.minY);
+    view.k = clamp(Math.min((size.w - pad * 2) / bw, (size.h - pad * 2) / bh), 0.05, 8);
+    view.x = size.w / 2 - ((b.minX + b.maxX) / 2) * view.k;
+    view.y = size.h / 2 - ((b.minY + b.maxY) / 2) * view.k;
+    applyCamera();
+    paint();
+    remember();
+  }
+
+  function home(preferSaved) {
+    if (preferSaved && restore()) return;
+    if (!model || !svg || covered) return;
+    var size = clientSize();
+    var trunkH = model.trunk && model.trunk.height || 800;
+    view.k = clamp(size.h * 0.62 / trunkH, 0.05, 8);
+    view.x = size.w / 2;
+    view.y = size.h - 36;
+    applyCamera();
+    paint();
+    remember();
+  }
+
+  function frameLeaf(leaf) {
+    if (!leaf || !svg || covered) return;
+    var size = clientSize();
+    var reach = Math.max(leaf.radius || 10, 10);
+    view.k = clamp(120 / (reach * 2), 0.05, 8);
+    var panel = 0;
+    var dock = document.getElementById('panel');
+    if (dock && dock.classList.contains('open') && size.w >= 700) panel = Math.min(372, size.w * 0.94);
+    view.x = (size.w - panel) / 2 - leaf.x * view.k;
+    view.y = size.h / 2 - leaf.y * view.k;
+    applyCamera();
+    paint();
+    remember();
+  }
+
+  function firstLeaf(skillId) {
+    var list = leavesBySkill[skillId];
+    return list && list.length ? list[0] : null;
+  }
+
+  function anchorLeaf() {
+    var leaf = anchorKey && leafByKey[anchorKey];
+    if (leaf && leaf.skillId === anchorId) return leaf;
+    return firstLeaf(anchorId);
+  }
+
+  function highlight(id, focus) {
+    anchorId = id || '';
+    if (!model) return;
+    if (!id) {
+      anchorKey = '';
+      paint();
+      return;
+    }
+    var keep = anchorKey && leafByKey[anchorKey];
+    if (!keep || keep.skillId !== id) {
+      var next = firstLeaf(id);
+      anchorKey = next ? next.key : '';
+    }
+    if (focus) frameLeaf(anchorLeaf());
+    else paint();
+  }
+
+  function nearest(list, x, y) {
+    var best = null;
+    var bestD = Infinity;
+    for (var i = 0; i < list.length; i++) {
+      var leaf = list[i];
+      var d = (leaf.x - x) * (leaf.x - x) + (leaf.y - y) * (leaf.y - y);
+      if (d < bestD) {
+        bestD = d;
+        best = leaf;
+      }
+    }
+    return best;
+  }
+
+  function seenLine(x, y) {
+    if (!svg) return true;
+    var size = clientSize();
+    var sx = view.x + x * view.k;
+    var sy = view.y + y * view.k;
+    return sx >= -80 && sy >= -80 && sx <= size.w + 80 && sy <= size.h + 80;
+  }
+
+  function addLine(x1, y1, x2, y2, kind) {
+    if (!seenLine(x1, y1) && !seenLine(x2, y2)) return;
+    var sw = (3 / (view.k || 1)).toFixed(2);
+    links.appendChild(svgEl('line', {
+      x1: x1.toFixed(2),
+      y1: y1.toFixed(2),
+      x2: x2.toFixed(2),
+      y2: y2.toFixed(2),
+      class: kind,
+      stroke: kind === 'in' ? IN : OUT,
+      'stroke-width': sw,
+      'stroke-linecap': 'round',
+      fill: 'none'
+    }));
+  }
+
+  function drawLinks() {
+    if (!links) return;
+    while (links.firstChild) links.removeChild(links.firstChild);
+    if (!anchorId || !model) return;
+    var copies = leavesBySkill[anchorId] || [];
+    var anchor = anchorLeaf();
+    var sw = (2.5 / (view.k || 1)).toFixed(2);
+    copies.forEach(function (leaf) {
+      links.appendChild(svgEl('circle', {
+        class: 'leaf-hot',
+        cx: leaf.x.toFixed(2),
+        cy: leaf.y.toFixed(2),
+        r: Math.max(leaf.radius, 8).toFixed(2),
+        fill: 'none',
+        stroke: IN,
+        'stroke-width': sw
+      }));
+    });
+    if (!anchor || !api) return;
+    var pres = api.prereqs ? api.prereqs(anchorId) : [];
+    var deps = api.dependents ? api.dependents(anchorId) : [];
+    pres.forEach(function (id) {
+      var leaf = nearest(leavesBySkill[id] || [], anchor.x, anchor.y);
+      if (leaf) addLine(leaf.x, leaf.y, anchor.x, anchor.y, 'in');
+    });
+    deps.forEach(function (id) {
+      var leaf = nearest(leavesBySkill[id] || [], anchor.x, anchor.y);
+      if (leaf) addLine(anchor.x, anchor.y, leaf.x, leaf.y, 'out');
+    });
+  }
+
+  function worldPoint(clientX, clientY) {
+    var rect = svg.getBoundingClientRect();
+    return {
+      x: (clientX - rect.left - view.x) / view.k,
+      y: (clientY - rect.top - view.y) / view.k
+    };
+  }
+
+  function hitSkill(clientX, clientY) {
+    if (!model || !world || !root.GinkgoRender) return null;
+    var at = worldPoint(clientX, clientY);
+    var nodes = world.querySelectorAll('.leaf');
+    for (var i = nodes.length - 1; i >= 0; i--) {
+      var node = nodes[i];
+      if (node.getAttribute('data-culled') === '1') continue;
+      var leaf = leafByKey[node.getAttribute('data-leaf')];
+      if (!leaf) continue;
+      if (root.GinkgoRender.leafContains(leaf, at.x, at.y, node.getAttribute('data-state') || 'green', view.k)) return leaf;
+    }
+    return null;
+  }
+
+  function zoomAt(factor, cx, cy) {
+    if (!model || covered || !isFinite(factor) || factor <= 0) return;
+    var next = clamp(view.k * factor, 0.05, 8);
+    var k = next / view.k;
+    view.x = cx - (cx - view.x) * k;
+    view.y = cy - (cy - view.y) * k;
+    view.k = next;
+    applyCamera();
+    paint();
+    remember();
+  }
+
+  function pointerCount() {
+    return Object.keys(pointers).length;
+  }
+
+  function pinchSpan() {
+    var ids = Object.keys(pointers);
+    if (ids.length < 2) return 0;
+    var a = pointers[ids[0]];
+    var b = pointers[ids[1]];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+
+  function onPointerDown(e) {
+    if (covered || (e.button != null && e.button !== 0)) return;
+    if (e.target && e.target.closest && e.target.closest('.zoomctl')) return;
+    pointers[e.pointerId] = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY };
+    if (svg.setPointerCapture) {
+      try { svg.setPointerCapture(e.pointerId); } catch (err) { }
+    }
+    if (pointerCount() === 1) {
+      drag = { x: view.x, y: view.y, cx: e.clientX, cy: e.clientY, moved: false };
+      pinch = null;
+    } else if (pointerCount() === 2) {
+      pinch = { dist: Math.max(1, pinchSpan()), k: view.k };
+      drag = null;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+  }
+
+  function onPointerMove(e) {
+    var pt = pointers[e.pointerId];
+    if (!pt || covered) return;
+    pt.x = e.clientX;
+    pt.y = e.clientY;
+    if (pinch && pointerCount() >= 2) {
+      var dist = Math.max(1, pinchSpan());
+      var rect = svg.getBoundingClientRect();
+      var ids = Object.keys(pointers);
+      var cx = (pointers[ids[0]].x + pointers[ids[1]].x) / 2 - rect.left;
+      var cy = (pointers[ids[0]].y + pointers[ids[1]].y) / 2 - rect.top;
+      var next = clamp(pinch.k * dist / pinch.dist, 0.05, 8);
+      var k = next / view.k;
+      view.x = cx - (cx - view.x) * k;
+      view.y = cy - (cy - view.y) * k;
+      view.k = next;
+      applyCamera();
+      paint();
+      return;
+    }
+    if (!drag) return;
+    var dx = e.clientX - drag.cx;
+    var dy = e.clientY - drag.cy;
+    if (!drag.moved && Math.hypot(dx, dy) > TAP) drag.moved = true;
+    if (!drag.moved) return;
+    view.x = drag.x + dx;
+    view.y = drag.y + dy;
+    applyCamera();
+    paint();
+  }
+
+  function onPointerUp(e) {
+    var pt = pointers[e.pointerId];
+    delete pointers[e.pointerId];
+    if (!pt) return;
+    var wasDrag = drag && drag.moved;
+    var wasPinch = !!pinch;
+    if (pointerCount() === 0) {
+      drag = null;
+      pinch = null;
+      rememberSoon();
+    } else if (pointerCount() === 1) {
+      var id = Object.keys(pointers)[0];
+      var left = pointers[id];
+      drag = { x: view.x, y: view.y, cx: left.x, cy: left.y, moved: true };
+      pinch = null;
+    }
+    if (wasDrag || wasPinch || covered) return;
+    if (Math.hypot(e.clientX - pt.sx, e.clientY - pt.sy) > TAP) return;
+    var leaf = hitSkill(e.clientX, e.clientY);
+    if (!leaf || !api || !api.select) return;
+    anchorKey = leaf.key;
+    anchorId = leaf.skillId;
+    api.select(leaf.skillId);
+  }
+
+  function onWheel(e) {
+    if (covered) return;
+    if (e.target && e.target.closest && e.target.closest('.zoomctl')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    var rect = svg.getBoundingClientRect();
+    if (e.ctrlKey || e.metaKey) {
+      zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.01)), e.clientX - rect.left, e.clientY - rect.top);
+      return;
+    }
+    if (e.shiftKey && !e.deltaX) view.x -= e.deltaY;
+    else {
+      view.x -= e.deltaX;
+      view.y -= e.deltaY;
+    }
+    applyCamera();
+    paint();
+    rememberSoon();
+  }
+
+  function bind() {
+    if (bound || !svg) return;
+    bound = true;
+    svg.addEventListener('pointerdown', onPointerDown);
+    svg.addEventListener('pointermove', onPointerMove);
+    svg.addEventListener('pointerup', onPointerUp);
+    svg.addEventListener('pointercancel', onPointerUp);
+    svg.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('resize', function () {
+      if (!covered && model) paint();
+    });
+  }
+
+  function ensureStage() {
+    if (svg) return;
+    var host = api && api.host && api.host();
+    if (!host) host = document.getElementById('treeView');
+    if (!host) return;
+    var stage = document.createElement('div');
+    stage.id = 'ginkgoStage';
+    svg = svgEl('svg', {
+      id: 'ginkgoTree',
+      role: 'img',
+      'aria-label': 'Ginkgo skill tree'
+    });
+    camera = svgEl('g', { id: 'ginkgoCamera' });
+    world = svgEl('g', { id: 'treeWorld' });
+    links = svgEl('g', { id: 'ginkgoLinks', 'pointer-events': 'none' });
+    camera.appendChild(world);
+    camera.appendChild(links);
+    svg.appendChild(camera);
+    stage.appendChild(svg);
+    host.appendChild(stage);
+    var hint = host.querySelector('.hint');
+    if (hint) hint.textContent = 'Foundations at the bottom, growing upward · drag or scroll to pan · Ctrl/⌘ + scroll or +/− to zoom · click a leaf';
+    bind();
+  }
+
+  function pauseMotion() {
+    if (rememberTimer) {
+      clearTimeout(rememberTimer);
+      rememberTimer = 0;
+    }
+    drag = null;
+    pinch = null;
+    pointers = {};
+    if (!svg || !root.GinkgoRender) return;
+    var nodes = svg.querySelectorAll('.leaf[data-sparkle="float"]');
+    for (var i = 0; i < nodes.length; i++) nodes[i].setAttribute('data-culled', '1');
+    root.GinkgoRender.syncSparkles(svg);
+  }
+
+  function setCovered(on) {
+    covered = !!on;
+    if (covered) pauseMotion();
+    else if (model) paint();
+  }
+
+  function refresh() {
+    if (!shape || !api || covered) return;
+    if (api.ready && !api.ready()) return;
+    relayout();
+    if (anchorId && (!leafByKey[anchorKey] || leafByKey[anchorKey].skillId !== anchorId)) {
+      var next = firstLeaf(anchorId);
+      anchorKey = next ? next.key : '';
+    }
+    paint();
+  }
+
+  function clientPoint(skillId) {
+    var leaf = (skillId && leafByKey[anchorKey] && leafByKey[anchorKey].skillId === skillId)
+      ? leafByKey[anchorKey]
+      : firstLeaf(skillId);
+    if (!leaf || !svg || !root.GinkgoRender) return null;
+    var state = api && api.stateOf ? api.stateOf(leaf.skillId) : 'level2';
+    var fan = state === 'level1' || state === 'level2' || state === 'mastered';
+    var spots = fan ? [[0, -23], [0, -41.08], [0, -12]] : [[0, -36], [0, -20], [0, -8]];
+    var rect = svg.getBoundingClientRect();
+    var pt = null;
+    for (var i = 0; i < spots.length; i++) {
+      var next = root.GinkgoRender.leafUserPoint(leaf, spots[i][0], spots[i][1]);
+      if (root.GinkgoRender.leafContains(leaf, next.x, next.y, state, view.k)) { pt = next; break; }
+    }
+    if (!pt) pt = root.GinkgoRender.leafUserPoint(leaf, spots[0][0], spots[0][1]);
+    return {
+      x: rect.left + view.x + pt.x * view.k,
+      y: rect.top + view.y + pt.y * view.k,
+      key: leaf.key
+    };
+  }
+
+  function start(nextApi, nextShape) {
+    if (!nextApi || !nextShape || !root.GinkgoRender) return;
+    if (nextApi.ready && !nextApi.ready()) return;
+    api = nextApi;
+    shape = nextShape;
+    ensureStage();
+    relayout();
+    if (!model) return;
+    if (!restore()) home(false);
+  }
+
+  root.GinkgoLive = {
+    start: start,
+    highlight: highlight,
+    refresh: refresh,
+    setCovered: setCovered,
+    zoomAt: zoomAt,
+    fit: fit,
+    home: home,
+    camera: function () { return { x: view.x, y: view.y, k: view.k }; },
+    clientPoint: clientPoint,
+    leaf: function (skillId) { return firstLeaf(skillId); },
+    covered: function () { return covered; }
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
