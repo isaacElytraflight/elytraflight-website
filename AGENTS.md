@@ -4,8 +4,24 @@ The file map is `docs/agent-map.md`. Bank and gate rules are `docs/validator-che
 
 **This file is the single source of truth for coding-agent rules.** A brief says "follow AGENTS.md" and adds only what is specific to the job: the goal, the files and symbols to read, the scope, and the states to self-review. Every rule here applies unless the brief explicitly overrides it. New standing rules are added here (and to `docs/agent-map.md` or the content batch template where relevant), never only in a brief.
 
+## Model
+
+Every Skill Tree job, code or content, runs on the best Grok model available. Never pick a cheaper or faster model to save tokens, especially for student-facing content. Save tokens through tighter orientation and tooling instead (Isaac, Dec 16).
+
+## Engineering standard
+
+Treat this codebase as enterprise-grade. Never cut corners to finish faster (Isaac, Dec 16).
+
+- Write readable code: clear, descriptive names, small single-purpose functions, and no clever one-liners that hide intent.
+- Keep code organized: put new code in the module that owns that feature, follow the existing file layout, and reuse shared helpers instead of duplicating logic.
+- Document as you go: give each new or changed public function a short doc comment saying what it does, its inputs, and its result, and add a comment wherever the reason for a choice isn't obvious. Update `docs/agent-map.md` when you add a file or move a symbol.
+- Think before writing: the PR body explains the design choice and the alternatives you rejected, in plain words.
+- Leave no debris: no dead code, commented-out blocks, stray logging, TODOs without an issue number, or unused files.
+- Every behavior change comes with a test for it.
+
 ## Finishing a pull request
 
+- End every pull request body with an **Agent notes** section of three short bullets: what was easiest to find or do, what was hardest to understand from an agent's point of view (a missing map entry, a confusing file, a tool that misbehaved), and one concrete change to the docs or tools that would have saved calls. Dwight collects these weekly and turns them into doc and tool fixes (Isaac, Dec 16).
 - Do not merge. When the latest head is Bugbot-clean, report the pull request number, the head sha, the states × disruptions table, and any measured numbers to the manager who briefed you.
 - Deliver the best result for the fewest tokens without weakening correctness: reuse shared helpers, run targeted tests only, and do not commit logs or verbose output, run `npm install`, or poll.
 - Changes to `public/skilltree/index.html` `?v=` tokens never run in parallel with another open pull request that also bumps them.
@@ -47,7 +63,7 @@ For each new toggle, mode, or lifecycle path, note what it tears down and what a
 - Merge `origin/main` once, immediately before the final `bash tools/skilltree-content/wait_bugbot.sh <sha> <pr>`.
 - `bash tools/skilltree-content/bump_tokens.sh` once, on the final commit. Do not hand-edit `?v=` tokens in `public/skilltree/index.html`. If `bump_tokens.sh` would change that file and the task says to leave it untouched, do not commit the token change.
 
-- `public/skilltree/tree-shape.json` is Isaac's hand-made export from the Ginkgo tree editor. Never edit its values (trunk, limbs, shoots, twigs) unless the task explicitly says to (Isaac, Dec 16, after #351 changed his limb proportions). Fix how things look in the renderer, or ask. Tests must not depend on the real shape's values; use small fixture shapes.
+- `public/skilltree/tree-shape.json` is Isaac's hand-made export from the Ginkgo tree editor. Never edit its values (trunk, limbs, shoots, twigs) unless the task explicitly says to (Isaac, Dec 16, after #351 changed his limb proportions). Fix how things look in the renderer, or ask. Tests must not depend on the real shape's values; use small fixture shapes. Isaac's new exports are committed directly to main by the manager (the file plus `bump_tokens.sh`), with no agent or PR; if main moved under your branch, merge it rather than reverting the shape.
 
 ## Performance
 
