@@ -15270,32 +15270,43 @@ async function test(name, fn) {
       const shortNode = svg.querySelector('.short-label');
       const shortShown = !!(shortNode && shortNode.getAttribute('display') !== 'none' && shortNode.textContent === 'short');
       const named = R.layoutBadges(model, 3, 4, { alpha: 'Alpha waves' }).find(badge => badge.skillId === 'alpha');
-      const vib = R.layoutBadges(auto, 2, 0.35, {}).find(badge => badge.text === 'Vibration');
-      let chapterCovers = !vib;
-      if (vib) {
-        auto.shoots.forEach(shoot => (shoot.leaves || []).forEach(leaf => {
-          const radius = leaf.clearRadius || leaf.radius || 0;
-          const cx = Math.max(vib.x0, Math.min(leaf.x, vib.x1));
-          const cy = Math.max(vib.y0, Math.min(leaf.y, vib.y1));
-          if (Math.hypot(cx - leaf.x, cy - leaf.y) < radius - 0.5) chapterCovers = true;
-        }));
-      }
+      const leafList = auto.shoots.reduce((all, shoot) => all.concat(shoot.leaves || []), []);
+      const coversLeaf = badge => leafList.some(leaf => {
+        const radius = leaf.clearRadius || leaf.radius || 0;
+        const cx = Math.max(badge.x0, Math.min(leaf.x, badge.x1));
+        const cy = Math.max(badge.y0, Math.min(leaf.y, badge.y1));
+        return Math.hypot(cx - leaf.x, cy - leaf.y) < radius - 0.5;
+      });
+      const chapterCovers = R.layoutBadges(auto, 2, 0.35, {}).concat(R.layoutBadges(auto, 3, 2, {}))
+        .some(badge => !badge.hidden && !badge.pinned && coversLeaf(badge));
       const looseShape = JSON.parse(JSON.stringify(shape));
       looseShape.limbs.forEach(limb => { delete limb.label; });
       delete looseShape.shoots[0].label;
       const loose = R.layout(looseShape, chapters, {});
+      loose.limbs.forEach(limb => {
+        limb.base = { x: 0, y: 0 };
+        limb.tip = { x: 100, y: 0 };
+        limb.length = 100;
+      });
       loose.limbs[0].discipline = 'One';
       loose.limbs[0].labelClear = { x: 0, y: 0, anchor: 'start', pinned: false, ox: 1, oy: 0 };
       loose.limbs[1].discipline = 'Two';
-      loose.limbs[1].labelClear = { x: 70, y: 0, anchor: 'start', pinned: false, ox: 1, oy: 0 };
-      const closeZoom = 0.3;
-      const farZoom = 160 / R.featurePx(loose, 1);
+      loose.limbs[1].labelClear = { x: 50, y: 0, anchor: 'start', pinned: false, ox: 1, oy: 0 };
+      const closeZoom = 0.9;
+      const farZoom = 1.1;
       const collideView = { minX: -400, minY: -400, maxX: 400, maxY: 400 };
       R.draw(svg, loose, { zoom: closeZoom, labelLayers: true, view: collideView, reducedMotion: true });
       R.draw(svg, loose, { zoom: farZoom, labelLayers: true, view: collideView, reducedMotion: true });
       const shifted = svg.querySelector('[data-id="other"]');
       const fresh = R.layoutBadges(loose, 0, farZoom, {}).find(badge => badge.id === 'other');
       const collisionFresh = !!(shifted && fresh && Math.abs(+shifted.getAttribute('data-y0') - fresh.y0) < 0.05);
+      R.draw(svg, model, { zoom: k0, labelLayers: true, view: wide, labels: labels, reducedMotion: true });
+      R.draw(svg, model, { zoom: k3, labelLayers: true, view: wide, labels: labels, reducedMotion: false });
+      R.draw(svg, model, { zoom: k3, labelLayers: true, view: wide, labels: labels, reducedMotion: true });
+      const motionCut = {
+        layers: svg.querySelectorAll('.label-layer').length,
+        running: document.getAnimations().filter(anim => anim.playState === 'running' && anim.effect && anim.effect.target && anim.effect.target.closest && anim.effect.target.closest('#labelLayers')).length
+      };
       svg.remove();
       return {
         span: span,
@@ -15346,7 +15357,8 @@ async function test(name, fn) {
         shortShown: shortShown,
         named: named && named.text,
         chapterCovers: chapterCovers,
-        collisionFresh: collisionFresh
+        collisionFresh: collisionFresh,
+        motionCut: motionCut
       };
     });
     assert.ok(report.span > 40, String(report.span));
@@ -15388,6 +15400,8 @@ async function test(name, fn) {
     assert.strictEqual(report.named, 'Alpha waves');
     assert.strictEqual(report.chapterCovers, false);
     assert.strictEqual(report.collisionFresh, true);
+    assert.strictEqual(report.motionCut.layers, 1);
+    assert.strictEqual(report.motionCut.running, 0);
     assert.strictEqual(report.iconTag, 'path');
     assert.strictEqual(report.inherited, report.pureIcon);
     assert.strictEqual(report.overridden, 'M1 2 H5');

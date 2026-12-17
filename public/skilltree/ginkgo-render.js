@@ -2388,7 +2388,21 @@
     return out;
   }
 
-  function collideBadges(badges, zoom) {
+  function coversLeaf(badge, leaves, zoom) {
+    if (!badge || badge.pinned || !leaves || !leaves.length) return false;
+    if (badge.kind !== 'chapter' && badge.kind !== 'skill') return false;
+    var box = badgeWorldBox(badge, zoom || 1);
+    for (var i = 0; i < leaves.length; i++) {
+      var leaf = leaves[i];
+      var radius = leafReach(leaf);
+      var cx = box.x0 > leaf.x ? box.x0 : (box.x1 < leaf.x ? box.x1 : leaf.x);
+      var cy = box.y0 > leaf.y ? box.y0 : (box.y1 < leaf.y ? box.y1 : leaf.y);
+      if (Math.hypot(cx - leaf.x, cy - leaf.y) < radius + 2) return true;
+    }
+    return false;
+  }
+
+  function collideBadges(badges, zoom, leaves) {
     var k = zoom || 1;
     var placed = [];
     var order = badges.slice().sort(function (a, b) {
@@ -2413,8 +2427,10 @@
       var dy = 0;
       var guard = 0;
       var hit = true;
-      while (hit && guard < 5) {
+      while (hit && guard < 8) {
         hit = false;
+        badge.dx = dx;
+        badge.dy = dy;
         var sx = badge.ax * k + dx;
         var sy = badge.ay * k + dy;
         var x0 = badge.anchor === 'end' ? sx - w : sx;
@@ -2426,6 +2442,7 @@
             break;
           }
         }
+        if (!hit && coversLeaf(badge, leaves, k)) hit = true;
         if (hit) {
           dy -= h + 2;
           guard += 1;
@@ -2451,14 +2468,14 @@
     return { x0: x0, y0: y - h / 2, x1: x0 + w, y1: y + h / 2, w: w, h: h, x: x, y: y };
   }
 
-  function zoomBucket(zoom) {
-    var k = zoom || 1;
-    if (!(k > 0.05)) k = 0.05;
-    return Math.round(Math.log(k) / Math.log(1.25));
-  }
-
   function packBadges(model, level, zoom, labels) {
-    var badges = collideBadges(layoutBadgeList(model, level, labels, zoom), zoom);
+    var shoots = model.shoots || [];
+    var leaves = [];
+    for (var s = 0; s < shoots.length; s++) {
+      var pile = shoots[s].leaves || [];
+      for (var n = 0; n < pile.length; n++) leaves.push(pile[n]);
+    }
+    var badges = collideBadges(layoutBadgeList(model, level, labels, zoom), zoom, leaves);
     var cell = 360;
     var cols = Object.create(null);
     var maxW = 22;
@@ -2469,7 +2486,7 @@
       var key = Math.floor(badge.ax / cell) + ':' + Math.floor(badge.ay / cell);
       (cols[key] || (cols[key] = [])).push(badge);
     }
-    return { cell: cell, cols: cols, badges: badges, maxW: maxW, bucket: zoomBucket(zoom) };
+    return { cell: cell, cols: cols, badges: badges, maxW: maxW, zoom: zoom };
   }
 
   function badgeHitsView(badge, view, zoom) {
@@ -2610,7 +2627,7 @@
       labelCache.built = {};
     }
     var packed = labelCache.built[next];
-    if (!packed || packed.bucket !== zoomBucket(zoom)) {
+    if (!packed || packed.zoom !== zoom) {
       packed = packBadges(model, next, zoom, options && options.labels);
       labelCache.built[next] = packed;
     }
@@ -2643,7 +2660,7 @@
       return;
     }
     if (reduced) {
-      if (next !== shownLevel) snapLayer();
+      if (next !== shownLevel || host.children.length !== 1) snapLayer();
       else fillLayer(current, visible, zoom, night);
       return;
     }
