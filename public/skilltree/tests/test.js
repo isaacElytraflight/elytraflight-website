@@ -15139,6 +15139,157 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
+  await test('ginkgo label layers fade by zoom and keep saved anchors', async () => {
+    const p = await openGinkgoEditor();
+    const report = await p.evaluate(async () => {
+      const R = window.GinkgoRender;
+      const chapters = {
+        demo: [
+          { id: 'c1', title: 'Dynamics', skills: ['alpha', 'beta'] },
+          { id: 'c2', title: 'Vibration', skills: ['gamma'] }
+        ]
+      };
+      const shape = {
+        version: 1,
+        leaf_scale: 8,
+        trunk: { height: 420, base_half_width: 36, top_half_width: 12 },
+        limbs: [
+          { id: 'limb', discipline: 'Pure Math', base_t: 0.62, side: 'left', angle: 42, length: 240, bend: -20, label: { x: 30, y: -80 } },
+          { id: 'other', discipline: 'Physics', base_t: 0.42, side: 'left', angle: 28, length: 220, bend: 12, label: { x: 30, y: -80 } }
+        ],
+        shoots: [
+          { id: 's', limb: 'limb', t: 0.85, angle: 8, length: 90, course: 'demo', label: { x: 140, y: -30 } }
+        ]
+      };
+      const model = R.layout(shape, chapters, {});
+      const span = R.featurePx(model, 1);
+      const level0 = R.chooseLabelLevel(80, 0);
+      const stay0 = R.chooseLabelLevel(170 * 1.16 - 1, 0);
+      const enter1 = R.chooseLabelLevel(170 * 1.16 + 1, 0);
+      const hold1 = R.chooseLabelLevel(170 * 0.84 + 2, enter1);
+      const leave1 = R.chooseLabelLevel(170 * 0.84 - 1, enter1);
+      const fast = R.chooseLabelLevel(2000, 0);
+      const disciplines = R.layoutBadges(model, 0, 1, {});
+      const courses = R.layoutBadges(model, 1, 1, { demo: 'ME 132' });
+      const groups = R.layoutBadges(model, 2, 2, {});
+      const skills = R.layoutBadges(model, 3, 4, {});
+      const pure = disciplines.find(badge => badge.id === 'limb');
+      const physics = disciplines.find(badge => badge.id === 'other');
+      const course = courses.find(badge => badge.id === 's');
+      const bare = JSON.parse(JSON.stringify(shape));
+      bare.limbs.forEach(limb => { delete limb.label; });
+      delete bare.shoots[0].label;
+      const auto = R.layout(bare, chapters, {});
+      const autoBadges = R.layoutBadges(auto, 0, 1, {});
+      const leafHit = auto.shoots[0].leaves.some(leaf => autoBadges.some(badge => (
+        !badge.hidden && leaf.x >= badge.x0 && leaf.x <= badge.x1 && leaf.y >= badge.y0 && leaf.y <= badge.y1
+      )));
+      const NS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(NS, 'svg');
+      svg.id = 'layerProbe';
+      svg.style.cssText = 'position:absolute;width:800px;height:600px';
+      const world = document.createElementNS(NS, 'g');
+      world.setAttribute('id', 'treeWorld');
+      svg.appendChild(world);
+      document.body.appendChild(svg);
+      const wide = { minX: -1500, minY: -1500, maxX: 1500, maxY: 1500 };
+      const labels = { demo: 'ME 132' };
+      const html = document.documentElement;
+      html.classList.add('sky-night');
+      const k0 = 80 / span;
+      const k3 = 900 / span;
+      R.draw(svg, model, { zoom: k0, labelLayers: true, view: wide, labels: labels, reducedMotion: false });
+      const nightFill = svg.querySelector('.badge-back').getAttribute('fill');
+      const saved = svg.querySelector('[data-id="limb"]');
+      html.classList.remove('sky-night');
+      html.classList.add('sky-day');
+      R.draw(svg, model, { zoom: k0, labelLayers: true, view: wide, labels: labels, reducedMotion: false });
+      const dayFill = svg.querySelector('.badge-back').getAttribute('fill');
+      html.classList.remove('sky-day');
+      R.draw(svg, model, { zoom: k3, labelLayers: true, view: wide, labels: labels, reducedMotion: false });
+      const during = {
+        layers: svg.querySelectorAll('.label-layer').length,
+        running: document.getAnimations().filter(anim => anim.playState === 'running' && anim.effect && anim.effect.target && anim.effect.target.closest && anim.effect.target.closest('#labelLayers')).length
+      };
+      const far = { minX: 50000, minY: 50000, maxX: 50100, maxY: 50100 };
+      R.draw(svg, model, { zoom: k3, labelLayers: true, view: far, labels: labels, reducedMotion: false });
+      const panned = svg.querySelectorAll('.label-layer').length;
+      const fading = [...document.getAnimations()];
+      fading.forEach(anim => { try { anim.finish(); } catch (err) { /* already finished */ } });
+      await Promise.all(fading.map(anim => (anim.finished ? anim.finished.catch(() => {}) : Promise.resolve())));
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const settled = {
+        layers: svg.querySelectorAll('.label-layer').length,
+        running: document.getAnimations().filter(anim => anim.playState === 'running' && anim.effect && anim.effect.target && anim.effect.target.closest && anim.effect.target.closest('#labelLayers')).length
+      };
+      R.draw(svg, model, { zoom: k0, labelLayers: true, view: wide, labels: labels, reducedMotion: true });
+      R.draw(svg, model, { zoom: k3, labelLayers: true, view: wide, labels: labels, reducedMotion: true });
+      const swapped = {
+        layers: svg.querySelectorAll('.label-layer').length,
+        running: document.getAnimations().filter(anim => anim.playState === 'running' && anim.effect && anim.effect.target && anim.effect.target.closest && anim.effect.target.closest('#labelLayers')).length,
+        level: svg.querySelector('.label-layer') && svg.querySelector('.label-layer').getAttribute('data-level')
+      };
+      const k1 = 250 / span;
+      R.draw(svg, model, { zoom: k1, labelLayers: true, view: wide, labels: labels, reducedMotion: true });
+      const courseNode = svg.querySelector('[data-kind="course"]');
+      const courseHit = courseNode && R.hitBadge(svg, (+courseNode.getAttribute('data-x0') + +courseNode.getAttribute('data-x1')) / 2, (+courseNode.getAttribute('data-y0') + +courseNode.getAttribute('data-y1')) / 2);
+      svg.remove();
+      return {
+        span: span,
+        level0: level0,
+        stay0: stay0,
+        enter1: enter1,
+        hold1: hold1,
+        leave1: leave1,
+        fast: fast,
+        pure: pure && { x: pure.x, y: pure.y, pinned: pure.pinned },
+        physicsShift: physics && pure && (physics.hidden || Math.abs(physics.y0 - pure.y0) > 1),
+        course: course && { x: course.x, y: course.y, text: course.text, pinned: course.pinned },
+        groups: groups.filter(badge => !badge.hidden).map(badge => badge.text).sort(),
+        skills: skills.filter(badge => !badge.hidden).map(badge => badge.text).sort(),
+        leafHit: leafHit,
+        nightFill: nightFill,
+        dayFill: dayFill,
+        savedX: saved && saved.getAttribute('data-x0'),
+        during: during,
+        panned: panned,
+        settled: settled,
+        swapped: swapped,
+        courseHit: courseHit,
+        courseKeep: R.labelClick(courseHit),
+        skillSelect: R.labelClick({ kind: 'skill', skillId: 'alpha' })
+      };
+    });
+    assert.ok(report.span > 40, String(report.span));
+    assert.strictEqual(report.level0, 0);
+    assert.strictEqual(report.stay0, 0);
+    assert.strictEqual(report.enter1, 1);
+    assert.strictEqual(report.hold1, 1);
+    assert.strictEqual(report.leave1, 0);
+    assert.strictEqual(report.fast, 3);
+    assert.deepStrictEqual(report.pure, { x: 30, y: -80, pinned: true });
+    assert.strictEqual(report.physicsShift, true);
+    assert.deepStrictEqual(report.course, { x: 140, y: -30, text: 'ME 132', pinned: true });
+    assert.deepStrictEqual(report.groups, ['Dynamics', 'Vibration']);
+    assert.deepStrictEqual(report.skills, ['alpha', 'beta', 'gamma']);
+    assert.strictEqual(report.leafHit, false);
+    assert.strictEqual(report.nightFill, '#10182a');
+    assert.strictEqual(report.dayFill, '#fffaf2');
+    assert.ok(report.savedX, 'saved discipline badge is drawn');
+    assert.strictEqual(report.during.layers, 2);
+    assert.ok(report.during.running > 0, 'the crossfade is running');
+    assert.strictEqual(report.panned, 2);
+    assert.strictEqual(report.settled.layers, 1);
+    assert.strictEqual(report.settled.running, 0);
+    assert.strictEqual(report.swapped.layers, 1);
+    assert.strictEqual(report.swapped.running, 0);
+    assert.strictEqual(report.swapped.level, '3');
+    assert.strictEqual(report.courseHit.kind, 'course');
+    assert.strictEqual(report.courseKeep, 'keep');
+    assert.strictEqual(report.skillSelect, 'select');
+    await p._ctx.close();
+  });
+
   await test('ginkgo editor leaf count matches skills and jitter survives re-init', async () => {
     const p = await openGinkgoEditor();
     const counted = await p.evaluate(async () => {

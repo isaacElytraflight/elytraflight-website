@@ -18,6 +18,7 @@
   var world = null;
   var links = null;
   var view = { x: 40, y: 40, k: 0.2 };
+  var motionBound = false;
   var covered = false;
   var bound = false;
   var anchorId = '';
@@ -81,6 +82,10 @@
     indexLeaves();
   }
 
+  function reducedMotionOn() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
   function viewport() {
     var w = Math.max(1, svg ? svg.clientWidth : 1);
     var h = Math.max(1, svg ? svg.clientHeight : 1);
@@ -99,7 +104,9 @@
       states: stateRows(),
       zoom: view.k,
       labels: api && api.labels ? api.labels() : {},
-      view: viewport()
+      view: viewport(),
+      labelLayers: true,
+      reducedMotion: reducedMotionOn()
     };
   }
 
@@ -419,6 +426,15 @@
     }
     if (wasDrag || wasPinch || covered) return;
     if (Math.hypot(e.clientX - pt.sx, e.clientY - pt.sy) > TAP) return;
+    var at = worldPoint(e.clientX, e.clientY);
+    var badge = root.GinkgoRender.hitBadge(svg, at.x, at.y);
+    if (badge && root.GinkgoRender.labelClick(badge) === 'keep') return;
+    if (badge && badge.kind === 'skill' && badge.skillId && api && api.select) {
+      anchorKey = '';
+      anchorId = badge.skillId;
+      api.select(badge.skillId);
+      return;
+    }
     var leaf = hitSkill(e.clientX, e.clientY);
     if (!leaf || !api || !api.select) return;
     anchorKey = leaf.key;
@@ -578,6 +594,12 @@
     api = nextApi;
     shape = nextShape;
     ensureStage();
+    if (!motionBound && window.matchMedia) {
+      motionBound = true;
+      var motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+      var onMotion = function () { paint(); };
+      if (motionQuery.addEventListener) motionQuery.addEventListener('change', onMotion);
+    }
     relayout();
     if (!model) return;
     if (!restore()) home(false);
