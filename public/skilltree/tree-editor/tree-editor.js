@@ -929,7 +929,7 @@
   function onPointerDown(event) {
     if (!shape) return;
     if (event.button != null && event.button !== 0) return;
-    svg.setPointerCapture(event.pointerId);
+    try { svg.setPointerCapture(event.pointerId); } catch (err) { /* the pointer is already gone */ }
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (pointers.size >= 2) {
       if (drag && drag.kind === 'label' && drag.moved) {
@@ -1449,6 +1449,7 @@
     pointers.forEach(function (_point, id) { ids.push(id); });
     drag = null;
     pinch = null;
+    ids.forEach(function (id) { pointers.delete(id); });
     if (!svg || !svg.releasePointerCapture) return;
     ids.forEach(function (id) {
       try {

@@ -15108,6 +15108,16 @@ async function test(name, fn) {
       return editor.finishLoad(editor.beginLoad(), JSON.stringify(data));
     }, incoming);
     assert.strictEqual(ok, true);
+    const zoom = await p.evaluate(() => {
+      const svg = document.getElementById('tree');
+      const before = window.__ginkgoEditor.view().k;
+      svg.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 9, clientX: 40, clientY: 40, bubbles: true, button: 0 }));
+      svg.dispatchEvent(new PointerEvent('pointermove', { pointerId: 9, clientX: 420, clientY: 380, bubbles: true }));
+      const after = window.__ginkgoEditor.view().k;
+      svg.dispatchEvent(new PointerEvent('pointerup', { pointerId: 9, clientX: 420, clientY: 380, bubbles: true }));
+      return { before: before, after: after };
+    });
+    assert.ok(Math.abs(zoom.after - zoom.before) < 0.001, JSON.stringify(zoom));
     await p.mouse.move(from.x + 70, from.y + 30, { steps: 4 });
     await p.mouse.up();
     const label = await editorLabel(p, 'limb', 'limb');
