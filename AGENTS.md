@@ -63,7 +63,7 @@ For each new toggle, mode, or lifecycle path, note what it tears down and what a
 - Merge `origin/main` once, immediately before the final `bash tools/skilltree-content/wait_bugbot.sh <sha> <pr>`.
 - `bash tools/skilltree-content/bump_tokens.sh` once, on the final commit. Do not hand-edit `?v=` tokens in `public/skilltree/index.html`. If `bump_tokens.sh` would change that file and the task says to leave it untouched, do not commit the token change.
 
-- `public/skilltree/tree-shape.json` is Isaac's hand-made export from the Ginkgo tree editor. Never edit its values (trunk, limbs, shoots, twigs) unless the task explicitly says to (Isaac, Dec 16, after #351 changed his limb proportions). Fix how things look in the renderer, or ask. Tests must not depend on the real shape's values; use small fixture shapes.
+- `public/skilltree/tree-shape.json` is Isaac's hand-made export from the Ginkgo tree editor. Never edit its values (trunk, limbs, shoots, twigs) unless the task explicitly says to (Isaac, Dec 16, after #351 changed his limb proportions). Fix how things look in the renderer, or ask. Tests must not depend on the real shape's values; use small fixture shapes. Isaac's new exports are committed directly to main by the manager (the file plus `bump_tokens.sh`), with no agent or PR; if main moved under your branch, merge it rather than reverting the shape.
 
 ## Performance
 
