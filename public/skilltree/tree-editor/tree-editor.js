@@ -90,6 +90,12 @@
     return Math.round(n * 10000) / 10000;
   }
 
+  function exportLabel(node) {
+    var label = node && node.label;
+    if (!label || !isFiniteNumber(label.x) || !isFiniteNumber(label.y)) return null;
+    return { x: num(label.x), y: num(label.y) };
+  }
+
   function exportShape(source) {
     return {
       version: 1,
@@ -106,7 +112,7 @@
         top_half_width: num(source.trunk.top_half_width)
       },
       limbs: source.limbs.map(function (limb) {
-        return {
+        var row = {
           id: limb.id,
           discipline: limb.discipline,
           base_t: num(limb.base_t),
@@ -115,9 +121,12 @@
           length: num(limb.length),
           bend: num(limb.bend)
         };
+        var label = exportLabel(limb);
+        if (label) row.label = label;
+        return row;
       }),
       shoots: source.shoots.map(function (shoot) {
-        return {
+        var row = {
           id: shoot.id,
           limb: shoot.limb,
           t: num(shoot.t),
@@ -125,6 +134,9 @@
           length: num(shoot.length),
           course: shoot.course
         };
+        var label = exportLabel(shoot);
+        if (label) row.label = label;
+        return row;
       })
     };
   }
@@ -136,6 +148,12 @@
   var LEAF_SCALE_MIN = R.LEAF_SCALE_MIN;
   var LEAF_SCALE_MAX = R.LEAF_SCALE_MAX;
   var SLIDER_STEPS = 1000;
+
+  function readLabel(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    if (!isFiniteNumber(raw.x) || !isFiniteNumber(raw.y)) return null;
+    return { x: raw.x, y: raw.y };
+  }
 
   function leafScaleOf(value) {
     if (!isFiniteNumber(value)) return 1;
@@ -198,7 +216,7 @@
       if (!isFiniteNumber(limb.angle)) return fail('A limb angle is not usable.');
       if (!isFiniteNumber(limb.length) || limb.length <= 0) return fail('A limb length is not usable.');
       if (!isFiniteNumber(limb.bend)) return fail('A limb bend is not usable.');
-      limbs.push({
+      var limbRow = {
         id: limb.id,
         discipline: limb.discipline,
         base_t: limb.base_t,
@@ -206,7 +224,10 @@
         angle: limb.angle,
         length: limb.length,
         bend: limb.bend
-      });
+      };
+      var limbLabel = readLabel(limb.label);
+      if (limbLabel) limbRow.label = limbLabel;
+      limbs.push(limbRow);
     }
 
     var shootIds = Object.create(null);
@@ -239,14 +260,17 @@
         continue;
       }
       seenCourse[shoot.course] = true;
-      shoots.push({
+      var shootRow = {
         id: shoot.id,
         limb: shoot.limb,
         t: shoot.t,
         angle: shoot.angle,
         length: shoot.length,
         course: shoot.course
-      });
+      };
+      var shootLabel = readLabel(shoot.label);
+      if (shootLabel) shootRow.label = shootLabel;
+      shoots.push(shootRow);
     }
     if (unknownLimbs) notes.push('Dropped ' + unknownLimbs + ' shoot' + (unknownLimbs === 1 ? '' : 's') + ' on an unknown limb.');
     if (duplicateCourses.length) notes.push('Dropped duplicate course ' + uniqueList(duplicateCourses) + '.');
@@ -908,6 +932,10 @@
     svg.setPointerCapture(event.pointerId);
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (pointers.size >= 2) {
+      if (drag && drag.kind === 'label' && drag.moved) {
+        placeDraggedLabel(drag, drag.lastX, drag.lastY);
+        autosave();
+      }
       drag = null;
       startPinch();
       return;
@@ -935,8 +963,27 @@
       }
       return;
     }
-    if (hitLabel(event.clientX, event.clientY)) {
-      drag = null;
+    var labelHit = hitLabel(event.clientX, event.clientY);
+    if (labelHit) {
+      if (labelHit.blocked) {
+        drag = null;
+        return;
+      }
+      var anchor = labelAnchorClient(labelHit.text);
+      drag = {
+        kind: 'label',
+        target: labelHit.kind,
+        id: labelHit.id,
+        moved: false,
+        undoPushed: false,
+        pointerId: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        lastX: event.clientX,
+        lastY: event.clientY,
+        grabDx: event.clientX - anchor.x,
+        grabDy: event.clientY - anchor.y
+      };
       return;
     }
     /* A twig can reach back toward its limb. The closer wood wins. */
@@ -975,20 +1022,41 @@
   }
 
   function hitLabel(clientX, clientY) {
-    if (!svg || !svg.createSVGPoint) return false;
+    if (!svg || !svg.createSVGPoint) return null;
     var labels = svg.querySelectorAll('.tree-label');
     var pt = svg.createSVGPoint();
     pt.x = clientX;
     pt.y = clientY;
-    for (var i = 0; i < labels.length; i++) {
+    var blocked = false;
+    for (var i = labels.length - 1; i >= 0; i--) {
       var text = labels[i];
       if (!text.getCharNumAtPosition || !text.getScreenCTM) continue;
       var ctm = text.getScreenCTM();
       if (!ctm) continue;
       var local = pt.matrixTransform(ctm.inverse());
-      if (text.getCharNumAtPosition(local) >= 0) return true;
+      if (text.getCharNumAtPosition(local) < 0) continue;
+      var kind = text.getAttribute('data-label-kind');
+      var id = text.getAttribute('data-label-id');
+      if ((kind === 'limb' || kind === 'shoot') && id) return { kind: kind, id: id, text: text };
+      blocked = true;
     }
-    return false;
+    return blocked ? { blocked: true } : null;
+  }
+
+  function labelAnchorClient(text) {
+    var x = parseFloat(text.getAttribute('x'));
+    var y = parseFloat(text.getAttribute('y'));
+    if (!isFinite(x) || !isFinite(y)) return { x: 0, y: 0 };
+    return worldToClient(x, y);
+  }
+
+  function placeDraggedLabel(state, clientX, clientY) {
+    if (!state || state.kind !== 'label') return;
+    var world = clientToWorld(clientX - state.grabDx, clientY - state.grabDy);
+    if (!isFinite(world.x) || !isFinite(world.y)) return;
+    var node = state.target === 'limb' ? findLimb(state.id) : findShoot(state.id);
+    if (!node) return;
+    node.label = { x: world.x, y: world.y };
   }
 
   function startPinch() {
@@ -1042,6 +1110,16 @@
       if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 4) drag.moved = true;
       applyCamera();
       if (model) R.cull(svg, drawOptions());
+      return;
+    }
+    if (drag.kind === 'label') {
+      drag.lastX = event.clientX;
+      drag.lastY = event.clientY;
+      if (Math.hypot(dx, dy) > 4) drag.moved = true;
+      if (!drag.moved) return;
+      rememberUndo();
+      placeDraggedLabel(drag, event.clientX, event.clientY);
+      paintCanvas();
       return;
     }
     if (Math.hypot(dx, dy) > 4) drag.moved = true;
@@ -1119,6 +1197,11 @@
     pointers.delete(event.pointerId);
     if (pointers.size >= 2) return;
     if (pointers.size === 1) {
+      if (drag && drag.kind === 'label' && drag.moved) {
+        placeDraggedLabel(drag, drag.lastX, drag.lastY);
+        autosave();
+        paintCanvas();
+      }
       pinch = null;
       drag = null;
       return;
@@ -1127,6 +1210,18 @@
     var ended = drag;
     drag = null;
     if (!ended) return;
+    if (ended.kind === 'label') {
+      if (event.type === 'pointerup' && isFinite(event.clientX) && isFinite(event.clientY)) {
+        ended.lastX = event.clientX;
+        ended.lastY = event.clientY;
+      }
+      if (ended.moved) {
+        placeDraggedLabel(ended, ended.lastX, ended.lastY);
+        autosave();
+        paintCanvas();
+      }
+      return;
+    }
     if (ended.kind === 'pan') {
       if (!ended.moved) {
         selected = null;
@@ -1169,6 +1264,9 @@
     view.x = event.clientX - rect.left - before.x * view.k;
     view.y = event.clientY - rect.top - before.y * view.k;
     applyCamera();
+    if (drag && drag.kind === 'label' && drag.moved) {
+      placeDraggedLabel(drag, drag.lastX, drag.lastY);
+    }
     paintCanvas();
   }
 
@@ -1579,6 +1677,11 @@
     svg.addEventListener('pointermove', onPointerMove);
     svg.addEventListener('pointerup', onPointerUp);
     svg.addEventListener('pointercancel', onPointerUp);
+    svg.addEventListener('lostpointercapture', function (event) {
+      if (!drag || drag.kind !== 'label') return;
+      if (pointers.size > 1 && event.pointerId != null && drag.pointerId != null && event.pointerId !== drag.pointerId) return;
+      onPointerUp(event);
+    });
     svg.addEventListener('wheel', onWheel, { passive: false });
     document.addEventListener('keydown', onKeyDown);
     document.getElementById('btnAddLimb').addEventListener('click', addLimb);
@@ -1596,6 +1699,11 @@
     window.addEventListener('resize', function () {
       if (!svg) return;
       R.drawSky(svg, svg.clientWidth, svg.clientHeight);
+      if (drag && drag.kind === 'label' && drag.moved) {
+        placeDraggedLabel(drag, drag.lastX, drag.lastY);
+        paintCanvas();
+        return;
+      }
       if (model) R.cull(svg, drawOptions());
     });
   }
