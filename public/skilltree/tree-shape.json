@@ -21,56 +21,56 @@
     {
       "id": "mechanical",
       "discipline": "Mechanical Eng.",
-      "base_t": 0.3,
+      "base_t": 0.22,
       "side": "right",
-      "angle": 52,
-      "length": 620,
-      "bend": 36
+      "angle": 79.5059,
+      "length": 536.1282,
+      "bend": -134.9205
     },
     {
       "id": "physics",
       "discipline": "Physics",
-      "base_t": 0.38,
+      "base_t": 0.36,
       "side": "left",
-      "angle": 54,
-      "length": 600,
-      "bend": 28
+      "angle": 70.731,
+      "length": 613.5707,
+      "bend": -164.1665
     },
     {
       "id": "electrical",
       "discipline": "Electrical Eng.",
-      "base_t": 0.5,
+      "base_t": 0.4202,
       "side": "right",
-      "angle": 46,
-      "length": 660,
-      "bend": 44
+      "angle": 58.7234,
+      "length": 554.8899,
+      "bend": -65.7155
     },
     {
       "id": "pure-math",
       "discipline": "Pure Math",
-      "base_t": 0.58,
+      "base_t": 0.5676,
       "side": "left",
-      "angle": 48,
+      "angle": 44,
       "length": 640,
-      "bend": 36
+      "bend": -171.6545
     },
     {
       "id": "cs",
       "discipline": "CS",
-      "base_t": 0.7,
+      "base_t": 0.6923,
       "side": "right",
-      "angle": 40,
-      "length": 720,
-      "bend": 58
+      "angle": 32,
+      "length": 680,
+      "bend": 30
     },
     {
       "id": "eng-math",
       "discipline": "Engineering Mathematics",
-      "base_t": 0.76,
+      "base_t": 0.7702,
       "side": "left",
-      "angle": 42,
-      "length": 700,
-      "bend": 32
+      "angle": 36.9094,
+      "length": 879.4297,
+      "bend": 218.0129
     }
   ],
   "shoots": [

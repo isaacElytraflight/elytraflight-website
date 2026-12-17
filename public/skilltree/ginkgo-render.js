@@ -29,10 +29,14 @@
        CM_PER_UNIT converts drawing units to centimeters so the seed trunk base
        is 30 cm across at tree size 1 and trunk width 1.
      "trunk": { "height": number > 0, "base_half_width": number > 0, "top_half_width": number > 0 },
-     "limbs": [{ "id", "discipline", "base_t": 0..1 up the trunk, "side": "left"|"right",
-                 "angle": degrees, "length": number > 0, "bend": number }],
-     "shoots": [{ "id", "limb": limb id, "t": 0..1 along the limb, "angle": degrees,
-                  "length": number > 0, "course": course id }]
+   "limbs": [{ "id", "discipline", "base_t": 0..1 up the trunk, "side": "left"|"right",
+                 "angle": degrees, "length": number > 0, "bend": number,
+                 "label": optional { "x", "y" } world anchor, hand-placed }],
+   "shoots": [{ "id", "limb": limb id, "t": 0..1 along the limb, "angle": degrees,
+                  "length": number > 0, "course": course id,
+                  "label": optional { "x", "y" } world anchor, hand-placed }]
+   A missing or unusable label is placed automatically. A saved label is the
+   text anchor in world units and does not move when the camera zooms.
    }
    Twigs and leaves are not stored. Each chapter of the shoot's course grows one
    short twig, spaced along the shoot the way a chapter leaf used to be. The twig
@@ -640,11 +644,39 @@
     return side < 0 ? { x: -1, y: 0 } : { x: 1, y: 0 };
   }
 
+  /* Clear the full fan, not the bud drawn for the current stage. The label's
+     screen size stays put while zoom grows the leaves, so a bud-sized gap
+     overlaps the fan once the zoom pad shrinks. */
+  function leafReach(leaf) {
+    var reach = leaf && leaf.clearRadius;
+    if (!(reach >= 0)) reach = leaf ? leaf.radius : 0;
+    return reach;
+  }
+
+  function savedPoint(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    if (typeof raw.x !== 'number' || typeof raw.y !== 'number') return null;
+    if (!isFinite(raw.x) || !isFinite(raw.y)) return null;
+    return { x: raw.x, y: raw.y };
+  }
+
+  function placedLabel(saved, auto) {
+    if (!saved) return auto;
+    return {
+      x: saved.x,
+      y: saved.y,
+      ox: auto.ox,
+      oy: auto.oy,
+      anchor: auto.anchor,
+      pinned: true
+    };
+  }
+
   function labelClearPoint(origin, outward, leaves) {
     var best = origin.x * outward.x + origin.y * outward.y;
     for (var i = 0; i < leaves.length; i++) {
       var leaf = leaves[i];
-      var proj = leaf.x * outward.x + leaf.y * outward.y + leaf.radius + 10;
+      var proj = leaf.x * outward.x + leaf.y * outward.y + leafReach(leaf) + 10;
       if (proj > best) best = proj;
     }
     var base = origin.x * outward.x + origin.y * outward.y;
@@ -702,7 +734,8 @@
         base: curve.s,
         tip: curve.e,
         mid: pointOnCurve(curve, 0.5),
-        widthAt: limbWidth
+        widthAt: limbWidth,
+        savedLabel: savedPoint(limb.label)
       };
     });
     var limbById = {};
@@ -786,6 +819,7 @@
             rot: alpha + 90,
             scale: leafScale,
             radius: leafRadiusOf(leafScale, leafState(options, shoot, leafIndex)),
+            clearRadius: leafRadiusOf(leafScale, 'green'),
             outward: { x: leafDir.x, y: leafDir.y },
             title: skillId,
             skillId: skillId,
@@ -847,7 +881,8 @@
           };
         })(shootWidth, 16 * style.tree_size, 5 * style.tree_size),
         labelReach: 16 * style.tree_size,
-        shortReach: 22 * style.tree_size
+        shortReach: 22 * style.tree_size,
+        savedLabel: savedPoint(shoot.label)
       });
     });
 
@@ -859,13 +894,14 @@
       var out = [];
       for (var i = 0; i < allLeaves.length; i++) {
         var leaf = allLeaves[i];
-        if (Math.abs(leaf.y - y) < leaf.radius + 72) out.push(leaf);
+        if (Math.abs(leaf.y - y) < leafReach(leaf) + 72) out.push(leaf);
       }
       return out;
     }
     limbs.forEach(function (limb) {
       var dir = tangentOnCurve(limb.curve, 1);
-      limb.labelClear = labelClearPoint(limb.tip, labelOutward(limb.tip.x, dir.x), leavesOnLine(limb.tip.y));
+      var limbAuto = labelClearPoint(limb.tip, labelOutward(limb.tip.x, dir.x), leavesOnLine(limb.tip.y));
+      limb.labelClear = placedLabel(limb.savedLabel, limbAuto);
       includeLabel(bounds, limb.labelClear, (limb.discipline || limb.id).length);
     });
     function labelBox(clear, chars) {
@@ -891,8 +927,8 @@
         clear = labelClearPoint(origin, outward, leavesOnLine(origin.y));
         guard += 1;
       }
-      shoot.labelClear = clear;
-      placed.push(labelBox(clear, chars));
+      shoot.labelClear = placedLabel(shoot.savedLabel, clear);
+      placed.push(labelBox(shoot.labelClear, chars));
       includeLabel(bounds, shoot.labelClear, chars);
     });
 
@@ -1533,6 +1569,8 @@
     text.setAttribute('data-clear-y', clear.y.toFixed(2));
     text.setAttribute('data-clear-ox', String(clear.ox));
     text.setAttribute('data-clear-oy', String(clear.oy));
+    if (clear.pinned) text.setAttribute('data-label-pin', '1');
+    else text.removeAttribute('data-label-pin');
     text.setAttribute('text-anchor', clear.anchor || 'middle');
     text.setAttribute('dominant-baseline', 'central');
   }
@@ -1558,6 +1596,8 @@
     var label = limb.labelClear || { x: limb.tip.x, y: limb.tip.y, ox: 0, oy: 0, anchor: 'middle' };
     var text = svgEl('text', {
       class: 'tree-label',
+      'data-label-kind': 'limb',
+      'data-label-id': limb.id,
       x: label.x,
       y: label.y,
       'font-size': '15',
@@ -1820,6 +1860,8 @@
       var name = svgEl('text', {
         class: 'course-label tree-label',
         'data-role': 'course-label',
+        'data-label-kind': 'shoot',
+        'data-label-id': shoot.id,
         'pointer-events': 'none',
         x: clear ? clear.x.toFixed(2) : (shoot.tip.x + shoot.dir.x * reach).toFixed(2),
         y: clear ? clear.y.toFixed(2) : (shoot.tip.y + shoot.dir.y * reach).toFixed(2),
@@ -2003,12 +2045,22 @@
       h = mixHash(h, limb.mid.y.toFixed(2));
       h = mixHash(h, limb.tip.x.toFixed(2));
       h = mixHash(h, limb.tip.y.toFixed(2));
+      if (limb.labelClear) {
+        h = mixHash(h, limb.labelClear.x.toFixed(2));
+        h = mixHash(h, limb.labelClear.y.toFixed(2));
+        h = mixHash(h, limb.labelClear.pinned ? '1' : '0');
+      }
     });
     model.shoots.forEach(function (shoot) {
       h = mixHash(h, shoot.base.x.toFixed(2));
       h = mixHash(h, shoot.base.y.toFixed(2));
       h = mixHash(h, shoot.tip.x.toFixed(2));
       h = mixHash(h, shoot.tip.y.toFixed(2));
+      if (shoot.labelClear) {
+        h = mixHash(h, shoot.labelClear.x.toFixed(2));
+        h = mixHash(h, shoot.labelClear.y.toFixed(2));
+        h = mixHash(h, shoot.labelClear.pinned ? '1' : '0');
+      }
       (shoot.twigs || []).forEach(function (twig) {
         h = mixHash(h, twig.base.x.toFixed(2));
         h = mixHash(h, twig.base.y.toFixed(2));
@@ -2095,7 +2147,9 @@
       text.setAttribute('font-size', String(base / k));
       if (text.getAttribute('stroke')) text.setAttribute('stroke-width', String(3.5 / k));
       if (text.getAttribute('data-clear-ox') == null) return;
-      var pad = (base * 0.45 + 6) / k;
+      /* A hand-placed anchor stays in world space. Automatic labels keep a
+         screen-pixel gap that is divided by zoom, on top of the fan clearance. */
+      var pad = text.getAttribute('data-label-pin') === '1' ? 0 : (base * 0.45 + 6) / k;
       var x = +text.getAttribute('data-clear-x') + (+text.getAttribute('data-clear-ox')) * pad;
       var y = +text.getAttribute('data-clear-y') + (+text.getAttribute('data-clear-oy')) * pad;
       text.setAttribute('x', x.toFixed(2));
