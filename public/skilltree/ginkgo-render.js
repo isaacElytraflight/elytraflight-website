@@ -827,7 +827,8 @@
             index: leafIndex,
             jitter: leafJ.angle,
             siblings: siblingsFor(bySkill, siblingCursor, shoot.course || '', chapterId, skillId),
-            key: shoot.id + '::' + chapterId + '::' + skillId + '::' + sIndex
+            key: shoot.id + '::' + chapterId + '::' + skillId + '::' + sIndex,
+            savedLabel: savedPoint(chapter.skillLabels && chapter.skillLabels[skillId])
           };
           leafIndex += 1;
           flat.push(leaf);
@@ -851,6 +852,7 @@
           jitterLength: jitter.length,
           samples: twigSamples,
           leaves: leaves,
+          savedLabel: savedPoint(chapter.label),
           widthAt: twigWidth
         };
       });
@@ -2143,6 +2145,7 @@
   function scaleLabels(world, zoom) {
     var k = zoom || 1;
     world.querySelectorAll('text').forEach(function (text) {
+      if (text.closest && text.closest('#labelLayers')) return;
       var base = text.classList.contains('short-label') ? 12 : 13;
       text.setAttribute('font-size', String(base / k));
       if (text.getAttribute('stroke')) text.setAttribute('stroke-width', String(3.5 / k));
@@ -2186,6 +2189,550 @@
     });
   }
 
+  var LABEL_EDGES = [170, 360, 680];
+  var LABEL_HYST = 0.16;
+  var labelCache = { model: null, built: {} };
+  var shownLevel = -1;
+
+  function featurePx(model, zoom) {
+    var k = zoom || 1;
+    var limbs = model && model.limbs || [];
+    if (!limbs.length) return ((model && model.trunk && model.trunk.height) || 400) * k;
+    var lengths = [];
+    for (var i = 0; i < limbs.length; i++) {
+      var limb = limbs[i];
+      var span = (limb.tip && limb.base) ? Math.hypot(limb.tip.x - limb.base.x, limb.tip.y - limb.base.y) : (limb.length || 0);
+      lengths.push(span || 0);
+    }
+    lengths.sort(function (a, b) { return a - b; });
+    return lengths[Math.floor((lengths.length - 1) / 2)] * k;
+  }
+
+  function chooseLabelLevel(px, prev) {
+    var level = prev || 0;
+    if (level < 0) level = 0;
+    if (level > 3) level = 3;
+    while (level < 3 && px >= LABEL_EDGES[level] * (1 + LABEL_HYST)) level += 1;
+    while (level > 0 && px < LABEL_EDGES[level - 1] * (1 - LABEL_HYST)) level -= 1;
+    return level;
+  }
+
+  function labelNight() {
+    var el = document.documentElement;
+    if (!el || !el.classList) return true;
+    if (el.classList.contains('night-ui') || el.classList.contains('sky-night')) return true;
+    if (el.classList.contains('sky-day')) return false;
+    return true;
+  }
+
+  function labelClick(badge) {
+    if (!badge) return 'leaf';
+    if (badge.kind === 'skill') return 'select';
+    return 'keep';
+  }
+
+  function badgeScreenWidth(chars) {
+    return 28 + (chars || 1) * 6.6;
+  }
+
+  function pushBadge(out, badge) {
+    if (!badge || !badge.text) return;
+    badge.chars = String(badge.text).length;
+    badge.priority = badge.pinned ? 2 : 1;
+    badge.hidden = false;
+    badge.dx = 0;
+    badge.dy = 0;
+    out.push(badge);
+  }
+
+  function iconPath(ids) {
+    var map = root.GinkgoLabelIcons || {};
+    for (var i = 0; i < ids.length; i++) {
+      if (ids[i] && map[ids[i]]) return map[ids[i]];
+    }
+    return map['default'] || '';
+  }
+
+  function separateBadge(badge, leaves, zoom) {
+    if (!badge || badge.pinned || !leaves || !leaves.length) return;
+    var ox = badge.ox || 0;
+    var oy = badge.oy || 0;
+    if (!ox && !oy) return;
+    var k = zoom || 1;
+    badge.dx = 0;
+    badge.dy = 0;
+    for (var step = 0; step < 8; step++) {
+      var box = badgeWorldBox(badge, k);
+      var push = 0;
+      for (var i = 0; i < leaves.length; i++) {
+        var leaf = leaves[i];
+        var radius = leafReach(leaf);
+        var cx = box.x0 > leaf.x ? box.x0 : (box.x1 < leaf.x ? box.x1 : leaf.x);
+        var cy = box.y0 > leaf.y ? box.y0 : (box.y1 < leaf.y ? box.y1 : leaf.y);
+        var gap = Math.hypot(cx - leaf.x, cy - leaf.y);
+        if (gap < radius + 2) push = Math.max(push, radius + 2 - gap);
+      }
+      if (!(push > 0)) return;
+      badge.ax += ox * (push + 1);
+      badge.ay += oy * (push + 1);
+    }
+  }
+
+  function layoutBadgeList(model, level, labels, zoom) {
+    var out = [];
+    var limbs = model.limbs || [];
+    var shoots = model.shoots || [];
+    var allLeaves = [];
+    if (level >= 2) {
+      for (var leafShoot = 0; leafShoot < shoots.length; leafShoot++) {
+        var pile = shoots[leafShoot].leaves || [];
+        for (var leafIndex = 0; leafIndex < pile.length; leafIndex++) allLeaves.push(pile[leafIndex]);
+      }
+    }
+    if (level === 0) {
+      for (var i = 0; i < limbs.length; i++) {
+        var limb = limbs[i];
+        var clear = limb.labelClear;
+        if (!clear) continue;
+        pushBadge(out, {
+          key: 'd:' + limb.id,
+          kind: 'discipline',
+          id: limb.id,
+          text: limb.discipline || limb.id,
+          skillId: '',
+          icon: iconPath([limb.id]),
+          ax: clear.x,
+          ay: clear.y,
+          anchor: clear.anchor || 'start',
+          pinned: !!clear.pinned
+        });
+      }
+      return out;
+    }
+    if (level === 1) {
+      for (var s = 0; s < shoots.length; s++) {
+        var shoot = shoots[s];
+        var courseClear = shoot.labelClear;
+        if (!courseClear) continue;
+        var name = (labels && labels[shoot.course]) || shoot.course || shoot.id;
+        pushBadge(out, {
+          key: 'c:' + shoot.id,
+          kind: 'course',
+          id: shoot.id,
+          text: name,
+          skillId: '',
+          icon: iconPath([shoot.course, shoot.limb]),
+          ax: courseClear.x,
+          ay: courseClear.y,
+          anchor: courseClear.anchor || 'start',
+          pinned: !!courseClear.pinned
+        });
+      }
+      return out;
+    }
+    if (level === 2) {
+      for (var t = 0; t < shoots.length; t++) {
+        var host = shoots[t];
+        var twigs = host.twigs || [];
+        for (var u = 0; u < twigs.length; u++) {
+          var twig = twigs[u];
+          var outward = labelOutward(twig.tip.x, twig.dir ? twig.dir.x : 1);
+          var chapterAuto = labelClearPoint(twig.tip, outward, host.leaves || []);
+          var chapterClear = placedLabel(twig.savedLabel, chapterAuto);
+          var chapterBadge = {
+            key: 'h:' + twig.id,
+            kind: 'chapter',
+            id: twig.id,
+            text: twig.title || twig.chapterId || twig.id,
+            skillId: '',
+            icon: iconPath([twig.chapterId, host.course, host.limb]),
+            ax: chapterClear.x,
+            ay: chapterClear.y,
+            ox: chapterClear.ox,
+            oy: chapterClear.oy,
+            anchor: chapterClear.anchor || 'start',
+            pinned: !!twig.savedLabel
+          };
+          pushBadge(out, chapterBadge);
+          separateBadge(chapterBadge, allLeaves, zoom);
+        }
+      }
+      return out;
+    }
+    for (var n = 0; n < shoots.length; n++) {
+      var owner = shoots[n];
+      var leaves = owner.leaves || [];
+      for (var f = 0; f < leaves.length; f++) {
+        var leaf = leaves[f];
+        var dir = leaf.outward || { x: 1, y: 0 };
+        var skillAuto = labelClearPoint({ x: leaf.x, y: leaf.y }, dir, [leaf]);
+        var skillClear = placedLabel(leaf.savedLabel, skillAuto);
+        var skillBadge = {
+          key: 'k:' + (leaf.key || leaf.skillId || f),
+          kind: 'skill',
+          id: leaf.key || leaf.skillId,
+          text: (labels && labels[leaf.skillId]) || leaf.title || leaf.skillId || '',
+          skillId: leaf.skillId || '',
+          icon: iconPath([leaf.skillId, owner.course, owner.limb]),
+          ax: skillClear.x,
+          ay: skillClear.y,
+          ox: skillClear.ox,
+          oy: skillClear.oy,
+          anchor: skillClear.anchor || 'start',
+          pinned: !!leaf.savedLabel
+        };
+        pushBadge(out, skillBadge);
+        separateBadge(skillBadge, allLeaves, zoom);
+      }
+    }
+    return out;
+  }
+
+  function coversLeaf(badge, leaves, zoom) {
+    if (!badge || badge.pinned || !leaves || !leaves.length) return false;
+    if (badge.kind !== 'chapter' && badge.kind !== 'skill') return false;
+    var box = badgeWorldBox(badge, zoom || 1);
+    for (var i = 0; i < leaves.length; i++) {
+      var leaf = leaves[i];
+      var radius = leafReach(leaf);
+      var cx = box.x0 > leaf.x ? box.x0 : (box.x1 < leaf.x ? box.x1 : leaf.x);
+      var cy = box.y0 > leaf.y ? box.y0 : (box.y1 < leaf.y ? box.y1 : leaf.y);
+      if (Math.hypot(cx - leaf.x, cy - leaf.y) < radius + 2) return true;
+    }
+    return false;
+  }
+
+  function collideBadges(badges, zoom, leaves) {
+    var k = zoom || 1;
+    var placed = [];
+    var order = badges.slice().sort(function (a, b) {
+      if (b.priority !== a.priority) return b.priority - a.priority;
+      return a.chars - b.chars;
+    });
+    for (var i = 0; i < order.length; i++) {
+      var badge = order[i];
+      var w = badgeScreenWidth(badge.chars);
+      var h = 22;
+      if (badge.pinned) {
+        var pinnedX = badge.ax * k;
+        var pinnedY = badge.ay * k;
+        var pinnedX0 = badge.anchor === 'end' ? pinnedX - w : pinnedX;
+        placed.push({ x0: pinnedX0, y0: pinnedY - h / 2, x1: pinnedX0 + w, y1: pinnedY + h / 2 });
+        badge.dx = 0;
+        badge.dy = 0;
+        badge.hidden = false;
+        continue;
+      }
+      var dx = 0;
+      var dy = 0;
+      var guard = 0;
+      var hit = true;
+      while (hit && guard < 8) {
+        hit = false;
+        badge.dx = dx;
+        badge.dy = dy;
+        var sx = badge.ax * k + dx;
+        var sy = badge.ay * k + dy;
+        var x0 = badge.anchor === 'end' ? sx - w : sx;
+        var y0 = sy - h / 2;
+        for (var p = 0; p < placed.length; p++) {
+          var box = placed[p];
+          if (x0 < box.x1 && box.x0 < x0 + w && y0 < box.y1 && box.y0 < y0 + h) {
+            hit = true;
+            break;
+          }
+        }
+        if (!hit && coversLeaf(badge, leaves, k)) hit = true;
+        if (hit) {
+          dy -= h + 2;
+          guard += 1;
+        } else {
+          placed.push({ x0: x0, y0: y0, x1: x0 + w, y1: y0 + h });
+          badge.dx = dx;
+          badge.dy = dy;
+          badge.hidden = false;
+        }
+      }
+      if (hit) badge.hidden = true;
+    }
+    return badges;
+  }
+
+  function badgeWorldBox(badge, zoom) {
+    var k = zoom || 1;
+    var w = badgeScreenWidth(badge.chars) / k;
+    var h = 22 / k;
+    var x = badge.ax + badge.dx / k;
+    var y = badge.ay + badge.dy / k;
+    var x0 = badge.anchor === 'end' ? x - w : x;
+    return { x0: x0, y0: y - h / 2, x1: x0 + w, y1: y + h / 2, w: w, h: h, x: x, y: y };
+  }
+
+  function packBadges(model, level, zoom, labels) {
+    var shoots = model.shoots || [];
+    var leaves = [];
+    for (var s = 0; s < shoots.length; s++) {
+      var pile = shoots[s].leaves || [];
+      for (var n = 0; n < pile.length; n++) leaves.push(pile[n]);
+    }
+    var badges = collideBadges(layoutBadgeList(model, level, labels, zoom), zoom, leaves);
+    var cell = 360;
+    var cols = Object.create(null);
+    var maxW = 22;
+    for (var i = 0; i < badges.length; i++) {
+      var badge = badges[i];
+      maxW = Math.max(maxW, badgeScreenWidth(badge.chars));
+      if (badge.hidden) continue;
+      var key = Math.floor(badge.ax / cell) + ':' + Math.floor(badge.ay / cell);
+      (cols[key] || (cols[key] = [])).push(badge);
+    }
+    return { cell: cell, cols: cols, badges: badges, maxW: maxW, zoom: zoom };
+  }
+
+  function badgeHitsView(badge, view, zoom) {
+    if (!badge || badge.hidden) return false;
+    if (!view) return true;
+    var box = badgeWorldBox(badge, zoom || 1);
+    return box.x1 >= view.minX && box.x0 <= view.maxX && box.y1 >= view.minY && box.y0 <= view.maxY;
+  }
+
+  function badgesInView(pack, view, zoom) {
+    var out = [];
+    if (!pack) return out;
+    var k = zoom || 1;
+    var margin = ((pack.maxW || badgeScreenWidth(24)) + 22) / k;
+    var minX = view ? view.minX - margin : -1e9;
+    var minY = view ? view.minY - margin : -1e9;
+    var maxX = view ? view.maxX + margin : 1e9;
+    var maxY = view ? view.maxY + margin : 1e9;
+    var c0 = Math.floor(minX / pack.cell);
+    var c1 = Math.floor(maxX / pack.cell);
+    var r0 = Math.floor(minY / pack.cell);
+    var r1 = Math.floor(maxY / pack.cell);
+    var span = (c1 - c0 + 1) * (r1 - r0 + 1);
+    var seen = [];
+    if (span > 600) {
+      if (pack.badges.length > 80) return out;
+      seen = pack.badges;
+    } else {
+      for (var x = c0; x <= c1; x++) {
+        for (var y = r0; y <= r1; y++) {
+          var bucket = pack.cols[x + ':' + y];
+          if (!bucket) continue;
+          for (var i = 0; i < bucket.length; i++) seen.push(bucket[i]);
+        }
+      }
+    }
+    for (var n = 0; n < seen.length; n++) {
+      if (badgeHitsView(seen[n], view, k)) out.push(seen[n]);
+    }
+    return out;
+  }
+
+  function placeBadge(node, badge, zoom, night) {
+    var box = badgeWorldBox(badge, zoom);
+    var k = zoom || 1;
+    node.setAttribute('data-x0', box.x0.toFixed(2));
+    node.setAttribute('data-y0', box.y0.toFixed(2));
+    node.setAttribute('data-x1', box.x1.toFixed(2));
+    node.setAttribute('data-y1', box.y1.toFixed(2));
+    var back = node.querySelector('.badge-back');
+    var icon = node.querySelector('.badge-icon');
+    var text = node.querySelector('.badge-text');
+    var fill = night ? '#10182a' : '#fffaf2';
+    var ink = night ? '#f6f0e4' : '#1c2430';
+    var mark = night ? '#f0c56a' : '#0e6b4b';
+    back.setAttribute('x', box.x0.toFixed(2));
+    back.setAttribute('y', box.y0.toFixed(2));
+    back.setAttribute('width', box.w.toFixed(2));
+    back.setAttribute('height', box.h.toFixed(2));
+    back.setAttribute('rx', (8 / k).toFixed(2));
+    back.setAttribute('fill', fill);
+    back.setAttribute('fill-opacity', '0.92');
+    back.setAttribute('stroke', ink);
+    back.setAttribute('stroke-opacity', '0.35');
+    back.setAttribute('stroke-width', (1 / k).toFixed(2));
+    var iconSize = 11 / k;
+    var iconX = badge.anchor === 'end' ? box.x1 - (18 / k) : box.x0 + (5 / k);
+    var iconY = box.y - iconSize / 2;
+    icon.setAttribute('d', badge.icon || '');
+    icon.setAttribute('transform', 'translate(' + iconX.toFixed(2) + ' ' + iconY.toFixed(2) + ') scale(' + (iconSize / 16).toFixed(4) + ')');
+    icon.setAttribute('fill', 'none');
+    icon.setAttribute('stroke', mark);
+    icon.setAttribute('stroke-width', (2.2).toFixed(2));
+    icon.setAttribute('stroke-linecap', 'round');
+    icon.setAttribute('stroke-linejoin', 'round');
+    var textX = badge.anchor === 'end' ? box.x1 - (26 / k) : box.x0 + (24 / k);
+    text.setAttribute('x', textX.toFixed(2));
+    text.setAttribute('y', box.y.toFixed(2));
+    text.setAttribute('text-anchor', badge.anchor === 'end' ? 'end' : 'start');
+    text.setAttribute('fill', ink);
+    text.setAttribute('font-size', (12 / k).toFixed(2));
+  }
+
+  function createBadge(badge) {
+    var node = svgEl('g', {
+      class: 'label-badge',
+      'data-key': badge.key,
+      'data-kind': badge.kind,
+      'data-id': badge.id,
+      'data-skill': badge.skillId || '',
+      'pointer-events': 'none'
+    });
+    node.appendChild(svgEl('rect', { class: 'badge-back' }));
+    node.appendChild(svgEl('path', { class: 'badge-icon', fill: 'none' }));
+    var text = svgEl('text', {
+      class: 'badge-text',
+      'font-family': 'system-ui, sans-serif',
+      'dominant-baseline': 'central'
+    });
+    text.textContent = badge.text;
+    node.appendChild(text);
+    return node;
+  }
+
+  function fillLayer(layer, badges, zoom, night) {
+    var have = Object.create(null);
+    for (var i = 0; i < layer.children.length; i++) {
+      have[layer.children[i].getAttribute('data-key')] = layer.children[i];
+    }
+    var keep = Object.create(null);
+    for (var b = 0; b < badges.length; b++) {
+      var badge = badges[b];
+      keep[badge.key] = true;
+      var node = have[badge.key] || createBadge(badge);
+      placeBadge(node, badge, zoom, night);
+      layer.appendChild(node);
+    }
+    Object.keys(have).forEach(function (key) {
+      if (!keep[key] && have[key].parentNode) have[key].parentNode.removeChild(have[key]);
+    });
+  }
+
+  function makeLayer(level) {
+    return svgEl('g', { class: 'label-layer', 'data-level': String(level) });
+  }
+
+  function syncLabelLayers(world, model, options) {
+    if (!world || !model) return;
+    var zoom = options && options.zoom || 1;
+    var px = featurePx(model, zoom);
+    var prev = shownLevel < 0 ? 0 : shownLevel;
+    var next = chooseLabelLevel(px, prev);
+    var reduced = !!(options && options.reducedMotion);
+    if (!reduced && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) reduced = true;
+    var night = labelNight();
+    if (labelCache.model !== model) {
+      labelCache.model = model;
+      labelCache.built = {};
+    }
+    var packed = labelCache.built[next];
+    if (!packed || packed.zoom !== zoom) {
+      packed = packBadges(model, next, zoom, options && options.labels);
+      labelCache.built[next] = packed;
+    }
+    var visible = badgesInView(packed, options && options.view, zoom);
+    var host = world.querySelector('#labelLayers');
+    if (!host) {
+      host = svgEl('g', { id: 'labelLayers' });
+      world.appendChild(host);
+    }
+    function clearAnims(node) {
+      if (!node || !node.getAnimations) return;
+      var anims = node.getAnimations();
+      for (var ai = 0; ai < anims.length; ai++) anims[ai].cancel();
+    }
+    function dropLayer(node) {
+      clearAnims(node);
+      if (node && node.parentNode) node.parentNode.removeChild(node);
+    }
+    function snapLayer() {
+      while (host.firstChild) dropLayer(host.firstChild);
+      var snapped = makeLayer(next);
+      fillLayer(snapped, visible, zoom, night);
+      snapped.style.opacity = '1';
+      host.appendChild(snapped);
+      shownLevel = next;
+    }
+    var current = host.querySelector('.label-layer:last-child');
+    if (shownLevel < 0 || !current) {
+      snapLayer();
+      return;
+    }
+    if (reduced) {
+      if (next !== shownLevel || host.children.length !== 1) snapLayer();
+      else fillLayer(current, visible, zoom, night);
+      return;
+    }
+    if (next !== shownLevel) {
+      var layers = host.querySelectorAll('.label-layer');
+      for (var li = 0; li < layers.length - 1; li++) dropLayer(layers[li]);
+      var fading = host.querySelector('.label-layer');
+      if (fading) {
+        clearAnims(fading);
+        fading.style.opacity = '1';
+        fading.setAttribute('data-fading', '1');
+        var gone = fading.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' });
+        var dropFading = function () {
+          if (fading.parentNode) fading.parentNode.removeChild(fading);
+        };
+        gone.addEventListener('finish', dropFading);
+        gone.finished.then(dropFading).catch(function () {});
+      }
+      var incoming = makeLayer(next);
+      fillLayer(incoming, visible, zoom, night);
+      incoming.style.opacity = '0';
+      host.appendChild(incoming);
+      incoming.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, fill: 'forwards' });
+      shownLevel = next;
+      return;
+    }
+    if (current.getAttribute('data-fading') === '1') return;
+    fillLayer(current, visible, zoom, night);
+  }
+
+  function hitBadge(svg, x, y) {
+    if (!svg || !svg.querySelectorAll) return null;
+    var nodes = svg.querySelectorAll('#labelLayers .label-badge');
+    for (var i = nodes.length - 1; i >= 0; i--) {
+      var node = nodes[i];
+      var x0 = +node.getAttribute('data-x0');
+      var y0 = +node.getAttribute('data-y0');
+      var x1 = +node.getAttribute('data-x1');
+      var y1 = +node.getAttribute('data-y1');
+      if (x >= x0 && x <= x1 && y >= y0 && y <= y1) {
+        return {
+          kind: node.getAttribute('data-kind'),
+          id: node.getAttribute('data-id'),
+          skillId: node.getAttribute('data-skill') || ''
+        };
+      }
+    }
+    return null;
+  }
+
+  function layoutBadges(model, level, zoom, labels) {
+    var packed = packBadges(model, level, zoom || 1, labels);
+    return packed.badges.map(function (badge) {
+      var box = badgeWorldBox(badge, zoom || 1);
+      return {
+        kind: badge.kind,
+        id: badge.id,
+        text: badge.text,
+        skillId: badge.skillId,
+        icon: badge.icon,
+        pinned: badge.pinned,
+        hidden: badge.hidden,
+        x: badge.ax,
+        y: badge.ay,
+        x0: box.x0,
+        y0: box.y0,
+        x1: box.x1,
+        y1: box.y1
+      };
+    });
+  }
+
   function draw(svg, model, options) {
     if (!model) return;
     if (model.style && isFinite(model.style.tree_size)) svg.setAttribute('data-tree-size', String(model.style.tree_size));
@@ -2210,6 +2757,14 @@
     }
     scaleLabels(world, options && options.zoom);
     cullAndLod(world, options);
+    if (options && options.labelLayers) {
+      var plain = world.querySelectorAll('.tree-label');
+      for (var pi = 0; pi < plain.length; pi++) {
+        if (plain[pi].getAttribute('data-role') === 'short-label') continue;
+        if (plain[pi].getAttribute('display') !== 'none') plain[pi].setAttribute('display', 'none');
+      }
+      syncLabelLayers(world, model, options);
+    }
     syncSparkles(svg);
   }
 
@@ -2501,6 +3056,11 @@
     STYLE_LIMITS: STYLE_LIMITS,
     layout: layout,
     draw: draw,
+    featurePx: featurePx,
+    chooseLabelLevel: chooseLabelLevel,
+    layoutBadges: layoutBadges,
+    hitBadge: hitBadge,
+    labelClick: labelClick,
     cull: cull,
     drawSky: drawSky,
     trunkPoint: trunkPoint,

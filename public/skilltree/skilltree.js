@@ -11310,7 +11310,8 @@ function loadGinkgoScript(src) {
 
 function loadGinkgoAssets() {
   const shapeUrl = ginkgoAsset('tree-shape.json');
-  const scripts = loadGinkgoScript(ginkgoAsset('ginkgo-render.js'))
+  const scripts = loadGinkgoScript(ginkgoAsset('ginkgo-icons.js'))
+    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-render.js')))
     .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-live.js')));
   const shapePromise = fetch(BASE_URL + shapeUrl).then(res => {
     if (!res.ok) throw new Error('tree-shape ' + res.status);
@@ -11345,6 +11346,12 @@ function ginkgoLabels() {
   for (const box of boxes) {
     if (!box || box.kind !== 'course') continue;
     labels[box.id] = box.tab_title || box.title || box.id;
+  }
+  if (byId) {
+    for (const id in byId) {
+      const skill = byId[id];
+      if (skill && skill.name && !labels[id]) labels[id] = skill.name;
+    }
   }
   return labels;
 }
