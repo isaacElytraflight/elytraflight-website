@@ -2253,10 +2253,42 @@
     return map['default'] || '';
   }
 
-  function layoutBadgeList(model, level, labels) {
+  function separateBadge(badge, leaves, zoom) {
+    if (!badge || badge.pinned || !leaves || !leaves.length) return;
+    var ox = badge.ox || 0;
+    var oy = badge.oy || 0;
+    if (!ox && !oy) return;
+    var k = zoom || 1;
+    badge.dx = 0;
+    badge.dy = 0;
+    for (var step = 0; step < 8; step++) {
+      var box = badgeWorldBox(badge, k);
+      var push = 0;
+      for (var i = 0; i < leaves.length; i++) {
+        var leaf = leaves[i];
+        var radius = leafReach(leaf);
+        var cx = box.x0 > leaf.x ? box.x0 : (box.x1 < leaf.x ? box.x1 : leaf.x);
+        var cy = box.y0 > leaf.y ? box.y0 : (box.y1 < leaf.y ? box.y1 : leaf.y);
+        var gap = Math.hypot(cx - leaf.x, cy - leaf.y);
+        if (gap < radius + 2) push = Math.max(push, radius + 2 - gap);
+      }
+      if (!(push > 0)) return;
+      badge.ax += ox * (push + 1);
+      badge.ay += oy * (push + 1);
+    }
+  }
+
+  function layoutBadgeList(model, level, labels, zoom) {
     var out = [];
     var limbs = model.limbs || [];
     var shoots = model.shoots || [];
+    var allLeaves = [];
+    if (level >= 2) {
+      for (var leafShoot = 0; leafShoot < shoots.length; leafShoot++) {
+        var pile = shoots[leafShoot].leaves || [];
+        for (var leafIndex = 0; leafIndex < pile.length; leafIndex++) allLeaves.push(pile[leafIndex]);
+      }
+    }
     if (level === 0) {
       for (var i = 0; i < limbs.length; i++) {
         var limb = limbs[i];
@@ -2307,7 +2339,7 @@
           var outward = labelOutward(twig.tip.x, twig.dir ? twig.dir.x : 1);
           var chapterAuto = labelClearPoint(twig.tip, outward, host.leaves || []);
           var chapterClear = placedLabel(twig.savedLabel, chapterAuto);
-          pushBadge(out, {
+          var chapterBadge = {
             key: 'h:' + twig.id,
             kind: 'chapter',
             id: twig.id,
@@ -2316,9 +2348,13 @@
             icon: iconPath([twig.chapterId, host.course, host.limb]),
             ax: chapterClear.x,
             ay: chapterClear.y,
+            ox: chapterClear.ox,
+            oy: chapterClear.oy,
             anchor: chapterClear.anchor || 'start',
             pinned: !!twig.savedLabel
-          });
+          };
+          pushBadge(out, chapterBadge);
+          separateBadge(chapterBadge, allLeaves, zoom);
         }
       }
       return out;
@@ -2331,18 +2367,22 @@
         var dir = leaf.outward || { x: 1, y: 0 };
         var skillAuto = labelClearPoint({ x: leaf.x, y: leaf.y }, dir, [leaf]);
         var skillClear = placedLabel(leaf.savedLabel, skillAuto);
-        pushBadge(out, {
+        var skillBadge = {
           key: 'k:' + (leaf.key || leaf.skillId || f),
           kind: 'skill',
           id: leaf.key || leaf.skillId,
-          text: leaf.title || leaf.skillId || '',
+          text: (labels && labels[leaf.skillId]) || leaf.title || leaf.skillId || '',
           skillId: leaf.skillId || '',
           icon: iconPath([leaf.skillId, owner.course, owner.limb]),
           ax: skillClear.x,
           ay: skillClear.y,
+          ox: skillClear.ox,
+          oy: skillClear.oy,
           anchor: skillClear.anchor || 'start',
           pinned: !!leaf.savedLabel
-        });
+        };
+        pushBadge(out, skillBadge);
+        separateBadge(skillBadge, allLeaves, zoom);
       }
     }
     return out;
@@ -2411,23 +2451,39 @@
     return { x0: x0, y0: y - h / 2, x1: x0 + w, y1: y + h / 2, w: w, h: h, x: x, y: y };
   }
 
+  function zoomBucket(zoom) {
+    var k = zoom || 1;
+    if (!(k > 0.05)) k = 0.05;
+    return Math.round(Math.log(k) / Math.log(1.25));
+  }
+
   function packBadges(model, level, zoom, labels) {
-    var badges = collideBadges(layoutBadgeList(model, level, labels), zoom);
+    var badges = collideBadges(layoutBadgeList(model, level, labels, zoom), zoom);
     var cell = 360;
     var cols = Object.create(null);
+    var maxW = 22;
     for (var i = 0; i < badges.length; i++) {
       var badge = badges[i];
+      maxW = Math.max(maxW, badgeScreenWidth(badge.chars));
       if (badge.hidden) continue;
       var key = Math.floor(badge.ax / cell) + ':' + Math.floor(badge.ay / cell);
       (cols[key] || (cols[key] = [])).push(badge);
     }
-    return { cell: cell, cols: cols, badges: badges };
+    return { cell: cell, cols: cols, badges: badges, maxW: maxW, bucket: zoomBucket(zoom) };
+  }
+
+  function badgeHitsView(badge, view, zoom) {
+    if (!badge || badge.hidden) return false;
+    if (!view) return true;
+    var box = badgeWorldBox(badge, zoom || 1);
+    return box.x1 >= view.minX && box.x0 <= view.maxX && box.y1 >= view.minY && box.y0 <= view.maxY;
   }
 
   function badgesInView(pack, view, zoom) {
     var out = [];
     if (!pack) return out;
-    var margin = (badgeScreenWidth(24) + 22 * 5) / (zoom || 1);
+    var k = zoom || 1;
+    var margin = ((pack.maxW || badgeScreenWidth(24)) + 22) / k;
     var minX = view ? view.minX - margin : -1e9;
     var minY = view ? view.minY - margin : -1e9;
     var maxX = view ? view.maxX + margin : 1e9;
@@ -2437,21 +2493,21 @@
     var r0 = Math.floor(minY / pack.cell);
     var r1 = Math.floor(maxY / pack.cell);
     var span = (c1 - c0 + 1) * (r1 - r0 + 1);
+    var seen = [];
     if (span > 600) {
       if (pack.badges.length > 80) return out;
-      for (var n = 0; n < pack.badges.length; n++) {
-        var item = pack.badges[n];
-        if (item.hidden) continue;
-        if (item.ax >= minX && item.ax <= maxX && item.ay >= minY && item.ay <= maxY) out.push(item);
+      seen = pack.badges;
+    } else {
+      for (var x = c0; x <= c1; x++) {
+        for (var y = r0; y <= r1; y++) {
+          var bucket = pack.cols[x + ':' + y];
+          if (!bucket) continue;
+          for (var i = 0; i < bucket.length; i++) seen.push(bucket[i]);
+        }
       }
-      return out;
     }
-    for (var x = c0; x <= c1; x++) {
-      for (var y = r0; y <= r1; y++) {
-        var bucket = pack.cols[x + ':' + y];
-        if (!bucket) continue;
-        for (var i = 0; i < bucket.length; i++) out.push(bucket[i]);
-      }
+    for (var n = 0; n < seen.length; n++) {
+      if (badgeHitsView(seen[n], view, k)) out.push(seen[n]);
     }
     return out;
   }
@@ -2553,32 +2609,59 @@
       labelCache.model = model;
       labelCache.built = {};
     }
-    if (!labelCache.built[next]) labelCache.built[next] = packBadges(model, next, zoom, options && options.labels);
-    var visible = badgesInView(labelCache.built[next], options && options.view, zoom);
+    var packed = labelCache.built[next];
+    if (!packed || packed.bucket !== zoomBucket(zoom)) {
+      packed = packBadges(model, next, zoom, options && options.labels);
+      labelCache.built[next] = packed;
+    }
+    var visible = badgesInView(packed, options && options.view, zoom);
     var host = world.querySelector('#labelLayers');
     if (!host) {
       host = svgEl('g', { id: 'labelLayers' });
       world.appendChild(host);
     }
-    var current = host.querySelector('.label-layer:last-child');
-    if (shownLevel < 0 || reduced || !current) {
-      while (host.firstChild) host.removeChild(host.firstChild);
+    function clearAnims(node) {
+      if (!node || !node.getAnimations) return;
+      var anims = node.getAnimations();
+      for (var ai = 0; ai < anims.length; ai++) anims[ai].cancel();
+    }
+    function dropLayer(node) {
+      clearAnims(node);
+      if (node && node.parentNode) node.parentNode.removeChild(node);
+    }
+    function snapLayer() {
+      while (host.firstChild) dropLayer(host.firstChild);
       var snapped = makeLayer(next);
       fillLayer(snapped, visible, zoom, night);
       snapped.style.opacity = '1';
       host.appendChild(snapped);
       shownLevel = next;
+    }
+    var current = host.querySelector('.label-layer:last-child');
+    if (shownLevel < 0 || !current) {
+      snapLayer();
+      return;
+    }
+    if (reduced) {
+      if (next !== shownLevel) snapLayer();
+      else fillLayer(current, visible, zoom, night);
       return;
     }
     if (next !== shownLevel) {
-      current.setAttribute('data-fading', '1');
-      var fading = current;
-      var gone = fading.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' });
-      var dropFading = function () {
-        if (fading.parentNode) fading.parentNode.removeChild(fading);
-      };
-      gone.addEventListener('finish', dropFading);
-      gone.finished.then(dropFading).catch(function () {});
+      var layers = host.querySelectorAll('.label-layer');
+      for (var li = 0; li < layers.length - 1; li++) dropLayer(layers[li]);
+      var fading = host.querySelector('.label-layer');
+      if (fading) {
+        clearAnims(fading);
+        fading.style.opacity = '1';
+        fading.setAttribute('data-fading', '1');
+        var gone = fading.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' });
+        var dropFading = function () {
+          if (fading.parentNode) fading.parentNode.removeChild(fading);
+        };
+        gone.addEventListener('finish', dropFading);
+        gone.finished.then(dropFading).catch(function () {});
+      }
       var incoming = makeLayer(next);
       fillLayer(incoming, visible, zoom, night);
       incoming.style.opacity = '0';
@@ -2660,6 +2743,7 @@
     if (options && options.labelLayers) {
       var plain = world.querySelectorAll('.tree-label');
       for (var pi = 0; pi < plain.length; pi++) {
+        if (plain[pi].getAttribute('data-role') === 'short-label') continue;
         if (plain[pi].getAttribute('display') !== 'none') plain[pi].setAttribute('display', 'none');
       }
       syncLabelLayers(world, model, options);

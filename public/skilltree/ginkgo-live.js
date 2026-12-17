@@ -428,7 +428,6 @@
     if (Math.hypot(e.clientX - pt.sx, e.clientY - pt.sy) > TAP) return;
     var at = worldPoint(e.clientX, e.clientY);
     var badge = root.GinkgoRender.hitBadge(svg, at.x, at.y);
-    if (badge && root.GinkgoRender.labelClick(badge) === 'keep') return;
     if (badge && badge.kind === 'skill' && badge.skillId && api && api.select) {
       anchorKey = '';
       anchorId = badge.skillId;

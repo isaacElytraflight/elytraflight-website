@@ -15218,6 +15218,7 @@ async function test(name, fn) {
       R.draw(svg, model, { zoom: k0, labelLayers: true, view: wide, labels: labels, reducedMotion: false });
       const dayFill = svg.querySelector('.badge-back').getAttribute('fill');
       html.classList.remove('sky-day');
+      R.draw(svg, model, { zoom: 400 / span, labelLayers: true, view: wide, labels: labels, reducedMotion: false });
       R.draw(svg, model, { zoom: k3, labelLayers: true, view: wide, labels: labels, reducedMotion: false });
       const during = {
         layers: svg.querySelectorAll('.label-layer').length,
@@ -15245,6 +15246,56 @@ async function test(name, fn) {
       R.draw(svg, model, { zoom: k1, labelLayers: true, view: wide, labels: labels, reducedMotion: true });
       const courseNode = svg.querySelector('[data-kind="course"]');
       const courseHit = courseNode && R.hitBadge(svg, (+courseNode.getAttribute('data-x0') + +courseNode.getAttribute('data-x1')) / 2, (+courseNode.getAttribute('data-y0') + +courseNode.getAttribute('data-y1')) / 2);
+      const held = svg.querySelector('.label-layer');
+      R.draw(svg, model, { zoom: k1, labelLayers: true, view: wide, labels: labels, reducedMotion: true });
+      const reused = svg.querySelector('.label-layer') === held;
+      const long = 'ME 132 ' + 'Systems '.repeat(8);
+      R.draw(svg, model, { zoom: k1, labelLayers: true, view: wide, labels: { demo: long }, reducedMotion: true });
+      const longNode = svg.querySelector('[data-kind="course"]');
+      const longBox = longNode && {
+        x0: +longNode.getAttribute('data-x0'),
+        y0: +longNode.getAttribute('data-y0'),
+        x1: +longNode.getAttribute('data-x1'),
+        y1: +longNode.getAttribute('data-y1')
+      };
+      const edge = longBox && (140 < (longBox.x0 + longBox.x1) / 2
+        ? { minX: (longBox.x0 + longBox.x1) / 2, maxX: longBox.x1 + 2, minY: longBox.y0 - 2, maxY: longBox.y1 + 2 }
+        : { minX: longBox.x0 - 2, maxX: (longBox.x0 + longBox.x1) / 2, minY: longBox.y0 - 2, maxY: longBox.y1 + 2 });
+      if (edge) R.draw(svg, model, { zoom: k1, labelLayers: true, view: edge, labels: { demo: long }, reducedMotion: true });
+      const edgeKept = !!(edge && svg.querySelector('[data-kind="course"]'));
+      const shortShape = JSON.parse(JSON.stringify(shape));
+      shortShape.shoots[0].length = 4;
+      const shortModel = R.layout(shortShape, chapters, {});
+      R.draw(svg, shortModel, { zoom: k0, labelLayers: true, view: wide, labels: labels, reducedMotion: true });
+      const shortNode = svg.querySelector('.short-label');
+      const shortShown = !!(shortNode && shortNode.getAttribute('display') !== 'none' && shortNode.textContent === 'short');
+      const named = R.layoutBadges(model, 3, 4, { alpha: 'Alpha waves' }).find(badge => badge.skillId === 'alpha');
+      const vib = R.layoutBadges(auto, 2, 0.35, {}).find(badge => badge.text === 'Vibration');
+      let chapterCovers = !vib;
+      if (vib) {
+        auto.shoots.forEach(shoot => (shoot.leaves || []).forEach(leaf => {
+          const radius = leaf.clearRadius || leaf.radius || 0;
+          const cx = Math.max(vib.x0, Math.min(leaf.x, vib.x1));
+          const cy = Math.max(vib.y0, Math.min(leaf.y, vib.y1));
+          if (Math.hypot(cx - leaf.x, cy - leaf.y) < radius - 0.5) chapterCovers = true;
+        }));
+      }
+      const looseShape = JSON.parse(JSON.stringify(shape));
+      looseShape.limbs.forEach(limb => { delete limb.label; });
+      delete looseShape.shoots[0].label;
+      const loose = R.layout(looseShape, chapters, {});
+      loose.limbs[0].discipline = 'One';
+      loose.limbs[0].labelClear = { x: 0, y: 0, anchor: 'start', pinned: false, ox: 1, oy: 0 };
+      loose.limbs[1].discipline = 'Two';
+      loose.limbs[1].labelClear = { x: 70, y: 0, anchor: 'start', pinned: false, ox: 1, oy: 0 };
+      const closeZoom = 0.3;
+      const farZoom = 160 / R.featurePx(loose, 1);
+      const collideView = { minX: -400, minY: -400, maxX: 400, maxY: 400 };
+      R.draw(svg, loose, { zoom: closeZoom, labelLayers: true, view: collideView, reducedMotion: true });
+      R.draw(svg, loose, { zoom: farZoom, labelLayers: true, view: collideView, reducedMotion: true });
+      const shifted = svg.querySelector('[data-id="other"]');
+      const fresh = R.layoutBadges(loose, 0, farZoom, {}).find(badge => badge.id === 'other');
+      const collisionFresh = !!(shifted && fresh && Math.abs(+shifted.getAttribute('data-y0') - fresh.y0) < 0.05);
       svg.remove();
       return {
         span: span,
@@ -15289,7 +15340,13 @@ async function test(name, fn) {
         pureIcon: icons['pure-math'],
         overridden: overridden && overridden.icon,
         chapterIcon: chapterIcon && chapterIcon.icon,
-        skillIcon: skillIcon && skillIcon.icon
+        skillIcon: skillIcon && skillIcon.icon,
+        reused: reused,
+        edgeKept: edgeKept,
+        shortShown: shortShown,
+        named: named && named.text,
+        chapterCovers: chapterCovers,
+        collisionFresh: collisionFresh
       };
     });
     assert.ok(report.span > 40, String(report.span));
@@ -15325,6 +15382,12 @@ async function test(name, fn) {
     assert.strictEqual(report.courseHit.kind, 'course');
     assert.strictEqual(report.courseKeep, 'keep');
     assert.strictEqual(report.skillSelect, 'select');
+    assert.strictEqual(report.reused, true);
+    assert.strictEqual(report.edgeKept, true);
+    assert.strictEqual(report.shortShown, true);
+    assert.strictEqual(report.named, 'Alpha waves');
+    assert.strictEqual(report.chapterCovers, false);
+    assert.strictEqual(report.collisionFresh, true);
     assert.strictEqual(report.iconTag, 'path');
     assert.strictEqual(report.inherited, report.pureIcon);
     assert.strictEqual(report.overridden, 'M1 2 H5');

@@ -11347,6 +11347,12 @@ function ginkgoLabels() {
     if (!box || box.kind !== 'course') continue;
     labels[box.id] = box.tab_title || box.title || box.id;
   }
+  if (byId) {
+    for (const id in byId) {
+      const skill = byId[id];
+      if (skill && skill.name && !labels[id]) labels[id] = skill.name;
+    }
+  }
   return labels;
 }
 
