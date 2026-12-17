@@ -827,7 +827,8 @@
             index: leafIndex,
             jitter: leafJ.angle,
             siblings: siblingsFor(bySkill, siblingCursor, shoot.course || '', chapterId, skillId),
-            key: shoot.id + '::' + chapterId + '::' + skillId + '::' + sIndex
+            key: shoot.id + '::' + chapterId + '::' + skillId + '::' + sIndex,
+            savedLabel: savedPoint(chapter.skillLabels && chapter.skillLabels[skillId])
           };
           leafIndex += 1;
           flat.push(leaf);
@@ -851,6 +852,7 @@
           jitterLength: jitter.length,
           samples: twigSamples,
           leaves: leaves,
+          savedLabel: savedPoint(chapter.label),
           widthAt: twigWidth
         };
       });
@@ -2243,6 +2245,14 @@
     out.push(badge);
   }
 
+  function iconPath(ids) {
+    var map = root.GinkgoLabelIcons || {};
+    for (var i = 0; i < ids.length; i++) {
+      if (ids[i] && map[ids[i]]) return map[ids[i]];
+    }
+    return map['default'] || '';
+  }
+
   function layoutBadgeList(model, level, labels) {
     var out = [];
     var limbs = model.limbs || [];
@@ -2258,6 +2268,7 @@
           id: limb.id,
           text: limb.discipline || limb.id,
           skillId: '',
+          icon: iconPath([limb.id]),
           ax: clear.x,
           ay: clear.y,
           anchor: clear.anchor || 'start',
@@ -2278,6 +2289,7 @@
           id: shoot.id,
           text: name,
           skillId: '',
+          icon: iconPath([shoot.course, shoot.limb]),
           ax: courseClear.x,
           ay: courseClear.y,
           anchor: courseClear.anchor || 'start',
@@ -2293,17 +2305,19 @@
         for (var u = 0; u < twigs.length; u++) {
           var twig = twigs[u];
           var outward = labelOutward(twig.tip.x, twig.dir ? twig.dir.x : 1);
-          var chapterClear = labelClearPoint(twig.tip, outward, host.leaves || []);
+          var chapterAuto = labelClearPoint(twig.tip, outward, host.leaves || []);
+          var chapterClear = placedLabel(twig.savedLabel, chapterAuto);
           pushBadge(out, {
             key: 'h:' + twig.id,
             kind: 'chapter',
             id: twig.id,
             text: twig.title || twig.chapterId || twig.id,
             skillId: '',
+            icon: iconPath([twig.chapterId, host.course, host.limb]),
             ax: chapterClear.x,
             ay: chapterClear.y,
             anchor: chapterClear.anchor || 'start',
-            pinned: false
+            pinned: !!twig.savedLabel
           });
         }
       }
@@ -2315,17 +2329,19 @@
       for (var f = 0; f < leaves.length; f++) {
         var leaf = leaves[f];
         var dir = leaf.outward || { x: 1, y: 0 };
-        var skillClear = labelClearPoint({ x: leaf.x, y: leaf.y }, dir, [leaf]);
+        var skillAuto = labelClearPoint({ x: leaf.x, y: leaf.y }, dir, [leaf]);
+        var skillClear = placedLabel(leaf.savedLabel, skillAuto);
         pushBadge(out, {
           key: 'k:' + (leaf.key || leaf.skillId || f),
           kind: 'skill',
           id: leaf.key || leaf.skillId,
           text: leaf.title || leaf.skillId || '',
           skillId: leaf.skillId || '',
+          icon: iconPath([leaf.skillId, owner.course, owner.limb]),
           ax: skillClear.x,
           ay: skillClear.y,
           anchor: skillClear.anchor || 'start',
-          pinned: false
+          pinned: !!leaf.savedLabel
         });
       }
     }
@@ -2343,6 +2359,16 @@
       var badge = order[i];
       var w = badgeScreenWidth(badge.chars);
       var h = 22;
+      if (badge.pinned) {
+        var pinnedX = badge.ax * k;
+        var pinnedY = badge.ay * k;
+        var pinnedX0 = badge.anchor === 'end' ? pinnedX - w : pinnedX;
+        placed.push({ x0: pinnedX0, y0: pinnedY - h / 2, x1: pinnedX0 + w, y1: pinnedY + h / 2 });
+        badge.dx = 0;
+        badge.dy = 0;
+        badge.hidden = false;
+        continue;
+      }
       var dx = 0;
       var dy = 0;
       var guard = 0;
@@ -2453,11 +2479,16 @@
     back.setAttribute('stroke', ink);
     back.setAttribute('stroke-opacity', '0.35');
     back.setAttribute('stroke-width', (1 / k).toFixed(2));
-    var iconX = badge.anchor === 'end' ? box.x1 - (16 / k) : box.x0 + (14 / k);
-    icon.setAttribute('cx', iconX.toFixed(2));
-    icon.setAttribute('cy', box.y.toFixed(2));
-    icon.setAttribute('r', (4.5 / k).toFixed(2));
-    icon.setAttribute('fill', mark);
+    var iconSize = 11 / k;
+    var iconX = badge.anchor === 'end' ? box.x1 - (18 / k) : box.x0 + (5 / k);
+    var iconY = box.y - iconSize / 2;
+    icon.setAttribute('d', badge.icon || '');
+    icon.setAttribute('transform', 'translate(' + iconX.toFixed(2) + ' ' + iconY.toFixed(2) + ') scale(' + (iconSize / 16).toFixed(4) + ')');
+    icon.setAttribute('fill', 'none');
+    icon.setAttribute('stroke', mark);
+    icon.setAttribute('stroke-width', (2.2).toFixed(2));
+    icon.setAttribute('stroke-linecap', 'round');
+    icon.setAttribute('stroke-linejoin', 'round');
     var textX = badge.anchor === 'end' ? box.x1 - (26 / k) : box.x0 + (24 / k);
     text.setAttribute('x', textX.toFixed(2));
     text.setAttribute('y', box.y.toFixed(2));
@@ -2476,7 +2507,7 @@
       'pointer-events': 'none'
     });
     node.appendChild(svgEl('rect', { class: 'badge-back' }));
-    node.appendChild(svgEl('circle', { class: 'badge-icon' }));
+    node.appendChild(svgEl('path', { class: 'badge-icon', fill: 'none' }));
     var text = svgEl('text', {
       class: 'badge-text',
       'font-family': 'system-ui, sans-serif',
@@ -2589,6 +2620,7 @@
         id: badge.id,
         text: badge.text,
         skillId: badge.skillId,
+        icon: badge.icon,
         pinned: badge.pinned,
         hidden: badge.hidden,
         x: badge.ax,

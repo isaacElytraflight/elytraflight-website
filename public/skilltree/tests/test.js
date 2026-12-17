@@ -15145,7 +15145,7 @@ async function test(name, fn) {
       const R = window.GinkgoRender;
       const chapters = {
         demo: [
-          { id: 'c1', title: 'Dynamics', skills: ['alpha', 'beta'] },
+          { id: 'c1', title: 'Dynamics', skills: ['alpha', 'beta'], label: { x: 55, y: -15 }, skillLabels: { alpha: { x: 70, y: -5 } } },
           { id: 'c2', title: 'Vibration', skills: ['gamma'] }
         ]
       };
@@ -15184,6 +15184,18 @@ async function test(name, fn) {
       const leafHit = auto.shoots[0].leaves.some(leaf => autoBadges.some(badge => (
         !badge.hidden && leaf.x >= badge.x0 && leaf.x <= badge.x1 && leaf.y >= badge.y0 && leaf.y <= badge.y1
       )));
+      const icons = window.GinkgoLabelIcons;
+      const owned = JSON.parse(JSON.stringify(shape));
+      owned.limbs[0].id = 'pure-math';
+      owned.shoots[0].limb = 'pure-math';
+      const ownedModel = R.layout(owned, chapters, {});
+      const inherited = R.layoutBadges(ownedModel, 1, 1, { demo: 'ME 132' }).find(badge => badge.id === 's');
+      icons.demo = 'M1 2 H5';
+      const overriddenModel = R.layout(owned, chapters, {});
+      const overridden = R.layoutBadges(overriddenModel, 1, 1, { demo: 'ME 132' }).find(badge => badge.id === 's');
+      const chapterIcon = R.layoutBadges(overriddenModel, 2, 2, {}).find(badge => badge.text === 'Dynamics');
+      const skillIcon = R.layoutBadges(overriddenModel, 3, 4, {}).find(badge => badge.text === 'alpha');
+      delete icons.demo;
       const NS = 'http://www.w3.org/2000/svg';
       const svg = document.createElementNS(NS, 'svg');
       svg.id = 'layerProbe';
@@ -15243,7 +15255,21 @@ async function test(name, fn) {
         leave1: leave1,
         fast: fast,
         pure: pure && { x: pure.x, y: pure.y, pinned: pure.pinned },
-        physicsShift: physics && pure && (physics.hidden || Math.abs(physics.y0 - pure.y0) > 1),
+        physicsShift: physics && pure && !physics.hidden && !pure.hidden && physics.x === 30 && physics.y === -80 && pure.x === 30 && pure.y === -80,
+        savedLevels: [1, 4].map(zoom => {
+          const at = zoom;
+          const discipline = R.layoutBadges(model, 0, at, {}).find(badge => badge.id === 'limb');
+          const courseAt = R.layoutBadges(model, 1, at, { demo: 'ME 132' }).find(badge => badge.id === 's');
+          const chapterAt = R.layoutBadges(model, 2, at, {}).find(badge => badge.text === 'Dynamics');
+          const skillAt = R.layoutBadges(model, 3, at, {}).find(badge => badge.text === 'alpha');
+          return {
+            zoom: at,
+            discipline: discipline && { x: discipline.x, y: discipline.y, pinned: discipline.pinned, hidden: discipline.hidden },
+            course: courseAt && { x: courseAt.x, y: courseAt.y, pinned: courseAt.pinned, hidden: courseAt.hidden },
+            chapter: chapterAt && { x: chapterAt.x, y: chapterAt.y, pinned: chapterAt.pinned, hidden: chapterAt.hidden },
+            skill: skillAt && { x: skillAt.x, y: skillAt.y, pinned: skillAt.pinned, hidden: skillAt.hidden }
+          };
+        }),
         course: course && { x: course.x, y: course.y, text: course.text, pinned: course.pinned },
         groups: groups.filter(badge => !badge.hidden).map(badge => badge.text).sort(),
         skills: skills.filter(badge => !badge.hidden).map(badge => badge.text).sort(),
@@ -15257,7 +15283,13 @@ async function test(name, fn) {
         swapped: swapped,
         courseHit: courseHit,
         courseKeep: R.labelClick(courseHit),
-        skillSelect: R.labelClick({ kind: 'skill', skillId: 'alpha' })
+        skillSelect: R.labelClick({ kind: 'skill', skillId: 'alpha' }),
+        iconTag: svg.querySelector('.badge-icon') && svg.querySelector('.badge-icon').tagName,
+        inherited: inherited && inherited.icon,
+        pureIcon: icons['pure-math'],
+        overridden: overridden && overridden.icon,
+        chapterIcon: chapterIcon && chapterIcon.icon,
+        skillIcon: skillIcon && skillIcon.icon
       };
     });
     assert.ok(report.span > 40, String(report.span));
@@ -15269,6 +15301,12 @@ async function test(name, fn) {
     assert.strictEqual(report.fast, 3);
     assert.deepStrictEqual(report.pure, { x: 30, y: -80, pinned: true });
     assert.strictEqual(report.physicsShift, true);
+    report.savedLevels.forEach(level => {
+      assert.deepStrictEqual(level.discipline, { x: 30, y: -80, pinned: true, hidden: false });
+      assert.deepStrictEqual(level.course, { x: 140, y: -30, pinned: true, hidden: false });
+      assert.deepStrictEqual(level.chapter, { x: 55, y: -15, pinned: true, hidden: false });
+      assert.deepStrictEqual(level.skill, { x: 70, y: -5, pinned: true, hidden: false });
+    });
     assert.deepStrictEqual(report.course, { x: 140, y: -30, text: 'ME 132', pinned: true });
     assert.deepStrictEqual(report.groups, ['Dynamics', 'Vibration']);
     assert.deepStrictEqual(report.skills, ['alpha', 'beta', 'gamma']);
@@ -15287,6 +15325,11 @@ async function test(name, fn) {
     assert.strictEqual(report.courseHit.kind, 'course');
     assert.strictEqual(report.courseKeep, 'keep');
     assert.strictEqual(report.skillSelect, 'select');
+    assert.strictEqual(report.iconTag, 'path');
+    assert.strictEqual(report.inherited, report.pureIcon);
+    assert.strictEqual(report.overridden, 'M1 2 H5');
+    assert.strictEqual(report.chapterIcon, 'M1 2 H5');
+    assert.strictEqual(report.skillIcon, 'M1 2 H5');
     await p._ctx.close();
   });
 
