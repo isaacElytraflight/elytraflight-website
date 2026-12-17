@@ -1027,7 +1027,6 @@
     var pt = svg.createSVGPoint();
     pt.x = clientX;
     pt.y = clientY;
-    var blocked = false;
     for (var i = labels.length - 1; i >= 0; i--) {
       var text = labels[i];
       if (!text.getCharNumAtPosition || !text.getScreenCTM) continue;
@@ -1038,9 +1037,9 @@
       var kind = text.getAttribute('data-label-kind');
       var id = text.getAttribute('data-label-id');
       if ((kind === 'limb' || kind === 'shoot') && id) return { kind: kind, id: id, text: text };
-      blocked = true;
+      return { blocked: true };
     }
-    return blocked ? { blocked: true } : null;
+    return null;
   }
 
   function labelAnchorClient(text) {
@@ -1445,6 +1444,19 @@
     return finishLoad(pending.gen, pending.text);
   }
 
+  function cancelDrag() {
+    var ids = [];
+    pointers.forEach(function (_point, id) { ids.push(id); });
+    drag = null;
+    pinch = null;
+    if (!svg || !svg.releasePointerCapture) return;
+    ids.forEach(function (id) {
+      try {
+        if (!svg.hasPointerCapture || svg.hasPointerCapture(id)) svg.releasePointerCapture(id);
+      } catch (err) { /* the pointer was already released */ }
+    });
+  }
+
   function finishLoad(gen, text) {
     if (gen !== fileGen) return false;
     if (!catalog || !Object.keys(catalog).length) {
@@ -1468,6 +1480,8 @@
     }
     loadError = '';
     // A newer load wins over a boot that is still fetching the seed.
+    // The gesture that was in progress belonged to the previous shape.
+    cancelDrag();
     applyGen++;
     pushUndo();
     shape = result.shape;
@@ -1604,8 +1618,7 @@
     shape = JSON.parse(JSON.stringify(seedShape));
     selected = null;
     arm = null;
-    drag = null;
-    pinch = null;
+    cancelDrag();
     loadError = '';
     rebuildPreview();
     autosave();

@@ -15010,6 +15010,113 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
+  await test('ginkgo pinned label reserves the saved box', async () => {
+    const p = await openGinkgoEditor();
+    const report = await p.evaluate(() => {
+      const R = window.GinkgoRender;
+      const chapters = {
+        a: [{ id: 'c', title: 'C', skills: ['one'] }],
+        b: [{ id: 'd', title: 'D', skills: ['two'] }]
+      };
+      const pair = {
+        version: 1,
+        trunk: { height: 400, base_half_width: 30, top_half_width: 10 },
+        limbs: [{ id: 'limb', discipline: 'Named', base_t: 0.5, side: 'right', angle: 40, length: 200, bend: 12 }],
+        shoots: [
+          { id: 'first', limb: 'limb', t: 0.7, angle: 10, length: 80, course: 'a' },
+          { id: 'second', limb: 'limb', t: 0.72, angle: 12, length: 80, course: 'b' }
+        ]
+      };
+      const alone = JSON.parse(JSON.stringify(pair));
+      alone.shoots = [pair.shoots[1]];
+      const far = JSON.parse(JSON.stringify(pair));
+      far.shoots[0].label = { x: 4000, y: -4000 };
+      const both = R.layout(pair, chapters);
+      const only = R.layout(alone, chapters);
+      const pinned = R.layout(far, chapters);
+      return {
+        bothY: both.shoots[1].labelClear.y,
+        onlyY: only.shoots[0].labelClear.y,
+        onlyX: only.shoots[0].labelClear.x,
+        pinnedX: pinned.shoots[1].labelClear.x,
+        pinnedY: pinned.shoots[1].labelClear.y,
+        pinX: pinned.shoots[0].labelClear.x,
+        pinY: pinned.shoots[0].labelClear.y,
+        secondPinned: !!pinned.shoots[1].labelClear.pinned
+      };
+    });
+    assert.notStrictEqual(report.bothY, report.onlyY);
+    assert.strictEqual(report.pinX, 4000);
+    assert.strictEqual(report.pinY, -4000);
+    assert.strictEqual(report.secondPinned, false);
+    assert.ok(Math.abs(report.pinnedX - report.onlyX) < 0.02, report.pinnedX + ' vs ' + report.onlyX);
+    assert.ok(Math.abs(report.pinnedY - report.onlyY) < 0.02, report.pinnedY + ' vs ' + report.onlyY);
+    await p._ctx.close();
+  });
+
+  await test('ginkgo short label blocks the label underneath', async () => {
+    const p = await openGinkgoEditor();
+    const shape = smallGinkgoShape();
+    shape.shoots[0].length = 4;
+    await loadEditorShape(p, shape);
+    const before = await editorLabel(p, 'limb', 'limb');
+    const point = await p.evaluate(() => {
+      const short = document.querySelector('.short-label');
+      const limb = document.querySelector('[data-label-kind="limb"]');
+      if (!short || !limb || !short.getScreenCTM || !limb.getScreenCTM) return { error: 'missing label' };
+      limb.setAttribute('x', short.getAttribute('x'));
+      limb.setAttribute('y', short.getAttribute('y'));
+      limb.setAttribute('text-anchor', 'middle');
+      limb.setAttribute('font-size', short.getAttribute('font-size') || '13');
+      limb.textContent = short.textContent;
+      const box = short.getBoundingClientRect();
+      const svg = document.getElementById('tree');
+      const pt = svg.createSVGPoint();
+      for (let y = box.top + 1; y < box.bottom - 1; y += 2) {
+        for (let x = box.left + 1; x < box.right - 1; x += 2) {
+          pt.x = x;
+          pt.y = y;
+          const onShort = pt.matrixTransform(short.getScreenCTM().inverse());
+          if (short.getCharNumAtPosition(onShort) < 0) continue;
+          const onLimb = pt.matrixTransform(limb.getScreenCTM().inverse());
+          if (limb.getCharNumAtPosition(onLimb) >= 0) return { x: x, y: y };
+        }
+      }
+      return { error: 'no shared glyph' };
+    });
+    assert.ok(point.x != null, JSON.stringify(point));
+    await p.mouse.move(point.x, point.y);
+    await p.mouse.down();
+    await p.mouse.move(point.x + 36, point.y + 18, { steps: 4 });
+    await p.mouse.up();
+    const after = await editorLabel(p, 'limb', 'limb');
+    assert.deepStrictEqual(after, before);
+    await p._ctx.close();
+  });
+
+  await test('ginkgo load during a label drag keeps the imported anchor', async () => {
+    const p = await openGinkgoEditor();
+    await loadEditorShape(p, smallGinkgoShape());
+    const from = await labelClientPoint(p, 'limb', 'limb');
+    await p.mouse.move(from.x, from.y);
+    await p.mouse.down();
+    await p.mouse.move(from.x + 28, from.y + 12, { steps: 4 });
+    const incoming = smallGinkgoShape();
+    incoming.limbs[0].label = { x: 12, y: -18 };
+    const ok = await p.evaluate(data => {
+      const editor = window.__ginkgoEditor;
+      return editor.finishLoad(editor.beginLoad(), JSON.stringify(data));
+    }, incoming);
+    assert.strictEqual(ok, true);
+    await p.mouse.move(from.x + 70, from.y + 30, { steps: 4 });
+    await p.mouse.up();
+    const label = await editorLabel(p, 'limb', 'limb');
+    assert.ok(label, 'imported label was dropped');
+    assert.ok(Math.abs(label.x - 12) < 0.02, JSON.stringify(label));
+    assert.ok(Math.abs(label.y + 18) < 0.02, JSON.stringify(label));
+    await p._ctx.close();
+  });
+
   await test('ginkgo editor leaf count matches skills and jitter survives re-init', async () => {
     const p = await openGinkgoEditor();
     const counted = await p.evaluate(async () => {

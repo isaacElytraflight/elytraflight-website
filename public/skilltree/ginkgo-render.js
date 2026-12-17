@@ -928,7 +928,7 @@
         guard += 1;
       }
       shoot.labelClear = placedLabel(shoot.savedLabel, clear);
-      placed.push(labelBox(clear, chars));
+      placed.push(labelBox(shoot.labelClear, chars));
       includeLabel(bounds, shoot.labelClear, chars);
     });
 
