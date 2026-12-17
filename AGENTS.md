@@ -4,6 +4,10 @@ The file map is `docs/agent-map.md`. Bank and gate rules are `docs/validator-che
 
 **This file is the single source of truth for coding-agent rules.** A brief says "follow AGENTS.md" and adds only what is specific to the job: the goal, the files and symbols to read, the scope, and the states to self-review. Every rule here applies unless the brief explicitly overrides it. New standing rules are added here (and to `docs/agent-map.md` or the content batch template where relevant), never only in a brief.
 
+## Model
+
+Every Skill Tree job, code or content, runs on the best Grok model available. Never pick a cheaper or faster model to save tokens, especially for student-facing content. Save tokens through tighter orientation and tooling instead (Isaac, Dec 16).
+
 ## Finishing a pull request
 
 - Do not merge. When the latest head is Bugbot-clean, report the pull request number, the head sha, the states × disruptions table, and any measured numbers to the manager who briefed you.

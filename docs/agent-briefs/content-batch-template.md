@@ -43,6 +43,7 @@ Run only `python3 tools/skilltree-content/build.py`, `python3 tools/skilltree-co
 
 ## Standing content rules
 
+- Content batches always run on the best Grok model available, never a cheaper one (AGENTS.md, Model).
 - Each bank has 12 questions in 4 rounds (3 questions in each of rounds 1–4).
 - Deep quota: at least 25% of the bank (`deep_quota(n)`, `ceil(3n/12)`) is symbolic, ordering, find-the-error, or multi-select. A 12-question bank needs 3. Do not add ids to `skilltree/deep_quota_grandfather.json`.
 - Find-the-error questions vary where the wrong step sits. Across a batch, put the flaw in an early or middle step at least as often as in the last step, and never always last. The wrong step is a subtle, plausible slip a real student makes (a sign, a dropped factor, a wrong formula or condition, a units or index error), not a step that openly contradicts the problem statement. Steps after an early flaw follow from it consistently, so the error carries forward and the learner has to trace it back (Isaac, Dec 16).
