@@ -8,6 +8,17 @@ The file map is `docs/agent-map.md`. Bank and gate rules are `docs/validator-che
 
 Every Skill Tree job, code or content, runs on the best Grok model available. Never pick a cheaper or faster model to save tokens, especially for student-facing content. Save tokens through tighter orientation and tooling instead (Isaac, Dec 16).
 
+## Engineering standard
+
+Treat this codebase as enterprise-grade. Never cut corners to finish faster (Isaac, Dec 16).
+
+- Write readable code: clear, descriptive names, small single-purpose functions, and no clever one-liners that hide intent.
+- Keep code organized: put new code in the module that owns that feature, follow the existing file layout, and reuse shared helpers instead of duplicating logic.
+- Document as you go: give each new or changed public function a short doc comment saying what it does, its inputs, and its result, and add a comment wherever the reason for a choice isn't obvious. Update `docs/agent-map.md` when you add a file or move a symbol.
+- Think before writing: the PR body explains the design choice and the alternatives you rejected, in plain words.
+- Leave no debris: no dead code, commented-out blocks, stray logging, TODOs without an issue number, or unused files.
+- Every behavior change comes with a test for it.
+
 ## Finishing a pull request
 
 - Do not merge. When the latest head is Bugbot-clean, report the pull request number, the head sha, the states × disruptions table, and any measured numbers to the manager who briefed you.
