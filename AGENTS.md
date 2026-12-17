@@ -4,6 +4,15 @@ The file map is `docs/agent-map.md`. Bank and gate rules are `docs/validator-che
 
 **This file is the single source of truth for coding-agent rules.** A brief says "follow AGENTS.md" and adds only what is specific to the job: the goal, the files and symbols to read, the scope, and the states to self-review. Every rule here applies unless the brief explicitly overrides it. New standing rules are added here (and to `docs/agent-map.md` or the content batch template where relevant), never only in a brief.
 
+## Mission: gap-free coverage
+
+Skill Tree's goal is an effectively gap-free undergraduate education, on the way to cataloging and curating all of human knowledge. Be pedantic: every topic a real course teaches gets a skill.
+
+- **Coverage, not counts.** Build a course from the real syllabus, the full lecture schedule, and the discussion, homework, lab, and exam topics. Every item there maps to at least one skill, or is recorded as covered by a named existing skill. A count target is never a reason to stop.
+- **Coverage table.** Every onboarding or expansion PR includes a table from each syllabus or lecture item to its skill ids, with no blank rows. List anything deliberately left out and why.
+- **Size check.** A full-semester course usually lands near EE 105 (115 skills in 18 boxes). If a course comes in well under that, the PR explains which part of the schedule is genuinely smaller. "About 50" is not enough.
+- **Borrowed skills count only once.** Skills owned by another course don't fill gaps in this one; check what the course teaches that nobody else owns yet.
+
 ## Finishing a pull request
 
 - Do not merge. When the latest head is Bugbot-clean, report the pull request number, the head sha, the states × disruptions table, and any measured numbers to the manager who briefed you.
