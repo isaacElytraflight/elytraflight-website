@@ -61,7 +61,7 @@ Read `docs/agent-map.md` first. Then read each file below once. Do not re-read a
 - `mc`, `num`: four-option multiple choice, and a nonzero numeric answer with a unit and relative tolerance 0.02.
 - `sym(rnd, prompt, answer, variables, explanation, alternates=...)`: symbolic. `variables` is `{name: (min, max)}`. The answer is a plain expression in those names, and it must use every name. `alternates` are equivalent forms. Do not use `e` or `E` as a variable, and do not use a function name (`sqrt`, `abs`, `exp`, `ln`, `log`, `sin`, `cos`, `tan`).
 - `order(rnd, prompt, steps, explanation)`: steps in the correct order. The quiz shuffles them.
-- `find_error(rnd, prompt, steps, flaw, explanation, reasons=..., correct_reason=...)`: `flaw` is the 0-based index of the one wrong step.
+- `find_error(rnd, prompt, steps, flaw, explanation, reasons=..., correct_reason=...)`: `flaw` is the 0-based index of the one wrong step. Vary `flaw` across the batch: put it in an early or middle step at least as often as the last, make it a subtle, plausible slip rather than an obvious contradiction of the stem, and let later steps follow from it consistently.
 - `multi(rnd, prompt, options, correct, explanation)`: `correct` is every correct index. Grading is all-or-nothing.
 - Round 4 needs `preview`, a list of other live skill ids. The id is in the graph and is not the skill itself. It does not have to be a descendant, and there is no per-leaf allowlist in `skilltree/validate_bank.py`.
 - `save_explainer(sid, title, sections)` writes `skilltree/explainers/<id>.json`. Sections are idea, key equations, worked example, pitfalls, where this leads. 250–500 words, at least one figure, and the worked example uses none of that skill's quiz numbers.

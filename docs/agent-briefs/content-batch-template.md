@@ -45,6 +45,7 @@ Run only `python3 tools/skilltree-content/build.py`, `python3 tools/skilltree-co
 
 - Each bank has 12 questions in 4 rounds (3 questions in each of rounds 1–4).
 - Deep quota: at least 25% of the bank (`deep_quota(n)`, `ceil(3n/12)`) is symbolic, ordering, find-the-error, or multi-select. A 12-question bank needs 3. Do not add ids to `skilltree/deep_quota_grandfather.json`.
+- Find-the-error questions vary where the wrong step sits. Across a batch, put the flaw in an early or middle step at least as often as in the last step, and never always last. The wrong step is a subtle, plausible slip a real student makes (a sign, a dropped factor, a wrong formula or condition, a units or index error), not a step that openly contradicts the problem statement. Steps after an early flaw follow from it consistently, so the error carries forward and the learner has to trace it back (Isaac, Dec 16).
 - Each explainer has five sections (The idea, Key equations, Worked example, Pitfalls, Where this leads), at least one figure, and a `video` link on the skill. Never set `endorsed`.
 - Learner-facing text is original and copyright-safe. Do not copy or closely paraphrase a textbook, reader, slides, homework, exam, or solution.
 - Prerequisites are listed on the skill and are enough for the bank. Each question stem is self-contained: it states the values it needs and does not refer to another question.
