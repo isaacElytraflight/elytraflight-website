@@ -15108,16 +15108,28 @@ async function test(name, fn) {
       return editor.finishLoad(editor.beginLoad(), JSON.stringify(data));
     }, incoming);
     assert.strictEqual(ok, true);
-    const zoom = await p.evaluate(() => {
+    const gesture = await p.evaluate(() => {
       const svg = document.getElementById('tree');
-      const before = window.__ginkgoEditor.view().k;
-      svg.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 9, clientX: 40, clientY: 40, bubbles: true, button: 0 }));
-      svg.dispatchEvent(new PointerEvent('pointermove', { pointerId: 9, clientX: 420, clientY: 380, bubbles: true }));
-      const after = window.__ginkgoEditor.view().k;
-      svg.dispatchEvent(new PointerEvent('pointerup', { pointerId: 9, clientX: 420, clientY: 380, bubbles: true }));
-      return { before: before, after: after };
+      const editor = window.__ginkgoEditor;
+      function fire(type, id, x, y) {
+        svg.dispatchEvent(new PointerEvent(type, {
+          pointerId: id, clientX: x, clientY: y, bubbles: true, button: 0, buttons: type === 'pointerup' ? 0 : 1
+        }));
+      }
+      fire('pointerdown', 3, 24, 24);
+      fire('pointermove', 3, 90, 24);
+      const again = editor.finishLoad(editor.beginLoad(), JSON.stringify(editor.shape()));
+      fire('pointerdown', 4, 24, 48);
+      fire('pointermove', 4, 90, 48);
+      const mid = editor.view().x;
+      fire('pointerup', 3);
+      fire('pointermove', 4, 190, 48);
+      const later = editor.view().x;
+      fire('pointerup', 4);
+      return { again: again, mid: mid, later: later };
     });
-    assert.ok(Math.abs(zoom.after - zoom.before) < 0.001, JSON.stringify(zoom));
+    assert.strictEqual(gesture.again, true);
+    assert.ok(Math.abs(gesture.later - gesture.mid) > 1, JSON.stringify(gesture));
     await p.mouse.move(from.x + 70, from.y + 30, { steps: 4 });
     await p.mouse.up();
     const label = await editorLabel(p, 'limb', 'limb');

@@ -1193,6 +1193,7 @@
   }
 
   function onPointerUp(event) {
+    if (!pointers.has(event.pointerId)) return;
     pointers.delete(event.pointerId);
     if (pointers.size >= 2) return;
     if (pointers.size === 1) {
