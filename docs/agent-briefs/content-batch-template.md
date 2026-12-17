@@ -43,6 +43,7 @@ Run only `python3 tools/skilltree-content/build.py`, `python3 tools/skilltree-co
 
 ## Standing content rules
 
+- Gap-free coverage comes first (AGENTS.md, Mission). If the batch's skills miss a topic the course's syllabus or lecture schedule teaches, say so in the PR body instead of skipping it.
 - Content batches always run on the best Grok model available, never a cheaper one (AGENTS.md, Model).
 - Each bank has 12 questions in 4 rounds (3 questions in each of rounds 1–4).
 - Deep quota: at least 25% of the bank (`deep_quota(n)`, `ceil(3n/12)`) is symbolic, ordering, find-the-error, or multi-select. A 12-question bank needs 3. Do not add ids to `skilltree/deep_quota_grandfather.json`.
