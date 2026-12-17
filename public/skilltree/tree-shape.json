@@ -15,7 +15,7 @@
   "trunk": {
     "height": 820,
     "base_half_width": 96,
-    "top_half_width": 16
+    "top_half_width": 28
   },
   "limbs": [
     {
@@ -34,7 +34,11 @@
       "side": "left",
       "angle": 70.731,
       "length": 613.5707,
-      "bend": -164.1665
+      "bend": -164.1665,
+      "label": {
+        "x": -646.5489,
+        "y": -583.9885
+      }
     },
     {
       "id": "electrical",
@@ -43,7 +47,11 @@
       "side": "right",
       "angle": 58.7234,
       "length": 554.8899,
-      "bend": -65.7155
+      "bend": -65.7155,
+      "label": {
+        "x": 401.677,
+        "y": -677.7174
+      }
     },
     {
       "id": "pure-math",
@@ -52,7 +60,11 @@
       "side": "left",
       "angle": 44,
       "length": 640,
-      "bend": -171.6545
+      "bend": -171.6545,
+      "label": {
+        "x": -427.8144,
+        "y": -928.4651
+      }
     },
     {
       "id": "cs",
@@ -61,7 +73,11 @@
       "side": "right",
       "angle": 32,
       "length": 680,
-      "bend": 30
+      "bend": 30,
+      "label": {
+        "x": 358.9251,
+        "y": -1475.2122
+      }
     },
     {
       "id": "eng-math",
@@ -80,7 +96,11 @@
       "t": 0.6843,
       "angle": -56.0506,
       "length": 306.7853,
-      "course": "me132"
+      "course": "me132",
+      "label": {
+        "x": 498.8323,
+        "y": -462.938
+      }
     },
     {
       "id": "shoot-physics7a",
@@ -88,7 +108,11 @@
       "t": 0.2471,
       "angle": 57.1345,
       "length": 275.2659,
-      "course": "physics7a"
+      "course": "physics7a",
+      "label": {
+        "x": -24.3014,
+        "y": -623.7127
+      }
     },
     {
       "id": "shoot-physics7b",
@@ -96,7 +120,11 @@
       "t": 0.51,
       "angle": -40,
       "length": 222,
-      "course": "physics7b"
+      "course": "physics7b",
+      "label": {
+        "x": -559.3135,
+        "y": -379.3824
+      }
     },
     {
       "id": "shoot-physics7c",
@@ -104,7 +132,11 @@
       "t": 0.7729,
       "angle": 26.6786,
       "length": 292.206,
-      "course": "physics7c"
+      "course": "physics7c",
+      "label": {
+        "x": -685.9713,
+        "y": -750.6027
+      }
     },
     {
       "id": "shoot-ee64",
@@ -112,7 +144,11 @@
       "t": 0.3029,
       "angle": 52,
       "length": 168,
-      "course": "ee64"
+      "course": "ee64",
+      "label": {
+        "x": 102.9667,
+        "y": -432.6237
+      }
     },
     {
       "id": "shoot-ee66",
@@ -120,7 +156,11 @@
       "t": 0.5229,
       "angle": -81.8334,
       "length": 186.9482,
-      "course": "ee66"
+      "course": "ee66",
+      "label": {
+        "x": 84.5505,
+        "y": -798.8027
+      }
     },
     {
       "id": "shoot-ee105-ucb",
@@ -128,7 +168,11 @@
       "t": 0.97,
       "angle": -14.9618,
       "length": 401.6409,
-      "course": "ee105-ucb"
+      "course": "ee105-ucb",
+      "label": {
+        "x": 657.0506,
+        "y": -1157.0103
+      }
     },
     {
       "id": "shoot-math51",
@@ -136,7 +180,11 @@
       "t": 0.16,
       "angle": 52,
       "length": 186,
-      "course": "math51"
+      "course": "math51",
+      "label": {
+        "x": -92.8681,
+        "y": -960.3629
+      }
     },
     {
       "id": "shoot-math52",
@@ -144,7 +192,11 @@
       "t": 0.38,
       "angle": -47.7349,
       "length": 203.7528,
-      "course": "math52"
+      "course": "math52",
+      "label": {
+        "x": -403.899,
+        "y": -840.8412
+      }
     },
     {
       "id": "shoot-math53",
@@ -152,7 +204,11 @@
       "t": 0.6,
       "angle": 42.4244,
       "length": 241.0947,
-      "course": "math53"
+      "course": "math53",
+      "label": {
+        "x": -335.81,
+        "y": -1184.4754
+      }
     },
     {
       "id": "shoot-math54",
@@ -160,7 +216,11 @@
       "t": 0.84,
       "angle": -55.0366,
       "length": 418.6283,
-      "course": "math54"
+      "course": "math54",
+      "label": {
+        "x": -862.4203,
+        "y": -1105.6669
+      }
     },
     {
       "id": "shoot-eecs126",
@@ -168,7 +228,11 @@
       "t": 0.18,
       "angle": -31.1435,
       "length": 351.5597,
-      "course": "eecs126"
+      "course": "eecs126",
+      "label": {
+        "x": -381.0733,
+        "y": -1261.0215
+      }
     },
     {
       "id": "shoot-eecs127",
@@ -176,7 +240,11 @@
       "t": 0.4357,
       "angle": 31.1948,
       "length": 313.3051,
-      "course": "eecs127"
+      "course": "eecs127",
+      "label": {
+        "x": -58.4252,
+        "y": -1645.0121
+      }
     },
     {
       "id": "shoot-nlo-tugraz",
@@ -192,7 +260,11 @@
       "t": 0.0686,
       "angle": 37.1513,
       "length": 357.4658,
-      "course": "cs61a"
+      "course": "cs61a",
+      "label": {
+        "x": 345.9254,
+        "y": -1025.7782
+      }
     },
     {
       "id": "shoot-cs61b",
@@ -200,7 +272,11 @@
       "t": 0.325,
       "angle": -42.1873,
       "length": 378.0009,
-      "course": "cs61b"
+      "course": "cs61b",
+      "label": {
+        "x": -39.9756,
+        "y": -1440.8786
+      }
     },
     {
       "id": "shoot-cs61c",
@@ -208,7 +284,11 @@
       "t": 0.51,
       "angle": 36.1924,
       "length": 266.8415,
-      "course": "cs61c"
+      "course": "cs61c",
+      "label": {
+        "x": 454.5456,
+        "y": -1238.9152
+      }
     },
     {
       "id": "shoot-cs70",
@@ -216,7 +296,11 @@
       "t": 0.7307,
       "angle": -57.1859,
       "length": 375.2437,
-      "course": "cs70"
+      "course": "cs70",
+      "label": {
+        "x": 8.2191,
+        "y": -1633.1946
+      }
     },
     {
       "id": "shoot-cs189",
@@ -224,7 +308,11 @@
       "t": 0.9157,
       "angle": 28.2245,
       "length": 301.7177,
-      "course": "cs189"
+      "course": "cs189",
+      "label": {
+        "x": 604.7054,
+        "y": -1478.3305
+      }
     },
     {
       "id": "shoot-ee120",
@@ -232,7 +320,11 @@
       "t": 0.7857,
       "angle": 57.6042,
       "length": 249.722,
-      "course": "ee120"
+      "course": "ee120",
+      "label": {
+        "x": -335.6876,
+        "y": -1806.9257
+      }
     }
   ]
 }
