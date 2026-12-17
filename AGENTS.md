@@ -21,6 +21,7 @@ Treat this codebase as enterprise-grade. Never cut corners to finish faster (Isa
 
 ## Finishing a pull request
 
+- End every pull request body with an **Agent notes** section of three short bullets: what was easiest to find or do, what was hardest to understand from an agent's point of view (a missing map entry, a confusing file, a tool that misbehaved), and one concrete change to the docs or tools that would have saved calls. Dwight collects these weekly and turns them into doc and tool fixes (Isaac, Dec 16).
 - Do not merge. When the latest head is Bugbot-clean, report the pull request number, the head sha, the states × disruptions table, and any measured numbers to the manager who briefed you.
 - Deliver the best result for the fewest tokens without weakening correctness: reuse shared helpers, run targeted tests only, and do not commit logs or verbose output, run `npm install`, or poll.
 - Changes to `public/skilltree/index.html` `?v=` tokens never run in parallel with another open pull request that also bumps them.
