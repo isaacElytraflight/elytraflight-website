@@ -77,6 +77,12 @@
   var TWIG_LENGTH_JITTER = 0.25;
   var LEAF_ANGLE = 12;
   var DETAIL_PX = 6;
+  /* Overview pans blit one image instead of repainting every leaf.
+     The cap is the whole tree at this zoom, so a zoomed-in view stays vector. */
+  var PAN_BITMAP_MAX_EDGE = 4096;
+  var PAN_BITMAP_MAX_PIXELS = 2560 * 1440 * 2;
+  var frameWork = { draws: 0, leafVisits: 0, badgeWrites: 0, panBlits: 0 };
+  var panStates = typeof WeakMap === 'function' ? new WeakMap() : null;
 
   function requiredLength(chapterCount) {
     var n = chapterCount | 0;
@@ -2123,6 +2129,7 @@
     }
     var leaves = world.querySelectorAll('.leaf');
     for (var i = 0; i < leaves.length; i++) {
+      frameWork.leafVisits += 1;
       var leaf = leaves[i];
       var x = parseFloat(leaf.getAttribute('data-wx'));
       var y = parseFloat(leaf.getAttribute('data-wy'));
@@ -2530,6 +2537,7 @@
   }
 
   function placeBadge(node, badge, zoom, night) {
+    frameWork.badgeWrites += 1;
     var box = badgeWorldBox(badge, zoom);
     var k = zoom || 1;
     node.setAttribute('data-x0', box.x0.toFixed(2));
@@ -2735,6 +2743,7 @@
 
   function draw(svg, model, options) {
     if (!model) return;
+    frameWork.draws += 1;
     if (model.style && isFinite(model.style.tree_size)) svg.setAttribute('data-tree-size', String(model.style.tree_size));
     var defs = ensureDefs(svg);
     syncGoldGlow(svg, modelLeafScale(model));
@@ -2810,6 +2819,7 @@
     starts: 0,
     svg: null,
     paused: false,
+    held: false,
     listening: false,
     mq: null,
     reason: ''
@@ -2976,6 +2986,7 @@
 
   function startSparkleLoop() {
     if (sparkle.raf) return;
+    if (sparkle.held) return;
     if (motionReduced()) return;
     if (typeof document !== 'undefined' && document.hidden) return;
     sparkle.starts += 1;
@@ -2984,6 +2995,11 @@
   }
 
   function sparkleFrame(now) {
+    if (sparkle.held) {
+      sparkle.raf = 0;
+      sparkle.reason = 'pan';
+      return;
+    }
     if (!sparkle.svg || (typeof document !== 'undefined' && document.hidden) || motionReduced()) {
       sparkle.raf = 0;
       if (typeof document !== 'undefined' && document.hidden) tearDownSparkles('hidden');
@@ -3040,6 +3056,318 @@
     startSparkleLoop();
   }
 
+  function panState(svg) {
+    if (!svg || !panStates) return null;
+    var state = panStates.get(svg);
+    if (!state) {
+      state = {
+        token: 0,
+        sig: '',
+        url: '',
+        box: null,
+        pixels: 0,
+        ready: false,
+        pending: null,
+        builds: 0,
+        image: null,
+        hidWorld: false
+      };
+      panStates.set(svg, state);
+    }
+    return state;
+  }
+
+  function panBox(bounds) {
+    var pad = 16;
+    return {
+      minX: bounds.minX - pad,
+      minY: bounds.minY - pad,
+      maxX: bounds.maxX + pad,
+      maxY: bounds.maxY + pad
+    };
+  }
+
+  function panPixels(box, zoom, dpr) {
+    var w = Math.ceil((box.maxX - box.minX) * zoom * dpr);
+    var h = Math.ceil((box.maxY - box.minY) * zoom * dpr);
+    if (!(w > 1) || !(h > 1)) return null;
+    if (w > PAN_BITMAP_MAX_EDGE || h > PAN_BITMAP_MAX_EDGE) return null;
+    if (w * h > PAN_BITMAP_MAX_PIXELS) return null;
+    return { w: w, h: h };
+  }
+
+  /**
+   * True when a raster of the whole tree at this zoom and device pixel ratio
+   * stays inside the overview bitmap cap. Zoomed-in views return false.
+   * `model` is a layout result, `zoom` is the camera scale, `dpr` defaults
+   * to the current device ratio. Returns a boolean.
+   */
+  function panBitmapEligible(model, zoom, dpr) {
+    if (!model || !model.bounds || !(zoom > 0)) return false;
+    var ratio = dpr > 0 ? dpr : deviceRatio();
+    return !!panPixels(panBox(model.bounds), zoom, ratio);
+  }
+
+  function panSignature(zoom, options) {
+    options = options || {};
+    var dpr = options.dpr > 0 ? options.dpr : deviceRatio();
+    var reduced = options.reducedMotion ? '1' : '0';
+    var night = labelNight() ? '1' : '0';
+    var w = options.viewW || 0;
+    var h = options.viewH || 0;
+    return night + '|' + reduced + '|' + dpr.toFixed(3) + '|' + Number(zoom).toFixed(4) + '|' + w + 'x' + h;
+  }
+
+  function panMarkup(svg, box, px) {
+    var defs = svg.querySelector('defs');
+    var world = svg.querySelector('#treeWorld');
+    if (!world) return '';
+    var groups = world.querySelectorAll('.bud-sparkles');
+    var parked = [];
+    for (var i = 0; i < groups.length; i++) {
+      parked.push({ node: groups[i], parent: groups[i].parentNode, next: groups[i].nextSibling });
+      if (groups[i].parentNode) groups[i].parentNode.removeChild(groups[i]);
+    }
+    var hidden = world.style.display === 'none';
+    if (hidden) world.style.display = '';
+    var bw = box.maxX - box.minX;
+    var bh = box.maxY - box.minY;
+    var markup = '<svg xmlns="http://www.w3.org/2000/svg" width="' + px.w + '" height="' + px.h
+      + '" viewBox="' + box.minX + ' ' + box.minY + ' ' + bw + ' ' + bh + '">'
+      + (defs ? defs.outerHTML : '') + world.outerHTML + '</svg>';
+    if (hidden) world.style.display = 'none';
+    for (var j = 0; j < parked.length; j++) {
+      var spot = parked[j];
+      if (!spot.parent) continue;
+      if (spot.next && spot.next.parentNode === spot.parent) spot.parent.insertBefore(spot.node, spot.next);
+      else spot.parent.appendChild(spot.node);
+    }
+    return markup;
+  }
+
+  function bitmapHasInk(ctx, w, h) {
+    var stepX = Math.max(1, Math.floor(w / 40));
+    var stepY = Math.max(1, Math.floor(h / 40));
+    var ink = 0;
+    for (var y = 0; y < h; y += stepY) {
+      var row = ctx.getImageData(0, y, w, 1).data;
+      for (var x = 0; x < w; x += stepX) {
+        if (row[(x * 4) + 3] > 12) ink += 1;
+      }
+      if (ink >= 8) return true;
+    }
+    return false;
+  }
+
+  function rasterizeMarkup(markup, w, h) {
+    return new Promise(function (resolve, reject) {
+      var blob = new Blob([markup], { type: 'image/svg+xml;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var img = new Image();
+      img.onload = function () {
+        var canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        var ctx = canvas.getContext('2d');
+        if (!ctx) {
+          URL.revokeObjectURL(url);
+          reject(new Error('bitmap'));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        if (!bitmapHasInk(ctx, w, h)) {
+          canvas.width = 0;
+          canvas.height = 0;
+          reject(new Error('bitmap'));
+          return;
+        }
+        resolve(canvas);
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        reject(new Error('bitmap'));
+      };
+      img.src = url;
+    });
+  }
+
+  function mountPanCanvas(svg, canvas) {
+    canvas.className = 'ginkgo-pan-bitmap';
+    canvas.id = 'ginkgoPanBitmap';
+    canvas.style.position = 'absolute';
+    canvas.style.left = '0';
+    canvas.style.top = '0';
+    canvas.style.pointerEvents = 'none';
+    canvas.style.transformOrigin = '0 0';
+    canvas.style.display = 'none';
+    if (svg.parentNode) svg.parentNode.insertBefore(canvas, svg);
+    else document.body.appendChild(canvas);
+  }
+
+  function placePanCanvas(canvas, box, zoom, viewX, viewY) {
+    var cssW = (box.maxX - box.minX) * zoom;
+    var cssH = (box.maxY - box.minY) * zoom;
+    canvas.style.width = cssW + 'px';
+    canvas.style.height = cssH + 'px';
+    canvas.style.transform = 'translate(' + (viewX + box.minX * zoom) + 'px,' + (viewY + box.minY * zoom) + 'px)';
+  }
+
+  function hidePanImage(svg, state) {
+    if (state && state.image) state.image.style.display = 'none';
+    if (state && state.hidWorld) {
+      var world = svg && svg.querySelector('#treeWorld');
+      if (world) world.style.display = '';
+      state.hidWorld = false;
+    }
+  }
+
+  function dropPanCanvas(state) {
+    if (!state || !state.image) return;
+    state.image.width = 0;
+    state.image.height = 0;
+    if (state.image.parentNode) state.image.parentNode.removeChild(state.image);
+    state.image = null;
+  }
+
+  /**
+   * Drop the overview bitmap for `svg` and show the vector tree again.
+   * A capture that resolves afterwards is ignored. Returns nothing.
+   */
+  function invalidatePanBitmap(svg) {
+    if (!svg || !panStates) return;
+    var state = panStates.get(svg);
+    if (!state) return;
+    state.token += 1;
+    state.ready = false;
+    state.sig = '';
+    state.pending = null;
+    state.box = null;
+    state.pixels = 0;
+    hidePanImage(svg, state);
+    dropPanCanvas(state);
+  }
+
+  /**
+   * Rasterize the current vector tree once for later pans.
+   * `svg` holds #treeWorld, `model` is the layout, `options` supplies zoom,
+   * reducedMotion, dpr, viewW, and viewH. Resolves true when the bitmap
+   * matches that signature, false when it is over the cap or superseded.
+   */
+  function ensurePanBitmap(svg, model, options) {
+    options = options || {};
+    var zoom = options.zoom || 1;
+    var dpr = options.dpr > 0 ? options.dpr : deviceRatio();
+    var state = panState(svg);
+    if (!state || !panBitmapEligible(model, zoom, dpr)) {
+      invalidatePanBitmap(svg);
+      return Promise.resolve(false);
+    }
+    var sig = panSignature(zoom, options);
+    if (state.ready && state.sig === sig && state.image && state.image.width > 0) return Promise.resolve(true);
+    if (state.pending && state.pending.sig === sig) return state.pending.promise;
+    var box = panBox(model.bounds);
+    var px = panPixels(box, zoom, dpr);
+    var markup = panMarkup(svg, box, px);
+    if (!markup) return Promise.resolve(false);
+    var token = state.token;
+    state.builds += 1;
+    var promise = rasterizeMarkup(markup, px.w, px.h).then(function (canvas) {
+      if (state.token !== token) {
+        canvas.width = 0;
+        canvas.height = 0;
+        return false;
+      }
+      if (state.image && state.image !== canvas) dropPanCanvas(state);
+      state.image = canvas;
+      mountPanCanvas(svg, canvas);
+      state.box = box;
+      state.pixels = px.w * px.h;
+      state.sig = sig;
+      state.ready = true;
+      state.pending = null;
+      return true;
+    }, function () {
+      if (state.pending && state.pending.sig === sig) state.pending = null;
+      return false;
+    });
+    state.pending = { sig: sig, promise: promise };
+    return promise;
+  }
+
+  /**
+   * Show (`on` true) or hide the cached overview bitmap.
+   * Showing hides the vector world and counts as one blit, with no leaf walk.
+   * `zoom` and `options` must match the capture. Returns whether the bitmap is shown.
+   */
+  function usePanBitmap(svg, model, zoom, on, options) {
+    var state = svg && panStates && panStates.get(svg);
+    if (!on) {
+      if (state) hidePanImage(svg, state);
+      else hidePanImage(svg, null);
+      return false;
+    }
+    if (!state || !state.ready || !state.image || state.image.width <= 0 || !state.box) return false;
+    if (state.sig !== panSignature(zoom, options)) return false;
+    var box = state.box;
+    placePanCanvas(state.image, box, zoom, options && options.viewX || 0, options && options.viewY || 0);
+    state.image.style.display = '';
+    var world = svg.querySelector('#treeWorld');
+    if (world && world.style.display !== 'none') {
+      world.style.display = 'none';
+      state.hidWorld = true;
+    }
+    frameWork.panBlits += 1;
+    return true;
+  }
+
+  function panBitmapVisible(svg) {
+    var state = svg && panStates && panStates.get(svg);
+    var canvas = state && state.image;
+    return !!(canvas && canvas.isConnected && canvas.style.display !== 'none' && canvas.width > 0);
+  }
+
+  function panBitmapReady(svg) {
+    var state = svg && panStates && panStates.get(svg);
+    return !!(state && state.ready && state.image && state.image.width > 0);
+  }
+
+  function panBitmapMatches(svg, zoom, options) {
+    var state = svg && panStates && panStates.get(svg);
+    if (!state || !state.ready) return false;
+    return state.sig === panSignature(zoom, options);
+  }
+
+  /**
+   * Pause or resume bud sparkles. `on` true cancels the animation frame so a
+   * pan does not dirty the tree. Returns nothing.
+   */
+  function holdSparkles(on) {
+    sparkle.held = !!on;
+    if (!sparkle.held) return;
+    if (sparkle.raf) {
+      cancelAnimationFrame(sparkle.raf);
+      sparkle.raf = 0;
+    }
+    sparkle.reason = 'pan';
+  }
+
+  function resetFrameWork() {
+    frameWork.draws = 0;
+    frameWork.leafVisits = 0;
+    frameWork.badgeWrites = 0;
+    frameWork.panBlits = 0;
+  }
+
+  function frameWorkSnapshot() {
+    return {
+      draws: frameWork.draws,
+      leafVisits: frameWork.leafVisits,
+      badgeWrites: frameWork.badgeWrites,
+      panBlits: frameWork.panBlits
+    };
+  }
+
   root.GinkgoRender = {
     METRICS: METRICS,
     CM_PER_UNIT: CM_PER_UNIT,
@@ -3056,6 +3384,26 @@
     STYLE_LIMITS: STYLE_LIMITS,
     layout: layout,
     draw: draw,
+    panBitmapEligible: panBitmapEligible,
+    ensurePanBitmap: ensurePanBitmap,
+    usePanBitmap: usePanBitmap,
+    invalidatePanBitmap: invalidatePanBitmap,
+    panBitmapVisible: panBitmapVisible,
+    panBitmapReady: panBitmapReady,
+    panBitmapMatches: panBitmapMatches,
+    panBitmapPixels: function (svg) {
+      var state = svg && panStates && panStates.get(svg);
+      return state && state.ready ? state.pixels : 0;
+    },
+    panBitmapBuilds: function (svg) {
+      var state = svg && panStates && panStates.get(svg);
+      return state ? state.builds : 0;
+    },
+    PAN_BITMAP_MAX_EDGE: PAN_BITMAP_MAX_EDGE,
+    PAN_BITMAP_MAX_PIXELS: PAN_BITMAP_MAX_PIXELS,
+    holdSparkles: holdSparkles,
+    resetFrameWork: resetFrameWork,
+    frameWork: frameWorkSnapshot,
     featurePx: featurePx,
     chooseLabelLevel: chooseLabelLevel,
     layoutBadges: layoutBadges,
