@@ -3437,14 +3437,75 @@
   }
 
   /**
+   * Crown box for decorative placement.
+   * Live `model.bounds` grows with the current leaf stage. This box uses the
+   * full fan reach (`clearRadius`) so a progress update does not accept or
+   * reject a different set of candidates. Returns a bounds object, or null.
+   */
+  function decorCrownBox(model) {
+    if (!model) return null;
+    var box = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+    var any = false;
+    function add(x, y, r) {
+      if (!isFinite(x) || !isFinite(y)) return;
+      if (!(r > 0)) r = 0;
+      any = true;
+      if (x - r < box.minX) box.minX = x - r;
+      if (y - r < box.minY) box.minY = y - r;
+      if (x + r > box.maxX) box.maxX = x + r;
+      if (y + r > box.maxY) box.maxY = y + r;
+    }
+    var trunk = model.trunk;
+    if (trunk) {
+      add(0, 0, trunk.base_half_width || 0);
+      add(0, -(trunk.height || 0), trunk.top_half_width || 0);
+    }
+    var limbs = model.limbs || [];
+    for (var i = 0; i < limbs.length; i++) {
+      var limb = limbs[i];
+      if (limb.base) add(limb.base.x, limb.base.y, 0);
+      if (limb.mid) add(limb.mid.x, limb.mid.y, 0);
+      if (limb.tip) add(limb.tip.x, limb.tip.y, 0);
+      if (limb.labelClear) add(limb.labelClear.x, limb.labelClear.y, 0);
+    }
+    var shoots = model.shoots || [];
+    for (var s = 0; s < shoots.length; s++) {
+      var shoot = shoots[s];
+      if (shoot.base) add(shoot.base.x, shoot.base.y, 0);
+      if (shoot.tip) add(shoot.tip.x, shoot.tip.y, 0);
+      if (shoot.labelClear) add(shoot.labelClear.x, shoot.labelClear.y, 0);
+      var twigs = shoot.twigs || [];
+      for (var t = 0; t < twigs.length; t++) {
+        if (twigs[t].base) add(twigs[t].base.x, twigs[t].base.y, 0);
+        if (twigs[t].tip) add(twigs[t].tip.x, twigs[t].tip.y, 0);
+      }
+      var leaves = shoot.leaves || [];
+      for (var n = 0; n < leaves.length; n++) {
+        var leaf = leaves[n];
+        var reach = leaf.clearRadius > 0 ? leaf.clearRadius : leafRadiusOf(leaf.scale, 'green');
+        add(leaf.x, leaf.y, reach);
+      }
+    }
+    if (!any || !isFinite(box.minX)) return model.bounds || null;
+    return box;
+  }
+
+  function decorCrownKey(box) {
+    if (!box || !isFinite(box.minX)) return '0';
+    return [box.minX, box.minY, box.maxX, box.maxY].map(function (n) { return n.toFixed(2); }).join(',');
+  }
+
+  /**
    * Place decorative twigs in the open parts of the crown.
    * `rand` is the position stream, so a later state shuffle cannot move them.
-   * Returns `{ leaves, twigs }`. Leaves do not yet have states.
+   * The crown is `decorCrownBox`, not `model.bounds`, so stage radii cannot
+   * change which candidates are kept. Returns `{ leaves, twigs }`.
+   * Leaves do not yet have states.
    */
   function placeDecorative(model, rand) {
     var leaves = [];
     var twigs = [];
-    var bounds = model && model.bounds;
+    var bounds = decorCrownBox(model);
     var shoots = model && model.shoots || [];
     if (!shoots.length || !bounds) return { leaves: leaves, twigs: twigs };
     var index = decorBlocks(model);
@@ -3604,7 +3665,7 @@
     var source = decorSourceCounts(model, options);
     var seed = decorSeed(model, learner);
     var ratio = DECOR_STATES.map(function (key) { return source[key]; }).join(',');
-    var memoKey = seed + '|' + poseStamp(model) + '|' + ratio;
+    var memoKey = seed + '|' + poseStamp(model) + '|' + decorCrownKey(decorCrownBox(model)) + '|' + ratio;
     if (decorMemo.key === memoKey && decorMemo.plan) return decorMemo.plan;
     var placed = placeDecorative(model, mulberry32(seed));
     var deck = decorDeal(placed.leaves.length, source, mulberry32(mixHash(seed, 'states')));

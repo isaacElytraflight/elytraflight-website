@@ -4021,6 +4021,26 @@ async function live(ctx) {
       const again = R.decorativePlan(model, { states: states, learner: 'ada' });
       const soon = { s0: Array(10).fill('soon'), s1: Array(10).fill('soon') };
       const shifted = R.decorativePlan(model, { states: soon, learner: 'ada' });
+      const stageShape = {
+        version: 1,
+        leaf_scale: 6,
+        trunk: { height: 40, base_half_width: 6, top_half_width: 3 },
+        limbs: [{ id: 'limb', discipline: 'M', base_t: 1, side: 'right', angle: 0, length: 10, bend: 0 }],
+        shoots: [{ id: 's0', limb: 'limb', t: 1, angle: 0, length: 90, course: 'c1' }]
+      };
+      const stageChapters = { c1: [0, 1, 2, 3].map(i => ({ id: 'ch' + i, title: 'C', skills: ['s' + i] })) };
+      const grown = R.layout(stageShape, stageChapters, { states: { s0: Array(4).fill('level2') } });
+      const buds = R.layout(stageShape, stageChapters, { states: { s0: Array(4).fill('soon') } });
+      const grownPlan = R.decorativePlan(grown, { states: states, learner: 'ada' });
+      const budPlan = R.decorativePlan(buds, { states: soon, learner: 'ada' });
+      const boundsMoved = grown.bounds.minX !== buds.bounds.minX
+        || grown.bounds.maxX !== buds.bounds.maxX
+        || grown.bounds.minY !== buds.bounds.minY
+        || grown.bounds.maxY !== buds.bounds.maxY;
+      const stageStable = grownPlan.leaves.length > 0
+        && grownPlan.layoutStamp === budPlan.layoutStamp
+        && grownPlan.leaves.length === budPlan.leaves.length
+        && grownPlan.leaves.every((leaf, i) => leaf.x === budPlan.leaves[i].x && leaf.y === budPlan.leaves[i].y && leaf.rot === budPlan.leaves[i].rot);
       const other = R.decorativePlan(model, { states: states, learner: 'bea' });
       const signedOut = R.decorativePlan(model, { states: states, learner: '' });
       const signedOutAgain = R.decorativePlan(model, { states: states, learner: '' });
@@ -4184,6 +4204,8 @@ async function live(ctx) {
         ratioOk,
         samePos,
         layoutStable: plan.layoutStamp === shifted.layoutStamp,
+        boundsMoved,
+        stageStable,
         signedOutStable: signedOut.layoutStamp === signedOutAgain.layoutStamp,
         statesShift: plan.stateStamp !== shifted.stateStamp,
         learnerDiff: plan.layoutStamp !== other.layoutStamp,
@@ -4228,6 +4250,8 @@ async function live(ctx) {
     assert.strictEqual(mix.ratioOk, true, JSON.stringify(mix));
     assert.strictEqual(mix.samePos, true, 'a second plan moved the leaves');
     assert.strictEqual(mix.layoutStable, true, 'progress changed decorative positions');
+    assert.strictEqual(mix.boundsMoved, true, 'the fixture did not change stage bounds');
+    assert.strictEqual(mix.stageStable, true, 'a relayout at a new stage moved decorative leaves');
     assert.strictEqual(mix.signedOutStable, true, 'the signed-out crown moved');
     assert.strictEqual(mix.statesShift, true, 'a new ratio kept the old states');
     assert.strictEqual(mix.learnerDiff, true, 'a second learner reused the first placement');
