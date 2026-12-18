@@ -1098,8 +1098,9 @@ body.exam-on #tutorDashBtn,body.exam-on #tutorPanel,body.exam-on #tutorBtn,body.
 html[data-ui="ginkgo"] #world,
 html[data-ui="ginkgo"] #edgeHi,
 html[data-ui="ginkgo"] #treeCanvas,
-html[data-ui="ginkgo"] #chLegend,
-html[data-ui="ginkgo"] #skyGround{display:none !important}
+html[data-ui="ginkgo"] #chLegend{display:none !important}
+/* Same grass strip as the classic tree. Ginkgo moves it with the trunk. */
+html[data-ui="ginkgo"] #skyGround{display:block;will-change:transform}
 #ginkgoStage{position:absolute;inset:0;z-index:2}
 #ginkgoTree{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #ginkgoLinks{pointer-events:none}

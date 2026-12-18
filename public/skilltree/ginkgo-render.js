@@ -490,6 +490,17 @@
     };
   }
 
+  /**
+   * World y where the buttress meets the grass, positive downward.
+   * The bottom cubic uses controls at 42 * yScale, and that curve's
+   * lowest point is 34 * yScale. `trunk` is a visual trunk (`yScale`).
+   * Returns that world y.
+   */
+  function trunkHorizonY(trunk) {
+    var ys = trunk && trunk.yScale > 0 ? trunk.yScale : 1;
+    return 34 * ys;
+  }
+
   function metricsOf(style) {
     var s = style.tree_size;
     var twig = style.twig_length;
@@ -3625,6 +3636,7 @@
     leafUnits: leafUnits,
     formatCentimeters: formatCentimeters,
     visualTrunk: visualTrunk,
+    trunkHorizonY: trunkHorizonY,
     STYLE_DEFAULTS: STYLE_DEFAULTS,
     STYLE_LIMITS: STYLE_LIMITS,
     layout: layout,
