@@ -152,6 +152,49 @@ async function tutorUsage(ctx) {
     ADMIN_URL,
     dashFixture,
   } = ctx;
+  // The signed-in admin session, the rich usage payload, and the per-range
+  // slices the dashboard tests below assert against. tutorRanges reads the
+  // range_days values the page posted.
+  const tutorSession = {
+    access_token: 'user-access-token',
+    user: { id: '22222222-2222-4222-8222-222222222222', email: 'ada@example.com' }
+  };
+  const tutorRich = {
+    ok: true,
+    totals: {
+      cost_usd: 1.5,
+      month_cost_usd: 0.8,
+      input_tokens: 1500,
+      output_tokens: 40,
+      users: 4
+    },
+    start_day: '2026-11-30',
+    end_day: '2026-12-03',
+    days: [
+      { usage_day: '2026-12-01', cost_usd: 0.25, users: 1 },
+      { usage_day: '2026-12-03', cost_usd: 0.5, users: 2 }
+    ],
+    top_users: [
+      { user_id: '11111111-1111-4111-8111-111111111111', email: 'ada@example.com' },
+      { user_id: '44444444-4444-4444-8444-444444444444', email: 'bea@example.com' }
+    ]
+  };
+  function tutorRanges(page) {
+    return (page._tutorPosts || []).map(post => {
+      try { return JSON.parse(post.body || '{}').range_days; }
+      catch (e) { return null; }
+    }).filter(range => range != null);
+  }
+  function tutorSlice(email, cost, day) {
+    return {
+      ok: true,
+      totals: { cost_usd: cost, month_cost_usd: 0, input_tokens: 0, output_tokens: 0, users: 1 },
+      start_day: day,
+      end_day: day,
+      days: [{ usage_day: day, cost_usd: cost, users: 1 }],
+      top_users: [{ user_id: '33333333-3333-4333-8333-333333333333', email: email }]
+    };
+  }
   await test('tutor usage migration checks the admin and clamps the range', async () => {
     const sql = fs.readFileSync(path.join(REPO, 'skilltree/supabase/migrations/20261214180000_admin_tutor_usage.sql'), 'utf8');
     assert(/create or replace function public\.admin_tutor_usage\(range_days int/.test(sql));
