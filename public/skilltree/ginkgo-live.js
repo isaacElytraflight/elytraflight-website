@@ -42,6 +42,10 @@
   var flying = false;
   var crispHold = false;
   var fontWatch = false;
+  var hoverX = 0;
+  var hoverY = 0;
+  var hoverPointerType = '';
+  var treeCursor = '';
 
   function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
 
@@ -778,9 +782,57 @@
     return Math.hypot(a.x - b.x, a.y - b.y);
   }
 
+  /* True while a pan or pinch is moving the camera. A press that has not
+     crossed TAP is still a click, so the hover cursor stays. */
+  function draggingNow() {
+    return !!(pinch || (drag && drag.moved));
+  }
+
+  /* Apply grab / pointer / grabbing on #ginkgoTree. Same class names as
+     the CSS rules; a second call with the same kind is a no-op. */
+  function setTreeCursor(kind) {
+    if (!svg) return;
+    if (treeCursor === kind) return;
+    treeCursor = kind;
+    svg.classList.toggle('hit', kind === 'pointer');
+    svg.classList.toggle('drag', kind === 'grabbing');
+  }
+
+  /* Hover uses the click hit test (badge, then playable leaf). Touch never
+     sticks a pointer cursor. Does not relayout badges or redraw. */
+  function applyHoverCursor() {
+    if (!svg || covered) {
+      setTreeCursor('grab');
+      return;
+    }
+    if (draggingNow()) {
+      setTreeCursor('grabbing');
+      return;
+    }
+    if (hoverPointerType === 'touch' || !hoverPointerType) {
+      setTreeCursor('grab');
+      return;
+    }
+    setTreeCursor(hitAt(hoverX, hoverY) ? 'pointer' : 'grab');
+  }
+
+  function noteHover(e) {
+    if (!e) return;
+    hoverX = e.clientX;
+    hoverY = e.clientY;
+    hoverPointerType = e.pointerType || 'mouse';
+    applyHoverCursor();
+  }
+
+  function onPointerLeave() {
+    hoverPointerType = '';
+    if (!draggingNow()) setTreeCursor('grab');
+  }
+
   function onPointerDown(e) {
     if (covered || (e.button != null && e.button !== 0)) return;
     if (e.target && e.target.closest && e.target.closest('.zoomctl')) return;
+    noteHover(e);
     pointers[e.pointerId] = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY };
     if (svg.setPointerCapture) {
       try { svg.setPointerCapture(e.pointerId); } catch (err) { }
@@ -799,6 +851,7 @@
   }
 
   function onPointerMove(e) {
+    noteHover(e);
     var pt = pointers[e.pointerId];
     if (!pt || covered) return;
     pt.x = e.clientX;
@@ -841,6 +894,7 @@
       }
     }
     if (!drag.moved) return;
+    setTreeCursor('grabbing');
     if (flying) stopFly();
     crispHold = false;
     view.x = drag.x + dx;
@@ -875,6 +929,7 @@
     }
     var hit = pressHit;
     pressHit = null;
+    noteHover(e);
     if (wasDrag || wasPinch || covered) return;
     if (Math.hypot(e.clientX - pt.sx, e.clientY - pt.sy) > TAP) return;
     /* Use the node from pointerdown. The fly can move the tree before release. */
@@ -903,6 +958,7 @@
         fastCamera = treeOnScreen();
         paint();
       }
+      noteHover(e);
       return;
     }
     if (pointerCount() === 1) {
@@ -977,6 +1033,7 @@
     svg.addEventListener('pointermove', onPointerMove);
     svg.addEventListener('pointerup', onPointerUp);
     svg.addEventListener('pointercancel', onPointerCancel);
+    svg.addEventListener('pointerleave', onPointerLeave);
     svg.addEventListener('wheel', onWheel, { passive: false });
     svg.addEventListener('keydown', onKeyDown);
   }
@@ -1065,8 +1122,11 @@
 
   function setCovered(on) {
     covered = !!on;
-    if (covered) pauseMotion();
-    else if (model) paint();
+    if (covered) {
+      pauseMotion();
+      hoverPointerType = '';
+      setTreeCursor('grab');
+    } else if (model) paint();
   }
 
   function refresh() {

@@ -4350,6 +4350,164 @@ async function live(ctx) {
     assert.strictEqual(reloaded, stamp, 'reload moved the decorative crown');
     await p._ctx.close();
   });
+
+  await test('ginkgo hover cursor follows clickable leaves and badges', async () => {
+    const p = await newPage(null, { virtual: true, viewport: { width: 1280, height: 800 } });
+    await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await p.waitForFunction(() => {
+      const host = document.querySelector('#ginkgoTree #decorLayer');
+      return window.GinkgoLive && window.GinkgoRender
+        && document.querySelectorAll('#ginkgoTree .leaf').length > 20
+        && host && host.getAttribute('data-ready') === '1';
+    }, { timeout: 20000 });
+    const cursorOf = () => p.evaluate(() => getComputedStyle(document.getElementById('ginkgoTree')).cursor);
+    const hover = async (pt) => {
+      await p.mouse.move(pt.x, pt.y);
+      return cursorOf();
+    };
+    const spots = await p.evaluate(() => {
+      const svg = document.getElementById('ginkgoTree');
+      const rect = svg.getBoundingClientRect();
+      const cam = window.GinkgoLive.camera();
+      function clientOf(x, y) {
+        return { x: rect.left + cam.x + x * cam.k, y: rect.top + cam.y + y * cam.k };
+      }
+      function inside(pt) {
+        return pt && pt.x >= rect.left + 6 && pt.x <= rect.right - 6
+          && pt.y >= rect.top + 6 && pt.y <= rect.bottom - 6;
+      }
+      const leaf = window.GinkgoLive.clientPoint('sinusoid-resp');
+      let sky = null;
+      [[10, 10], [rect.width - 10, 10], [10, rect.height - 10], [rect.width * 0.5, 10]].forEach(pair => {
+        if (sky) return;
+        const pt = { x: rect.left + pair[0], y: rect.top + pair[1] };
+        const el = document.elementFromPoint(pt.x, pt.y);
+        if (!el || !el.closest || !el.closest('#ginkgoTree')) return;
+        if (el.closest('.leaf') || el.closest('.label-badge') || el.closest('#trunk')) return;
+        sky = pt;
+      });
+      const trunkNode = document.querySelector('#trunk');
+      const trunkBox = trunkNode.getBoundingClientRect();
+      let trunk = null;
+      [0.35, 0.5, 0.65, 0.8].forEach(t => {
+        if (trunk) return;
+        const pt = { x: trunkBox.left + trunkBox.width / 2, y: trunkBox.top + trunkBox.height * t };
+        if (!inside(pt)) return;
+        const el = document.elementFromPoint(pt.x, pt.y);
+        if (el && el.closest && (el.closest('.leaf') || el.closest('.label-badge'))) return;
+        trunk = pt;
+      });
+      const snap = window.GinkgoRender.decorSnapshot(svg);
+      let decor = null;
+      ((snap && snap.leaves) || []).forEach(item => {
+        if (decor) return;
+        const pt = clientOf(item.fanX, item.fanY);
+        if (!inside(pt)) return;
+        const el = document.elementFromPoint(pt.x, pt.y);
+        if (el && el.closest && (el.closest('.leaf[data-skill]') || el.closest('.label-badge'))) return;
+        decor = pt;
+      });
+      return { leaf: leaf, sky: sky, trunk: trunk, decor: decor, k: cam.k };
+    });
+    assert.ok(spots.leaf && spots.leaf.x > 0, JSON.stringify(spots));
+    assert.ok(spots.sky, 'no empty sky point on the tree');
+    assert.ok(spots.trunk, 'no trunk point free of a clickable target');
+    assert.ok(spots.decor, 'no decorative leaf free of a clickable target');
+    assert.strictEqual(await hover(spots.leaf), 'pointer', 'hovering a playable leaf sets pointer');
+    assert.strictEqual(await hover(spots.leaf), 'pointer', 'a second hover on the same leaf keeps pointer');
+    assert.strictEqual(await hover(spots.sky), 'grab', 'hovering sky keeps grab');
+    assert.strictEqual(await hover(spots.trunk), 'grab', 'hovering the trunk keeps grab');
+    assert.strictEqual(await hover(spots.decor), 'grab', 'hovering a decorative leaf keeps grab');
+    assert.strictEqual(await hover(spots.leaf), 'pointer');
+    assert.strictEqual(await hover(spots.sky), 'grab', 'leaving the clickable target restores grab');
+    await p.mouse.move(2, 2);
+    assert.strictEqual(await cursorOf(), 'grab', 'leaving the tree restores grab');
+
+    await p.evaluate(() => {
+      const svg = document.getElementById('ginkgoTree');
+      const leaf = window.GinkgoLive.clientPoint('sinusoid-resp');
+      const rect = svg.getBoundingClientRect();
+      window.GinkgoLive.zoomAt(4, leaf.x - rect.left, leaf.y - rect.top);
+    });
+    await p.waitForFunction(() => document.querySelector('#ginkgoTree .label-badge[data-x0]'), { timeout: 4000 });
+    await p.evaluate(() => new Promise(resolve => setTimeout(resolve, 120)));
+    const zoomed = await p.evaluate(() => {
+      const svg = document.getElementById('ginkgoTree');
+      const rect = svg.getBoundingClientRect();
+      const cam = window.GinkgoLive.camera();
+      const badge = [...svg.querySelectorAll('#labelLayers .label-badge[data-x0]')].find(node => {
+        const box = node.getBoundingClientRect();
+        const pt = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+        if (!(box.width > 4 && box.height > 4
+          && pt.x >= rect.left + 8 && pt.x <= rect.right - 8
+          && pt.y >= rect.top + 8 && pt.y <= rect.bottom - 8)) return false;
+        const top = document.elementFromPoint(pt.x, pt.y);
+        return !!(top && (top === svg || svg.contains(top)));
+      });
+      if (!badge) return { leaf: window.GinkgoLive.clientPoint('sinusoid-resp'), badge: null, k: cam.k };
+      const box = badge.getBoundingClientRect();
+      return {
+        leaf: window.GinkgoLive.clientPoint('sinusoid-resp'),
+        badge: { x: box.left + box.width / 2, y: box.top + box.height / 2 },
+        k: cam.k
+      };
+    });
+    assert.ok(zoomed.k > spots.k, JSON.stringify(zoomed));
+    assert.ok(zoomed.badge, 'no on-screen label badge after zoom');
+    assert.strictEqual(await hover(zoomed.leaf), 'pointer', 'zoomed-in leaf hover sets pointer');
+    assert.strictEqual(await hover(zoomed.badge), 'pointer', 'hovering a clickable label badge sets pointer');
+
+    await p.evaluate(() => window.SkillgroveSky.setPref('dark'));
+    assert.strictEqual(await hover(zoomed.leaf), 'pointer', 'night mode keeps the leaf pointer cursor');
+    await p.evaluate(() => window.SkillgroveSky.setPref('light'));
+
+    await p.evaluate(pt => {
+      document.getElementById('ginkgoTree').dispatchEvent(new PointerEvent('pointermove', {
+        pointerId: 9, clientX: pt.x, clientY: pt.y, pointerType: 'touch', bubbles: true
+      }));
+    }, zoomed.leaf);
+    assert.strictEqual(await cursorOf(), 'grab', 'a touch pointer does not stick the pointer cursor');
+    assert.strictEqual(await hover(zoomed.leaf), 'pointer');
+
+    await p.evaluate(() => window.GinkgoLive.setCovered(true));
+    assert.strictEqual(await cursorOf(), 'grab', 'covering the tree restores grab');
+    await p.evaluate(() => window.GinkgoLive.setCovered(false));
+    const afterCover = await p.evaluate(() => window.GinkgoLive.clientPoint('sinusoid-resp'));
+    assert.strictEqual(await hover(afterCover), 'pointer');
+
+    const dragSky = await p.evaluate(() => {
+      const svg = document.getElementById('ginkgoTree');
+      const rect = svg.getBoundingClientRect();
+      const samples = [
+        [rect.left + rect.width * 0.55, rect.top + 24],
+        [rect.left + rect.width * 0.7, rect.top + rect.height * 0.2],
+        [rect.left + rect.width * 0.5, rect.top + rect.height * 0.15]
+      ];
+      for (let i = 0; i < samples.length; i++) {
+        const pt = { x: samples[i][0], y: samples[i][1] };
+        const top = document.elementFromPoint(pt.x, pt.y);
+        if (top && (top === svg || svg.contains(top))) return pt;
+      }
+      return null;
+    });
+    assert.ok(dragSky, 'no on-tree point to start a drag');
+    await p.mouse.move(dragSky.x, dragSky.y);
+    await p.mouse.down();
+    await p.mouse.move(dragSky.x + 48, dragSky.y + 28);
+    assert.strictEqual(await cursorOf(), 'grabbing', 'dragging keeps grabbing');
+    await p.mouse.up();
+    assert.strictEqual(await cursorOf(), 'grab', 'release over sky restores grab');
+    const leafAfter = await p.evaluate(() => window.GinkgoLive.clientPoint('sinusoid-resp'));
+    await p.mouse.move(leafAfter.x, leafAfter.y);
+    await p.mouse.down();
+    await p.mouse.move(leafAfter.x + 36, leafAfter.y + 20);
+    assert.strictEqual(await cursorOf(), 'grabbing', 'dragging from a leaf keeps grabbing');
+    await p.mouse.up();
+    const leafRelease = await p.evaluate(() => window.GinkgoLive.clientPoint('sinusoid-resp'));
+    await p.mouse.move(leafRelease.x, leafRelease.y);
+    assert.strictEqual(await cursorOf(), 'pointer', 'release then hover a leaf restores pointer');
+    await p._ctx.close();
+  });
 }
 
 async function overview(ctx) {
