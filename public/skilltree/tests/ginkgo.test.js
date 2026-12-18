@@ -4468,6 +4468,12 @@ async function live(ctx) {
     }, zoomed.leaf);
     assert.strictEqual(await cursorOf(), 'grab', 'a touch pointer does not stick the pointer cursor');
     assert.strictEqual(await hover(zoomed.leaf), 'pointer');
+    await p.evaluate(() => {
+      document.dispatchEvent(new PointerEvent('pointermove', {
+        pointerId: 11, clientX: 8, clientY: 8, pointerType: 'touch', bubbles: true
+      }));
+    });
+    assert.strictEqual(await cursorOf(), 'pointer', 'a touch elsewhere does not clear the mouse hover cursor');
 
     await p.evaluate(() => window.GinkgoLive.setCovered(true));
     assert.strictEqual(await cursorOf(), 'grab', 'covering the tree restores grab');

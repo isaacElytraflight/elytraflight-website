@@ -837,9 +837,12 @@
     applyHoverCursor();
   }
 
-  /* Keep the last pointer sample while the tree is parked, so uncovering
-     can restore the cursor without a stale hit from before the quiz. */
+  /* Keep the last mouse/pen sample while the tree is parked, so uncovering
+     can restore the cursor without a stale hit from before the quiz. Touch
+     is ignored so a tap elsewhere cannot wipe a mouse hover. Capture so an
+     exam that stops bubble still updates the sample. */
   function onDocPointerMove(e) {
+    if (!e || e.pointerType === 'touch') return;
     noteHover(e);
   }
 
@@ -1056,7 +1059,7 @@
     svg.addEventListener('keydown', onKeyDown);
     if (!docHoverBound) {
       docHoverBound = true;
-      document.addEventListener('pointermove', onDocPointerMove);
+      document.addEventListener('pointermove', onDocPointerMove, true);
     }
   }
 
