@@ -170,9 +170,9 @@ function ensureGinkgoCoursePanel() {
   host.append(panel);
   ginkgoCoursePanel = panel;
   if (!ensureGinkgoCoursePanel.bound) {
-    document.addEventListener('click', e => {
+    document.addEventListener('pointerdown', e => {
       if (!ginkgoCourseOpen()) return;
-      if (e.target.closest && e.target.closest('#ginkgoCoursePanel, .label-badge')) return;
+      if (e.target.closest && e.target.closest('#ginkgoCoursePanel')) return;
       closeGinkgoCourse();
     });
     ensureGinkgoCoursePanel.bound = true;

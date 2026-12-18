@@ -4955,13 +4955,7 @@ async function live(ctx) {
     } else {
       assert.strictEqual(panel.examHidden, true, 'a course with no exams has no Take exam button');
     }
-    await p.evaluate(shootId => {
-      const node = document.querySelector('[data-kind="course"][data-id="' + shootId + '"]');
-      if (node) {
-        node.focus();
-        node.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
-      }
-    }, badge.shootId);
+    await p.evaluate(courseId => globalThis.SkillgroveApp.openGinkgoCourse(courseId), badge.courseId);
     await p.waitForSelector('#ginkgoCoursePanel:not([hidden])', { timeout: 2000 });
     await p.keyboard.press('Escape');
     await p.waitForFunction(() => {
@@ -4969,13 +4963,15 @@ async function live(ctx) {
       return !panel || panel.hidden;
     });
     await p.keyboard.press('Escape');
-    await p.evaluate(shootId => {
-      const node = document.querySelector('[data-kind="course"][data-id="' + shootId + '"]');
-      node.focus();
-      node.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
-    }, badge.shootId);
+    await p.evaluate(courseId => globalThis.SkillgroveApp.openGinkgoCourse(courseId), badge.courseId);
     await p.waitForSelector('#ginkgoCoursePanel:not([hidden])');
     await p.click('#ginkgoCourseClose');
+    await p.waitForFunction(() => document.getElementById('ginkgoCoursePanel').hidden);
+    await p.evaluate(courseId => globalThis.SkillgroveApp.openGinkgoCourse(courseId), badge.courseId);
+    await p.waitForSelector('#ginkgoCoursePanel:not([hidden])');
+    await p.evaluate(() => {
+      document.getElementById('todoBook').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, pointerType: 'mouse' }));
+    });
     await p.waitForFunction(() => document.getElementById('ginkgoCoursePanel').hidden);
     await p._ctx.close();
   });
