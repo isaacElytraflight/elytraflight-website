@@ -848,29 +848,40 @@
         var twigs = root.GinkgoScale.queryTwigs(model.leafIndex, {
           minX: at.x, minY: at.y, maxX: at.x, maxY: at.y
         }, pad);
-        var best = null;
-        var bestD = Infinity;
-        for (var t = 0; t < twigs.length; t++) {
-          var leaves = twigs[t].leaves || [];
-          if (!leaves.length) continue;
-          var sx = 0;
-          var sy = 0;
-          for (var li = 0; li < leaves.length; li++) {
-            sx += leaves[li].x;
-            sy += leaves[li].y;
+          var best = null;
+          var bestD = Infinity;
+          for (var t = 0; t < twigs.length; t++) {
+            var leaves = twigs[t].leaves || [];
+            if (!leaves.length) continue;
+            var sx = 0;
+            var sy = 0;
+            for (var li = 0; li < leaves.length; li++) {
+              sx += leaves[li].x;
+              sy += leaves[li].y;
+            }
+            var cx = sx / leaves.length;
+            var cy = sy / leaves.length;
+            var dx = at.x - cx;
+            var dy = at.y - cy;
+            var dist = dx * dx + dy * dy;
+            var reach = Math.max(2.2, Math.min(9, 1.6 + Math.sqrt(leaves.length) * 1.4)) / Math.max(view.k || 1, 0.05);
+            if (dist <= reach * reach && dist < bestD) {
+              bestD = dist;
+              var nearest = leaves[0];
+              var nearestD = Infinity;
+              for (var ni = 0; ni < leaves.length; ni++) {
+                var ndx = at.x - leaves[ni].x;
+                var ndy = at.y - leaves[ni].y;
+                var nd = ndx * ndx + ndy * ndy;
+                if (nd < nearestD) {
+                  nearestD = nd;
+                  nearest = leaves[ni];
+                }
+              }
+              best = nearest;
+            }
           }
-          var cx = sx / leaves.length;
-          var cy = sy / leaves.length;
-          var dx = at.x - cx;
-          var dy = at.y - cy;
-          var dist = dx * dx + dy * dy;
-          var reach = Math.max(2.2, Math.min(9, 1.6 + Math.sqrt(leaves.length) * 1.4)) / Math.max(view.k || 1, 0.05);
-          if (dist <= reach * reach && dist < bestD) {
-            bestD = dist;
-            best = leaves[0];
-          }
-        }
-        if (best) return best;
+          if (best) return best;
       }
       return null;
     }
@@ -1226,7 +1237,20 @@
 
   function visibleLeafNodes() {
     if (!svg) return [];
-    return Array.prototype.slice.call(svg.querySelectorAll('#treeWorld .leaf[data-skill]'));
+    var size = clientSize();
+    var nodes = svg.querySelectorAll('#treeWorld .leaf[data-skill]');
+    var out = [];
+    for (var i = 0; i < nodes.length; i++) {
+      var node = nodes[i];
+      if (node.closest && node.closest('#decorLayer')) continue;
+      var leaf = leafByKey[node.getAttribute('data-leaf')];
+      if (!leaf) continue;
+      var sx = view.x + leaf.x * view.k;
+      var sy = view.y + leaf.y * view.k;
+      if (sx < -24 || sy < -24 || sx > size.w + 24 || sy > size.h + 24) continue;
+      out.push(node);
+    }
+    return out;
   }
 
   function focusLeafNode(node) {

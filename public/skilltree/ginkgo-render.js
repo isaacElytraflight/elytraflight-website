@@ -1913,10 +1913,16 @@
         fillLeafArt(existing, state, leafDrawScale(leaf), true);
       }
       writeLeafPose(existing, leaf);
-      if (existing.getAttribute('tabindex') !== '0') existing.setAttribute('tabindex', '-1');
+      existing.setAttribute('tabindex', '-1');
       count += 1;
     }
-    var focusNode = focusKey ? world.querySelector('.leaf[data-leaf="' + focusKey + '"]') : null;
+    var active = typeof document !== 'undefined' ? document.activeElement : null;
+    var focusNode = null;
+    if (active && active.getAttribute && active.closest && active.closest('#treeWorld .leaf[data-skill]')) {
+      focusNode = active;
+    } else if (focusKey && !/["\\]/.test(focusKey)) {
+      focusNode = world.querySelector('.leaf[data-leaf="' + focusKey + '"]');
+    }
     if (!focusNode) {
       var live = world.querySelectorAll('.leaf[data-skill]');
       for (var fi = 0; fi < live.length; fi++) {
@@ -1925,7 +1931,7 @@
         break;
       }
     }
-    if (focusNode) focusNode.setAttribute('tabindex', '0');
+    if (focusNode && world.contains(focusNode)) focusNode.setAttribute('tabindex', '0');
     world.dataset.lod = lod;
     return { mounted: count, lod: lod };
   }

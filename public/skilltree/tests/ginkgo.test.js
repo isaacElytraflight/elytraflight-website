@@ -5765,10 +5765,13 @@ async function overview(ctx) {
       };
     });
     const near = await p.evaluate(() => {
-      window.GinkgoLive.fit();
-      window.GinkgoLive.zoomAt(8, 400, 300);
-      window.GinkgoLive.highlight('lti-def', true);
-      return window.GinkgoLive.stats();
+      const live = window.GinkgoLive;
+      live.fit();
+      const leaf = live.leaf('lti-def');
+      const cam = live.camera();
+      live.zoomAt(8 / cam.k, cam.x + leaf.x * cam.k, cam.y + leaf.y * cam.k);
+      live.highlight('lti-def', true);
+      return live.stats();
     });
     assert.ok(far.stats.lod === 'far' || far.stats.lod === 'mid', JSON.stringify(far));
     assert.ok(far.stats.domLeaves < far.stats.leaves, JSON.stringify(far));
@@ -5839,21 +5842,37 @@ async function overview(ctx) {
     const p = await newPage(null, { virtual: true, viewport: { width: 1280, height: 800 } });
     await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'domcontentloaded', timeout: 30000 });
     await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats().leaves > 20, { timeout: 20000 });
+    await p.evaluate(() => {
+      const live = window.GinkgoLive;
+      const leaf = live.leaf('lti-def');
+      const cam = live.camera();
+      live.zoomAt(8 / cam.k, cam.x + leaf.x * cam.k, cam.y + leaf.y * cam.k);
+    });
+    await p.waitForFunction(() => window.GinkgoLive.stats().lod === 'near' && window.GinkgoLive.stats().domLeaves > 0, { timeout: 3000 });
     const report = await p.evaluate(() => {
-      window.GinkgoLive.zoomAt(8, 400, 300);
       const svg = document.getElementById('ginkgoTree');
       svg.focus();
       svg.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
       const active = document.activeElement;
+      const stops = document.querySelectorAll('#treeWorld .leaf[data-skill][tabindex="0"]').length;
+      const cam = window.GinkgoLive.camera();
+      const key = active && active.getAttribute && active.getAttribute('data-leaf');
+      const placed = key && window.GinkgoLive.leaf(active.getAttribute('data-skill'));
+      const sx = placed ? cam.x + placed.x * cam.k : -999;
+      const sy = placed ? cam.y + placed.y * cam.k : -999;
       return {
         lod: window.GinkgoLive.stats().lod,
-        tab: document.querySelector('#treeWorld .leaf[data-skill][tabindex="0"]') ? 1 : 0,
-        onLeaf: !!(active && active.getAttribute && active.getAttribute('data-skill'))
+        tab: stops,
+        dom: window.GinkgoLive.stats().domLeaves,
+        onLeaf: !!(active && active.getAttribute && active.getAttribute('data-skill')),
+        onScreen: sx > -24 && sy > -24 && sx < svg.clientWidth + 24 && sy < svg.clientHeight + 24
       };
     });
     assert.strictEqual(report.lod, 'near', JSON.stringify(report));
+    assert.ok(report.dom > 0, JSON.stringify(report));
     assert.strictEqual(report.tab, 1, JSON.stringify(report));
     assert.strictEqual(report.onLeaf, true, JSON.stringify(report));
+    assert.strictEqual(report.onScreen, true, JSON.stringify(report));
     await p._ctx.close();
   });
 
