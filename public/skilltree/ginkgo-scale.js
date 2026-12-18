@@ -79,25 +79,26 @@
     var bySkill = Object.create(null);
     var list = [];
     var order = 0;
+    var maxRadius = 0;
     var shoots = model && model.shoots || [];
     for (var s = 0; s < shoots.length; s++) {
       var shoot = shoots[s];
       var twigList = shoot.twigs || [];
       for (var t = 0; t < twigList.length; t++) {
         var twig = twigList[t];
-        var twigItem = {
-          id: twig.id,
-          x: (twig.base.x + twig.tip.x) / 2,
-          y: (twig.base.y + twig.tip.y) / 2,
-          shoot: shoot,
-          twig: twig,
-          leaves: twig.leaves || []
-        };
-        var tk = cellKey(Math.floor(twigItem.x / LEAF_CELL), Math.floor(twigItem.y / LEAF_CELL));
-        (twigs[tk] || (twigs[tk] = [])).push(twigItem);
         var leaves = twig.leaves || [];
+        var minX = Math.min(twig.base.x, twig.tip.x);
+        var minY = Math.min(twig.base.y, twig.tip.y);
+        var maxX = Math.max(twig.base.x, twig.tip.x);
+        var maxY = Math.max(twig.base.y, twig.tip.y);
         for (var i = 0; i < leaves.length; i++) {
           var leaf = leaves[i];
+          var reach = leaf.radius || 0;
+          if (reach > maxRadius) maxRadius = reach;
+          if (leaf.x - reach < minX) minX = leaf.x - reach;
+          if (leaf.y - reach < minY) minY = leaf.y - reach;
+          if (leaf.x + reach > maxX) maxX = leaf.x + reach;
+          if (leaf.y + reach > maxY) maxY = leaf.y + reach;
           leaf.shootId = shoot.id;
           leaf.twigId = twig.id;
           leaf.paintOrder = order++;
@@ -107,9 +108,31 @@
           var key = cellKey(Math.floor(leaf.x / LEAF_CELL), Math.floor(leaf.y / LEAF_CELL));
           (cols[key] || (cols[key] = [])).push(leaf);
         }
+        var twigItem = {
+          id: twig.id,
+          x: (twig.base.x + twig.tip.x) / 2,
+          y: (twig.base.y + twig.tip.y) / 2,
+          minX: minX,
+          minY: minY,
+          maxX: maxX,
+          maxY: maxY,
+          shoot: shoot,
+          twig: twig,
+          leaves: leaves
+        };
+        var c0 = Math.floor(minX / LEAF_CELL);
+        var c1 = Math.floor(maxX / LEAF_CELL);
+        var r0 = Math.floor(minY / LEAF_CELL);
+        var r1 = Math.floor(maxY / LEAF_CELL);
+        for (var cy = r0; cy <= r1; cy++) {
+          for (var cx = c0; cx <= c1; cx++) {
+            var tk = cellKey(cx, cy);
+            (twigs[tk] || (twigs[tk] = [])).push(twigItem);
+          }
+        }
       }
     }
-    return { cell: LEAF_CELL, cols: cols, twigs: twigs, byKey: byKey, bySkill: bySkill, list: list, count: list.length };
+    return { cell: LEAF_CELL, cols: cols, twigs: twigs, byKey: byKey, bySkill: bySkill, list: list, count: list.length, maxRadius: maxRadius };
   }
 
   function queryCells(buckets, cell, x0, y0, x1, y1, pad) {
@@ -133,7 +156,7 @@
   /** Leaves whose petiole sits in the view box, plus a small pad. */
   function queryLeaves(index, view, pad) {
     if (!index || !view) return [];
-    var extra = pad == null ? VIEW_PAD : pad;
+    var extra = (pad == null ? VIEW_PAD : pad) + (index.maxRadius || 0);
     var raw = queryCells(index.cols, index.cell, view.minX, view.minY, view.maxX, view.maxY, extra);
     var out = [];
     for (var i = 0; i < raw.length; i++) {
@@ -148,7 +171,19 @@
 
   function queryTwigs(index, view, pad) {
     if (!index || !view) return [];
-    return queryCells(index.twigs, index.cell, view.minX, view.minY, view.maxX, view.maxY, pad == null ? VIEW_PAD : pad);
+    var extra = pad == null ? VIEW_PAD : pad;
+    var raw = queryCells(index.twigs, index.cell, view.minX, view.minY, view.maxX, view.maxY, extra);
+    var seen = Object.create(null);
+    var out = [];
+    for (var i = 0; i < raw.length; i++) {
+      var item = raw[i];
+      if (!item || seen[item.id]) continue;
+      seen[item.id] = 1;
+      if (item.maxX < view.minX - extra || item.minX > view.maxX + extra) continue;
+      if (item.maxY < view.minY - extra || item.minY > view.maxY + extra) continue;
+      out.push(item);
+    }
+    return out;
   }
 
   /**
@@ -157,7 +192,7 @@
    */
   function queryPoint(index, x, y, pad) {
     if (!index) return [];
-    var reach = pad == null ? 36 : pad;
+    var reach = (pad == null ? 36 : pad) + (index.maxRadius || 0);
     return queryLeaves(index, { minX: x, minY: y, maxX: x, maxY: y }, reach);
   }
 
@@ -285,15 +320,18 @@
       if (labels && host.nextSibling !== labels) host.parentNode.insertBefore(host, labels);
     }
     var dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
+    if (!(k > 0)) k = 1;
     canvas.style.display = 'block';
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
     canvas.width = Math.max(1, Math.round(w * dpr));
     canvas.height = Math.max(1, Math.round(h * dpr));
-    canvas.style.width = w + 'px';
-    canvas.style.height = h + 'px';
     var ctx = canvas.getContext('2d');
     if (!ctx) return lastPaint;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
+    /* The foreign object lives in the camera-scaled world, so draw in world
+       units. The camera transform then maps those units onto the viewport. */
+    ctx.setTransform(dpr * k, 0, 0, dpr * k, dpr * cam.x, dpr * cam.y);
+    ctx.clearRect((0 - cam.x) / k, (0 - cam.y) / k, w / k, h / k);
     var index = model.leafIndex;
     var lod = lodForModel(model, zoom);
     var queried = 0;
@@ -325,9 +363,9 @@
           n += 1;
         }
         if (!n) continue;
-        var px = cam.x + (sx / n) * cam.k;
-        var py = cam.y + (sy / n) * cam.k;
-        var radius = Math.max(2.2, Math.min(9, 1.6 + Math.sqrt(n) * 1.4));
+        var px = sx / n;
+        var py = sy / n;
+        var radius = Math.max(2.2, Math.min(9, 1.6 + Math.sqrt(n) * 1.4)) / k;
         ctx.beginPath();
         ctx.fillStyle = fillOf(best);
         ctx.arc(px, py, radius, 0, Math.PI * 2);
@@ -342,14 +380,12 @@
         var mid = visible[v];
         var state = stateOfLeaf(mid, options);
         var sprite = spriteFor(state, angleBucket(mid.rot || 0));
-        var mx = cam.x + mid.x * cam.k;
-        var my = cam.y + mid.y * cam.k;
-        var size = Math.max(6, leafPx(mid, zoom) * 0.55);
-        if (sprite) ctx.drawImage(sprite, mx - size / 2, my - size, size, size);
+        var size = Math.max(6, leafPx(mid, zoom) * 0.55) / k;
+        if (sprite) ctx.drawImage(sprite, mid.x - size / 2, mid.y - size, size, size);
         else {
           ctx.fillStyle = fillOf(state);
           ctx.beginPath();
-          ctx.arc(mx, my, Math.max(2, size / 3), 0, Math.PI * 2);
+          ctx.arc(mid.x, mid.y, Math.max(2 / k, size / 3), 0, Math.PI * 2);
           ctx.fill();
         }
         painted += 1;

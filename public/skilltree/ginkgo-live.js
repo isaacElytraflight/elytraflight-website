@@ -844,6 +844,34 @@
         var state = api && api.stateOf ? api.stateOf(item.skillId) : 'level2';
         if (root.GinkgoRender.leafContains(item, at.x, at.y, state, view.k)) return item;
       }
+      if (root.GinkgoScale.lodForModel(model, view.k) === 'far') {
+        var twigs = root.GinkgoScale.queryTwigs(model.leafIndex, {
+          minX: at.x, minY: at.y, maxX: at.x, maxY: at.y
+        }, pad);
+        var best = null;
+        var bestD = Infinity;
+        for (var t = 0; t < twigs.length; t++) {
+          var leaves = twigs[t].leaves || [];
+          if (!leaves.length) continue;
+          var sx = 0;
+          var sy = 0;
+          for (var li = 0; li < leaves.length; li++) {
+            sx += leaves[li].x;
+            sy += leaves[li].y;
+          }
+          var cx = sx / leaves.length;
+          var cy = sy / leaves.length;
+          var dx = at.x - cx;
+          var dy = at.y - cy;
+          var dist = dx * dx + dy * dy;
+          var reach = Math.max(2.2, Math.min(9, 1.6 + Math.sqrt(leaves.length) * 1.4)) / Math.max(view.k || 1, 0.05);
+          if (dist <= reach * reach && dist < bestD) {
+            bestD = dist;
+            best = leaves[0];
+          }
+        }
+        if (best) return best;
+      }
       return null;
     }
     var nodes = world.querySelectorAll('.leaf');
@@ -1214,6 +1242,16 @@
   function onKeyDown(e) {
     if (covered) return;
     var leafNode = e.target && e.target.closest && e.target.closest('#treeWorld .leaf[data-skill]');
+    if (!leafNode && svg && (e.target === svg || (e.target && svg.contains(e.target) && e.target.id === 'ginkgoTree'))) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
+        var first = visibleLeafNodes()[0];
+        if (first) {
+          e.preventDefault();
+          focusLeafNode(first);
+          return;
+        }
+      }
+    }
     if (leafNode && (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
       var nodes = visibleLeafNodes();
       if (!nodes.length) return;
@@ -1384,7 +1422,10 @@
       setTreeCursor('grab');
       drawLinks();
       if (api && api.closeCourse) api.closeCourse();
-    } else if (model) paint();
+    } else if (model) {
+      refreshLeafRadii();
+      paint();
+    }
   }
 
   /**
@@ -1483,10 +1524,26 @@
    * Refresh leaf states. A skill id updates only that skill's mounted node
    * and the canvas frame. A bare call reuses the current layout.
    */
+  function refreshLeafRadii(skillId) {
+    if (!model || !root.GinkgoRender || !root.GinkgoRender.leafRadiusOf) return;
+    var shoots = model.shoots || [];
+    for (var s = 0; s < shoots.length; s++) {
+      var leaves = shoots[s].leaves || [];
+      for (var i = 0; i < leaves.length; i++) {
+        var leaf = leaves[i];
+        if (skillId && leaf.skillId !== skillId) continue;
+        var state = api && api.stateOf ? api.stateOf(leaf.skillId) : 'level2';
+        leaf.radius = root.GinkgoRender.leafRadiusOf(leaf.scale, state);
+      }
+    }
+    if (root.GinkgoScale) model.leafIndex = root.GinkgoScale.buildIndex(model);
+  }
+
   function refresh(skillId) {
+    cachedStates = null;
     if (!shape || !api || covered) return;
     if (api.ready && !api.ready()) return;
-    cachedStates = null;
+    refreshLeafRadii(skillId);
     if (!model) relayout();
     if (anchorId && (!leafByKey[anchorKey] || leafByKey[anchorKey].skillId !== anchorId)) {
       var next = firstLeaf(anchorId);
@@ -1552,6 +1609,7 @@
   function loadStress(count) {
     if (!root.GinkgoScale || !root.GinkgoRender || !svg) return stats();
     var pack = root.GinkgoScale.stressCatalog(count);
+    cachedStates = null;
     shape = pack.shape;
     var states = {};
     var row = [];

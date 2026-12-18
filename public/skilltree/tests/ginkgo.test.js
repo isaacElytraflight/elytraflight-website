@@ -5821,6 +5821,39 @@ async function overview(ctx) {
     assert.ok(after.copies.length >= 1, JSON.stringify(after));
     assert.strictEqual(after.ident, before.ident, 'a one-skill refresh keeps the same world');
     assert.ok(after.stats.leaves > 20, JSON.stringify(after.stats));
+    const covered = await p.evaluate(() => {
+      window.GinkgoLive.setCovered(true);
+      const raw = JSON.parse(localStorage.getItem('skilltree.progress.v1') || '{"skills":{}}');
+      raw.skills = raw.skills || {};
+      raw.skills['sinusoid-resp'] = { tier: 4, history: [] };
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify(raw));
+      window.GinkgoLive.refresh('sinusoid-resp');
+      window.GinkgoLive.setCovered(false);
+      return window.GinkgoLive.leafCopies('sinusoid-resp');
+    });
+    assert.ok(covered.length >= 1, JSON.stringify(covered));
+    await p._ctx.close();
+  });
+
+  await test('ginkgo phase 7 keyboard can enter a near leaf from the tree', async () => {
+    const p = await newPage(null, { virtual: true, viewport: { width: 1280, height: 800 } });
+    await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats().leaves > 20, { timeout: 20000 });
+    const report = await p.evaluate(() => {
+      window.GinkgoLive.zoomAt(8, 400, 300);
+      const svg = document.getElementById('ginkgoTree');
+      svg.focus();
+      svg.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      const active = document.activeElement;
+      return {
+        lod: window.GinkgoLive.stats().lod,
+        tab: document.querySelector('#treeWorld .leaf[data-skill][tabindex="0"]') ? 1 : 0,
+        onLeaf: !!(active && active.getAttribute && active.getAttribute('data-skill'))
+      };
+    });
+    assert.strictEqual(report.lod, 'near', JSON.stringify(report));
+    assert.strictEqual(report.tab, 1, JSON.stringify(report));
+    assert.strictEqual(report.onLeaf, true, JSON.stringify(report));
     await p._ctx.close();
   });
 
