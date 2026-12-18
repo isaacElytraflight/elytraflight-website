@@ -46,6 +46,7 @@
   var hoverY = 0;
   var hoverPointerType = '';
   var treeCursor = '';
+  var docHoverBound = false;
 
   function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
 
@@ -801,6 +802,14 @@
     svg.classList.toggle('drag', kind === 'grabbing');
   }
 
+  /* True when the last pointer sample is over the live tree, not a parked
+     stage or a chrome overlay such as the to-do book. */
+  function pointerOnTree() {
+    if (!svg || !svg.isConnected || hoverPointerType === 'touch' || !hoverPointerType) return false;
+    var top = document.elementFromPoint(hoverX, hoverY);
+    return !!(top && (top === svg || svg.contains(top)));
+  }
+
   /* Hover uses the click hit test (badge, then playable leaf). Touch never
      sticks a pointer cursor. Does not relayout badges or redraw. Camera
      moves and paints call this too, so a stationary pointer stays honest. */
@@ -813,7 +822,7 @@
       setTreeCursor('grabbing');
       return;
     }
-    if (hoverPointerType === 'touch' || !hoverPointerType) {
+    if (!pointerOnTree()) {
       setTreeCursor('grab');
       return;
     }
@@ -828,8 +837,13 @@
     applyHoverCursor();
   }
 
+  /* Keep the last pointer sample while the tree is parked, so uncovering
+     can restore the cursor without a stale hit from before the quiz. */
+  function onDocPointerMove(e) {
+    noteHover(e);
+  }
+
   function onPointerLeave() {
-    hoverPointerType = '';
     if (!draggingNow()) setTreeCursor('grab');
   }
 
@@ -1040,6 +1054,10 @@
     svg.addEventListener('pointerleave', onPointerLeave);
     svg.addEventListener('wheel', onWheel, { passive: false });
     svg.addEventListener('keydown', onKeyDown);
+    if (!docHoverBound) {
+      docHoverBound = true;
+      document.addEventListener('pointermove', onDocPointerMove);
+    }
   }
 
   function watchSize(host) {
