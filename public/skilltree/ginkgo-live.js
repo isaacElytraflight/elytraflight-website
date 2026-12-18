@@ -168,6 +168,11 @@
 
   function showReadyBitmap() {
     if (!svg || !model || covered || !root.GinkgoRender) return;
+    /* The overview signature is zoom-only: the bitmap is the whole tree and
+       the canvas position applies the camera. A same-zoom build can finish
+       after a badge click and would cover the vector highlight, so a fly or
+       a held target keeps the vectors up. */
+    if (flying || crispHold) return;
     if (!overviewHold && !treeOnScreen()) return;
     var opts = panOptions();
     if (!root.GinkgoRender.usePanBitmap(svg, model, view.k, true, opts)) return;
@@ -188,11 +193,12 @@
     bitmapTimer = setTimeout(function () {
       bitmapTimer = 0;
       if (covered || !svg || !model || !root.GinkgoRender) return;
-      if (!treeOnScreen()) return;
+      if (flying || crispHold || !treeOnScreen()) return;
       var opts = panOptions();
       if (!root.GinkgoRender.panBitmapEligible(model, view.k)) return;
       root.GinkgoRender.ensurePanBitmap(svg, model, opts).then(function (ok) {
         if (!ok || !svg || !root.GinkgoRender) return;
+        if (flying || crispHold) return;
         if (!root.GinkgoRender.panBitmapMatches(svg, view.k, panOptions())) {
           root.GinkgoRender.invalidatePanBitmap(svg);
           return;
@@ -631,6 +637,8 @@
   function onPointerDown(e) {
     if (covered || (e.button != null && e.button !== 0)) return;
     if (e.target && e.target.closest && e.target.closest('.zoomctl')) return;
+    /* Freeze a fly before the drag or pinch origin is captured. */
+    stopFly();
     pointers[e.pointerId] = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY };
     if (svg.setPointerCapture) {
       try { svg.setPointerCapture(e.pointerId); } catch (err) { }
@@ -653,6 +661,11 @@
     pt.y = e.clientY;
     if (pinch && pointerCount() >= 2) {
       var dist = Math.max(1, pinchSpan());
+      if (flying) {
+        stopFly();
+        pinch.k = view.k;
+        pinch.dist = dist;
+      }
       var rect = svg.getBoundingClientRect();
       var ids = Object.keys(pointers);
       var cx = (pointers[ids[0]].x + pointers[ids[1]].x) / 2 - rect.left;
@@ -671,6 +684,15 @@
     var dy = e.clientY - drag.cy;
     if (!drag.moved && Math.hypot(dx, dy) > TAP) drag.moved = true;
     if (!drag.moved) return;
+    if (flying) {
+      stopFly();
+      drag.x = view.x;
+      drag.y = view.y;
+      drag.cx = e.clientX;
+      drag.cy = e.clientY;
+      dx = 0;
+      dy = 0;
+    }
     crispHold = false;
     view.x = drag.x + dx;
     view.y = drag.y + dy;

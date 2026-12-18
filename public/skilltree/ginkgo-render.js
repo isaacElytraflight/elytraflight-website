@@ -2009,8 +2009,8 @@
 
   function identityStamp(model, options) {
     var h = 0x811c9dc5;
-    var sel = options && options.selected;
-    h = mixHash(h, sel ? sel.kind + ':' + sel.id : '');
+    /* Selection stays out of this stamp. applyTargetHighlight paints it, so a
+       badge key does not rebuild the world and drop keyboard focus. */
     model.limbs.forEach(function (limb) {
       h = mixHash(h, limb.id);
       h = mixHash(h, limb.discipline || '');
@@ -2933,6 +2933,21 @@
     }
   }
 
+  /* The focused badge key, when that badge is inside this world. */
+  function badgeFocusKey(world) {
+    var node = document.activeElement;
+    if (!node || !world || !world.contains(node) || !node.classList || !node.classList.contains('label-badge')) return '';
+    return node.getAttribute('data-key') || '';
+  }
+
+  /* Put keyboard focus back on a badge a redraw moved or rebuilt. */
+  function restoreBadgeFocus(world, key) {
+    if (!key || !world || /["\\]/.test(key)) return;
+    var node = world.querySelector('.label-badge[data-key="' + key + '"]');
+    if (!node || document.activeElement === node) return;
+    if (node.focus) node.focus({ preventScroll: true });
+  }
+
   function draw(svg, model, options) {
     if (!model) return;
     frameWork.draws += 1;
@@ -2943,6 +2958,7 @@
     alignWood(defs, model.trunk);
     var world = svg.querySelector('#treeWorld');
     if (!world) return;
+    var focusKey = badgeFocusKey(world);
     var ident = identityStamp(model, options);
     var pose = poseStamp(model);
     if (world.dataset.ident !== ident) {
@@ -2968,6 +2984,7 @@
       }
       syncLabelLayers(world, model, options);
     }
+    restoreBadgeFocus(world, focusKey);
     applyTargetHighlight(world, options && options.selected);
     syncSparkles(svg);
   }

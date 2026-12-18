@@ -15676,6 +15676,26 @@ async function test(name, fn) {
         x: Live.camera().x,
         moved: Math.abs(Live.camera().k - beforeSkill.k) > 0.02
       };
+      const skillKey = showBadge('skill', 'alpha');
+      const identBeforeKey = worldNode.dataset.ident;
+      skillKey.focus();
+      const focusedBefore = document.activeElement === skillKey;
+      picked = '';
+      skillKey.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      const firstPicked = picked;
+      const focusNode = document.activeElement;
+      const focusKept = !!(focusNode && focusNode.getAttribute && focusNode.getAttribute('data-skill') === 'alpha');
+      picked = '';
+      if (focusKept) focusNode.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
+      const keyRepeat = {
+        kept: focusKept,
+        picked: picked,
+        firstPicked: firstPicked,
+        focusedBefore: focusedBefore,
+        connected: skillKey.isConnected,
+        ident: worldNode.dataset.ident === identBeforeKey,
+        active: focusNode ? (focusNode.id || focusNode.tagName) : ''
+      };
       const beta = svg.querySelector('.leaf[data-skill="beta"]');
       const ident = worldNode.dataset.ident;
       states.beta = 'ready';
@@ -15693,6 +15713,30 @@ async function test(name, fn) {
       const cancelK = Live.camera().k;
       await new Promise(resolve => setTimeout(resolve, 480));
       const cancel = { held: Math.abs(Live.camera().k - cancelK) < 1e-6, changed: Math.abs(cancelK - kBeforeCancel) > 0.01 };
+      const preDrag = Live.camera();
+      Live.highlight('delta', true);
+      svg.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 7, clientX: 120, clientY: 120, button: 0 }));
+      svg.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, cancelable: true, pointerId: 7, clientX: 200, clientY: 160, button: 0 }));
+      const dragged = Live.camera();
+      svg.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 7, clientX: 200, clientY: 160, button: 0 }));
+      await new Promise(resolve => setTimeout(resolve, 480));
+      const settled = Live.camera();
+      const dragFly = {
+        dx: dragged.x - preDrag.x,
+        dy: dragged.y - preDrag.y,
+        held: Math.abs(settled.x - dragged.x) < 0.5 && Math.abs(settled.y - dragged.y) < 0.5 && Math.abs(settled.k - dragged.k) < 1e-6
+      };
+      Live.fit();
+      R.invalidatePanBitmap(svg);
+      Live.refresh();
+      Live.highlight('alpha', false);
+      await new Promise(resolve => setTimeout(resolve, 250));
+      const worldNow = svg.querySelector('#treeWorld');
+      const staleBitmap = {
+        world: worldNow ? worldNow.style.display : 'missing',
+        bitmap: R.panBitmapVisible(svg),
+        ring: svg.querySelectorAll('#ginkgoTargets .leaf-target').length
+      };
       document.documentElement.classList.add('sky-night');
       document.documentElement.classList.remove('sky-day');
       Live.refresh();
@@ -15740,8 +15784,11 @@ async function test(name, fn) {
         courseFly: courseFly,
         chapterFly: chapterFly,
         skillClick: skillClick,
+        keyRepeat: keyRepeat,
         incremental: incremental,
         cancel: cancel,
+        dragFly: dragFly,
+        staleBitmap: staleBitmap,
         night: night,
         day: day,
         phone: phone
@@ -15785,6 +15832,12 @@ async function test(name, fn) {
     assert.strictEqual(report.skillClick.picked, 'alpha');
     assert.ok(report.skillClick.ring > 0, JSON.stringify(report.skillClick));
     assert.strictEqual(report.skillClick.moved, false);
+    assert.strictEqual(report.keyRepeat.focusedBefore, true);
+    assert.strictEqual(report.keyRepeat.firstPicked, 'alpha');
+    assert.strictEqual(report.keyRepeat.kept, true, JSON.stringify(report.keyRepeat));
+    assert.strictEqual(report.keyRepeat.picked, 'alpha');
+    assert.strictEqual(report.keyRepeat.connected, true);
+    assert.strictEqual(report.keyRepeat.ident, true);
     assert.strictEqual(report.incremental.same, true);
     assert.strictEqual(report.incremental.state, 'ready');
     assert.strictEqual(report.incremental.spark, 'float');
@@ -15792,6 +15845,11 @@ async function test(name, fn) {
     assert.strictEqual(report.incremental.running, true);
     assert.strictEqual(report.cancel.changed, true);
     assert.strictEqual(report.cancel.held, true);
+    assert.ok(Math.abs(report.dragFly.dx - 80) < 1 && Math.abs(report.dragFly.dy - 40) < 1, JSON.stringify(report.dragFly));
+    assert.strictEqual(report.dragFly.held, true, JSON.stringify(report.dragFly));
+    assert.strictEqual(report.staleBitmap.world, '', JSON.stringify(report.staleBitmap));
+    assert.strictEqual(report.staleBitmap.bitmap, false, JSON.stringify(report.staleBitmap));
+    assert.ok(report.staleBitmap.ring > 0, JSON.stringify(report.staleBitmap));
     assert.strictEqual(report.night, '#10182a');
     assert.strictEqual(report.day, '#fffaf2');
     assert.ok(report.phone.width <= 390 && report.phone.width > 300, JSON.stringify(report.phone));
