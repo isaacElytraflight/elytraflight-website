@@ -84,13 +84,20 @@ class ContentPathTests(unittest.TestCase):
         self.assertTrue(run_gates.decide_browser(["tools/skilltree-content/run_gates.py"], None)[0])
 
     def test_reference_gate_scans_every_shell_module(self):
+        """The expected names are listed here, not taken from the helper under test."""
         public = os.path.join(reference_gate.ROOT, "public", "skilltree")
-        scripts = reference_gate.learner_ui_scripts(public)
         scanned = set(reference_gate.targets())
-        self.assertGreater(len(scripts), 1)
-        for path in scripts:
-            self.assertIn(path, scanned)
+        self.assertIn(os.path.join(public, "skilltree.js"), scanned)
         self.assertIn(os.path.join(public, "index.html"), scanned)
+        for name in ("skilltree-quiz.js", "skilltree-exam.js", "skilltree-scope.js", "skilltree-profile.js"):
+            self.assertIn(os.path.join(public, name), scanned)
+        modules = [
+            name for name in os.listdir(public)
+            if name.startswith("skilltree-") and name.endswith(".js")
+        ]
+        self.assertGreater(len(modules), 1)
+        for name in modules:
+            self.assertIn(os.path.join(public, name), scanned)
 
     def test_a_ui_path_runs_the_suite(self):
         run, why = run_gates.decide_browser(

@@ -280,10 +280,18 @@ def self_check(rules, labels):
             bad.append((pointer, value, expect_hit, found[:2]))
     missing = [label for label in (ee, me, generic, nlo) if label not in labels]
     public = os.path.join(ROOT, "public", "skilltree")
-    scripts = learner_ui_scripts(public)
     scanned = set(targets())
-    if len(scripts) < 2 or any(path not in scanned for path in scripts):
-        bad.append(("targets", "skilltree modules", True, [os.path.relpath(p, ROOT) for p in scripts]))
+    # Listed here, not via learner_ui_scripts, so a helper that drops a module
+    # fails this check instead of agreeing with itself.
+    expected = [os.path.join(public, "skilltree.js")]
+    expected.extend(
+        os.path.join(public, name)
+        for name in sorted(os.listdir(public))
+        if name.startswith("skilltree-") and name.endswith(".js")
+    )
+    missed = [os.path.relpath(path, ROOT) for path in expected if path not in scanned]
+    if len(expected) < 2 or missed:
+        bad.append(("targets", "skilltree modules", True, missed or expected))
     if missing or bad:
         print("FAILED reference gate self-check")
         for label in missing:
