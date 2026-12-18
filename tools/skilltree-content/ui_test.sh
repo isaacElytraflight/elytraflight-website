@@ -74,8 +74,19 @@ main() {
   fi
 
   if [[ ${1:-} == --list ]]; then
-    rg -o --no-filename --no-line-number --max-columns 200 "await test\\(['\"\`][^'\"\`]*${2:-}[^'\"\`]*" "$tests/test.js" \
-      | sed -E "s/^await test\\(['\"\`]//" | head -n 40
+    # Names live in the feature files. Read them in the order test.js loads
+    # each file so the 40-line cap is stable. test.js itself is only the runner.
+    local listed=()
+    local file
+    while IFS= read -r file; do
+      listed+=("$tests/$file")
+    done < <(sed -n "s/^const [A-Za-z0-9_]* = require('\\.\\/\\(.*\\.test\\.js\\)');/\\1/p" "$tests/test.js")
+    # One file at a time. rg reorders parallel inputs, and --list is capped at 40.
+    {
+      for file in "${listed[@]}"; do
+        rg -o --no-filename --no-line-number --max-columns 200 "await test\\(['\"\`][^'\"\`]*${2:-}[^'\"\`]*" "$file" || true
+      done
+    } | sed -E "s/^await test\\(['\"\`]//" | head -n 40
     exit 0
   fi
 
@@ -96,7 +107,7 @@ main() {
       || { echo "ui_test: npm install failed in public/skilltree/tests" >&2; exit 2; }
   fi
   local chrome=${SKILLTREE_CHROME:-/usr/bin/google-chrome}
-  [[ -x $chrome ]] || { echo "ui_test: $chrome missing (test.js hard-codes /usr/bin/google-chrome)" >&2; exit 2; }
+  [[ -x $chrome ]] || { echo "ui_test: $chrome missing (harness.js launches /usr/bin/google-chrome)" >&2; exit 2; }
 
   if ! curl -fs -o /dev/null "$url"; then
     setsid nohup python3 -m http.server "$port" --bind 127.0.0.1 --directory "$root/public" >"${TMPDIR:-/tmp}/skilltree-server.log" 2>&1 &

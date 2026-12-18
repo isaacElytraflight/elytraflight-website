@@ -1,0 +1,394 @@
+/**
+ * Admin analytics dashboard and the tutor-usage dashboard.
+ * Loaded by test.js, which runs these functions in the original suite order.
+ * ctx is the shared harness (test, newPage, fixture helpers). Names this
+ * file publishes for a later file are written back onto ctx before return.
+ */
+
+async function admin(ctx) {
+  const {
+    fs,
+    path,
+    assert,
+    BASE_URL,
+    newPage,
+    test,
+  } = ctx;
+  const ADMIN_URL = BASE_URL.replace(/skilltree\/?$/, 'skilltree/admin.html');
+  const dashFixture = {
+    ok: true,
+    thresholds: { min_attempts_difficulty: 20, hard_below: 0.2, easy_above: 0.95, min_attempts_distractor: 15, many_flags: 5 },
+    usage: {
+      installs: 12,
+      signed_in_users: 4,
+      returning_installs: 3,
+      sessions: 20,
+      quiz_starts: 9,
+      quiz_finishes: 6,
+      quiz_leaves: 3,
+      answers: 40,
+      answer_accuracy: 0.725,
+      courses: [{ id: 'ee105-ucb', opens: 5 }],
+      skills: [{ id: 'bode', opens: 4 }],
+      focus: [{ id: 'me132', sets: 2 }, { id: 'all', sets: 1 }],
+      skill_dropoff: [{ skill_id: 'bode', question_index: 1, leaves: 2 }],
+      course_stops: [{ box_id: 'ee105-ucb', skill_id: 'phasors', learners: 2 }]
+    },
+    questions: [{
+      question_id: 'bode-r1-q1',
+      skill_id: 'bode',
+      attempts: 30,
+      correct: 4,
+      p_correct: 0.1333,
+      flags: 6,
+      flag_rate: 0.2,
+      flag_reasons: { wrong: 4, unclear: 1, typo: 1, figure: 0, other: 0 },
+      choices: [
+        { choice: 0, picks: 4, correct_picks: 4 },
+        { choice: 2, picks: 18, correct_picks: 0 }
+      ],
+      alerts: ['distractor', 'too_hard', 'many_flags']
+    }],
+    alerts: [{
+      question_id: 'bode-r1-q1',
+      skill_id: 'bode',
+      attempts: 30,
+      correct: 4,
+      p_correct: 0.1333,
+      flags: 6,
+      flag_rate: 0.2,
+      flag_reasons: { wrong: 4, unclear: 1, typo: 1, figure: 0, other: 0 },
+      choices: [
+        { choice: 0, picks: 4, correct_picks: 4 },
+        { choice: 2, picks: 18, correct_picks: 0 }
+      ],
+      alerts: ['distractor', 'too_hard', 'many_flags'],
+      comments: ['The figure label is easy to miss.']
+    }]
+  };
+
+  await test('admin page shows analytics only to the owner', async () => {
+    const guest = await newPage();
+    guest._dashboardBody = dashFixture;
+    await guest.goto(ADMIN_URL, { waitUntil: 'networkidle0' });
+    await guest.waitForSelector('#sgSign');
+    assert.strictEqual(await guest.$('#sgDash'), null);
+    assert(!/bode-r1-q1|Question alerts/.test(await guest.evaluate(() => document.body.innerText)));
+    assert.strictEqual(guest._dashboardPosts.length, 0);
+    await guest._ctx.close();
+
+    const session = {
+      access_token: 'user-access-token',
+      user: { id: '22222222-2222-4222-8222-222222222222', email: 'ada@example.com' }
+    };
+    const stranger = await newPage(null, { session });
+    stranger._dashboardBody = { ok: false };
+    await stranger.goto(ADMIN_URL, { waitUntil: 'networkidle0' });
+    await stranger.waitForSelector('#sgDenied');
+    const strangerText = await stranger.evaluate(() => document.body.innerText);
+    assert(/Admins only/.test(strangerText));
+    assert(!/Question alerts|bode-r1-q1|Returning/.test(strangerText));
+    assert.strictEqual(stranger._dashboardPosts.length, 1);
+    assert.strictEqual(stranger._dashboardPosts[0].method, 'POST');
+    assert.strictEqual(stranger._dashboardPosts[0].headers.authorization, 'Bearer user-access-token');
+    await stranger._ctx.close();
+
+    const owner = await newPage(null, { session });
+    owner._dashboardBody = dashFixture;
+    await owner.goto(ADMIN_URL, { waitUntil: 'networkidle0' });
+    await owner.waitForSelector('#sgDash');
+    await owner.waitForSelector('#sgAlerts');
+    const text = await owner.evaluate(() => document.body.innerText);
+    assert(/Usage and question alerts/.test(text));
+    assert(/A distractor is picked more often than the key/.test(text));
+    assert(/Very hard/.test(text));
+    assert(/Many flags/.test(text));
+    assert(/bode-r1-q1/.test(text));
+    assert(/Choice 2 · 18 picks · distractor/.test(text));
+    assert(/The figure label is easy to miss/.test(text));
+    assert(/Returning/.test(text));
+    assert(/Bode plots/.test(text));
+    if (fs.existsSync('/opt/cursor/artifacts')) {
+      await owner.screenshot({ path: '/opt/cursor/artifacts/skillgrove-admin-dashboard.png', fullPage: true });
+    }
+    await owner._ctx.close();
+  });
+
+  await test('admin page follows a magic-link or Google session without a reload', async () => {
+    const p = await newPage();
+    p._dashboardBody = dashFixture;
+    await p.goto(ADMIN_URL, { waitUntil: 'networkidle0' });
+    await p.waitForSelector('#sgSign');
+    assert.strictEqual(await p.$('#sgDash'), null);
+    const session = {
+      access_token: 'user-access-token',
+      user: { id: '22222222-2222-4222-8222-222222222222', email: 'ada@example.com' }
+    };
+    await p.evaluate(next => {
+      const listeners = window.__authListeners || [];
+      if (!listeners.length) throw new Error('admin page did not subscribe to auth changes');
+      listeners.forEach(cb => cb('SIGNED_IN', next));
+    }, session);
+    await p.waitForSelector('#sgDash', { timeout: 10000 });
+    assert(/Usage and question alerts/.test(await p.evaluate(() => document.body.innerText)));
+    assert.strictEqual(await p.$eval('#sgWho', e => e.textContent), 'ada@example.com');
+    assert.strictEqual(p._dashboardPosts.length, 1);
+    assert.strictEqual(p._dashboardPosts[0].headers.authorization, 'Bearer user-access-token');
+    await p._ctx.close();
+  });
+  ctx.ADMIN_URL = ADMIN_URL;
+  ctx.dashFixture = dashFixture;
+}
+
+async function tutorUsage(ctx) {
+  const {
+    fs,
+    path,
+    assert,
+    REPO,
+    sleep,
+    newPage,
+    test,
+    ADMIN_URL,
+    dashFixture,
+  } = ctx;
+  await test('tutor usage migration checks the admin and clamps the range', async () => {
+    const sql = fs.readFileSync(path.join(REPO, 'skilltree/supabase/migrations/20261214180000_admin_tutor_usage.sql'), 'utf8');
+    assert(/create or replace function public\.admin_tutor_usage\(range_days int/.test(sql));
+    assert(/security definer/i.test(sql));
+    assert(/set search_path = public/.test(sql));
+    assert(/public\.is_skillgrove_admin\(\)/.test(sql));
+    assert(/raise exception 'Admins only' using errcode = '42501'/.test(sql));
+    const raiseAt = sql.indexOf("raise exception 'Admins only'");
+    const readAt = sql.indexOf('from public.tutor_usage_daily');
+    assert(raiseAt > 0 && readAt > raiseAt, 'the admin check runs before the table is read');
+    assert(/least\(range_days, 3660\)/.test(sql));
+    assert(/revoke all on function public\.admin_tutor_usage\(int\) from public, anon, authenticated/.test(sql));
+    assert(/grant execute on function public\.admin_tutor_usage\(int\) to authenticated/.test(sql));
+    assert(!/grant execute on function public\.admin_tutor_usage\(int\) to (anon|public)/.test(sql));
+    assert(!/create policy/i.test(sql));
+    assert(!/alter table public\.tutor_usage_daily/i.test(sql));
+    assert(!/request_count/.test(sql));
+    assert(!/execute\s+format/i.test(sql));
+    assert(!/execute\s+'/i.test(sql));
+    assert(!/service_role/i.test(sql));
+    assert(/'user_id', user_id/.test(sql));
+    assert(/'email', email/.test(sql));
+  });
+
+  await test('tutor usage dashboard aggregates daily spend, cumulative, and totals', async () => {
+    const p = await newPage(null, { session: tutorSession });
+    p._dashboardBody = dashFixture;
+    p._tutorHold = { '30': true };
+    p._tutorBody = () => tutorRich;
+    await p.goto(ADMIN_URL, { waitUntil: 'domcontentloaded' });
+    await p.waitForSelector('#sgTutorStatus');
+    const early = await p.$eval('#sgTutor', el => ({
+      text: el.innerText,
+      chart: !!el.querySelector('svg'),
+      totals: !!el.querySelector('#sgTutorTotals')
+    }));
+    assert(/Loading usage/.test(early.text), early.text);
+    assert.strictEqual(early.chart, false);
+    assert.strictEqual(early.totals, false);
+    assert(!/\$/.test(early.text), early.text);
+    const held = (p._tutorHeld || []).find(item => item.range === '30');
+    assert(held, 'the first usage request was not held');
+    held.respond(tutorRich);
+    await p.waitForSelector('#sgTutorSpend');
+    const stats = await p.$$eval('#sgTutorTotals .stat', nodes => nodes.map(node => ({
+      value: node.querySelector('b').textContent,
+      label: node.querySelector('span').textContent
+    })));
+    assert.deepStrictEqual(stats, [
+      { value: '$1.50', label: 'All-time spend' },
+      { value: '$0.80', label: 'This month' },
+      { value: '1,500', label: 'Input tokens' },
+      { value: '40', label: 'Output tokens' },
+      { value: '4', label: 'Tutor users' },
+      { value: '$0.75', label: 'In this range' }
+    ]);
+    const rows = await p.$$eval('#sgTutorSpend [data-day]', nodes => nodes.map(node => ({
+      day: node.getAttribute('data-day'),
+      cost: node.getAttribute('data-cost'),
+      cumulative: node.getAttribute('data-cumulative'),
+      users: node.getAttribute('data-users')
+    })));
+    assert.deepStrictEqual(rows, [
+      { day: '2026-11-30', cost: '0', cumulative: '0', users: '0' },
+      { day: '2026-12-01', cost: '0.25', cumulative: '0.25', users: '1' },
+      { day: '2026-12-02', cost: '0', cumulative: '0.25', users: '0' },
+      { day: '2026-12-03', cost: '0.5', cumulative: '0.75', users: '2' }
+    ]);
+    const spent = rows.reduce((sum, row) => sum + Number(row.cost), 0);
+    assert.strictEqual(spent, 0.75);
+    assert.strictEqual(rows[rows.length - 1].cumulative, '0.75');
+    assert.deepStrictEqual(await p.$$eval('#sgTutor table th', nodes => nodes.map(node => node.textContent)), ['User', 'Email']);
+    const text = await p.evaluate(() => document.body.innerText);
+    assert(text.includes('11111111-1111-4111-8111-111111111111'));
+    assert(text.includes('ada@example.com'));
+    assert(text.includes('bea@example.com'));
+    assert(!text.includes('secret chat line'));
+    assert(!text.includes('private transcript'));
+    assert.strictEqual(p._tutorPosts[0].headers.authorization, 'Bearer user-access-token');
+    assert.deepStrictEqual(tutorRanges(p), [30]);
+    await p.evaluate(() => {
+      window.__tutorKeys = 0;
+      document.addEventListener('keydown', () => { window.__tutorKeys += 1; });
+    });
+    await p.focus('#sgRange30');
+    assert.strictEqual(await p.evaluate(() => document.activeElement && document.activeElement.id), 'sgRange30');
+    await p.keyboard.press('ArrowLeft');
+    assert.strictEqual(await p.evaluate(() => window.__tutorKeys), 0);
+    const listeners = await p.evaluate(() => (window.__authListeners || []).length);
+    await p.evaluate(() => { window.SkillgroveAdmin.init(); window.SkillgroveAdmin.init(); });
+    assert.strictEqual(await p.evaluate(() => (window.__authListeners || []).length), listeners);
+    assert.strictEqual(listeners, 1);
+    await p.click('#sgRange7');
+    for (let i = 0; i < 40 && tutorRanges(p).filter(range => range === 7).length < 1; i++) await sleep(40);
+    await sleep(200);
+    assert.strictEqual(tutorRanges(p).filter(range => range === 7).length, 1);
+    for (const width of [600, 375]) {
+      await p.setViewport({ width: width, height: 800 });
+      const box = await p.evaluate(() => {
+        const doc = document.documentElement;
+        const spend = document.getElementById('sgTutorSpend').getBoundingClientRect();
+        const users = document.getElementById('sgTutorUsers').getBoundingClientRect();
+        return {
+          gap: doc.scrollWidth - doc.clientWidth,
+          spend: spend.width,
+          users: users.width,
+          vw: window.innerWidth
+        };
+      });
+      assert(box.gap <= 1, 'overflow at ' + width + ': ' + box.gap);
+      assert(box.spend > 80 && box.spend <= box.vw + 1, 'spend chart ' + box.spend + ' at ' + width);
+      assert(box.users > 80 && box.users <= box.vw + 1, 'users chart ' + box.users + ' at ' + width);
+    }
+    await p.setViewport({ width: 1400, height: 800 });
+    const mainWidth = await p.$eval('main', el => el.getBoundingClientRect().width);
+    assert(mainWidth <= 1100, 'main wider than 1100: ' + mainWidth);
+    await p._ctx.close();
+  });
+
+  await test('tutor usage fails closed for a non-admin and a missing RPC', async () => {
+    const stranger = await newPage(null, { session: tutorSession });
+    stranger._dashboardBody = { ok: false };
+    stranger._tutorBody = tutorRich;
+    await stranger.goto(ADMIN_URL, { waitUntil: 'networkidle0' });
+    await stranger.waitForSelector('#sgDenied');
+    const strangerText = await stranger.evaluate(() => document.body.innerText);
+    assert(/Admins only/.test(strangerText));
+    assert.strictEqual(await stranger.$('#sgTutorSpend'), null);
+    assert.strictEqual(await stranger.$('#sgTutorTotals'), null);
+    assert.strictEqual(stranger._tutorPosts.length, 0);
+    assert(!/\$0\.00/.test(strangerText));
+    await stranger._ctx.close();
+
+    const raised = await newPage(null, { session: tutorSession });
+    raised._dashboardBody = dashFixture;
+    raised._tutorMode = 'admin';
+    await raised.goto(ADMIN_URL, { waitUntil: 'networkidle0' });
+    await raised.waitForSelector('#sgDenied');
+    const raisedText = await raised.evaluate(() => document.body.innerText);
+    assert(/Admins only/.test(raisedText));
+    assert(!/Question alerts/.test(raisedText));
+    assert(!/secret chat line/.test(raisedText));
+    assert.strictEqual(await raised.$('#sgTutorSpend'), null);
+    assert.strictEqual(await raised.$('#sgTutorTotals'), null);
+    assert(!/\$0\.00/.test(raisedText));
+    assert.strictEqual(raised._tutorPosts.length, 1);
+    await raised._ctx.close();
+
+    const missing = await newPage(null, { session: tutorSession });
+    missing._dashboardBody = dashFixture;
+    missing._tutorMode = 'missing';
+    await missing.goto(ADMIN_URL, { waitUntil: 'networkidle0' });
+    await missing.waitForSelector('#sgTutorNeed');
+    await missing.waitForSelector('#sgAlerts');
+    const missingText = await missing.evaluate(() => document.body.innerText);
+    assert(/Usage dashboard needs the admin_tutor_usage migration/.test(missingText));
+    assert(!/Usage could not be loaded/.test(missingText));
+    assert(/Usage and question alerts/.test(missingText));
+    assert.strictEqual(await missing.$('#sgTutorSpend'), null);
+    assert.strictEqual(await missing.$('#sgTutorTotals'), null);
+    assert(await missing.$('#sgRanges'));
+    assert(!/\$0\.00/.test(missingText));
+    await missing._ctx.close();
+
+    const down = await newPage(null, { session: tutorSession });
+    down._dashboardBody = dashFixture;
+    down._tutorMode = 'error';
+    await down.goto(ADMIN_URL, { waitUntil: 'networkidle0' });
+    await down.waitForSelector('#sgTutorError');
+    const downText = await down.$eval('#sgTutor', el => el.innerText);
+    assert(/Usage could not be loaded/.test(downText));
+    assert(!/admin_tutor_usage migration/.test(downText));
+    assert.strictEqual(await down.$('#sgTutorSpend'), null);
+    assert.strictEqual(await down.$('#sgTutorTotals'), null);
+    assert(!/\$/.test(downText), downText);
+    down._tutorMode = null;
+    down._tutorBody = () => tutorRich;
+    const beforeRetry = tutorRanges(down).length;
+    await down.click('#sgRange30');
+    for (let i = 0; i < 40 && tutorRanges(down).length < beforeRetry + 1; i++) await sleep(40);
+    await down.waitForSelector('#sgTutorSpend');
+    assert.strictEqual(tutorRanges(down)[tutorRanges(down).length - 1], 30);
+    assert(/\$1\.50/.test(await down.evaluate(() => document.body.innerText)));
+    await down._ctx.close();
+  });
+
+  await test('tutor usage same-range click during a request keeps the in-flight success', async () => {
+    const p = await newPage(null, { session: tutorSession });
+    p._dashboardBody = dashFixture;
+    p._tutorHold = { '30': true };
+    p._tutorBody = () => tutorRich;
+    await p.goto(ADMIN_URL, { waitUntil: 'domcontentloaded' });
+    await p.waitForSelector('#sgTutorStatus');
+    for (let i = 0; i < 50 && !(p._tutorHeld || []).some(item => item.range === '30'); i++) await sleep(40);
+    const held = (p._tutorHeld || []).find(item => item.range === '30');
+    assert(held, 'the first usage request was not held');
+    p._tutorMode = 'error';
+    await p.click('#sgRange30');
+    await sleep(250);
+    assert.strictEqual(tutorRanges(p).filter(range => range === 30).length, 1);
+    p._tutorMode = null;
+    held.respond(tutorRich);
+    await p.waitForSelector('#sgTutorSpend');
+    assert.strictEqual(await p.$('#sgTutorError'), null);
+    assert(/\$1\.50/.test(await p.evaluate(() => document.body.innerText)));
+    await p._ctx.close();
+  });
+
+  await test('tutor usage range toggle ignores a late stale response', async () => {
+    const thirty = tutorSlice('thirty@example.com', 3, '2026-12-10');
+    const seven = tutorSlice('seven@example.com', 0.2, '2026-12-08');
+    const ninety = tutorSlice('ninety@example.com', 9, '2026-12-01');
+    const p = await newPage(null, { session: tutorSession });
+    p._dashboardBody = dashFixture;
+    p._tutorBody = range => range === 7 ? seven : range === 90 ? ninety : thirty;
+    await p.goto(ADMIN_URL, { waitUntil: 'networkidle0' });
+    await p.waitForSelector('#sgTutorSpend');
+    assert(/thirty@example.com/.test(await p.evaluate(() => document.body.innerText)));
+    p._tutorHold = { '90': true };
+    await p.click('#sgRange90');
+    for (let i = 0; i < 50 && !(p._tutorHeld || []).some(item => item.range === '90'); i++) await sleep(40);
+    assert((p._tutorHeld || []).some(item => item.range === '90'), 'the 90-day request was not held');
+    await p.click('#sgRange7');
+    await p.waitForFunction(() => document.body.innerText.includes('seven@example.com'));
+    const late = p._tutorHeld.find(item => item.range === '90');
+    late.respond(ninety);
+    await sleep(300);
+    const text = await p.evaluate(() => document.body.innerText);
+    assert(/seven@example.com/.test(text));
+    assert(!/ninety@example.com/.test(text));
+    assert(!/thirty@example.com/.test(text));
+    assert.strictEqual(await p.$eval('#sgRange7', el => el.getAttribute('aria-pressed')), 'true');
+    assert.strictEqual(await p.$eval('#sgRange90', el => el.getAttribute('aria-pressed')), 'false');
+    assert.strictEqual(await p.$eval('#sgTutorSpend [data-cost]', el => el.getAttribute('data-cost')), '0.2');
+    assert.deepStrictEqual(tutorRanges(p), [30, 90, 7]);
+    await p._ctx.close();
+  });
+}
+
+module.exports = { admin, tutorUsage };

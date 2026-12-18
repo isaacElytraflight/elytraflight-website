@@ -1,0 +1,568 @@
+/**
+ * Quiz rounds, sounds, the session queue, figures, and the quiz-open class.
+ * Loaded by test.js, which runs these functions in the original suite order.
+ * ctx is the shared harness (test, newPage, fixture helpers). Names this
+ * file publishes for a later file are written back onto ctx before return.
+ */
+
+async function core(ctx) {
+  const {
+    path,
+    assert,
+    SHOTS_DIR,
+    NSKILL,
+    NPLAY,
+    NSOON,
+    EDGES,
+    GRID,
+    sleep,
+    showTree,
+    newPage,
+    store,
+    T,
+    now,
+    DAY,
+    showAll,
+    openSkill,
+    installAudioMock,
+    takeSoundNotes,
+    noteBursts,
+    answerQuiz,
+    test,
+  } = ctx;
+  await test(`initial render: everything is selected, playable only starts on, grid lists ${GRID} slots`, async () => {
+    const p = await newPage();
+    const r = await p.evaluate(() => ({
+      tree: document.querySelectorAll('#world .tile').length,
+      grid: document.querySelectorAll('#gridView .tile').length,
+      soon: document.querySelectorAll('#world .tile.soon').length,
+      soonDim: document.querySelectorAll('#world .tile.soon.dim').length,
+      ready: [...document.querySelectorAll('#world .tile.ready')].map(t => t.dataset.id).sort(),
+      blobs: document.querySelectorAll('.blob').length,
+      paths: document.querySelectorAll('#edges path').length,
+      title: document.querySelector('h1').textContent,
+      play: document.getElementById('onlyPlay').checked,
+      focus: new URLSearchParams(location.search).get('focus'),
+      button: document.getElementById('scopeToggle').textContent,
+      scope: window.__skillgrove.collections.scope()
+    }));
+    assert.strictEqual(r.tree, NSKILL, 'a new profile draws every skill');
+    assert.strictEqual(r.grid, GRID);
+    assert.strictEqual(r.soon, NSOON);
+    assert.strictEqual(r.soonDim, NSOON, 'playable only dims coming-soon skills on the tree');
+    assert.ok(r.ready.length > 0, 'ready skills are on the tree');
+    assert.ok(r.blobs > 0, 'selecting every course draws course regions');
+    assert.strictEqual(r.paths, EDGES);
+    assert.strictEqual(r.play, true);
+    assert.strictEqual(r.focus, null, 'a new profile does not invent a focus parameter');
+    assert.strictEqual(r.scope, null);
+    assert.strictEqual(r.button, 'All boxes');
+    assert.strictEqual(r.title, "Elytraflight's Skill Tree");
+    await p.screenshot({ path: path.join(SHOTS_DIR, '01_tree_home.png') });
+    await p._ctx.close();
+  });
+
+  await test('coming-soon skills cannot start; skills with banks can', async () => {
+    const p = await newPage();
+    await showAll(p);
+    await showTree(p);
+    const soon = await p.$$eval('#world .tile.soon', els => els.map(e => e.dataset.id));
+    assert.strictEqual(soon.length, NSOON);
+    const legend = await p.$eval('#stats', e => e.textContent);
+    assert(legend.includes('Coming soon'), legend);
+    if (soon.length) {
+      await openSkill(p, soon[0]);
+      const txt = await p.$eval('#panel', e => e.textContent);
+      assert(/Coming soon/.test(txt));
+      assert(!(await p.$('#startBtn')));
+      await p.screenshot({ path: path.join(SHOTS_DIR, '02_panel_coming_soon.png') });
+    } else {
+      await openSkill(p, 'ro');
+      assert(await p.$('#startBtn'), 'a skill with a bank can start');
+      assert(!/Coming soon/.test(await p.$eval('#panel', e => e.textContent)));
+      await p.screenshot({ path: path.join(SHOTS_DIR, '02_panel_playable.png') });
+    }
+    await p._ctx.close();
+  });
+
+  await test('round 1 on bode -> Practiced, persists after reload; tree colored', async () => {
+    const p = await newPage();
+    await openSkill(p, 'bode');
+    await p.screenshot({ path: path.join(SHOTS_DIR, '03_panel_bode.png') });
+    await p.click('#startBtn');
+    await sleep(1000);
+    
+    await p.waitForSelector('.prog', { timeout: 10000 });
+    assert(/not a mastery challenge/.test(await p.$eval('#rule', e => e.textContent)));
+    await answerQuiz(p, 'bode', [true, false, true]);
+    assert.strictEqual(await p.$eval('#score', e => e.textContent), '2 / 3');
+    assert.strictEqual(await p.$eval('#newTier', e => e.textContent), 'Practiced');
+    await p.screenshot({ path: path.join(SHOTS_DIR, '04_result_round1.png') });
+    
+    let s = await store(p);
+    assert.strictEqual(s.version, 1);
+    assert.strictEqual(s.skills.bode.tier, 1);
+    assert(s.skills.bode.lastPracticed > now - 60000);
+    assert.strictEqual(s.skills.bode.history.length, 1);
+    
+    await p.reload();
+    await sleep(500);
+    s = await store(p);
+    assert.strictEqual(s.skills.bode.tier, 1);
+    
+    const cls = await p.$eval('#world .tile[data-id="bode"]', e => e.className);
+    assert(/\bt1\b/.test(cls), cls);
+    const fmt = v => (v < 10 ? v.toFixed(1) : String(Math.round(v)));
+    const stats = await p.$eval('#stats', e => e.textContent);
+    assert.strictEqual(await p.$eval('#pctTxt', e => e.textContent), fmt(1 / (4 * NSKILL) * 100) + '%');
+    assert(stats.includes(fmt(1 / (4 * NPLAY) * 100) + '% of playable'), stats);
+    await p._ctx.close();
+  });
+
+  await test('failing a challenge keeps tier, history records fail; retry pass -> Level 1', async () => {
+    const p = await newPage(T({ bode: { tier: 1, lastPracticed: now - 3 * DAY, history: [] } }));
+    await openSkill(p, 'bode');
+    assert(/Start mastery challenge → Level 1/.test(await p.$eval('#startBtn', e => e.textContent)));
+    await p.click('#startBtn');
+    await sleep(1000);
+    
+    await p.waitForSelector('.prog', { timeout: 10000 });
+    assert(/at least 2 of 3/.test(await p.$eval('#rule', e => e.textContent)));
+    await answerQuiz(p, 'bode', [false, true, false]);
+    assert.strictEqual(await p.$eval('#score', e => e.textContent), '1 / 3');
+    assert(/stays at Practiced/.test(await p.$eval('#failNote', e => e.textContent)));
+    
+    let s = await store(p);
+    assert.strictEqual(s.skills.bode.tier, 1);
+    assert.strictEqual(s.skills.bode.history.length, 1);
+    assert.strictEqual(s.skills.bode.history[0].passed, false);
+    
+    await p.click('#resRetry');
+    await sleep(1000);
+    await p.waitForSelector('.prog', { timeout: 10000 });
+    await answerQuiz(p, 'bode', [true, true, false]);
+    assert.strictEqual(await p.$eval('#score', e => e.textContent), '2 / 3');
+    assert.strictEqual(await p.$eval('#newTier', e => e.textContent), 'Level 1');
+    
+    s = await store(p);
+    assert.strictEqual(s.skills.bode.tier, 2);
+    assert.strictEqual(s.skills.bode.history.length, 2);
+    await p._ctx.close();
+  });
+
+  await test('full climb: Level 2 -> Mastered, review mode changes nothing', async () => {
+    const p = await newPage(T({ bode: { tier: 3, lastPracticed: now - DAY, history: [] } }));
+    await openSkill(p, 'bode');
+    await p.click('#startBtn');
+    await sleep(1000);
+    await p.waitForSelector('.prog', { timeout: 10000 });
+    await answerQuiz(p, 'bode', [true, true, true]);
+    assert.strictEqual(await p.$eval('#newTier', e => e.textContent), 'Mastered');
+    assert.strictEqual((await store(p)).skills.bode.tier, 4);
+    await p.click('#resBack');
+    await sleep(500);
+    assert(/Mastered/.test(await p.$eval('#panelTier', e => e.textContent)));
+    await p.screenshot({ path: path.join(SHOTS_DIR, '05_panel_mastered.png') });
+    
+    const hl = (await store(p)).skills.bode.history.length;
+    await p.click('#startBtn');
+    await sleep(1000);
+    await p.waitForSelector('.prog', { timeout: 10000 });
+    await answerQuiz(p, 'bode', [false, false, false]);
+    const s = await store(p);
+    assert.strictEqual(s.skills.bode.tier, 4);
+    assert.strictEqual(s.skills.bode.history.length, hl);
+    await p._ctx.close();
+  });
+
+  function assertChime(notes, label) {
+    const heard = noteBursts(notes);
+    assert.strictEqual(heard.length, 2, label + ' chime note count ' + JSON.stringify(heard));
+    assert(heard[0].freq < heard[1].freq, label + ' chime should rise');
+    heard.forEach(n => {
+      assert.strictEqual(n.type, 'sine', label);
+      assert.strictEqual(n.peak, 0.36, label + ' peak ' + n.peak);
+    });
+  }
+  function assertTada(notes, label) {
+    const heard = noteBursts(notes);
+    assert.strictEqual(heard.length, 4, label + ' ta-da note count ' + JSON.stringify(heard));
+    for (let i = 1; i < heard.length; i++) assert(heard[i].freq > heard[i - 1].freq, label + ' ta-da should rise');
+    heard.forEach(n => {
+      assert.strictEqual(n.type, 'triangle', label);
+      assert.strictEqual(n.peak, 0.42, label + ' peak ' + n.peak);
+    });
+  }
+  function assertSilent(notes, label) {
+    assert.deepStrictEqual(noteBursts(notes), [], label);
+  }
+
+  await test('quiz sounds: chime on a correct answer, silence on a miss, ta-da once when the round is passed', async () => {
+    const p = await newPage();
+    await installAudioMock(p);
+    await openSkill(p, 'bode');
+    await p.click('#startBtn');
+    await p.waitForSelector('#soundToggle', { timeout: 10000 });
+    const primed = await takeSoundNotes(p);
+    assert(primed.some(n => n.kind === 'context'), 'the start click preloads the audio context');
+    assertSilent(primed, 'preload');
+    assert.strictEqual(await p.$eval('#soundToggle', e => e.getAttribute('aria-pressed')), 'true');
+    assert.strictEqual(await p.$eval('#soundToggle', e => e.getAttribute('aria-label')), null);
+    assert.strictEqual(await p.$eval('#soundToggle', e => e.textContent), 'Sound on');
+    await p.evaluate(() => { window.__audioMock.state = 'interrupted'; });
+
+    const grades = [];
+    const nexts = [];
+    await answerQuiz(p, 'bode', [true, false, true], {
+      afterGrade: async i => { grades[i] = await takeSoundNotes(p); },
+      afterNext: async i => { nexts[i] = await takeSoundNotes(p); }
+    });
+    assert(grades[0].some(n => n.kind === 'context'), 'an interrupted audio context is replaced on the next answer');
+    assertChime(grades[0], 'practice correct');
+    assertSilent(grades[1], 'practice incorrect');
+    assertChime(grades[2], 'practice last correct');
+    assertSilent(nexts[0], 'next question');
+    assertSilent(nexts[1], 'next question');
+    assertTada(nexts[2], 'practice complete');
+    assert.strictEqual(await p.$eval('#score', e => e.textContent), '2 / 3');
+
+    await p.click('#resBack');
+    await sleep(300);
+    await p.click('#startBtn');
+    await p.waitForSelector('.prog', { timeout: 10000 });
+    await takeSoundNotes(p);
+    const miss = [];
+    const missNext = [];
+    await answerQuiz(p, 'bode', [false, true, false], {
+      afterGrade: async i => { miss[i] = await takeSoundNotes(p); },
+      afterNext: async i => { missNext[i] = await takeSoundNotes(p); }
+    });
+    assertSilent(miss[0], 'mastery incorrect');
+    assertChime(miss[1], 'mastery correct');
+    assertSilent(miss[2], 'mastery incorrect');
+    missNext.forEach(notes => assertSilent(notes, 'failed mastery has no ta-da'));
+    assert.strictEqual(await p.$eval('#score', e => e.textContent), '1 / 3');
+
+    await p.click('#resRetry');
+    await p.waitForSelector('.prog', { timeout: 10000 });
+    await takeSoundNotes(p);
+    const passNext = [];
+    await answerQuiz(p, 'bode', [true, true, false], {
+      afterGrade: async () => { await takeSoundNotes(p); },
+      afterNext: async i => { passNext[i] = await takeSoundNotes(p); }
+    });
+    assertSilent(passNext[0], 'mid mastery');
+    assertSilent(passNext[1], 'mid mastery');
+    assertTada(passNext[2], 'passed mastery');
+    const tadaCount = passNext.filter(notes => noteBursts(notes).length === 4).length;
+    assert.strictEqual(tadaCount, 1, 'ta-da plays once');
+    await p._ctx.close();
+  });
+
+  await test('quiz sounds: mute persists, review and a hidden tab stay quiet', async () => {
+    const p = await newPage();
+    await installAudioMock(p);
+    await p.evaluate(() => localStorage.setItem('skilltree.ui.v1', JSON.stringify({ view: 'tree', sound: true })));
+    await openSkill(p, 'bode');
+    await p.click('#startBtn');
+    await p.waitForSelector('#soundToggle', { timeout: 10000 });
+    await p.click('#soundToggle');
+    const muted = await p.evaluate(() => ({
+      pressed: document.getElementById('soundToggle').getAttribute('aria-pressed'),
+      label: document.getElementById('soundToggle').textContent,
+      name: document.getElementById('soundToggle').getAttribute('aria-label'),
+      ui: JSON.parse(localStorage.getItem('skilltree.ui.v1'))
+    }));
+    assert.strictEqual(muted.pressed, 'false');
+    assert.strictEqual(muted.label, 'Sound off');
+    assert.strictEqual(muted.name, null, 'the accessible name is the visible Sound off text');
+    assert.strictEqual(muted.ui.sound, false);
+    assert.strictEqual(muted.ui.view, 'tree', 'the mute flag keeps the other UI preferences');
+    await takeSoundNotes(p);
+    const mutedGrades = [];
+    const mutedNext = [];
+    await answerQuiz(p, 'bode', [true, true, true], {
+      afterGrade: async i => { mutedGrades[i] = await takeSoundNotes(p); },
+      afterNext: async i => { mutedNext[i] = await takeSoundNotes(p); }
+    });
+    mutedGrades.forEach(notes => assertSilent(notes, 'muted correct answer'));
+    mutedNext.forEach(notes => assertSilent(notes, 'muted round'));
+    assert.strictEqual(await p.$eval('#score', e => e.textContent), '3 / 3');
+
+    await p.reload({ waitUntil: 'networkidle0' });
+    await sleep(400);
+    await installAudioMock(p);
+    await openSkill(p, 'bode');
+    await p.click('#startBtn');
+    await p.waitForSelector('#soundToggle', { timeout: 10000 });
+    assert.strictEqual(await p.$eval('#soundToggle', e => e.textContent), 'Sound off');
+    await p.click('#soundToggle');
+    assert.strictEqual(await p.$eval('#soundToggle', e => e.getAttribute('aria-pressed')), 'true');
+    await takeSoundNotes(p);
+    const restored = [];
+    const restoredNext = [];
+    await answerQuiz(p, 'bode', [true, true, false], {
+      afterGrade: async i => { restored[i] = await takeSoundNotes(p); },
+      afterNext: async i => { restoredNext[i] = await takeSoundNotes(p); }
+    });
+    assertChime(restored[0], 'unmuted');
+    assertChime(restored[1], 'unmuted second');
+    assertSilent(restored[2], 'unmuted miss');
+    assertSilent(restoredNext[0], 'unmuted mid-round');
+    assertTada(restoredNext[2], 'unmuted mastery pass');
+    await p._ctx.close();
+
+    const hidden = await newPage();
+    await installAudioMock(hidden);
+    await openSkill(hidden, 'bode');
+    await hidden.click('#startBtn');
+    await hidden.waitForSelector('#soundToggle', { timeout: 10000 });
+    await hidden.evaluate(() => {
+      Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get: () => true });
+    });
+    await takeSoundNotes(hidden);
+    const hiddenNotes = [];
+    await answerQuiz(hidden, 'bode', [true, true, true], {
+      afterGrade: async i => { hiddenNotes[i] = await takeSoundNotes(hidden); },
+      afterNext: async i => { hiddenNotes.push(await takeSoundNotes(hidden)); }
+    });
+    hiddenNotes.forEach(notes => assertSilent(notes, 'hidden tab'));
+    await hidden._ctx.close();
+
+    const review = await newPage(T({ bode: { tier: 4, lastPracticed: now - DAY, history: [] } }));
+    await installAudioMock(review);
+    await openSkill(review, 'bode');
+    await review.click('#startBtn');
+    await review.waitForSelector('.prog', { timeout: 10000 });
+    assert.strictEqual(await review.$('#soundToggle'), null);
+    await takeSoundNotes(review);
+    const reviewNotes = [];
+    await answerQuiz(review, 'bode', [true, true, true], {
+      afterGrade: async i => { reviewNotes[i] = await takeSoundNotes(review); },
+      afterNext: async i => { reviewNotes.push(await takeSoundNotes(review)); }
+    });
+    reviewNotes.forEach(notes => assertSilent(notes, 'review'));
+    await review._ctx.close();
+  });
+
+  await test('queue ordering: least-recently practiced first; mastered/unpracticed excluded', async () => {
+    const p = await newPage(T({
+      'cx-exp': { tier: 2, lastPracticed: now - 1 * DAY, history: [] },
+      'rc-lpf': { tier: 1, lastPracticed: now - 10 * DAY, history: [] },
+      'lti-def': { tier: 3, lastPracticed: now - 5 * DAY, history: [] },
+      'tf': { tier: 4, lastPracticed: now - 30 * DAY, history: [] },
+      'bode': { tier: 1, lastPracticed: now - 2 * DAY, history: [] },
+      'phasors': { tier: 0, lastPracticed: null, history: [] },
+      'pole-zero': { tier: 1, lastPracticed: now - 7 * DAY, history: [] }
+    }));
+    assert.strictEqual(await p.$eval('#qCount', e => e.textContent), '5');
+    await p.evaluate(() => document.getElementById('btnQueue').click());
+    await sleep(250);
+    const rows = await p.$$eval('.qrow', r => r.map(x => x.dataset.id));
+    assert.deepStrictEqual(rows, ['rc-lpf', 'pole-zero', 'lti-def', 'bode', 'cx-exp']);
+    await p.screenshot({ path: path.join(SHOTS_DIR, '06_queue.png') });
+    await p._ctx.close();
+  });
+}
+
+async function figures(ctx) {
+  const {
+    path,
+    assert,
+    SHOTS_DIR,
+    newPage,
+    openSkill,
+    test,
+  } = ctx;
+  await test('quiz prompt renders LaTeX and the question diagram', async () => {
+    const p = await newPage();
+    await openSkill(p, 'square-law');
+    await p.click('#startBtn');
+    await p.waitForSelector('#qPrompt .katex', { timeout: 10000 });
+    const fig = await p.$('#quiz .qfig svg');
+    assert(fig, 'question diagram should render as SVG');
+    const label = await p.$eval('#quiz .qfig svg', e => e.getAttribute('aria-label'));
+    assert(label && label.length > 0, 'diagram should keep its label');
+    const katexErrs = await p.evaluate(() => (window.__katexErrors || []).slice());
+    assert.deepStrictEqual(katexErrs, [], 'KaTeX errors: ' + katexErrs.join(' | '));
+    await p.screenshot({ path: path.join(SHOTS_DIR, '18_quiz_latex_figure.png') });
+    await p._ctx.close();
+  });
+
+  await test('quiz without figure does not render literal null text or empty container', async () => {
+    const p = await newPage();
+    await openSkill(p, 'bode');
+    await p.click('#startBtn');
+    await p.waitForSelector('.qcard', { timeout: 10000 });
+    const cardResult = await p.evaluate(() => {
+      const card = document.querySelector('.qcard');
+      const html = card.innerHTML;
+      const text = card.textContent;
+      const figCount = card.querySelectorAll('.qfig').length;
+      const hasLiteralNull = />\s*null\s*</.test(html) || html.includes('>null<');
+      return { figCount, hasLiteralNull, textSnippet: text.substring(0, 200) };
+    });
+    assert.strictEqual(cardResult.hasLiteralNull, false, 'should not render literal "null" text in quiz card');
+    await p._ctx.close();
+  });
+
+  await test('quiz with figure renders SVG with accessibility', async () => {
+    const p = await newPage();
+    await openSkill(p, 'square-law');
+    await p.click('#startBtn');
+    await p.waitForSelector('.qcard .qfig svg', { timeout: 10000 });
+    const figAttrs = await p.$eval('.qcard .qfig svg', svg => ({
+      role: svg.getAttribute('role'),
+      ariaLabel: svg.getAttribute('aria-label'),
+      hasTitle: !!svg.querySelector('title')
+    }));
+    assert.strictEqual(figAttrs.role, 'img', 'SVG should have role=img');
+    assert(figAttrs.ariaLabel && figAttrs.ariaLabel.length > 0, 'SVG should have aria-label');
+    assert(figAttrs.hasTitle, 'SVG should have a title element');
+    await p._ctx.close();
+  });
+}
+
+async function openState(ctx) {
+  const {
+    assert,
+    results,
+    newPage,
+    openSkill,
+    test,
+  } = ctx;
+  await test('quiz-open class tracks start, finish, close, reload, and a second open', async () => {
+    const p = await newPage();
+    await openSkill(p, 'bode');
+    await p.click('#startBtn');
+    await p.waitForSelector('#quiz.open');
+    const paused = await p.evaluate(() => {
+      window.__skillgrove.reloadProgress();
+      const cloud = document.querySelector('#skyClouds .cloud');
+      const running = document.getAnimations().filter(a => a.playState === 'running').length;
+      return {
+        open: document.body.classList.contains('quiz-open'),
+        parked: window.__skillgrove.dom().parked,
+        tiles: document.querySelectorAll('#world .tile').length,
+        running,
+        cloud: cloud ? getComputedStyle(cloud).animationPlayState : ''
+      };
+    });
+    assert.strictEqual(paused.open, true, 'reloadProgress during the quiz leaves the cover on');
+    assert.strictEqual(paused.parked, true, 'the tree is unmounted while the quiz is open');
+    assert.strictEqual(paused.tiles, 0, 'unmounted tiles leave the document');
+    assert.strictEqual(paused.running, 0, 'no animation keeps running under the quiz');
+    assert.strictEqual(paused.cloud, 'paused', paused.cloud);
+
+    const deferred = await p.evaluate(() => {
+      window.__skillgrove.refreshAll();
+      window.__skillgrove.refreshAll();
+      const mid = {
+        parked: window.__skillgrove.dom().parked,
+        tiles: document.querySelectorAll('#world .tile').length
+      };
+      window.__skillgrove.qa.closeQuizUI();
+      const qs = window.__skillgrove.qa.bankCache().bode.filter(q => q.round === 1).slice(0, 1);
+      window.__skillgrove.qa.startQuiz('bode', 1, 'practice', qs);
+      return { mid, after: { parked: window.__skillgrove.dom().parked, open: document.body.classList.contains('quiz-open') }, qs: qs.length };
+    });
+    assert.strictEqual(deferred.qs, 1);
+    assert.strictEqual(deferred.mid.tiles, 0, 'a refresh during the quiz does not rebuild tiles');
+    assert.strictEqual(deferred.mid.parked, true);
+    assert.strictEqual(deferred.after.parked, true, 'reopening in the same turn keeps the tree parked');
+    assert.strictEqual(deferred.after.open, true);
+    await p.evaluate(() => window.__skillgrove.qa.closeQuizUI());
+    const flushed = await p.evaluate(() => {
+      const tl = document.querySelector('#world .tile[data-id="bode"] .tl');
+      return { text: tl ? tl.textContent : '', open: document.body.classList.contains('quiz-open'), parked: window.__skillgrove.dom().parked };
+    });
+    assert.notStrictEqual(flushed.text, '', 'leaving rebuilds the tile');
+    assert.strictEqual(flushed.open, false);
+    assert.strictEqual(flushed.parked, false, 'leaving mounts the tree again');
+    const twice = await p.evaluate(() => {
+      const tl = document.querySelector('#world .tile[data-id="bode"] .tl');
+      const before = tl ? tl.textContent : '';
+      window.__skillgrove.qa.closeQuizUI();
+      return { before, after: tl ? tl.textContent : '' };
+    });
+    assert.strictEqual(twice.before, twice.after, 'a second close does not refresh again');
+
+    await openSkill(p, 'bode');
+    await p.click('#startBtn');
+    await p.waitForSelector('#quiz.open');
+    assert.strictEqual(await p.evaluate(() => document.body.classList.contains('quiz-open')), true, 'a second open sets the cover');
+    await p.reload({ waitUntil: 'networkidle0' });
+    assert.strictEqual(await p.evaluate(() => document.body.classList.contains('quiz-open')), false, 'reload mid-quiz restores the tree without the cover');
+
+    await openSkill(p, 'bode');
+    await p.click('#startBtn');
+    await p.waitForSelector('#quiz.open .opt');
+    for (let i = 0; i < 3; i++) {
+      await p.waitForSelector('#quiz .opt:not([disabled])');
+      await p.click('#quiz .opt');
+      await p.waitForSelector('#nextBtn');
+      if (i === 2) {
+        await p.evaluate(() => {
+          const btn = document.getElementById('nextBtn');
+          btn.click();
+          btn.click();
+        });
+      } else await p.click('#nextBtn');
+    }
+    await p.waitForSelector('#resBack');
+    const finished = await p.evaluate(() => ({
+      open: document.body.classList.contains('quiz-open'),
+      history: JSON.parse(localStorage.getItem('skilltree.progress.v1')).skills.bode.history.length
+    }));
+    assert.strictEqual(finished.open, true, 'results stay covered until the quiz closes');
+    assert.strictEqual(finished.history, 1, 'a second See results click does not record another attempt');
+    await p.click('#resBack');
+    await p.waitForFunction(() => !document.body.classList.contains('quiz-open'));
+    assert.strictEqual(await p.$('#quiz.open'), null);
+    await p._ctx.close();
+  });
+
+  await test('a failed quiz start restores the skill panel', async () => {
+    const p = await newPage();
+    try {
+      await openSkill(p, 'bode');
+      const failed = await p.evaluate(() => {
+        try {
+          window.__skillgrove.qa.startQuiz('no-such-skill', 1, 'practice', [{ prompt: 'x' }]);
+          return { threw: false };
+        } catch (e) {
+          const panel = document.getElementById('panel');
+          return {
+            threw: true,
+            msg: String(e && e.message || e),
+            open: document.body.classList.contains('quiz-open'),
+            quiz: document.getElementById('quiz').classList.contains('open'),
+            start: !!document.getElementById('startBtn'),
+            note: !!(panel && panel.textContent.includes('Finish or leave the current quiz')),
+            panelOpen: !!(panel && panel.classList.contains('open'))
+          };
+        }
+      });
+      assert.strictEqual(failed.threw, true, failed.msg || 'startQuiz should throw for an unknown skill');
+      assert.ok(/id/.test(failed.msg), 'the throw is from rendering the missing skill, after the panel was rebuilt: ' + failed.msg);
+      assert.strictEqual(failed.open, false, 'a failed start clears the cover');
+      assert.strictEqual(failed.quiz, false, 'a failed start closes the overlay');
+      assert.strictEqual(failed.note, false, 'the in-quiz note does not stay on the panel');
+      assert.strictEqual(failed.start, true, 'the start button is back');
+      assert.strictEqual(failed.panelOpen, true, 'the panel stays open');
+      await p.evaluate(async () => {
+        await window.__skillgrove.qa.fetchBank('bode');
+        const qs = window.__skillgrove.qa.bankCache().bode.filter(q => q.round === 1).slice(0, 1);
+        if (!qs.length) throw new Error('bode bank was empty');
+        window.__skillgrove.qa.startQuiz('bode', 1, 'practice', qs);
+      });
+      assert.strictEqual(await p.evaluate(() => document.body.classList.contains('quiz-open')), true, 'a later start still opens');
+      await p.evaluate(() => window.__skillgrove.qa.closeQuizUI());
+      assert.strictEqual(await p.evaluate(() => document.body.classList.contains('quiz-open')), false);
+    } finally {
+      await p._ctx.close();
+    }
+  });
+}
+
+module.exports = { core, figures, openState };
