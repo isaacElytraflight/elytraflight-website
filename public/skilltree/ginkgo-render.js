@@ -966,7 +966,11 @@
     if (!isFinite(bounds.minX)) {
       bounds = { minX: -200 * style.tree_size, minY: -trunk.height, maxX: 200 * style.tree_size, maxY: 40 * style.tree_size };
     }
-    return { trunk: trunk, limbs: limbs, shoots: shoots, bounds: bounds, style: style };
+    var laid = { trunk: trunk, limbs: limbs, shoots: shoots, bounds: bounds, style: style };
+    if (root.GinkgoScale && typeof root.GinkgoScale.buildIndex === 'function') {
+      laid.leafIndex = root.GinkgoScale.buildIndex(laid);
+    }
+    return laid;
   }
 
   /* Symbol space. The petiole base is the origin, and the fan grows toward -Y.
@@ -1838,6 +1842,134 @@
     return holder;
   }
 
+  /** Interactive near-zoom leaf: hover, click, keyboard, and a screen-reader name. */
+  function makeLiveLeaf(leaf, state, labels) {
+    var holder = makeLeaf(leaf, state);
+    var name = (labels && labels[leaf.skillId]) || leaf.title || leaf.skillId;
+    holder.setAttribute('role', 'button');
+    holder.setAttribute('tabindex', '-1');
+    holder.setAttribute('aria-label', name);
+    holder.setAttribute('data-art', stageGeometry(state).art);
+    return holder;
+  }
+
+  function twigNodeOf(world, twigId) {
+    if (!world || !twigId || /["\\]/.test(twigId)) return null;
+    return world.querySelector('[data-twig="' + twigId + '"]');
+  }
+
+  /**
+   * Mount near-zoom leaf DOM for the visible set plus the selected skill.
+   * Offscreen leaf nodes are removed, not hidden, so live DOM stays bounded.
+   */
+  function syncLiveLeafDom(world, model, options) {
+    if (!world || !model || !root.GinkgoScale) return { mounted: 0, lod: '' };
+    if (!model.leafIndex) model.leafIndex = root.GinkgoScale.buildIndex(model);
+    var zoom = options && options.zoom || 1;
+    var lod = root.GinkgoScale.lodForModel(model, zoom);
+    var view = options && options.view;
+    var want = Object.create(null);
+    var selected = options && options.selected;
+    var selectedId = selected && (selected.kind === 'skill' || selected.kind === 'leaf') ? selected.id : '';
+    var focusKey = options && options.focusKey || '';
+    if (lod === 'near') {
+      var visible = root.GinkgoScale.queryLeaves(model.leafIndex, view, root.GinkgoScale.VIEW_PAD);
+      frameWork.leafVisits += visible.length;
+      for (var i = 0; i < visible.length; i++) want[visible[i].key] = visible[i];
+    } else {
+      frameWork.leafVisits += 0;
+    }
+    if (focusKey && model.leafIndex.byKey && model.leafIndex.byKey[focusKey]) {
+      want[focusKey] = model.leafIndex.byKey[focusKey];
+    }
+    if (selectedId && model.leafIndex.bySkill && model.leafIndex.bySkill[selectedId]) {
+      var copies = model.leafIndex.bySkill[selectedId];
+      for (var s = 0; s < copies.length; s++) want[copies[s].key] = copies[s];
+    }
+    var mounted = world.querySelectorAll('.leaf');
+    for (var m = 0; m < mounted.length; m++) {
+      var node = mounted[m];
+      if (node.closest && node.closest('#decorLayer')) continue;
+      var key = node.getAttribute('data-leaf');
+      if (!want[key]) node.remove();
+    }
+    var labels = options && options.labels || {};
+    var count = 0;
+    var keys = Object.keys(want);
+    for (var k = 0; k < keys.length; k++) {
+      var leaf = want[keys[k]];
+      var host = twigNodeOf(world, leaf.twigId);
+      if (!host) continue;
+      var state = leafState(options, leafShoot(model, leaf), leaf.index);
+      var existing = host.querySelector('.leaf[data-leaf="' + leaf.key + '"]');
+      if (!existing) {
+        existing = makeLiveLeaf(leaf, state, labels);
+        host.appendChild(existing);
+        fillLeafArt(existing, state, leafDrawScale(leaf), true);
+        existing.setAttribute('data-lod', '1');
+      } else if (existing.getAttribute('data-state') !== state) {
+        existing.setAttribute('data-state', state);
+        existing.setAttribute('class', 'leaf leaf-' + state);
+        fillLeafArt(existing, state, leafDrawScale(leaf), true);
+      }
+      writeLeafPose(existing, leaf);
+      existing.setAttribute('tabindex', '-1');
+      count += 1;
+    }
+    var active = typeof document !== 'undefined' ? document.activeElement : null;
+    var focusNode = null;
+    if (active && active.getAttribute && active.closest && active.closest('#treeWorld .leaf[data-skill]')) {
+      focusNode = active;
+    } else if (focusKey && !/["\\]/.test(focusKey)) {
+      focusNode = world.querySelector('.leaf[data-leaf="' + focusKey + '"]');
+    }
+    if (!focusNode) {
+      var live = world.querySelectorAll('.leaf[data-skill]');
+      for (var fi = 0; fi < live.length; fi++) {
+        if (live[fi].closest && live[fi].closest('#decorLayer')) continue;
+        focusNode = live[fi];
+        break;
+      }
+    }
+    if (focusNode && world.contains(focusNode)) focusNode.setAttribute('tabindex', '0');
+    world.dataset.lod = lod;
+    return { mounted: count, lod: lod };
+  }
+
+  function leafShoot(model, leaf) {
+    var shoots = model && model.shoots || [];
+    for (var i = 0; i < shoots.length; i++) {
+      if (shoots[i].id === leaf.shootId) return shoots[i];
+    }
+    return shoots[0] || { id: '', leaves: [] };
+  }
+
+  function syncScaleLod(svg, world, model, options) {
+    var stage = svg && svg.parentNode;
+    var Scale = root.GinkgoScale;
+    if (!Scale || !stage) return;
+    if (!model.leafIndex) model.leafIndex = Scale.buildIndex(model);
+    var zoom = options && options.zoom || 1;
+    var lod = Scale.lodForModel(model, zoom);
+    var camera = options && options.camera || { x: 0, y: 0, k: zoom };
+    if (lod === 'near') {
+      Scale.hideCanvas(stage);
+      syncLiveLeafDom(world, model, options);
+      return;
+    }
+    syncLiveLeafDom(world, model, options);
+    var paintOpts = {
+      view: options && options.view,
+      zoom: zoom,
+      camera: camera,
+      states: options && options.states,
+      stateOfLeaf: function (leaf) {
+        return leafState(options, leafShoot(model, leaf), leaf.index);
+      }
+    };
+    Scale.paintCanvas(stage, svg, model, paintOpts);
+  }
+
   function drawShoot(parent, shoot, options) {
     var selected = options && options.selected && options.selected.kind === 'shoot' && options.selected.id === shoot.id;
     var g = svgEl('g', {
@@ -1879,9 +2011,12 @@
         title.textContent = twig.title;
         tg.appendChild(title);
       }
-      twig.leaves.forEach(function (leaf) {
-        tg.appendChild(makeLeaf(leaf, leafState(options, shoot, leaf.index)));
-      });
+      /* Live scale mode mounts leaf DOM later, and only for the near-zoom viewport. */
+      if (!(options && options.scaleLod)) {
+        twig.leaves.forEach(function (leaf) {
+          tg.appendChild(makeLeaf(leaf, leafState(options, shoot, leaf.index)));
+        });
+      }
       g.appendChild(tg);
     });
     var label = options && options.labels && options.labels[shoot.course];
@@ -2013,7 +2148,8 @@
         for (var k = 0; k < twig.leaves.length; k++) {
           var leaf = twig.leaves[k];
           var leafNode = nodes.leaves[leaf.key];
-          if (!leafNode) return false;
+          /* Virtualized live leaves are absent until the near-zoom mount. */
+          if (!leafNode) continue;
           writeLeafPose(leafNode, leaf);
         }
       }
@@ -2031,6 +2167,14 @@
   }
 
   function identityStamp(model, options) {
+    var labelKey = '';
+    if (options && options.labels) {
+      var shoots = model && model.shoots || [];
+      for (var li = 0; li < shoots.length; li++) {
+        labelKey += (options.labels[shoots[li].course] || '') + '|';
+      }
+    }
+    if (model && model._identStamp && model._identLabels === labelKey) return model._identStamp;
     var h = 0x811c9dc5;
     /* Selection stays out of this stamp. applyTargetHighlight paints it, so a
        badge key does not rebuild the world and drop keyboard focus. */
@@ -2052,10 +2196,16 @@
         });
       });
     });
-    return h.toString(16);
+    var stamp = h.toString(16);
+    if (model) {
+      model._identStamp = stamp;
+      model._identLabels = labelKey;
+    }
+    return stamp;
   }
 
   function poseStamp(model) {
+    if (model && model._poseStamp) return model._poseStamp;
     var h = 0x811c9dc5;
     if (model.style) {
       for (var s = 0; s < STYLE_KEYS.length; s++) {
@@ -2104,7 +2254,9 @@
         });
       });
     });
-    return h.toString(16);
+    var stamp = h.toString(16);
+    if (model) model._poseStamp = stamp;
+    return stamp;
   }
 
   function pointOutside(view, x, y, r) {
@@ -2153,6 +2305,7 @@
     for (var i = 0; i < leaves.length; i++) {
       frameWork.leafVisits += 1;
       var leaf = leaves[i];
+      if (leaf.closest && leaf.closest('#decorLayer')) continue;
       var x = parseFloat(leaf.getAttribute('data-wx'));
       var y = parseFloat(leaf.getAttribute('data-wy'));
       var r = parseFloat(leaf.getAttribute('data-wr'));
@@ -3073,6 +3226,27 @@
     var changed = false;
     var nodes = indexNodes(world);
     var shoots = model.shoots || [];
+    var only = options && options.onlySkill;
+    if (options && options.scaleLod) {
+      var mounted = world.querySelectorAll('.leaf');
+      for (var mi = 0; mi < mounted.length; mi++) {
+        var liveNode = mounted[mi];
+        if (liveNode.closest && liveNode.closest('#decorLayer')) continue;
+        var liveKey = liveNode.getAttribute('data-leaf');
+        var liveLeaf = model.leafIndex && model.leafIndex.byKey ? model.leafIndex.byKey[liveKey] : null;
+        if (!liveLeaf || (only && liveLeaf.skillId !== only)) continue;
+        var liveShoot = leafShoot(model, liveLeaf);
+        var liveState = leafState(options, liveShoot, liveLeaf.index);
+        if (liveNode.getAttribute('data-state') === liveState) continue;
+        changed = true;
+        liveNode.setAttribute('data-state', liveState);
+        liveNode.setAttribute('class', 'leaf leaf-' + liveState);
+        writeLeafPose(liveNode, liveLeaf);
+        fillLeafArt(liveNode, liveState, leafDrawScale(liveLeaf), liveNode.getAttribute('data-lod') === '1');
+      }
+      if (changed) world.dataset.target = '';
+      return;
+    }
     for (var s = 0; s < shoots.length; s++) {
       var shoot = shoots[s];
       var twigs = shoot.twigs || [];
@@ -3080,6 +3254,7 @@
         var leaves = twigs[t].leaves || [];
         for (var i = 0; i < leaves.length; i++) {
           var leaf = leaves[i];
+          if (only && leaf.skillId !== only) continue;
           var node = nodes.leaves[leaf.key];
           if (!node) continue;
           var state = leafState(options, shoot, leaf.index);
@@ -3102,7 +3277,7 @@
   }
 
   /* Gold stroke on the selected limb, shoot, or twig, and a ring on each copy of a skill. */
-  function applyTargetHighlight(world, selected) {
+  function applyTargetHighlight(world, selected, model) {
     if (!world) return;
     var kind = selected && selected.kind || '';
     var id = selected && selected.id || '';
@@ -3134,17 +3309,39 @@
     if (kind !== 'skill' && kind !== 'leaf') return;
     var leaves = world.querySelectorAll('.leaf[data-skill="' + id + '"]');
     if (!leaves.length) leaves = world.querySelectorAll('.leaf[data-leaf="' + id + '"]');
-    for (var n = 0; n < leaves.length; n++) {
-      var leaf = leaves[n];
-      var x = parseFloat(leaf.getAttribute('data-wx'));
-      var y = parseFloat(leaf.getAttribute('data-wy'));
-      var r = parseFloat(leaf.getAttribute('data-wr'));
-      if (!isFinite(x) || !isFinite(y)) continue;
+    if (leaves.length) {
+      for (var n = 0; n < leaves.length; n++) {
+        var leaf = leaves[n];
+        var x = parseFloat(leaf.getAttribute('data-wx'));
+        var y = parseFloat(leaf.getAttribute('data-wy'));
+        var r = parseFloat(leaf.getAttribute('data-wr'));
+        if (!isFinite(x) || !isFinite(y)) continue;
+        layer.appendChild(svgEl('circle', {
+          class: 'leaf-target',
+          cx: x.toFixed(2),
+          cy: y.toFixed(2),
+          r: (isFinite(r) && r > 0 ? r + 4 : 18).toFixed(2),
+          fill: 'none',
+          stroke: '#f0d78c',
+          'stroke-width': '2.5',
+          'pointer-events': 'none'
+        }));
+      }
+      return;
+    }
+    /* Far and mid LOD keep the halo on the laid-out copies, even with no leaf DOM. */
+    var copies = model && model.leafIndex && model.leafIndex.bySkill && model.leafIndex.bySkill[id];
+    if (!copies && model && model.leafIndex && model.leafIndex.byKey && model.leafIndex.byKey[id]) {
+      copies = [model.leafIndex.byKey[id]];
+    }
+    if (!copies) return;
+    for (var pi = 0; pi < copies.length; pi++) {
+      var item = copies[pi];
       layer.appendChild(svgEl('circle', {
         class: 'leaf-target',
-        cx: x.toFixed(2),
-        cy: y.toFixed(2),
-        r: (isFinite(r) && r > 0 ? r + 4 : 18).toFixed(2),
+        cx: item.x.toFixed(2),
+        cy: item.y.toFixed(2),
+        r: ((item.radius || 14) + 4).toFixed(2),
         fill: 'none',
         stroke: '#f0d78c',
         'stroke-width': '2.5',
@@ -3153,7 +3350,6 @@
     }
   }
 
-  /* The focused badge key, when that badge is inside this world. */
   function badgeFocusKey(world) {
     var node = document.activeElement;
     if (!node || !world || !world.contains(node) || !node.classList || !node.classList.contains('label-badge')) return '';
@@ -3192,6 +3388,9 @@
    * Returns a count object. An empty tree counts nothing.
    */
   function decorSourceCounts(model, options) {
+    if (model && model._decorSource && model._decorStatesRef === (options && options.states)) {
+      return model._decorSource;
+    }
     var counts = decorBlankCounts();
     var shoots = model && model.shoots || [];
     for (var s = 0; s < shoots.length; s++) {
@@ -3199,6 +3398,10 @@
       for (var i = 0; i < leaves.length; i++) {
         counts[decorStateKey(leafState(options, shoots[s], leaves[i].index))] += 1;
       }
+    }
+    if (model) {
+      model._decorSource = counts;
+      model._decorStatesRef = options && options.states;
     }
     return counts;
   }
@@ -4208,7 +4411,11 @@
     }
     refreshChangedLeaves(world, model, options);
     scaleLabels(world, options && options.zoom);
-    cullAndLod(world, options);
+    if (options && options.scaleLod && root.GinkgoScale) {
+      syncScaleLod(svg, world, model, options);
+    } else {
+      cullAndLod(world, options);
+    }
     if (options && options.labelLayers) {
       var plain = world.querySelectorAll('.tree-label');
       for (var pi = 0; pi < plain.length; pi++) {
@@ -4219,7 +4426,7 @@
     }
     syncDecorative(svg, world, model, options || {});
     restoreBadgeFocus(world, focusKey);
-    applyTargetHighlight(world, options && options.selected);
+    applyTargetHighlight(world, options && options.selected, model);
     syncSparkles(svg);
   }
 
@@ -4837,7 +5044,10 @@
       mountPanCanvas(svg, canvas);
       state.box = box;
       state.pixels = px.w * px.h;
-      state.sig = sig;
+      /* Fonts or a label remeasure can bump the signature while the SVG
+         rasterizes. Stamp the signature that is current when the bitmap is
+         ready so a finished capture still matches the view that asked for it. */
+      state.sig = panSignature(zoom, options, svg);
       state.ready = true;
       state.pending = null;
       return true;
@@ -4941,6 +5151,10 @@
     STYLE_LIMITS: STYLE_LIMITS,
     layout: layout,
     draw: draw,
+    syncLiveLeafDom: syncLiveLeafDom,
+    lodForModel: function (model, zoom) {
+      return root.GinkgoScale ? root.GinkgoScale.lodForModel(model, zoom) : 'near';
+    },
     panBitmapEligible: panBitmapEligible,
     ensurePanBitmap: ensurePanBitmap,
     usePanBitmap: usePanBitmap,

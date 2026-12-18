@@ -67,7 +67,10 @@
 
   function rounds(n) { return Math.round(n * 100) / 100; }
 
+  var cachedStates = null;
+
   function stateRows() {
+    if (cachedStates) return cachedStates;
     var rows = {};
     if (!shape || !api) return rows;
     var chapters = api.chapters() || {};
@@ -82,6 +85,7 @@
       });
       rows[shoot.id] = row;
     });
+    cachedStates = rows;
     return rows;
   }
 
@@ -101,7 +105,9 @@
 
   function relayout() {
     if (!shape || !api || !root.GinkgoRender) return;
+    cachedStates = null;
     model = root.GinkgoRender.layout(shape, api.chapters(), { states: stateRows() });
+    if (root.GinkgoScale && model && !model.leafIndex) model.leafIndex = root.GinkgoScale.buildIndex(model);
     indexLeaves();
     if (svg) root.GinkgoRender.invalidatePanBitmap(svg);
   }
@@ -133,7 +139,10 @@
       reducedMotion: reducedMotionOn(),
       decor: true,
       learner: api && api.learner ? api.learner() : '',
-      selected: target ? { kind: target.kind === 'leaf' ? 'skill' : target.kind, id: target.id } : null
+      selected: target ? { kind: target.kind === 'leaf' ? 'skill' : target.kind, id: target.id } : null,
+      scaleLod: true,
+      camera: { x: view.x, y: view.y, k: view.k },
+      focusKey: hoverKey || anchorKey || ''
     };
   }
 
@@ -320,8 +329,15 @@
     overviewHold = false;
     var opts = panOptions();
     root.GinkgoRender.holdSparkles(false);
-    root.GinkgoRender.usePanBitmap(svg, model, view.k, false, opts);
-    if (root.GinkgoRender.panBitmapReady(svg) && !root.GinkgoRender.panBitmapMatches(svg, view.k, opts)) {
+    /* Live scale LOD paints leaves on a viewport canvas, so the overview
+       bitmap would snapshot wood without the current leaf layer. */
+    if (!root.GinkgoScale) {
+      root.GinkgoRender.usePanBitmap(svg, model, view.k, false, opts);
+      if (root.GinkgoRender.panBitmapReady(svg) && !root.GinkgoRender.panBitmapMatches(svg, view.k, opts)) {
+        root.GinkgoRender.invalidatePanBitmap(svg);
+      }
+    } else {
+      root.GinkgoRender.usePanBitmap(svg, model, view.k, false, opts);
       root.GinkgoRender.invalidatePanBitmap(svg);
     }
     fastCamera = !flying && !crispHold && treeOnScreen();
@@ -330,12 +346,13 @@
     applyHoverCursor();
     refreshHoverKey();
     drawLinks();
-    if (!flying && !crispHold) scheduleBitmap();
+    if (!root.GinkgoScale && !flying && !crispHold) scheduleBitmap();
   }
 
   /* Pure translation while the whole tree is on screen, or a bitmap already
      matches this zoom. Skips the per-leaf redraw. */
   function tryOverviewPan() {
+    if (root.GinkgoScale) return false;
     if (!svg || !model || !root.GinkgoRender || covered) return false;
     cancelBitmapShow();
     var onScreen = treeOnScreen();
@@ -410,7 +427,10 @@
       root.GinkgoRender.usePanBitmap(svg, model, view.k, false, panOptions());
       root.GinkgoRender.holdSparkles(false);
     }
-    if (!treeOnScreen()) {
+    var lod = root.GinkgoScale && model ? root.GinkgoScale.lodForModel(model, view.k) : '';
+    /* Far and mid leaves live on the viewport canvas, so a CSS-only zoom
+       would leave that canvas on the previous camera until settle. */
+    if (!treeOnScreen() && lod !== 'far' && lod !== 'mid') {
       fastCamera = true;
       applyCamera();
       scheduleZoomSettle();
@@ -815,6 +835,56 @@
   function hitSkill(clientX, clientY) {
     if (!model || !world || !root.GinkgoRender) return null;
     var at = worldPoint(clientX, clientY);
+    if (root.GinkgoScale && model.leafIndex) {
+      var pad = 48 / Math.max(view.k || 1, 0.05);
+      var cand = root.GinkgoScale.queryPoint(model.leafIndex, at.x, at.y, pad);
+      cand.sort(function (a, b) { return (a.paintOrder || 0) - (b.paintOrder || 0); });
+      for (var c = cand.length - 1; c >= 0; c--) {
+        var item = cand[c];
+        var state = api && api.stateOf ? api.stateOf(item.skillId) : 'level2';
+        if (root.GinkgoRender.leafContains(item, at.x, at.y, state, view.k)) return item;
+      }
+      if (root.GinkgoScale.lodForModel(model, view.k) === 'far') {
+        var twigs = root.GinkgoScale.queryTwigs(model.leafIndex, {
+          minX: at.x, minY: at.y, maxX: at.x, maxY: at.y
+        }, pad);
+          var best = null;
+          var bestD = Infinity;
+          for (var t = 0; t < twigs.length; t++) {
+            var leaves = twigs[t].leaves || [];
+            if (!leaves.length) continue;
+            var sx = 0;
+            var sy = 0;
+            for (var li = 0; li < leaves.length; li++) {
+              sx += leaves[li].x;
+              sy += leaves[li].y;
+            }
+            var cx = sx / leaves.length;
+            var cy = sy / leaves.length;
+            var dx = at.x - cx;
+            var dy = at.y - cy;
+            var dist = dx * dx + dy * dy;
+            var reach = Math.max(2.2, Math.min(9, 1.6 + Math.sqrt(leaves.length) * 1.4)) / Math.max(view.k || 1, 0.05);
+            if (dist <= reach * reach && dist < bestD) {
+              bestD = dist;
+              var nearest = leaves[0];
+              var nearestD = Infinity;
+              for (var ni = 0; ni < leaves.length; ni++) {
+                var ndx = at.x - leaves[ni].x;
+                var ndy = at.y - leaves[ni].y;
+                var nd = ndx * ndx + ndy * ndy;
+                if (nd < nearestD) {
+                  nearestD = nd;
+                  nearest = leaves[ni];
+                }
+              }
+              best = nearest;
+            }
+          }
+          if (best) return best;
+      }
+      return null;
+    }
     var nodes = world.querySelectorAll('.leaf');
     for (var i = nodes.length - 1; i >= 0; i--) {
       var node = nodes[i];
@@ -1165,8 +1235,64 @@
     }
   }
 
+  function visibleLeafNodes() {
+    if (!svg) return [];
+    var size = clientSize();
+    var nodes = svg.querySelectorAll('#treeWorld .leaf[data-skill]');
+    var out = [];
+    for (var i = 0; i < nodes.length; i++) {
+      var node = nodes[i];
+      if (node.closest && node.closest('#decorLayer')) continue;
+      var leaf = leafByKey[node.getAttribute('data-leaf')];
+      if (!leaf) continue;
+      var sx = view.x + leaf.x * view.k;
+      var sy = view.y + leaf.y * view.k;
+      if (sx < -24 || sy < -24 || sx > size.w + 24 || sy > size.h + 24) continue;
+      out.push(node);
+    }
+    return out;
+  }
+
+  function focusLeafNode(node) {
+    if (!node) return;
+    var nodes = visibleLeafNodes();
+    for (var i = 0; i < nodes.length; i++) nodes[i].setAttribute('tabindex', nodes[i] === node ? '0' : '-1');
+    if (node.focus) node.focus({ preventScroll: true });
+    hoverKey = node.getAttribute('data-leaf') || '';
+    var skill = node.getAttribute('data-skill');
+    if (skill) highlight(skill, false);
+  }
+
   function onKeyDown(e) {
     if (covered) return;
+    var leafNode = e.target && e.target.closest && e.target.closest('#treeWorld .leaf[data-skill]');
+    if (!leafNode && svg && (e.target === svg || (e.target && svg.contains(e.target) && e.target.id === 'ginkgoTree'))) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
+        var first = visibleLeafNodes()[0];
+        if (first) {
+          e.preventDefault();
+          focusLeafNode(first);
+          return;
+        }
+      }
+    }
+    if (leafNode && (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      var nodes = visibleLeafNodes();
+      if (!nodes.length) return;
+      var idx = nodes.indexOf(leafNode);
+      var next = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? idx - 1 : idx + 1;
+      if (next < 0) next = nodes.length - 1;
+      if (next >= nodes.length) next = 0;
+      e.preventDefault();
+      focusLeafNode(nodes[next]);
+      return;
+    }
+    if (leafNode && (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar')) {
+      e.preventDefault();
+      var skillId = leafNode.getAttribute('data-skill');
+      if (skillId && api && api.select) api.select(skillId);
+      return;
+    }
     if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
     var node = e.target && e.target.closest && e.target.closest('.label-badge');
     if (!node || !svg || !svg.contains(node)) return;
@@ -1255,7 +1381,8 @@
     svg = svgEl('svg', {
       id: 'ginkgoTree',
       role: 'img',
-      'aria-label': 'Ginkgo skill tree'
+      'aria-label': 'Ginkgo skill tree',
+      tabindex: '0'
     });
     camera = svgEl('g', { id: 'ginkgoCamera' });
     world = svgEl('g', { id: 'treeWorld' });
@@ -1300,6 +1427,11 @@
       root.GinkgoRender.holdSparkles(false);
       root.GinkgoRender.invalidatePanBitmap(svg);
     }
+    if (svg && root.GinkgoScale && svg.parentNode) {
+      root.GinkgoScale.hideCanvas(svg.parentNode);
+      var liveLeaves = svg.querySelectorAll('#treeWorld .leaf');
+      for (var li = 0; li < liveLeaves.length; li++) liveLeaves[li].remove();
+    }
     if (!svg || !root.GinkgoRender) return;
     var nodes = svg.querySelectorAll('.leaf[data-sparkle="float"]');
     for (var i = 0; i < nodes.length; i++) nodes[i].setAttribute('data-culled', '1');
@@ -1314,7 +1446,10 @@
       setTreeCursor('grab');
       drawLinks();
       if (api && api.closeCourse) api.closeCourse();
-    } else if (model) paint();
+    } else if (model) {
+      refreshLeafRadii();
+      paint();
+    }
   }
 
   /**
@@ -1409,15 +1544,156 @@
     return false;
   }
 
-  function refresh() {
+  /**
+   * Refresh leaf states. A skill id updates only that skill's mounted node
+   * and the canvas frame. A bare call reuses the current layout.
+   */
+  function refreshLeafRadii(skillId) {
+    if (!model || !root.GinkgoRender || !root.GinkgoRender.leafRadiusOf) return;
+    var shoots = model.shoots || [];
+    for (var s = 0; s < shoots.length; s++) {
+      var leaves = shoots[s].leaves || [];
+      for (var i = 0; i < leaves.length; i++) {
+        var leaf = leaves[i];
+        if (skillId && leaf.skillId !== skillId) continue;
+        var state = api && api.stateOf ? api.stateOf(leaf.skillId) : 'level2';
+        leaf.radius = root.GinkgoRender.leafRadiusOf(leaf.scale, state);
+      }
+    }
+    if (root.GinkgoScale) model.leafIndex = root.GinkgoScale.buildIndex(model);
+  }
+
+  function refresh(skillId) {
+    cachedStates = null;
     if (!shape || !api || covered) return;
     if (api.ready && !api.ready()) return;
-    relayout();
+    refreshLeafRadii(skillId);
+    if (!model) relayout();
     if (anchorId && (!leafByKey[anchorKey] || leafByKey[anchorKey].skillId !== anchorId)) {
       var next = firstLeaf(anchorId);
       anchorKey = next ? next.key : '';
     }
+    if (skillId && svg && model && root.GinkgoRender) {
+      var opts = drawOptions();
+      opts.onlySkill = skillId;
+      root.GinkgoRender.draw(svg, model, opts);
+      applyHoverCursor();
+      refreshHoverKey();
+      drawLinks();
+      return;
+    }
     paint();
+  }
+
+  function leafCopies(skillId) {
+    var list = leavesBySkill[skillId] || [];
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var leaf = list[i];
+      var state = api && api.stateOf ? api.stateOf(leaf.skillId) : 'level2';
+      var art = root.GinkgoRender && root.GinkgoRender.stageGeometry
+        ? root.GinkgoRender.stageGeometry(state).art
+        : '';
+      out.push({ key: leaf.key, state: state, art: art, x: leaf.x, y: leaf.y });
+    }
+    return out;
+  }
+
+  function stateCounts() {
+    var counts = { soon: 0, unpracticed: 0, practiced: 0, level1: 0, level2: 0, mastered: 0, ready: 0 };
+    var list = model && model.leafIndex && model.leafIndex.list || [];
+    for (var i = 0; i < list.length; i++) {
+      var state = api && api.stateOf ? api.stateOf(list[i].skillId) : 'unpracticed';
+      if (counts[state] == null) counts[state] = 0;
+      counts[state] += 1;
+    }
+    return counts;
+  }
+
+  function stats() {
+    var domLeaves = svg ? svg.querySelectorAll('#treeWorld .leaf').length : 0;
+    var leaves = model && model.leafIndex ? model.leafIndex.count : 0;
+    var lod = model && root.GinkgoScale ? root.GinkgoScale.lodForModel(model, view.k) : '';
+    var paint = root.GinkgoScale ? root.GinkgoScale.paintSnapshot() : {};
+    return {
+      leaves: leaves,
+      domLeaves: domLeaves,
+      lod: lod,
+      zoom: view.k,
+      queried: paint.queried || 0,
+      painted: paint.painted || 0,
+      atlasEntries: paint.atlasEntries || 0,
+      atlasMax: paint.atlasMax || 0,
+      covered: covered,
+      sparkle: !!(root.GinkgoRender && root.GinkgoRender.sparkleRunning && root.GinkgoRender.sparkleRunning())
+    };
+  }
+
+  /** Replace the live catalog with a synthetic tree of `count` leaves. */
+  function loadStress(count) {
+    if (!root.GinkgoScale || !root.GinkgoRender || !svg) return stats();
+    var pack = root.GinkgoScale.stressCatalog(count);
+    cachedStates = null;
+    shape = pack.shape;
+    var states = {};
+    var row = [];
+    var chapters = pack.chapters['stress-course'] || [];
+    for (var c = 0; c < chapters.length; c++) {
+      var skills = chapters[c].skills || [];
+      for (var i = 0; i < skills.length; i++) row.push(i % 7 === 0 ? 'mastered' : (i % 3 === 0 ? 'level1' : 'unpracticed'));
+    }
+    states['stress-shoot'] = row;
+    model = root.GinkgoRender.layout(pack.shape, pack.chapters, { states: states });
+    if (model && !model.leafIndex) model.leafIndex = root.GinkgoScale.buildIndex(model);
+    indexLeaves();
+    api = api || {};
+    var prevChapters = api.chapters;
+    var prevLabels = api.labels;
+    var prevState = api.stateOf;
+    api.chapters = function () { return pack.chapters; };
+    api.labels = function () { return pack.labels; };
+    api.stateOf = function (id) {
+      var n = parseInt(String(id).split('-').pop(), 10);
+      if (!isFinite(n)) return 'unpracticed';
+      if (n % 7 === 0) return 'mastered';
+      if (n % 3 === 0) return 'level1';
+      return 'unpracticed';
+    };
+    loadStress.restore = function () {
+      api.chapters = prevChapters;
+      api.labels = prevLabels;
+      api.stateOf = prevState;
+    };
+    fit();
+    return stats();
+  }
+
+  /** Pan and zoom the current camera and return p50/p95 frame times in ms. */
+  function benchPanZoom() {
+    var pan = [];
+    var zoom = [];
+    var i;
+    for (i = 0; i < 12; i++) {
+      var t0 = performance.now();
+      view.x += 18;
+      view.y += 6;
+      paint();
+      pan.push(performance.now() - t0);
+    }
+    for (i = 0; i < 8; i++) {
+      var t1 = performance.now();
+      zoomAt(i % 2 ? 1.08 : 0.92, 400, 300);
+      paint();
+      zoom.push(performance.now() - t1);
+    }
+    var Scale = root.GinkgoScale;
+    return {
+      panP50: Scale.percentile(pan, 50),
+      panP95: Scale.percentile(pan, 95),
+      zoomP50: Scale.percentile(zoom, 50),
+      zoomP95: Scale.percentile(zoom, 95),
+      stats: stats()
+    };
   }
 
   function clientPoint(skillId) {
@@ -1527,6 +1803,11 @@
     setLinksOn: setLinksOn,
     linksOn: function () { return linksOn; },
     refresh: refresh,
+    stats: stats,
+    leafCopies: leafCopies,
+    stateCounts: stateCounts,
+    loadStress: loadStress,
+    benchPanZoom: benchPanZoom,
     setCovered: setCovered,
     zoomAt: zoomAt,
     fit: fit,

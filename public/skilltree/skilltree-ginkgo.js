@@ -43,6 +43,7 @@ function loadGinkgoAssets() {
   const shapeUrl = ginkgoAsset('tree-shape.json');
   const scripts = loadGinkgoScript(ginkgoAsset('ginkgo-icons.js'))
     .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-render.js')))
+    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-scale.js')))
     .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-live.js')));
   const shapePromise = fetch(app.BASE_URL + shapeUrl).then(res => {
     if (!res.ok) throw new Error('tree-shape ' + res.status);
