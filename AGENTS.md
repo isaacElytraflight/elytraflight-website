@@ -62,14 +62,31 @@ For each new toggle, mode, or lifecycle path, note what it tears down and what a
 
 ## Run budget
 
-- `bash tools/skilltree-content/show.sh <file> <function>` once. Do not re-read a range, a file you just edited, or `skilltree.js`. Name functions, not line numbers.
-- Orientation is capped: the brief names the exact files and symbols to read. Read those with `show.sh` and start editing within about 15 tool calls. Do not survey the repo first (Dec 15 audit, #344).
+Start orientation with the symbol index and context packer instead of raw `rg`/`sed`/`awk` or multiple file reads (#361, #369):
+
+```bash
+# Find symbols or fetch exact line-numbered bodies in one call:
+python3 tools/skilltree-content/index_symbols.py --lookup <sym1> <sym2>
+bash tools/skilltree-content/context_pack.sh <file.js:sym1> <sym2>
+bash tools/skilltree-content/show.sh <file> <function> [max_lines]   # warns on stderr above 150 lines
+
+# Scoped search (path required; banks/ and explainers/ refused unless --allow-wide; capped at 40 matches):
+bash tools/skilltree-content/find.sh <pattern> <path> [path...]
+
+# Enforce the 3-screenshot cap across shells:
+bash tools/skilltree-content/screenshot_cap.sh
+
+# Concise summary output (full transcript written to a temp log):
+bash tools/skilltree-content/ui_test.sh '<regex>' [--verbose]
+bash tools/skilltree-content/wait_bugbot.sh <sha> <pr>
+```
+
+- Pull the brief's named symbols in one `context_pack.sh` call (or `show.sh` once per symbol) and start editing within about 15 tool calls. Do not re-read a range, a file you just edited, or `skilltree.js`, and do not survey the repo first (#344, #361).
 - Never start a dev server or static server by hand. `ui_test.sh` starts and stops its own (#344).
 - Run `wait_bugbot.sh`; do not read its source (#344).
-- Read each file at most once per symbol. Do not re-open the same test or source file to re-check something you already read (#344).
-- `bash tools/skilltree-content/find.sh <pattern> <directory>`. For the app, pass `public/skilltree`. For banks and docs, pass `skilltree/` or `docs/`. Never glob the repo root.
+- `find.sh` requires a path under `public/skilltree`, `tools`, `docs`, `skilltree`, `scripts`, or `src`. Never glob the repo root.
 - `git diff --stat` or `git diff -U0 | head -60`. No whole diffs and no process lists.
-- UI tests go through `bash tools/skilltree-content/ui_test.sh`, targeted, never the full gate or browser suite. Do not rerun a timed-out suite by hand. No debug logging. At most 3 screenshots. `timeout 60` on every ad-hoc browser or Puppeteer script.
+- UI tests go through `bash tools/skilltree-content/ui_test.sh`, targeted, never the full gate or browser suite. Do not rerun a timed-out suite by hand. No debug logging. At most 3 screenshots (tracked by `screenshot_cap.sh`). `timeout 60` on every ad-hoc browser or Puppeteer script.
 - Reproduce an audio bug only with `node public/skilltree/tests/test-music-render.js` or `node tools/space-music/render.mjs`.
 - Merge `origin/main` once, immediately before the final `bash tools/skilltree-content/wait_bugbot.sh <sha> <pr>`.
 - `bash tools/skilltree-content/bump_tokens.sh` once, on the final commit. Do not hand-edit `?v=` tokens in `public/skilltree/index.html`. If `bump_tokens.sh` would change that file and the task says to leave it untouched, do not commit the token change.
