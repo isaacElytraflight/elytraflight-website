@@ -201,6 +201,7 @@
       camera.style.transform = 'translate(' + view.x + 'px,' + view.y + 'px) scale(' + view.k + ')';
       placeGround();
       applyHoverCursor();
+      syncHoverHighlight();
       return;
     }
     if (camera.style.willChange) camera.style.willChange = '';
@@ -209,6 +210,7 @@
     camera.setAttribute('transform', 'translate(' + view.x + ' ' + view.y + ') scale(' + view.k + ')');
     placeGround();
     applyHoverCursor();
+    syncHoverHighlight();
   }
 
   function panOptions() {
@@ -699,9 +701,16 @@
     }));
   }
 
+  /* True when the quadratic arc, not only its chord, can meet the padded view. */
+  function arcCrossesView(from, to, cx, cy) {
+    return crossesView(from.x, from.y, to.x, to.y)
+      || crossesView(from.x, from.y, cx, cy)
+      || crossesView(cx, cy, to.x, to.y);
+  }
+
   /* Dashed gold arc from the focused copy to another copy of the same skill. */
   function addDup(from, to) {
-    if (!from || !to || !crossesView(from.x, from.y, to.x, to.y)) return;
+    if (!from || !to) return;
     var sw = (2.4 / (view.k || 1)).toFixed(2);
     var dash = (7 / (view.k || 1)).toFixed(2) + ' ' + (5 / (view.k || 1)).toFixed(2);
     var mx = (from.x + to.x) / 2;
@@ -712,6 +721,7 @@
     var bow = Math.min(48, len * 0.18);
     var cx = mx - (dy / len) * bow;
     var cy = my + (dx / len) * bow;
+    if (!arcCrossesView(from, to, cx, cy)) return;
     links.appendChild(svgEl('path', {
       class: 'dup',
       d: 'M' + from.x.toFixed(2) + ' ' + from.y.toFixed(2)

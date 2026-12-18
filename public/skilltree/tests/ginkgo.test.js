@@ -4727,6 +4727,24 @@ async function live(ctx) {
     assert.strictEqual(restored.pressed, 'true');
     assert.strictEqual(restored.ui, true);
     assert.ok(restored.lines > 0, 'toggling back on restores the lines immediately');
+    const point = await p.evaluate(() => window.GinkgoLive.clientPoint('sinusoid-resp'));
+    await p.mouse.click(point.x, point.y);
+    await p.waitForSelector('#panel.open');
+    const uncovered = await p.evaluate(() => {
+      const toggle = document.getElementById('ginkgoLinksToggle').getBoundingClientRect();
+      const panel = document.getElementById('panel').getBoundingClientRect();
+      const hit = document.elementFromPoint(toggle.left + toggle.width / 2, toggle.top + toggle.height / 2);
+      return {
+        clearOfPanel: toggle.right <= panel.left + 1 || toggle.left >= panel.right - 1
+          || toggle.bottom <= panel.top + 1 || toggle.top >= panel.bottom - 1,
+        hitsToggle: !!(hit && hit.closest && hit.closest('#ginkgoLinksToggle'))
+      };
+    });
+    assert.strictEqual(uncovered.clearOfPanel, true, 'the links toggle stays clear of the open skill panel');
+    assert.strictEqual(uncovered.hitsToggle, true, 'the links toggle stays clickable while the panel is open');
+    await p.click('#ginkgoLinksToggle');
+    const hiddenWhileOpen = await p.evaluate(() => document.querySelectorAll('#ginkgoLinks line, #ginkgoLinks .dup').length);
+    assert.strictEqual(hiddenWhileOpen, 0, 'the toggle still hides lines while the panel is open');
     await p._ctx.close();
   });
 
@@ -4745,12 +4763,14 @@ async function live(ctx) {
           && toggle.right <= window.innerWidth + 1 && toggle.left >= 0,
         zoomOnScreen: zoom.width > 0 && zoom.bottom <= window.innerHeight + 1,
         overlap: !(toggle.right < zoom.left || toggle.left > zoom.right || toggle.bottom < zoom.top || toggle.top > zoom.bottom),
+        aboveZoom: toggle.bottom <= zoom.top + 1,
         viewH: view.height
       };
     });
     assert.strictEqual(phone.toggleOnScreen, true, 'the links toggle stays on screen at 390×600');
     assert.strictEqual(phone.zoomOnScreen, true, 'zoom controls stay on screen at 390×600');
     assert.strictEqual(phone.overlap, false, 'the links toggle does not cover the zoom controls');
+    assert.strictEqual(phone.aboveZoom, true, 'the links toggle sits above the zoom controls at 390×600');
     const point = await p.evaluate(() => window.GinkgoLive.clientPoint('sinusoid-resp'));
     assert.ok(point && point.x > 0 && point.y > 0, JSON.stringify(point));
     await p.evaluate(pt => {

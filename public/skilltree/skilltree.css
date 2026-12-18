@@ -1107,5 +1107,5 @@ html[data-ui="ginkgo"] #skyGround{display:block;will-change:transform}
 #ginkgoTree.drag,#ginkgoTree.drag.hit{cursor:grabbing}
 #ginkgoLinks{pointer-events:none}
 #ginkgoLinks .dup{fill:none}
-.ginkgo-links-toggle{position:absolute;right:14px;bottom:14px;z-index:35;height:38px;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:#fff;font-size:13px;font-weight:800;box-shadow:var(--shadow);color:var(--ink)}
+.ginkgo-links-toggle{position:absolute;left:14px;bottom:58px;z-index:35;height:38px;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:#fff;font-size:13px;font-weight:800;box-shadow:var(--shadow);color:var(--ink)}
 .ginkgo-links-toggle[aria-pressed="false"]{opacity:.72}
