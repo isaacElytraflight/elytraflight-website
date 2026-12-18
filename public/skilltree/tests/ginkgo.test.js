@@ -4527,6 +4527,284 @@ async function live(ctx) {
     assert.strictEqual(await cursorOf(), 'pointer', 'release then hover a leaf restores pointer');
     await p._ctx.close();
   });
+
+  await test('ginkgo shared skill draws duplicate cross-links', async () => {
+    const p = await newPage(null, { virtual: true, viewport: { width: 1280, height: 800 } });
+    await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await p.waitForFunction(() => window.GinkgoLive && document.querySelectorAll('#ginkgoTree .leaf').length > 20, { timeout: 20000 });
+    await p.evaluate(() => {
+      window.GinkgoLive.highlight('lti-def', false);
+      window.GinkgoLive.fit();
+    });
+    const drawn = await p.evaluate(() => {
+      const copies = document.querySelectorAll('#ginkgoTree .leaf[data-skill="lti-def"]').length;
+      const hot = document.querySelectorAll('#ginkgoLinks .leaf-hot').length;
+      const dups = [...document.querySelectorAll('#ginkgoLinks .dup')];
+      return {
+        copies,
+        hot,
+        dups: dups.length,
+        dash: dups.every(el => (el.getAttribute('stroke-dasharray') || '').length > 0),
+        gold: dups.every(el => el.getAttribute('stroke') === '#c9a227'),
+        lines: document.querySelectorAll('#ginkgoLinks line.in, #ginkgoLinks line.out').length
+      };
+    });
+    assert.ok(drawn.copies >= 2, JSON.stringify(drawn));
+    assert.strictEqual(drawn.hot, drawn.copies, 'every copy of the shared skill keeps a ring');
+    assert.ok(drawn.dups >= 1, 'shared copies are joined by duplicate cross-links');
+    assert.strictEqual(drawn.dash, true, 'duplicate links are dashed');
+    assert.strictEqual(drawn.gold, true, 'duplicate links use the gold accent');
+    await p._ctx.close();
+  });
+
+  await test('ginkgo hover previews highlight links', async () => {
+    const p = await newPage(null, { virtual: true, viewport: { width: 1280, height: 800 } });
+    await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await p.waitForFunction(() => {
+      const host = document.querySelector('#ginkgoTree #decorLayer');
+      return window.GinkgoLive && document.querySelectorAll('#ginkgoTree .leaf').length > 20
+        && host && host.getAttribute('data-ready') === '1';
+    }, { timeout: 20000 });
+    const linkSnap = () => p.evaluate(() => ({
+      inn: document.querySelectorAll('#ginkgoLinks line.in').length,
+      out: document.querySelectorAll('#ginkgoLinks line.out').length,
+      dup: document.querySelectorAll('#ginkgoLinks .dup').length,
+      hot: document.querySelectorAll('#ginkgoLinks .leaf-hot').length,
+      strokes: [...document.querySelectorAll('#ginkgoLinks line')].map(el => el.getAttribute('stroke'))
+    }));
+    const spots = await p.evaluate(() => {
+      const svg = document.getElementById('ginkgoTree');
+      const rect = svg.getBoundingClientRect();
+      const cam = window.GinkgoLive.camera();
+      function clientOf(x, y) {
+        return { x: rect.left + cam.x + x * cam.k, y: rect.top + cam.y + y * cam.k };
+      }
+      function inside(pt) {
+        return pt && pt.x >= rect.left + 6 && pt.x <= rect.right - 6
+          && pt.y >= rect.top + 6 && pt.y <= rect.bottom - 6;
+      }
+      let sky = null;
+      [[10, 10], [rect.width - 10, 10], [10, rect.height - 10], [rect.width * 0.5, 10]].forEach(pair => {
+        if (sky) return;
+        const pt = { x: rect.left + pair[0], y: rect.top + pair[1] };
+        const el = document.elementFromPoint(pt.x, pt.y);
+        if (!el || !el.closest || !el.closest('#ginkgoTree')) return;
+        if (el.closest('.leaf') || el.closest('.label-badge') || el.closest('#trunk')) return;
+        sky = pt;
+      });
+      const snap = window.GinkgoRender.decorSnapshot(svg);
+      let decor = null;
+      ((snap && snap.leaves) || []).forEach(item => {
+        if (decor) return;
+        const pt = clientOf(item.fanX, item.fanY);
+        if (!inside(pt)) return;
+        const el = document.elementFromPoint(pt.x, pt.y);
+        if (el && el.closest && (el.closest('.leaf[data-skill]') || el.closest('.label-badge'))) return;
+        decor = pt;
+      });
+      return {
+        a: window.GinkgoLive.clientPoint('sinusoid-resp'),
+        b: window.GinkgoLive.clientPoint('cx-exp'),
+        shared: window.GinkgoLive.clientPoint('lti-def'),
+        sky,
+        decor
+      };
+    });
+    assert.ok(spots.a && spots.b && spots.shared, JSON.stringify(spots));
+    assert.ok(spots.sky, 'no empty sky point on the tree');
+    assert.ok(spots.decor, 'no decorative leaf free of a clickable target');
+
+    await p.mouse.move(spots.a.x, spots.a.y);
+    const hoverA = await linkSnap();
+    assert.ok(hoverA.inn + hoverA.out + hoverA.dup > 0, 'hovering a playable leaf previews its links');
+    assert.ok(hoverA.strokes.includes('#2f7bff') || hoverA.inn === 0, hoverA.strokes.join(','));
+    await p.mouse.move(spots.sky.x, spots.sky.y);
+    const skyClear = await linkSnap();
+    assert.strictEqual(skyClear.inn + skyClear.out + skyClear.dup, 0, 'moving onto sky clears hover links');
+    await p.mouse.move(spots.decor.x, spots.decor.y);
+    const decorClear = await linkSnap();
+    assert.strictEqual(decorClear.inn + decorClear.out + decorClear.dup, 0, 'a decorative leaf shows no links');
+
+    await p.evaluate(() => window.GinkgoLive.highlight('sinusoid-resp', false));
+    const selected = await linkSnap();
+    assert.ok(selected.inn + selected.out > 0, 'the selected skill keeps its links');
+    await p.mouse.move(spots.b.x, spots.b.y);
+    const hoverB = await linkSnap();
+    assert.ok(hoverB.hot >= selected.hot, 'hover keeps the selected rings and may add the hovered rings');
+    assert.ok(
+      hoverB.inn !== selected.inn || hoverB.out !== selected.out || hoverB.dup !== selected.dup || hoverB.hot !== selected.hot,
+      'hovering a different leaf changes the preview links'
+    );
+    await p.mouse.move(spots.sky.x, spots.sky.y);
+    const restored = await linkSnap();
+    assert.strictEqual(restored.inn, selected.inn, 'moving off restores the selected prerequisite links');
+    assert.strictEqual(restored.out, selected.out, 'moving off restores the selected follow-up links');
+
+    await p.mouse.move(spots.shared.x, spots.shared.y);
+    const hoverShared = await linkSnap();
+    assert.ok(hoverShared.dup >= 1, 'hovering a shared skill previews duplicate cross-links');
+    await p.mouse.move(spots.sky.x, spots.sky.y);
+
+    await p.mouse.move(spots.a.x, spots.a.y);
+    await p.mouse.down();
+    await p.mouse.move(spots.a.x + 40, spots.a.y + 24);
+    const dragged = await linkSnap();
+    assert.strictEqual(dragged.inn, selected.inn, 'dragging does not leave stale hover prerequisite links');
+    assert.strictEqual(dragged.out, selected.out, 'dragging does not leave stale hover follow-up links');
+    await p.mouse.up();
+    await p.mouse.move(spots.sky.x, spots.sky.y);
+    const afterDrag = await linkSnap();
+    await p.evaluate(() => window.GinkgoLive.highlight('sinusoid-resp', false));
+    const afterDragSelected = await linkSnap();
+    assert.strictEqual(afterDrag.inn, afterDragSelected.inn, 'dragging does not leave hover links from another leaf');
+    assert.strictEqual(afterDrag.out, afterDragSelected.out, 'dragging restores the selected follow-up links');
+    await p.mouse.move(2, 2);
+    const left = await linkSnap();
+    assert.strictEqual(left.inn, afterDragSelected.inn, 'leaving the tree restores the selected links');
+    await p._ctx.close();
+  });
+
+  await test('ginkgo highlight links toggle persists', async () => {
+    const p = await newPage(null, { virtual: true, viewport: { width: 1280, height: 800 } });
+    await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await p.waitForFunction(() => window.GinkgoLive && document.getElementById('ginkgoLinksToggle')
+      && document.querySelectorAll('#ginkgoTree .leaf').length > 20, { timeout: 20000 });
+    const beforeProgress = await p.evaluate(() => localStorage.getItem('skilltree.progress.v1'));
+    await p.evaluate(() => {
+      window.GinkgoLive.highlight('lti-def', false);
+      window.GinkgoLive.fit();
+    });
+    const on = await p.evaluate(() => ({
+      pressed: document.getElementById('ginkgoLinksToggle').getAttribute('aria-pressed'),
+      lines: document.querySelectorAll('#ginkgoLinks line, #ginkgoLinks .dup').length,
+      hot: document.querySelectorAll('#ginkgoLinks .leaf-hot').length,
+      toggles: document.querySelectorAll('#ginkgoLinksToggle').length
+    }));
+    assert.strictEqual(on.pressed, 'true', 'highlight links default on');
+    assert.ok(on.lines > 0, 'selected shared skill draws lines while the toggle is on');
+    assert.ok(on.hot >= 2, 'selected copies keep rings');
+    assert.strictEqual(on.toggles, 1);
+    await p.click('#ginkgoLinksToggle');
+    const off = await p.evaluate(() => ({
+      pressed: document.getElementById('ginkgoLinksToggle').getAttribute('aria-pressed'),
+      lines: document.querySelectorAll('#ginkgoLinks line, #ginkgoLinks .dup').length,
+      hot: document.querySelectorAll('#ginkgoLinks .leaf-hot').length,
+      ui: JSON.parse(localStorage.getItem('skilltree.ui.v1') || '{}').ginkgoLinks,
+      progress: localStorage.getItem('skilltree.progress.v1')
+    }));
+    assert.strictEqual(off.pressed, 'false');
+    assert.strictEqual(off.lines, 0, 'toggling off hides in, out, and duplicate lines');
+    assert.strictEqual(off.hot, on.hot, 'toggling off keeps the selected rings');
+    assert.strictEqual(off.ui, false);
+    assert.strictEqual(off.progress, beforeProgress, 'the toggle does not write progress');
+    await p.click('#ginkgoLinksToggle');
+    await p.click('#ginkgoLinksToggle');
+    const offAgain = await p.evaluate(() => document.querySelectorAll('#ginkgoLinks line, #ginkgoLinks .dup').length);
+    assert.strictEqual(offAgain, 0, 'a second off toggle stays off');
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await p.waitForFunction(() => window.GinkgoLive && document.getElementById('ginkgoLinksToggle')
+      && document.querySelectorAll('#ginkgoTree .leaf').length > 20, { timeout: 20000 });
+    await p.evaluate(() => {
+      window.GinkgoLive.highlight('lti-def', false);
+      window.GinkgoLive.fit();
+    });
+    const reloaded = await p.evaluate(() => ({
+      pressed: document.getElementById('ginkgoLinksToggle').getAttribute('aria-pressed'),
+      lines: document.querySelectorAll('#ginkgoLinks line, #ginkgoLinks .dup').length,
+      hot: document.querySelectorAll('#ginkgoLinks .leaf-hot').length,
+      ui: JSON.parse(localStorage.getItem('skilltree.ui.v1') || '{}').ginkgoLinks
+    }));
+    assert.strictEqual(reloaded.pressed, 'false');
+    assert.strictEqual(reloaded.ui, false);
+    assert.strictEqual(reloaded.lines, 0, 'the off state survives reload');
+    assert.ok(reloaded.hot >= 2, 'reload still rings the selected copies');
+    await p.click('#ginkgoLinksToggle');
+    const restored = await p.evaluate(() => ({
+      pressed: document.getElementById('ginkgoLinksToggle').getAttribute('aria-pressed'),
+      lines: document.querySelectorAll('#ginkgoLinks line, #ginkgoLinks .dup').length,
+      ui: JSON.parse(localStorage.getItem('skilltree.ui.v1') || '{}').ginkgoLinks
+    }));
+    assert.strictEqual(restored.pressed, 'true');
+    assert.strictEqual(restored.ui, true);
+    assert.ok(restored.lines > 0, 'toggling back on restores the lines immediately');
+    const point = await p.evaluate(() => window.GinkgoLive.clientPoint('sinusoid-resp'));
+    await p.mouse.click(point.x, point.y);
+    await p.waitForSelector('#panel.open');
+    const uncovered = await p.evaluate(() => {
+      const toggle = document.getElementById('ginkgoLinksToggle').getBoundingClientRect();
+      const panel = document.getElementById('panel').getBoundingClientRect();
+      const hit = document.elementFromPoint(toggle.left + toggle.width / 2, toggle.top + toggle.height / 2);
+      return {
+        clearOfPanel: toggle.right <= panel.left + 1 || toggle.left >= panel.right - 1
+          || toggle.bottom <= panel.top + 1 || toggle.top >= panel.bottom - 1,
+        hitsToggle: !!(hit && hit.closest && hit.closest('#ginkgoLinksToggle'))
+      };
+    });
+    assert.strictEqual(uncovered.clearOfPanel, true, 'the links toggle stays clear of the open skill panel');
+    assert.strictEqual(uncovered.hitsToggle, true, 'the links toggle stays clickable while the panel is open');
+    await p.click('#ginkgoLinksToggle');
+    const hiddenWhileOpen = await p.evaluate(() => document.querySelectorAll('#ginkgoLinks line, #ginkgoLinks .dup').length);
+    assert.strictEqual(hiddenWhileOpen, 0, 'the toggle still hides lines while the panel is open');
+    await p._ctx.close();
+  });
+
+  await test('ginkgo mobile tap highlights without stuck hover', async () => {
+    const p = await newPage(null, { virtual: true, viewport: { width: 390, height: 600 } });
+    await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await p.waitForFunction(() => window.GinkgoLive && document.getElementById('ginkgoLinksToggle')
+      && document.querySelectorAll('#ginkgoTree .leaf').length > 20, { timeout: 20000 });
+    await p.evaluate(() => window.GinkgoLive.home(false));
+    const phone = await p.evaluate(() => {
+      const toggle = document.getElementById('ginkgoLinksToggle').getBoundingClientRect();
+      const zoom = document.querySelector('.zoomctl').getBoundingClientRect();
+      const view = document.getElementById('treeView').getBoundingClientRect();
+      return {
+        toggleOnScreen: toggle.width > 0 && toggle.bottom <= window.innerHeight + 1
+          && toggle.right <= window.innerWidth + 1 && toggle.left >= 0,
+        zoomOnScreen: zoom.width > 0 && zoom.bottom <= window.innerHeight + 1,
+        overlap: !(toggle.right < zoom.left || toggle.left > zoom.right || toggle.bottom < zoom.top || toggle.top > zoom.bottom),
+        aboveZoom: toggle.bottom <= zoom.top + 1,
+        viewH: view.height
+      };
+    });
+    assert.strictEqual(phone.toggleOnScreen, true, 'the links toggle stays on screen at 390×600');
+    assert.strictEqual(phone.zoomOnScreen, true, 'zoom controls stay on screen at 390×600');
+    assert.strictEqual(phone.overlap, false, 'the links toggle does not cover the zoom controls');
+    assert.strictEqual(phone.aboveZoom, true, 'the links toggle sits above the zoom controls at 390×600');
+    const point = await p.evaluate(() => window.GinkgoLive.clientPoint('sinusoid-resp'));
+    assert.ok(point && point.x > 0 && point.y > 0, JSON.stringify(point));
+    await p.evaluate(pt => {
+      const svg = document.getElementById('ginkgoTree');
+      svg.dispatchEvent(new PointerEvent('pointerdown', {
+        pointerId: 21, pointerType: 'touch', clientX: pt.x, clientY: pt.y, bubbles: true, button: 0
+      }));
+      svg.dispatchEvent(new PointerEvent('pointerup', {
+        pointerId: 21, pointerType: 'touch', clientX: pt.x, clientY: pt.y, bubbles: true, button: 0
+      }));
+    }, point);
+    await p.waitForSelector('#panel.open #panelTitle', { timeout: 4000 });
+    const tapped = await p.evaluate(() => ({
+      title: document.getElementById('panelTitle').textContent,
+      hot: document.querySelectorAll('#ginkgoLinks .leaf-hot').length,
+      lines: document.querySelectorAll('#ginkgoLinks line.in, #ginkgoLinks line.out').length,
+      hoverDup: document.querySelectorAll('#ginkgoLinks .dup').length
+    }));
+    assert.ok(tapped.title.includes('Sinusoidal steady state'), tapped.title);
+    assert.ok(tapped.hot >= 1, 'a touch tap still rings the selected leaf');
+    assert.ok(tapped.lines > 0, 'a touch tap still draws the selected skill links');
+    await p.evaluate(() => {
+      document.getElementById('ginkgoTree').dispatchEvent(new PointerEvent('pointermove', {
+        pointerId: 22, pointerType: 'touch', clientX: 20, clientY: 20, bubbles: true
+      }));
+    });
+    const afterTouch = await p.evaluate(() => ({
+      hot: document.querySelectorAll('#ginkgoLinks .leaf-hot').length,
+      lines: document.querySelectorAll('#ginkgoLinks line.in, #ginkgoLinks line.out').length
+    }));
+    assert.strictEqual(afterTouch.hot, tapped.hot, 'a later touch move does not stick a hover ring set');
+    assert.strictEqual(afterTouch.lines, tapped.lines, 'a later touch move does not stick hover links');
+    await p._ctx.close();
+  });
 }
 
 async function overview(ctx) {

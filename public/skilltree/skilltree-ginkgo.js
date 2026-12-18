@@ -121,6 +121,8 @@ function ginkgoHooks() {
     select: id => app.selectSkill(id, false),
     writeCamera: cam => app.writeUi({ ginkgo: cam }),
     readCamera: ginkgoCamera,
+    readLinksOn: () => app.readUi().ginkgoLinks !== false,
+    writeLinksOn: on => app.writeUi({ ginkgoLinks: !!on }),
     host: () => app.tv
   };
 }

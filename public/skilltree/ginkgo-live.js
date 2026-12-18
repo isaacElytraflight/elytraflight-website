@@ -1,7 +1,8 @@
 /* Read-only live Ginkgo tree. Loaded only with ?ui=ginkgo.
    Calls the page's tierOf / isReady / isPlayable / prereqGaps through the
    hooks it is given. It does not write progress or add progress keys.
-   Camera memory goes through readCamera / writeCamera (skilltree.ui.v1). */
+   Camera memory goes through readCamera / writeCamera (skilltree.ui.v1).
+   Highlight-link memory goes through readLinksOn / writeLinksOn (same key). */
 (function (root) {
   'use strict';
 
@@ -9,6 +10,7 @@
   var TAP = 8;
   var IN = '#2f7bff';
   var OUT = '#ff7a59';
+  var DUP = '#c9a227';
 
   var api = null;
   var shape = null;
@@ -45,6 +47,9 @@
   var hoverX = 0;
   var hoverY = 0;
   var hoverPointerType = '';
+  var hoverKey = '';
+  var linksOn = true;
+  var linksToggle = null;
   var treeCursor = '';
   var docHoverBound = false;
 
@@ -196,6 +201,7 @@
       camera.style.transform = 'translate(' + view.x + 'px,' + view.y + 'px) scale(' + view.k + ')';
       placeGround();
       applyHoverCursor();
+      syncHoverHighlight();
       return;
     }
     if (camera.style.willChange) camera.style.willChange = '';
@@ -204,6 +210,7 @@
     camera.setAttribute('transform', 'translate(' + view.x + ' ' + view.y + ') scale(' + view.k + ')');
     placeGround();
     applyHoverCursor();
+    syncHoverHighlight();
   }
 
   function panOptions() {
@@ -320,9 +327,10 @@
     fastCamera = !flying && !crispHold && treeOnScreen();
     applyCamera();
     root.GinkgoRender.draw(svg, model, drawOptions());
+    applyHoverCursor();
+    refreshHoverKey();
     drawLinks();
     if (!flying && !crispHold) scheduleBitmap();
-    applyHoverCursor();
   }
 
   /* Pure translation while the whole tree is on screen, or a bitmap already
@@ -693,12 +701,43 @@
     }));
   }
 
-  function drawLinks() {
-    if (!links) return;
-    while (links.firstChild) links.removeChild(links.firstChild);
-    if (!anchorId || !model) return;
-    var copies = leavesBySkill[anchorId] || [];
-    var anchor = anchorLeaf();
+  /* True when the quadratic arc, not only its chord, can meet the padded view. */
+  function arcCrossesView(from, to, cx, cy) {
+    return crossesView(from.x, from.y, to.x, to.y)
+      || crossesView(from.x, from.y, cx, cy)
+      || crossesView(cx, cy, to.x, to.y);
+  }
+
+  /* Dashed gold arc from the focused copy to another copy of the same skill. */
+  function addDup(from, to) {
+    if (!from || !to) return;
+    var sw = (2.4 / (view.k || 1)).toFixed(2);
+    var dash = (7 / (view.k || 1)).toFixed(2) + ' ' + (5 / (view.k || 1)).toFixed(2);
+    var mx = (from.x + to.x) / 2;
+    var my = (from.y + to.y) / 2;
+    var dx = to.x - from.x;
+    var dy = to.y - from.y;
+    var len = Math.hypot(dx, dy) || 1;
+    var bow = Math.min(48, len * 0.18);
+    var cx = mx - (dy / len) * bow;
+    var cy = my + (dx / len) * bow;
+    if (!arcCrossesView(from, to, cx, cy)) return;
+    links.appendChild(svgEl('path', {
+      class: 'dup',
+      d: 'M' + from.x.toFixed(2) + ' ' + from.y.toFixed(2)
+        + ' Q' + cx.toFixed(2) + ' ' + cy.toFixed(2)
+        + ' ' + to.x.toFixed(2) + ' ' + to.y.toFixed(2),
+      stroke: DUP,
+      'stroke-width': sw,
+      'stroke-dasharray': dash,
+      'stroke-linecap': 'round',
+      fill: 'none'
+    }));
+  }
+
+  function drawHotRings(skillId) {
+    if (!skillId) return;
+    var copies = leavesBySkill[skillId] || [];
     var sw = (2.5 / (view.k || 1)).toFixed(2);
     copies.forEach(function (leaf) {
       links.appendChild(svgEl('circle', {
@@ -711,16 +750,37 @@
         'stroke-width': sw
       }));
     });
-    if (!anchor || !api) return;
-    var pres = api.prereqs ? api.prereqs(anchorId) : [];
-    var deps = api.dependents ? api.dependents(anchorId) : [];
+  }
+
+  /* Links follow the hovered leaf when one is under a mouse or pen, otherwise
+     the selected skill. Rings stay on the selected copies even when lines
+     are toggled off, so the selection remains visible. */
+  function drawLinks() {
+    if (!links) return;
+    while (links.firstChild) links.removeChild(links.firstChild);
+    if (!model) return;
+    var hovered = hoverKey && leafByKey[hoverKey];
+    if (hovered && hovered.skillId !== anchorId) drawHotRings(hovered.skillId);
+    if (anchorId) drawHotRings(anchorId);
+    if (!linksOn) return;
+    var focus = hovered || (anchorId ? anchorLeaf() : null);
+    if (!focus || !api) return;
+    var focusId = focus.skillId;
+    var copies = leavesBySkill[focusId] || [];
+    if (copies.length > 1) {
+      copies.forEach(function (leaf) {
+        if (leaf.key !== focus.key) addDup(focus, leaf);
+      });
+    }
+    var pres = api.prereqs ? api.prereqs(focusId) : [];
+    var deps = api.dependents ? api.dependents(focusId) : [];
     pres.forEach(function (id) {
-      var leaf = nearest(leavesBySkill[id] || [], anchor.x, anchor.y);
-      if (leaf) addLine(leaf.x, leaf.y, anchor.x, anchor.y, 'in');
+      var leaf = nearest(leavesBySkill[id] || [], focus.x, focus.y);
+      if (leaf) addLine(leaf.x, leaf.y, focus.x, focus.y, 'in');
     });
     deps.forEach(function (id) {
-      var leaf = nearest(leavesBySkill[id] || [], anchor.x, anchor.y);
-      if (leaf) addLine(anchor.x, anchor.y, leaf.x, leaf.y, 'out');
+      var leaf = nearest(leavesBySkill[id] || [], focus.x, focus.y);
+      if (leaf) addLine(focus.x, focus.y, leaf.x, leaf.y, 'out');
     });
   }
 
@@ -835,6 +895,84 @@
     hoverY = e.clientY;
     hoverPointerType = e.pointerType || 'mouse';
     applyHoverCursor();
+    syncHoverHighlight();
+  }
+
+  /* Playable leaves only. Decorative crown leaves and coming-soon buds
+     never preview highlight links. */
+  function playableLeaf(leaf) {
+    if (!leaf) return false;
+    if (!api || !api.stateOf) return true;
+    return api.stateOf(leaf.skillId) !== 'soon';
+  }
+
+  /* Update hoverKey from the last mouse/pen sample. Touch, drag, cover,
+     and hits on sky, badges, or #decorLayer clear the preview. */
+  function refreshHoverKey() {
+    var next = '';
+    if (!covered && !draggingNow() && hoverPointerType && hoverPointerType !== 'touch' && pointerOnTree()) {
+      var hit = hitAt(hoverX, hoverY);
+      if (hit && hit.leaf && playableLeaf(hit.leaf)) next = hit.leaf.key;
+    }
+    hoverKey = next;
+  }
+
+  /* Redraw #ginkgoLinks only when the hovered leaf key actually changes. */
+  function syncHoverHighlight() {
+    var prev = hoverKey;
+    refreshHoverKey();
+    if (hoverKey !== prev) drawLinks();
+  }
+
+  function readLinksPref() {
+    if (api && api.readLinksOn) return api.readLinksOn() !== false;
+    return true;
+  }
+
+  function writeLinksPref(on) {
+    if (api && api.writeLinksOn) api.writeLinksOn(!!on);
+  }
+
+  function syncLinksToggle() {
+    if (!linksToggle) return;
+    linksToggle.setAttribute('aria-pressed', linksOn ? 'true' : 'false');
+  }
+
+  /* Persist the Highlight links switch in skilltree.ui.v1 and redraw lines. */
+  function setLinksOn(on) {
+    linksOn = !!on;
+    writeLinksPref(linksOn);
+    syncLinksToggle();
+    drawLinks();
+  }
+
+  function ensureLinksToggle(host) {
+    if (!host) return;
+    if (linksToggle && linksToggle.isConnected) {
+      syncLinksToggle();
+      return;
+    }
+    var existing = host.querySelector('#ginkgoLinksToggle');
+    if (existing) {
+      linksToggle = existing;
+      syncLinksToggle();
+      return;
+    }
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'ginkgoLinksToggle';
+    btn.className = 'ginkgo-links-toggle';
+    btn.setAttribute('aria-label', 'Highlight links');
+    btn.title = 'Highlight links';
+    btn.textContent = 'Links';
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      setLinksOn(!linksOn);
+    });
+    host.appendChild(btn);
+    linksToggle = btn;
+    syncLinksToggle();
   }
 
   /* Keep the last mouse/pen sample while the tree is parked, so uncovering
@@ -848,6 +986,10 @@
 
   function onPointerLeave() {
     if (!draggingNow()) setTreeCursor('grab');
+    if (draggingNow()) return;
+    if (!hoverKey) return;
+    hoverKey = '';
+    drawLinks();
   }
 
   function onPointerDown(e) {
@@ -915,6 +1057,10 @@
       }
     }
     if (!drag.moved) return;
+    if (hoverKey) {
+      hoverKey = '';
+      drawLinks();
+    }
     setTreeCursor('grabbing');
     if (flying) stopFly();
     crispHold = false;
@@ -1109,6 +1255,7 @@
     if (hint) hint.textContent = 'Foundations at the bottom, growing upward · drag or scroll to pan · Ctrl/⌘ + scroll or +/− to zoom · click a leaf';
     bind();
     watchSize(host);
+    ensureLinksToggle(host);
   }
 
   function pauseMotion() {
@@ -1148,8 +1295,10 @@
   function setCovered(on) {
     covered = !!on;
     if (covered) {
+      hoverKey = '';
       pauseMotion();
       setTreeCursor('grab');
+      drawLinks();
     } else if (model) paint();
   }
 
@@ -1239,7 +1388,10 @@
     if (nextApi.ready && !nextApi.ready()) return;
     api = nextApi;
     shape = nextShape;
+    linksOn = readLinksPref();
     ensureStage();
+    ensureLinksToggle((api && api.host && api.host()) || document.getElementById('treeView'));
+    syncLinksToggle();
       if (!fontWatch && document.fonts && document.fonts.ready) {
       fontWatch = true;
       document.fonts.ready.then(function () {
@@ -1265,6 +1417,8 @@
   root.GinkgoLive = {
     start: start,
     highlight: highlight,
+    setLinksOn: setLinksOn,
+    linksOn: function () { return linksOn; },
     refresh: refresh,
     setCovered: setCovered,
     zoomAt: zoomAt,
