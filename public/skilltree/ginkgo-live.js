@@ -27,6 +27,7 @@
   var leavesBySkill = {};
   var pointers = {};
   var drag = null;
+  var pressHit = null;
   var pinch = null;
   var rememberTimer = 0;
   var fastCamera = false;
@@ -595,6 +596,17 @@
     };
   }
 
+  /* Badge or leaf under this client point, using the camera right now. */
+  function hitAt(clientX, clientY) {
+    if (!svg || !root.GinkgoRender) return null;
+    var at = worldPoint(clientX, clientY);
+    var badge = root.GinkgoRender.hitBadge(svg, at.x, at.y);
+    if (badge) return { badge: badge };
+    var leaf = hitSkill(clientX, clientY);
+    if (leaf) return { leaf: leaf };
+    return null;
+  }
+
   function hitSkill(clientX, clientY) {
     if (!model || !world || !root.GinkgoRender) return null;
     var at = worldPoint(clientX, clientY);
@@ -645,9 +657,11 @@
     if (pointerCount() === 1) {
       drag = { x: view.x, y: view.y, cx: e.clientX, cy: e.clientY, moved: false };
       pinch = null;
+      pressHit = hitAt(e.clientX, e.clientY);
     } else if (pointerCount() === 2) {
       pinch = { dist: Math.max(1, pinchSpan()), k: view.k };
       drag = null;
+      pressHit = null;
     }
     e.preventDefault();
     e.stopPropagation();
@@ -681,10 +695,21 @@
     if (!drag) return;
     var dx = e.clientX - drag.cx;
     var dy = e.clientY - drag.cy;
-    if (!drag.moved && Math.hypot(dx, dy) > TAP) drag.moved = true;
+    if (!drag.moved && Math.hypot(dx, dy) > TAP) {
+      drag.moved = true;
+      /* Take over at the camera where the fly is now. Reusing the pointerdown
+         translation would jump the tree backward and slip it under the finger. */
+      if (flying) {
+        stopFly();
+        drag.x = view.x;
+        drag.y = view.y;
+        drag.cx = e.clientX;
+        drag.cy = e.clientY;
+        dx = 0;
+        dy = 0;
+      }
+    }
     if (!drag.moved) return;
-    /* A real drag cancels the fly and keeps the pointerdown anchor, so the
-       tree stays under the finger. A tap below this threshold does not. */
     if (flying) stopFly();
     crispHold = false;
     view.x = drag.x + dx;
@@ -717,19 +742,19 @@
       drag = { x: view.x, y: view.y, cx: left.x, cy: left.y, moved: true };
       pinch = null;
     }
+    var hit = pressHit;
+    pressHit = null;
     if (wasDrag || wasPinch || covered) return;
     if (Math.hypot(e.clientX - pt.sx, e.clientY - pt.sy) > TAP) return;
-    var at = worldPoint(e.clientX, e.clientY);
-    var badge = root.GinkgoRender.hitBadge(svg, at.x, at.y);
-    if (badge) {
-      activateBadge(badge);
+    /* Use the node from pointerdown. The fly can move the tree before release. */
+    if (hit && hit.badge) {
+      activateBadge(hit.badge);
       return;
     }
-    var leaf = hitSkill(e.clientX, e.clientY);
-    if (!leaf || !api || !api.select) return;
-    anchorKey = leaf.key;
-    anchorId = leaf.skillId;
-    api.select(leaf.skillId);
+    if (!hit || !hit.leaf || !api || !api.select) return;
+    anchorKey = hit.leaf.key;
+    anchorId = hit.leaf.skillId;
+    api.select(hit.leaf.skillId);
   }
 
   function onPointerCancel(e) {
@@ -739,6 +764,7 @@
       var heldPan = overviewHold;
       drag = null;
       pinch = null;
+      pressHit = null;
       overviewHold = false;
       if (moved) remember();
       if (heldPan && root.GinkgoRender && !root.GinkgoRender.panBitmapVisible(svg)) {

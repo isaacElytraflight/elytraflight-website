@@ -15731,19 +15731,43 @@ async function test(name, fn) {
       const tapFly = {
         moved: Math.abs(postTap.x - preTap.x) > 2 || Math.abs(postTap.y - preTap.y) > 2 || Math.abs(postTap.k - preTap.k) > 0.02
       };
-      const preDrag = Live.camera();
       Live.highlight('delta', true);
       svg.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 7, clientX: 120, clientY: 120, button: 0 }));
+      await new Promise(resolve => setTimeout(resolve, 90));
+      const midDrag = Live.camera();
       svg.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, cancelable: true, pointerId: 7, clientX: 200, clientY: 160, button: 0 }));
+      const grabbed = Live.camera();
+      svg.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, cancelable: true, pointerId: 7, clientX: 240, clientY: 160, button: 0 }));
       const dragged = Live.camera();
-      svg.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 7, clientX: 200, clientY: 160, button: 0 }));
+      svg.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 7, clientX: 240, clientY: 160, button: 0 }));
       await new Promise(resolve => setTimeout(resolve, 480));
       const settled = Live.camera();
       const dragFly = {
-        dx: dragged.x - preDrag.x,
-        dy: dragged.y - preDrag.y,
+        noJump: Math.abs(grabbed.x - midDrag.x) < 1 && Math.abs(grabbed.y - midDrag.y) < 1,
+        dx: dragged.x - midDrag.x,
+        dy: dragged.y - midDrag.y,
         held: Math.abs(settled.x - dragged.x) < 0.5 && Math.abs(settled.y - dragged.y) < 0.5 && Math.abs(settled.k - dragged.k) < 1e-6
       };
+      Live.home(false);
+      const pressed = svg.querySelector('.label-badge');
+      if (!pressed) throw new Error('no badge to press during a fly');
+      const pressKind = pressed.getAttribute('data-kind');
+      const pressId = pressed.getAttribute('data-id');
+      const pressSkill = pressed.getAttribute('data-skill') || '';
+      const pressBox = pressed.getBoundingClientRect();
+      const pressX = pressBox.left + pressBox.width / 2;
+      const pressY = pressBox.top + pressBox.height / 2;
+      picked = '';
+      Live.highlight('delta', true);
+      svg.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 8, clientX: pressX, clientY: pressY, button: 0 }));
+      await new Promise(resolve => setTimeout(resolve, 140));
+      svg.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 8, clientX: pressX, clientY: pressY, button: 0 }));
+      let pressHit = false;
+      if (pressKind === 'skill') pressHit = picked === pressSkill && svg.querySelectorAll('#ginkgoTargets .leaf-target').length > 0;
+      else if (pressKind === 'discipline') pressHit = stroke('data-limb', pressId, 'limb-wood') === '#f0d78c';
+      else if (pressKind === 'course') pressHit = stroke('data-shoot', pressId, 'shoot-wood') === '#f0d78c';
+      else if (pressKind === 'chapter') pressHit = stroke('data-twig', pressId, 'twig-wood') === '#f0d78c';
+      const pressFly = { kind: pressKind, id: pressId, hit: pressHit };
       Live.fit();
       R.invalidatePanBitmap(svg);
       Live.refresh();
@@ -15817,6 +15841,7 @@ async function test(name, fn) {
         cancel: cancel,
         tapFly: tapFly,
         dragFly: dragFly,
+        pressFly: pressFly,
         staleBitmap: staleBitmap,
         clearedHold: clearedHold,
         night: night,
@@ -15876,8 +15901,10 @@ async function test(name, fn) {
     assert.strictEqual(report.cancel.changed, true);
     assert.strictEqual(report.cancel.held, true);
     assert.strictEqual(report.tapFly.moved, true, JSON.stringify(report.tapFly));
-    assert.ok(Math.abs(report.dragFly.dx - 80) < 1 && Math.abs(report.dragFly.dy - 40) < 1, JSON.stringify(report.dragFly));
+    assert.strictEqual(report.dragFly.noJump, true, JSON.stringify(report.dragFly));
+    assert.ok(Math.abs(report.dragFly.dx - 40) < 1 && Math.abs(report.dragFly.dy) < 1, JSON.stringify(report.dragFly));
     assert.strictEqual(report.dragFly.held, true, JSON.stringify(report.dragFly));
+    assert.strictEqual(report.pressFly.hit, true, JSON.stringify(report.pressFly));
     assert.strictEqual(report.staleBitmap.world, '', JSON.stringify(report.staleBitmap));
     assert.strictEqual(report.staleBitmap.bitmap, false, JSON.stringify(report.staleBitmap));
     assert.ok(report.staleBitmap.ring > 0, JSON.stringify(report.staleBitmap));
