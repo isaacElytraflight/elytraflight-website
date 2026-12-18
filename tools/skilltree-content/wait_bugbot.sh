@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
 # Block until the Cursor Bugbot check on <sha> completes.
-# Prints one line: CLEAN, FINDINGS ..., SKIPPED, SKIPPED-CLEAN, TIMEOUT, or TOO_LARGE <comment>.
-# Exit 0 clean, skipped, or skipped-clean, 1 findings, 2 timeout or bad usage,
+# Stdout is one line: CLEAN, FINDINGS ..., SKIPPED, SKIPPED-CLEAN, TIMEOUT,
+# TOO_LARGE <comment>, or WAIT last=<status> if the script is killed while the
+# check is still queued or in progress. A still-running check never exits 0
+# with empty stdout. Stderr prints the log path; each poll is appended there.
+# Exit 0 clean, skipped, or skipped-clean, 1 findings, 2 timeout, kill, or bad usage,
 # 3 too large (issue comment BUGBOT_TOO_LARGE_TO_REVIEW at or after the head commit).
 # SKIPPED-CLEAN: this head was skipped because no file changed since the last
 # review, and that review's Bugbot result was success.
+# BUGBOT_WAIT_SECONDS (default 1800) is the deadline. BUGBOT_POLL_SECONDS
+# (default 30) is the gap between polls. queued / in_progress / pending keep waiting.
 set -eu
 
 if [[ $# -lt 1 || $# -gt 2 || -z ${1:-} ]]; then
@@ -22,7 +27,55 @@ if [[ -z $pr ]]; then
 fi
 
 repo=isaacElytraflight/elytraflight-website
-deadline=$(( $(date +%s) + 1800 ))
+wait_seconds=${BUGBOT_WAIT_SECONDS:-1800}
+poll_seconds=${BUGBOT_POLL_SECONDS:-30}
+if ! [[ $wait_seconds =~ ^[0-9]+$ && $poll_seconds =~ ^[0-9]+$ ]]; then
+  echo "wait_bugbot: BUGBOT_WAIT_SECONDS and BUGBOT_POLL_SECONDS must be integers" >&2
+  exit 2
+fi
+if (( wait_seconds < 1 )); then
+  wait_seconds=1
+fi
+if (( poll_seconds < 1 )); then
+  poll_seconds=1
+fi
+safe_sha=${sha//[^A-Za-z0-9._-]/_}
+# The pid keeps two waits on the same sha from truncating one shared log.
+log=${TMPDIR:-/tmp}/skilltree-wait-bugbot-${safe_sha}.$$.log
+: > "$log"
+echo "log: $log" >&2
+
+# printed stays 0 until a final stdout line is emitted. A kill or a crash
+# while Bugbot is still running then prints WAIT instead of exiting empty.
+printed=0
+last_status=pending
+sleep_pid=
+on_exit() {
+  local code=$?
+  if [[ $printed -eq 0 ]]; then
+    printf '%s\n' "WAIT last=${last_status}"
+    if [[ $code -eq 0 ]]; then
+      exit 2
+    fi
+  fi
+}
+finish() {
+  printf '%s\n' "$1" >> "$log"
+  printed=1
+  printf '%s\n' "$1"
+  exit "$2"
+}
+# TERM during `sleep` is deferred until sleep returns, so the sleeper is a
+# child we can kill. The process-group signal from a tool timeout hits both.
+trap on_exit EXIT
+trap 'if [[ -n ${sleep_pid:-} ]]; then kill "$sleep_pid" 2>/dev/null || true; fi; exit 2' INT TERM
+poll_sleep() {
+  sleep "$1" &
+  sleep_pid=$!
+  wait "$sleep_pid" || true
+  sleep_pid=
+}
+deadline=$(( $(date +%s) + wait_seconds ))
 
 # stdin is the script. The check-run JSON is argv[2], because a heredoc
 # would otherwise consume the pipe this function is fed.
@@ -44,21 +97,35 @@ except json.JSONDecodeError:
 if not isinstance(data, dict) or "check_runs" not in data:
     print("WAIT")
     raise SystemExit
+# A queued or in-progress run on this sha is not finished, even when an older
+# run on the same sha already completed. Sorting by started_at alone hid that
+# case: a re-run with a null started_at sorted behind the previous success.
+PENDING_CONCLUSIONS = {"cancelled", "timed_out", "stale"}
+
+def is_pending(run):
+    status = (run.get("status") or "").lower()
+    if status != "completed":
+        return True
+    conclusion = (run.get("conclusion") or "").lower()
+    return conclusion == "" or conclusion in PENDING_CONCLUSIONS
+
 runs = [run for run in data.get("check_runs") or [] if run.get("name") == "Cursor Bugbot"]
 if not runs:
     # A readable payload with no Bugbot run. The head poll sleeps on this.
     # A history walk treats it as "this commit was not reviewed".
     print("NONE")
     raise SystemExit
-runs.sort(key=lambda run: run.get("started_at") or "", reverse=True)
+pending = [run for run in runs if is_pending(run)]
+if pending:
+    def stamp(run):
+        return run.get("started_at") or run.get("created_at") or ""
+    pending.sort(key=stamp, reverse=True)
+    status = (pending[0].get("status") or "pending").lower() or "pending"
+    print("INCOMPLETE\t" + status)
+    raise SystemExit
+runs.sort(key=lambda run: run.get("started_at") or run.get("created_at") or "", reverse=True)
 run = runs[0]
-if (run.get("status") or "").lower() != "completed":
-    print("INCOMPLETE")
-    raise SystemExit
 conclusion = (run.get("conclusion") or "").lower()
-if conclusion in {"cancelled", "timed_out", "stale"}:
-    print("INCOMPLETE")
-    raise SystemExit
 output = run.get("output") or {}
 title = output.get("title") or ""
 summary = output.get("summary") or ""
@@ -254,8 +321,7 @@ emit_too_large() {
   local snippet
   snippet=$(too_large_snippet "$committer_date" || true)
   [[ -n $snippet ]] || return 1
-  echo "TOO_LARGE $snippet"
-  exit 3
+  finish "TOO_LARGE $snippet" 3
 }
 
 same_sha() {
@@ -319,24 +385,36 @@ while true; do
   now=$(date +%s)
   if (( now >= deadline )); then
     emit_too_large || true
-    echo TIMEOUT
-    exit 2
+    echo "wait_bugbot: TIMEOUT last=${last_status}" >&2
+    finish TIMEOUT 2
   fi
   payload=$(gh api "repos/${repo}/commits/${sha}/check-runs?check_name=Cursor%20Bugbot&per_page=100" 2>/dev/null || true)
   line=$(classify "$payload" || true)
   kind=${line%%$'\t'*}
+  if [[ $line == *$'\t'* ]]; then
+    detail=${line#*$'\t'}
+  else
+    detail=
+  fi
+  case $kind in
+    INCOMPLETE) last_status=${detail:-pending} ;;
+    WAIT) last_status=waiting ;;
+    NONE) last_status=none ;;
+    CLEAN|SKIPPED|SKIPPED_NO_CHANGE|FINDINGS) last_status=$kind ;;
+  esac
+  # The log keeps every poll. Stdout stays the one final line.
+  printf '%s\t%s\t%s\n' "$(date +%s)" "${kind:-empty}" "$last_status" >> "$log"
+  printf '%s\n' "$payload" >> "$log"
   case $kind in
     CLEAN|SKIPPED)
-      echo "$kind"
-      exit 0
+      finish "$kind" 0
       ;;
     SKIPPED_NO_CHANGE)
       if last_review_clean; then
-        echo SKIPPED-CLEAN
+        finish SKIPPED-CLEAN 0
       else
-        echo SKIPPED
+        finish SKIPPED 0
       fi
-      exit 0
       ;;
     NONE|INCOMPLETE|WAIT)
       ;;
@@ -345,21 +423,24 @@ while true; do
       summary=${title#*$'\t'}
       title=${title%%$'\t'*}
       if [[ -n $pr ]]; then
-        echo "FINDINGS title=${title} summary=${summary} comments=$(comments_for_sha)"
+        finish "FINDINGS title=${title} summary=${summary} comments=$(comments_for_sha)" 1
       else
-        echo "FINDINGS title=${title} summary=${summary}"
+        finish "FINDINGS title=${title} summary=${summary}" 1
       fi
-      exit 1
+      ;;
+    *)
+      # An unknown classifier line is not a result. Keep waiting.
+      last_status=${kind:-unknown}
       ;;
   esac
   emit_too_large || true
   remain=$(( deadline - $(date +%s) ))
   if (( remain <= 0 )); then
-    echo TIMEOUT
-    exit 2
+    echo "wait_bugbot: TIMEOUT last=${last_status}" >&2
+    finish TIMEOUT 2
   fi
-  if (( remain > 30 )); then
-    remain=30
+  if (( remain > poll_seconds )); then
+    remain=$poll_seconds
   fi
-  sleep "$remain"
+  poll_sleep "$remain"
 done
