@@ -17,6 +17,8 @@ Skill Tree's goal is an effectively gap-free undergraduate education, on the way
 
 Every Skill Tree job, code or content, runs on the best Grok model available. Never pick a cheaper or faster model to save tokens, especially for student-facing content. Save tokens through tighter orientation and tooling instead (Isaac, Dec 16).
 
+- **Current standard (Isaac, Dec 17):** Until Grok 4.8 drops, run all UI and non-content PRs on `grok-4.7` with `reasoning_effort: "high"`, `fast: false`, and `context: "256k"`. Hold all content PRs and content audits until Grok 4.8 is out, then run a 3-way side-by-side comparison (`4.8 high` vs `4.8 extra high` vs `4.7 high`, or the matching effort tiers) on the same small content PR to evaluate quality for the price.
+
 ## Engineering standard
 
 Treat this codebase as enterprise-grade. Never cut corners to finish faster (Isaac, Dec 16).
