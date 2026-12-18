@@ -105,6 +105,105 @@ function ginkgoCamera() {
   return { x: saved.x, y: saved.y, k: saved.k };
 }
 
+let ginkgoCourseId = '';
+let ginkgoCoursePanel = null;
+
+/** True when the compact Ginkgo course panel is on screen. */
+function ginkgoCourseOpen() {
+  return !!(ginkgoCoursePanel && !ginkgoCoursePanel.hidden && ginkgoCourseId);
+}
+
+/** Hide the compact course panel and clear its course id. */
+function closeGinkgoCourse() {
+  ginkgoCourseId = '';
+  if (!ginkgoCoursePanel) return;
+  ginkgoCoursePanel.hidden = true;
+  ginkgoCoursePanel.setAttribute('aria-hidden', 'true');
+}
+
+/** True when the course has at least one playable skill an exam can draw from. */
+function courseHasExam(boxId) {
+  const ids = app.getBoxDescendantSkills ? app.getBoxDescendantSkills(boxId) : [];
+  return ids.some(id => app.isPlayable(id));
+}
+
+/** Build the compact course panel once, on first open. */
+function ensureGinkgoCoursePanel() {
+  const host = app.tv || document.getElementById('treeView');
+  if (ginkgoCoursePanel) {
+    if (host && ginkgoCoursePanel.parentNode !== host) host.append(ginkgoCoursePanel);
+    return ginkgoCoursePanel;
+  }
+  if (!host) return null;
+  const panel = app.el('aside', {
+    id: 'ginkgoCoursePanel',
+    class: 'ginkgo-course-panel',
+    role: 'dialog',
+    'aria-modal': 'false',
+    'aria-labelledby': 'ginkgoCourseTitle',
+    hidden: true,
+    'aria-hidden': 'true'
+  });
+  const close = app.el('button', {
+    type: 'button',
+    id: 'ginkgoCourseClose',
+    class: 'ginkgo-course-close',
+    'aria-label': 'Close course panel',
+    onclick: e => { e.preventDefault(); e.stopPropagation(); closeGinkgoCourse(); }
+  }, '×');
+  panel.append(
+    close,
+    app.el('h2', { id: 'ginkgoCourseTitle' }),
+    app.el('p', { id: 'ginkgoCourseProgress', class: 'ginkgo-course-progress' }),
+    app.el('button', {
+      type: 'button',
+      id: 'ginkgoCourseExam',
+      class: 'btn primary',
+      onclick: e => {
+        e.preventDefault();
+        e.stopPropagation();
+        const boxId = ginkgoCourseId;
+        closeGinkgoCourse();
+        if (boxId && app.openExamSetup) app.openExamSetup(boxId);
+      }
+    }, 'Take exam'));
+  host.append(panel);
+  ginkgoCoursePanel = panel;
+  if (!ensureGinkgoCoursePanel.bound) {
+    document.addEventListener('pointerdown', e => {
+      if (!ginkgoCourseOpen()) return;
+      if (e.target.closest && e.target.closest('#ginkgoCoursePanel')) return;
+      closeGinkgoCourse();
+    });
+    ensureGinkgoCoursePanel.bound = true;
+  }
+  return panel;
+}
+
+/**
+ * Open the compact course panel for a Ginkgo course badge.
+ * Shows the course title, progress, and Take exam when the course has exams.
+ */
+function openGinkgoCourse(courseId) {
+  if (!app.ginkgoOwnsTree() || !courseId || !app.boxById[courseId]) return;
+  if (app.panelOpen && app.panelOpen()) app.closePanel();
+  const panel = ensureGinkgoCoursePanel();
+  if (!panel) return;
+  const box = app.boxById[courseId];
+  const ids = app.getBoxDescendantSkills(courseId);
+  const playable = ids.filter(id => app.isPlayable(id));
+  const mastered = playable.filter(id => app.tierOf(id) >= 4).length;
+  ginkgoCourseId = courseId;
+  panel.hidden = false;
+  panel.setAttribute('aria-hidden', 'false');
+  panel.querySelector('#ginkgoCourseTitle').textContent = box.tab_title || box.title || courseId;
+  panel.querySelector('#ginkgoCourseProgress').textContent = playable.length
+    ? mastered + ' of ' + playable.length + ' playable skills mastered'
+    : 'No playable skills in this course yet';
+  const examBtn = panel.querySelector('#ginkgoCourseExam');
+  examBtn.hidden = !courseHasExam(courseId);
+}
+
 function ginkgoHooks() {
   return {
     ready: () => !!(app.dataReady && app.byId),
@@ -119,6 +218,8 @@ function ginkgoHooks() {
     prereqs: id => (app.byId[id] && app.byId[id].prereqs) || [],
     dependents: id => app.dependents[id] || [],
     select: id => app.selectSkill(id, false),
+    openCourse: courseId => openGinkgoCourse(courseId),
+    closeCourse: closeGinkgoCourse,
     writeCamera: cam => app.writeUi({ ginkgo: cam }),
     readCamera: ginkgoCamera,
     readLinksOn: () => app.readUi().ginkgoLinks !== false,
@@ -128,6 +229,9 @@ function ginkgoHooks() {
 }
 
 app.ginkgoHooks = ginkgoHooks;
+app.openGinkgoCourse = openGinkgoCourse;
+app.closeGinkgoCourse = closeGinkgoCourse;
+app.ginkgoCourseOpen = ginkgoCourseOpen;
 Object.defineProperty(app, "ginkgoReady", {
     get: function () { return ginkgoReady; },
     set: function (v) { ginkgoReady = v; },

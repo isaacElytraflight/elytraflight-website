@@ -510,6 +510,15 @@
     for (var i = 0; i < twigs.length; i++) addTwigBox(box, twigs[i]);
   }
 
+  /** Return the laid-out shoot with this id, or null. */
+  function shootById(id) {
+    var shoots = model && model.shoots || [];
+    for (var i = 0; i < shoots.length; i++) {
+      if (shoots[i].id === id) return shoots[i];
+    }
+    return null;
+  }
+
   function clusterBox(kind, id) {
     var box = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
     var shoots = model && model.shoots || [];
@@ -1150,6 +1159,10 @@
     var kind = badge.kind === 'discipline' ? 'limb' : badge.kind === 'course' ? 'shoot' : badge.kind === 'chapter' ? 'twig' : '';
     if (!kind || !badge.id) return;
     showTarget(kind, badge.id, true);
+    if (badge.kind === 'course' && api && api.openCourse) {
+      var shoot = shootById(badge.id);
+      if (shoot && shoot.course) api.openCourse(shoot.course, badge.id);
+    }
   }
 
   function onKeyDown(e) {
@@ -1253,7 +1266,7 @@
     stage.appendChild(svg);
     host.appendChild(stage);
     var hint = host.querySelector('.hint');
-    if (hint) hint.textContent = 'Foundations at the bottom, growing upward · drag or scroll to pan · Ctrl/⌘ + scroll or +/− to zoom · click a leaf';
+    if (hint) hint.textContent = 'Pan and zoom · click a discipline, course, or chapter badge to zoom · tap a leaf to practice · Links shows prerequisite lines';
     bind();
     watchSize(host);
     ensureLinksToggle(host);
@@ -1300,7 +1313,48 @@
       pauseMotion();
       setTreeCursor('grab');
       drawLinks();
+      if (api && api.closeCourse) api.closeCourse();
     } else if (model) paint();
+  }
+
+  /**
+   * Frame the camera on the selected course shoots and chapter twigs.
+   * ids is a list of box ids, or null/empty to fit the whole tree.
+   * Other limbs and leaves stay fully painted.
+   */
+  function frameScope(ids) {
+    if (!model || !svg || covered) return;
+    if (!ids || !ids.length) {
+      fit();
+      return;
+    }
+    var want = {};
+    for (var i = 0; i < ids.length; i++) want[ids[i]] = true;
+    var box = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+    var shoots = model.shoots || [];
+    for (var s = 0; s < shoots.length; s++) {
+      var shoot = shoots[s];
+      if (want[shoot.course]) {
+        addShootBox(box, shoot);
+        continue;
+      }
+      var twigs = shoot.twigs || [];
+      for (var t = 0; t < twigs.length; t++) {
+        if (want[twigs[t].chapterId]) addTwigBox(box, twigs[t]);
+      }
+    }
+    if (!isFinite(box.minX) || box.maxX <= box.minX || box.maxY <= box.minY) {
+      fit();
+      return;
+    }
+    var cam = cameraForBox(box);
+    if (cam) flyTo(cam);
+  }
+
+  /** Course box id for a shoot id, or '' when the shoot is missing. */
+  function courseForShoot(shootId) {
+    var shoot = shootById(shootId);
+    return shoot && shoot.course ? shoot.course : '';
   }
 
   function refresh() {
@@ -1430,6 +1484,8 @@
     placeGround: placeGround,
     clientPoint: clientPoint,
     leaf: function (skillId) { return firstLeaf(skillId); },
-    covered: function () { return covered; }
+    covered: function () { return covered; },
+    frameScope: frameScope,
+    courseForShoot: courseForShoot
   };
 })(typeof window !== 'undefined' ? window : globalThis);
