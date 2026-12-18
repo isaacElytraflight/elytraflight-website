@@ -4478,6 +4478,7 @@ async function live(ctx) {
     await p.evaluate(() => window.GinkgoLive.setCovered(true));
     assert.strictEqual(await cursorOf(), 'grab', 'covering the tree restores grab');
     await p.evaluate(() => window.GinkgoLive.setCovered(false));
+    /* Uncover reads the latest document pointer sample, not the pre-cover hit. */
     assert.strictEqual(await cursorOf(), 'pointer', 'uncovering restores the hover cursor under a stationary pointer');
     const afterCover = await p.evaluate(() => window.GinkgoLive.clientPoint('sinusoid-resp'));
     assert.strictEqual(await hover(afterCover), 'pointer');
