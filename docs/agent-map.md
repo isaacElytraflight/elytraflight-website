@@ -61,10 +61,41 @@ Do not set up npm, Chrome, or the server by hand. `test.js` needs `/usr/bin/goog
 bash tools/skilltree-content/show.sh public/skilltree/skilltree.js <function name> [max_lines]
 ```
 
-**Writing a UI test** (`public/skilltree/tests/test.js`, about 8.9k lines, one async IIFE):
-- Append the test just above the final `await browser.close();`. Shape: `await test('name', async () => { const p = await newPage(seed, opts); ... await p._ctx.close(); });`
-- `newPage(seed, opts)`: `seed` is the progress object stored under `skilltree.progress.v1` (UI prefs live under `skilltree.ui.v1`). `opts`: `viewport`, `noStorage`, `dnt`, `session`, `realTree` (use the live catalog instead of the fixture), `videoPatch`, `feedbackMode`, `eventsMode`, `eventsFail`, `flagsMode`, `dashboardBody`, `profileMode`, `profiles`.
-- Helpers (read one with `show.sh`): `showAll(p)`, `openSkill(p, id)`, `pickBoxes(p, ids)`, `openGrid(p, query)`, `showGrouped(p)`, `showTree(p)`, `installAudioMock(p)`, `answerQuiz(p, skill, pattern, hooks)`, `openOwnProfile(p)`, `flushMeasure(p)`, `eventRows(p)`, `sleep(ms)`.
+**Writing a UI test.** `public/skilltree/tests/test.js` is the runner. It loads `harness.js` and the feature files below, in the original order. `node test.js` and `ui_test.sh '<regex>'` still enter through `test.js`. Add a test in the feature file for that behavior, in the phase the runner already calls. Shape: `await test('name', async () => { const p = await newPage(seed, opts); ... await p._ctx.close(); });`
+
+| File | What it covers |
+| --- | --- |
+| `public/skilltree/tests/harness.js` | Shared page, fixture server, assertions. `newPage` serves `tests/fixture/`. Pass `opts.realTree` to load the live bank from the server (the fixture tree is the small frozen set; a zoom or layout check that needs the full live tree uses `realTree`). The tour is skipped unless `opts.showTour`. |
+| `public/skilltree/tests/test.js` | Runner. Chrome starts after the video-gate tests. `SKILLTREE_GREP` skips other names. |
+| `public/skilltree/tests/video.test.js` | Video URL gate and the recommended-video card. |
+| `public/skilltree/tests/music.test.js` | Ambient music gesture and the persisted off switch. |
+| `public/skilltree/tests/quiz.test.js` | Quiz rounds, sounds, queue, figures, and the quiz-open class. |
+| `public/skilltree/tests/progress.test.js` | Export/import merge and retired skill ids. |
+| `public/skilltree/tests/tree.test.js` | Row layout, collections, grouping, edges, published tree. |
+| `public/skilltree/tests/plan.test.js` | Learning plan, exam dates, saved plans, pace. |
+| `public/skilltree/tests/load.test.js` | Base URL and the Google sign-in button. |
+| `public/skilltree/tests/explainer.test.js` | Explainer modal. |
+| `public/skilltree/tests/lights.test.js` | Lights mode, hover paint, prerequisite strokes. |
+| `public/skilltree/tests/scope.test.js` | Scope picker, university filter, regions. |
+| `public/skilltree/tests/todo.test.js` | To-do notebook. |
+| `public/skilltree/tests/feedback.test.js` | Feedback posts and the UI screenshots. |
+| `public/skilltree/tests/focus.test.js` | Focus URL and collapsed chapters. |
+| `public/skilltree/tests/measure.test.js` | Question flags and usage batches. |
+| `public/skilltree/tests/dashboard.test.js` | Admin analytics and the tutor-usage dashboard. |
+| `public/skilltree/tests/profile.test.js` | Profile page, usernames, leaderboard fixtures. |
+| `public/skilltree/tests/grid.test.js` | Grid focus and lazy grid build. |
+| `public/skilltree/tests/calculator.test.js` | Graphing calculator. |
+| `public/skilltree/tests/placement.test.js` | Placement walk, practice quiz, effort label. |
+| `public/skilltree/tests/tutor.test.js` | Tutor chat and the discussion tree. |
+| `public/skilltree/tests/tour.test.js` | Guided tour, phone chrome, virtual-row tour. |
+| `public/skilltree/tests/chrome.test.js` | Header, toolbar, contribute, panel, banner. |
+| `public/skilltree/tests/scenery.test.js` | Pan clamp, ground strip, live day and night scenery. |
+| `public/skilltree/tests/ginkgo.test.js` | Ginkgo editor, live tree, overview labels, zoom. |
+| `public/skilltree/tests/exam.test.js` | Timed exam, tab locks, load speed, review page. |
+| `public/skilltree/tests/perf.test.js` | Reduced motion, idle canvas, virtual tiles, static views with no running animation. |
+
+- `newPage(seed, opts)` lives in `harness.js`. `seed` is the progress object stored under `skilltree.progress.v1` (UI prefs live under `skilltree.ui.v1`). `opts`: `viewport`, `noStorage`, `dnt`, `session`, `realTree` (use the live catalog instead of the fixture), `videoPatch`, `feedbackMode`, `eventsMode`, `eventsFail`, `flagsMode`, `dashboardBody`, `profileMode`, `profiles`, `showTour`.
+- Helpers (read one with `show.sh` on `harness.js`): `showAll(p)`, `openSkill(p, id)`, `pickBoxes(p, ids)`, `openGrid(p, query)`, `showGrouped(p)`, `showTree(p)`, `installAudioMock(p)`, `answerQuiz(p, skill, pattern, hooks)`, `openOwnProfile(p)`, `flushMeasure(p)`, `eventRows(p)`, `sleep(ms)`.
 - Requests are answered from `public/skilltree/tests/fixture/` by `serveFixture` (called from `routeRequest`). The fixture has 58 skills and 20 boxes: courses `ee105-ucb` (chapters `ee105-ch1`, `ee105-ch2`, `ee105-ch8`, `ee105-ch11`, `ee105-ch17`), `me132` (`me132/m1`, `m3`, `m4`, `m9`), `nlo-tugraz` (`nlo-tugraz/l1`, `l2`, `l12`), and textbook `am08` (`am08/ch5`, `ch8`, `ch9`, `ch99`). A test that needs a different shape patches the JSON it serves, or edits `fixture/collections.json` by hand. Do not run `fixture/build_fixture.py` for that.
 - In-page debug API: `window.__skillgrove` (defined near the end of `init()` in `skilltree.js`). Members used by tests: `collections` (`selected`, `setSelected`, `scope`, `boxById`, `data`), `university` (`choice`, `visibleIds`, `migrate`), `rows` and `setRows`, `readyOrder`, `plan`, `savedPlan`, `currentSession`, `calculatePlan`, `todo` (`list`, `add`, `remove`, `move`, `queueSession`), `exams`, `qa`, `camera`, `lights`, `telemetry`, `profile`.
 - Screenshots: take at most 3, with a small script run from `public/skilltree/tests` against `http://localhost:5000/skilltree/`. Launch with `puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox'] })`. Never run Chrome from the command line (`--dump-dom`, `--virtual-time-budget`); it can hang for 10 minutes.
@@ -77,7 +108,7 @@ bash tools/skilltree-content/show.sh public/skilltree/skilltree.js <function nam
 3. `skilltree.js` `exportProgress`: write the field.
 4. `skilltree.js` `importFile` (merged remote result) and `resetProgress`: copy the field into `progress`, or delete it when the merged value is empty.
 5. The control: a `<name>Control()` builder, a `sync<Name>Control()`, and a `set<Name>Pref(value)` that sets `progress.<name>`, saves, and refreshes. Add the control in `buildControls`.
-6. Tests: `tests/test-merge.js` for the merge, `test.js` for persistence (`ui_test.sh '<name>'`), and `node public/skilltree/tests/test-profile-fallbacks.mjs` once if `index.html` changed.
+6. Tests: `tests/test-merge.js` for the merge, the feature file under `public/skilltree/tests/` for persistence (`ui_test.sh '<name>'`, entered through `test.js`), and `node public/skilltree/tests/test-profile-fallbacks.mjs` once if `index.html` changed.
 
 **`public/skilltree/music.js` (about 1000 lines).** One IIFE exporting `SkillgroveMusic`. Pure score: `spec(mode)`, `score(mode, duration)`, `hashScore`. Graph and teardown: `ensureSide`, `ensureGraph`, `silence`, `dropGraph`, `releaseGraph`, `cancelRelease`, `finishRelease`. Reverb and echo: `comb`, `allpass`, `schroeder`, `pingPong`, `widthNodes`, `mixStereo`; the comb damper uses `LOOP_LP_Q` (a biquad Q above 0 dB adds loop gain and the tail grows). Scheduling: `scheduleRange`, `tickSchedule`, `startTimers`, `trigger`. Start and stop: `reallyStart`, `armGesture`, `start`, `stop`, `setMuted`, `setVolume`, `duck`, `bind`. Sky blend: `skyAmount`, `updateSky`, `setSide`. Music tests: `node public/skilltree/tests/test-music.js` (determinism hashes, no browser) and `node public/skilltree/tests/test-music-render.js` (starts its own headless Chrome over DevTools and renders the day/night crossfade, stop, and mute with an OfflineAudioContext; reports peaks, NaNs, tail growth; 120 s timeout, kills Chrome when done). `node tools/space-music/render.mjs --seconds 20 --mode both --out /tmp/m` writes the day and night WAVs. To reproduce an audio bug, add a case to `test-music-render.js`. Never run `google-chrome --dump-dom` or `--virtual-time-budget` by hand; it hung for 10 minutes in the #250 run.
 
