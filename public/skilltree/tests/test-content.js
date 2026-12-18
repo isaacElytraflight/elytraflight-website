@@ -336,7 +336,12 @@ test('no retired id is referenced by the built app payload', () => {
 test('course selector labels follow the pattern and the allowlist', () => {
   const allow = allowlistedLabels();
   const byId = Object.fromEntries(collections.boxes.map(box => [box.id, box]));
-  const shell = fs.readFileSync(path.join(REPO, 'public', 'skilltree', 'skilltree.js'), 'utf8');
+  const shellDir = path.join(REPO, 'public', 'skilltree');
+  const shell = fs.readdirSync(shellDir)
+    .filter(name => name === 'skilltree.js' || /^skilltree-.+\.js$/.test(name))
+    .map(name => fs.readFileSync(path.join(shellDir, name), 'utf8'))
+    .join('\n');
+  assert(shell.includes('function init'), 'the course-label scan must cover the app shell');
   assert(!shell.includes('EECS 127'), 'the course label lives on the box, not in the app shell');
   const manifest = JSON.parse(fs.readFileSync(path.join(PUB, 'manifest.json'), 'utf8'));
   const built = JSON.parse(fs.readFileSync(path.join(PUB, manifest.collections.file), 'utf8'));

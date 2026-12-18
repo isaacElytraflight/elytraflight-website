@@ -3,7 +3,7 @@
 
 Scans question banks, explainers, skill titles and summaries, chapter and box
 titles, the built public copies of those files, and the learner UI
-(public/skilltree/skilltree.js and index.html).
+(public/skilltree/skilltree.js, the skilltree-*.js modules, and index.html).
 
 University names and course numbers may appear only as an exact course
 selector label, and only in a collections tab_title. Those labels are listed
@@ -236,6 +236,7 @@ def targets():
     for pattern in ("skills.*.json", "collections.*.json", "banks/*.json", "explainers/*.json"):
         paths.extend(sorted(glob.glob(os.path.join(public, pattern))))
     paths.append(os.path.join(public, "skilltree.js"))
+    paths.extend(sorted(glob.glob(os.path.join(public, "skilltree-*.js"))))
     paths.append(os.path.join(public, "index.html"))
     return [p for p in paths if os.path.isfile(p)]
 
@@ -265,6 +266,11 @@ def self_check(rules, labels):
         if bool(found) != expect_hit:
             bad.append((pointer, value, expect_hit, found[:2]))
     missing = [label for label in (ee, me, generic, nlo) if label not in labels]
+    ui = [os.path.relpath(p, ROOT) for p in targets()]
+    if "public/skilltree/skilltree.js" not in ui or not any(
+        name.startswith("public/skilltree/skilltree-") and name.endswith(".js") for name in ui
+    ):
+        bad.append(("targets", "skilltree modules", True, ui))
     if missing or bad:
         print("FAILED reference gate self-check")
         for label in missing:
