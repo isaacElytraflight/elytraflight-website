@@ -665,8 +665,9 @@ class JsFile:
         """True when the next token can continue an expression across a newline.
 
         `a\\n+ b` and `foo\\n(bar)` stay one expression. An identifier, a
-        literal, or `++` / `--` does not: the newline ends the expression, so
-        a following statement is not absorbed and its line is not the end line.
+        literal, or `++` / `--` does not, when the previous line already ended
+        on a value. A trailing `+` or `||` is handled by the caller: that line
+        did not end on a value, so the next identifier stays in the expression.
         """
         ch = self.ch()
         if ch in "+-" and self.ch(1) == ch:
@@ -703,10 +704,12 @@ class JsFile:
                 return
             ch = self.ch()
             if mode == "expr" and depths_zero:
-                # Rewind the newline so the expression's end line stays on its
-                # last token. Leaving it consumed made a no-semicolon binding
-                # report the next statement's line, and then absorb that statement.
-                if saw_nl and (ch in terminators or not self._continues_after_newline()):
+                # A newline ends the expression only when the previous token was
+                # a value and the next token cannot continue it. `1 +\\n2` stays
+                # one expression because `+` is not a value. Rewind the newline
+                # so the end line stays on the last token of the expression.
+                ended = ch in terminators or not self._continues_after_newline()
+                if saw_nl and prev_value and ended:
                     self.restore(before_ws)
                     return
                 if ch in terminators:
@@ -746,10 +749,13 @@ class JsFile:
             if self.is_ident_start(ch):
                 word = self.read_ident()
                 if prev_dot:
+                    # `obj.catch` is a property, not the `catch` keyword, so the
+                    # following `(` is a call and `/` after it stays division.
                     prev_value = True
+                    prev_word = ""
                 else:
                     prev_value = word not in NON_VALUE_WORDS
-                prev_word = word
+                    prev_word = word
                 prev_dot = False
                 continue
             if ch.isdigit() or (ch == "." and self.ch(1).isdigit()):
