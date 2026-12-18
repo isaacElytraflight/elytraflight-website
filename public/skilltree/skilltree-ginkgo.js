@@ -232,6 +232,7 @@ app.ginkgoHooks = ginkgoHooks;
 app.openGinkgoCourse = openGinkgoCourse;
 app.closeGinkgoCourse = closeGinkgoCourse;
 app.ginkgoCourseOpen = ginkgoCourseOpen;
+app.courseHasExam = courseHasExam;
 Object.defineProperty(app, "ginkgoReady", {
     get: function () { return ginkgoReady; },
     set: function (v) { ginkgoReady = v; },

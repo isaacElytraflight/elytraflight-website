@@ -146,6 +146,7 @@ function openHelp() {
     items.push(app.el('li', {}, app.el('b', { text: 'Group by course ' }), 'starts off until you choose a layout. Each selected course and chapter is its own box and lays out its own skills, with prerequisites below the skills that follow them. A skill in several selected boxes is drawn once in each box. Those copies share mastery, and a small ×N tag lists the other copies. Ungroup returns to one prerequisite tree of the selected skills. A layout you choose is remembered on this device.'));
   } else {
     items.push(app.el('li', {}, app.el('b', { text: 'Course badges ' }), 'open a compact course panel with progress and Take exam when that course has exams. Close it with the close button, an outside click, Escape, or by selecting a skill.'));
+    items.push(app.el('li', {}, app.el('b', { text: 'Search ' }), 'opens from the toolbar, /, or Ctrl+K / ⌘K. An empty query lists visible courses with Take exam when that course has exams. Arrow keys and Enter pick a result. Escape closes search.'));
   }
   items.push(
     app.el('li', {}, app.el('b', { text: 'Flag a question ' }), 'if the answer seems wrong, the wording is unclear, there is a typo, or the figure is off. A comment is optional.'),

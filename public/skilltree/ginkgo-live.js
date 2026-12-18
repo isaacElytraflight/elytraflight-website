@@ -1357,6 +1357,58 @@
     return shoot && shoot.course ? shoot.course : '';
   }
 
+  /** Limbs from the laid-out shape, for search: id plus discipline label. */
+  function limbs() {
+    var list = model && model.limbs || [];
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      out.push({ id: list[i].id, discipline: list[i].discipline || list[i].id });
+    }
+    return out;
+  }
+
+  /**
+   * Fit the camera to a search hit. `kind` is course, chapter, or discipline
+   * (or the live shoot/twig/limb names). Does not dim leaves.
+   */
+  function fitSearchTarget(kind, id) {
+    if (!model || !id) return false;
+    if (kind === 'course' || kind === 'shoot') {
+      var shoots = model.shoots || [];
+      for (var s = 0; s < shoots.length; s++) {
+        if (shoots[s].course === id || shoots[s].id === id) {
+          showTarget('shoot', shoots[s].id, true);
+          return true;
+        }
+      }
+      return false;
+    }
+    if (kind === 'chapter' || kind === 'twig') {
+      var hosts = model.shoots || [];
+      for (var t = 0; t < hosts.length; t++) {
+        var twigs = hosts[t].twigs || [];
+        for (var u = 0; u < twigs.length; u++) {
+          if (twigs[u].chapterId === id || twigs[u].id === id) {
+            showTarget('twig', twigs[u].id, true);
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+    if (kind === 'discipline' || kind === 'limb') {
+      var limbList = model.limbs || [];
+      for (var i = 0; i < limbList.length; i++) {
+        if (limbList[i].discipline === id || limbList[i].id === id) {
+          showTarget('limb', limbList[i].id, true);
+          return true;
+        }
+      }
+      return false;
+    }
+    return false;
+  }
+
   function refresh() {
     if (!shape || !api || covered) return;
     if (api.ready && !api.ready()) return;
@@ -1486,6 +1538,9 @@
     leaf: function (skillId) { return firstLeaf(skillId); },
     covered: function () { return covered; },
     frameScope: frameScope,
-    courseForShoot: courseForShoot
+    courseForShoot: courseForShoot,
+    showTarget: showTarget,
+    fitSearchTarget: fitSearchTarget,
+    limbs: limbs
   };
 })(typeof window !== 'undefined' ? window : globalThis);

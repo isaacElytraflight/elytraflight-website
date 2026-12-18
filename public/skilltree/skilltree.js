@@ -106,6 +106,7 @@ async function init() {
       if (!window.GinkgoLive || !shape) throw new Error('ginkgo');
       window.GinkgoLive.start(app.ginkgoHooks(), shape);
       app.syncSkyBodies();
+      if (app.bindGinkgoSearch) app.bindGinkgoSearch();
     } catch (e) {
       delete document.documentElement.dataset.ui;
       app.buildControls();
