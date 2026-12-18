@@ -5,18 +5,19 @@
 
   python3 tools/skilltree-content/run_gates.py --batch me132-b1
   python3 tools/skilltree-content/run_gates.py --batch me132-b1 --docs
-  python3 tools/skilltree-content/run_gates.py --batch me132-b1 --summary
+  python3 tools/skilltree-content/run_gates.py --batch me132-b1 --verbose
   python3 tools/skilltree-content/run_gates.py --batch me132-b1 --dry-run
   python3 tools/skilltree-content/run_gates.py --batch me132-b1 --browser
   python3 tools/skilltree-content/run_gates.py --batch me132-b1 --no-browser
-  python3 tools/skilltree-content/run_gates.py --summary
 
 Writes docs/gates/<batch>.json when --batch is set. With no --batch, only the
 gates that do not read a batch spec run, and that json file is not written.
 With --docs, regenerates the changelog, brief, report, and content-versions
-file from that summary. With --summary, stdout is only a pass/fail table plus
-the last 30 lines of the first failing gate. The shingle gate is not part of
-this pipeline.
+file from that summary. Stdout defaults to a pass/fail table plus the last 30
+lines of the first failing gate. The full transcript is written under the temp
+directory and the path is printed. --verbose prints each gate's one-line result
+as it finishes. --summary is accepted and selects that same default.
+The shingle gate is not part of this pipeline.
 
 The browser suite is decided from `git diff` against origin/main. It is
 skipped when every changed path is content, and run otherwise. --browser
@@ -32,10 +33,11 @@ import re
 import socket
 import subprocess
 import sys
+import tempfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 USAGE = (
-    "usage: run_gates.py [--batch <id>] [--docs] [--summary] "
+    "usage: run_gates.py [--batch <id>] [--docs] [--summary | --verbose] "
     "[--browser | --no-browser] [--dry-run]"
 )
 
@@ -334,9 +336,23 @@ def ensure_deps(run_browser):
     sys.exit(2)
 
 
+def gate_log_path(batch_name):
+    """Full gate transcript for one run. It lives in the temp dir, not the repo."""
+    label = batch_name or "all"
+    safe = re.sub(r"[^A-Za-z0-9._-]+", "_", label)
+    return os.path.join(tempfile.gettempdir(), f"skilltree-run-gates-{safe}.log")
+
+
 def parse_args(argv):
+    """Return batch, docs, dry-run, browser override, and whether stdout is the summary.
+
+    The summary is the default. --verbose turns it off. --summary is the
+    explicit form of the default. Passing both is an error.
+    """
     if "--browser" in argv and "--no-browser" in argv:
         raise SystemExit("pass only one of --browser or --no-browser")
+    if "--verbose" in argv and "--summary" in argv:
+        raise SystemExit("pass only one of --summary or --verbose")
     if "--browser" in argv:
         override = "browser"
     elif "--no-browser" in argv:
@@ -351,7 +367,8 @@ def parse_args(argv):
         name = argv[batch_at + 1]
     if "--docs" in argv and not name:
         raise SystemExit(USAGE)
-    return name, "--docs" in argv, "--dry-run" in argv, override, "--summary" in argv
+    summary = "--verbose" not in argv
+    return name, "--docs" in argv, "--dry-run" in argv, override, summary
 
 
 def print_gate_summary(results, first_fail):
@@ -381,6 +398,7 @@ def main(argv=None):
         argv = sys.argv[1:]
     name, write_docs, dry_run, override, summary_mode = parse_args(argv)
     run_browser, why = decide_browser(changed_paths(), override)
+    log_parts = [f"browser suite: {'run' if run_browser else 'skip'} - {why}\n"]
     if not summary_mode:
         print(f"browser suite: {'run' if run_browser else 'skip'} - {why}")
     ensure_deps(run_browser)
@@ -437,6 +455,7 @@ def main(argv=None):
         failed += 0 if ok else 1
         summary = one_line(text)
         results.append({"name": step, "ok": ok, "summary": summary})
+        log_parts.append(f"===== {step} exit={code} =====\n{text}")
         if not ok and first_fail is None:
             first_fail = (step, text)
         if not summary_mode:
@@ -447,10 +466,17 @@ def main(argv=None):
         print(f"{len(results) - failed} passed, {failed} failed")
     if not run_browser:
         results.append({"name": "puppeteer", "ok": True, "skipped": True, "summary": why})
+        log_parts.append(f"===== puppeteer skipped =====\n{why}\n")
         if not summary_mode:
             print(f"SKIP {'puppeteer':<16} {why}")
+    log_path = gate_log_path(name)
+    with open(log_path, "w", encoding="utf-8") as handle:
+        handle.write("\n".join(log_parts))
+        if log_parts and not log_parts[-1].endswith("\n"):
+            handle.write("\n")
     if summary_mode:
         print_gate_summary(results, first_fail)
+    print(f"log: {log_path}")
     if name:
         out = {"batch": name, "ok": failed == 0, "steps": results}
         gate_path = os.path.join(ROOT, "docs", "gates", name + ".json")
