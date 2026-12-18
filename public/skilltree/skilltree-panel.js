@@ -16,6 +16,7 @@
 
 /* ====================== skill panel ====================== */
 function selectSkill(id, focus) {
+  if (app.closeGinkgoCourse) app.closeGinkgoCourse();
   const opened = app.selected !== id;
   app.selected = id;
   document.querySelectorAll('.tile[data-id]').forEach(app.refreshTile);

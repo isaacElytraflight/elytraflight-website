@@ -27,6 +27,7 @@ function setupKeyboard() {
       const openFlag = document.querySelector('.qflag-form:not([hidden])');
       if (app.mb.classList.contains('open')) app.closeModal();
       else if (app.treeScopeOpen()) app.closeTreeScope();
+      else if (app.ginkgoCourseOpen && app.ginkgoCourseOpen()) app.closeGinkgoCourse();
       else if (openFlag && window.SkillgroveTelemetry && window.SkillgroveTelemetry.dismissFlag) window.SkillgroveTelemetry.dismissFlag(openFlag);
       else if (openFlag) openFlag.hidden = true;
       else if (window.ElytraTutor && window.ElytraTutor.isOpen && window.ElytraTutor.isOpen()) window.ElytraTutor.close(true);

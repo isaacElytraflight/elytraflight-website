@@ -90,7 +90,7 @@ bash tools/skilltree-content/show.sh public/skilltree/skilltree-quiz.js renderQu
 | `public/skilltree/tests/tour.test.js` | Guided tour, phone chrome, virtual-row tour. |
 | `public/skilltree/tests/chrome.test.js` | Header, toolbar, contribute, panel, banner. |
 | `public/skilltree/tests/scenery.test.js` | Pan clamp, ground strip, live day and night scenery. |
-| `public/skilltree/tests/ginkgo.test.js` | Ginkgo editor, live tree, overview labels, zoom, decorative crown leaves, highlight links. |
+| `public/skilltree/tests/ginkgo.test.js` | Ginkgo editor, live tree, overview labels, zoom, decorative crown leaves, highlight links, Phase 4 controls and copy. |
 | `public/skilltree/tests/exam.test.js` | Timed exam, tab locks, load speed, review page. |
 | `public/skilltree/tests/perf.test.js` | Reduced motion, idle canvas, virtual tiles, static views with no running animation, decorative bitmap cache. |
 
@@ -115,21 +115,21 @@ Cross-module state that does not sit next to its feature: `progress` and the lea
 | 7 | `skilltree-canvas.js` | 772 | Lights canvas, night sky, music controls, camera picture. `paintCanvas`, `musicControls`, `setNightPref`, `parseCamera` |
 | 8 | `skilltree-nav.js` | 1009 | Virtualization, culling, pan/zoom. `setupPanZoom`, `virtualizeTree`, `commitLightsMode`, `goHome`, `goFit` |
 | 9 | `skilltree-grid.js` | 97 | Grid view. `buildGrid`, `ensureGrid`, `applyGridFilter` |
-| 10 | `skilltree-scope.js` | 618 | Scope picker, university, refresh. `setScope`, `refreshAll`, `universityOf`, `buildControls`, `ensureScopeCourseRows`, `releaseScopePickerRows`, `readUi`, `writeUi` |
+| 10 | `skilltree-scope.js` | 630 | Scope picker, university, refresh. `setScope`, `refreshAll`, `universityOf`, `buildControls`, `ensureScopeCourseRows`, `releaseScopePickerRows`, `readUi`, `writeUi` |
 | 11 | `skilltree-panel.js` | 201 | Skill panel. `renderPanel`, `selectSkill`, `recommendedVideoCard` |
 | 12 | `skilltree-quiz.js` | 1055 | Quiz, placement, sounds. Calculator lets live here. `renderQuiz`, `startQuiz`, `ensureAudio`, `primeQuizSound` |
 | 13 | `skilltree-calc.js` | 1182 | Graphing calculator. `mountCalcPanel`, `drawCalc`, `mountCalcMath` |
 | 14 | `skilltree-modal.js` | 80 | Shared modal. `openModal`, `closeModal`, `openTreeScope`, `closeTreeScope` |
-| 15 | `skilltree-explainer.js` | 150 | Explainer modal. `openExplainer`, `openQueue`, `openHelp` |
+| 15 | `skilltree-explainer.js` | 171 | Explainer modal. `openExplainer`, `openQueue`, `openHelp` |
 | 16 | `skilltree-plan.js` | 914 | Learning plan. Declares `Sim`. `runPlan`, `openPlan`, `calculateAndSavePlan`, `bootFocus` |
 | 17 | `skilltree-io.js` | 172 | Export, import, reset. `exportProgress`, `importFile`, `resetProgress` |
 | 18 | `skilltree-todo.js` | 650 | To-do list and plan exam dates. `todoList`, `addTodo`, `queueNextSession`, `renderTodo` |
 | 19 | `skilltree-profile.js` | 925 | Profile, public page, leaderboard. `openProfileEditor`, `loadLeaderboard`, `saveProfile` |
 | 20 | `skilltree-feedback.js` | 167 | Feedback. `openFeedback`, `submitFeedback`, `openContribute` |
-| 21 | `skilltree-tour.js` | 419 | First-visit tour. `startTour`, `maybeAutoTour`, `finishTour` |
+| 21 | `skilltree-tour.js` | 431 | First-visit tour. `startTour`, `maybeAutoTour`, `finishTour` |
 | 22 | `skilltree-exam.js` | 1291 | Timed exam and practice-exam host. `startCourseExam`, `renderExam`, `bindExamRemote` |
-| 23 | `skilltree-keys.js` | 49 | Global shortcuts. `setupKeyboard` |
-| 24 | `skilltree-ginkgo.js` | 136 | Ginkgo loader and hooks. `loadGinkgoAssets`, `ginkgoHooks` (`learner` seeds decorative leaves) |
+| 23 | `skilltree-keys.js` | 50 | Global shortcuts. `setupKeyboard` |
+| 24 | `skilltree-ginkgo.js` | 239 | Ginkgo loader, hooks, and compact course panel. `loadGinkgoAssets`, `ginkgoHooks`, `openGinkgoCourse`, `closeGinkgoCourse` (`learner` seeds decorative leaves) |
 | 25 | `skilltree.js` | 338 | Bootstrap, loaded last. `BASE_URL`, `init`. `window.__skillgrove` is still assigned at the end of `init` |
 
 Zoomed-out lights mode is painted by `#treeCanvas` (culled dots, edges, and course shapes); the DOM cards stay for hits and accessibility. Row order (balanced, adventurous, methodical) is computed by `assignRowLayers` in `public/skilltree/simcore.js`; the buttons are `#rowBalanced`, `#rowAdventurous`, `#rowMethodical`.

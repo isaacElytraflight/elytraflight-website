@@ -116,23 +116,44 @@ function openQueue() {
 }
 
 function openHelp() {
-  const ul = app.el('ul', {},
-    app.el('li', {}, app.el('b', { text: 'Five tiers: ' }), "Unpracticed → Practiced → Level 1 → Level 2 → Mastered. Tiles fill with their chapter's color as you climb."),
+  const ginkgo = app.ginkgoOwnsTree();
+  const items = [
+    app.el('li', {}, app.el('b', { text: 'Five tiers: ' }), ginkgo
+      ? 'Unpracticed → Practiced → Level 1 → Level 2 → Mastered. Leaves fill as you climb.'
+      : "Unpracticed → Practiced → Level 1 → Level 2 → Mastered. Tiles fill with their chapter's color as you climb."),
     app.el('li', {}, app.el('b', { text: 'Round 1 ' }), 'is a short practice quiz (not a mastery challenge). Finish it to become Practiced.'),
     app.el('li', {}, app.el('b', { text: 'Rounds 2–4 ' }), 'are mastery challenges: 3 questions, get at least 2 right to move up. Round 2 is harder, round 3 hunts for gotchas, round 4 applies the skill to what comes next. An expression, an ordering, a flawed step, or a select-all question is simply right or wrong.'),
     app.el('li', {}, 'Missing a challenge never costs a tier. Retry any time.'),
     app.el('li', {}, 'The mastery queue lists unmastered skills, least recently practiced first. Learn broadly first; come back for mastery.'),
     app.el('li', {}, app.el('b', { text: 'To-do list ' }), 'is the only list of what to do next. Add a skill yourself, or queue the next saved exam-plan session. A line from that plan is marked Plan. Each line shows the step that skill is on — 0 → P, P → 1, 1 → 2, or 2 → 👑 — and drops off once you finish that step. Lines stay until you remove them, including when you change which courses are highlighted. It is saved with your progress.'),
-    app.el('li', {}, 'Prerequisites are guidance, not locks. A new skill glows "ready" once all its prerequisites are at Level 2 or Mastered (prerequisites that are still coming soon are ignored). Lines show what leads to what; click a tile to highlight them.'),
-    app.el('li', {}, app.el('b', { text: 'The tree grows upward: ' }), 'a skill sits above the prerequisites it builds on.'),
-    app.el('li', {}, app.el('b', { text: 'Balanced ' }), 'is the default. A skill with follow-ups sits on the row just under the nearest one. Adventurous places each skill just above its deepest prerequisite. Methodical places each skill by its longest follow-up chain, with skills that have none on the top row. The choice is remembered on this device with the other view settings. Calculate and save new plan follows the current rows: a ready skill joins a session only when its row is at most one above the lowest row that still has unfinished skills, and skills due today for the nearest exam still come first.'),
+    app.el('li', {}, ginkgo
+      ? 'Prerequisites are guidance, not locks. A new skill glows "ready" once all its prerequisites are at Level 2 or Mastered (prerequisites that are still coming soon are ignored). Turn on Links to draw those lines, then tap a leaf to highlight them.'
+      : 'Prerequisites are guidance, not locks. A new skill glows "ready" once all its prerequisites are at Level 2 or Mastered (prerequisites that are still coming soon are ignored). Lines show what leads to what; click a tile to highlight them.'),
+    app.el('li', {}, app.el('b', { text: 'The tree grows upward: ' }), ginkgo
+      ? 'foundations sit at the roots, and later skills grow out along the branches. Pan and zoom, click a discipline, course, or chapter badge to zoom in, and tap a leaf to practice.'
+      : 'a skill sits above the prerequisites it builds on.')
+  ];
+  if (!ginkgo) {
+    items.push(app.el('li', {}, app.el('b', { text: 'Balanced ' }), 'is the default. A skill with follow-ups sits on the row just under the nearest one. Adventurous places each skill just above its deepest prerequisite. Methodical places each skill by its longest follow-up chain, with skills that have none on the top row. The choice is remembered on this device with the other view settings. Calculate and save new plan follows the current rows: a ready skill joins a session only when its row is at most one above the lowest row that still has unfinished skills, and skills due today for the nearest exam still come first.'));
+  }
+  items.push(
     app.el('li', {}, app.el('b', { text: 'Plan ' }), 'opens from the notebook. Exam dates sit at the top. Calculate and save new plan runs a learning plan for every upcoming exam, splits a session longer than an hour into parts at a skill boundary, spreads each exam\'s parts over the days before that exam, then interleaves them by date and locks the result. A skill that two exams need is kept once, on the earliest day. The graphs stay on that saved plan until you calculate again. An existing saved plan is not split later. Highlighted courses are visual only: there is no plan until an exam is added and calculated. The Planner shows sessions or parts behind, left today, all caught up, or ahead. The to-do list shows one block to finish today. Queue up learning session from exam plan adds the earliest saved session you have not finished.'),
-    app.el('li', {}, app.el('b', { text: 'Courses ' }), 'is select-all-that-apply. The address bar focus parameter is that list (for example ?focus=me132,nlo). A link with focus uses that list, and a visit with no focus parameter restores your last choice. A new profile starts with nothing focused. The learning plan covers the union of the skills in the selected boxes. Skills outside that selection are hidden. Select all to see the whole tree. A hidden prerequisite shows as a small "needs" label on the skill that requires it. The grid lists only the chapters in that selection. With every course selected, or with nothing selected yet, the grid keeps every chapter. A skill can sit in several boxes, and progress is one record per skill. Prerequisites from outside the selection stay in the plan and are marked with a star.'),
-    app.el('li', {}, app.el('b', { text: 'Group by course ' }), 'starts off until you choose a layout. Each selected course and chapter is its own box and lays out its own skills, with prerequisites below the skills that follow them. A skill in several selected boxes is drawn once in each box. Those copies share mastery, and a small ×N tag lists the other copies. Ungroup returns to one prerequisite tree of the selected skills. A layout you choose is remembered on this device.'),
+    app.el('li', {}, app.el('b', { text: 'Courses ' }), ginkgo
+      ? 'is select-all-that-apply. The address bar focus parameter is that list (for example ?focus=me132,nlo). A link with focus uses that list, and a visit with no focus parameter restores your last choice. A new profile starts with nothing focused. The learning plan covers the union of the skills in the selected boxes. The camera frames the selected shoots and twigs, and the rest of the tree stays fully visible. Select all to frame the whole tree. The grid lists only the chapters in that selection. With every course selected, or with nothing selected yet, the grid keeps every chapter. A skill can sit in several boxes, and progress is one record per skill. Prerequisites from outside the selection stay in the plan and are marked with a star. Grid is the list fallback; Tree returns to the Ginkgo stage.'
+      : 'is select-all-that-apply. The address bar focus parameter is that list (for example ?focus=me132,nlo). A link with focus uses that list, and a visit with no focus parameter restores your last choice. A new profile starts with nothing focused. The learning plan covers the union of the skills in the selected boxes. Skills outside that selection are hidden. Select all to see the whole tree. A hidden prerequisite shows as a small "needs" label on the skill that requires it. The grid lists only the chapters in that selection. With every course selected, or with nothing selected yet, the grid keeps every chapter. A skill can sit in several boxes, and progress is one record per skill. Prerequisites from outside the selection stay in the plan and are marked with a star.')
+  );
+  if (!ginkgo) {
+    items.push(app.el('li', {}, app.el('b', { text: 'Group by course ' }), 'starts off until you choose a layout. Each selected course and chapter is its own box and lays out its own skills, with prerequisites below the skills that follow them. A skill in several selected boxes is drawn once in each box. Those copies share mastery, and a small ×N tag lists the other copies. Ungroup returns to one prerequisite tree of the selected skills. A layout you choose is remembered on this device.'));
+  } else {
+    items.push(app.el('li', {}, app.el('b', { text: 'Course badges ' }), 'open a compact course panel with progress and Take exam when that course has exams. Close it with the close button, an outside click, Escape, or by selecting a skill.'));
+  }
+  items.push(
     app.el('li', {}, app.el('b', { text: 'Flag a question ' }), 'if the answer seems wrong, the wording is unclear, there is a typo, or the figure is off. A comment is optional.'),
     app.el('li', {}, app.el('b', { text: 'Usage measurement ' }), 'counts which skills and courses you open and how quizzes go. It uses a random id on this device, not a third-party tracker. Turn it off in Profile. A browser Do Not Track signal turns it off too.'),
     app.el('li', {}, 'Progress autosaves in this browser after every quiz. Open Profile to Export a backup you can Import later, or on another device.'),
-    app.el('li', {}, 'Skills are organized into courses and chapters. Some skills have questions; the rest say "coming soon".'));
+    app.el('li', {}, 'Skills are organized into courses and chapters. Some skills have questions; the rest say "coming soon".')
+  );
+  const ul = app.el('ul', {}, ...items);
   app.openModal({
     title: "How Elytraflight's Skill Tree works",
     body: ul,

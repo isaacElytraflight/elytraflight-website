@@ -108,6 +108,7 @@ async function init() {
       app.syncSkyBodies();
     } catch (e) {
       delete document.documentElement.dataset.ui;
+      app.buildControls();
       app.showLayout(app.layoutMode, false);
     }
   }

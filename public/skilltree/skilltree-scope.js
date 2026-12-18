@@ -412,18 +412,25 @@ function buildControls() {
   const chk = app.el('input', { type: 'checkbox', id: 'onlyPlay' });
   chk.checked = app.filter.playable;
   chk.onchange = () => { app.setPlayablePref(chk.checked); };
+  const ginkgo = app.ginkgoOwnsTree();
   const head = [universityControl()];
-  if (groupBtn) head.push(groupBtn);
+  if (groupBtn) {
+    groupBtn.hidden = ginkgo;
+    head.push(groupBtn);
+  }
+  const playableLabel = app.el('label', { class: ginkgo ? 'chk quiet' : 'chk' }, chk, 'Playable only');
+  const rowPlacement = app.el('div', { class: 'seg', role: 'group', 'aria-label': 'Row placement' },
+    app.el('button', { id: 'rowBalanced', 'aria-pressed': String(app.rowMode === 'balanced'), title: 'Keep each skill on the row just under its nearest follow-up', onclick: () => app.setRowMode('balanced', true) }, 'Balanced'),
+    app.el('button', { id: 'rowAdventurous', 'aria-pressed': String(app.rowMode === 'adventurous'), title: 'Place each skill just above its deepest prerequisite', onclick: () => app.setRowMode('adventurous', true) }, 'Adventurous'),
+    app.el('button', { id: 'rowMethodical', 'aria-pressed': String(app.rowMode === 'methodical'), title: 'Place each skill by its longest follow-up chain, with skills that have none on the top row', onclick: () => app.setRowMode('methodical', true) }, 'Methodical'));
+  rowPlacement.hidden = ginkgo;
   hc.append(
     ...head,
     app.el('div', { class: 'seg', role: 'group', 'aria-label': 'View' },
       app.el('button', { id: 'vTree', 'aria-pressed': String(app.filter.view === 'tree'), onclick: () => setView('tree') }, 'Tree'),
       app.el('button', { id: 'vGrid', 'aria-pressed': String(app.filter.view === 'grid'), onclick: () => setView('grid') }, 'Grid')),
-    app.el('div', { class: 'seg', role: 'group', 'aria-label': 'Row placement' },
-      app.el('button', { id: 'rowBalanced', 'aria-pressed': String(app.rowMode === 'balanced'), title: 'Keep each skill on the row just under its nearest follow-up', onclick: () => app.setRowMode('balanced', true) }, 'Balanced'),
-      app.el('button', { id: 'rowAdventurous', 'aria-pressed': String(app.rowMode === 'adventurous'), title: 'Place each skill just above its deepest prerequisite', onclick: () => app.setRowMode('adventurous', true) }, 'Adventurous'),
-      app.el('button', { id: 'rowMethodical', 'aria-pressed': String(app.rowMode === 'methodical'), title: 'Place each skill by its longest follow-up chain, with skills that have none on the top row', onclick: () => app.setRowMode('methodical', true) }, 'Methodical')),
-    app.el('label', { class: 'chk' }, chk, 'Playable only'),
+    rowPlacement,
+    playableLabel,
     app.el('span', { class: 'scope-label', id: 'scopeLabel', text: 'Courses' }),
     app.el('div', { class: 'scope-multi', id: 'scopePicker' }, toggle, panel));
   if (!buildControls.bound) {
@@ -497,7 +504,12 @@ function setScope(ids, opts) {
   refreshOpenPlan();
   syncScopePicker();
   syncFocusPrompt();
-  if (opts && opts.focus && app.filter.view === 'tree') app.focusScope();
+  if (app.filter.view === 'tree') {
+    if (app.ginkgoOwnsTree() && window.GinkgoLive && window.GinkgoLive.frameScope) {
+      const ids = app.selectionIsAll() || app.selectedBoxes.size === 0 ? null : app.selectedInOrder();
+      window.GinkgoLive.frameScope(ids);
+    } else if (opts && opts.focus) app.focusScope();
+  }
   app.sgEmit('focus', { all: app.selectionIsAll(), boxes: app.selectionIsAll() ? [] : app.selectedInOrder() });
 }
 
@@ -580,10 +592,11 @@ function setView(v) {
   if (tree) tree.hidden = v !== 'tree';
   if (grid) grid.hidden = v !== 'grid';
   const groupBtn = app.$('btnGroup');
-  if (groupBtn) groupBtn.hidden = v !== 'tree';
+  if (groupBtn) groupBtn.hidden = app.ginkgoOwnsTree() || v !== 'tree';
   app.placeGround();
   app.$('vTree').setAttribute('aria-pressed', String(v === 'tree')); app.$('vGrid').setAttribute('aria-pressed', String(v === 'grid'));
   writeUi({ view: v });
+  if (app.closeGinkgoCourse) app.closeGinkgoCourse();
   if (app.ginkgoOwnsTree() && window.GinkgoLive) window.GinkgoLive.setCovered(v !== 'tree' || app.treeCovered());
   if (v === 'grid') app.ensureGrid();
   app.applyGridFilter();

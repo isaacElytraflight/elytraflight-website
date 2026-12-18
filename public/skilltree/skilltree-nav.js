@@ -808,6 +808,11 @@ function focusPlace(key) {
 
 function focusScope() {
   if (app.filter.view !== 'tree') return;
+  if (app.ginkgoOwnsTree() && window.GinkgoLive && window.GinkgoLive.frameScope) {
+    const ids = app.selectionIsAll() || app.selectedBoxes.size === 0 ? null : app.selectedInOrder();
+    window.GinkgoLive.frameScope(ids);
+    return;
+  }
   if (app.selectionIsAll() || app.selectedBoxes.size === 0) { app.layoutMode === 'grouped' ? goHome(true) : goFit(); return }
   const L = app.curL();
   if (app.layoutMode === 'grouped' && L.blobs) {
