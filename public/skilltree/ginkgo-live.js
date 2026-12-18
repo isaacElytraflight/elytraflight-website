@@ -34,6 +34,11 @@
   var bitmapTimer = 0;
   var wheelPanTimer = 0;
   var overviewWatch = false;
+  var target = null;
+  var flyGen = 0;
+  var flying = false;
+  var crispHold = false;
+  var fontWatch = false;
 
   function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
 
@@ -112,7 +117,8 @@
       labels: api && api.labels ? api.labels() : {},
       view: viewport(),
       labelLayers: true,
-      reducedMotion: reducedMotionOn()
+      reducedMotion: reducedMotionOn(),
+      selected: target ? { kind: target.kind === 'leaf' ? 'skill' : target.kind, id: target.id } : null
     };
   }
 
@@ -225,11 +231,11 @@
     if (root.GinkgoRender.panBitmapReady(svg) && !root.GinkgoRender.panBitmapMatches(svg, view.k, opts)) {
       root.GinkgoRender.invalidatePanBitmap(svg);
     }
-    fastCamera = treeOnScreen();
+    fastCamera = !flying && !crispHold && treeOnScreen();
     applyCamera();
     root.GinkgoRender.draw(svg, model, drawOptions());
     drawLinks();
-    scheduleBitmap();
+    if (!flying && !crispHold) scheduleBitmap();
   }
 
   /* Pure translation while the whole tree is on screen, or a bitmap already
@@ -270,6 +276,8 @@
   }
 
   function fit() {
+    stopFly();
+    crispHold = false;
     if (!model || !svg || covered) return;
     var b = model.bounds;
     var pad = 48;
@@ -285,6 +293,8 @@
   }
 
   function home(preferSaved) {
+    stopFly();
+    crispHold = false;
     if (preferSaved && restore()) return;
     if (!model || !svg || covered) return;
     var size = clientSize();
@@ -297,19 +307,160 @@
     remember();
   }
 
-  function frameLeaf(leaf) {
-    if (!leaf || !svg || covered) return;
+  function stopFly() {
+    flyGen += 1;
+    flying = false;
+  }
+
+  /* Width reserved by the open skill panel on a wide viewport. */
+  function panelOffset() {
     var size = clientSize();
-    var reach = Math.max(leaf.radius || 10, 10);
-    view.k = clamp(120 / (reach * 2), 0.05, 8);
-    var panel = 0;
     var dock = document.getElementById('panel');
-    if (dock && dock.classList.contains('open') && size.w >= 700) panel = Math.min(372, size.w * 0.94);
-    view.x = (size.w - panel) / 2 - leaf.x * view.k;
-    view.y = size.h / 2 - leaf.y * view.k;
-    applyCamera();
+    if (dock && dock.classList.contains('open') && size.w >= 700) return Math.min(372, size.w * 0.94);
+    return 0;
+  }
+
+  function leafCamera(leaf) {
+    if (!leaf || !svg) return null;
+    var size = clientSize();
+    var panel = panelOffset();
+    var reach = Math.max(leaf.radius || 10, 10);
+    var k = clamp(120 / (reach * 2), 0.05, 8);
+    return {
+      k: k,
+      x: (size.w - panel) / 2 - leaf.x * k,
+      y: size.h / 2 - leaf.y * k
+    };
+  }
+
+  function growBox(box, x, y, r) {
+    var pad = r || 0;
+    if (x - pad < box.minX) box.minX = x - pad;
+    if (y - pad < box.minY) box.minY = y - pad;
+    if (x + pad > box.maxX) box.maxX = x + pad;
+    if (y + pad > box.maxY) box.maxY = y + pad;
+  }
+
+  function addTwigBox(box, twig) {
+    if (!twig) return;
+    growBox(box, twig.base.x, twig.base.y, 8);
+    growBox(box, twig.tip.x, twig.tip.y, 8);
+    var leaves = twig.leaves || [];
+    for (var i = 0; i < leaves.length; i++) {
+      var leaf = leaves[i];
+      growBox(box, leaf.x, leaf.y, leaf.radius || 12);
+    }
+  }
+
+  function addShootBox(box, shoot) {
+    if (!shoot) return;
+    growBox(box, shoot.base.x, shoot.base.y, 12);
+    growBox(box, shoot.tip.x, shoot.tip.y, 12);
+    var twigs = shoot.twigs || [];
+    for (var i = 0; i < twigs.length; i++) addTwigBox(box, twigs[i]);
+  }
+
+  function clusterBox(kind, id) {
+    var box = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+    var shoots = model && model.shoots || [];
+    if (kind === 'limb') {
+      var limbs = model.limbs || [];
+      for (var i = 0; i < limbs.length; i++) {
+        var limb = limbs[i];
+        if (limb.id !== id) continue;
+        growBox(box, limb.base.x, limb.base.y, 20);
+        if (limb.mid) growBox(box, limb.mid.x, limb.mid.y, 20);
+        growBox(box, limb.tip.x, limb.tip.y, 20);
+      }
+      for (var s = 0; s < shoots.length; s++) {
+        if (shoots[s].limb === id) addShootBox(box, shoots[s]);
+      }
+    } else if (kind === 'shoot') {
+      for (var n = 0; n < shoots.length; n++) {
+        if (shoots[n].id === id) addShootBox(box, shoots[n]);
+      }
+    } else if (kind === 'twig') {
+      for (var t = 0; t < shoots.length; t++) {
+        var twigs = shoots[t].twigs || [];
+        for (var u = 0; u < twigs.length; u++) {
+          if (twigs[u].id === id) addTwigBox(box, twigs[u]);
+        }
+      }
+    }
+    if (!isFinite(box.minX) || box.maxX <= box.minX || box.maxY <= box.minY) return null;
+    return box;
+  }
+
+  function cameraForBox(box) {
+    if (!box || !svg) return null;
+    var size = clientSize();
+    var panel = panelOffset();
+    var pad = 56;
+    var bw = Math.max(1, box.maxX - box.minX);
+    var bh = Math.max(1, box.maxY - box.minY);
+    var availW = Math.max(80, size.w - panel - pad * 2);
+    var availH = Math.max(80, size.h - pad * 2);
+    var k = clamp(Math.min(availW / bw, availH / bh), 0.05, 8);
+    return {
+      k: k,
+      x: (size.w - panel) / 2 - ((box.minX + box.maxX) / 2) * k,
+      y: size.h / 2 - ((box.minY + box.maxY) / 2) * k
+    };
+  }
+
+  function cameraFor(kind, id) {
+    if (kind === 'leaf') return leafCamera(anchorLeaf() || firstLeaf(id));
+    return cameraForBox(clusterBox(kind, id));
+  }
+
+  /* Move the camera to `cam`. Jumps when reduced motion is on. A later fly, zoom, or pan cancels this one. */
+  function flyTo(cam) {
+    if (!cam || !svg || covered) return;
+    flyGen += 1;
+    var gen = flyGen;
+    flying = true;
+    crispHold = true;
     paint();
-    remember();
+    if (reducedMotionOn() || !window.requestAnimationFrame) {
+      flying = false;
+      view.x = cam.x;
+      view.y = cam.y;
+      view.k = cam.k;
+      paint();
+      remember();
+      return;
+    }
+    var from = { x: view.x, y: view.y, k: view.k };
+    var t0 = performance.now();
+    var step = function (now) {
+      if (gen !== flyGen) return;
+      var t = Math.min(1, (now - t0) / 420);
+      var e = 1 - Math.pow(1 - t, 3);
+      var ratio = from.k > 0 ? cam.k / from.k : 1;
+      view.k = from.k * Math.pow(ratio, e);
+      view.x = from.x + (cam.x - from.x) * e;
+      view.y = from.y + (cam.y - from.y) * e;
+      if (t < 1) {
+        paint();
+        requestAnimationFrame(step);
+      } else {
+        flying = false;
+        view.x = cam.x;
+        view.y = cam.y;
+        view.k = cam.k;
+        paint();
+        remember();
+      }
+    };
+    requestAnimationFrame(step);
+  }
+
+  function showTarget(kind, id, fly) {
+    target = kind && id ? { kind: kind, id: id } : null;
+    if (target) crispHold = true;
+    var cam = fly ? cameraFor(kind, id) : null;
+    if (cam) flyTo(cam);
+    else paint();
   }
 
   function firstLeaf(skillId) {
@@ -328,7 +479,7 @@
     if (!model) return;
     if (!id) {
       anchorKey = '';
-      paint();
+      showTarget('', '', false);
       return;
     }
     var keep = anchorKey && leafByKey[anchorKey];
@@ -336,8 +487,7 @@
       var next = firstLeaf(id);
       anchorKey = next ? next.key : '';
     }
-    if (focus) frameLeaf(anchorLeaf());
-    else paint();
+    showTarget('leaf', id, !!focus);
   }
 
   function nearest(list, x, y) {
@@ -453,6 +603,8 @@
   }
 
   function zoomAt(factor, cx, cy) {
+    stopFly();
+    crispHold = false;
     if (!model || covered || !isFinite(factor) || factor <= 0) return;
     var next = clamp(view.k * factor, 0.05, 8);
     var k = next / view.k;
@@ -519,6 +671,7 @@
     var dy = e.clientY - drag.cy;
     if (!drag.moved && Math.hypot(dx, dy) > TAP) drag.moved = true;
     if (!drag.moved) return;
+    crispHold = false;
     view.x = drag.x + dx;
     view.y = drag.y + dy;
     if (tryOverviewPan()) return;
@@ -553,10 +706,8 @@
     if (Math.hypot(e.clientX - pt.sx, e.clientY - pt.sy) > TAP) return;
     var at = worldPoint(e.clientX, e.clientY);
     var badge = root.GinkgoRender.hitBadge(svg, at.x, at.y);
-    if (badge && badge.kind === 'skill' && badge.skillId && api && api.select) {
-      anchorKey = '';
-      anchorId = badge.skillId;
-      api.select(badge.skillId);
+    if (badge) {
+      activateBadge(badge);
       return;
     }
     var leaf = hitSkill(e.clientX, e.clientY);
@@ -590,8 +741,38 @@
     }
   }
 
+  function activateBadge(badge) {
+    if (!badge || !root.GinkgoRender) return;
+    var action = root.GinkgoRender.labelClick(badge);
+    if (action === 'select') {
+      if (!badge.skillId || !api || !api.select) return;
+      anchorKey = '';
+      anchorId = badge.skillId;
+      api.select(badge.skillId);
+      return;
+    }
+    var kind = badge.kind === 'discipline' ? 'limb' : badge.kind === 'course' ? 'shoot' : badge.kind === 'chapter' ? 'twig' : '';
+    if (!kind || !badge.id) return;
+    showTarget(kind, badge.id, true);
+  }
+
+  function onKeyDown(e) {
+    if (covered) return;
+    if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+    var node = e.target && e.target.closest && e.target.closest('.label-badge');
+    if (!node || !svg || !svg.contains(node)) return;
+    e.preventDefault();
+    activateBadge({
+      kind: node.getAttribute('data-kind'),
+      id: node.getAttribute('data-id'),
+      skillId: node.getAttribute('data-skill') || ''
+    });
+  }
+
   function onWheel(e) {
     if (covered) return;
+    stopFly();
+    crispHold = false;
     if (e.target && e.target.closest && e.target.closest('.zoomctl')) return;
     e.preventDefault();
     e.stopPropagation();
@@ -624,11 +805,15 @@
     svg.addEventListener('pointerup', onPointerUp);
     svg.addEventListener('pointercancel', onPointerCancel);
     svg.addEventListener('wheel', onWheel, { passive: false });
+    svg.addEventListener('keydown', onKeyDown);
   }
 
   function watchSize(host) {
     var paintSize = function () {
-      if (svg && root.GinkgoRender) root.GinkgoRender.invalidatePanBitmap(svg);
+      if (svg && root.GinkgoRender) {
+        root.GinkgoRender.invalidatePanBitmap(svg);
+        if (root.GinkgoRender.invalidateLabelCache) root.GinkgoRender.invalidateLabelCache();
+      }
       if (!covered && model) paint();
     };
     if (window.ResizeObserver) {
@@ -678,6 +863,8 @@
       rememberTimer = 0;
     }
     if (pending && api && api.writeCamera) api.writeCamera({ x: rounds(view.x), y: rounds(view.y), k: rounds(view.k) });
+    stopFly();
+    crispHold = false;
     drag = null;
     pinch = null;
     pointers = {};
@@ -793,6 +980,13 @@
     api = nextApi;
     shape = nextShape;
     ensureStage();
+    if (!fontWatch && document.fonts && document.fonts.ready) {
+      fontWatch = true;
+      document.fonts.ready.then(function () {
+        if (root.GinkgoRender && root.GinkgoRender.invalidateLabelCache) root.GinkgoRender.invalidateLabelCache();
+        if (!covered && model && !overviewHold && !flying) paint();
+      });
+    }
     if (!motionBound && window.matchMedia) {
       motionBound = true;
       var motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');

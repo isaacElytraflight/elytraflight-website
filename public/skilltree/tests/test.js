@@ -15410,6 +15410,433 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
+  await test('ginkgo badge fit click and fly', async () => {
+    const p = await openGinkgoEditor();
+    await p.addScriptTag({ url: BASE_URL + 'ginkgo-live.js' });
+    const report = await p.evaluate(async () => {
+      await document.fonts.ready;
+      const R = window.GinkgoRender;
+      const chapters = {
+        physics7b: [
+          { id: 'waves', title: 'Waves and vibrations', skills: ['alpha', 'beta', 'gamma'] },
+          { id: 'optics', title: 'Optics', skills: ['delta', 'eta'] }
+        ],
+        math1a: [
+          { id: 'limits', title: 'Limits and continuity of the real line', skills: ['eps', 'delta2', 'seq'] }
+        ]
+      };
+      const shape = {
+        version: 1,
+        leaf_scale: 8,
+        trunk: { height: 420, base_half_width: 36, top_half_width: 12 },
+        limbs: [
+          { id: 'phys', discipline: 'Physics', base_t: 0.72, side: 'left', angle: 46, length: 280, bend: -16 },
+          { id: 'math', discipline: 'Pure Mathematics', base_t: 0.5, side: 'right', angle: 42, length: 280, bend: 14 }
+        ],
+        shoots: [
+          { id: 'p7b', limb: 'phys', t: 0.78, angle: 10, length: 150, course: 'physics7b' },
+          { id: 'ma', limb: 'math', t: 0.74, angle: -8, length: 150, course: 'math1a' }
+        ]
+      };
+      const longTitle = 'Physics 7B Electromagnetic waves and circuits';
+      const labels = { physics7b: longTitle, math1a: 'Math 1A', alpha: 'Alpha waves' };
+      const overlapShape = {
+        version: 1,
+        leaf_scale: 8,
+        trunk: { height: 420, base_half_width: 36, top_half_width: 12 },
+        limbs: [
+          { id: 'phys', discipline: 'Physics', base_t: 0.7, side: 'left', angle: 40, length: 220, bend: -10, label: { x: 30, y: -80 } },
+          { id: 'math', discipline: 'Pure Mathematics', base_t: 0.45, side: 'left', angle: 28, length: 220, bend: 8, label: { x: 30, y: -80 } }
+        ],
+        shoots: []
+      };
+      function hitPair(list) {
+        const vis = list.filter(badge => !badge.hidden);
+        for (let i = 0; i < vis.length; i++) {
+          for (let j = i + 1; j < vis.length; j++) {
+            const a = vis[i];
+            const b = vis[j];
+            if (a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1) return a.text + ' | ' + b.text;
+          }
+        }
+        return '';
+      }
+      const model = R.layout(shape, chapters, {});
+      const zooms = [0.25, 0.7, 1.4, 3, 6];
+      const collisions = [];
+      const counts = [];
+      for (let level = 0; level < 4; level++) {
+        for (let z = 0; z < zooms.length; z++) {
+          const badges = R.layoutBadges(model, level, zooms[z], labels);
+          const hit = hitPair(badges);
+          if (hit) collisions.push(level + '@' + zooms[z] + ' ' + hit);
+          counts.push(badges.filter(badge => !badge.hidden).length);
+        }
+      }
+      const overlap = R.layout(overlapShape, {}, {});
+      const overlapHits = [];
+      const overlapKept = [];
+      zooms.forEach(zoom => {
+        const badges = R.layoutBadges(overlap, 0, zoom, {});
+        const hit = hitPair(badges);
+        if (hit) overlapHits.push(hit);
+        const vis = badges.filter(badge => !badge.hidden);
+        const kept = vis.filter(badge => !badge.nudged && badge.x === 30 && badge.y === -80);
+        overlapKept.push({
+          zoom: zoom,
+          visible: vis.length,
+          kept: kept.map(badge => badge.text),
+          nudged: vis.filter(badge => badge.nudged).map(badge => badge.text)
+        });
+      });
+      const NS = 'http://www.w3.org/2000/svg';
+      const probe = document.createElementNS(NS, 'svg');
+      probe.style.cssText = 'position:absolute;width:800px;height:600px;left:-2000px;top:0';
+      const world = document.createElementNS(NS, 'g');
+      world.id = 'treeWorld';
+      probe.appendChild(world);
+      document.body.appendChild(probe);
+      const wide = { minX: -2000, minY: -2000, maxX: 2000, maxY: 2000 };
+      const span = R.featurePx(model, 1);
+      const courseZoom = 250 / span;
+      R.draw(probe, model, { zoom: courseZoom, labelLayers: true, view: wide, labels: labels, reducedMotion: true });
+      function padsOf(node, zoom) {
+        const text = node.querySelector('.badge-text');
+        const icon = node.querySelector('.badge-icon');
+        const x0 = +node.getAttribute('data-x0');
+        const x1 = +node.getAttribute('data-x1');
+        const len = text.getComputedTextLength();
+        const textX = +text.getAttribute('x');
+        const anchor = text.getAttribute('text-anchor');
+        const translate = /translate\(\s*([-\d.]+)/.exec(icon.getAttribute('transform') || '');
+        const scale = /scale\(\s*([-\d.]+)/.exec(icon.getAttribute('transform') || '');
+        const iconX = translate ? +translate[1] : 0;
+        const iconW = 16 * (scale ? +scale[1] : 1);
+        const left = anchor === 'end' ? (textX - len - x0) : (iconX - x0);
+        const right = anchor === 'end' ? (x1 - (iconX + iconW)) : (x1 - (textX + len));
+        return {
+          id: node.getAttribute('data-id'),
+          anchor: anchor,
+          text: text.textContent,
+          left: left * zoom,
+          right: right * zoom,
+          tabindex: node.getAttribute('tabindex')
+        };
+      }
+      const courseNodes = [...probe.querySelectorAll('[data-kind="course"]')];
+      const pads = courseNodes.map(node => padsOf(node, courseZoom));
+      probe.remove();
+      const style = document.createElement('style');
+      style.textContent = '#flyHost{position:relative;width:800px;height:600px}#flyHost #ginkgoStage{position:absolute;inset:0}#flyHost #ginkgoTree{width:100%;height:100%;display:block;touch-action:none}';
+      document.head.appendChild(style);
+      const host = document.createElement('div');
+      host.id = 'flyHost';
+      document.body.appendChild(host);
+      const states = { beta: 'level2' };
+      let picked = '';
+      window.GinkgoLive.start({
+        ready: () => true,
+        chapters: () => chapters,
+        labels: () => labels,
+        stateOf: id => states[id] || 'level2',
+        prereqs: () => [],
+        dependents: () => [],
+        select: id => { picked = id; window.GinkgoLive.highlight(id, false); },
+        writeCamera: () => {},
+        readCamera: () => null,
+        host: () => host
+      }, shape);
+      await document.fonts.ready;
+      const Live = window.GinkgoLive;
+      const svg = document.getElementById('ginkgoTree');
+      const homeCam = Live.camera();
+      Live.home(false);
+      const homed = Live.camera();
+      Live.zoomAt(1.25, 200, 200);
+      const zoomed = Live.camera().k;
+      Live.fit();
+      const fitted = Live.camera();
+      let guard = 0;
+      while (!svg.querySelector('[data-kind="discipline"][data-id="phys"]') && guard < 8) {
+        Live.zoomAt(0.7, 400, 300);
+        guard += 1;
+      }
+      const bitmapWait = await new Promise(resolve => {
+        let n = 0;
+        const tick = () => {
+          const vis = R.panBitmapVisible(svg);
+          if (vis || n++ > 30) resolve(!!vis);
+          else setTimeout(tick, 40);
+        };
+        tick();
+      });
+      function clientFor(node) {
+        const cam = Live.camera();
+        const rect = svg.getBoundingClientRect();
+        const x = (+node.getAttribute('data-x0') + +node.getAttribute('data-x1')) / 2;
+        const y = (+node.getAttribute('data-y0') + +node.getAttribute('data-y1')) / 2;
+        return { x: rect.left + cam.x + x * cam.k, y: rect.top + cam.y + y * cam.k };
+      }
+      function tap(node, pointerId) {
+        const at = clientFor(node);
+        const opts = { pointerId: pointerId, clientX: at.x, clientY: at.y, bubbles: true, button: 0, pointerType: 'touch' };
+        svg.dispatchEvent(new PointerEvent('pointerdown', opts));
+        svg.dispatchEvent(new PointerEvent('pointerup', opts));
+        return at;
+      }
+      function stroke(attr, id, role) {
+        const hostNode = svg.querySelector('[' + attr + '="' + id + '"]');
+        const wood = hostNode && hostNode.querySelector('[data-role="' + role + '"]');
+        return wood ? wood.getAttribute('stroke') : '';
+      }
+      function tipInside(id) {
+        const liveModel = R.layout(shape, chapters, {});
+        const limb = liveModel.limbs.find(item => item.id === id);
+        const cam = Live.camera();
+        const sx = cam.x + limb.tip.x * cam.k;
+        const sy = cam.y + limb.tip.y * cam.k;
+        const w = svg.clientWidth;
+        const h = svg.clientHeight;
+        return sx > 8 && sy > 8 && sx < w - 8 && sy < h - 8;
+      }
+      const worldNode = svg.querySelector('#treeWorld');
+      const disc = svg.querySelector('[data-kind="discipline"][data-id="phys"]');
+      if (!disc) {
+        throw new Error(JSON.stringify({
+          k: Live.camera().k,
+          size: { w: svg.clientWidth, h: svg.clientHeight },
+          level: (svg.querySelector('.label-layer') || {}).getAttribute && svg.querySelector('.label-layer').getAttribute('data-level'),
+          badges: svg.querySelectorAll('.label-badge').length,
+          leaves: svg.querySelectorAll('.leaf').length
+        }));
+      }
+      const beforeK = Live.camera().k;
+      const bitmapOn = R.panBitmapVisible(svg);
+      const hiddenWorld = worldNode.style.display;
+      tap(disc, 3);
+      const syncClick = {
+        stroke: stroke('data-limb', 'phys', 'limb-wood'),
+        other: stroke('data-limb', 'math', 'limb-wood'),
+        world: worldNode.style.display,
+        k: Live.camera().k,
+        bitmap: R.panBitmapVisible(svg)
+      };
+      await new Promise(resolve => setTimeout(resolve, 90));
+      const midK = Live.camera().k;
+      await new Promise(resolve => setTimeout(resolve, 500));
+      const discipline = {
+        stroke: stroke('data-limb', 'phys', 'limb-wood'),
+        other: stroke('data-limb', 'math', 'limb-wood'),
+        inside: tipInside('phys'),
+        endK: Live.camera().k
+      };
+      function badgeNode(kind, id) {
+        return svg.querySelector('[data-kind="' + kind + '"][data-id="' + id + '"]')
+          || svg.querySelector('[data-kind="' + kind + '"][data-skill="' + id + '"]');
+      }
+      function showBadge(kind, id) {
+        const want = { discipline: '0', course: '1', chapter: '2', skill: '3' }[kind];
+        let node = badgeNode(kind, id);
+        for (let i = 0; i < 8 && !node; i++) {
+          const layer = svg.querySelector('.label-layer');
+          const level = layer ? layer.getAttribute('data-level') : '0';
+          Live.zoomAt(level < want ? 1.4 : 0.72, svg.clientWidth / 2, svg.clientHeight / 2);
+          node = badgeNode(kind, id);
+        }
+        return node;
+      }
+      const course = showBadge('course', 'p7b');
+      if (!course) {
+        throw new Error(JSON.stringify({
+          k: Live.camera().k,
+          level: (svg.querySelector('.label-layer') || { getAttribute: () => '' }).getAttribute('data-level'),
+          badges: [...svg.querySelectorAll('.label-badge')].map(node => node.getAttribute('data-kind') + ':' + node.getAttribute('data-id'))
+        }));
+      }
+      course.focus();
+      course.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      await new Promise(resolve => setTimeout(resolve, 500));
+      const courseFly = {
+        stroke: stroke('data-shoot', 'p7b', 'shoot-wood'),
+        limb: stroke('data-limb', 'phys', 'limb-wood'),
+        active: document.activeElement === course || document.activeElement.getAttribute('data-id') === 'p7b'
+      };
+      const chapter = showBadge('chapter', 'p7b::waves');
+      chapter.focus();
+      chapter.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
+      await new Promise(resolve => setTimeout(resolve, 500));
+      const chapterFly = { stroke: stroke('data-twig', 'p7b::waves', 'twig-wood') };
+      const skill = showBadge('skill', 'alpha');
+      const beforeSkill = Live.camera();
+      tap(skill, 5);
+      const skillClick = {
+        picked: picked,
+        ring: svg.querySelectorAll('#ginkgoTargets .leaf-target').length,
+        k: Live.camera().k,
+        x: Live.camera().x,
+        moved: Math.abs(Live.camera().k - beforeSkill.k) > 0.02
+      };
+      const beta = svg.querySelector('.leaf[data-skill="beta"]');
+      const ident = worldNode.dataset.ident;
+      states.beta = 'ready';
+      Live.refresh();
+      const incremental = {
+        same: beta === svg.querySelector('.leaf[data-skill="beta"]'),
+        state: beta.getAttribute('data-state'),
+        spark: beta.getAttribute('data-sparkle'),
+        ident: worldNode.dataset.ident === ident,
+        running: R.sparkleRunning()
+      };
+      const kBeforeCancel = Live.camera().k;
+      Live.highlight('delta', true);
+      Live.zoomAt(1.12, 80, 80);
+      const cancelK = Live.camera().k;
+      await new Promise(resolve => setTimeout(resolve, 480));
+      const cancel = { held: Math.abs(Live.camera().k - cancelK) < 1e-6, changed: Math.abs(cancelK - kBeforeCancel) > 0.01 };
+      document.documentElement.classList.add('sky-night');
+      document.documentElement.classList.remove('sky-day');
+      Live.refresh();
+      const night = svg.querySelector('.badge-back') && svg.querySelector('.badge-back').getAttribute('fill');
+      document.documentElement.classList.remove('sky-night');
+      document.documentElement.classList.add('sky-day');
+      Live.refresh();
+      const day = svg.querySelector('.badge-back') && svg.querySelector('.badge-back').getAttribute('fill');
+      document.documentElement.classList.remove('sky-day');
+      host.style.width = '390px';
+      host.style.height = '600px';
+      await new Promise(resolve => setTimeout(resolve, 40));
+      const phoneDisc = svg.querySelector('[data-kind="discipline"]') || svg.querySelector('.label-badge');
+      let phone = { width: svg.clientWidth, tapped: false };
+      if (phoneDisc) {
+        tap(phoneDisc, 9);
+        await new Promise(resolve => setTimeout(resolve, 80));
+        phone = {
+          width: svg.clientWidth,
+          height: svg.clientHeight,
+          tapped: true,
+          stroke: svg.querySelector('[data-role="limb-wood"][stroke="#f0d78c"], [data-role="shoot-wood"][stroke="#f0d78c"], [data-role="twig-wood"][stroke="#f0d78c"]') ? true : svg.querySelectorAll('#ginkgoTargets .leaf-target').length > 0
+        };
+      }
+      host.style.width = '800px';
+      host.style.height = '600px';
+      return {
+        collisions: collisions,
+        counts: counts,
+        overlapHits: overlapHits,
+        overlapKept: overlapKept,
+        pads: pads,
+        size: { w: svg.clientWidth, h: svg.clientHeight },
+        homeCam: homeCam,
+        homed: homed,
+        zoomed: zoomed,
+        fittedK: fitted.k,
+        bitmapWait: bitmapWait,
+        bitmapOn: bitmapOn,
+        hiddenWorld: hiddenWorld,
+        beforeK: beforeK,
+        syncClick: syncClick,
+        midK: midK,
+        discipline: discipline,
+        courseFly: courseFly,
+        chapterFly: chapterFly,
+        skillClick: skillClick,
+        incremental: incremental,
+        cancel: cancel,
+        night: night,
+        day: day,
+        phone: phone
+      };
+    });
+    assert.deepStrictEqual(report.collisions, []);
+    assert.ok(report.counts.every(n => n > 0), JSON.stringify(report.counts));
+    assert.deepStrictEqual(report.overlapHits, []);
+    report.overlapKept.forEach(row => {
+      assert.strictEqual(row.visible, 2, JSON.stringify(row));
+      assert.deepStrictEqual(row.kept, ['Physics']);
+      assert.deepStrictEqual(row.nudged, ['Pure Mathematics']);
+    });
+    assert.ok(report.pads.length >= 2, JSON.stringify(report.pads));
+    const anchors = report.pads.map(pad => pad.anchor).sort();
+    assert.deepStrictEqual(anchors, ['end', 'start']);
+    report.pads.forEach(pad => {
+      assert.ok(Math.abs(pad.left - pad.right) < 1.5, JSON.stringify(pad));
+      assert.ok(Math.abs(pad.left - 7) < 1.5, JSON.stringify(pad));
+      assert.ok(pad.text.length > 4, pad.text);
+      assert.strictEqual(pad.tabindex, '0');
+    });
+    assert.ok(report.pads.some(pad => pad.text.indexOf('Physics 7B') === 0), JSON.stringify(report.pads));
+    assert.ok(report.size.w > 700 && report.size.h > 500, JSON.stringify(report.size));
+    assert.ok(Math.abs(report.homed.x - report.size.w / 2) < 1, JSON.stringify(report.homed));
+    assert.ok(report.zoomed > report.homed.k, report.zoomed + ' vs ' + report.homed.k);
+    assert.notStrictEqual(report.fittedK, report.zoomed);
+    assert.strictEqual(report.bitmapOn, true, 'overview bitmap did not show');
+    assert.strictEqual(report.hiddenWorld, 'none');
+    assert.strictEqual(report.syncClick.world, '');
+    assert.strictEqual(report.syncClick.bitmap, false);
+    assert.strictEqual(report.syncClick.stroke, '#f0d78c');
+    assert.strictEqual(report.syncClick.other, 'none');
+    assert.strictEqual(report.syncClick.k, report.beforeK);
+    assert.notStrictEqual(report.midK, report.beforeK);
+    assert.strictEqual(report.discipline.stroke, '#f0d78c');
+    assert.strictEqual(report.discipline.inside, true, JSON.stringify(report.discipline));
+    assert.strictEqual(report.courseFly.stroke, '#f0d78c');
+    assert.strictEqual(report.courseFly.limb, 'none');
+    assert.strictEqual(report.chapterFly.stroke, '#f0d78c');
+    assert.strictEqual(report.skillClick.picked, 'alpha');
+    assert.ok(report.skillClick.ring > 0, JSON.stringify(report.skillClick));
+    assert.strictEqual(report.skillClick.moved, false);
+    assert.strictEqual(report.incremental.same, true);
+    assert.strictEqual(report.incremental.state, 'ready');
+    assert.strictEqual(report.incremental.spark, 'float');
+    assert.strictEqual(report.incremental.ident, true);
+    assert.strictEqual(report.incremental.running, true);
+    assert.strictEqual(report.cancel.changed, true);
+    assert.strictEqual(report.cancel.held, true);
+    assert.strictEqual(report.night, '#10182a');
+    assert.strictEqual(report.day, '#fffaf2');
+    assert.ok(report.phone.width <= 390 && report.phone.width > 300, JSON.stringify(report.phone));
+    assert.strictEqual(report.phone.tapped, true);
+    assert.strictEqual(report.phone.stroke, true, JSON.stringify(report.phone));
+    await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+    const reduced = await p.evaluate(async () => {
+      const Live = window.GinkgoLive;
+      const R = window.GinkgoRender;
+      const svg = document.getElementById('ginkgoTree');
+      const before = Live.camera();
+      Live.highlight('alpha', true);
+      const jumped = Live.camera();
+      const panel = document.createElement('div');
+      panel.id = 'panel';
+      panel.className = 'open';
+      document.body.appendChild(panel);
+      Live.highlight('alpha', true);
+      const leaf = Live.leaf('alpha');
+      const cam = Live.camera();
+      const screenX = cam.x + leaf.x * cam.k;
+      const expect = (svg.clientWidth - Math.min(372, svg.clientWidth * 0.94)) / 2;
+      Live.refresh();
+      const spark = {
+        running: R.sparkleRunning(),
+        paused: R.sparklePaused(),
+        reason: R.sparkleReason()
+      };
+      return {
+        moved: Math.abs(jumped.k - before.k) > 0.01 || Math.abs(jumped.x - before.x) > 1,
+        sameTurn: true,
+        panel: Math.abs(screenX - expect),
+        width: svg.clientWidth,
+        spark: spark
+      };
+    });
+    assert.strictEqual(reduced.moved, true);
+    assert.ok(reduced.panel < 2, JSON.stringify(reduced));
+    assert.ok(reduced.width >= 700, String(reduced.width));
+    assert.strictEqual(reduced.spark.running, false);
+    assert.strictEqual(reduced.spark.paused, true);
+    assert.strictEqual(reduced.spark.reason, 'reduced-motion');
+    await p._ctx.close();
+  });
+
   await test('ginkgo editor leaf count matches skills and jitter survives re-init', async () => {
     const p = await openGinkgoEditor();
     const counted = await p.evaluate(async () => {
@@ -19894,6 +20321,16 @@ async function test(name, fn) {
     assert.strictEqual(phone.zoom, true, 'zoom controls stay on screen at 390×600');
     await p.setViewport({ width: 1280, height: 800 });
     await p.evaluate(() => window.GinkgoLive.highlight('sinusoid-resp', true));
+    await p.waitForFunction(() => {
+      const live = window.GinkgoLive;
+      const leaf = live.leaf('sinusoid-resp');
+      const cam = live.camera();
+      const svg = document.getElementById('ginkgoTree');
+      if (!leaf || !svg) return false;
+      const sx = cam.x + leaf.x * cam.k;
+      const sy = cam.y + leaf.y * cam.k;
+      return Math.abs(sx - svg.clientWidth / 2) < 4 && Math.abs(sy - svg.clientHeight / 2) < 4;
+    }, { timeout: 2000 });
     const gesture = await p.evaluate(() => {
       const svg = document.getElementById('ginkgoTree');
       const before = (JSON.parse(localStorage.getItem('skilltree.ui.v1') || '{}').ginkgo || {}).y;

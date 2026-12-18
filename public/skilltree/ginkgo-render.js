@@ -2026,7 +2026,6 @@
         h = mixHash(h, twig.title || '');
         twig.leaves.forEach(function (leaf) {
           h = mixHash(h, leaf.key);
-          h = mixHash(h, leafState(options, shoot, leaf.index));
         });
       });
     });
@@ -2185,6 +2184,7 @@
   }
 
   function rebuildWorld(world, model, options) {
+    world.dataset.target = '';
     while (world.firstChild) world.removeChild(world.firstChild);
     drawTrunk(world, model.trunk);
     var selectedLimb = options && options.selected && options.selected.kind === 'limb' ? options.selected.id : null;
@@ -2238,14 +2238,87 @@
     return 'keep';
   }
 
+  var BADGE_PAD = 7;
+  var BADGE_ICON = 11;
+  var BADGE_GAP = 6;
+  var BADGE_H = 22;
+  var BADGE_FONT = '12px system-ui, sans-serif';
+  var measureGen = 0;
+  var textWidths = Object.create(null);
+  var measureSvg = null;
+  var measureTextNode = null;
+
+  /* Width of `text` in the badge font, in screen pixels. Cached until
+     invalidateLabelCache. Falls back to a per-character estimate when the
+     SVG measurer is not in the document yet. */
+  function measureBadgeText(text) {
+    var value = String(text || '');
+    var key = measureGen + '\0' + value;
+    if (textWidths[key] > 0) return textWidths[key];
+    var width = 0;
+    var node = badgeMeasureNode();
+    if (node) {
+      node.textContent = value;
+      width = node.getComputedTextLength();
+    }
+    if (!(width > 0)) width = Math.max(1, value.length) * 6.6;
+    textWidths[key] = width;
+    return width;
+  }
+
+  /* Hidden SVG text using the same family and size as a drawn badge. */
+  function badgeMeasureNode() {
+    if (measureTextNode) return measureTextNode;
+    if (typeof document === 'undefined' || !document.body || !document.createElementNS) return null;
+    measureSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    measureSvg.setAttribute('id', 'ginkgoBadgeMeasure');
+    measureSvg.setAttribute('aria-hidden', 'true');
+    measureSvg.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;overflow:hidden;visibility:hidden';
+    measureTextNode = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    measureTextNode.setAttribute('font-family', 'system-ui, sans-serif');
+    measureTextNode.setAttribute('font-size', '12');
+    measureSvg.appendChild(measureTextNode);
+    document.body.appendChild(measureSvg);
+    return measureTextNode;
+  }
+
+  /* Screen-pixel badge width: symmetric pad, icon, gap, then the measured text. */
+  function badgeOuterWidth(textWidth) {
+    return BADGE_PAD + BADGE_ICON + BADGE_GAP + textWidth + BADGE_PAD;
+  }
+
   function badgeScreenWidth(chars) {
-    return 28 + (chars || 1) * 6.6;
+    return badgeOuterWidth(Math.max(1, chars || 1) * 6.6);
+  }
+
+  function badgeWidthPx(badge) {
+    if (badge && badge.screenW > 0) return badge.screenW;
+    return badgeScreenWidth(badge && badge.chars);
+  }
+
+  /* Drop measured widths and the per-zoom badge cache. Call after a font
+     load or a resize so the next draw measures and packs again. */
+  function invalidateLabelCache() {
+    measureGen += 1;
+    textWidths = Object.create(null);
+    labelCache.built = {};
+  }
+
+  function watchBadgeFonts() {
+    if (watchBadgeFonts.started || typeof document === 'undefined' || !document.fonts || !document.fonts.ready) return;
+    watchBadgeFonts.started = true;
+    document.fonts.ready.then(function () {
+      invalidateLabelCache();
+    });
   }
 
   function pushBadge(out, badge) {
     if (!badge || !badge.text) return;
     badge.chars = String(badge.text).length;
+    badge.textWidth = measureBadgeText(badge.text);
+    badge.screenW = badgeOuterWidth(badge.textWidth);
     badge.priority = badge.pinned ? 2 : 1;
+    badge.order = out.length;
     badge.hidden = false;
     badge.dx = 0;
     badge.dy = 0;
@@ -2409,66 +2482,91 @@
     return false;
   }
 
+  function screenBox(badge, zoom) {
+    var k = zoom || 1;
+    var w = badgeWidthPx(badge);
+    var h = BADGE_H;
+    var sx = badge.ax * k + (badge.dx || 0);
+    var sy = badge.ay * k + (badge.dy || 0);
+    var x0 = badge.anchor === 'end' ? sx - w : sx;
+    return { x0: x0, y0: sy - h / 2, x1: x0 + w, y1: sy + h / 2 };
+  }
+
+  function boxesOverlap(a, b) {
+    return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+  }
+
+  /* Keep a saved anchor when it is free. Otherwise nudge to the nearest
+     open grid slot. Hide the badge when every nearby slot is taken.
+     Higher priority (pinned, then shorter text, then earlier) is placed first. */
   function collideBadges(badges, zoom, leaves) {
     var k = zoom || 1;
     var placed = [];
     var order = badges.slice().sort(function (a, b) {
       if (b.priority !== a.priority) return b.priority - a.priority;
-      return a.chars - b.chars;
+      if (a.chars !== b.chars) return a.chars - b.chars;
+      return a.order - b.order;
     });
+    var step = 12;
+    var reach = 16;
     for (var i = 0; i < order.length; i++) {
       var badge = order[i];
-      var w = badgeScreenWidth(badge.chars);
-      var h = 22;
-      if (badge.pinned) {
-        var pinnedX = badge.ax * k;
-        var pinnedY = badge.ay * k;
-        var pinnedX0 = badge.anchor === 'end' ? pinnedX - w : pinnedX;
-        placed.push({ x0: pinnedX0, y0: pinnedY - h / 2, x1: pinnedX0 + w, y1: pinnedY + h / 2 });
-        badge.dx = 0;
-        badge.dy = 0;
+      var bestDx = 0;
+      var bestDy = 0;
+      var bestD = Infinity;
+      var found = false;
+      badge.dx = 0;
+      badge.dy = 0;
+      var homeBox = screenBox(badge, k);
+      var homeHit = false;
+      for (var h = 0; h < placed.length; h++) {
+        if (boxesOverlap(homeBox, placed[h])) { homeHit = true; break; }
+      }
+      if (!homeHit && coversLeaf(badge, leaves, k)) homeHit = true;
+      if (!homeHit) {
         badge.hidden = false;
+        placed.push(homeBox);
         continue;
       }
-      var dx = 0;
-      var dy = 0;
-      var guard = 0;
-      var hit = true;
-      while (hit && guard < 8) {
-        hit = false;
-        badge.dx = dx;
-        badge.dy = dy;
-        var sx = badge.ax * k + dx;
-        var sy = badge.ay * k + dy;
-        var x0 = badge.anchor === 'end' ? sx - w : sx;
-        var y0 = sy - h / 2;
-        for (var p = 0; p < placed.length; p++) {
-          var box = placed[p];
-          if (x0 < box.x1 && box.x0 < x0 + w && y0 < box.y1 && box.y0 < y0 + h) {
-            hit = true;
-            break;
-          }
-        }
-        if (!hit && coversLeaf(badge, leaves, k)) hit = true;
-        if (hit) {
-          dy -= h + 2;
-          guard += 1;
-        } else {
-          placed.push({ x0: x0, y0: y0, x1: x0 + w, y1: y0 + h });
+      for (var iy = -reach; iy <= reach && bestD > 0; iy++) {
+        for (var ix = -reach; ix <= reach; ix++) {
+          var dx = ix * step;
+          var dy = iy * step;
+          var dist = dx * dx + dy * dy;
+          if (dist >= bestD) continue;
           badge.dx = dx;
           badge.dy = dy;
-          badge.hidden = false;
+          var box = screenBox(badge, k);
+          var hit = false;
+          for (var p = 0; p < placed.length; p++) {
+            if (boxesOverlap(box, placed[p])) { hit = true; break; }
+          }
+          if (!hit && coversLeaf(badge, leaves, k)) hit = true;
+          if (hit) continue;
+          bestD = dist;
+          bestDx = dx;
+          bestDy = dy;
+          found = true;
         }
       }
-      if (hit) badge.hidden = true;
+      if (!found) {
+        badge.dx = 0;
+        badge.dy = 0;
+        badge.hidden = true;
+        continue;
+      }
+      badge.dx = bestDx;
+      badge.dy = bestDy;
+      badge.hidden = false;
+      placed.push(screenBox(badge, k));
     }
     return badges;
   }
 
   function badgeWorldBox(badge, zoom) {
     var k = zoom || 1;
-    var w = badgeScreenWidth(badge.chars) / k;
-    var h = 22 / k;
+    var w = badgeWidthPx(badge) / k;
+    var h = BADGE_H / k;
     var x = badge.ax + badge.dx / k;
     var y = badge.ay + badge.dy / k;
     var x0 = badge.anchor === 'end' ? x - w : x;
@@ -2488,7 +2586,7 @@
     var maxW = 22;
     for (var i = 0; i < badges.length; i++) {
       var badge = badges[i];
-      maxW = Math.max(maxW, badgeScreenWidth(badge.chars));
+      maxW = Math.max(maxW, badgeWidthPx(badge));
       if (badge.hidden) continue;
       var key = Math.floor(badge.ax / cell) + ':' + Math.floor(badge.ay / cell);
       (cols[key] || (cols[key] = [])).push(badge);
@@ -2560,9 +2658,12 @@
     back.setAttribute('stroke', ink);
     back.setAttribute('stroke-opacity', '0.35');
     back.setAttribute('stroke-width', (1 / k).toFixed(2));
-    var iconSize = 11 / k;
-    var iconX = badge.anchor === 'end' ? box.x1 - (18 / k) : box.x0 + (5 / k);
+    var pad = BADGE_PAD / k;
+    var iconSize = BADGE_ICON / k;
+    var gap = BADGE_GAP / k;
+    var iconX = badge.anchor === 'end' ? box.x1 - pad - iconSize : box.x0 + pad;
     var iconY = box.y - iconSize / 2;
+    var textX = badge.anchor === 'end' ? iconX - gap : iconX + iconSize + gap;
     icon.setAttribute('d', badge.icon || '');
     icon.setAttribute('transform', 'translate(' + iconX.toFixed(2) + ' ' + iconY.toFixed(2) + ') scale(' + (iconSize / 16).toFixed(4) + ')');
     icon.setAttribute('fill', 'none');
@@ -2570,12 +2671,13 @@
     icon.setAttribute('stroke-width', (2.2).toFixed(2));
     icon.setAttribute('stroke-linecap', 'round');
     icon.setAttribute('stroke-linejoin', 'round');
-    var textX = badge.anchor === 'end' ? box.x1 - (26 / k) : box.x0 + (24 / k);
     text.setAttribute('x', textX.toFixed(2));
     text.setAttribute('y', box.y.toFixed(2));
     text.setAttribute('text-anchor', badge.anchor === 'end' ? 'end' : 'start');
     text.setAttribute('fill', ink);
     text.setAttribute('font-size', (12 / k).toFixed(2));
+    text.setAttribute('font-family', 'system-ui, sans-serif');
+    node.setAttribute('aria-label', badge.text);
   }
 
   function createBadge(badge) {
@@ -2585,7 +2687,9 @@
       'data-kind': badge.kind,
       'data-id': badge.id,
       'data-skill': badge.skillId || '',
-      'pointer-events': 'none'
+      role: 'button',
+      tabindex: '0',
+      'pointer-events': 'auto'
     });
     node.appendChild(svgEl('rect', { class: 'badge-back' }));
     node.appendChild(svgEl('path', { class: 'badge-icon', fill: 'none' }));
@@ -2635,8 +2739,9 @@
       labelCache.built = {};
     }
     var packed = labelCache.built[next];
-    if (!packed || packed.zoom !== zoom) {
+    if (!packed || packed.zoom !== zoom || packed.measureGen !== measureGen) {
       packed = packBadges(model, next, zoom, options && options.labels);
+      packed.measureGen = measureGen;
       labelCache.built[next] = packed;
     }
     var visible = badgesInView(packed, options && options.view, zoom);
@@ -2731,6 +2836,7 @@
         icon: badge.icon,
         pinned: badge.pinned,
         hidden: badge.hidden,
+        nudged: !badge.hidden && (badge.dx !== 0 || badge.dy !== 0),
         x: badge.ax,
         y: badge.ay,
         x0: box.x0,
@@ -2739,6 +2845,92 @@
         y1: box.y1
       };
     });
+  }
+
+  /* Update only the leaves whose stage changed, so a quiz finish does not rebuild the tree. */
+  function refreshChangedLeaves(world, model, options) {
+    if (!world || !model) return;
+    var changed = false;
+    var nodes = indexNodes(world);
+    var shoots = model.shoots || [];
+    for (var s = 0; s < shoots.length; s++) {
+      var shoot = shoots[s];
+      var twigs = shoot.twigs || [];
+      for (var t = 0; t < twigs.length; t++) {
+        var leaves = twigs[t].leaves || [];
+        for (var i = 0; i < leaves.length; i++) {
+          var leaf = leaves[i];
+          var node = nodes.leaves[leaf.key];
+          if (!node) continue;
+          var state = leafState(options, shoot, leaf.index);
+          if (node.getAttribute('data-state') === state) continue;
+          changed = true;
+          node.setAttribute('data-state', state);
+          node.setAttribute('class', 'leaf leaf-' + state);
+          writeLeafPose(node, leaf);
+          fillLeafArt(node, state, leafDrawScale(leaf), node.getAttribute('data-lod') === '1');
+        }
+      }
+    }
+    if (changed) world.dataset.target = '';
+  }
+
+  function woodStroke(node, on, width) {
+    if (!node) return;
+    node.setAttribute('stroke', on ? '#f0d78c' : 'none');
+    node.setAttribute('stroke-width', on ? String(width) : '0');
+  }
+
+  /* Gold stroke on the selected limb, shoot, or twig, and a ring on each copy of a skill. */
+  function applyTargetHighlight(world, selected) {
+    if (!world) return;
+    var kind = selected && selected.kind || '';
+    var id = selected && selected.id || '';
+    var key = kind && id ? kind + ':' + id : '';
+    if (world.dataset.target === key && world.querySelector('#ginkgoTargets')) return;
+    world.dataset.target = key;
+    var layer = world.querySelector('#ginkgoTargets');
+    if (!layer) {
+      layer = svgEl('g', { id: 'ginkgoTargets', 'pointer-events': 'none' });
+      world.appendChild(layer);
+    }
+    var labels = world.querySelector('#labelLayers');
+    if (labels && layer.nextSibling !== labels) world.insertBefore(layer, labels);
+    while (layer.firstChild) layer.removeChild(layer.firstChild);
+    var limbWood = world.querySelectorAll('[data-role="limb-wood"]');
+    var shootWood = world.querySelectorAll('[data-role="shoot-wood"]');
+    var twigWood = world.querySelectorAll('[data-role="twig-wood"]');
+    for (var i = 0; i < limbWood.length; i++) woodStroke(limbWood[i], false, 3);
+    for (var s = 0; s < shootWood.length; s++) woodStroke(shootWood[s], false, 2.5);
+    for (var t = 0; t < twigWood.length; t++) woodStroke(twigWood[t], false, 2.5);
+    if (!key || /["\\]/.test(id)) return;
+    if (kind === 'limb' || kind === 'shoot' || kind === 'twig') {
+      var attr = kind === 'limb' ? 'data-limb' : kind === 'shoot' ? 'data-shoot' : 'data-twig';
+      var host = world.querySelector('[' + attr + '="' + id + '"]');
+      var wood = host && host.querySelector('[data-role="' + kind + '-wood"]');
+      woodStroke(wood, true, kind === 'limb' ? 3 : 2.5);
+      return;
+    }
+    if (kind !== 'skill' && kind !== 'leaf') return;
+    var leaves = world.querySelectorAll('.leaf[data-skill="' + id + '"]');
+    if (!leaves.length) leaves = world.querySelectorAll('.leaf[data-leaf="' + id + '"]');
+    for (var n = 0; n < leaves.length; n++) {
+      var leaf = leaves[n];
+      var x = parseFloat(leaf.getAttribute('data-wx'));
+      var y = parseFloat(leaf.getAttribute('data-wy'));
+      var r = parseFloat(leaf.getAttribute('data-wr'));
+      if (!isFinite(x) || !isFinite(y)) continue;
+      layer.appendChild(svgEl('circle', {
+        class: 'leaf-target',
+        cx: x.toFixed(2),
+        cy: y.toFixed(2),
+        r: (isFinite(r) && r > 0 ? r + 4 : 18).toFixed(2),
+        fill: 'none',
+        stroke: '#f0d78c',
+        'stroke-width': '2.5',
+        'pointer-events': 'none'
+      }));
+    }
   }
 
   function draw(svg, model, options) {
@@ -2758,12 +2950,14 @@
       world.dataset.ident = ident;
       world.dataset.pose = pose;
     } else if (world.dataset.pose !== pose) {
+      world.dataset.target = '';
       if (!updatePoses(world, model)) {
         rebuildWorld(world, model, options);
         world.dataset.ident = ident;
       }
       world.dataset.pose = pose;
     }
+    refreshChangedLeaves(world, model, options);
     scaleLabels(world, options && options.zoom);
     cullAndLod(world, options);
     if (options && options.labelLayers) {
@@ -2774,6 +2968,7 @@
       }
       syncLabelLayers(world, model, options);
     }
+    applyTargetHighlight(world, options && options.selected);
     syncSparkles(svg);
   }
 
@@ -3399,6 +3594,8 @@
     };
   }
 
+  watchBadgeFonts();
+
   root.GinkgoRender = {
     METRICS: METRICS,
     CM_PER_UNIT: CM_PER_UNIT,
@@ -3440,6 +3637,7 @@
     layoutBadges: layoutBadges,
     hitBadge: hitBadge,
     labelClick: labelClick,
+    invalidateLabelCache: invalidateLabelCache,
     cull: cull,
     drawSky: drawSky,
     trunkPoint: trunkPoint,
