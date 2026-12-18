@@ -2739,31 +2739,48 @@
   }
 
   /**
-   * Places badges that can overlap the current view, reusing placements
-   * from earlier pans at this same zoom. `pack` is a `badgeSources` result.
+   * Places badges that can overlap the current view.
+   * Badges already placed outside this neighborhood stay put. Badges inside
+   * it, new or old, are separated and collided together so a pinned badge
+   * that enters later can take the spot a fresh pack would give it.
+   * Separation can walk an anchor by several leaf-reaches, so the
+   * neighborhood includes that slack. `pack` is a `badgeSources` result.
    */
   function placeVisibleBadges(pack, view, zoom) {
     if (!pack || pack.level < 2) return;
     var k = zoom || 1;
-    var margin = ((pack.maxW || 240) + 220) / k;
+    var reach = pack.index && pack.index.maxR > 0 ? pack.index.maxR : 0;
+    var margin = ((pack.maxW || 240) + 220) / k + 8 * (reach + 4);
     var minX = view ? view.minX - margin : -1e9;
     var minY = view ? view.minY - margin : -1e9;
     var maxX = view ? view.maxX + margin : 1e9;
     var maxY = view ? view.maxY + margin : 1e9;
-    var pending = [];
+    var fresh = [];
+    var held = [];
+    var pending = 0;
     var badges = pack.badges;
     for (var i = 0; i < badges.length; i++) {
       var badge = badges[i];
-      if (badge.solved) continue;
-      if (badge.ax < minX || badge.ax > maxX || badge.ay < minY || badge.ay > maxY) continue;
-      pending.push(badge);
+      var inside = badge.ax >= minX && badge.ax <= maxX && badge.ay >= minY && badge.ay <= maxY;
+      if (!inside) {
+        if (badge.solved) held.push(badge);
+        continue;
+      }
+      if (!badge.solved) pending += 1;
+      fresh.push(badge);
     }
-    if (!pending.length) return;
-    for (var s = 0; s < pending.length; s++) separateBadge(pending[s], pack.index, zoom);
-    collideBadges(pending, zoom, pack.index, pack.bins);
-    for (var p = 0; p < pending.length; p++) {
-      pending[p].solved = true;
-      rememberBadge(pack, pending[p]);
+    if (!pending) return;
+    pack.bins = badgeBins(160);
+    for (var h = 0; h < held.length; h++) {
+      if (!held[h].hidden) pack.bins.add(screenBox(held[h], k));
+    }
+    for (var s = 0; s < fresh.length; s++) {
+      if (!fresh[s].solved) separateBadge(fresh[s], pack.index, zoom);
+    }
+    collideBadges(fresh, zoom, pack.index, pack.bins);
+    for (var p = 0; p < fresh.length; p++) {
+      fresh[p].solved = true;
+      rememberBadge(pack, fresh[p]);
     }
   }
 
@@ -2777,6 +2794,15 @@
   function badgesInView(pack, view, zoom) {
     var out = [];
     if (!pack) return out;
+    /* Discipline and course labels are the overview snapshot. Mount every
+       one, including titles past the viewport, so the bitmap pan can show them. */
+    if (pack.level < 2) {
+      var all = pack.badges || [];
+      for (var a = 0; a < all.length; a++) {
+        if (!all[a].hidden) out.push(all[a]);
+      }
+      return out;
+    }
     var k = zoom || 1;
     var margin = ((pack.maxW || badgeScreenWidth(24)) + 22) / k;
     var minX = view ? view.minX - margin : -1e9;
@@ -3574,7 +3600,7 @@
     var night = labelNight() ? '1' : '0';
     var w = options.viewW || 0;
     var h = options.viewH || 0;
-    return night + '|' + reduced + '|' + dpr.toFixed(3) + '|' + Number(zoom).toFixed(4) + '|' + w + 'x' + h;
+    return night + '|' + reduced + '|' + dpr.toFixed(3) + '|' + Number(zoom).toFixed(4) + '|' + w + 'x' + h + '|m' + measureGen;
   }
 
   function panMarkup(svg, box, px) {

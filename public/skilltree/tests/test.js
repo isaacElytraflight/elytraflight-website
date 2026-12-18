@@ -21349,6 +21349,69 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
+  await test('ginkgo overview keeps every course label and rebuilds after remeasure', async () => {
+    const p = await newPage(null, { virtual: true, viewport: { width: 1440, height: 900 } });
+    await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await p.waitForFunction(() => window.GinkgoRender && window.GinkgoRender.layout, { timeout: 20000 });
+    const report = await p.evaluate(async () => {
+      const R = window.GinkgoRender;
+      const chapters = {
+        course: [{ id: 'ch', title: 'Chapter', skills: ['one', 'two'] }]
+      };
+      const shape = {
+        version: 1,
+        trunk: { height: 400, base_half_width: 30, top_half_width: 10 },
+        limbs: [{ id: 'limb', discipline: 'Physics', base_t: 0.6, side: 'left', angle: 40, length: 400, bend: -12 }],
+        shoots: [{ id: 'shoot', limb: 'limb', t: 0.55, angle: 0, length: 220, course: 'course' }]
+      };
+      const model = R.layout(shape, chapters, {});
+      const NS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('width', '800');
+      svg.setAttribute('height', '600');
+      svg.style.cssText = 'position:absolute;left:-4000px;top:0;width:800px;height:600px';
+      const camera = document.createElementNS(NS, 'g');
+      const world = document.createElementNS(NS, 'g');
+      world.id = 'treeWorld';
+      camera.appendChild(world);
+      svg.appendChild(camera);
+      document.body.appendChild(svg);
+      const zoom = 0.55;
+      const far = { minX: 8000, minY: 8000, maxX: 8200, maxY: 8200 };
+      R.draw(svg, model, {
+        zoom: zoom,
+        view: far,
+        labelLayers: true,
+        reducedMotion: true,
+        labels: { course: 'Physics for Scientists and Engineers: Electromagnetism' }
+      });
+      const course = svg.querySelector('[data-kind="course"]');
+      const level = (svg.querySelector('.label-layer') || {}).getAttribute
+        ? svg.querySelector('.label-layer').getAttribute('data-level') : '';
+      const opts = { zoom: zoom, dpr: 1, viewW: 800, viewH: 600, reducedMotion: true };
+      const built = await R.ensurePanBitmap(svg, model, opts);
+      const matched = R.panBitmapMatches(svg, zoom, opts);
+      const builds = R.panBitmapBuilds(svg);
+      R.invalidateLabelCache();
+      const stale = R.panBitmapMatches(svg, zoom, opts);
+      svg.remove();
+      return {
+        course: course ? course.getAttribute('aria-label') || course.textContent : '',
+        level: level,
+        built: built,
+        matched: matched,
+        builds: builds,
+        stale: stale
+      };
+    });
+    assert.strictEqual(report.level, '1', JSON.stringify(report));
+    assert.ok(report.course.indexOf('Electromagnetism') >= 0, JSON.stringify(report));
+    assert.strictEqual(report.built, true, JSON.stringify(report));
+    assert.strictEqual(report.matched, true, JSON.stringify(report));
+    assert.strictEqual(report.stale, false, JSON.stringify(report));
+    await p._ctx.close();
+  });
+
   await browser.close();
 
   console.log('\n=== Test Results ===\n');
