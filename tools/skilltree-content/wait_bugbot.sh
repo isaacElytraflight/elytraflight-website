@@ -40,7 +40,8 @@ if (( poll_seconds < 1 )); then
   poll_seconds=1
 fi
 safe_sha=${sha//[^A-Za-z0-9._-]/_}
-log=${TMPDIR:-/tmp}/skilltree-wait-bugbot-${safe_sha}.log
+# The pid keeps two waits on the same sha from truncating one shared log.
+log=${TMPDIR:-/tmp}/skilltree-wait-bugbot-${safe_sha}.$$.log
 : > "$log"
 echo "log: $log" >&2
 

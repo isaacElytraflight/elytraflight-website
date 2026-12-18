@@ -151,6 +151,33 @@ if [[ $code -ne 2 || "$out" != "TIMEOUT" || -z $out ]]; then
   exit 1
 fi
 
+# Two waits on the same sha keep separate logs. The second start must not
+# truncate the first process's transcript.
+echo "$START" > "$CLOCK"
+: > "$POLL_LOG"
+export SUCCESS_AT=$START
+set +e
+PATH="$tmp/bin:$PATH" BUGBOT_WAIT_SECONDS=60 BUGBOT_POLL_SECONDS=30 \
+  bash "$script" HEADSHA 7 >"$tmp/out-a" 2>"$tmp/err-a"
+code_a=$?
+PATH="$tmp/bin:$PATH" BUGBOT_WAIT_SECONDS=60 BUGBOT_POLL_SECONDS=30 \
+  bash "$script" HEADSHA 7 >"$tmp/out-b" 2>"$tmp/err-b"
+code_b=$?
+set -e
+unset SUCCESS_AT
+log_a=$(sed -n 's/^log: //p' "$tmp/err-a")
+log_b=$(sed -n 's/^log: //p' "$tmp/err-b")
+if [[ $code_a -ne 0 || $code_b -ne 0 || -z $log_a || $log_a == "$log_b" ]]; then
+  echo "two waits did not keep separate logs (codes $code_a $code_b paths '$log_a' '$log_b')" >&2
+  exit 1
+fi
+if ! grep -q 'CLEAN' "$log_a" || ! grep -q 'CLEAN' "$log_b"; then
+  echo "a second wait truncated the first log" >&2
+  echo "log a: $log_a" >&2
+  echo "log b: $log_b" >&2
+  exit 1
+fi
+
 # A signal while the check is in progress must not exit with empty stdout.
 cat > "$tmp/bin/gh" <<'EOF'
 #!/usr/bin/env bash

@@ -4,8 +4,8 @@
 The files wrap their real API in an anonymous IIFE, sometimes with a second
 factory function passed to that IIFE. Those wrappers are not a nest: functions
 declared directly inside them are the file's top-level API. A function nested
-inside another function is omitted, so the index stays the list an agent would
-jump to.
+inside another function, including a nested IIFE, is omitted, so the index
+stays the list an agent would jump to.
 
   python3 tools/skilltree-content/index_symbols.py
   python3 tools/skilltree-content/index_symbols.py --out /tmp/symbols.tsv
@@ -48,13 +48,9 @@ NON_VALUE_WORDS = {
     "let", "var",
 }
 
-# A newline before one of these ends an expression. `async` counts only when
-# the next word is `function`, because `async (` can continue an expression.
-ASI_WORDS = {
-    "function", "class", "const", "let", "var", "if", "for", "while",
-    "do", "switch", "try", "return", "throw", "else", "export", "import",
-    "debugger", "break", "continue", "catch", "finally",
-}
+# `(` after one of these is a statement header, not a call. A `/` after that
+# `)` starts a regular expression (`if (ok) /}/`), not a division.
+CONTROL_PAREN = {"if", "while", "for", "with", "switch", "catch"}
 
 
 def is_key_constant(name):
@@ -84,6 +80,8 @@ class JsFile:
         self.steps = 0
         self.display = display_path
         self.symbols = []
+        # 0 at file scope. Only that scope's IIFE is a transparent wrapper.
+        self.wrapper_depth = 0
 
     def parse_file(self):
         """Record every effectively-top-level symbol in this file."""
@@ -336,27 +334,31 @@ class JsFile:
             self.parse_statement()
 
     def parse_paren_statement(self):
-        """Statement starting with `(`. A leading function is the file's IIFE wrapper.
+        """Statement starting with `(`.
 
-        The wrapper body is parsed, so the functions inside it are indexed.
-        The optional call after the group may pass a factory function; that
-        factory is a wrapper too. Any other parenthesized statement is skipped.
+        The file's own IIFE is transparent, and so is a factory function passed
+        to that IIFE. A nested `(function () { ... })()` is an ordinary
+        expression: its inner functions and constants are not indexed.
         """
         self.bump()
         self.skip_ws_comments()
-        if self.at_function_keyword():
-            self.parse_function(wrapper=True)
-            self.skip_ws_comments()
-            if self.ch() == "(":
-                self.parse_call_args(factory_wrapper=True)
-            self.skip_ws_comments()
-            if self.ch() == ")":
-                self.bump()
-            self.skip_ws_comments()
-            if self.ch() == "(":
-                self.parse_call_args(factory_wrapper=True)
-            if self.ch() == ";":
-                self.bump()
+        if self.wrapper_depth == 0 and self.at_function_keyword():
+            self.wrapper_depth += 1
+            try:
+                self.parse_function(wrapper=True)
+                self.skip_ws_comments()
+                if self.ch() == "(":
+                    self.parse_call_args(factory_wrapper=True)
+                self.skip_ws_comments()
+                if self.ch() == ")":
+                    self.bump()
+                self.skip_ws_comments()
+                if self.ch() == "(":
+                    self.parse_call_args(factory_wrapper=True)
+                if self.ch() == ";":
+                    self.bump()
+            finally:
+                self.wrapper_depth -= 1
             return
         self._scan("paren")
         self.skip_ws_comments()
@@ -659,21 +661,21 @@ class JsFile:
             return saw_nl
         return saw_nl
 
-    def _asi_stop(self):
-        """True when a newline should end the expression before the next token."""
-        if self.ch() == "}":
-            return True
-        word = self.peek_ident()
-        if word in ASI_WORDS:
-            return True
-        if word != "async":
+    def _continues_after_newline(self):
+        """True when the next token can continue an expression across a newline.
+
+        `a\\n+ b` and `foo\\n(bar)` stay one expression. An identifier, a
+        literal, or `++` / `--` does not: the newline ends the expression, so
+        a following statement is not absorbed and its line is not the end line.
+        """
+        ch = self.ch()
+        if ch in "+-" and self.ch(1) == ch:
             return False
-        mark = self.save()
-        self.read_ident()
-        self.skip_ws_comments()
-        ok = self.at_kw("function")
-        self.restore(mark)
-        return ok
+        if ch in "+-*/%&|^<>=?:.":
+            return True
+        if ch in "[(":
+            return True
+        return self.peek_ident() in ("in", "instanceof", "of")
 
     def _scan(self, mode, terminators=()):
         """Scan code until a block, group, or expression ends.
@@ -686,26 +688,41 @@ class JsFile:
         brace = 1 if mode == "brace" else 0
         paren = 1 if mode == "paren" else 0
         bracket = 1 if mode == "bracket" else 0
+        # Why each `(` was opened, so the matching `)` can decide if `/` is a regex.
+        paren_kinds = []
         prev_value = False
+        prev_word = ""
+        prev_dot = False
         while not self.eof():
             depths_zero = brace == 0 and paren == 0 and bracket == 0
+            before_ws = self.save()
             saw_nl = self._ignorable(depths_zero)
             if self.eof():
+                if mode == "expr" and saw_nl:
+                    self.restore(before_ws)
                 return
             ch = self.ch()
             if mode == "expr" and depths_zero:
-                if ch in terminators:
+                # Rewind the newline so the expression's end line stays on its
+                # last token. Leaving it consumed made a no-semicolon binding
+                # report the next statement's line, and then absorb that statement.
+                if saw_nl and (ch in terminators or not self._continues_after_newline()):
+                    self.restore(before_ws)
                     return
-                if saw_nl and self._asi_stop():
+                if ch in terminators:
                     return
             if ch in "'\"":
                 self._skip_string(ch)
                 prev_value = True
+                prev_word = ""
+                prev_dot = False
                 continue
             if ch == "`":
                 self.bump()
                 self._skip_template()
                 prev_value = True
+                prev_word = ""
+                prev_dot = False
                 continue
             if ch == "/" and self.ch(1) not in "/*":
                 if prev_value:
@@ -716,24 +733,44 @@ class JsFile:
                 else:
                     self._skip_regex()
                     prev_value = True
+                prev_word = ""
+                prev_dot = False
+                continue
+            if ch == "." and not self.ch(1).isdigit():
+                # `obj.return` is a property, even though `return` is a keyword.
+                prev_dot = True
+                prev_value = False
+                prev_word = ""
+                self.bump()
                 continue
             if self.is_ident_start(ch):
                 word = self.read_ident()
-                prev_value = word not in NON_VALUE_WORDS
+                if prev_dot:
+                    prev_value = True
+                else:
+                    prev_value = word not in NON_VALUE_WORDS
+                prev_word = word
+                prev_dot = False
                 continue
             if ch.isdigit() or (ch == "." and self.ch(1).isdigit()):
                 self._skip_number()
                 prev_value = True
+                prev_word = ""
+                prev_dot = False
                 continue
             if ch in "+-" and self.ch(1) == ch:
                 postfix = prev_value
                 self.bump()
                 self.bump()
                 prev_value = postfix
+                prev_word = ""
+                prev_dot = False
                 continue
             if ch == "{":
                 brace += 1
                 prev_value = False
+                prev_word = ""
+                prev_dot = False
                 self.bump()
                 continue
             if ch == "}":
@@ -745,11 +782,21 @@ class JsFile:
                 if brace > 0:
                     brace -= 1
                 prev_value = True
+                prev_word = ""
+                prev_dot = False
                 self.bump()
                 continue
             if ch == "(":
+                if prev_word in CONTROL_PAREN and not prev_dot:
+                    paren_kinds.append("control")
+                elif prev_value:
+                    paren_kinds.append("call")
+                else:
+                    paren_kinds.append("group")
                 paren += 1
                 prev_value = False
+                prev_word = ""
+                prev_dot = False
                 self.bump()
                 continue
             if ch == ")":
@@ -758,14 +805,23 @@ class JsFile:
                     return
                 if mode == "expr" and paren == 0 and ")" in terminators:
                     return
+                kind = "group"
                 if paren > 0:
                     paren -= 1
-                prev_value = True
+                    if paren_kinds:
+                        kind = paren_kinds.pop()
+                # A control header is not a value, so `if (ok) /}/` stays a regex.
+                # A call or a group is a value, so `foo(1) / 2` stays division.
+                prev_value = kind != "control"
+                prev_word = ""
+                prev_dot = False
                 self.bump()
                 continue
             if ch == "[":
                 bracket += 1
                 prev_value = False
+                prev_word = ""
+                prev_dot = False
                 self.bump()
                 continue
             if ch == "]":
@@ -777,9 +833,13 @@ class JsFile:
                 if bracket > 0:
                     bracket -= 1
                 prev_value = True
+                prev_word = ""
+                prev_dot = False
                 self.bump()
                 continue
             prev_value = False
+            prev_word = ""
+            prev_dot = False
             self.bump()
 
     def _skip_number(self):

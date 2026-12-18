@@ -52,7 +52,12 @@ if [[ $reset -eq 1 ]]; then
   exit 0
 fi
 
-raw=$(cat "$file" 2>/dev/null || true)
+# An empty counter is a new run. A read that fails (permissions, a directory)
+# must not be treated as empty, or the next shot would reset the count to 1.
+if ! raw=$(cat "$file" 2>/dev/null); then
+  echo "screenshot cap: counter is unreadable ($file); refusing the shot" >&2
+  exit 2
+fi
 raw=${raw//$'\n'/}
 if [[ -z $raw ]]; then
   raw=0

@@ -48,7 +48,30 @@ const title = "nope";
     function alsoHidden() {}
     return "";
   })();
+  (function () {
+    function nestedHidden() { return 1; }
+    const NESTED_CONST = 2;
+  })();
 });
+const ASI_LIMIT = 1
+function afterAsi() { return 1; }
+const ASI_ARROW = x => x + 1
+function afterArrow() { return 2; }
+const ASI_SUM = 1
+  + 2
+function afterSum() { return 3; }
+function regexIf() {
+  if (ok) /}/
+  return 1;
+}
+function regexFor() {
+  for (i = 0; i < 1; i++) /}/
+  return 2;
+}
+function regexCall() { return foo(1) / 2; }
+function afterCall() { return 3; }
+function propDiv() { return obj.return / 2; }
+function afterProp() { return 1; }
 """
 
 
@@ -82,6 +105,29 @@ class IndexFixtureTests(unittest.TestCase):
         escape = next(item for item in symbols if item.name == "escapeHtml")
         self.assertEqual(lines[escape.end - 1].strip(), "}")
         self.assertIn("function escapeHtml", lines[escape.start - 1])
+        for hidden in ("nestedHidden", "NESTED_CONST"):
+            self.assertNotIn(hidden, {item.name for item in symbols})
+        by_name = {item.name: item for item in symbols}
+        self.assertIn("afterAsi", by_name)
+        self.assertIn("afterArrow", by_name)
+        self.assertIn("afterSum", by_name)
+        self.assertIn("afterCall", by_name)
+        self.assertIn("afterProp", by_name)
+        limit = by_name["ASI_LIMIT"]
+        self.assertEqual(lines[limit.end - 1].strip(), "const ASI_LIMIT = 1")
+        arrow = by_name["ASI_ARROW"]
+        self.assertEqual(lines[arrow.end - 1].strip(), "const ASI_ARROW = x => x + 1")
+        total = by_name["ASI_SUM"]
+        self.assertIn("+ 2", lines[total.end - 1])
+        self.assertNotIn("function afterSum", "\n".join(lines[total.start - 1:total.end]))
+        for name in ("regexIf", "regexFor"):
+            body = "\n".join(lines[by_name[name].start - 1:by_name[name].end])
+            self.assertIn("return", body, name)
+            self.assertNotEqual(lines[by_name[name].end - 1].strip(), "/}/")
+        call = by_name["regexCall"]
+        self.assertEqual(lines[call.end - 1].strip(), "function regexCall() { return foo(1) / 2; }")
+        prop = by_name["propDiv"]
+        self.assertEqual(lines[prop.end - 1].strip(), "function propDiv() { return obj.return / 2; }")
 
     def test_index_is_deterministic_and_pack_prints_numbered_lines(self):
         with tempfile.TemporaryDirectory() as tmp:

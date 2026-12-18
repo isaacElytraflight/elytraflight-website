@@ -75,4 +75,24 @@ if [[ $code -eq 0 ]] || ! grep -q 'unreadable' "$tmp/err"; then
   exit 1
 fi
 
+# A counter the process cannot read is not an empty file. Refuse, and do not
+# replace the stored count.
+printf '2\n' > "$SKILLTREE_SCREENSHOT_CAP_FILE"
+chmod 000 "$SKILLTREE_SCREENSHOT_CAP_FILE"
+set +e
+bash "$cap" >/dev/null 2>"$tmp/err"
+code=$?
+set -e
+chmod 644 "$SKILLTREE_SCREENSHOT_CAP_FILE"
+if [[ $code -eq 0 ]] || ! grep -q 'unreadable' "$tmp/err"; then
+  echo "unreadable counter was not refused" >&2
+  cat "$tmp/err" >&2
+  exit 1
+fi
+stored=$(tr -d '\n' < "$SKILLTREE_SCREENSHOT_CAP_FILE")
+if [[ $stored != 2 ]]; then
+  echo "unreadable counter was overwritten with '$stored'" >&2
+  exit 1
+fi
+
 echo ok
