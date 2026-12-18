@@ -90,7 +90,7 @@ bash tools/skilltree-content/show.sh public/skilltree/skilltree-quiz.js renderQu
 | `public/skilltree/tests/tour.test.js` | Guided tour, phone chrome, virtual-row tour. |
 | `public/skilltree/tests/chrome.test.js` | Header, toolbar, contribute, panel, banner. |
 | `public/skilltree/tests/scenery.test.js` | Pan clamp, ground strip, live day and night scenery. |
-| `public/skilltree/tests/ginkgo.test.js` | Ginkgo editor, live tree, overview labels, zoom, decorative crown leaves. |
+| `public/skilltree/tests/ginkgo.test.js` | Ginkgo editor, live tree, overview labels, zoom, decorative crown leaves, highlight links. |
 | `public/skilltree/tests/exam.test.js` | Timed exam, tab locks, load speed, review page. |
 | `public/skilltree/tests/perf.test.js` | Reduced motion, idle canvas, virtual tiles, static views with no running animation, decorative bitmap cache. |
 
