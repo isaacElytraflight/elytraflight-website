@@ -24,7 +24,8 @@ async function page(ctx) {
     assert.strictEqual(await p.$('#hrow #btnExport, header > .hrow > #btnExport'), null);
     await openOwnProfile(p);
     assert.strictEqual(await p.$eval('#profilePage', e => e.hidden), false);
-    assert.strictEqual(await p.evaluate(() => getComputedStyle(document.getElementById('treeView')).display), 'none');
+    assert.strictEqual(await p.$('#treeView'), null);
+    assert.strictEqual(await p.evaluate(() => window.__skillgrove.dom().parked), true);
     assert.strictEqual(await p.evaluate(() => location.pathname), '/profile/me');
     assert.strictEqual(await p.evaluate(() => location.search), '');
     for (const id of ['#btnExport', '#btnImport', '#btnReset']) assert(await p.$(id), id);
@@ -567,14 +568,16 @@ async function account(ctx) {
       editorHidden: document.getElementById('profileEditor').hidden,
       path: location.pathname,
       search: location.search,
-      tree: getComputedStyle(document.getElementById('treeView')).display,
+      treeMounted: !!document.getElementById('treeView'),
+      treeParked: window.__skillgrove.dom().parked,
       header: getComputedStyle(document.querySelector('header')).display,
       back: document.getElementById('profileBack').getAttribute('href')
     }));
     assert.strictEqual(pub.name, 'ada');
     assert.strictEqual(pub.path, '/profile/ada');
     assert.strictEqual(pub.search, '');
-    assert.strictEqual(pub.tree, 'none');
+    assert.strictEqual(pub.treeMounted, false);
+    assert.strictEqual(pub.treeParked, true);
     assert.strictEqual(pub.header, 'none');
     assert.strictEqual(pub.back, '/skilltree/');
     assert.ok(pub.bio.includes('<img'));
@@ -903,7 +906,8 @@ async function standalone(ctx) {
     const landed = await p.evaluate(() => ({
       path: location.pathname,
       search: location.search,
-      tree: getComputedStyle(document.getElementById('treeView')).display,
+      treeMounted: !!document.getElementById('treeView'),
+      treeParked: window.__skillgrove.dom().parked,
       header: getComputedStyle(document.querySelector('header')).display,
       main: getComputedStyle(document.querySelector('main')).display,
       back: document.getElementById('profileBack').getAttribute('href'),
@@ -913,7 +917,8 @@ async function standalone(ctx) {
     }));
     assert.strictEqual(landed.path, '/profile/isaac');
     assert.strictEqual(landed.search, '');
-    assert.strictEqual(landed.tree, 'none');
+    assert.strictEqual(landed.treeMounted, false);
+    assert.strictEqual(landed.treeParked, true);
     assert.strictEqual(landed.header, 'none');
     assert.strictEqual(landed.main, 'none');
     assert.strictEqual(landed.back, '/skilltree/');
@@ -928,11 +933,16 @@ async function standalone(ctx) {
     const back = await p.evaluate(() => ({
       path: location.pathname,
       focus: new URLSearchParams(location.search).get('focus'),
-      tree: getComputedStyle(document.getElementById('treeView')).display
+      treeMounted: !!document.getElementById('treeView'),
+      treeParked: window.__skillgrove.dom().parked,
+      treeDisplay: document.getElementById('treeView') ? getComputedStyle(document.getElementById('treeView')).display : 'missing'
     }));
     assert(/\/skilltree\/$/.test(back.path), back.path);
     assert(back.focus && back.focus.includes('ee105'), back.focus);
-    assert.notStrictEqual(back.tree, 'none');
+    assert.strictEqual(back.treeMounted, true);
+    assert.strictEqual(back.treeParked, false);
+    assert.notStrictEqual(back.treeDisplay, 'none');
+    assert.notStrictEqual(back.treeDisplay, 'missing');
     await p._ctx.close();
   });
 }

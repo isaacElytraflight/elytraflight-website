@@ -818,6 +818,8 @@
     return null;
   }
 
+  /* Zoom around a screen point. The camera is saved immediately so a reload
+     during the zoomed-in redraw settle still restores this zoom. */
   function zoomAt(factor, cx, cy) {
     stopFly();
     crispHold = false;
@@ -830,8 +832,7 @@
     view.y = cy - (cy - view.y) * k;
     view.k = next;
     noteZoom();
-    if (zoomSettleTimer) rememberSoon();
-    else remember();
+    remember();
   }
 
   function pointerCount() {
