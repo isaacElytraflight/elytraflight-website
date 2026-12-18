@@ -3,7 +3,7 @@
 
 Scans question banks, explainers, skill titles and summaries, chapter and box
 titles, the built public copies of those files, and the learner UI
-(public/skilltree/skilltree.js and index.html).
+(public/skilltree/skilltree.js, the skilltree-*.js modules, and index.html).
 
 University names and course numbers may appear only as an exact course
 selector label, and only in a collections tab_title. Those labels are listed
@@ -224,6 +224,20 @@ def scan_text(path, items, rules, hits, labels=()):
                 hits.append((path, pointer, name, snippet))
 
 
+def learner_ui_scripts(public):
+    """The bootstrap and every feature module split out of skilltree.js.
+
+    A later module is learner-facing, so the source-reference gate has to read
+    it. Listing the directory keeps a new skilltree-*.js file in the scan
+    without a second allowlist.
+    """
+    found = []
+    for name in sorted(os.listdir(public)):
+        if name == "skilltree.js" or (name.startswith("skilltree-") and name.endswith(".js")):
+            found.append(os.path.join(public, name))
+    return found
+
+
 def targets():
     paths = []
     bank = os.path.join(ROOT, "skilltree", "bank")
@@ -235,7 +249,7 @@ def targets():
     public = os.path.join(ROOT, "public", "skilltree")
     for pattern in ("skills.*.json", "collections.*.json", "banks/*.json", "explainers/*.json"):
         paths.extend(sorted(glob.glob(os.path.join(public, pattern))))
-    paths.append(os.path.join(public, "skilltree.js"))
+    paths.extend(learner_ui_scripts(public))
     paths.append(os.path.join(public, "index.html"))
     return [p for p in paths if os.path.isfile(p)]
 
@@ -265,6 +279,19 @@ def self_check(rules, labels):
         if bool(found) != expect_hit:
             bad.append((pointer, value, expect_hit, found[:2]))
     missing = [label for label in (ee, me, generic, nlo) if label not in labels]
+    public = os.path.join(ROOT, "public", "skilltree")
+    scanned = set(targets())
+    # Listed here, not via learner_ui_scripts, so a helper that drops a module
+    # fails this check instead of agreeing with itself.
+    expected = [os.path.join(public, "skilltree.js")]
+    expected.extend(
+        os.path.join(public, name)
+        for name in sorted(os.listdir(public))
+        if name.startswith("skilltree-") and name.endswith(".js")
+    )
+    missed = [os.path.relpath(path, ROOT) for path in expected if path not in scanned]
+    if len(expected) < 2 or missed:
+        bad.append(("targets", "skilltree modules", True, missed or expected))
     if missing or bad:
         print("FAILED reference gate self-check")
         for label in missing:

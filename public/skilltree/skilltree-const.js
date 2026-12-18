@@ -1,0 +1,109 @@
+/* Skill Tree — Shared constants, color helpers, and bank probes.
+   Shares live state through the non-enumerable globalThis.SkillgroveApp object.
+   Other modules reach its bindings through the factory parameter. */
+(function (root, factory) {
+  if (!Object.prototype.hasOwnProperty.call(root, 'SkillgroveApp')) {
+    Object.defineProperty(root, 'SkillgroveApp', {
+      value: Object.create(null),
+      writable: true,
+      configurable: true
+    });
+  }
+  factory(root.SkillgroveApp);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (app) {
+  'use strict';
+
+
+/* ====================== constants & helpers ====================== */
+const KEY='skilltree.progress.v1', UIKEY='skilltree.ui.v1';
+function ginkgoFlag() {
+  try { return new URLSearchParams(location.search).get('ui') === 'ginkgo'; }
+  catch (e) { return false; }
+}
+function ginkgoOwnsTree() {
+  return document.documentElement.dataset.ui === 'ginkgo';
+}
+const PLAN_SCOPE_KEY='skilltree.planscope.v1';
+const OUTSIDE_KEY='skilltree.outsideprereqs.v1';
+/* Short aliases for course boxes whose ids are longer than the link token.
+   me132 and am08 are already short, so they round-trip as their box ids.
+   Chapters keep their box ids (including ids that contain a slash). */
+const FOCUS_SHORT_TO_ID = { ee105: 'ee105-ucb', nlo: 'nlo-tugraz' };
+const TIERS=['Unpracticed','Practiced','Level 1','Level 2','Mastered'];
+const FILL=[0,30,55,80,100];
+const PALETTE=['#ff6b6b','#ff9f43','#f4b400','#8bc34a','#2ed47a','#14c1a8','#22b8e6','#4c8dff','#7c6cff','#b15cff','#e25ce0','#ff5c9d','#f2784b','#6fae2e','#1fa39a','#5a7bef','#9a63d9','#d9588a'];
+
+let skills, byId, dependents, chNums;
+
+function initData() {
+  skills = app.DATA.skills;
+  byId = {};
+  skills.forEach(s => byId[s.id] = s);
+  dependents = {};
+  skills.forEach(s => { if (!s.prereqs) s.prereqs = []; dependents[s.id] = []; });
+  skills.forEach(s => s.prereqs.forEach(p => { if (dependents[p]) dependents[p].push(s.id); }));
+  chNums = Object.keys(app.DATA.chapters).map(Number).sort((a, b) => a - b);
+}
+
+const chColor = n => PALETTE[(n - 1) % PALETTE.length];
+function hex2rgb(h) { h = h.replace('#', ''); return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)) }
+const rgba = (h, a) => { const c = hex2rgb(h); return `rgba(${c[0]},${c[1]},${c[2]},${a})` };
+const textOn = h => { const c = hex2rgb(h); const l = (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255; return l > 0.62 ? '#1d2433' : '#ffffff' };
+
+const hasBank = id => !!(app.bankMeta[id] && app.bankMeta[id].questionCount > 0);
+const hasRound = (id, r) => {
+  const m = app.bankMeta[id];
+  return m && m.rounds && m.rounds[r] > 0;
+};
+const roundQsCount = (id, r) => {
+  const m = app.bankMeta[id];
+  return (m && m.rounds && m.rounds[r]) || 0;
+};
+const isPlayable = id => hasRound(id, 1);
+const hasExplainer = id => !!(app.explainerMeta[id] && app.explainerMeta[id].sectionCount > 0);
+let playable = [];
+
+app.FILL = FILL;
+app.FOCUS_SHORT_TO_ID = FOCUS_SHORT_TO_ID;
+app.KEY = KEY;
+app.OUTSIDE_KEY = OUTSIDE_KEY;
+app.PALETTE = PALETTE;
+app.PLAN_SCOPE_KEY = PLAN_SCOPE_KEY;
+app.TIERS = TIERS;
+app.UIKEY = UIKEY;
+Object.defineProperty(app, "byId", {
+    get: function () { return byId; },
+    set: function (v) { byId = v; },
+    enumerable: true,
+    configurable: true
+  });
+app.chColor = chColor;
+Object.defineProperty(app, "dependents", {
+    get: function () { return dependents; },
+    set: function (v) { dependents = v; },
+    enumerable: true,
+    configurable: true
+  });
+app.ginkgoFlag = ginkgoFlag;
+app.ginkgoOwnsTree = ginkgoOwnsTree;
+app.hasExplainer = hasExplainer;
+app.hasRound = hasRound;
+app.hex2rgb = hex2rgb;
+app.initData = initData;
+app.isPlayable = isPlayable;
+Object.defineProperty(app, "playable", {
+    get: function () { return playable; },
+    set: function (v) { playable = v; },
+    enumerable: true,
+    configurable: true
+  });
+app.rgba = rgba;
+app.roundQsCount = roundQsCount;
+Object.defineProperty(app, "skills", {
+    get: function () { return skills; },
+    set: function (v) { skills = v; },
+    enumerable: true,
+    configurable: true
+  });
+app.textOn = textOn;
+});

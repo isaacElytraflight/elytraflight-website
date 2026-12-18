@@ -336,7 +336,12 @@ test('no retired id is referenced by the built app payload', () => {
 test('course selector labels follow the pattern and the allowlist', () => {
   const allow = allowlistedLabels();
   const byId = Object.fromEntries(collections.boxes.map(box => [box.id, box]));
-  const shell = fs.readFileSync(path.join(REPO, 'public', 'skilltree', 'skilltree.js'), 'utf8');
+  const shellDir = path.join(REPO, 'public', 'skilltree');
+  const shell = fs.readdirSync(shellDir)
+    .filter(name => name === 'skilltree.js' || /^skilltree-.+\.js$/.test(name))
+    .map(name => fs.readFileSync(path.join(shellDir, name), 'utf8'))
+    .join('\n');
+  assert(shell.includes('function init'), 'the course-label scan must cover the app shell');
   assert(!shell.includes('EECS 127'), 'the course label lives on the box, not in the app shell');
   const manifest = JSON.parse(fs.readFileSync(path.join(PUB, 'manifest.json'), 'utf8'));
   const built = JSON.parse(fs.readFileSync(path.join(PUB, manifest.collections.file), 'utf8'));
@@ -516,12 +521,12 @@ test('symbolic grader accepts equivalent expressions and rejects others', () => 
 });
 
 test('video card subtitle follows the endorsed flag', () => {
-  const src = fs.readFileSync(path.join(PUB, 'skilltree.js'), 'utf8');
+  const src = fs.readFileSync(path.join(PUB, 'skilltree-panel.js'), 'utf8');
   const start = src.indexOf('const YT_ID = /^[A-Za-z0-9_-]{11}$/;');
   const end = src.indexOf('\nfunction renderPanel()');
   assert(start !== -1 && end > start, 'video card source');
   const el = (tag, props, ...kids) => ({ tag, props: props || {}, kids });
-  const recommendedVideoCard = new Function('el', src.slice(start, end) + '\nreturn recommendedVideoCard;')(el);
+  const recommendedVideoCard = new Function('app', src.slice(start, end) + '\nreturn recommendedVideoCard;')({ el });
   const kicker = video => {
     const card = recommendedVideoCard(video);
     assert(card, 'expected a card');

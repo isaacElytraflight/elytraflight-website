@@ -1,0 +1,195 @@
+/* Skill Tree — Catalog fetchers and the mutable graph caches (DATA, banks, explainers).
+   Shares live state through the non-enumerable globalThis.SkillgroveApp object.
+   Other modules reach its bindings through the factory parameter. */
+(function (root, factory) {
+  if (!Object.prototype.hasOwnProperty.call(root, 'SkillgroveApp')) {
+    Object.defineProperty(root, 'SkillgroveApp', {
+      value: Object.create(null),
+      writable: true,
+      configurable: true
+    });
+  }
+  factory(root.SkillgroveApp);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (app) {
+  'use strict';
+
+
+/* ====================== data loading ====================== */
+let DATA = null;       // loaded from skills.*.json
+let COLLECTIONS = null; // loaded from collections.*.json
+let bankCache = {};    // skill_id -> loaded bank questions
+let bankMeta = {};     // skill_id -> {file, hash, questionCount, rounds}
+let explainerCache = {};  // skill_id -> loaded explainer
+let explainerMeta = {};   // skill_id -> {file, hash, sectionCount}
+let boxById = {};      // box_id -> box object
+let skillToBoxes = {}; // skill_id -> [box_ids] (all boxes containing this skill)
+let parentOfBox = {};  // box_id -> parent box_id
+let dataReady = false;
+let loadError = null;
+
+async function loadManifest() {
+  try {
+    const mRes = await fetch(app.BASE_URL + 'manifest.json');
+    if (!mRes.ok) throw new Error(`manifest.json: ${mRes.status}`);
+    const manifest = await mRes.json();
+    
+    const sRes = await fetch(app.BASE_URL + manifest.skills.file);
+    if (!sRes.ok) throw new Error(`${manifest.skills.file}: ${sRes.status}`);
+    DATA = await sRes.json();
+    
+    if (manifest.collections) {
+      const cRes = await fetch(app.BASE_URL + manifest.collections.file);
+      if (cRes.ok) {
+        COLLECTIONS = await cRes.json();
+        initCollections();
+      }
+    }
+    
+    bankMeta = DATA.banks || {};
+    explainerMeta = DATA.explainers || {};
+    app.installPracticeIndex(manifest.practiceExams || {});
+    dataReady = true;
+    return true;
+  } catch (e) {
+    loadError = e.message || String(e);
+    console.error("Elytraflight's Skill Tree load error:", e);
+    return false;
+  }
+}
+
+function initCollections() {
+  if (!COLLECTIONS || !COLLECTIONS.boxes) return;
+  boxById = {};
+  skillToBoxes = {};
+  parentOfBox = {};
+  
+  for (const box of COLLECTIONS.boxes) {
+    boxById[box.id] = box;
+    for (const sid of (box.skills || [])) {
+      if (!skillToBoxes[sid]) skillToBoxes[sid] = [];
+      skillToBoxes[sid].push(box.id);
+    }
+    for (const cid of (box.children || [])) parentOfBox[cid] = box.id;
+  }
+}
+
+function getSkillBox(skillId) {
+  const boxIds = skillToBoxes[skillId];
+  if (!boxIds || boxIds.length === 0) return null;
+  return boxById[boxIds[0]];
+}
+
+function getSkillColorIndex(skillId) {
+  const chapters = app.chaptersFor(skillId, null);
+  const box = chapters.find(b => b.color_index != null) || getSkillBox(skillId);
+  if (box && box.color_index != null) return box.color_index;
+  const s = app.byId[skillId];
+  return (s && s.chapter) || 1;
+}
+
+async function fetchBank(skillId) {
+  if (bankCache[skillId]) return bankCache[skillId];
+  const meta = bankMeta[skillId];
+  if (!meta) return null;
+  
+  try {
+    const res = await fetch(app.BASE_URL + meta.file);
+    if (!res.ok) throw new Error(`${meta.file}: ${res.status}`);
+    const data = await res.json();
+    bankCache[skillId] = data.questions || [];
+    return bankCache[skillId];
+  } catch (e) {
+    console.error(`Failed to load bank ${skillId}:`, e);
+    throw e;
+  }
+}
+
+async function fetchExplainer(skillId) {
+  if (explainerCache[skillId]) return explainerCache[skillId];
+  const meta = explainerMeta[skillId];
+  if (!meta) return null;
+  
+  try {
+    const res = await fetch(app.BASE_URL + meta.file);
+    if (!res.ok) throw new Error(`${meta.file}: ${res.status}`);
+    const data = await res.json();
+    explainerCache[skillId] = data;
+    return data;
+  } catch (e) {
+    console.error(`Failed to load explainer ${skillId}:`, e);
+    throw e;
+  }
+}
+
+Object.defineProperty(app, "COLLECTIONS", {
+    get: function () { return COLLECTIONS; },
+    set: function (v) { COLLECTIONS = v; },
+    enumerable: true,
+    configurable: true
+  });
+Object.defineProperty(app, "DATA", {
+    get: function () { return DATA; },
+    set: function (v) { DATA = v; },
+    enumerable: true,
+    configurable: true
+  });
+Object.defineProperty(app, "bankCache", {
+    get: function () { return bankCache; },
+    set: function (v) { bankCache = v; },
+    enumerable: true,
+    configurable: true
+  });
+Object.defineProperty(app, "bankMeta", {
+    get: function () { return bankMeta; },
+    set: function (v) { bankMeta = v; },
+    enumerable: true,
+    configurable: true
+  });
+Object.defineProperty(app, "boxById", {
+    get: function () { return boxById; },
+    set: function (v) { boxById = v; },
+    enumerable: true,
+    configurable: true
+  });
+Object.defineProperty(app, "dataReady", {
+    get: function () { return dataReady; },
+    set: function (v) { dataReady = v; },
+    enumerable: true,
+    configurable: true
+  });
+Object.defineProperty(app, "explainerCache", {
+    get: function () { return explainerCache; },
+    set: function (v) { explainerCache = v; },
+    enumerable: true,
+    configurable: true
+  });
+Object.defineProperty(app, "explainerMeta", {
+    get: function () { return explainerMeta; },
+    set: function (v) { explainerMeta = v; },
+    enumerable: true,
+    configurable: true
+  });
+app.fetchBank = fetchBank;
+app.fetchExplainer = fetchExplainer;
+app.getSkillBox = getSkillBox;
+app.getSkillColorIndex = getSkillColorIndex;
+Object.defineProperty(app, "loadError", {
+    get: function () { return loadError; },
+    set: function (v) { loadError = v; },
+    enumerable: true,
+    configurable: true
+  });
+app.loadManifest = loadManifest;
+Object.defineProperty(app, "parentOfBox", {
+    get: function () { return parentOfBox; },
+    set: function (v) { parentOfBox = v; },
+    enumerable: true,
+    configurable: true
+  });
+Object.defineProperty(app, "skillToBoxes", {
+    get: function () { return skillToBoxes; },
+    set: function (v) { skillToBoxes = v; },
+    enumerable: true,
+    configurable: true
+  });
+});

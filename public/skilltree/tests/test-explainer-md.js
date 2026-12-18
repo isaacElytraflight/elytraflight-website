@@ -33,9 +33,9 @@ function textHtml(src) {
 console.log('\n=== Explainer markdown ===\n');
 
 test('explainer math split matches setMath', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'skilltree.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'skilltree-helpers.js'), 'utf8');
   const line = src.split('\n').find(l => l.includes('const MATH_RE'));
-  assert.ok(line, 'MATH_RE in skilltree.js');
+  assert.ok(line, 'MATH_RE in skilltree-helpers.js');
   const literal = line.slice(line.indexOf('=') + 1).trim().replace(/;$/, '');
   assert.strictEqual(literal, MATH_RE.toString());
 });

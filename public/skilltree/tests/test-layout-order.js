@@ -9,13 +9,18 @@ const Sim = require('../simcore.js');
 const { classicLayout } = require('./layout-classic.js');
 
 function productionLayout() {
-  const src = fs.readFileSync(path.join(__dirname, '../skilltree.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '../skilltree-layout.js'), 'utf8');
   const start = src.indexOf('const TW = 168');
   const end = src.indexOf('function topLevelBoxes(');
   if (start < 0 || end < start) throw new Error('could not extract layeredLayout');
   const chunk = src.slice(start, end);
   const run = new Function('Sim', `
     let rowMode = 'methodical';
+    const app = {
+      get rowMode() { return rowMode; },
+      set rowMode(v) { rowMode = v; },
+      get Sim() { return Sim; }
+    };
     ${chunk}
     return function(ids, edges, mode) {
       rowMode = mode;
