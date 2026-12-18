@@ -10,19 +10,15 @@ Tests never overlap content. A correct content pull request that cannot pass a g
 
 Real-content tests keep structural invariants: every prerequisite exists, the graph has no cycle, master leaves 0 skills at Level 2, and every Level 2 extra is a real outside prerequisite. Planner behavior is tested on a synthetic graph built inside the test, with no live skill id, name, or count. Round-4 `preview` ids are other live skills. There is no per-leaf allowlist.
 
-## Run budget
+## How to orient
 
-- `bash tools/skilltree-content/show.sh <file> <function>` once. Do not re-read a range, a file you just edited, or a whole Skill Tree module. Name functions, not line numbers.
-- Orientation is capped: the brief names the exact files and symbols to read. Read those with `show.sh` and start editing within about 15 tool calls. Do not survey the repo first (Dec 15 audit, #344).
-- Never start a dev server or static server by hand. `ui_test.sh` starts and stops its own (#344).
-- Run `wait_bugbot.sh`; do not read its source (#344).
-- Read each file at most once per symbol. Do not re-open the same test or source file to re-check something you already read (#344).
-- `bash tools/skilltree-content/find.sh <pattern> <directory>`. For the app, the directory is `public/skilltree`. For banks and docs, pass `skilltree/` or `docs/`. Never glob the repo root.
-- `git diff --stat` or `git diff -U0 | head -60`. No whole diffs and no process lists.
-- UI checks go through `bash tools/skilltree-content/ui_test.sh` with one test-name regex. Never the full gate or the browser suite. A timeout is final: do not rerun it by hand. No debug logging. At most 3 screenshots. Prefix every ad-hoc browser or Puppeteer script with `timeout 60`.
-- Reproduce an audio bug only with `node public/skilltree/tests/test-music-render.js` or `node tools/space-music/render.mjs`.
-- Merge `origin/main` once, immediately before the final `bash tools/skilltree-content/wait_bugbot.sh`. `bash tools/skilltree-content/bump_tokens.sh` runs once, on the final commit. Do not change `public/skilltree/index.html` `?v=` tokens by hand.
-- There is no Bugbot round cap. On `FINDINGS`, fix and run `wait_bugbot.sh` again until the latest head is clean. Stop on `TIMEOUT` or `TOO_LARGE` (exit 3). A finding in a file you did not author that arrived via merge: reply `out of scope, arrived via merge`.
+The standing how-to is **How to orient** in `AGENTS.md`. Use that section; this is the short form.
+
+- The brief names the exact files and symbols. Pull those with one `context_pack.sh` call (or `show.sh` once per symbol), then start editing. Do not survey the repo first, and do not re-open a symbol you already read (#344, #361).
+- `find.sh` needs a path. For the app, the path is `public/skilltree`. For banks and docs, pass `skilltree/` or `docs/`. Never glob the repo root.
+- Never start a dev server by hand; `ui_test.sh` starts and stops its own. Run `wait_bugbot.sh`; do not read its source.
+- UI checks go through `ui_test.sh` with a test-name regex. A timeout is final. Take a screenshot only of the state under review; `screenshot_cap.sh` enforces the cap.
+- Merge `origin/main` once, immediately before the final `wait_bugbot.sh`. `bump_tokens.sh` runs once, on the final commit.
 
 ## UI
 
