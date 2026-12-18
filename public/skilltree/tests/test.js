@@ -19986,6 +19986,281 @@ async function test(name, fn) {
     await p._ctx.close();
   });
 
+  await test('ginkgo overview pan blits a bounded bitmap and zoom returns to vectors', async () => {
+    const p = await newPage(null, { virtual: true, viewport: { width: 1440, height: 900 } });
+    await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'networkidle0', timeout: 30000 });
+    await p.waitForFunction(() => window.GinkgoRender && window.GinkgoLive && document.getElementById('ginkgoTree'), { timeout: 20000 });
+    const fixture = await p.evaluate(async () => {
+      const R = window.GinkgoRender;
+      const NS = 'http://www.w3.org/2000/svg';
+      const skills = [];
+      for (let i = 0; i < 36; i++) skills.push('fixture-skill-' + i);
+      const shape = {
+        version: 1,
+        trunk: { height: 420, base_half_width: 36, top_half_width: 12 },
+        limbs: [{ id: 'limb', discipline: 'Fixture', base_t: 0.62, side: 'left', angle: 42, length: 280, bend: -20 }],
+        shoots: [{ id: 's', limb: 'limb', t: 0.45, angle: 8, length: 640, course: 'fixture-course' }]
+      };
+      const chapters = { 'fixture-course': [{ id: 'ch', title: 'Chapter', skills: skills }] };
+      const model = R.layout(shape, chapters, {});
+      const bw = model.bounds.maxX - model.bounds.minX;
+      const bh = model.bounds.maxY - model.bounds.minY;
+      const zoom = Math.min(700 / bw, 500 / bh);
+      const svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('width', '800');
+      svg.setAttribute('height', '600');
+      svg.style.cssText = 'position:absolute;left:-4000px;top:0;width:800px;height:600px';
+      const camera = document.createElementNS(NS, 'g');
+      camera.id = 'ginkgoCamera';
+      const world = document.createElementNS(NS, 'g');
+      world.id = 'treeWorld';
+      camera.appendChild(world);
+      svg.appendChild(camera);
+      document.body.appendChild(svg);
+      const view = { minX: -1e7, minY: -1e7, maxX: 1e7, maxY: 1e7 };
+      const opts = { zoom: zoom, reducedMotion: true, dpr: 1, viewW: 800, viewH: 600 };
+      R.draw(svg, model, { zoom: zoom, view: view, labelLayers: true, reducedMotion: true, labels: { 'fixture-course': 'Fixture' } });
+      const leaves = svg.querySelectorAll('.leaf').length;
+      R.resetFrameWork();
+      R.draw(svg, model, { zoom: zoom, view: view, labelLayers: true, reducedMotion: true, labels: { 'fixture-course': 'Fixture' } });
+      const full = R.frameWork();
+      const eligible = R.panBitmapEligible(model, zoom, 1);
+      const zoomedOut = R.panBitmapEligible(model, 80, 1);
+      R.invalidatePanBitmap(svg);
+      const first = R.ensurePanBitmap(svg, model, opts);
+      const second = R.ensurePanBitmap(svg, model, opts);
+      const samePromise = first === second;
+      const built = await first;
+      const builds = R.panBitmapBuilds(svg);
+      const again = await R.ensurePanBitmap(svg, model, opts);
+      const buildsAfter = R.panBitmapBuilds(svg);
+      const builtNodes = document.querySelectorAll('canvas.ginkgo-pan-bitmap').length;
+      R.resetFrameWork();
+      let shown = 0;
+      for (let i = 0; i < 8; i++) {
+        if (R.usePanBitmap(svg, model, zoom, true, opts)) shown += 1;
+      }
+      const pan = R.frameWork();
+      const nodes = document.querySelectorAll('canvas.ginkgo-pan-bitmap').length;
+      const pixels = R.panBitmapPixels(svg);
+      R.usePanBitmap(svg, model, zoom, false, opts);
+      R.resetFrameWork();
+      const missed = R.usePanBitmap(svg, model, 80, true, Object.assign({}, opts, { zoom: 80 }));
+      R.draw(svg, model, { zoom: 4, view: view, labelLayers: true, reducedMotion: true, labels: { 'fixture-course': 'Fixture' } });
+      const crisp = R.frameWork();
+      const img = document.querySelector('canvas.ginkgo-pan-bitmap');
+      const layer = svg.querySelector('.label-layer');
+      let labelRestored = true;
+      if (layer) {
+        layer.style.opacity = '0';
+        await R.ensurePanBitmap(svg, model, opts);
+        labelRestored = layer.style.opacity === '0';
+      }
+      R.invalidatePanBitmap(svg);
+      const older = R.ensurePanBitmap(svg, model, opts);
+      const newerOpts = Object.assign({}, opts, { viewW: 801 });
+      const newer = R.ensurePanBitmap(svg, model, newerOpts);
+      await older;
+      const newerOk = await newer;
+      const newerMatches = R.panBitmapMatches(svg, zoom, newerOpts);
+      const olderShown = R.usePanBitmap(svg, model, zoom, true, opts);
+      R.invalidatePanBitmap(svg);
+      const latePromise = R.ensurePanBitmap(svg, model, opts);
+      R.invalidatePanBitmap(svg);
+      const late = await latePromise;
+      svg.remove();
+      return {
+        leaves: leaves,
+        full: full,
+        eligible: eligible,
+        zoomedOut: zoomedOut,
+        samePromise: samePromise,
+        built: built,
+        again: again,
+        builds: builds,
+        buildsAfter: buildsAfter,
+        builtNodes: builtNodes,
+        shown: shown,
+        pan: pan,
+        nodes: nodes,
+        pixels: pixels,
+        missed: missed,
+        crisp: crisp,
+        imgHidden: !img || img.style.display === 'none',
+        labelRestored: labelRestored,
+        newerOk: newerOk,
+        newerMatches: newerMatches,
+        olderShown: olderShown,
+        late: late,
+        maxEdge: R.PAN_BITMAP_MAX_EDGE,
+        maxPixels: R.PAN_BITMAP_MAX_PIXELS
+      };
+    });
+    assert.ok(fixture.leaves >= 36, 'fixture leaves ' + fixture.leaves);
+    assert.strictEqual(fixture.eligible, true);
+    assert.strictEqual(fixture.zoomedOut, false, 'a close zoom is not an overview bitmap');
+    assert.ok(fixture.full.leafVisits >= fixture.leaves, 'a full draw visits every leaf');
+    assert.strictEqual(fixture.full.draws, 1);
+    assert.ok(fixture.full.badgeWrites > 0);
+    assert.strictEqual(fixture.samePromise, true, 'a second capture joins the one in flight');
+    assert.strictEqual(fixture.built, true);
+    assert.strictEqual(fixture.again, true);
+    assert.strictEqual(fixture.buildsAfter, fixture.builds, 'a ready bitmap is not built again');
+    assert.strictEqual(fixture.shown, 8);
+    assert.strictEqual(fixture.pan.draws, 0);
+    assert.strictEqual(fixture.pan.leafVisits, 0);
+    assert.strictEqual(fixture.pan.badgeWrites, 0);
+    assert.strictEqual(fixture.pan.panBlits, 8);
+    assert.ok(fixture.builtNodes >= 1);
+    assert.strictEqual(fixture.nodes, fixture.builtNodes, 'repeated blits reuse one canvas');
+    assert.ok(fixture.pixels > 0 && fixture.pixels <= fixture.maxPixels, 'pixels ' + fixture.pixels);
+    assert.ok(fixture.pixels <= fixture.maxEdge * fixture.maxEdge);
+    assert.strictEqual(fixture.missed, false);
+    assert.ok(fixture.crisp.leafVisits >= fixture.leaves, 'zooming back draws the vectors');
+    assert.strictEqual(fixture.imgHidden, true);
+    assert.strictEqual(fixture.late, false, 'a capture that finishes after invalidation is dropped');
+    assert.strictEqual(fixture.labelRestored, true, 'a capture restores live label opacity');
+    assert.strictEqual(fixture.newerOk, true);
+    assert.strictEqual(fixture.newerMatches, true, 'a newer capture replaces an older one');
+    assert.strictEqual(fixture.olderShown, false);
+
+    await p.evaluate(() => window.GinkgoLive.fit());
+    await p.waitForFunction(() => {
+      const svg = document.getElementById('ginkgoTree');
+      return window.GinkgoRender.panBitmapVisible(svg);
+    }, { timeout: 8000 });
+    const levelBefore = await p.evaluate(() => {
+      const layer = document.querySelector('#labelLayers .label-layer');
+      return layer ? layer.getAttribute('data-level') : '';
+    });
+    await p.screenshot({ path: '/opt/cursor/artifacts/ginkgo-overview-bitmap.png' });
+    const pan = await p.evaluate(() => {
+      const R = window.GinkgoRender;
+      const svg = document.getElementById('ginkgoTree');
+      const img = document.getElementById('ginkgoPanBitmap');
+      const rect = svg.getBoundingClientRect();
+      const x = rect.left + rect.width * 0.4;
+      const y = rect.top + rect.height * 0.45;
+      const x0 = img.getBoundingClientRect().x;
+      R.resetFrameWork();
+      svg.dispatchEvent(new PointerEvent('pointerdown', {
+        bubbles: true, cancelable: true, pointerId: 7, pointerType: 'mouse', button: 0, buttons: 1, clientX: x, clientY: y
+      }));
+      svg.dispatchEvent(new PointerEvent('pointermove', {
+        bubbles: true, cancelable: true, pointerId: 7, pointerType: 'mouse', button: 0, buttons: 1, clientX: x + 48, clientY: y + 6
+      }));
+      const mid = {
+        work: R.frameWork(),
+        hidden: document.getElementById('treeWorld').style.display === 'none',
+        shown: R.panBitmapVisible(svg),
+        dx: img.getBoundingClientRect().x - x0,
+        level: (document.querySelector('#labelLayers .label-layer') || {}).getAttribute
+          ? document.querySelector('#labelLayers .label-layer').getAttribute('data-level') : ''
+      };
+      svg.dispatchEvent(new PointerEvent('pointerup', {
+        bubbles: true, cancelable: true, pointerId: 7, pointerType: 'mouse', button: 0, buttons: 0, clientX: x + 48, clientY: y + 6
+      }));
+      mid.afterHidden = document.getElementById('treeWorld').style.display === 'none';
+      mid.afterShown = R.panBitmapVisible(svg);
+      return mid;
+    });
+    assert.strictEqual(pan.hidden, true, 'the vector tree is hidden while the overview pans');
+    assert.strictEqual(pan.shown, true);
+    assert.strictEqual(pan.work.draws, 0);
+    assert.strictEqual(pan.work.leafVisits, 0);
+    assert.ok(pan.work.panBlits >= 1);
+    assert.ok(pan.dx > 30 && pan.dx < 70, 'pan delta ' + pan.dx);
+    assert.strictEqual(pan.level, levelBefore);
+    assert.strictEqual(pan.afterShown, true, 'the bitmap stays until zoom changes');
+    assert.strictEqual(pan.afterHidden, true);
+
+    const zoomed = await p.evaluate(() => {
+      window.GinkgoLive.zoomAt(5, 500, 400);
+      const world = document.getElementById('treeWorld');
+      const img = document.getElementById('ginkgoPanBitmap');
+      return {
+        hidden: world.style.display === 'none',
+        img: img ? img.style.display : 'missing',
+        use: !!world.querySelector('.leaf-art use, .leaf use'),
+        level: (document.querySelector('#labelLayers .label-layer') || { getAttribute: () => '' }).getAttribute('data-level')
+      };
+    });
+    await p.screenshot({ path: '/opt/cursor/artifacts/ginkgo-zoomed-vector.png' });
+    assert.strictEqual(zoomed.hidden, false, 'zoom shows the vector tree');
+    assert.ok(zoomed.img === 'none' || zoomed.img === 'missing', 'zoomed bitmap ' + zoomed.img);
+    assert.strictEqual(zoomed.use, true, 'zoomed leaves stay crisp vectors');
+
+    await p.evaluate(() => window.GinkgoLive.fit());
+    await p.waitForFunction(() => window.GinkgoRender.panBitmapVisible(document.getElementById('ginkgoTree')), { timeout: 8000 });
+    const hiddenDoc = await p.evaluate(() => {
+      const svg = document.getElementById('ginkgoTree');
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      const visible = window.GinkgoRender.panBitmapVisible(svg);
+      delete document.hidden;
+      return visible;
+    });
+    assert.strictEqual(hiddenDoc, false, 'hiding the document drops the bitmap');
+
+    await p.evaluate(() => window.GinkgoLive.fit());
+    await p.waitForFunction(() => window.GinkgoRender.panBitmapVisible(document.getElementById('ginkgoTree')), { timeout: 8000 });
+    await p.evaluate(() => {
+      const orig = window.GinkgoRender.invalidatePanBitmap;
+      window.GinkgoRender.invalidatePanBitmap = function (svg) {
+        window.__panInvalidated = (window.__panInvalidated || 0) + 1;
+        return orig(svg);
+      };
+    });
+    await p.setViewport({ width: 1100, height: 760 });
+    await p.waitForFunction(() => window.__panInvalidated > 0, { timeout: 3000 });
+
+    await p.evaluate(() => window.GinkgoLive.fit());
+    await p.waitForFunction(() => window.GinkgoRender.panBitmapVisible(document.getElementById('ginkgoTree')), { timeout: 8000 });
+    await p.evaluate(() => {
+      const html = document.documentElement;
+      html.classList.add('sky-day');
+      html.classList.remove('night-ui', 'sky-night');
+    });
+    await p.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+    const cancelled = await p.evaluate(async () => {
+      const svg = document.getElementById('ginkgoTree');
+      const rect = svg.getBoundingClientRect();
+      const x = rect.left + 180;
+      const y = rect.top + 220;
+      svg.dispatchEvent(new PointerEvent('pointerdown', {
+        bubbles: true, cancelable: true, pointerId: 9, pointerType: 'mouse', button: 0, buttons: 1, clientX: x, clientY: y
+      }));
+      svg.dispatchEvent(new PointerEvent('pointermove', {
+        bubbles: true, cancelable: true, pointerId: 9, pointerType: 'mouse', button: 0, buttons: 1, clientX: x + 36, clientY: y
+      }));
+      svg.dispatchEvent(new PointerEvent('pointercancel', {
+        bubbles: true, cancelable: true, pointerId: 9, pointerType: 'mouse', button: 0, buttons: 0, clientX: x + 36, clientY: y
+      }));
+      document.documentElement.classList.add('night-ui');
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      return window.GinkgoRender.sparkleReason();
+    });
+    assert.notStrictEqual(cancelled, 'pan', 'a cancelled pan does not keep sparkles held');
+    await p.evaluate(() => {
+      const html = document.documentElement;
+      html.classList.add('sky-day');
+      html.classList.remove('night-ui', 'sky-night');
+    });
+    await p.evaluate(() => { document.documentElement.classList.add('night-ui'); });
+    const night = await p.evaluate(() => window.GinkgoRender.panBitmapReady(document.getElementById('ginkgoTree')));
+    assert.strictEqual(night, false, 'night mode drops the cached bitmap');
+
+    await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+    await p.evaluate(() => window.GinkgoLive.refresh());
+    const reduced = await p.evaluate(() => ({
+      running: window.GinkgoRender.sparkleRunning(),
+      paused: window.GinkgoRender.sparklePaused()
+    }));
+    assert.strictEqual(reduced.running, false);
+    assert.strictEqual(reduced.paused, true);
+    await p._ctx.close();
+  });
+
   await browser.close();
 
   console.log('\n=== Test Results ===\n');

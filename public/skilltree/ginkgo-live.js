@@ -29,6 +29,11 @@
   var drag = null;
   var pinch = null;
   var rememberTimer = 0;
+  var fastCamera = false;
+  var overviewHold = false;
+  var bitmapTimer = 0;
+  var wheelPanTimer = 0;
+  var overviewWatch = false;
 
   function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
 
@@ -80,6 +85,7 @@
     if (!shape || !api || !root.GinkgoRender) return;
     model = root.GinkgoRender.layout(shape, api.chapters(), { states: stateRows() });
     indexLeaves();
+    if (svg) root.GinkgoRender.invalidatePanBitmap(svg);
   }
 
   function reducedMotionOn() {
@@ -112,7 +118,82 @@
 
   function applyCamera() {
     if (!camera) return;
+    if (fastCamera) {
+      if (camera.style.willChange !== 'transform') {
+        camera.style.willChange = 'transform';
+        camera.style.transformBox = 'view-box';
+        camera.style.transformOrigin = '0 0';
+      }
+      if (camera.hasAttribute('transform')) camera.removeAttribute('transform');
+      camera.style.transform = 'translate(' + view.x + 'px,' + view.y + 'px) scale(' + view.k + ')';
+      return;
+    }
+    if (camera.style.willChange) camera.style.willChange = '';
+    if (camera.style.transform) camera.style.transform = '';
+    if (camera.style.transformOrigin) camera.style.transformOrigin = '';
     camera.setAttribute('transform', 'translate(' + view.x + ' ' + view.y + ') scale(' + view.k + ')');
+  }
+
+  function panOptions() {
+    var size = clientSize();
+    return {
+      zoom: view.k,
+      reducedMotion: reducedMotionOn(),
+      viewW: size.w,
+      viewH: size.h,
+      viewX: view.x,
+      viewY: view.y
+    };
+  }
+
+  /* The whole tree is inside the viewport, so a pan cannot reveal new leaves. */
+  function treeOnScreen() {
+    if (!model || !model.bounds || !svg) return false;
+    var b = model.bounds;
+    var size = clientSize();
+    var k = view.k || 1;
+    var pad = 8;
+    var x0 = view.x + b.minX * k;
+    var y0 = view.y + b.minY * k;
+    var x1 = view.x + b.maxX * k;
+    var y1 = view.y + b.maxY * k;
+    return x0 >= -pad && y0 >= -pad && x1 <= size.w + pad && y1 <= size.h + pad;
+  }
+
+  function showReadyBitmap() {
+    if (!svg || !model || covered || !root.GinkgoRender) return;
+    if (!overviewHold && !treeOnScreen()) return;
+    var opts = panOptions();
+    if (!root.GinkgoRender.usePanBitmap(svg, model, view.k, true, opts)) return;
+    fastCamera = true;
+    root.GinkgoRender.holdSparkles(true);
+    applyCamera();
+  }
+
+  function scheduleBitmap() {
+    if (!treeOnScreen()) {
+      if (bitmapTimer) {
+        clearTimeout(bitmapTimer);
+        bitmapTimer = 0;
+      }
+      return;
+    }
+    if (bitmapTimer) clearTimeout(bitmapTimer);
+    bitmapTimer = setTimeout(function () {
+      bitmapTimer = 0;
+      if (covered || !svg || !model || !root.GinkgoRender) return;
+      if (!treeOnScreen()) return;
+      var opts = panOptions();
+      if (!root.GinkgoRender.panBitmapEligible(model, view.k)) return;
+      root.GinkgoRender.ensurePanBitmap(svg, model, opts).then(function (ok) {
+        if (!ok || !svg || !root.GinkgoRender) return;
+        if (!root.GinkgoRender.panBitmapMatches(svg, view.k, panOptions())) {
+          root.GinkgoRender.invalidatePanBitmap(svg);
+          return;
+        }
+        showReadyBitmap();
+      });
+    }, 0);
   }
 
   function remember() {
@@ -137,8 +218,44 @@
 
   function paint() {
     if (!svg || !model || covered || !root.GinkgoRender) return;
+    overviewHold = false;
+    var opts = panOptions();
+    root.GinkgoRender.holdSparkles(false);
+    root.GinkgoRender.usePanBitmap(svg, model, view.k, false, opts);
+    if (root.GinkgoRender.panBitmapReady(svg) && !root.GinkgoRender.panBitmapMatches(svg, view.k, opts)) {
+      root.GinkgoRender.invalidatePanBitmap(svg);
+    }
+    fastCamera = treeOnScreen();
+    applyCamera();
     root.GinkgoRender.draw(svg, model, drawOptions());
     drawLinks();
+    scheduleBitmap();
+  }
+
+  /* Pure translation while the whole tree is on screen, or a bitmap already
+     matches this zoom. Skips the per-leaf redraw. */
+  function tryOverviewPan() {
+    if (!svg || !model || !root.GinkgoRender || covered) return false;
+    var onScreen = treeOnScreen();
+    if (!onScreen && !overviewHold) return false;
+    var opts = panOptions();
+    var bitmap = root.GinkgoRender.usePanBitmap(svg, model, view.k, true, opts);
+    if (!bitmap) root.GinkgoRender.usePanBitmap(svg, model, view.k, false, opts);
+    overviewHold = true;
+    fastCamera = true;
+    root.GinkgoRender.holdSparkles(true);
+    applyCamera();
+    return true;
+  }
+
+  function endWheelPan() {
+    wheelPanTimer = 0;
+    if (!overviewHold) return;
+    overviewHold = false;
+    if (root.GinkgoRender && root.GinkgoRender.panBitmapVisible(svg)) return;
+    if (root.GinkgoRender) root.GinkgoRender.holdSparkles(false);
+    fastCamera = treeOnScreen();
+    paint();
   }
 
   function restore() {
@@ -404,6 +521,7 @@
     if (!drag.moved) return;
     view.x = drag.x + dx;
     view.y = drag.y + dy;
+    if (tryOverviewPan()) return;
     applyCamera();
     paint();
   }
@@ -415,9 +533,16 @@
     var wasDrag = drag && drag.moved;
     var wasPinch = !!pinch;
     if (pointerCount() === 0) {
+      var heldPan = overviewHold;
       drag = null;
       pinch = null;
+      overviewHold = false;
       rememberSoon();
+      if (heldPan && root.GinkgoRender && !root.GinkgoRender.panBitmapVisible(svg)) {
+        root.GinkgoRender.holdSparkles(false);
+        fastCamera = treeOnScreen();
+        paint();
+      }
     } else if (pointerCount() === 1) {
       var id = Object.keys(pointers)[0];
       var left = pointers[id];
@@ -445,9 +570,16 @@
     var moved = (drag && drag.moved) || !!pinch;
     delete pointers[e.pointerId];
     if (pointerCount() === 0) {
+      var heldPan = overviewHold;
       drag = null;
       pinch = null;
+      overviewHold = false;
       if (moved) remember();
+      if (heldPan && root.GinkgoRender && !root.GinkgoRender.panBitmapVisible(svg)) {
+        root.GinkgoRender.holdSparkles(false);
+        fastCamera = treeOnScreen();
+        paint();
+      }
       return;
     }
     if (pointerCount() === 1) {
@@ -473,6 +605,12 @@
       view.x -= e.deltaX;
       view.y -= e.deltaY;
     }
+    if (tryOverviewPan()) {
+      if (wheelPanTimer) clearTimeout(wheelPanTimer);
+      wheelPanTimer = setTimeout(endWheelPan, 160);
+      rememberSoon();
+      return;
+    }
     applyCamera();
     paint();
     rememberSoon();
@@ -490,6 +628,7 @@
 
   function watchSize(host) {
     var paintSize = function () {
+      if (svg && root.GinkgoRender) root.GinkgoRender.invalidatePanBitmap(svg);
       if (!covered && model) paint();
     };
     if (window.ResizeObserver) {
@@ -542,6 +681,20 @@
     drag = null;
     pinch = null;
     pointers = {};
+    overviewHold = false;
+    fastCamera = false;
+    if (bitmapTimer) {
+      clearTimeout(bitmapTimer);
+      bitmapTimer = 0;
+    }
+    if (wheelPanTimer) {
+      clearTimeout(wheelPanTimer);
+      wheelPanTimer = 0;
+    }
+    if (svg && root.GinkgoRender) {
+      root.GinkgoRender.holdSparkles(false);
+      root.GinkgoRender.invalidatePanBitmap(svg);
+    }
     if (!svg || !root.GinkgoRender) return;
     var nodes = svg.querySelectorAll('.leaf[data-sparkle="float"]');
     for (var i = 0; i < nodes.length; i++) nodes[i].setAttribute('data-culled', '1');
@@ -587,8 +740,55 @@
     };
   }
 
+  function nightNow() {
+    var el = document.documentElement;
+    if (!el || !el.classList) return true;
+    if (el.classList.contains('night-ui') || el.classList.contains('sky-night')) return true;
+    if (el.classList.contains('sky-day')) return false;
+    return true;
+  }
+
+  function watchDpr() {
+    if (!window.matchMedia) return;
+    var mq = window.matchMedia('(resolution: ' + window.devicePixelRatio + 'dppx)');
+    var onChange = function () {
+      if (svg && root.GinkgoRender) root.GinkgoRender.invalidatePanBitmap(svg);
+      if (!covered && model) paint();
+      watchDpr();
+    };
+    if (mq.addEventListener) mq.addEventListener('change', onChange, { once: true });
+  }
+
+  function watchOverview() {
+    if (overviewWatch || typeof document === 'undefined') return;
+    overviewWatch = true;
+    var night = nightNow();
+    if (window.MutationObserver) {
+      new MutationObserver(function () {
+        var next = nightNow();
+        if (next === night) return;
+        night = next;
+        if (svg && root.GinkgoRender) root.GinkgoRender.invalidatePanBitmap(svg);
+        if (!covered && model && !overviewHold) paint();
+      }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    }
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) return;
+      if (bitmapTimer) {
+        clearTimeout(bitmapTimer);
+        bitmapTimer = 0;
+      }
+      overviewHold = false;
+      if (!svg || !root.GinkgoRender) return;
+      root.GinkgoRender.holdSparkles(false);
+      root.GinkgoRender.usePanBitmap(svg, model, view.k, false, panOptions());
+    });
+    watchDpr();
+  }
+
   function start(nextApi, nextShape) {
     if (!nextApi || !nextShape || !root.GinkgoRender) return;
+    watchOverview();
     if (nextApi.ready && !nextApi.ready()) return;
     api = nextApi;
     shape = nextShape;
@@ -596,7 +796,10 @@
     if (!motionBound && window.matchMedia) {
       motionBound = true;
       var motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-      var onMotion = function () { paint(); };
+      var onMotion = function () {
+        if (svg && root.GinkgoRender) root.GinkgoRender.invalidatePanBitmap(svg);
+        paint();
+      };
       if (motionQuery.addEventListener) motionQuery.addEventListener('change', onMotion);
     }
     relayout();
