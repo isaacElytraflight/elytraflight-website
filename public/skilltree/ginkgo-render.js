@@ -81,8 +81,19 @@
      The cap is the whole tree at this zoom, so a zoomed-in view stays vector. */
   var PAN_BITMAP_MAX_EDGE = 4096;
   var PAN_BITMAP_MAX_PIXELS = 2560 * 1440 * 2;
+  /* Background foliage is faint enough that it never reads as a skill. */
+  var DECOR_OPACITY = 0.36;
+  var DECOR_OPACITY_NIGHT = 0.44;
+  var DECOR_CACHE_MAX = 3;
+  var DECOR_STATES = ['soon', 'unpracticed', 'practiced', 'level1', 'level2', 'mastered'];
+  /* Symbol-space reach used to keep decorative fans off real leaves. */
+  var DECOR_REAL_REACH = 48;
+  var DECOR_SELF_REACH = 46;
   var frameWork = { draws: 0, leafVisits: 0, badgeWrites: 0, panBlits: 0 };
   var panStates = typeof WeakMap === 'function' ? new WeakMap() : null;
+  var decorStates = typeof WeakMap === 'function' ? new WeakMap() : null;
+  var decorMemo = { key: '', plan: null };
+  var decorInkCache = null;
 
   function requiredLength(chapterCount) {
     var n = chapterCount | 0;
@@ -3157,6 +3168,958 @@
     if (node.focus) node.focus({ preventScroll: true });
   }
 
+
+  /**
+   * Map a displayed leaf state onto one of the six decorative states.
+   * Ready shares the closed green bud with unpracticed, and decorative
+   * leaves never sparkle, so ready counts join unpracticed.
+   * `state` is the string `leafState` returns. Returns a key in DECOR_STATES.
+   */
+  function decorStateKey(state) {
+    var key = stageGeometry(state).key;
+    if (key === 'ready') return 'unpracticed';
+    if (DECOR_STATES.indexOf(key) < 0) return 'level2';
+    return key;
+  }
+
+  function decorBlankCounts() {
+    return { soon: 0, unpracticed: 0, practiced: 0, level1: 0, level2: 0, mastered: 0 };
+  }
+
+  /**
+   * Count the six states the real leaves are showing.
+   * `model` is a layout result and `options.states` is the same map `draw` uses.
+   * Returns a count object. An empty tree counts nothing.
+   */
+  function decorSourceCounts(model, options) {
+    var counts = decorBlankCounts();
+    var shoots = model && model.shoots || [];
+    for (var s = 0; s < shoots.length; s++) {
+      var leaves = shoots[s].leaves || [];
+      for (var i = 0; i < leaves.length; i++) {
+        counts[decorStateKey(leafState(options, shoots[s], leaves[i].index))] += 1;
+      }
+    }
+    return counts;
+  }
+
+  /**
+   * Stable seed for decorative placement.
+   * `learner` is the signed-in id, or '' when signed out. Leaf keys keep the
+   * same learner on the same tree from reshuffling. Returns an unsigned hash.
+   */
+  function decorSeed(model, learner) {
+    var h = mixHash(0x811c9dc5, learner || '');
+    var shoots = model && model.shoots || [];
+    for (var s = 0; s < shoots.length; s++) {
+      h = mixHash(h, shoots[s].id);
+      h = mixHash(h, shoots[s].course || '');
+      var leaves = shoots[s].leaves || [];
+      for (var i = 0; i < leaves.length; i++) h = mixHash(h, leaves[i].key);
+    }
+    return h >>> 0;
+  }
+
+  /**
+   * Deal `n` decorative states so the counts follow `source`.
+   * Largest remainder keeps the ratio, then a seeded shuffle assigns which
+   * leaf receives which state. `rand` is a mulberry32 stream. Returns an array.
+   */
+  function decorDeal(n, source, rand) {
+    var deck = [];
+    if (!(n > 0)) return deck;
+    var total = 0;
+    for (var i = 0; i < DECOR_STATES.length; i++) total += source[DECOR_STATES[i]] || 0;
+    var parts = [];
+    var used = 0;
+    for (var s = 0; s < DECOR_STATES.length; s++) {
+      var exact = total > 0 ? n * ((source[DECOR_STATES[s]] || 0) / total) : n / DECOR_STATES.length;
+      var take = Math.floor(exact);
+      parts.push({ key: DECOR_STATES[s], exact: exact, n: take, index: s });
+      used += take;
+    }
+    var rest = parts.slice().sort(function (a, b) {
+      var gap = (b.exact - b.n) - (a.exact - a.n);
+      if (gap) return gap;
+      return a.index - b.index;
+    });
+    var cursor = 0;
+    while (used < n) {
+      rest[cursor % rest.length].n += 1;
+      used += 1;
+      cursor += 1;
+    }
+    for (var p = 0; p < parts.length; p++) {
+      for (var c = 0; c < parts[p].n; c++) deck.push(parts[p].key);
+    }
+    for (var j = deck.length - 1; j > 0; j--) {
+      var swap = Math.floor(rand() * (j + 1));
+      var tmp = deck[j];
+      deck[j] = deck[swap];
+      deck[swap] = tmp;
+    }
+    return deck;
+  }
+
+  /**
+   * Wide pad around a course or limb label anchor.
+   * `clear` is a labelClear point and `chars` is the label length.
+   * Returns a world box, or null when the anchor is missing.
+   */
+  function decorLabelPad(clear, chars) {
+    if (!clear || !isFinite(clear.x) || !isFinite(clear.y)) return null;
+    var span = 24 + (chars || 1) * 16;
+    var x0 = clear.ox < 0 ? clear.x - span : clear.x - 6;
+    var x1 = clear.ox < 0 ? clear.x + 6 : clear.x + span;
+    return { x0: x0, y0: clear.y - 22, x1: x1, y1: clear.y + 18 };
+  }
+
+  /**
+   * Spatial index of disks and pads decorative leaves must miss.
+   * `cell` is the bin size in world units. Returns `{ addDisk, addPad, blocked }`.
+   */
+  function decorIndex(cell) {
+    var bins = Object.create(null);
+    var disks = [];
+    var pads = [];
+    function cover(x0, y0, x1, y1, fn) {
+      var ix0 = Math.floor(x0 / cell);
+      var ix1 = Math.floor(x1 / cell);
+      var iy0 = Math.floor(y0 / cell);
+      var iy1 = Math.floor(y1 / cell);
+      for (var ix = ix0; ix <= ix1; ix++) {
+        for (var iy = iy0; iy <= iy1; iy++) fn(ix + ':' + iy);
+      }
+    }
+    function push(key, item) {
+      (bins[key] || (bins[key] = [])).push(item);
+    }
+    return {
+      addDisk: function (disk) {
+        var index = disks.length;
+        disks.push(disk);
+        cover(disk.x - disk.r, disk.y - disk.r, disk.x + disk.r, disk.y + disk.r, function (key) {
+          push(key, { kind: 'd', i: index });
+        });
+      },
+      addPad: function (pad) {
+        var index = pads.length;
+        pads.push(pad);
+        cover(pad.x0, pad.y0, pad.x1, pad.y1, function (key) {
+          push(key, { kind: 'p', i: index });
+        });
+      },
+      blocked: function (x, y, r) {
+        var seenD = Object.create(null);
+        var seenP = Object.create(null);
+        var hit = false;
+        cover(x - r, y - r, x + r, y + r, function (key) {
+          var list = bins[key];
+          if (!list || hit) return;
+          for (var n = 0; n < list.length; n++) {
+            var item = list[n];
+            if (item.kind === 'd') {
+              if (seenD[item.i]) continue;
+              seenD[item.i] = 1;
+              var disk = disks[item.i];
+              if (Math.hypot(disk.x - x, disk.y - y) < disk.r + r) hit = true;
+            } else {
+              if (seenP[item.i]) continue;
+              seenP[item.i] = 1;
+              var pad = pads[item.i];
+              if (x >= pad.x0 - r && x <= pad.x1 + r && y >= pad.y0 - r && y <= pad.y1 + r) hit = true;
+            }
+          }
+        });
+        return hit;
+      }
+    };
+  }
+
+  /**
+   * Blockers for real leaves and for label anchors the badges sit on.
+   * `model` is a layout result. Returns a decorIndex.
+   */
+  function decorBlocks(model) {
+    var index = decorIndex(28);
+    var shoots = model.shoots || [];
+    for (var s = 0; s < shoots.length; s++) {
+      var shoot = shoots[s];
+      var leaves = shoot.leaves || [];
+      var shootPad = decorLabelPad(shoot.labelClear, String(shoot.course || shoot.id || '').length + 2);
+      if (shootPad) index.addPad(shootPad);
+      for (var i = 0; i < leaves.length; i++) {
+        var leaf = leaves[i];
+        var fan = leafFanPoint(leaf);
+        var reach = leaf.clearRadius > 0 ? leaf.clearRadius * 0.72 : Math.abs(leafDrawScale(leaf)) * DECOR_REAL_REACH;
+        if (!(reach > 1)) reach = 4;
+        var outward = leaf.outward || { x: 1, y: 0 };
+        var skillClear = labelClearPoint({ x: leaf.x, y: leaf.y }, outward, [leaf]);
+        /* A corridor from the petiole through the fan to the badge anchor.
+           Lateral gaps between twigs stay open. */
+        for (var step = 0; step <= 4; step++) {
+          var u = step / 4;
+          index.addDisk({
+            x: leaf.x + (skillClear.x - leaf.x) * u,
+            y: leaf.y + (skillClear.y - leaf.y) * u,
+            r: reach
+          });
+        }
+      }
+      var twigs = shoot.twigs || [];
+      for (var t = 0; t < twigs.length; t++) {
+        var twig = twigs[t];
+        if (!twig.tip) continue;
+        var chapterClear = labelClearPoint(
+          twig.tip,
+          labelOutward(twig.tip.x, twig.dir ? twig.dir.x : 1),
+          leaves
+        );
+        index.addDisk({ x: chapterClear.x, y: chapterClear.y, r: 14 });
+      }
+    }
+    var limbs = model.limbs || [];
+    for (var n = 0; n < limbs.length; n++) {
+      var limb = limbs[n];
+      var limbPad = decorLabelPad(limb.labelClear, String(limb.discipline || limb.id || '').length);
+      if (limbPad) index.addPad(limbPad);
+    }
+    return index;
+  }
+
+  function decorInCrown(bounds, x, y) {
+    if (!bounds || !isFinite(bounds.minX)) return false;
+    var margin = 3;
+    return x > bounds.minX + margin && x < bounds.maxX - margin && y > bounds.minY + margin && y < bounds.maxY - margin;
+  }
+
+  /**
+   * One short background twig with two or three leaves, or nothing if it hits
+   * a real leaf or a label pad. `index` gains the leaves that are kept.
+   * Returns true when the cluster is placed.
+   */
+  function decorTryCluster(index, bounds, leaves, twigs, origin, dir, twigLen, leafScale, rand, cap) {
+    if (leaves.length >= cap) return false;
+    var spin = (rand() * 2 - 1) * 20;
+    var axis = rotateVec(norm(dir.x, dir.y), spin);
+    var start = { x: origin.x, y: origin.y };
+    var tip = { x: start.x + axis.x * twigLen, y: start.y + axis.y * twigLen };
+    var side = norm(-axis.y, axis.x);
+    var count = rand() > 0.72 ? 3 : 2;
+    var made = [];
+    for (var i = 0; i < count; i++) {
+      if (leaves.length + made.length >= cap) break;
+      var along = twigLen * (0.58 + i * 0.16);
+      var lateral = (i % 2 === 0 ? 1 : -1) * twigLen * (0.08 + rand() * 0.12);
+      var scale = leafScale * (0.58 + rand() * 0.22);
+      var px = start.x + axis.x * along + side.x * lateral;
+      var py = start.y + axis.y * along + side.y * lateral;
+      var leafDir = rotateVec(axis, (i - (count - 1) / 2) * 16);
+      var rot = Math.atan2(leafDir.y, leafDir.x) * 180 / Math.PI + 90;
+      var leaf = { x: px, y: py, rot: rot, scale: scale };
+      var fan = leafUserPoint(leaf, 0, -34);
+      var reach = Math.abs(scale) * DECOR_SELF_REACH;
+      if (!decorInCrown(bounds, fan.x, fan.y) || !decorInCrown(bounds, px, py)) continue;
+      if (index.blocked(fan.x, fan.y, reach) || index.blocked(px, py, reach * 0.35)) continue;
+      leaf.fanX = fan.x;
+      leaf.fanY = fan.y;
+      leaf.reach = reach;
+      made.push(leaf);
+    }
+    if (!made.length) return false;
+    if (index.blocked((start.x + tip.x) / 2, (start.y + tip.y) / 2, 2)) return false;
+    twigs.push({ x0: start.x, y0: start.y, x1: tip.x, y1: tip.y });
+    for (var m = 0; m < made.length; m++) {
+      leaves.push(made[m]);
+      index.addDisk({ x: made[m].fanX, y: made[m].fanY, r: made[m].reach });
+    }
+    return true;
+  }
+
+  /**
+   * Place decorative twigs in the open parts of the crown.
+   * `rand` is the position stream, so a later state shuffle cannot move them.
+   * Returns `{ leaves, twigs }`. Leaves do not yet have states.
+   */
+  function placeDecorative(model, rand) {
+    var leaves = [];
+    var twigs = [];
+    var bounds = model && model.bounds;
+    var shoots = model && model.shoots || [];
+    if (!shoots.length || !bounds) return { leaves: leaves, twigs: twigs };
+    var index = decorBlocks(model);
+    var style = model.style || STYLE_DEFAULTS;
+    var treeSize = style.tree_size > 0 ? style.tree_size : 1;
+    var twigMul = style.twig_length > 0 ? style.twig_length : STYLE_DEFAULTS.twig_length;
+    var baseTwig = METRICS.twigLength * treeSize * twigMul;
+    var leafScale = modelLeafScale(model);
+    var realCount = 0;
+    for (var n = 0; n < shoots.length; n++) realCount += (shoots[n].leaves || []).length;
+    var cap = Math.max(8, Math.min(180, Math.round(Math.max(realCount, 4) * 0.85)));
+    var thickness = (style.twig_thickness > 0 ? style.twig_thickness : 1) * treeSize;
+    for (var s = 0; s < shoots.length; s++) {
+      var shoot = shoots[s];
+      if (!shoot.base || !shoot.dir || !(shoot.length > 0)) continue;
+      var side = norm(-shoot.dir.y, shoot.dir.x);
+      var ranked = (shoot.twigs || []).slice().sort(function (a, b) {
+        var da = (a.base.x - shoot.base.x) * shoot.dir.x + (a.base.y - shoot.base.y) * shoot.dir.y;
+        var db = (b.base.x - shoot.base.x) * shoot.dir.x + (b.base.y - shoot.base.y) * shoot.dir.y;
+        return da - db;
+      });
+      var marks = [{ dist: shoot.length * 0.14, dir: null }];
+      for (var twigIndex = 0; twigIndex < ranked.length; twigIndex++) {
+        var realTwig = ranked[twigIndex];
+        if (!realTwig.base) continue;
+        var dist = (realTwig.base.x - shoot.base.x) * shoot.dir.x + (realTwig.base.y - shoot.base.y) * shoot.dir.y;
+        marks.push({ dist: dist, dir: realTwig.dir || null });
+      }
+      marks.push({ dist: shoot.length * 0.8, dir: null });
+      for (var gap = 0; gap < marks.length - 1; gap++) {
+        if (leaves.length >= cap) break;
+        var span = marks[gap + 1].dist - marks[gap].dist;
+        if (span < baseTwig * 0.28) continue;
+        var at = (marks[gap].dist + marks[gap + 1].dist) / 2;
+        var along = {
+          x: shoot.base.x + shoot.dir.x * at,
+          y: shoot.base.y + shoot.dir.y * at
+        };
+        var neighbor = marks[gap].dir || marks[gap + 1].dir;
+        var sign = 1;
+        if (neighbor) {
+          var dot = neighbor.x * side.x + neighbor.y * side.y;
+          sign = dot >= 0 ? -1 : 1;
+        } else if (rand() < 0.5) sign = -1;
+        var outward = { x: side.x * sign, y: side.y * sign };
+        var twigLen = baseTwig * (0.32 + rand() * 0.12);
+        var near = baseTwig * (0.36 + rand() * 0.08);
+        var origin = { x: along.x + outward.x * near, y: along.y + outward.y * near };
+        if (decorTryCluster(index, bounds, leaves, twigs, origin, outward, twigLen, leafScale, rand, cap)) continue;
+        var far = baseTwig * (0.72 + rand() * 0.1);
+        var fallback = { x: along.x + outward.x * far, y: along.y + outward.y * far };
+        decorTryCluster(index, bounds, leaves, twigs, fallback, outward, twigLen, leafScale, rand, cap);
+      }
+    }
+    var limbs = model.limbs || [];
+    for (var limbIndex = 0; limbIndex < limbs.length; limbIndex++) {
+      var limb = limbs[limbIndex];
+      if (!limb.curve) continue;
+      var onLimb = [];
+      for (var k = 0; k < shoots.length; k++) {
+        if (shoots[k].limb === limb.id) onLimb.push(shoots[k]);
+      }
+      onLimb.sort(function (a, b) { return a.t - b.t; });
+      var marks = [0.18];
+      for (var m = 0; m < onLimb.length; m++) marks.push(onLimb[m].t);
+      marks.push(0.88);
+      for (var gap = 0; gap < marks.length - 1; gap++) {
+        if (leaves.length >= cap) break;
+        if (marks[gap + 1] - marks[gap] < 0.14) continue;
+        var at = (marks[gap] + marks[gap + 1]) / 2;
+        var point = pointOnCurve(limb.curve, at);
+        var tangent = tangentOnCurve(limb.curve, at);
+        var perp = upwardPerp(tangent);
+        var len = baseTwig * (0.34 + rand() * 0.12);
+        var origin = { x: point.x + perp.x * len, y: point.y + perp.y * len };
+        decorTryCluster(index, bounds, leaves, twigs, origin, perp, len, leafScale, rand, cap);
+      }
+    }
+    for (var w = 0; w < twigs.length; w++) twigs[w].width = Math.max(1.1, 2.4 * thickness);
+    return { leaves: leaves, twigs: twigs };
+  }
+
+  function decorLayoutStamp(leaves, twigs) {
+    var h = 0x811c9dc5;
+    for (var i = 0; i < leaves.length; i++) {
+      h = mixHash(h, leaves[i].x.toFixed(2));
+      h = mixHash(h, leaves[i].y.toFixed(2));
+      h = mixHash(h, leaves[i].rot.toFixed(2));
+      h = mixHash(h, leaves[i].scale.toFixed(4));
+    }
+    for (var t = 0; t < twigs.length; t++) {
+      h = mixHash(h, twigs[t].x0.toFixed(2));
+      h = mixHash(h, twigs[t].y0.toFixed(2));
+      h = mixHash(h, twigs[t].x1.toFixed(2));
+      h = mixHash(h, twigs[t].y1.toFixed(2));
+    }
+    return h.toString(16);
+  }
+
+  function decorStateStamp(leaves) {
+    var h = 0x811c9dc5;
+    for (var i = 0; i < leaves.length; i++) h = mixHash(h, leaves[i].state || '');
+    return h.toString(16);
+  }
+
+  function decorBoundsOf(leaves, twigs) {
+    var box = null;
+    function grow(x, y, r) {
+      if (!isFinite(x) || !isFinite(y)) return;
+      if (!(r > 0)) r = 1;
+      if (!box) box = { minX: x - r, minY: y - r, maxX: x + r, maxY: y + r };
+      else {
+        if (x - r < box.minX) box.minX = x - r;
+        if (y - r < box.minY) box.minY = y - r;
+        if (x + r > box.maxX) box.maxX = x + r;
+        if (y + r > box.maxY) box.maxY = y + r;
+      }
+    }
+    for (var i = 0; i < leaves.length; i++) {
+      grow(leaves[i].x, leaves[i].y, leaves[i].reach || 4);
+      grow(leaves[i].fanX, leaves[i].fanY, leaves[i].reach || 4);
+    }
+    for (var t = 0; t < twigs.length; t++) {
+      grow(twigs[t].x0, twigs[t].y0, twigs[t].width || 2);
+      grow(twigs[t].x1, twigs[t].y1, twigs[t].width || 2);
+    }
+    if (!box) return null;
+    box.minX -= 4;
+    box.minY -= 4;
+    box.maxX += 4;
+    box.maxY += 4;
+    return box;
+  }
+
+  /**
+   * Plan the decorative crown for `model`.
+   * `options.states` matches `draw`. `options.learner` is the signed-in id,
+   * or '' for the signed-out tree. Positions depend on the tree and learner
+   * only; state counts change which art each leaf uses. Returns the plan.
+   */
+  function decorativePlan(model, options) {
+    var empty = {
+      seed: 0,
+      learner: '',
+      opacity: DECOR_OPACITY,
+      leaves: [],
+      twigs: [],
+      source: decorBlankCounts(),
+      counts: decorBlankCounts(),
+      box: null,
+      layoutStamp: '0',
+      stateStamp: '0'
+    };
+    if (!model || !model.shoots) return empty;
+    options = options || {};
+    var learner = options.learner || '';
+    var source = decorSourceCounts(model, options);
+    var seed = decorSeed(model, learner);
+    var ratio = DECOR_STATES.map(function (key) { return source[key]; }).join(',');
+    var memoKey = seed + '|' + poseStamp(model) + '|' + ratio;
+    if (decorMemo.key === memoKey && decorMemo.plan) return decorMemo.plan;
+    var placed = placeDecorative(model, mulberry32(seed));
+    var deck = decorDeal(placed.leaves.length, source, mulberry32(mixHash(seed, 'states')));
+    var counts = decorBlankCounts();
+    for (var i = 0; i < placed.leaves.length; i++) {
+      var state = deck[i] || 'level2';
+      placed.leaves[i].state = state;
+      counts[state] += 1;
+    }
+    var plan = {
+      seed: seed,
+      learner: learner,
+      opacity: DECOR_OPACITY,
+      leaves: placed.leaves,
+      twigs: placed.twigs,
+      source: source,
+      counts: counts,
+      box: decorBoundsOf(placed.leaves, placed.twigs),
+      layoutStamp: decorLayoutStamp(placed.leaves, placed.twigs),
+      stateStamp: decorStateStamp(placed.leaves)
+    };
+    decorMemo.key = memoKey;
+    decorMemo.plan = plan;
+    return plan;
+  }
+
+  /**
+   * Zoom bucket for the decorative bitmap. A factor near 1.2 stays put.
+   * `zoom` is the camera scale. Returns an integer from -2 to 3.
+   */
+  function decorZoomBucket(zoom) {
+    var z = zoom > 0 && isFinite(zoom) ? zoom : 1;
+    var bucket = Math.round(Math.log(z) / Math.LN2);
+    if (bucket < -2) bucket = -2;
+    if (bucket > 3) bucket = 3;
+    return bucket;
+  }
+
+  function decorHex(hex, night) {
+    if (!night) return hex;
+    var n = parseInt(String(hex).slice(1), 16);
+    if (!isFinite(n)) return hex;
+    function lift(channel) {
+      return Math.max(0, Math.min(255, Math.round(channel * 0.78 + 58)));
+    }
+    function byte(channel) {
+      var text = lift(channel).toString(16);
+      return text.length < 2 ? '0' + text : text;
+    }
+    return '#' + byte((n >> 16) & 255) + byte((n >> 8) & 255) + byte(n & 255);
+  }
+
+  function decorInk() {
+    if (decorInkCache) return decorInkCache;
+    var Ctor = typeof Path2D === 'function' ? Path2D : function PathStub(d) { this.d = d; };
+    decorInkCache = {
+      budScales: new Ctor(BUD_SCALES),
+      closedScales: new Ctor(CLOSED_SCALES),
+      burstScales: new Ctor(BURST_SCALES),
+      burstTips: new Ctor(BURST_TIPS),
+      burstPetiole: new Ctor(BURST_PETIOLE),
+      halfPetiole: new Ctor(HALF_PETIOLE)
+    };
+    return decorInkCache;
+  }
+
+  /**
+   * Paint one decorative leaf in symbol space. No glow and no sparkle.
+   * `state` is one of the six keys. `night` lightens the ink on a dark sky.
+   */
+  function paintDecorLeaf(ctx, state, night) {
+    var geom = stageGeometry(state);
+    var paths = leafPaths();
+    var extra = decorInk();
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    if (geom.kind === 'fan') {
+      ctx.fillStyle = decorHex(geom.fill || '#2f9a45', night);
+      ctx.fill(paths.blade);
+      ctx.strokeStyle = decorHex('#4a3018', night);
+      ctx.lineWidth = 3.2;
+      ctx.stroke(paths.petiole);
+      return;
+    }
+    if (geom.kind === 'half') {
+      ctx.fillStyle = decorHex(geom.fill || '#5eae52', night);
+      ctx.fill(paths.half);
+      ctx.strokeStyle = decorHex('#4a3018', night);
+      ctx.lineWidth = 3.2;
+      ctx.stroke(extra.halfPetiole);
+      return;
+    }
+    if (geom.art === 'burst') {
+      ctx.fillStyle = decorHex('#6ea85a', night);
+      ctx.strokeStyle = decorHex('#2f6a32', night);
+      ctx.lineWidth = 1.6;
+      ctx.fill(extra.burstScales);
+      ctx.stroke(extra.burstScales);
+      ctx.fillStyle = decorHex('#b6e38a', night);
+      ctx.strokeStyle = decorHex('#3d8a40', night);
+      ctx.fill(extra.burstTips);
+      ctx.stroke(extra.burstTips);
+      ctx.strokeStyle = decorHex('#3d6b34', night);
+      ctx.lineWidth = 3;
+      ctx.stroke(extra.burstPetiole);
+      return;
+    }
+    if (geom.key === 'soon') {
+      ctx.fillStyle = decorHex('#8a5a32', night);
+      ctx.strokeStyle = decorHex('#4a2c16', night);
+      ctx.lineWidth = 2.2;
+      ctx.fill(paths.bud);
+      ctx.stroke(paths.bud);
+      ctx.strokeStyle = decorHex('#e4c39a', night);
+      ctx.lineWidth = 1.7;
+      ctx.stroke(extra.budScales);
+      ctx.strokeStyle = decorHex('#6b4a2a', night);
+      ctx.lineWidth = 3;
+      ctx.stroke(paths.budPetiole);
+      return;
+    }
+    ctx.fillStyle = decorHex('#3f8f46', night);
+    ctx.strokeStyle = decorHex('#1e5a28', night);
+    ctx.lineWidth = 2.2;
+    ctx.fill(paths.closed);
+    ctx.stroke(paths.closed);
+    ctx.strokeStyle = decorHex('#d7f5c8', night);
+    ctx.lineWidth = 1.5;
+    ctx.stroke(extra.closedScales);
+    ctx.strokeStyle = decorHex('#2f6b32', night);
+    ctx.lineWidth = 3;
+    ctx.stroke(paths.closedPetiole);
+  }
+
+  function decorPixels(box, bucket) {
+    var zoom = Math.pow(2, bucket);
+    var w = Math.ceil((box.maxX - box.minX) * zoom);
+    var h = Math.ceil((box.maxY - box.minY) * zoom);
+    var edge = bucket >= 2 ? 1280 : (bucket >= 0 ? 960 : 640);
+    var maxPx = 1280 * 720;
+    var longEdge = Math.max(w, h);
+    var scale = longEdge > edge ? edge / longEdge : 1;
+    w = Math.max(2, Math.round(w * scale));
+    h = Math.max(2, Math.round(h * scale));
+    if (w * h > maxPx) {
+      var fit = Math.sqrt(maxPx / (w * h));
+      w = Math.max(2, Math.round(w * fit));
+      h = Math.max(2, Math.round(h * fit));
+    }
+    return { w: w, h: h };
+  }
+
+  function decorCacheKey(plan, bucket, night) {
+    return plan.layoutStamp + '|' + plan.stateStamp + '|' + bucket + '|' + (night ? 'n' : 'd');
+  }
+
+  /**
+   * Rasterize `plan` once. The caller caches the canvas by zoom bucket.
+   * `bucket` selects the pixel cap and `night` selects the ink.
+   * Returns `{ canvas, box, bucket, night, opacity, pixels }`.
+   */
+  function buildDecorEntry(plan, bucket, night) {
+    var px = decorPixels(plan.box, bucket);
+    var canvas = document.createElement('canvas');
+    canvas.width = px.w;
+    canvas.height = px.h;
+    canvas.setAttribute('data-decor', '1');
+    var ctx = canvas.getContext('2d');
+    var bw = plan.box.maxX - plan.box.minX;
+    var bh = plan.box.maxY - plan.box.minY;
+    var opacity = night ? DECOR_OPACITY_NIGHT : DECOR_OPACITY;
+    ctx.setTransform(px.w / bw, 0, 0, px.h / bh, -plan.box.minX * px.w / bw, -plan.box.minY * px.h / bh);
+    ctx.globalAlpha = opacity;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = decorHex(night ? '#c4a07a' : '#9a6840', false);
+    for (var t = 0; t < plan.twigs.length; t++) {
+      var twig = plan.twigs[t];
+      ctx.lineWidth = twig.width || 2;
+      ctx.beginPath();
+      ctx.moveTo(twig.x0, twig.y0);
+      ctx.lineTo(twig.x1, twig.y1);
+      ctx.stroke();
+    }
+    for (var i = 0; i < plan.leaves.length; i++) {
+      var leaf = plan.leaves[i];
+      ctx.save();
+      ctx.translate(leaf.x, leaf.y);
+      ctx.rotate(leaf.rot * Math.PI / 180);
+      ctx.scale(leaf.scale, leaf.scale);
+      paintDecorLeaf(ctx, leaf.state, night);
+      ctx.restore();
+    }
+    return {
+      canvas: canvas,
+      box: plan.box,
+      bucket: bucket,
+      night: !!night,
+      opacity: opacity,
+      pixels: px.w * px.h
+    };
+  }
+
+  function decorStateOf(svg) {
+    if (!decorStates || !svg) return null;
+    var state = decorStates.get(svg);
+    if (!state) {
+      state = {
+        entries: [],
+        builds: 0,
+        token: 0,
+        pending: '',
+        plan: null,
+        enabled: false,
+        wantKey: ''
+      };
+      decorStates.set(svg, state);
+    }
+    return state;
+  }
+
+  function findDecorEntry(state, key) {
+    if (!state) return null;
+    for (var i = 0; i < state.entries.length; i++) {
+      if (state.entries[i].key === key) return state.entries[i];
+    }
+    return null;
+  }
+
+  function rememberDecorEntry(state, entry) {
+    state.entries.push(entry);
+    while (state.entries.length > DECOR_CACHE_MAX) {
+      var victim = -1;
+      for (var i = 0; i < state.entries.length; i++) {
+        var item = state.entries[i];
+        if (item === entry) continue;
+        if (item.canvas && item.canvas.parentNode) continue;
+        victim = i;
+        break;
+      }
+      if (victim < 0) break;
+      var drop = state.entries.splice(victim, 1)[0];
+      if (drop.canvas) {
+        drop.canvas.width = 0;
+        drop.canvas.height = 0;
+      }
+    }
+  }
+
+  function decorPanToken(svg) {
+    var state = svg && decorStates && decorStates.get(svg);
+    if (!state || !state.enabled || !state.plan) return '0';
+    return state.plan.layoutStamp + '.' + state.plan.stateStamp;
+  }
+
+  function removeDecor(svg) {
+    var host = svg && svg.querySelector && svg.querySelector('#decorLayer');
+    if (host && host.parentNode) host.parentNode.removeChild(host);
+  }
+
+  function fitDecorFrame(host, box) {
+    host.setAttribute('data-x0', box.minX.toFixed(2));
+    host.setAttribute('data-y0', box.minY.toFixed(2));
+    host.setAttribute('data-x1', box.maxX.toFixed(2));
+    host.setAttribute('data-y1', box.maxY.toFixed(2));
+    var fo = host.querySelector('foreignObject');
+    if (!fo) {
+      fo = svgEl('foreignObject', { 'pointer-events': 'none' });
+      host.appendChild(fo);
+    }
+    fo.setAttribute('x', String(box.minX));
+    fo.setAttribute('y', String(box.minY));
+    fo.setAttribute('width', String(Math.max(1, box.maxX - box.minX)));
+    fo.setAttribute('height', String(Math.max(1, box.maxY - box.minY)));
+    fo.setAttribute('pointer-events', 'none');
+    return fo;
+  }
+
+  /**
+   * Keep the decorative host behind `#treeWorld` and cull it like a twig.
+   * A pan bitmap hides it with `data-pan` so the snapshot is not drawn twice.
+   */
+  function cullDecorHost(host, view) {
+    if (!host) return;
+    var outside = !!(view && boxOutside(view, host));
+    if (outside) host.setAttribute('data-culled', '1');
+    else host.removeAttribute('data-culled');
+    if (host.getAttribute('data-pan') === '1' || outside) host.setAttribute('display', 'none');
+    else host.removeAttribute('display');
+  }
+
+  function ensureDecorHost(svg, world, plan) {
+    var parent = world.parentNode || svg;
+    var host = parent.querySelector('#decorLayer');
+    if (!host) {
+      host = svgEl('g', {
+        id: 'decorLayer',
+        class: 'decor-layer',
+        'pointer-events': 'none',
+        'aria-hidden': 'true'
+      });
+      host.style.pointerEvents = 'none';
+    }
+    if (host.parentNode !== parent || host.nextSibling !== world) parent.insertBefore(host, world);
+    fitDecorFrame(host, plan.box);
+    host.setAttribute('data-layout', plan.layoutStamp);
+    host.setAttribute('data-states', plan.stateStamp);
+    host.setAttribute('pointer-events', 'none');
+    return host;
+  }
+
+  function mountDecorCanvas(svg, entry) {
+    var host = svg.querySelector('#decorLayer');
+    if (!host || !entry || !entry.canvas) return;
+    var fo = host.querySelector('foreignObject') || fitDecorFrame(host, entry.box);
+    var canvas = entry.canvas;
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+    canvas.style.display = 'block';
+    canvas.style.pointerEvents = 'none';
+    var shown = fo.querySelectorAll('canvas');
+    for (var i = 0; i < shown.length; i++) {
+      if (shown[i] !== canvas && shown[i].parentNode) shown[i].parentNode.removeChild(shown[i]);
+    }
+    if (canvas.parentNode !== fo) fo.appendChild(canvas);
+    host.setAttribute('data-ready', '1');
+    host.setAttribute('data-bucket', String(entry.bucket));
+    host.setAttribute('data-night', entry.night ? '1' : '0');
+    host.setAttribute('data-opacity', String(entry.opacity));
+    host.setAttribute('data-key', entry.key || '');
+  }
+
+  function setDecorPanHidden(svg, hidden) {
+    var host = svg && svg.querySelector && svg.querySelector('#decorLayer');
+    if (!host) return;
+    if (hidden) {
+      host.setAttribute('data-pan', '1');
+      host.setAttribute('display', 'none');
+      return;
+    }
+    host.removeAttribute('data-pan');
+    cullDecorHost(host, null);
+  }
+
+  /**
+   * Bitmap for this svg, plan, bucket, and night, building it on a miss.
+   * Returns the cache entry, or null when there is nothing to paint.
+   */
+  function decorBitmapFor(svg, bucket, night) {
+    var state = decorStateOf(svg);
+    if (!state || !state.enabled || !state.plan || !state.plan.box || !state.plan.leaves.length) return null;
+    if (typeof document === 'undefined') return null;
+    var key = decorCacheKey(state.plan, bucket, night);
+    var hit = findDecorEntry(state, key);
+    if (hit) return hit;
+    var entry = buildDecorEntry(state.plan, bucket, night);
+    entry.key = key;
+    state.builds += 1;
+    rememberDecorEntry(state, entry);
+    return entry;
+  }
+
+  function scheduleDecorBuild(svg, bucket, night, key) {
+    var state = decorStateOf(svg);
+    if (!state || state.pending === key || findDecorEntry(state, key)) return;
+    state.token += 1;
+    var token = state.token;
+    state.pending = key;
+    setTimeout(function () {
+      if (!state || state.token !== token || state.pending !== key) return;
+      state.pending = '';
+      if (typeof document !== 'undefined' && document.hidden) return;
+      var entry = decorBitmapFor(svg, bucket, night);
+      if (!entry || state.wantKey !== key) return;
+      mountDecorCanvas(svg, entry);
+    }, 0);
+  }
+
+  /**
+   * Mount the decorative layer for this draw, or remove it when decor is off.
+   * The bitmap build is scheduled so a zoom step does not rasterize inline.
+   * `options.decor === true` turns the layer on. Other draws leave it off.
+   */
+  function syncDecorative(svg, world, model, options) {
+    var state = decorStateOf(svg);
+    if (!state || !world) return;
+    if (!options || options.decor !== true || !model) {
+      state.enabled = false;
+      state.plan = null;
+      state.wantKey = '';
+      removeDecor(svg);
+      return;
+    }
+    var plan = decorativePlan(model, options);
+    state.enabled = true;
+    state.plan = plan;
+    if (!plan.leaves.length || !plan.box) {
+      state.wantKey = '';
+      removeDecor(svg);
+      return;
+    }
+    var bucket = decorZoomBucket(options.zoom || 1);
+    var night = labelNight();
+    var key = decorCacheKey(plan, bucket, night);
+    state.wantKey = key;
+    var host = ensureDecorHost(svg, world, plan);
+    cullDecorHost(host, options.view);
+    var hit = findDecorEntry(state, key);
+    if (hit) mountDecorCanvas(svg, hit);
+    else if (host.getAttribute('data-key') !== key) host.setAttribute('data-ready', '0');
+    if (!hit) scheduleDecorBuild(svg, bucket, night, key);
+  }
+
+  /**
+   * Rasterize and mount the decorative bitmap for `options.zoom`.
+   * Resolves true when a bitmap is showing. A second call in the same bucket,
+   * with the same layout, ratio, and night mode, does not paint again.
+   */
+  function ensureDecor(svg, model, options) {
+    if (!svg || !model) return Promise.resolve(false);
+    var world = svg.querySelector('#treeWorld');
+    if (!world) return Promise.resolve(false);
+    options = options || {};
+    var opts = {};
+    Object.keys(options).forEach(function (key) { opts[key] = options[key]; });
+    opts.decor = true;
+    syncDecorative(svg, world, model, opts);
+    var state = decorStateOf(svg);
+    if (!state || !state.wantKey || !state.plan || !state.plan.box) return Promise.resolve(false);
+    state.token += 1;
+    state.pending = '';
+    var night = labelNight();
+    var entry = decorBitmapFor(svg, decorZoomBucket(opts.zoom || 1), night);
+    if (!entry) return Promise.resolve(false);
+    mountDecorCanvas(svg, entry);
+    var host = svg.querySelector('#decorLayer');
+    if (host) cullDecorHost(host, opts.view);
+    return Promise.resolve(true);
+  }
+
+  /**
+   * Read the mounted decorative layer for tests.
+   * `svg` is the tree svg. Returns null when decor was never enabled.
+   */
+  function decorSnapshot(svg) {
+    var state = svg && decorStates && decorStates.get(svg);
+    if (!state || !state.plan) return null;
+    var host = svg.querySelector('#decorLayer');
+    var leaves = [];
+    for (var i = 0; i < state.plan.leaves.length; i++) {
+      var leaf = state.plan.leaves[i];
+      leaves.push({
+        x: leaf.x,
+        y: leaf.y,
+        rot: leaf.rot,
+        scale: leaf.scale,
+        state: leaf.state,
+        fanX: leaf.fanX,
+        fanY: leaf.fanY
+      });
+    }
+    return {
+      leaves: leaves,
+      twigs: state.plan.twigs.length,
+      source: state.plan.source,
+      counts: state.plan.counts,
+      layoutStamp: state.plan.layoutStamp,
+      stateStamp: state.plan.stateStamp,
+      opacity: host ? host.getAttribute('data-opacity') : '',
+      pointerEvents: host ? (host.getAttribute('pointer-events') || '') : '',
+      ready: host ? host.getAttribute('data-ready') : '',
+      night: host ? host.getAttribute('data-night') : '',
+      bucket: host ? host.getAttribute('data-bucket') : '',
+      culled: host ? host.getAttribute('data-culled') === '1' : false,
+      sparkles: host ? host.querySelectorAll('.sparkle, [data-sparkle]').length : 0,
+      leafNodes: host ? host.querySelectorAll('.leaf').length : 0,
+      builds: state.builds,
+      entries: state.entries.length
+    };
+  }
+
+  /**
+   * Draw the decorative bitmap under the tree raster.
+   * `canvas` is the overview bitmap, `panBox` its world box, `entry` the decor cache.
+   */
+  function compositeDecor(canvas, panBox, entry) {
+    if (!canvas || !panBox || !entry || !entry.canvas || !entry.box) return;
+    if (!(canvas.width > 0) || !(entry.canvas.width > 0)) return;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    var held = document.createElement('canvas');
+    held.width = canvas.width;
+    held.height = canvas.height;
+    var heldCtx = held.getContext('2d');
+    if (!heldCtx) return;
+    heldCtx.drawImage(canvas, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    var pw = panBox.maxX - panBox.minX;
+    var ph = panBox.maxY - panBox.minY;
+    if (!(pw > 0) || !(ph > 0)) {
+      ctx.drawImage(held, 0, 0);
+      held.width = 0;
+      held.height = 0;
+      return;
+    }
+    var dx = (entry.box.minX - panBox.minX) / pw * canvas.width;
+    var dy = (entry.box.minY - panBox.minY) / ph * canvas.height;
+    var dw = (entry.box.maxX - entry.box.minX) / pw * canvas.width;
+    var dh = (entry.box.maxY - entry.box.minY) / ph * canvas.height;
+    ctx.drawImage(entry.canvas, dx, dy, dw, dh);
+    ctx.drawImage(held, 0, 0);
+    held.width = 0;
+    held.height = 0;
+  }
+
   function draw(svg, model, options) {
     if (!model) return;
     frameWork.draws += 1;
@@ -3193,6 +4156,7 @@
       }
       syncLabelLayers(world, model, options);
     }
+    syncDecorative(svg, world, model, options || {});
     restoreBadgeFocus(world, focusKey);
     applyTargetHighlight(world, options && options.selected);
     syncSparkles(svg);
@@ -3597,14 +4561,14 @@
     return !!panPixels(overviewBox(model.bounds, svg), zoom, ratio);
   }
 
-  function panSignature(zoom, options) {
+  function panSignature(zoom, options, svg) {
     options = options || {};
     var dpr = options.dpr > 0 ? options.dpr : deviceRatio();
     var reduced = options.reducedMotion ? '1' : '0';
     var night = labelNight() ? '1' : '0';
     var w = options.viewW || 0;
     var h = options.viewH || 0;
-    return night + '|' + reduced + '|' + dpr.toFixed(3) + '|' + Number(zoom).toFixed(4) + '|' + w + 'x' + h + '|m' + measureGen;
+    return night + '|' + reduced + '|' + dpr.toFixed(3) + '|' + Number(zoom).toFixed(4) + '|' + w + 'x' + h + '|m' + measureGen + '|d' + decorPanToken(svg);
   }
 
   function panMarkup(svg, box, px) {
@@ -3736,6 +4700,7 @@
       if (world) world.style.display = '';
       state.hidWorld = false;
     }
+    setDecorPanHidden(svg, false);
   }
 
   function dropPanCanvas(state) {
@@ -3760,6 +4725,7 @@
     state.pending = null;
     state.box = null;
     state.pixels = 0;
+    state.composited = false;
     hidePanImage(svg, state);
     dropPanCanvas(state);
   }
@@ -3779,7 +4745,7 @@
       invalidatePanBitmap(svg);
       return Promise.resolve(false);
     }
-    var sig = panSignature(zoom, options);
+    var sig = panSignature(zoom, options, svg);
     if (state.ready && state.sig === sig && state.image && state.image.width > 0) return Promise.resolve(true);
     if (state.pending && state.pending.sig === sig) return state.pending.promise;
     if (state.pending) {
@@ -3803,6 +4769,9 @@
         return false;
       }
       if (state.image && state.image !== canvas) dropPanCanvas(state);
+      var decorEntry = decorBitmapFor(svg, decorZoomBucket(zoom), labelNight());
+      if (decorEntry) compositeDecor(canvas, box, decorEntry);
+      state.composited = !!decorEntry;
       state.image = canvas;
       mountPanCanvas(svg, canvas);
       state.box = box;
@@ -3827,15 +4796,15 @@
   function usePanBitmap(svg, model, zoom, on, options) {
     var state = svg && panStates && panStates.get(svg);
     if (!on) {
-      if (state) hidePanImage(svg, state);
-      else hidePanImage(svg, null);
+      hidePanImage(svg, state);
       return false;
     }
     if (!state || !state.ready || !state.image || state.image.width <= 0 || !state.box) return false;
-    if (state.sig !== panSignature(zoom, options)) return false;
+    if (state.sig !== panSignature(zoom, options, svg)) return false;
     var box = state.box;
     placePanCanvas(state.image, box, zoom, options && options.viewX || 0, options && options.viewY || 0);
     state.image.style.display = '';
+    setDecorPanHidden(svg, true);
     var world = svg.querySelector('#treeWorld');
     if (world && world.style.display !== 'none') {
       world.style.display = 'none';
@@ -3859,7 +4828,7 @@
   function panBitmapMatches(svg, zoom, options) {
     var state = svg && panStates && panStates.get(svg);
     if (!state || !state.ready) return false;
-    return state.sig === panSignature(zoom, options);
+    return state.sig === panSignature(zoom, options, svg);
   }
 
   /**
@@ -3953,6 +4922,37 @@
     leafUserPoint: leafUserPoint,
     leafContains: leafContains,
     leafRadiusOf: leafRadiusOf,
+    decorativePlan: decorativePlan,
+    decorZoomBucket: decorZoomBucket,
+    ensureDecor: ensureDecor,
+    decorSnapshot: decorSnapshot,
+    decorStats: function (svg) {
+      var state = svg && decorStates && decorStates.get(svg);
+      if (!state) return { builds: 0, entries: 0, pending: '' };
+      return { builds: state.builds, entries: state.entries.length, pending: state.pending || '' };
+    },
+    decorComposited: function (svg) {
+      var state = svg && panStates && panStates.get(svg);
+      return !!(state && state.ready && state.composited);
+    },
+    panPixel: function (svg, x, y) {
+      var state = svg && panStates && panStates.get(svg);
+      if (!state || !state.ready || !state.image || !state.box) return null;
+      var canvas = state.image;
+      var box = state.box;
+      var bw = box.maxX - box.minX;
+      var bh = box.maxY - box.minY;
+      if (!(bw > 0) || !(bh > 0) || !(canvas.width > 0)) return null;
+      var px = Math.round((x - box.minX) / bw * (canvas.width - 1));
+      var py = Math.round((y - box.minY) / bh * (canvas.height - 1));
+      if (px < 0 || py < 0 || px >= canvas.width || py >= canvas.height) return null;
+      var ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+      var data = ctx.getImageData(px, py, 1, 1).data;
+      return { r: data[0], g: data[1], b: data[2], a: data[3] };
+    },
+    DECOR_OPACITY: DECOR_OPACITY,
+    DECOR_CACHE_MAX: DECOR_CACHE_MAX,
     leafPaths: leafPaths,
     stageGeometry: stageGeometry,
     demoStage: demoStage,

@@ -121,6 +121,8 @@
       view: viewport(),
       labelLayers: true,
       reducedMotion: reducedMotionOn(),
+      decor: true,
+      learner: api && api.learner ? api.learner() : '',
       selected: target ? { kind: target.kind === 'leaf' ? 'skill' : target.kind, id: target.id } : null
     };
   }
@@ -223,19 +225,32 @@
     return x0 >= -pad && y0 >= -pad && x1 <= size.w + pad && y1 <= size.h + pad;
   }
 
+  /* A reveal waits one frame so a night-mode rebuild cannot re-hold sparkles
+     in the same turn that released them. paint and zoom cancel the wait. */
+  var bitmapShow = 0;
+
+  function cancelBitmapShow() {
+    bitmapShow += 1;
+  }
+
   function showReadyBitmap() {
     if (!svg || !model || covered || !root.GinkgoRender) return;
-    /* The overview signature is zoom-only: the bitmap is the whole tree and
-       the canvas position applies the camera. A same-zoom build can finish
-       after a badge click and would cover the vector highlight, so a fly or
-       a held target keeps the vectors up. */
-    if (flying || crispHold) return;
-    if (!overviewHold && !treeOnScreen()) return;
-    var opts = panOptions();
-    if (!root.GinkgoRender.usePanBitmap(svg, model, view.k, true, opts)) return;
-    fastCamera = true;
-    root.GinkgoRender.holdSparkles(true);
-    applyCamera();
+    cancelBitmapShow();
+    var gen = bitmapShow;
+    requestAnimationFrame(function () {
+      if (gen !== bitmapShow || covered || !svg || !model || !root.GinkgoRender) return;
+      /* The overview signature is zoom-only: the bitmap is the whole tree and
+         the canvas position applies the camera. A same-zoom build can finish
+         after a badge click and would cover the vector highlight, so a fly or
+         a held target keeps the vectors up. */
+      if (flying || crispHold) return;
+      if (!overviewHold && !treeOnScreen()) return;
+      var opts = panOptions();
+      if (!root.GinkgoRender.usePanBitmap(svg, model, view.k, true, opts)) return;
+      fastCamera = true;
+      root.GinkgoRender.holdSparkles(true);
+      applyCamera();
+    });
   }
 
   function scheduleBitmap() {
@@ -287,6 +302,7 @@
 
   function paint() {
     if (!svg || !model || covered || !root.GinkgoRender) return;
+    cancelBitmapShow();
     overviewHold = false;
     var opts = panOptions();
     root.GinkgoRender.holdSparkles(false);
@@ -305,6 +321,7 @@
      matches this zoom. Skips the per-leaf redraw. */
   function tryOverviewPan() {
     if (!svg || !model || !root.GinkgoRender || covered) return false;
+    cancelBitmapShow();
     var onScreen = treeOnScreen();
     if (!onScreen && !overviewHold) return false;
     var opts = panOptions();
@@ -372,6 +389,7 @@
    * whole tree redraws immediately so the overview bitmap can rebuild.
    */
   function noteZoom() {
+    cancelBitmapShow();
     if (svg && model && root.GinkgoRender) {
       root.GinkgoRender.usePanBitmap(svg, model, view.k, false, panOptions());
       root.GinkgoRender.holdSparkles(false);
@@ -723,6 +741,7 @@
     var nodes = world.querySelectorAll('.leaf');
     for (var i = nodes.length - 1; i >= 0; i--) {
       var node = nodes[i];
+      if (node.closest && node.closest('#decorLayer')) continue;
       if (node.getAttribute('data-culled') === '1') continue;
       var leaf = leafByKey[node.getAttribute('data-leaf')];
       if (!leaf) continue;
@@ -1012,6 +1031,7 @@
 
   function pauseMotion() {
     cancelZoomSettle();
+    cancelBitmapShow();
     var pending = !!rememberTimer || (drag && drag.moved) || !!pinch;
     if (rememberTimer) {
       clearTimeout(rememberTimer);
@@ -1121,6 +1141,7 @@
         bitmapTimer = 0;
       }
       overviewHold = false;
+      cancelBitmapShow();
       if (!svg || !root.GinkgoRender) return;
       root.GinkgoRender.holdSparkles(false);
       root.GinkgoRender.usePanBitmap(svg, model, view.k, false, panOptions());

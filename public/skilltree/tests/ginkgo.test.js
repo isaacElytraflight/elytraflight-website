@@ -3992,6 +3992,340 @@ async function live(ctx) {
     assert.strictEqual(reduced.paused, true);
     await p._ctx.close();
   });
+
+  await test('ginkgo decorative leaves follow the learner mix and stay click-through', async () => {
+    const p = await newPage(null, { virtual: true, viewport: { width: 1280, height: 800 } });
+    await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await p.waitForFunction(() => window.GinkgoRender && window.GinkgoRender.decorativePlan && window.GinkgoLive, { timeout: 20000 });
+    const mix = await p.evaluate(async () => {
+      const R = window.GinkgoRender;
+      const order = ['soon', 'unpracticed', 'practiced', 'level1', 'level2', 'mastered'];
+      const mixRow = ['soon', 'soon', 'soon', 'soon', 'unpracticed', 'practiced', 'practiced', 'level1', 'level2', 'mastered'];
+      const chapters = {};
+      const states = {};
+      ['c1', 'c2'].forEach((course, index) => {
+        chapters[course] = mixRow.map((state, i) => ({ id: course + '-ch' + i, title: 'Ch ' + i, skills: [course + '-s' + i] }));
+        states['s' + index] = mixRow.slice();
+      });
+      const shape = {
+        version: 1,
+        trunk: { height: 520, base_half_width: 34, top_half_width: 12 },
+        limbs: [{ id: 'limb', discipline: 'Math', base_t: 0.72, side: 'right', angle: 48, length: 340, bend: -36 }],
+        shoots: [
+          { id: 's0', limb: 'limb', t: 0.32, angle: -18, length: 260, course: 'c1' },
+          { id: 's1', limb: 'limb', t: 0.7, angle: 22, length: 240, course: 'c2' }
+        ]
+      };
+      const model = R.layout(shape, chapters, {});
+      const plan = R.decorativePlan(model, { states: states, learner: 'ada' });
+      const again = R.decorativePlan(model, { states: states, learner: 'ada' });
+      const soon = { s0: Array(10).fill('soon'), s1: Array(10).fill('soon') };
+      const shifted = R.decorativePlan(model, { states: soon, learner: 'ada' });
+      const other = R.decorativePlan(model, { states: states, learner: 'bea' });
+      const signedOut = R.decorativePlan(model, { states: states, learner: '' });
+      const signedOutAgain = R.decorativePlan(model, { states: states, learner: '' });
+      const total = order.reduce((sum, key) => sum + plan.source[key], 0);
+      const ratioOk = order.every(key => Math.abs(plan.counts[key] - plan.leaves.length * plan.source[key] / total) < 1.01);
+      const samePos = plan.leaves.every((leaf, i) => leaf.x === again.leaves[i].x && leaf.y === again.leaves[i].y && leaf.rot === again.leaves[i].rot && leaf.scale === again.leaves[i].scale);
+      let overlaps = 0;
+      const reals = [];
+      model.shoots.forEach(shoot => shoot.leaves.forEach(leaf => {
+        reals.push({ fan: R.leafUserPoint(leaf, 0, -34), r: leaf.clearRadius > 0 ? leaf.clearRadius * 0.72 : Math.abs(leaf.scale) * 48 });
+      }));
+      plan.leaves.forEach(leaf => {
+        reals.forEach(real => {
+          if (Math.hypot(leaf.fanX - real.fan.x, leaf.fanY - real.fan.y) < real.r * 0.9) overlaps += 1;
+        });
+      });
+      function labelPad(clear, chars) {
+        if (!clear) return null;
+        const span = 24 + chars * 16;
+        const x0 = clear.ox < 0 ? clear.x - span : clear.x - 6;
+        const x1 = clear.ox < 0 ? clear.x + 6 : clear.x + span;
+        return { x0: x0, y0: clear.y - 22, x1: x1, y1: clear.y + 18 };
+      }
+      let labelHits = 0;
+      const pads = [];
+      model.limbs.forEach(limb => {
+        const pad = labelPad(limb.labelClear, String(limb.discipline || limb.id).length);
+        if (pad) pads.push(pad);
+      });
+      model.shoots.forEach(shoot => {
+        const pad = labelPad(shoot.labelClear, String(shoot.course || '').length + 2);
+        if (pad) pads.push(pad);
+      });
+      plan.leaves.forEach(leaf => {
+        pads.forEach(pad => {
+          if (leaf.fanX >= pad.x0 && leaf.fanX <= pad.x1 && leaf.fanY >= pad.y0 && leaf.fanY <= pad.y1) labelHits += 1;
+        });
+      });
+      document.documentElement.classList.add('sky-day');
+      document.documentElement.classList.remove('night-ui', 'sky-night');
+      const NS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(NS, 'svg');
+      svg.id = 'decorFixture';
+      svg.setAttribute('width', '900');
+      svg.setAttribute('height', '700');
+      svg.style.cssText = 'position:fixed;left:0;top:0;width:900px;height:700px;z-index:40;background:#102033';
+      const camera = document.createElementNS(NS, 'g');
+      const world = document.createElementNS(NS, 'g');
+      world.id = 'treeWorld';
+      camera.appendChild(world);
+      svg.appendChild(camera);
+      document.body.appendChild(svg);
+      const bounds = model.bounds;
+      const tx = 20 - bounds.minX;
+      const ty = 20 - bounds.minY;
+      camera.setAttribute('transform', 'translate(' + tx + ' ' + ty + ')');
+      const opts = {
+        states: states,
+        learner: 'ada',
+        decor: true,
+        zoom: 1,
+        dpr: 1,
+        reducedMotion: true,
+        labelLayers: true,
+        labels: { c1: 'One', c2: 'Two' },
+        view: { minX: bounds.minX, minY: bounds.minY, maxX: bounds.maxX, maxY: bounds.maxY },
+        viewW: 900,
+        viewH: 700
+      };
+      R.draw(svg, model, opts);
+      const beforeBuild = R.decorStats(svg).builds;
+      await R.ensureDecor(svg, model, opts);
+      await R.ensureDecor(svg, model, opts);
+      const snap = R.decorSnapshot(svg);
+      const host = svg.querySelector('#decorLayer');
+      const canvas = host.querySelector('canvas');
+      const fo = host.querySelector('foreignObject');
+      const fx = +fo.getAttribute('x');
+      const fy = +fo.getAttribute('y');
+      const fw = +fo.getAttribute('width');
+      const fh = +fo.getAttribute('height');
+      let alpha = 0;
+      const ctx = canvas.getContext('2d');
+      for (let i = 0; i < snap.leaves.length && alpha < 40; i++) {
+        const leaf = snap.leaves[i];
+        const px = Math.round((leaf.fanX - fx) / fw * (canvas.width - 1));
+        const py = Math.round((leaf.fanY - fy) / fh * (canvas.height - 1));
+        if (px < 0 || py < 0 || px >= canvas.width || py >= canvas.height) continue;
+        alpha = Math.max(alpha, ctx.getImageData(px, py, 1, 1).data[3]);
+      }
+      const rect = svg.getBoundingClientRect();
+      function clientOf(x, y) {
+        return { x: rect.left + tx + x, y: rect.top + ty + y };
+      }
+      let decorPass = 0;
+      let decorHitLeaf = 0;
+      snap.leaves.forEach(leaf => {
+        const at = clientOf(leaf.fanX, leaf.fanY);
+        const el = document.elementFromPoint(at.x, at.y);
+        const leafNode = el && el.closest && el.closest('.leaf');
+        const badge = el && el.closest && el.closest('.label-badge');
+        if (!leafNode && !badge) decorPass += 1;
+        else decorHitLeaf += 1;
+      });
+      const real = model.shoots[0].leaves[0];
+      const realFan = R.leafUserPoint(real, 0, -28);
+      const realAt = clientOf(realFan.x, realFan.y);
+      const realEl = document.elementFromPoint(realAt.x, realAt.y);
+      const realLeaf = !!(realEl && realEl.closest && realEl.closest('.leaf'));
+      const badgeNode = svg.querySelector('#labelLayers .label-badge');
+      let badgeHit = false;
+      if (badgeNode) {
+        const bx = (+badgeNode.getAttribute('data-x0') + +badgeNode.getAttribute('data-x1')) / 2;
+        const by = (+badgeNode.getAttribute('data-y0') + +badgeNode.getAttribute('data-y1')) / 2;
+        const at = clientOf(bx, by);
+        const el = document.elementFromPoint(at.x, at.y);
+        badgeHit = !!(el && el.closest && el.closest('.label-badge'));
+      }
+      const far = R.decorSnapshot(svg);
+      R.draw(svg, model, Object.assign({}, opts, { view: { minX: 1e6, minY: 1e6, maxX: 1e6 + 10, maxY: 1e6 + 10 } }));
+      const culled = svg.querySelector('#decorLayer').getAttribute('data-culled') === '1';
+      R.draw(svg, model, opts);
+      const shown = svg.querySelector('#decorLayer').getAttribute('data-culled') !== '1';
+      document.documentElement.classList.remove('sky-day');
+      document.documentElement.classList.add('night-ui');
+      const dayBuilds = R.decorStats(svg).builds;
+      await R.ensureDecor(svg, model, opts);
+      const nightSnap = R.decorSnapshot(svg);
+      await new Promise(resolve => setTimeout(resolve, 40));
+      const afterLate = R.decorStats(svg).builds;
+      const bucketSame = R.decorZoomBucket(4) === R.decorZoomBucket(4.6);
+      await R.ensureDecor(svg, model, Object.assign({}, opts, { zoom: 4 }));
+      const zoomBuilds = R.decorStats(svg).builds;
+      await R.ensureDecor(svg, model, Object.assign({}, opts, { zoom: 4.6 }));
+      const stayed = R.decorStats(svg).builds;
+      await R.ensureDecor(svg, model, Object.assign({}, opts, { zoom: 0.35 }));
+      const entries = R.decorStats(svg).entries;
+      const panOpts = Object.assign({}, opts, { zoom: 0.35, dpr: 1, viewW: 900, viewH: 700 });
+      R.draw(svg, model, panOpts);
+      const panOk = await R.ensurePanBitmap(svg, model, panOpts);
+      const showing = panOk && R.usePanBitmap(svg, model, 0.35, true, panOpts);
+      const composited = R.decorComposited(svg);
+      let panAlpha = 0;
+      if (panOk) {
+        nightSnap.leaves.forEach(leaf => {
+          const pixel = R.panPixel(svg, leaf.fanX, leaf.fanY);
+          if (pixel) panAlpha = Math.max(panAlpha, pixel.a);
+        });
+      }
+      const panHidden = svg.querySelector('#decorLayer').getAttribute('data-pan') === '1';
+      R.usePanBitmap(svg, model, 0.35, false, panOpts);
+      const panReleased = svg.querySelector('#decorLayer').getAttribute('data-pan') !== '1';
+      const anims = document.getAnimations().filter(anim => {
+        const node = anim.effect && anim.effect.target;
+        return node && node.closest && node.closest('#decorFixture #decorLayer');
+      }).length;
+      svg.remove();
+      return {
+        leaves: plan.leaves.length,
+        twigs: plan.twigs.length,
+        ratioOk,
+        samePos,
+        layoutStable: plan.layoutStamp === shifted.layoutStamp,
+        signedOutStable: signedOut.layoutStamp === signedOutAgain.layoutStamp,
+        statesShift: plan.stateStamp !== shifted.stateStamp,
+        learnerDiff: plan.layoutStamp !== other.layoutStamp,
+        signedOut: signedOut.learner === '',
+        overlaps,
+        labelHits,
+        ready: snap.ready,
+        pointer: snap.pointerEvents,
+        opacity: snap.opacity,
+        alpha,
+        leafNodes: snap.leafNodes,
+        sparkles: snap.sparkles,
+        buildsOnce: R.decorStats(svg).builds >= 0 && snap.builds === beforeBuild + 1,
+        decorPass,
+        decorHitLeaf,
+        realLeaf,
+        badgeHit: badgeNode ? badgeHit : true,
+        hadBadge: !!badgeNode,
+        culled,
+        shown,
+        night: nightSnap.night,
+        nightOpacity: nightSnap.opacity,
+        dayBuilds,
+        afterLate,
+        nightBuilds: nightSnap.builds,
+        bucketSame,
+        zoomBuilds,
+        stayed,
+        entries,
+        cacheMax: R.DECOR_CACHE_MAX,
+        panOk,
+        showing,
+        composited,
+        panAlpha,
+        panHidden,
+        panReleased,
+        anims,
+        farLeaves: far.leaves.length
+      };
+    });
+    assert.ok(mix.leaves >= 8 && mix.twigs >= 2, JSON.stringify(mix));
+    assert.strictEqual(mix.ratioOk, true, JSON.stringify(mix));
+    assert.strictEqual(mix.samePos, true, 'a second plan moved the leaves');
+    assert.strictEqual(mix.layoutStable, true, 'progress changed decorative positions');
+    assert.strictEqual(mix.signedOutStable, true, 'the signed-out crown moved');
+    assert.strictEqual(mix.statesShift, true, 'a new ratio kept the old states');
+    assert.strictEqual(mix.learnerDiff, true, 'a second learner reused the first placement');
+    assert.strictEqual(mix.signedOut, true);
+    assert.strictEqual(mix.overlaps, 0, 'decorative fans sit on real leaves');
+    assert.strictEqual(mix.labelHits, 0, 'decorative fans sit on course labels');
+    assert.strictEqual(mix.ready, '1');
+    assert.strictEqual(mix.pointer, 'none');
+    assert.strictEqual(mix.opacity, '0.36');
+    assert.ok(mix.alpha > 30 && mix.alpha < 170, 'day alpha ' + mix.alpha);
+    assert.strictEqual(mix.leafNodes, 0);
+    assert.strictEqual(mix.sparkles, 0);
+    assert.strictEqual(mix.buildsOnce, true, JSON.stringify(mix));
+    assert.ok(mix.decorPass > 0, 'no decorative point was click-through ' + JSON.stringify(mix));
+    assert.strictEqual(mix.realLeaf, true, 'a real leaf was not the hit');
+    assert.strictEqual(mix.badgeHit, true, 'a label badge was not the hit');
+    assert.strictEqual(mix.culled, true);
+    assert.strictEqual(mix.shown, true);
+    assert.strictEqual(mix.night, '1');
+    assert.strictEqual(mix.nightOpacity, '0.44');
+    assert.ok(mix.nightBuilds > mix.dayBuilds, JSON.stringify(mix));
+    assert.strictEqual(mix.afterLate, mix.nightBuilds, 'a stale bitmap build mounted');
+    assert.strictEqual(mix.bucketSame, true);
+    assert.strictEqual(mix.stayed, mix.zoomBuilds, 'a 1.2 zoom rebuilt the bitmap');
+    assert.ok(mix.entries <= mix.cacheMax, JSON.stringify(mix));
+    assert.strictEqual(mix.panOk, true, JSON.stringify(mix));
+    assert.strictEqual(mix.showing, true, JSON.stringify(mix));
+    assert.strictEqual(mix.composited, true);
+    assert.ok(mix.panAlpha > 10, 'overview bitmap missed the decorative layer ' + mix.panAlpha);
+    assert.strictEqual(mix.panHidden, true);
+    assert.strictEqual(mix.panReleased, true);
+    assert.strictEqual(mix.anims, 0);
+
+    await p.waitForFunction(() => {
+      const host = document.querySelector('#ginkgoTree #decorLayer');
+      return host && host.getAttribute('data-ready') === '1' && document.querySelectorAll('#ginkgoTree .leaf').length > 20;
+    }, { timeout: 20000 });
+    const signed = await p.evaluate(() => {
+      const order = ['soon', 'unpracticed', 'practiced', 'level1', 'level2', 'mastered'];
+      const dom = { soon: 0, unpracticed: 0, practiced: 0, level1: 0, level2: 0, mastered: 0 };
+      document.querySelectorAll('#ginkgoTree .leaf').forEach(node => {
+        let key = node.getAttribute('data-state');
+        if (key === 'ready') key = 'unpracticed';
+        if (order.indexOf(key) >= 0) dom[key] += 1;
+      });
+      const snap = window.GinkgoRender.decorSnapshot(document.getElementById('ginkgoTree'));
+      return {
+        dom: dom,
+        source: snap.source,
+        stamp: snap.layoutStamp,
+        pointer: snap.pointerEvents,
+        sparkles: snap.sparkles,
+        leafNodes: snap.leafNodes
+      };
+    });
+    assert.deepStrictEqual(signed.source, signed.dom, JSON.stringify(signed));
+    assert.strictEqual(signed.pointer, 'none');
+    assert.strictEqual(signed.sparkles, 0);
+    assert.strictEqual(signed.leafNodes, 0);
+    const decorClick = await p.evaluate(() => {
+      const svg = document.getElementById('ginkgoTree');
+      const snap = window.GinkgoRender.decorSnapshot(svg);
+      const cam = window.GinkgoLive.camera();
+      const rect = svg.getBoundingClientRect();
+      for (let i = 0; i < snap.leaves.length; i++) {
+        const leaf = snap.leaves[i];
+        const x = rect.left + cam.x + leaf.fanX * cam.k;
+        const y = rect.top + cam.y + leaf.fanY * cam.k;
+        if (x < rect.left || y < rect.top || x > rect.right || y > rect.bottom) continue;
+        const el = document.elementFromPoint(x, y);
+        if (!el || (el.closest && (el.closest('.leaf') || el.closest('.label-badge')))) continue;
+        return { x: x, y: y };
+      }
+      return null;
+    });
+    assert.ok(decorClick, 'no on-screen decorative leaf was free of a real hit target');
+    await p.mouse.click(decorClick.x, decorClick.y);
+    const quiet = await p.evaluate(() => document.getElementById('panel').classList.contains('open'));
+    assert.strictEqual(quiet, false, 'a decorative leaf opened the panel');
+    const skill = await p.evaluate(() => window.GinkgoLive.clientPoint('sinusoid-resp'));
+    assert.ok(skill && skill.x > 0, JSON.stringify(skill));
+    await p.mouse.click(skill.x, skill.y);
+    await p.waitForSelector('#panel.open #panelTitle', { timeout: 4000 });
+    const opened = await p.evaluate(() => document.getElementById('panelTitle').textContent);
+    assert.ok(opened && opened.length > 0, opened);
+    const stamp = signed.stamp;
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await p.waitForFunction(() => {
+      const host = document.querySelector('#ginkgoTree #decorLayer');
+      return host && host.getAttribute('data-ready') === '1';
+    }, { timeout: 20000 });
+    const reloaded = await p.evaluate(() => {
+      const snap = window.GinkgoRender.decorSnapshot(document.getElementById('ginkgoTree'));
+      return snap.layoutStamp;
+    });
+    assert.strictEqual(reloaded, stamp, 'reload moved the decorative crown');
+    await p._ctx.close();
+  });
 }
 
 async function overview(ctx) {
