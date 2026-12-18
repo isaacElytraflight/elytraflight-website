@@ -15713,6 +15713,24 @@ async function test(name, fn) {
       const cancelK = Live.camera().k;
       await new Promise(resolve => setTimeout(resolve, 480));
       const cancel = { held: Math.abs(Live.camera().k - cancelK) < 1e-6, changed: Math.abs(cancelK - kBeforeCancel) > 0.01 };
+      const preTap = Live.camera();
+      Live.highlight('delta', true);
+      const hostRect = svg.getBoundingClientRect();
+      let spot = null;
+      for (let y = 6; y < hostRect.height && !spot; y += 16) {
+        for (let x = 6; x < hostRect.width && !spot; x += 16) {
+          const el = document.elementFromPoint(hostRect.left + x, hostRect.top + y);
+          if (el && !el.closest('.label-badge') && !el.closest('.leaf')) spot = { x: hostRect.left + x, y: hostRect.top + y };
+        }
+      }
+      if (!spot) throw new Error('no empty tap point');
+      svg.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 6, clientX: spot.x, clientY: spot.y, button: 0 }));
+      svg.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 6, clientX: spot.x + 2, clientY: spot.y + 2, button: 0 }));
+      await new Promise(resolve => setTimeout(resolve, 520));
+      const postTap = Live.camera();
+      const tapFly = {
+        moved: Math.abs(postTap.x - preTap.x) > 2 || Math.abs(postTap.y - preTap.y) > 2 || Math.abs(postTap.k - preTap.k) > 0.02
+      };
       const preDrag = Live.camera();
       Live.highlight('delta', true);
       svg.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 7, clientX: 120, clientY: 120, button: 0 }));
@@ -15735,6 +15753,16 @@ async function test(name, fn) {
       const staleBitmap = {
         world: worldNow ? worldNow.style.display : 'missing',
         bitmap: R.panBitmapVisible(svg),
+        ring: svg.querySelectorAll('#ginkgoTargets .leaf-target').length
+      };
+      Live.highlight('', false);
+      let clearedBitmap = false;
+      for (let i = 0; i < 15 && !clearedBitmap; i++) {
+        await new Promise(resolve => setTimeout(resolve, 40));
+        clearedBitmap = R.panBitmapVisible(svg);
+      }
+      const clearedHold = {
+        bitmap: clearedBitmap,
         ring: svg.querySelectorAll('#ginkgoTargets .leaf-target').length
       };
       document.documentElement.classList.add('sky-night');
@@ -15787,8 +15815,10 @@ async function test(name, fn) {
         keyRepeat: keyRepeat,
         incremental: incremental,
         cancel: cancel,
+        tapFly: tapFly,
         dragFly: dragFly,
         staleBitmap: staleBitmap,
+        clearedHold: clearedHold,
         night: night,
         day: day,
         phone: phone
@@ -15845,11 +15875,14 @@ async function test(name, fn) {
     assert.strictEqual(report.incremental.running, true);
     assert.strictEqual(report.cancel.changed, true);
     assert.strictEqual(report.cancel.held, true);
+    assert.strictEqual(report.tapFly.moved, true, JSON.stringify(report.tapFly));
     assert.ok(Math.abs(report.dragFly.dx - 80) < 1 && Math.abs(report.dragFly.dy - 40) < 1, JSON.stringify(report.dragFly));
     assert.strictEqual(report.dragFly.held, true, JSON.stringify(report.dragFly));
     assert.strictEqual(report.staleBitmap.world, '', JSON.stringify(report.staleBitmap));
     assert.strictEqual(report.staleBitmap.bitmap, false, JSON.stringify(report.staleBitmap));
     assert.ok(report.staleBitmap.ring > 0, JSON.stringify(report.staleBitmap));
+    assert.strictEqual(report.clearedHold.bitmap, true, JSON.stringify(report.clearedHold));
+    assert.strictEqual(report.clearedHold.ring, 0);
     assert.strictEqual(report.night, '#10182a');
     assert.strictEqual(report.day, '#fffaf2');
     assert.ok(report.phone.width <= 390 && report.phone.width > 300, JSON.stringify(report.phone));

@@ -463,7 +463,8 @@
 
   function showTarget(kind, id, fly) {
     target = kind && id ? { kind: kind, id: id } : null;
-    if (target) crispHold = true;
+    /* A held target stays on vectors. Clearing it lets the overview bitmap return. */
+    crispHold = !!target;
     var cam = fly ? cameraFor(kind, id) : null;
     if (cam) flyTo(cam);
     else paint();
@@ -637,8 +638,6 @@
   function onPointerDown(e) {
     if (covered || (e.button != null && e.button !== 0)) return;
     if (e.target && e.target.closest && e.target.closest('.zoomctl')) return;
-    /* Freeze a fly before the drag or pinch origin is captured. */
-    stopFly();
     pointers[e.pointerId] = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY };
     if (svg.setPointerCapture) {
       try { svg.setPointerCapture(e.pointerId); } catch (err) { }
@@ -684,15 +683,9 @@
     var dy = e.clientY - drag.cy;
     if (!drag.moved && Math.hypot(dx, dy) > TAP) drag.moved = true;
     if (!drag.moved) return;
-    if (flying) {
-      stopFly();
-      drag.x = view.x;
-      drag.y = view.y;
-      drag.cx = e.clientX;
-      drag.cy = e.clientY;
-      dx = 0;
-      dy = 0;
-    }
+    /* A real drag cancels the fly and keeps the pointerdown anchor, so the
+       tree stays under the finger. A tap below this threshold does not. */
+    if (flying) stopFly();
     crispHold = false;
     view.x = drag.x + dx;
     view.y = drag.y + dy;
