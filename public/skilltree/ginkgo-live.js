@@ -285,6 +285,7 @@
   function fit() {
     stopFly();
     crispHold = false;
+    pressHit = null;
     if (!model || !svg || covered) return;
     var b = model.bounds;
     var pad = 48;
@@ -302,6 +303,7 @@
   function home(preferSaved) {
     stopFly();
     crispHold = false;
+    pressHit = null;
     if (preferSaved && restore()) return;
     if (!model || !svg || covered) return;
     var size = clientSize();
@@ -624,6 +626,7 @@
   function zoomAt(factor, cx, cy) {
     stopFly();
     crispHold = false;
+    pressHit = null;
     if (!model || covered || !isFinite(factor) || factor <= 0) return;
     var next = clamp(view.k * factor, 0.05, 8);
     var k = next / view.k;
@@ -655,7 +658,7 @@
       try { svg.setPointerCapture(e.pointerId); } catch (err) { }
     }
     if (pointerCount() === 1) {
-      drag = { x: view.x, y: view.y, cx: e.clientX, cy: e.clientY, moved: false };
+      drag = { x: view.x, y: view.y, k: view.k, cx: e.clientX, cy: e.clientY, moved: false };
       pinch = null;
       pressHit = hitAt(e.clientX, e.clientY);
     } else if (pointerCount() === 2) {
@@ -697,12 +700,13 @@
     var dy = e.clientY - drag.cy;
     if (!drag.moved && Math.hypot(dx, dy) > TAP) {
       drag.moved = true;
-      /* Take over at the camera where the fly is now. Reusing the pointerdown
-         translation would jump the tree backward and slip it under the finger. */
-      if (flying) {
+      /* Take over at the camera the user has now. A finished fly, wheel, zoom,
+         Fit, or Home may have moved it since the press. */
+      if (flying || view.x !== drag.x || view.y !== drag.y || view.k !== drag.k) {
         stopFly();
         drag.x = view.x;
         drag.y = view.y;
+        drag.k = view.k;
         drag.cx = e.clientX;
         drag.cy = e.clientY;
         dx = 0;
@@ -814,6 +818,7 @@
     if (covered) return;
     stopFly();
     crispHold = false;
+    pressHit = null;
     if (e.target && e.target.closest && e.target.closest('.zoomctl')) return;
     e.preventDefault();
     e.stopPropagation();

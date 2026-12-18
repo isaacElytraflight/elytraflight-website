@@ -15768,6 +15768,34 @@ async function test(name, fn) {
       else if (pressKind === 'course') pressHit = stroke('data-shoot', pressId, 'shoot-wood') === '#f0d78c';
       else if (pressKind === 'chapter') pressHit = stroke('data-twig', pressId, 'twig-wood') === '#f0d78c';
       const pressFly = { kind: pressKind, id: pressId, hit: pressHit };
+      Live.highlight('delta', true);
+      svg.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 11, clientX: 100, clientY: 100, button: 0 }));
+      await new Promise(resolve => setTimeout(resolve, 520));
+      const flown = Live.camera();
+      svg.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, cancelable: true, pointerId: 11, clientX: 190, clientY: 140, button: 0 }));
+      const afterHoldDrag = Live.camera();
+      svg.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 11, clientX: 190, clientY: 140, button: 0 }));
+      const holdDrag = {
+        dx: afterHoldDrag.x - flown.x,
+        dy: afterHoldDrag.y - flown.y
+      };
+      Live.home(false);
+      const heldBadge = svg.querySelector('.label-badge');
+      if (!heldBadge) throw new Error('no badge for a held zoom');
+      const heldBox = heldBadge.getBoundingClientRect();
+      const heldX = heldBox.left + heldBox.width / 2;
+      const heldY = heldBox.top + heldBox.height / 2;
+      picked = 'stay';
+      svg.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 12, clientX: heldX, clientY: heldY, button: 0 }));
+      const kBeforeZoom = Live.camera().k;
+      Live.zoomAt(1.18, 30, 30);
+      const kZoom = Live.camera().k;
+      svg.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 12, clientX: heldX + 1, clientY: heldY + 1, button: 0 }));
+      const zoomHold = {
+        zoomed: Math.abs(kZoom - kBeforeZoom) > 0.01,
+        keptK: Math.abs(Live.camera().k - kZoom) < 1e-6,
+        picked: picked
+      };
       Live.fit();
       R.invalidatePanBitmap(svg);
       Live.refresh();
@@ -15842,6 +15870,8 @@ async function test(name, fn) {
         tapFly: tapFly,
         dragFly: dragFly,
         pressFly: pressFly,
+        holdDrag: holdDrag,
+        zoomHold: zoomHold,
         staleBitmap: staleBitmap,
         clearedHold: clearedHold,
         night: night,
@@ -15905,6 +15935,10 @@ async function test(name, fn) {
     assert.ok(Math.abs(report.dragFly.dx - 40) < 1 && Math.abs(report.dragFly.dy) < 1, JSON.stringify(report.dragFly));
     assert.strictEqual(report.dragFly.held, true, JSON.stringify(report.dragFly));
     assert.strictEqual(report.pressFly.hit, true, JSON.stringify(report.pressFly));
+    assert.ok(Math.abs(report.holdDrag.dx) < 1 && Math.abs(report.holdDrag.dy) < 1, JSON.stringify(report.holdDrag));
+    assert.strictEqual(report.zoomHold.zoomed, true, JSON.stringify(report.zoomHold));
+    assert.strictEqual(report.zoomHold.keptK, true, JSON.stringify(report.zoomHold));
+    assert.strictEqual(report.zoomHold.picked, 'stay');
     assert.strictEqual(report.staleBitmap.world, '', JSON.stringify(report.staleBitmap));
     assert.strictEqual(report.staleBitmap.bitmap, false, JSON.stringify(report.staleBitmap));
     assert.ok(report.staleBitmap.ring > 0, JSON.stringify(report.staleBitmap));
