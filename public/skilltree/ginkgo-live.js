@@ -194,6 +194,7 @@
       if (camera.hasAttribute('transform')) camera.removeAttribute('transform');
       camera.style.transform = 'translate(' + view.x + 'px,' + view.y + 'px) scale(' + view.k + ')';
       placeGround();
+      applyHoverCursor();
       return;
     }
     if (camera.style.willChange) camera.style.willChange = '';
@@ -201,6 +202,7 @@
     if (camera.style.transformOrigin) camera.style.transformOrigin = '';
     camera.setAttribute('transform', 'translate(' + view.x + ' ' + view.y + ') scale(' + view.k + ')');
     placeGround();
+    applyHoverCursor();
   }
 
   function panOptions() {
@@ -319,6 +321,7 @@
     root.GinkgoRender.draw(svg, model, drawOptions());
     drawLinks();
     if (!flying && !crispHold) scheduleBitmap();
+    applyHoverCursor();
   }
 
   /* Pure translation while the whole tree is on screen, or a bitmap already
@@ -799,7 +802,8 @@
   }
 
   /* Hover uses the click hit test (badge, then playable leaf). Touch never
-     sticks a pointer cursor. Does not relayout badges or redraw. */
+     sticks a pointer cursor. Does not relayout badges or redraw. Camera
+     moves and paints call this too, so a stationary pointer stays honest. */
   function applyHoverCursor() {
     if (!svg || covered) {
       setTreeCursor('grab');
@@ -1124,7 +1128,6 @@
     covered = !!on;
     if (covered) {
       pauseMotion();
-      hoverPointerType = '';
       setTreeCursor('grab');
     } else if (model) paint();
   }

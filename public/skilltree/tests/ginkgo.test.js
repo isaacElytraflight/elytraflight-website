@@ -4472,8 +4472,20 @@ async function live(ctx) {
     await p.evaluate(() => window.GinkgoLive.setCovered(true));
     assert.strictEqual(await cursorOf(), 'grab', 'covering the tree restores grab');
     await p.evaluate(() => window.GinkgoLive.setCovered(false));
+    assert.strictEqual(await cursorOf(), 'pointer', 'uncovering restores the hover cursor under a stationary pointer');
     const afterCover = await p.evaluate(() => window.GinkgoLive.clientPoint('sinusoid-resp'));
     assert.strictEqual(await hover(afterCover), 'pointer');
+    await p.evaluate(() => window.GinkgoLive.fit());
+    await p.evaluate(() => new Promise(resolve => setTimeout(resolve, 500)));
+    const afterFit = await p.evaluate(pt => {
+      const leaf = window.GinkgoLive.clientPoint('sinusoid-resp');
+      return {
+        cursor: getComputedStyle(document.getElementById('ginkgoTree')).cursor,
+        stillOnLeaf: !!(leaf && Math.hypot(leaf.x - pt.x, leaf.y - pt.y) < 8)
+      };
+    }, afterCover);
+    assert.strictEqual(afterFit.stillOnLeaf, false, JSON.stringify(afterFit));
+    assert.strictEqual(afterFit.cursor, 'grab', 'fit under a stationary pointer restores grab ' + JSON.stringify(afterFit));
 
     const dragSky = await p.evaluate(() => {
       const svg = document.getElementById('ginkgoTree');
