@@ -5375,6 +5375,55 @@ async function live(ctx) {
     assert.strictEqual(after, false, 'classic UI does not open Ginkgo search');
     await classic._ctx.close();
   });
+
+  await test('ginkgo phase 6 search resets the active row, blocks dialogs, and returns from grid', async () => {
+    const p = await openGinkgoLive();
+    await p.click('#ginkgoSearchBtn');
+    await p.waitForSelector('#ginkgoSearchList .ginkgo-search-row');
+    await p.keyboard.press('ArrowDown');
+    const moved = await p.$eval('#ginkgoSearchList .ginkgo-search-row.is-active', el => el.getAttribute('data-id'));
+    await p.type('#ginkgoSearchInput', 'ee105');
+    await p.waitForSelector('#ginkgoSearchList .ginkgo-search-row[data-id="ee105-ucb"]');
+    const reset = await p.evaluate(() => {
+      const active = document.querySelector('#ginkgoSearchList .ginkgo-search-row.is-active');
+      const first = document.querySelector('#ginkgoSearchList .ginkgo-search-row');
+      return {
+        active: active && active.getAttribute('data-id'),
+        first: first && first.getAttribute('data-id')
+      };
+    });
+    assert.strictEqual(reset.active, reset.first, 'query edits highlight the top match');
+    assert.notStrictEqual(moved, reset.active);
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(() => document.getElementById('ginkgoSearchBack').hidden);
+
+    await p.click('#btnHelp');
+    await p.waitForSelector('#modalBack.open');
+    await p.evaluate(() => document.getElementById('btnHelp').focus());
+    await p.keyboard.press('/');
+    await p.keyboard.down('Control');
+    await p.keyboard.press('k');
+    await p.keyboard.up('Control');
+    assert.strictEqual(await searchIsOpen(p), false, 'search stays closed while a modal is open');
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(() => !document.getElementById('modalBack').classList.contains('open'));
+
+    await openTreeScope(p);
+    await p.click('#vGrid');
+    await closeTreeScope(p);
+    await p.waitForFunction(() => !document.getElementById('gridView').hidden && window.GinkgoLive.covered());
+    await p.click('#ginkgoSearchBtn');
+    await p.waitForSelector('#ginkgoSearchList .ginkgo-search-row[data-id="ee105-ucb"] .ginkgo-search-pick');
+    await p.click('#ginkgoSearchList .ginkgo-search-row[data-id="ee105-ucb"] .ginkgo-search-pick');
+    await p.waitForFunction(() => document.getElementById('treeView').hidden === false && !window.GinkgoLive.covered());
+    const view = await p.evaluate(() => ({
+      treeHidden: document.getElementById('treeView').hidden,
+      gridHidden: document.getElementById('gridView').hidden
+    }));
+    assert.strictEqual(view.treeHidden, false);
+    assert.strictEqual(view.gridHidden, true);
+    await p._ctx.close();
+  });
 }
 
 async function overview(ctx) {

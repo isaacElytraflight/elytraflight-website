@@ -130,7 +130,7 @@ Cross-module state that does not sit next to its feature: `progress` and the lea
 | 22 | `skilltree-exam.js` | 1291 | Timed exam and practice-exam host. `startCourseExam`, `renderExam`, `bindExamRemote` |
 | 23 | `skilltree-keys.js` | 53 | Global shortcuts. `setupKeyboard` |
 | 24 | `skilltree-ginkgo.js` | 243 | Ginkgo loader, hooks, and compact course panel. `loadGinkgoAssets`, `ginkgoHooks`, `openGinkgoCourse`, `closeGinkgoCourse`, `courseHasExam` (`learner` seeds decorative leaves) |
-| 25 | `skilltree-search.js` | 621 | Ginkgo search box. `openGinkgoSearch`, `closeGinkgoSearch`, `ginkgoSearchShortcut`, `bindGinkgoSearch` |
+| 25 | `skilltree-search.js` | 624 | Ginkgo search box. `openGinkgoSearch`, `closeGinkgoSearch`, `ginkgoSearchShortcut`, `bindGinkgoSearch` |
 | 26 | `skilltree.js` | 340 | Bootstrap, loaded last. `BASE_URL`, `init`. `window.__skillgrove` is still assigned at the end of `init` |
 
 Zoomed-out lights mode is painted by `#treeCanvas` (culled dots, edges, and course shapes); the DOM cards stay for hits and accessibility. Row order (balanced, adventurous, methodical) is computed by `assignRowLayers` in `public/skilltree/simcore.js`; the buttons are `#rowBalanced`, `#rowAdventurous`, `#rowMethodical`.

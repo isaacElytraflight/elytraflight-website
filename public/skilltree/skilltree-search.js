@@ -302,6 +302,9 @@
     if (app.profileStandalone && app.profileStandalone()) return true;
     const profile = document.getElementById('profilePage');
     if (profile && !profile.hidden) return true;
+    if (app.mb && app.mb.classList.contains('open')) return true;
+    if (app.treeScopeOpen && app.treeScopeOpen()) return true;
+    if (app.calcState && app.calcState.open) return true;
     return false;
   }
 
@@ -395,12 +398,11 @@
     const query = input.value || '';
     const rows = foldSearchText(query) ? rankedSearchResults(query) : emptyQueryCourses();
     list.replaceChildren();
+    activeIndex = 0;
     if (!rows.length) {
       list.append(app.el('p', { class: 'ginkgo-search-empty' }, query ? 'No matches' : 'No courses in this university'));
-      activeIndex = 0;
       return;
     }
-    if (activeIndex >= rows.length) activeIndex = 0;
     rows.forEach((item, i) => {
       const row = app.el('div', {
         class: 'ginkgo-search-row' + (i === activeIndex ? ' is-active' : ''),
@@ -468,6 +470,7 @@
       return;
     }
     if (item.kind === 'course' || item.kind === 'chapter' || item.kind === 'discipline') {
+      if (app.filter && app.filter.view !== 'tree' && app.setView) app.setView('tree');
       fitSearchBox(item.kind, item.id);
     }
   }
