@@ -516,12 +516,12 @@ test('symbolic grader accepts equivalent expressions and rejects others', () => 
 });
 
 test('video card subtitle follows the endorsed flag', () => {
-  const src = fs.readFileSync(path.join(PUB, 'skilltree.js'), 'utf8');
+  const src = fs.readFileSync(path.join(PUB, 'skilltree-panel.js'), 'utf8');
   const start = src.indexOf('const YT_ID = /^[A-Za-z0-9_-]{11}$/;');
   const end = src.indexOf('\nfunction renderPanel()');
   assert(start !== -1 && end > start, 'video card source');
   const el = (tag, props, ...kids) => ({ tag, props: props || {}, kids });
-  const recommendedVideoCard = new Function('el', src.slice(start, end) + '\nreturn recommendedVideoCard;')(el);
+  const recommendedVideoCard = new Function('app', src.slice(start, end) + '\nreturn recommendedVideoCard;')({ el });
   const kicker = video => {
     const card = recommendedVideoCard(video);
     assert(card, 'expected a card');

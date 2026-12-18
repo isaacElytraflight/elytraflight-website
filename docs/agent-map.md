@@ -12,7 +12,7 @@ Real-content tests keep structural invariants: every prerequisite exists, the gr
 
 ## Run budget
 
-- `bash tools/skilltree-content/show.sh <file> <function>` once. Do not re-read a range, a file you just edited, or `public/skilltree/skilltree.js`. Name functions, not line numbers.
+- `bash tools/skilltree-content/show.sh <file> <function>` once. Do not re-read a range, a file you just edited, or a whole Skill Tree module. Name functions, not line numbers.
 - Orientation is capped: the brief names the exact files and symbols to read. Read those with `show.sh` and start editing within about 15 tool calls. Do not survey the repo first (Dec 15 audit, #344).
 - Never start a dev server or static server by hand. `ui_test.sh` starts and stops its own (#344).
 - Run `wait_bugbot.sh`; do not read its source (#344).
@@ -33,7 +33,7 @@ App/UI-only change: targeted SKILLTREE_GREP test; no content batch.
 | Path | What it is |
 | --- | --- |
 | `public/skilltree/index.html` | Served page. Sidebar markup: `#todoBook`, `#panel`. Edit in place. |
-| `public/skilltree/skilltree.js` | Served app script: to-do sidebar, course scope picker, skill panel, quiz. Zoomed-out lights mode is painted by `#treeCanvas` (culled dots, edges, and course shapes); the DOM cards stay for hits and accessibility. Edit in place. |
+| `public/skilltree/skilltree.js` | Bootstrap, loaded last: `BASE_URL` and `init()`. Feature code lives in the `skilltree-*.js` modules below. |
 | `public/skilltree/skilltree.css` | Served layout for the sidebar, tree, and panel. Edit in place. |
 | `skilltree/app/template.html` | Offline demo page, including the `#panel` sidebar. Not what the site serves. |
 | `skilltree/app/parts/p3_js_a.js` | Demo script, first half (storage, tree, quiz). The site does not load this file. |
@@ -44,7 +44,7 @@ App/UI-only change: targeted SKILLTREE_GREP test; no content batch.
 | `skilltree/app/parts/p1k_katex.html` | Demo KaTeX, inlined for offline math. |
 | `skilltree/app/build_app.py` | Rebuilds the demo only. |
 
-**Cache bust.** `index.html` loads `skilltree.js?v=<hash>` and `simcore.js?v=<hash>`. Any PR that changes one of those scripts must set its `?v=` to the first 8 hex characters of the file's sha256 (`sha256sum public/skilltree/skilltree.js | cut -c1-8`). Run `bash tools/skilltree-content/bump_tokens.sh` once, on the final commit only, to rewrite every `?v=` token. Any PR that touches `index.html` must also run `node public/skilltree/tests/test-profile-fallbacks.mjs` (under a second).
+**Cache bust.** `index.html` loads each `skilltree*.js?v=<hash>` and `simcore.js?v=<hash>`. Any PR that changes one of those scripts must set its `?v=` to the first 8 hex characters of the file's sha256. Run `bash tools/skilltree-content/bump_tokens.sh` once, on the final commit only, to rewrite every `?v=` token. Any PR that touches `index.html` must also run `node public/skilltree/tests/test-profile-fallbacks.mjs` (under a second).
 
 ## UI work: test harness, symbol map, recipes
 
@@ -58,7 +58,7 @@ bash tools/skilltree-content/ui_test.sh --list [word]      # test names, capped 
 Do not set up npm, Chrome, or the server by hand. `test.js` needs `/usr/bin/google-chrome`, the server on :5000, and `public/skilltree/tests/node_modules/puppeteer-core`. The regex is case-insensitive and matches the test name. A run takes about 4 to 14 s. An unmatched name exits 1. A timeout is final: do not rerun it. Read one function by name instead of guessing a line range:
 
 ```bash
-bash tools/skilltree-content/show.sh public/skilltree/skilltree.js <function name> [max_lines]
+bash tools/skilltree-content/show.sh public/skilltree/skilltree-quiz.js renderQuiz
 ```
 
 **Writing a UI test.** `public/skilltree/tests/test.js` is the runner. It loads `harness.js` and the feature files below, in the original order. `node test.js` and `ui_test.sh '<regex>'` still enter through `test.js`. Add a test in the feature file for that behavior, in the phase the runner already calls. Shape: `await test('name', async () => { const p = await newPage(seed, opts); ... await p._ctx.close(); });`
@@ -100,13 +100,45 @@ bash tools/skilltree-content/show.sh public/skilltree/skilltree.js <function nam
 - In-page debug API: `window.__skillgrove` (defined near the end of `init()` in `skilltree.js`). Members used by tests: `collections` (`selected`, `setSelected`, `scope`, `boxById`, `data`), `university` (`choice`, `visibleIds`, `migrate`), `rows` and `setRows`, `readyOrder`, `plan`, `savedPlan`, `currentSession`, `calculatePlan`, `todo` (`list`, `add`, `remove`, `move`, `queueSession`), `exams`, `qa`, `camera`, `lights`, `telemetry`, `profile`.
 - Screenshots: take at most 3, with a small script run from `public/skilltree/tests` against `http://localhost:5000/skilltree/`. Launch with `puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox'] })`. Never run Chrome from the command line (`--dump-dom`, `--virtual-time-budget`); it can hang for 10 minutes.
 
-**`public/skilltree/skilltree.js` (about 8k lines) section map.** Open a function with `show.sh`, not by reading a range. Sections, in file order: base URL detection, data loading, constants and helpers, storage (`normalizeProgress`), helpers (`readySkillsOrdered`), layout engines (`assignRowLayers` wraps `Sim.assignRowLayers` in `simcore.js`), tree rendering (`rowMode`, `buildTree`, `showLayout`, `setRowMode`, `syncRowButtons`), grid view, stats / banner / refresh (`universityOf`, `preferredVersion`, `hiddenVersionIdSet`, `migrateVersionSelection`, `activeUniversity`, `setUniversityPref`, `universityControl`, `nightModeControl`, `buildControls`, `setScope`, `refreshAll`, `readUi`, `writeUi`), skill panel, quiz (`ensureAudio`, `primeQuizSound`), modal / queue, explainer modal, learning plan (`planEdges`, `runPlan`, `savedPlanNow`, `currentPlanSession`, `calculateAndSavePlan`, `scrollPlanCurrent`, `openPlan`), export / import / reset (`exportProgress`, `importFile`, `resetProgress`), to-do list (`todoList`, `addTodo`, `queueNextSession`), profile, feedback, keyboard, init. Music controls: `musicControls`, `setMusicPref`, `musicPrefOn`, `knownMusicOn`. Row order (balanced, adventurous, methodical) is computed by `assignRowLayers` in `public/skilltree/simcore.js`; the buttons are `#rowBalanced`, `#rowAdventurous`, `#rowMethodical`.
+**Skill Tree modules.** `index.html` loads these classic scripts in this order, then `telemetry.js` and `tutor.js`. A name missing from the table is still indexed: `python3 tools/skilltree-content/index_symbols.py --lookup <name>`. They share one non-enumerable `globalThis.SkillgroveApp`. A binding another module reads or writes is `app.name` on the factory parameter (a live getter/setter when the binding is `let` or `var`). `skilltree.js` loads last: it sets `BASE_URL` from its own script URL, exports it, then calls `init()`. Open a function with `show.sh` on the file that owns it.
+
+Cross-module state that does not sit next to its feature: `progress` and the leaderboard route counters are declared in `skilltree-progress.js`; `rowMode`, `view`, and the tree DOM nodes are declared in `skilltree-tree.js`; calculator session lets (`calcFields`, `calcFnFields`, `calcResize`) are declared in `skilltree-quiz.js`; `const Sim = window.SkillSim` is declared in `skilltree-plan.js`.
+
+| Order | File | Lines | Indexed symbols |
+| --- | --- | --- | --- |
+| 1 | `skilltree-data.js` | 195 | Catalog fetch and graph caches. `DATA`, `COLLECTIONS`, `loadManifest`, `initCollections`, `getSkillBox`, `getSkillColorIndex`, `fetchBank`, `fetchExplainer` |
+| 2 | `skilltree-const.js` | 109 | Constants, colors, bank probes. `KEY`, `UIKEY`, `ginkgoFlag`, `ginkgoOwnsTree`, `PLAN_SCOPE_KEY`, `OUTSIDE_KEY`, `FOCUS_SHORT_TO_ID`, `TIERS`, `FILL`, `PALETTE`, `initData`, `chColor`, `hex2rgb`, `rgba`, `textOn`, `hasBank`, `hasRound`, `roundQsCount`, `isPlayable`, `hasExplainer` |
+| 3 | `skilltree-progress.js` | 180 | Progress load/save. `probeStorage`, `normalizeSkill`, `normalizeProgress`, `knownSkillIds`, `applyRetirement`, `loadProgress`, `saveProgress`, `showWarn`, `flashSaved`, `sk`, `tierOf`, `lastOf` |
+| 4 | `skilltree-helpers.js` | 166 | DOM, math, readiness. `el`, `MATH_RE`, `appendMathSpan`, `setMath`, `mathPlain`, `shortMath`, `SVG_BAD`, `figureNode`, `$`, `ago`, `fmtDate`, `toast`, `colorVars`, `colorOf`, `READY_TIER`, `prereqGaps`, `isReady`, `examDueSkillIds`, `readySkillsOrdered`, `queue` |
+| 5 | `skilltree-layout.js` | 843 | Layout engines. `layeredLayout` calls `app.Sim.assignRowLayers` (`Sim` is `window.SkillSim`, declared in the plan module). `assignRowLayers`, `computeGroupedLayout`, `computeLayouts`, plus the box and lane helpers |
+| 6 | `skilltree-tree.js` | 1333 | Classic tree DOM: tiles, edges, regions, legend, layout-mode controls. `buildTree`, `showLayout`, `setRowMode`, `syncRowButtons`, `rowMode` |
+| 7 | `skilltree-canvas.js` | 772 | Lights canvas, night sky, music controls, camera picture. `paintCanvas`, `musicControls`, `setNightPref`, `parseCamera` |
+| 8 | `skilltree-nav.js` | 1009 | Virtualization, culling, pan/zoom. `setupPanZoom`, `virtualizeTree`, `commitLightsMode`, `goHome`, `goFit` |
+| 9 | `skilltree-grid.js` | 97 | Grid view. `buildGrid`, `ensureGrid`, `applyGridFilter` |
+| 10 | `skilltree-scope.js` | 524 | Scope picker, university, refresh. `setScope`, `refreshAll`, `universityOf`, `buildControls`, `readUi`, `writeUi` |
+| 11 | `skilltree-panel.js` | 201 | Skill panel. `renderPanel`, `selectSkill`, `recommendedVideoCard` |
+| 12 | `skilltree-quiz.js` | 1055 | Quiz, placement, sounds. Calculator lets live here. `renderQuiz`, `startQuiz`, `ensureAudio`, `primeQuizSound` |
+| 13 | `skilltree-calc.js` | 1182 | Graphing calculator. `mountCalcPanel`, `drawCalc`, `mountCalcMath` |
+| 14 | `skilltree-modal.js` | 77 | Shared modal. `openModal`, `closeModal`, `openTreeScope` |
+| 15 | `skilltree-explainer.js` | 150 | Explainer modal. `openExplainer`, `openQueue`, `openHelp` |
+| 16 | `skilltree-plan.js` | 914 | Learning plan. Declares `Sim`. `runPlan`, `openPlan`, `calculateAndSavePlan`, `bootFocus` |
+| 17 | `skilltree-io.js` | 172 | Export, import, reset. `exportProgress`, `importFile`, `resetProgress` |
+| 18 | `skilltree-todo.js` | 650 | To-do list and plan exam dates. `todoList`, `addTodo`, `queueNextSession`, `renderTodo` |
+| 19 | `skilltree-profile.js` | 925 | Profile, public page, leaderboard. `openProfileEditor`, `loadLeaderboard`, `saveProfile` |
+| 20 | `skilltree-feedback.js` | 167 | Feedback. `openFeedback`, `submitFeedback`, `openContribute` |
+| 21 | `skilltree-tour.js` | 419 | First-visit tour. `startTour`, `maybeAutoTour`, `finishTour` |
+| 22 | `skilltree-exam.js` | 1291 | Timed exam and practice-exam host. `startCourseExam`, `renderExam`, `bindExamRemote` |
+| 23 | `skilltree-keys.js` | 49 | Global shortcuts. `setupKeyboard` |
+| 24 | `skilltree-ginkgo.js` | 131 | Ginkgo loader and hooks. `loadGinkgoAssets`, `ginkgoHooks` |
+| 25 | `skilltree.js` | 338 | Bootstrap, loaded last. `BASE_URL`, `init`. `window.__skillgrove` is still assigned at the end of `init` |
+
+Zoomed-out lights mode is painted by `#treeCanvas` (culled dots, edges, and course shapes); the DOM cards stay for hits and accessibility. Row order (balanced, adventurous, methodical) is computed by `assignRowLayers` in `public/skilltree/simcore.js`; the buttons are `#rowBalanced`, `#rowAdventurous`, `#rowMethodical`.
 
 **Recipe: add a synced UI preference.** `nightMode`, `university`, and `musicOn` all use the same touch points. Copy the one for `university`:
 1. `public/skilltree/migrate.js`: add `known<Name>(raw)` and `merge<Name>(local, remote)` (later save wins; a missing value never wipes a known one), call both inside `mergeProgress`, and add a line to the header comment.
-2. `skilltree.js` `normalizeProgress`: keep the field only when `window.SkillgroveMigrate.known<Name>` accepts it.
-3. `skilltree.js` `exportProgress`: write the field.
-4. `skilltree.js` `importFile` (merged remote result) and `resetProgress`: copy the field into `progress`, or delete it when the merged value is empty.
+2. `skilltree-progress.js` `normalizeProgress`: keep the field only when `window.SkillgroveMigrate.known<Name>` accepts it.
+3. `skilltree-io.js` `exportProgress`: write the field.
+4. `skilltree-io.js` `importFile` (merged remote result) and `resetProgress`: copy the field into `progress`, or delete it when the merged value is empty.
 5. The control: a `<name>Control()` builder, a `sync<Name>Control()`, and a `set<Name>Pref(value)` that sets `progress.<name>`, saves, and refreshes. Add the control in `buildControls`.
 6. Tests: `tests/test-merge.js` for the merge, the feature file under `public/skilltree/tests/` for persistence (`ui_test.sh '<name>'`, entered through `test.js`), and `node public/skilltree/tests/test-profile-fallbacks.mjs` once if `index.html` changed.
 

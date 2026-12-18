@@ -205,8 +205,12 @@ class LiveTreeTests(unittest.TestCase):
         for item in symbols:
             by_file.setdefault(item.path, set()).add(item.name)
         self.assertIn("getSupabase", by_file["public/skilltree/auth.js"])
-        self.assertIn("loadManifest", by_file["public/skilltree/skilltree.js"])
+        self.assertIn("loadManifest", by_file["public/skilltree/skilltree-data.js"])
         self.assertIn("BASE_URL", by_file["public/skilltree/skilltree.js"])
+        self.assertIn("init", by_file["public/skilltree/skilltree.js"])
+        self.assertIn("layeredLayout", by_file["public/skilltree/skilltree-layout.js"])
+        self.assertIn("renderQuiz", by_file["public/skilltree/skilltree-quiz.js"])
+        self.assertIn("startTour", by_file["public/skilltree/skilltree-tour.js"])
         self.assertIn("escapeHtml", by_file["public/skilltree/explainer-md.js"])
         self.assertIn("simulate", by_file["public/skilltree/simcore.js"])
         self.assertIn("numOr", by_file["public/skilltree/simcore.js"])
@@ -214,8 +218,13 @@ class LiveTreeTests(unittest.TestCase):
         self.assertNotIn("finished", by_file["public/skilltree/simcore.js"])
         self.assertIn("requiredLength", by_file["public/skilltree/ginkgo-render.js"])
         skilltree = [item for item in symbols if item.path.endswith("/skilltree.js")]
-        self.assertGreater(len(skilltree), 50)
+        self.assertGreaterEqual(len(skilltree), 2)
         self.assertLess(len(skilltree), 3000)
+        split = [
+            item for item in symbols
+            if item.path.endswith("/skilltree.js") or "/skilltree-" in item.path
+        ]
+        self.assertGreater(len(split), 50)
         supabase = next(item for item in symbols if item.path.endswith("/auth.js") and item.name == "getSupabase")
         disk = ix.disk_path(ix.DEFAULT_JS_ROOT, supabase.path)
         with open(disk, encoding="utf-8") as handle:
