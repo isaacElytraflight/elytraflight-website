@@ -19,6 +19,7 @@ async function picker(ctx) {
     sleep,
     openTreeScope,
     closeTreeScope,
+    expandScopeCourse,
     showGrouped,
     showTree,
     pickBoxes,
@@ -209,6 +210,9 @@ async function picker(ctx) {
 
   await test('scope selector lists ME 132 and Feedback Systems as independent choices', async () => {
     const p = await newPage();
+    await openTreeScope(p);
+    await expandScopeCourse(p, 'me132');
+    await expandScopeCourse(p, 'am08');
     const options = await p.$$eval('#scopePicker .scope-row', rows => rows.map(row => ({
       value: row.querySelector('input').value,
       text: row.querySelector('span').textContent
@@ -265,6 +269,7 @@ async function picker(ctx) {
     });
   }
   async function universityPicker(p) {
+    await expandScopeCourse(p, 'me132');
     return p.evaluate(() => {
       const sel = document.getElementById('universitySelect');
       const host = document.getElementById('hctl');
@@ -1061,6 +1066,8 @@ async function picker(ctx) {
     await p.evaluate(() => localStorage.setItem('skilltree.planscope.v1', 'ee105-ch2'));
     await p.reload({ waitUntil: 'networkidle0' });
     await sleep(500);
+    await openTreeScope(p);
+    await expandScopeCourse(p, 'ee105-ucb');
     const migrated = await p.evaluate(() => ({
       checked: [...document.querySelectorAll('#scopePicker input:checked')].map(i => i.value),
       scope: window.__skillgrove.collections.scope(),
@@ -1089,6 +1096,7 @@ async function picker(ctx) {
     assert.deepStrictEqual(JSON.parse(saved), { v: 2, boxes: ['ee105-ucb', 'me132'] });
     await p.reload({ waitUntil: 'networkidle0' });
     await sleep(500);
+    await openTreeScope(p);
     const kept = await p.evaluate(() => ({
       checked: [...document.querySelectorAll('#scopePicker input:checked')].map(i => i.value),
       scope: window.__skillgrove.collections.scope(),
@@ -1097,6 +1105,175 @@ async function picker(ctx) {
     assert.deepStrictEqual(kept.checked, ['ee105-ucb', 'me132']);
     assert.deepStrictEqual(kept.scope, ['ee105-ucb', 'me132']);
     assert.deepStrictEqual(kept.regions, ['ee105-ucb', 'me132']);
+    await p._ctx.close();
+  });
+
+  await test('tree scope popup builds course rows on open and releases them on close', async () => {
+    const saved = T({ bode: { tier: 1, lastPracticed: now - DAY, history: [] } });
+    saved.scope = { v: 2, boxes: ['ee105-ucb'] };
+    const p = await newPage(saved);
+    const closedCount = () => p.evaluate(() => ({
+      hidden: document.getElementById('treeScopeBack').hidden,
+      nodes: document.querySelectorAll('#treeScopeBack *').length,
+      rows: document.querySelectorAll('#treeScopeBack .scope-row').length,
+      chapters: document.querySelectorAll('#treeScopeBack .scope-chapters .scope-row').length,
+      scope: window.__skillgrove.collections.scope()
+    }));
+    const tops = COLLECTIONS.boxes.filter(box => {
+      const child = new Set();
+      COLLECTIONS.boxes.forEach(b => (b.children || []).forEach(id => child.add(id)));
+      return !child.has(box.id);
+    }).length;
+
+    const initial = await closedCount();
+    assert.strictEqual(initial.hidden, true, 'the popup starts closed');
+    assert.strictEqual(initial.rows, 0, 'a closed popup has no course rows at load');
+    assert.strictEqual(initial.chapters, 0);
+    assert.ok(initial.nodes < 80, 'closed popup DOM stays small, got ' + initial.nodes);
+    assert.deepStrictEqual(initial.scope, ['ee105-ucb']);
+
+    await openTreeScope(p);
+    const opened = await p.evaluate(() => ({
+      rows: document.querySelectorAll('#scopePicker .scope-row').length,
+      depth: document.querySelectorAll('#scopePicker .scope-row.depth').length,
+      checked: [...document.querySelectorAll('#scopePicker input:checked')].map(i => i.value),
+      nodes: document.querySelectorAll('#treeScopeBack *').length
+    }));
+    assert.strictEqual(opened.rows, tops, 'opening builds one row per top-level course');
+    assert.strictEqual(opened.depth, 0, 'opening does not pre-build chapter rows');
+    assert.deepStrictEqual(opened.checked, ['ee105-ucb']);
+    assert.ok(opened.nodes > initial.nodes, 'opening grows the popup DOM');
+
+    await expandScopeCourse(p, 'ee105-ucb');
+    const expanded = await p.evaluate(() => ({
+      chapters: document.querySelectorAll('#scopeChapters-ee105-ucb .scope-row').length,
+      want: (window.__skillgrove.collections.boxById()['ee105-ucb'].children || []).length,
+      otherChapters: document.querySelectorAll('#scopePicker .scope-row.depth').length
+    }));
+    assert.strictEqual(expanded.chapters, expanded.want, 'expanding a course builds that course chapter rows');
+    assert.strictEqual(expanded.otherChapters, expanded.want, 'collapsed courses still have no chapter rows');
+
+    await p.evaluate(() => {
+      document.getElementById('scopeNone').click();
+      document.querySelector('#scopePicker input[value="ee105-ucb"]').click();
+    });
+    await sleep(100);
+    assert.deepStrictEqual(await p.evaluate(() => window.__skillgrove.collections.scope()), ['ee105-ucb']);
+
+    await closeTreeScope(p);
+    const closed = await closedCount();
+    assert.strictEqual(closed.hidden, true);
+    assert.strictEqual(closed.rows, 0, 'closing releases the course rows');
+    assert.strictEqual(closed.chapters, 0);
+    assert.ok(closed.nodes < 80, 'closed popup DOM returns to the small chrome, got ' + closed.nodes);
+    assert.deepStrictEqual(closed.scope, ['ee105-ucb']);
+
+    await openTreeScope(p);
+    await openTreeScope(p);
+    const reopened = await p.evaluate(() => ({
+      rows: document.querySelectorAll('#scopePicker .scope-row').length,
+      depth: document.querySelectorAll('#scopePicker .scope-row.depth').length,
+      checked: [...document.querySelectorAll('#scopePicker input:checked')].map(i => i.value),
+      groups: document.querySelectorAll('#btnGroup').length
+    }));
+    assert.strictEqual(reopened.rows, tops, 'reopening rebuilds the course list once');
+    assert.strictEqual(reopened.depth, 0, 'reopening starts with courses collapsed');
+    assert.deepStrictEqual(reopened.checked, ['ee105-ucb']);
+    assert.strictEqual(reopened.groups, 1);
+
+    await p.click('#treeScopeBtn');
+    await p.click('#treeScopeBtn');
+    const rapid = await closedCount();
+    assert.strictEqual(rapid.hidden, false, 'a second toggle pair leaves the popup open');
+    assert.strictEqual((await p.evaluate(() => document.querySelectorAll('#scopePicker .scope-row:not(.depth)').length)), tops);
+    await closeTreeScope(p);
+
+    await p.evaluate(() => window.__skillgrove.collections.setSelected([]));
+    await sleep(100);
+    const emptyClosed = await closedCount();
+    assert.deepStrictEqual(emptyClosed.scope, []);
+    assert.strictEqual(emptyClosed.rows, 0, 'an empty scope still keeps the closed popup empty of rows');
+    await openTreeScope(p);
+    const emptyOpen = await p.evaluate(() => ({
+      promptHidden: document.getElementById('focusPrompt').hidden,
+      button: document.getElementById('scopeToggle').textContent,
+      rows: document.querySelectorAll('#scopePicker .scope-row:not(.depth)').length
+    }));
+    assert.strictEqual(emptyOpen.promptHidden, false);
+    assert.strictEqual(emptyOpen.button, 'Pick courses');
+    assert.strictEqual(emptyOpen.rows, tops);
+    await closeTreeScope(p);
+
+    await p.evaluate(async () => {
+      const sg = window.__skillgrove;
+      const id = sg.playableIds()[0];
+      await sg.qa.fetchBank(id);
+      const qs = sg.qa.bankCache()[id].filter(q => q && q.round === 1).slice(0, 1);
+      sg.qa.startQuiz(id, qs[0] && qs[0].round || 1, 'practice', qs);
+    });
+    await sleep(50);
+    const quiz = await p.evaluate(() => ({
+      nodes: document.querySelectorAll('#treeScopeBack *').length,
+      rows: document.querySelectorAll('#treeScopeBack .scope-row').length,
+      running: document.getAnimations().filter(a => a.playState === 'running').length
+    }));
+    assert.strictEqual(quiz.rows, 0);
+    assert.ok(quiz.nodes < 80, 'quiz mode keeps the closed popup small, got ' + quiz.nodes);
+    assert.strictEqual(quiz.running, 0, 'quiz mode runs zero animations');
+    await p._ctx.close();
+  });
+
+  await test('university switch before opening still hides the other course version', async () => {
+    const p = await newPage();
+    assert.strictEqual(await p.$eval('#treeScopeBack', el => el.hidden), true);
+    assert.strictEqual(await p.$$eval('#treeScopeBack .scope-row', rows => rows.length), 0);
+    await p.evaluate(() => {
+      const sel = document.getElementById('universitySelect');
+      sel.value = 'Berkeley';
+      sel.onchange();
+    });
+    await sleep(100);
+    await openTreeScope(p);
+    const opened = await p.evaluate(() => {
+      const tops = [...document.querySelectorAll('#scopePicker .scope-row')]
+        .filter(row => !row.classList.contains('depth'))
+        .map(row => ({ id: row.querySelector('input').value, hidden: row.hidden }));
+      return {
+        value: document.getElementById('universitySelect').value,
+        me: tops.find(row => row.id === 'me132'),
+        book: tops.find(row => row.id === 'am08'),
+        depth: document.querySelectorAll('#scopePicker .scope-row.depth').length
+      };
+    });
+    assert.strictEqual(opened.value, 'Berkeley');
+    assert.strictEqual(opened.me.hidden, false);
+    assert.strictEqual(opened.book.hidden, true);
+    assert.strictEqual(opened.depth, 0);
+    await p.select('#universitySelect', 'generic');
+    await sleep(150);
+    const switched = await p.evaluate(() => {
+      const tops = [...document.querySelectorAll('#scopePicker .scope-row')]
+        .filter(row => !row.classList.contains('depth'))
+        .map(row => ({ id: row.querySelector('input').value, hidden: row.hidden }));
+      return {
+        value: document.getElementById('universitySelect').value,
+        me: tops.find(row => row.id === 'me132'),
+        book: tops.find(row => row.id === 'am08')
+      };
+    });
+    assert.strictEqual(switched.value, 'generic');
+    assert.strictEqual(switched.me.hidden, true);
+    assert.strictEqual(switched.book.hidden, false);
+    await closeTreeScope(p);
+    await openTreeScope(p);
+    const again = await p.evaluate(() => ({
+      value: document.getElementById('universitySelect').value,
+      depth: document.querySelectorAll('#scopePicker .scope-row.depth').length,
+      bookHidden: document.querySelector('#scopePicker input[value="am08"]').closest('.scope-row').hidden
+    }));
+    assert.strictEqual(again.value, 'generic');
+    assert.strictEqual(again.depth, 0);
+    assert.strictEqual(again.bookHidden, false);
     await p._ctx.close();
   });
 }

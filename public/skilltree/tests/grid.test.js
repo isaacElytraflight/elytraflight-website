@@ -12,6 +12,7 @@ async function focus(ctx) {
     sleep,
     allowComingSoon,
     pickBoxes,
+    openTreeScope,
     openGrid,
     gridFocusState,
     assertPartialGrid,
@@ -100,6 +101,7 @@ async function focus(ctx) {
       window.__stay = 'grid-focus';
       return history.length;
     });
+    await openTreeScope(p);
     await p.evaluate(() => {
       const panel = document.getElementById('scopePanel');
       if (panel.hidden) document.getElementById('scopeToggle').click();
@@ -131,6 +133,7 @@ async function focus(ctx) {
     onTree.collapsed.forEach(row => assert.strictEqual(row.hidden, true, row.id + ' stays collapsed after leaving the grid'));
     assert.strictEqual(onTree.same, true, 'the tree and the grid still agree after the view switch');
 
+    await openTreeScope(p);
     await p.evaluate(() => document.querySelector('button[aria-controls="scopeChapters-me132"]').click());
     await sleep(50);
     await p.evaluate(() => document.getElementById('vGrid').click());

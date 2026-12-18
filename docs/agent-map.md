@@ -115,11 +115,11 @@ Cross-module state that does not sit next to its feature: `progress` and the lea
 | 7 | `skilltree-canvas.js` | 772 | Lights canvas, night sky, music controls, camera picture. `paintCanvas`, `musicControls`, `setNightPref`, `parseCamera` |
 | 8 | `skilltree-nav.js` | 1009 | Virtualization, culling, pan/zoom. `setupPanZoom`, `virtualizeTree`, `commitLightsMode`, `goHome`, `goFit` |
 | 9 | `skilltree-grid.js` | 97 | Grid view. `buildGrid`, `ensureGrid`, `applyGridFilter` |
-| 10 | `skilltree-scope.js` | 524 | Scope picker, university, refresh. `setScope`, `refreshAll`, `universityOf`, `buildControls`, `readUi`, `writeUi` |
+| 10 | `skilltree-scope.js` | 618 | Scope picker, university, refresh. `setScope`, `refreshAll`, `universityOf`, `buildControls`, `ensureScopeCourseRows`, `releaseScopePickerRows`, `readUi`, `writeUi` |
 | 11 | `skilltree-panel.js` | 201 | Skill panel. `renderPanel`, `selectSkill`, `recommendedVideoCard` |
 | 12 | `skilltree-quiz.js` | 1055 | Quiz, placement, sounds. Calculator lets live here. `renderQuiz`, `startQuiz`, `ensureAudio`, `primeQuizSound` |
 | 13 | `skilltree-calc.js` | 1182 | Graphing calculator. `mountCalcPanel`, `drawCalc`, `mountCalcMath` |
-| 14 | `skilltree-modal.js` | 77 | Shared modal. `openModal`, `closeModal`, `openTreeScope` |
+| 14 | `skilltree-modal.js` | 80 | Shared modal. `openModal`, `closeModal`, `openTreeScope`, `closeTreeScope` |
 | 15 | `skilltree-explainer.js` | 150 | Explainer modal. `openExplainer`, `openQueue`, `openHelp` |
 | 16 | `skilltree-plan.js` | 914 | Learning plan. Declares `Sim`. `runPlan`, `openPlan`, `calculateAndSavePlan`, `bootFocus` |
 | 17 | `skilltree-io.js` | 172 | Export, import, reset. `exportProgress`, `importFile`, `resetProgress` |

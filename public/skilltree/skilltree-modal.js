@@ -18,8 +18,8 @@
 let mb, mEl;
 let modalFocusBack = null;
 let treeScopeFocusBack = null;
-/* The dialog stays in the page. Open and close only show or hide it, so the
-   tree's camera, selection, morph timer, and the control nodes survive. */
+/* The dialog chrome stays in the page. Course and chapter rows are built on
+   open and released on close, so a closed popup does not keep that list. */
 function treeScopeOpen() {
   const back = app.$('treeScopeBack');
   return !!(back && !back.hidden);
@@ -29,6 +29,8 @@ function openTreeScope() {
   if (!back || !back.hidden) return;
   treeScopeFocusBack = document.activeElement;
   back.hidden = false;
+  if (app.ensureScopeCourseRows) app.ensureScopeCourseRows();
+  if (app.syncScopePicker) app.syncScopePicker();
   const btn = app.$('treeScopeBtn');
   if (btn) btn.setAttribute('aria-expanded', 'true');
   const closeBtn = app.$('treeScopeClose');
@@ -39,6 +41,7 @@ function closeTreeScope() {
   const back = app.$('treeScopeBack');
   if (!back || back.hidden) return;
   back.hidden = true;
+  if (app.releaseScopePickerRows) app.releaseScopePickerRows();
   const btn = app.$('treeScopeBtn');
   if (btn) btn.setAttribute('aria-expanded', 'false');
   const backTo = treeScopeFocusBack;
