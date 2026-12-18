@@ -5,6 +5,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import reference_gate  # noqa: E402
 import run_gates  # noqa: E402
 
 
@@ -81,6 +82,15 @@ class ContentPathTests(unittest.TestCase):
         self.assertTrue(run_gates.decide_browser(["docs/notation.md", "public/skilltree/index.html"], None)[0])
         self.assertTrue(run_gates.decide_browser(["public/skilltree/tests/test-content.js"], None)[0])
         self.assertTrue(run_gates.decide_browser(["tools/skilltree-content/run_gates.py"], None)[0])
+
+    def test_reference_gate_scans_every_shell_module(self):
+        public = os.path.join(reference_gate.ROOT, "public", "skilltree")
+        scripts = reference_gate.learner_ui_scripts(public)
+        scanned = set(reference_gate.targets())
+        self.assertGreater(len(scripts), 1)
+        for path in scripts:
+            self.assertIn(path, scanned)
+        self.assertIn(os.path.join(public, "index.html"), scanned)
 
     def test_a_ui_path_runs_the_suite(self):
         run, why = run_gates.decide_browser(

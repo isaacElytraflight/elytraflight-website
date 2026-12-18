@@ -224,6 +224,20 @@ def scan_text(path, items, rules, hits, labels=()):
                 hits.append((path, pointer, name, snippet))
 
 
+def learner_ui_scripts(public):
+    """The bootstrap and every feature module split out of skilltree.js.
+
+    A later module is learner-facing, so the source-reference gate has to read
+    it. Listing the directory keeps a new skilltree-*.js file in the scan
+    without a second allowlist.
+    """
+    found = []
+    for name in sorted(os.listdir(public)):
+        if name == "skilltree.js" or (name.startswith("skilltree-") and name.endswith(".js")):
+            found.append(os.path.join(public, name))
+    return found
+
+
 def targets():
     paths = []
     bank = os.path.join(ROOT, "skilltree", "bank")
@@ -235,8 +249,7 @@ def targets():
     public = os.path.join(ROOT, "public", "skilltree")
     for pattern in ("skills.*.json", "collections.*.json", "banks/*.json", "explainers/*.json"):
         paths.extend(sorted(glob.glob(os.path.join(public, pattern))))
-    paths.append(os.path.join(public, "skilltree.js"))
-    paths.extend(sorted(glob.glob(os.path.join(public, "skilltree-*.js"))))
+    paths.extend(learner_ui_scripts(public))
     paths.append(os.path.join(public, "index.html"))
     return [p for p in paths if os.path.isfile(p)]
 
@@ -266,11 +279,11 @@ def self_check(rules, labels):
         if bool(found) != expect_hit:
             bad.append((pointer, value, expect_hit, found[:2]))
     missing = [label for label in (ee, me, generic, nlo) if label not in labels]
-    ui = [os.path.relpath(p, ROOT) for p in targets()]
-    if "public/skilltree/skilltree.js" not in ui or not any(
-        name.startswith("public/skilltree/skilltree-") and name.endswith(".js") for name in ui
-    ):
-        bad.append(("targets", "skilltree modules", True, ui))
+    public = os.path.join(ROOT, "public", "skilltree")
+    scripts = learner_ui_scripts(public)
+    scanned = set(targets())
+    if len(scripts) < 2 or any(path not in scanned for path in scripts):
+        bad.append(("targets", "skilltree modules", True, [os.path.relpath(p, ROOT) for p in scripts]))
     if missing or bad:
         print("FAILED reference gate self-check")
         for label in missing:
