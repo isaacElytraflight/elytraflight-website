@@ -491,13 +491,14 @@
   }
 
   /**
-   * World y where the buttress meets the grass. The trunk's lowest root
-   * control sits at 42 times its vertical scale, positive downward.
-   * `trunk` is a visual trunk (`yScale`). Returns that world y.
+   * World y where the buttress meets the grass, positive downward.
+   * The bottom cubic uses controls at 42 * yScale, and that curve's
+   * lowest point is 34 * yScale. `trunk` is a visual trunk (`yScale`).
+   * Returns that world y.
    */
   function trunkHorizonY(trunk) {
     var ys = trunk && trunk.yScale > 0 ? trunk.yScale : 1;
-    return 42 * ys;
+    return 34 * ys;
   }
 
   function metricsOf(style) {

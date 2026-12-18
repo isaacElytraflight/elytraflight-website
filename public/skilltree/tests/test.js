@@ -20944,9 +20944,9 @@ async function test(name, fn) {
         screen: Sky.groundScreenY(R.trunkHorizonY(wide), 16, 0.5)
       };
     });
-    assert.strictEqual(fixture.wide, 84);
-    assert.strictEqual(fixture.plain, 42);
-    assert.strictEqual(fixture.screen, 58);
+    assert.strictEqual(fixture.wide, 68);
+    assert.strictEqual(fixture.plain, 34);
+    assert.strictEqual(fixture.screen, 50);
 
     await p.evaluate(() => window.GinkgoLive.fit());
     let ground = await readGround();
