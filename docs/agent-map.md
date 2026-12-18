@@ -90,9 +90,9 @@ bash tools/skilltree-content/show.sh public/skilltree/skilltree-quiz.js renderQu
 | `public/skilltree/tests/tour.test.js` | Guided tour, phone chrome, virtual-row tour. |
 | `public/skilltree/tests/chrome.test.js` | Header, toolbar, contribute, panel, banner. |
 | `public/skilltree/tests/scenery.test.js` | Pan clamp, ground strip, live day and night scenery. |
-| `public/skilltree/tests/ginkgo.test.js` | Ginkgo editor, live tree, overview labels, zoom. |
+| `public/skilltree/tests/ginkgo.test.js` | Ginkgo editor, live tree, overview labels, zoom, decorative crown leaves. |
 | `public/skilltree/tests/exam.test.js` | Timed exam, tab locks, load speed, review page. |
-| `public/skilltree/tests/perf.test.js` | Reduced motion, idle canvas, virtual tiles, static views with no running animation. |
+| `public/skilltree/tests/perf.test.js` | Reduced motion, idle canvas, virtual tiles, static views with no running animation, decorative bitmap cache. |
 
 - `newPage(seed, opts)` lives in `harness.js`. `seed` is the progress object stored under `skilltree.progress.v1` (UI prefs live under `skilltree.ui.v1`). `opts`: `viewport`, `noStorage`, `dnt`, `session`, `realTree` (use the live catalog instead of the fixture), `videoPatch`, `feedbackMode`, `eventsMode`, `eventsFail`, `flagsMode`, `dashboardBody`, `profileMode`, `profiles`, `showTour`.
 - Helpers (read one with `show.sh` on `harness.js`): `showAll(p)`, `openSkill(p, id)`, `pickBoxes(p, ids)`, `openGrid(p, query)`, `showGrouped(p)`, `showTree(p)`, `installAudioMock(p)`, `answerQuiz(p, skill, pattern, hooks)`, `openOwnProfile(p)`, `flushMeasure(p)`, `eventRows(p)`, `sleep(ms)`.
@@ -129,7 +129,7 @@ Cross-module state that does not sit next to its feature: `progress` and the lea
 | 21 | `skilltree-tour.js` | 419 | First-visit tour. `startTour`, `maybeAutoTour`, `finishTour` |
 | 22 | `skilltree-exam.js` | 1291 | Timed exam and practice-exam host. `startCourseExam`, `renderExam`, `bindExamRemote` |
 | 23 | `skilltree-keys.js` | 49 | Global shortcuts. `setupKeyboard` |
-| 24 | `skilltree-ginkgo.js` | 131 | Ginkgo loader and hooks. `loadGinkgoAssets`, `ginkgoHooks` |
+| 24 | `skilltree-ginkgo.js` | 136 | Ginkgo loader and hooks. `loadGinkgoAssets`, `ginkgoHooks` (`learner` seeds decorative leaves) |
 | 25 | `skilltree.js` | 338 | Bootstrap, loaded last. `BASE_URL`, `init`. `window.__skillgrove` is still assigned at the end of `init` |
 
 Zoomed-out lights mode is painted by `#treeCanvas` (culled dots, edges, and course shapes); the DOM cards stay for hits and accessibility. Row order (balanced, adventurous, methodical) is computed by `assignRowLayers` in `public/skilltree/simcore.js`; the buttons are `#rowBalanced`, `#rowAdventurous`, `#rowMethodical`.

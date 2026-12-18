@@ -13,6 +13,7 @@ async function motion(ctx) {
     store,
     showAll,
     test,
+    BASE_URL,
   } = ctx;
   await test('reduced motion disables decorative tree animations', async () => {
     const p = await newPage();
@@ -203,6 +204,92 @@ async function motion(ctx) {
       return tile ? tile.dataset.id : '';
     });
     assert.strictEqual(selected, aim.id, 'click selected ' + selected);
+    await p._ctx.close();
+  });
+
+  await test('ginkgo decorative bitmap reuses a zoom bucket', async () => {
+    const p = await newPage(null, { virtual: true, viewport: { width: 1440, height: 900 } });
+    await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+    await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await p.waitForFunction(() => window.GinkgoRender && window.GinkgoRender.ensureDecor, { timeout: 20000 });
+    const timed = await p.evaluate(async () => {
+      const R = window.GinkgoRender;
+      const skills = [];
+      for (let i = 0; i < 800; i++) skills.push('skill-' + i);
+      const chapters = { course: [{ id: 'ch', title: 'Chapter', skills: skills }] };
+      const shape = {
+        version: 1,
+        trunk: { height: 400, base_half_width: 30, top_half_width: 10 },
+        limbs: [{ id: 'limb', discipline: 'Fixture', base_t: 0.6, side: 'left', angle: 40, length: 220, bend: -12 }],
+        shoots: [{ id: 's', limb: 'limb', t: 0.5, angle: 0, length: 1400, course: 'course' }]
+      };
+      const model = R.layout(shape, chapters, {});
+      const NS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(NS, 'svg');
+      svg.style.cssText = 'position:absolute;left:-4000px;top:0;width:800px;height:600px';
+      const camera = document.createElementNS(NS, 'g');
+      const world = document.createElementNS(NS, 'g');
+      world.id = 'treeWorld';
+      camera.appendChild(world);
+      svg.appendChild(camera);
+      document.body.appendChild(svg);
+      const leaf = model.shoots[0].leaves[40];
+      const view = { minX: leaf.x - 80, minY: leaf.y - 80, maxX: leaf.x + 80, maxY: leaf.y + 80 };
+      const plainOpts = { view: view, zoom: 4, reducedMotion: true, labelLayers: false, labels: {} };
+      R.resetFrameWork();
+      const plainStart = performance.now();
+      R.draw(svg, model, plainOpts);
+      const plainMs = performance.now() - plainStart;
+      const plainVisits = R.frameWork().leafVisits;
+      const decorOpts = Object.assign({}, plainOpts, { decor: true, learner: 'ada' });
+      R.resetFrameWork();
+      const decorStart = performance.now();
+      R.draw(svg, model, decorOpts);
+      const decorMs = performance.now() - decorStart;
+      const decorVisits = R.frameWork().leafVisits;
+      await R.ensureDecor(svg, model, decorOpts);
+      const built = R.decorStats(svg).builds;
+      const snap = R.decorSnapshot(svg);
+      R.resetFrameWork();
+      const againStart = performance.now();
+      R.draw(svg, model, Object.assign({}, decorOpts, { zoom: 4.6 }));
+      const againMs = performance.now() - againStart;
+      await R.ensureDecor(svg, model, Object.assign({}, decorOpts, { zoom: 4.6 }));
+      const stayed = R.decorStats(svg).builds;
+      for (let z = 0; z < 5; z++) {
+        await R.ensureDecor(svg, model, Object.assign({}, decorOpts, { zoom: Math.pow(2, z - 2) }));
+      }
+      const entries = R.decorStats(svg).entries;
+      const host = svg.querySelector('#decorLayer');
+      const running = document.getAnimations().filter(anim => {
+        const node = anim.effect && anim.effect.target;
+        return anim.playState === 'running' && node && node.closest && node.closest('#decorLayer') && svg.contains(node);
+      }).length;
+      svg.remove();
+      return {
+        plainMs: plainMs,
+        decorMs: decorMs,
+        againMs: againMs,
+        plainVisits: plainVisits,
+        decorVisits: decorVisits,
+        built: built,
+        stayed: stayed,
+        entries: entries,
+        sparkles: snap.sparkles,
+        leaves: snap.leaves.length,
+        running: running,
+        real: model.shoots[0].leaves.length
+      };
+    });
+    assert.ok(timed.real >= 800, JSON.stringify(timed));
+    assert.strictEqual(timed.decorVisits, timed.plainVisits, JSON.stringify(timed));
+    assert.ok(timed.decorMs < timed.plainMs + 40, JSON.stringify(timed));
+    assert.ok(timed.againMs < timed.plainMs + 40, JSON.stringify(timed));
+    assert.strictEqual(timed.stayed, timed.built, JSON.stringify(timed));
+    assert.ok(timed.entries <= 3, JSON.stringify(timed));
+    assert.strictEqual(timed.sparkles, 0);
+    assert.strictEqual(timed.running, 0);
+    assert.ok(timed.leaves > 0, JSON.stringify(timed));
     await p._ctx.close();
   });
 }

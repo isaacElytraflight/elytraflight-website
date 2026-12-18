@@ -111,6 +111,11 @@ function ginkgoHooks() {
     chapters: ginkgoChapters,
     labels: ginkgoLabels,
     stateOf: ginkgoState,
+    learner: () => {
+      const auth = window.SkillgroveAuth;
+      const user = auth && auth.getUser ? auth.getUser() : null;
+      return user && user.id ? String(user.id) : '';
+    },
     prereqs: id => (app.byId[id] && app.byId[id].prereqs) || [],
     dependents: id => app.dependents[id] || [],
     select: id => app.selectSkill(id, false),
