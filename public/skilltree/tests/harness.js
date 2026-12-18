@@ -64,12 +64,15 @@ async function openTreeScope(p) {
 }
 async function closeTreeScope(p) {
   if (await p.$eval('#treeScopeBack', el => el.hidden)) return;
-  await p.evaluate(() => {
-    const back = document.getElementById('treeScopeBack');
-    if (back) back.hidden = true;
-    const btn = document.getElementById('treeScopeBtn');
-    if (btn) btn.setAttribute('aria-expanded', 'false');
-  });
+  await p.click('#treeScopeClose');
+}
+async function expandScopeCourse(p, boxId) {
+  await openTreeScope(p);
+  await p.evaluate(id => {
+    const cid = 'scopeChapters-' + String(id).replace(/[^A-Za-z0-9_-]/g, '-');
+    const btn = document.querySelector('button[aria-controls="' + cid + '"]');
+    if (btn && btn.getAttribute('aria-expanded') !== 'true') btn.click();
+  }, boxId);
 }
 async function showGrouped(p) {
   await openTreeScope(p);
@@ -97,11 +100,28 @@ async function allowComingSoon(p) {
 }
 
 async function pickBoxes(p, ids) {
+  await openTreeScope(p);
   await p.evaluate(ids => {
     const panel = document.getElementById('scopePanel');
     if (panel.hidden) document.getElementById('scopeToggle').click();
     document.getElementById('scopeNone').click();
     const want = new Set(ids);
+    const boxes = window.__skillgrove.collections.data().boxes || [];
+    const parentOf = {};
+    boxes.forEach(box => (box.children || []).forEach(id => { parentOf[id] = box.id; }));
+    ids.forEach(id => {
+      const chain = [];
+      let cur = parentOf[id];
+      while (cur) {
+        chain.push(cur);
+        cur = parentOf[cur];
+      }
+      chain.reverse().forEach(parentId => {
+        const cid = 'scopeChapters-' + String(parentId).replace(/[^A-Za-z0-9_-]/g, '-');
+        const btn = document.querySelector('button[aria-controls="' + cid + '"]');
+        if (btn && btn.getAttribute('aria-expanded') !== 'true') btn.click();
+      });
+    });
     document.querySelectorAll('#scopePicker input[type=checkbox]').forEach(inp => {
       if (want.has(inp.value)) inp.click();
     });
@@ -163,7 +183,7 @@ async function gridFocusState(p) {
         allBoxes.forEach(box => (box.children || []).forEach(id => child.add(id)));
         return allBoxes.filter(box => !child.has(box.id)).map(box => {
           const el = document.getElementById('scopeChapters-' + box.id);
-          return { id: box.id, hidden: !!(el && el.hidden) };
+          return { id: box.id, hidden: !el || el.hidden };
         });
       })()
     };
@@ -1350,6 +1370,7 @@ const ctx = {
   sleep,
   openTreeScope,
   closeTreeScope,
+  expandScopeCourse,
   showGrouped,
   showTree,
   allowComingSoon,

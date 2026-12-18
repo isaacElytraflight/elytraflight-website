@@ -314,6 +314,7 @@ async function collections(ctx) {
     sleep,
     openTreeScope,
     closeTreeScope,
+    expandScopeCourse,
     showGrouped,
     pickBoxes,
     newPage,
@@ -522,6 +523,7 @@ async function collections(ctx) {
 
   await test('scope selector filters the tree and the learning plan', async () => {
     const p = await newPage();
+    await openTreeScope(p);
 
     const controls = await p.evaluate(() => ({
       selects: [...document.querySelectorAll('#hctl select')].map(e => e.id),
@@ -541,6 +543,11 @@ async function collections(ctx) {
 
     await p.evaluate(() => document.getElementById('scopeAll').click());
     await sleep(150);
+    await p.evaluate(() => {
+      document.querySelectorAll('#scopePicker .scope-expand').forEach(btn => {
+        if (btn.getAttribute('aria-expanded') !== 'true') btn.click();
+      });
+    });
 
     const options = await p.$$eval('#scopePicker .scope-row', rows => rows.map(row => ({
       value: row.querySelector('input').value,
@@ -558,6 +565,7 @@ async function collections(ctx) {
     assert(/AC Circuits and AC Analysis/.test(options[ch2At].text), options[ch2At].text);
     assert.strictEqual(options.length, NBOX);
 
+    await closeTreeScope(p);
     await p.click('#todoPlan');
     await sleep(400);
     assert.strictEqual(await p.$('#planSessions'), null, 'highlighted courses do not build a learning plan');
@@ -568,6 +576,7 @@ async function collections(ctx) {
     await sleep(200);
 
     await pickBoxes(p, ['ee105-ch2']);
+    await closeTreeScope(p);
     const filterResult = await p.evaluate(() => {
       const sg = window.__skillgrove;
       const dimmedTiles = document.querySelectorAll('#world .tile.boxdim').length;
@@ -602,6 +611,8 @@ async function collections(ctx) {
 
     await p.reload({ waitUntil: 'networkidle0' });
     await sleep(500);
+    await openTreeScope(p);
+    await expandScopeCourse(p, 'ee105-ucb');
     const kept = await p.evaluate(() => ({
       checked: [...document.querySelectorAll('#scopePicker input:checked')].map(i => i.value),
       dimmed: document.querySelectorAll('#world .tile.boxdim').length,
@@ -1683,6 +1694,7 @@ async function courseSort(ctx) {
     sleep,
     openTreeScope,
     closeTreeScope,
+    expandScopeCourse,
     newPage,
     test,
   } = ctx;
@@ -1720,6 +1732,7 @@ async function courseSort(ctx) {
     assert.strictEqual(first.pressed, 'false');
     assert.strictEqual(first.label, 'Group by course');
     assert.strictEqual(first.layout, 'tree');
+    await expandScopeCourse(p, 'ee105-ucb');
     const eeKids = await p.evaluate(() => {
       const boxes = window.__skillgrove.collections.data().boxes;
       const ee = boxes.find(b => b.id === 'ee105-ucb');

@@ -157,12 +157,156 @@ function placeScopePanel() {
   // the window collapsed or stretched that list on a phone.
   panel.style.maxHeight = '';
 }
+/* One in-memory snapshot of picker metadata. The collections array and the
+   active university are the only inputs, so a new catalog or school choice
+   rebuilds it. The snapshot holds no DOM. */
+let scopePickerMeta = null;
+
+function scopeChapterDomId(boxId) {
+  return 'scopeChapters-' + String(boxId).replace(/[^A-Za-z0-9_-]/g, '-');
+}
+
+function cachedScopePickerMeta() {
+  const boxes = (app.COLLECTIONS && app.COLLECTIONS.boxes) || [];
+  const university = activeUniversity();
+  if (scopePickerMeta && scopePickerMeta.boxes === boxes && scopePickerMeta.university === university) {
+    return scopePickerMeta;
+  }
+  const childIds = new Set();
+  const byId = {};
+  const kids = {};
+  const labels = {};
+  boxes.forEach(box => {
+    byId[box.id] = box;
+    (box.children || []).forEach(id => childIds.add(id));
+  });
+  boxes.forEach(box => {
+    kids[box.id] = (box.children || []).map(cid => byId[cid] || app.boxById[cid]).filter(Boolean);
+    labels[box.id] = {
+      0: scopeOptionLabel(box, 0),
+      1: scopeOptionLabel(box, 1)
+    };
+  });
+  scopePickerMeta = {
+    boxes,
+    university,
+    childIds,
+    kids,
+    labels,
+    tops: boxes.filter(box => !childIds.has(box.id)),
+    groups: multiVersionGroups(boxes),
+    universities: universitiesInBoxes(boxes),
+    hidden: hiddenVersionIdSet(boxes, university)
+  };
+  return scopePickerMeta;
+}
+
+function cachedScopeLabel(box, depth) {
+  const row = cachedScopePickerMeta().labels[box.id];
+  if (row && Object.prototype.hasOwnProperty.call(row, depth)) return row[depth];
+  return scopeOptionLabel(box, depth);
+}
+
+function scopeCourseList() {
+  const picker = app.$('scopePicker');
+  return picker ? picker.querySelector('.scope-list') : null;
+}
+
 function applyUniversityRowVisibility() {
-  const hidden = hiddenVersionIdSet((app.COLLECTIONS && app.COLLECTIONS.boxes) || [], activeUniversity());
+  const hidden = cachedScopePickerMeta().hidden;
   document.querySelectorAll('#scopePicker .scope-row').forEach(row => {
     const input = row.querySelector('input');
     row.hidden = !!(input && hidden.has(input.value));
   });
+}
+
+function fillScopeChapters(box, chapters) {
+  if (!chapters || chapters.dataset.built === '1') return;
+  const kids = cachedScopePickerMeta().kids[box.id] || [];
+  kids.forEach(child => appendScopeBox(child, 1, chapters));
+  chapters.dataset.built = '1';
+  applyUniversityRowVisibility();
+  chapters.querySelectorAll('input[type=checkbox]').forEach(inp => {
+    inp.checked = app.selectedBoxes.has(inp.value);
+  });
+}
+
+function setScopeChaptersOpen(box, chapters, toggle, open) {
+  const title = box.title || box.id;
+  if (open) fillScopeChapters(box, chapters);
+  else {
+    chapters.replaceChildren();
+    delete chapters.dataset.built;
+  }
+  chapters.hidden = !open;
+  toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  toggle.setAttribute('aria-label', (open ? 'Hide chapters of ' : 'Show chapters of ') + title);
+  toggle.textContent = open ? '▾' : '▸';
+}
+
+function appendScopeBox(box, depth, parentEl) {
+  const kids = cachedScopePickerMeta().kids[box.id] || [];
+  const row = app.el('div', { class: 'scope-row' + (depth ? ' depth' : '') });
+  let chapters = null;
+  if (kids.length) {
+    const cid = scopeChapterDomId(box.id);
+    chapters = app.el('div', { class: 'scope-chapters', id: cid, hidden: true });
+    const title = box.title || box.id;
+    const toggle = app.el('button', {
+      type: 'button',
+      class: 'scope-expand',
+      'aria-expanded': 'false',
+      'aria-controls': cid,
+      'aria-label': 'Show chapters of ' + title,
+      onclick: e => {
+        e.preventDefault();
+        e.stopPropagation();
+        setScopeChaptersOpen(box, chapters, toggle, !!chapters.hidden);
+      }
+    }, '▸');
+    row.append(toggle);
+  }
+  const input = app.el('input', { type: 'checkbox', value: box.id });
+  input.checked = app.selectedBoxes.has(box.id);
+  input.addEventListener('change', () => {
+    const next = new Set(app.selectedBoxes);
+    if (input.checked) next.add(box.id); else next.delete(box.id);
+    setScope([...next]);
+  });
+  row.append(app.el('label', {}, input, app.el('span', { text: cachedScopeLabel(box, depth) })));
+  if (depth === 0 && app.isCourseLike(box)) {
+    row.append(app.el('button', {
+      type: 'button', class: 'btn small scope-exam', 'data-exam-box': box.id,
+      onclick: e => { e.preventDefault(); e.stopPropagation(); app.openExamSetup(box.id); }
+    }, 'Exam'));
+  }
+  parentEl.append(row);
+  if (chapters) parentEl.append(chapters);
+}
+
+function fillScopeCourseRows(list) {
+  if (!list || list.dataset.built === '1') return;
+  const meta = cachedScopePickerMeta();
+  const done = [];
+  const open = [];
+  meta.tops.forEach(box => (app.courseFullyPlayable(box.id) ? done : open).push(box));
+  done.concat(open).forEach(box => appendScopeBox(box, 0, list));
+  list.dataset.built = '1';
+}
+
+/* Builds the top-level course rows. Chapter rows wait until that course expands. */
+function ensureScopeCourseRows() {
+  if (!app.treeScopeOpen || !app.treeScopeOpen()) return;
+  fillScopeCourseRows(scopeCourseList());
+  applyUniversityRowVisibility();
+}
+
+/* Drops the course and chapter nodes. Cached metadata stays in memory. */
+function releaseScopePickerRows() {
+  const list = scopeCourseList();
+  if (!list) return;
+  list.replaceChildren();
+  delete list.dataset.built;
 }
 function syncUniversityControl() {
   const sel = app.$('universitySelect');
@@ -190,7 +334,7 @@ function universityControl() {
   const sel = app.el('select', { id: 'universitySelect', 'aria-label': 'Select university' });
   const current = activeUniversity();
   const options = [[UNIVERSITY_GENERIC, 'Generic (textbook)']].concat(
-    universitiesInBoxes(app.COLLECTIONS && app.COLLECTIONS.boxes).map(name => [name, name])
+    cachedScopePickerMeta().universities.map(name => [name, name])
   );
   options.forEach(([value, text]) => {
     const opt = app.el('option', { value, text });
@@ -255,59 +399,6 @@ function buildControls() {
   if (groupBtn && groupBtn.parentNode) groupBtn.remove();
   hc.innerHTML = '';
   const list = app.el('div', { class: 'scope-list', role: 'group', 'aria-label': 'Courses, select all that apply' });
-  const childIds = new Set();
-  (app.COLLECTIONS && app.COLLECTIONS.boxes || []).forEach(b => (b.children || []).forEach(id => childIds.add(id)));
-  const appendBox = (box, depth, parentEl) => {
-    const kids = (box.children || []).map(cid => app.boxById[cid]).filter(Boolean);
-    const row = app.el('div', { class: 'scope-row' + (depth ? ' depth' : '') });
-    let chapters = null;
-    if (kids.length) {
-      const cid = 'scopeChapters-' + String(box.id).replace(/[^A-Za-z0-9_-]/g, '-');
-      chapters = app.el('div', { class: 'scope-chapters', id: cid, hidden: true });
-      const title = box.title || box.id;
-      const toggle = app.el('button', {
-        type: 'button',
-        class: 'scope-expand',
-        'aria-expanded': 'false',
-        'aria-controls': cid,
-        'aria-label': 'Show chapters of ' + title,
-        onclick: e => {
-          e.preventDefault();
-          e.stopPropagation();
-          const open = !!chapters.hidden;
-          chapters.hidden = !open;
-          toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-          toggle.setAttribute('aria-label', (open ? 'Hide chapters of ' : 'Show chapters of ') + title);
-          toggle.textContent = open ? '▾' : '▸';
-        }
-      }, '▸');
-      row.append(toggle);
-    }
-    const input = app.el('input', { type: 'checkbox', value: box.id });
-    input.checked = app.selectedBoxes.has(box.id);
-    input.addEventListener('change', () => {
-      const next = new Set(app.selectedBoxes);
-      if (input.checked) next.add(box.id); else next.delete(box.id);
-      setScope([...next]);
-    });
-    row.append(app.el('label', {}, input, app.el('span', { text: scopeOptionLabel(box, depth) })));
-    if (depth === 0 && app.isCourseLike(box)) {
-      row.append(app.el('button', {
-        type: 'button', class: 'btn small scope-exam', 'data-exam-box': box.id,
-        onclick: e => { e.preventDefault(); e.stopPropagation(); app.openExamSetup(box.id); }
-      }, 'Exam'));
-    }
-    parentEl.append(row);
-    if (chapters) {
-      kids.forEach(child => appendBox(child, depth + 1, chapters));
-      parentEl.append(chapters);
-    }
-  };
-  const scopeTops = (app.COLLECTIONS && app.COLLECTIONS.boxes || []).filter(b => !childIds.has(b.id));
-  const scopeDone = [];
-  const scopeOpen = [];
-  scopeTops.forEach(box => (app.courseFullyPlayable(box.id) ? scopeDone : scopeOpen).push(box));
-  scopeDone.concat(scopeOpen).forEach(b => appendBox(b, 0, list));
   const panel = app.el('div', { class: 'scope-panel', id: 'scopePanel' });
   panel.hidden = true;
   panel.append(
@@ -345,6 +436,7 @@ function buildControls() {
   const row = document.querySelector('#appHeader .hright') || document.querySelector('#appHeader .hrow');
   document.querySelectorAll('#appHeader .pref-cluster').forEach(n => n.remove());
   if (row) row.append(app.el('span', { class: 'pref-cluster' }, nightModeControl(), app.musicControls(false)));
+  if (app.treeScopeOpen && app.treeScopeOpen()) ensureScopeCourseRows();
   syncScopePicker();
   syncFocusPrompt();
   if (app.tourActive) app.tourLayout();
@@ -505,7 +597,9 @@ function short(s, n) { return s.length > n ? s.slice(0, n - 1) + '…' : s }
 
 app.activeUniversity = activeUniversity;
 app.buildControls = buildControls;
+app.ensureScopeCourseRows = ensureScopeCourseRows;
 app.hiddenVersionIdSet = hiddenVersionIdSet;
+app.releaseScopePickerRows = releaseScopePickerRows;
 app.knownSavedUniversity = knownSavedUniversity;
 app.maybeMigrateVersions = maybeMigrateVersions;
 app.migrateVersionSelection = migrateVersionSelection;

@@ -25,6 +25,7 @@ async function url(ctx) {
     const saved = T({ bode: { tier: 1, lastPracticed: now - DAY, history: [] } });
     saved.scope = { v: 2, boxes: ['me132', 'nlo-tugraz'] };
     const p = await newPage(saved);
+    await openTreeScope(p);
     const restored = await p.evaluate(() => ({
       focus: new URLSearchParams(location.search).get('focus'),
       scope: window.__skillgrove.collections.scope(),
@@ -37,6 +38,7 @@ async function url(ctx) {
     assert.deepStrictEqual(restored.stored, { v: 2, boxes: ['me132', 'nlo-tugraz'] });
 
     const fresh = await newPage();
+    await openTreeScope(fresh);
     const empty = await fresh.evaluate(() => {
       const prompt = document.getElementById('focusPrompt');
       const panel = document.getElementById('scopePanel');
@@ -79,6 +81,7 @@ async function url(ctx) {
       window.__navStamp = 'stay';
       return history.length;
     });
+    await openTreeScope(p);
     await p.evaluate(() => {
       document.getElementById('scopeNone').click();
       document.querySelector('#scopePicker input[value="ee105-ucb"]').click();
@@ -165,6 +168,7 @@ async function url(ctx) {
 
   await test('course chapters start collapsed and the course checkbox still selects the course', async () => {
     const p = await newPage();
+    await openTreeScope(p);
     const closed = await p.evaluate(() => {
       const ids = (() => {
         const boxes = Object.values(window.__skillgrove.collections.boxById());
