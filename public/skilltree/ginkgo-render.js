@@ -491,14 +491,15 @@
   }
 
   /**
-   * World y where the buttress meets the grass, positive downward.
-   * The bottom cubic uses controls at 42 * yScale, and that curve's
-   * lowest point is 34 * yScale. `trunk` is a visual trunk (`yScale`).
+   * World y of the grass line, positive downward.
+   * Buttress corners sit at 10 * yScale and the base center dips to
+   * 34 * yScale. The line is a little above the corners so both flanks
+   * are in the grass, not in the sky. `trunk` is a visual trunk (`yScale`).
    * Returns that world y.
    */
   function trunkHorizonY(trunk) {
     var ys = trunk && trunk.yScale > 0 ? trunk.yScale : 1;
-    return 34 * ys;
+    return 7 * ys;
   }
 
   function metricsOf(style) {
@@ -2344,8 +2345,61 @@
     return map['default'] || '';
   }
 
-  function separateBadge(badge, leaves, zoom) {
-    if (!badge || badge.pinned || !leaves || !leaves.length) return;
+  /**
+   * Leaf centers bucketed for badge clearance. `leaves` is a layout leaf list.
+   * Returns a grid whose `maxR` is the largest leaf reach.
+   */
+  function leafGrid(leaves) {
+    var list = leaves || [];
+    var cell = 96;
+    var cols = Object.create(null);
+    var maxR = 0;
+    for (var i = 0; i < list.length; i++) {
+      var leaf = list[i];
+      var reach = leafReach(leaf);
+      if (reach > maxR) maxR = reach;
+      var key = Math.floor(leaf.x / cell) + ':' + Math.floor(leaf.y / cell);
+      var bucket = cols[key];
+      if (!bucket) cols[key] = bucket = [];
+      bucket.push(leaf);
+    }
+    return { cell: cell, cols: cols, maxR: maxR, leaves: list };
+  }
+
+  /* One reused list so a zoom step does not allocate a fresh array per badge.
+     Not reentrant: finish the loop before the next gather. */
+  var nearScratch = [];
+
+  function gatherLeavesNear(grid, x0, y0, x1, y1, margin) {
+    nearScratch.length = 0;
+    if (!grid || !grid.leaves || !grid.leaves.length) return nearScratch;
+    var pad = (margin || 0) + (grid.maxR || 0);
+    var cell = grid.cell;
+    var c0 = Math.floor((x0 - pad) / cell);
+    var c1 = Math.floor((x1 + pad) / cell);
+    var r0 = Math.floor((y0 - pad) / cell);
+    var r1 = Math.floor((y1 + pad) / cell);
+    var span = (c1 - c0 + 1) * (r1 - r0 + 1);
+    /* A wide badge walks its cells. Only an enormous window falls back
+       to the full leaf list, so a close zoom does not scan every leaf. */
+    if (!(span > 0) || span > 400) {
+      var all = grid.leaves;
+      for (var i = 0; i < all.length; i++) nearScratch.push(all[i]);
+      return nearScratch;
+    }
+    var cols = grid.cols;
+    for (var x = c0; x <= c1; x++) {
+      for (var y = r0; y <= r1; y++) {
+        var bucket = cols[x + ':' + y];
+        if (!bucket) continue;
+        for (var n = 0; n < bucket.length; n++) nearScratch.push(bucket[n]);
+      }
+    }
+    return nearScratch;
+  }
+
+  function separateBadge(badge, grid, zoom) {
+    if (!badge || badge.pinned || !grid || !grid.leaves || !grid.leaves.length) return;
     var ox = badge.ox || 0;
     var oy = badge.oy || 0;
     if (!ox && !oy) return;
@@ -2355,8 +2409,9 @@
     for (var step = 0; step < 8; step++) {
       var box = badgeWorldBox(badge, k);
       var push = 0;
-      for (var i = 0; i < leaves.length; i++) {
-        var leaf = leaves[i];
+      var near = gatherLeavesNear(grid, box.x0, box.y0, box.x1, box.y1, 2);
+      for (var i = 0; i < near.length; i++) {
+        var leaf = near[i];
         var radius = leafReach(leaf);
         var cx = box.x0 > leaf.x ? box.x0 : (box.x1 < leaf.x ? box.x1 : leaf.x);
         var cy = box.y0 > leaf.y ? box.y0 : (box.y1 < leaf.y ? box.y1 : leaf.y);
@@ -2369,17 +2424,10 @@
     }
   }
 
-  function layoutBadgeList(model, level, labels, zoom) {
+  function layoutBadgeList(model, level, labels, zoom, index) {
     var out = [];
     var limbs = model.limbs || [];
     var shoots = model.shoots || [];
-    var allLeaves = [];
-    if (level >= 2) {
-      for (var leafShoot = 0; leafShoot < shoots.length; leafShoot++) {
-        var pile = shoots[leafShoot].leaves || [];
-        for (var leafIndex = 0; leafIndex < pile.length; leafIndex++) allLeaves.push(pile[leafIndex]);
-      }
-    }
     if (level === 0) {
       for (var i = 0; i < limbs.length; i++) {
         var limb = limbs[i];
@@ -2445,7 +2493,7 @@
             pinned: !!twig.savedLabel
           };
           pushBadge(out, chapterBadge);
-          separateBadge(chapterBadge, allLeaves, zoom);
+          separateBadge(chapterBadge, index, zoom);
         }
       }
       return out;
@@ -2473,18 +2521,19 @@
           pinned: !!leaf.savedLabel
         };
         pushBadge(out, skillBadge);
-        separateBadge(skillBadge, allLeaves, zoom);
+        separateBadge(skillBadge, index, zoom);
       }
     }
     return out;
   }
 
-  function coversLeaf(badge, leaves, zoom) {
-    if (!badge || badge.pinned || !leaves || !leaves.length) return false;
+  function coversLeaf(badge, grid, zoom) {
+    if (!badge || badge.pinned || !grid || !grid.leaves || !grid.leaves.length) return false;
     if (badge.kind !== 'chapter' && badge.kind !== 'skill') return false;
     var box = badgeWorldBox(badge, zoom || 1);
-    for (var i = 0; i < leaves.length; i++) {
-      var leaf = leaves[i];
+    var near = gatherLeavesNear(grid, box.x0, box.y0, box.x1, box.y1, 2);
+    for (var i = 0; i < near.length; i++) {
+      var leaf = near[i];
       var radius = leafReach(leaf);
       var cx = box.x0 > leaf.x ? box.x0 : (box.x1 < leaf.x ? box.x1 : leaf.x);
       var cy = box.y0 > leaf.y ? box.y0 : (box.y1 < leaf.y ? box.y1 : leaf.y);
@@ -2507,19 +2556,76 @@
     return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
   }
 
+  /**
+   * Screen-pixel bins of placed badge boxes. Overlapping boxes share a cell,
+   * so a query only checks the cells it covers. `cell` is the bin size.
+   * Returns `{ add, hits }`.
+   */
+  function badgeBins(cell) {
+    var bins = Object.create(null);
+    function cellsOf(box, visit) {
+      var x0 = Math.floor(box.x0 / cell);
+      var x1 = Math.floor(box.x1 / cell);
+      var y0 = Math.floor(box.y0 / cell);
+      var y1 = Math.floor(box.y1 / cell);
+      for (var x = x0; x <= x1; x++) {
+        for (var y = y0; y <= y1; y++) visit(x + ':' + y);
+      }
+    }
+    return {
+      add: function (box) {
+        cellsOf(box, function (key) {
+          var bucket = bins[key];
+          if (!bucket) bins[key] = bucket = [];
+          bucket.push(box);
+        });
+      },
+      hits: function (box) {
+        var hit = false;
+        cellsOf(box, function (key) {
+          if (hit) return;
+          var bucket = bins[key];
+          if (!bucket) return;
+          for (var i = 0; i < bucket.length; i++) {
+            if (boxesOverlap(box, bucket[i])) { hit = true; return; }
+          }
+        });
+        return hit;
+      }
+    };
+  }
+
+  /* Closest nudge first, matching the old iy-then-ix scan's tie break. */
+  var BADGE_NUDGE = (function () {
+    var reach = 16;
+    var list = [];
+    for (var iy = -reach; iy <= reach; iy++) {
+      for (var ix = -reach; ix <= reach; ix++) {
+        if (!ix && !iy) continue;
+        list.push({ ix: ix, iy: iy, dist: ix * ix + iy * iy });
+      }
+    }
+    list.sort(function (a, b) {
+      if (a.dist !== b.dist) return a.dist - b.dist;
+      if (a.iy !== b.iy) return a.iy - b.iy;
+      return a.ix - b.ix;
+    });
+    return list;
+  })();
+
   /* Keep a saved anchor when it is free. Otherwise nudge to the nearest
      open grid slot. Hide the badge when every nearby slot is taken.
-     Higher priority (pinned, then shorter text, then earlier) is placed first. */
-  function collideBadges(badges, zoom, leaves) {
+     Higher priority (pinned, then shorter text, then earlier) is placed first.
+     `placed` bins, when passed, already hold badges from earlier in this zoom. */
+  function collideBadges(badges, zoom, grid, placed) {
     var k = zoom || 1;
-    var placed = [];
+    if (!placed) placed = badgeBins(160);
     var order = badges.slice().sort(function (a, b) {
       if (b.priority !== a.priority) return b.priority - a.priority;
       if (a.chars !== b.chars) return a.chars - b.chars;
       return a.order - b.order;
     });
     var step = 12;
-    var reach = 16;
     for (var i = 0; i < order.length; i++) {
       var badge = order[i];
       var bestDx = 0;
@@ -2529,36 +2635,25 @@
       badge.dx = 0;
       badge.dy = 0;
       var homeBox = screenBox(badge, k);
-      var homeHit = false;
-      for (var h = 0; h < placed.length; h++) {
-        if (boxesOverlap(homeBox, placed[h])) { homeHit = true; break; }
-      }
-      if (!homeHit && coversLeaf(badge, leaves, k)) homeHit = true;
+      var homeHit = placed.hits(homeBox);
+      if (!homeHit && coversLeaf(badge, grid, k)) homeHit = true;
       if (!homeHit) {
         badge.hidden = false;
-        placed.push(homeBox);
+        placed.add(homeBox);
         continue;
       }
-      for (var iy = -reach; iy <= reach && bestD > 0; iy++) {
-        for (var ix = -reach; ix <= reach; ix++) {
-          var dx = ix * step;
-          var dy = iy * step;
-          var dist = dx * dx + dy * dy;
-          if (dist >= bestD) continue;
-          badge.dx = dx;
-          badge.dy = dy;
-          var box = screenBox(badge, k);
-          var hit = false;
-          for (var p = 0; p < placed.length; p++) {
-            if (boxesOverlap(box, placed[p])) { hit = true; break; }
-          }
-          if (!hit && coversLeaf(badge, leaves, k)) hit = true;
-          if (hit) continue;
-          bestD = dist;
-          bestDx = dx;
-          bestDy = dy;
-          found = true;
-        }
+      for (var n = 0; n < BADGE_NUDGE.length && BADGE_NUDGE[n].dist < bestD; n++) {
+        var nudge = BADGE_NUDGE[n];
+        badge.dx = nudge.ix * step;
+        badge.dy = nudge.iy * step;
+        var box = screenBox(badge, k);
+        if (placed.hits(box)) continue;
+        if (coversLeaf(badge, grid, k)) continue;
+        bestD = nudge.dist;
+        bestDx = badge.dx;
+        bestDy = badge.dy;
+        found = true;
+        break;
       }
       if (!found) {
         badge.dx = 0;
@@ -2569,7 +2664,7 @@
       badge.dx = bestDx;
       badge.dy = bestDy;
       badge.hidden = false;
-      placed.push(screenBox(badge, k));
+      placed.add(screenBox(badge, k));
     }
     return badges;
   }
@@ -2584,25 +2679,92 @@
     return { x0: x0, y0: y - h / 2, x1: x0 + w, y1: y + h / 2, w: w, h: h, x: x, y: y };
   }
 
-  function packBadges(model, level, zoom, labels) {
+  function rememberBadge(pack, badge) {
+    if (!badge || badge.hidden || badge.filed) return;
+    badge.filed = true;
+    var key = Math.floor(badge.ax / pack.cell) + ':' + Math.floor(badge.ay / pack.cell);
+    (pack.cols[key] || (pack.cols[key] = [])).push(badge);
+  }
+
+  /**
+   * Lays out every badge at this zoom without resolving overlaps.
+   * Chapter and skill badges stay hidden until `placeVisibleBadges`
+   * or `packBadges` places them. `model` is a layout result.
+   * Returns the pack consumed by the label cache.
+   */
+  function badgeSources(model, level, zoom, labels) {
     var shoots = model.shoots || [];
     var leaves = [];
     for (var s = 0; s < shoots.length; s++) {
       var pile = shoots[s].leaves || [];
       for (var n = 0; n < pile.length; n++) leaves.push(pile[n]);
     }
-    var badges = collideBadges(layoutBadgeList(model, level, labels, zoom), zoom, leaves);
+    var index = level >= 2 ? leafGrid(leaves) : null;
+    /* Separation depends on zoom and only matters for badges we place.
+       Doing it here for every leaf makes each zoom step scan the tree. */
+    var badges = layoutBadgeList(model, level, labels, zoom, null);
     var cell = 360;
-    var cols = Object.create(null);
     var maxW = 22;
     for (var i = 0; i < badges.length; i++) {
       var badge = badges[i];
       maxW = Math.max(maxW, badgeWidthPx(badge));
-      if (badge.hidden) continue;
-      var key = Math.floor(badge.ax / cell) + ':' + Math.floor(badge.ay / cell);
-      (cols[key] || (cols[key] = [])).push(badge);
+      if (level >= 2) {
+        badge.hidden = true;
+        badge.solved = false;
+      }
     }
-    return { cell: cell, cols: cols, badges: badges, maxW: maxW, zoom: zoom };
+    return {
+      cell: cell,
+      cols: Object.create(null),
+      badges: badges,
+      maxW: maxW,
+      zoom: zoom,
+      index: index,
+      bins: badgeBins(160),
+      level: level
+    };
+  }
+
+  function packBadges(model, level, zoom, labels) {
+    var pack = badgeSources(model, level, zoom, labels);
+    if (pack.index) {
+      for (var n = 0; n < pack.badges.length; n++) separateBadge(pack.badges[n], pack.index, zoom);
+    }
+    collideBadges(pack.badges, zoom, pack.index, pack.bins);
+    for (var i = 0; i < pack.badges.length; i++) {
+      pack.badges[i].solved = true;
+      rememberBadge(pack, pack.badges[i]);
+    }
+    return pack;
+  }
+
+  /**
+   * Places badges that can overlap the current view, reusing placements
+   * from earlier pans at this same zoom. `pack` is a `badgeSources` result.
+   */
+  function placeVisibleBadges(pack, view, zoom) {
+    if (!pack || pack.level < 2) return;
+    var k = zoom || 1;
+    var margin = ((pack.maxW || 240) + 220) / k;
+    var minX = view ? view.minX - margin : -1e9;
+    var minY = view ? view.minY - margin : -1e9;
+    var maxX = view ? view.maxX + margin : 1e9;
+    var maxY = view ? view.maxY + margin : 1e9;
+    var pending = [];
+    var badges = pack.badges;
+    for (var i = 0; i < badges.length; i++) {
+      var badge = badges[i];
+      if (badge.solved) continue;
+      if (badge.ax < minX || badge.ax > maxX || badge.ay < minY || badge.ay > maxY) continue;
+      pending.push(badge);
+    }
+    if (!pending.length) return;
+    for (var s = 0; s < pending.length; s++) separateBadge(pending[s], pack.index, zoom);
+    collideBadges(pending, zoom, pack.index, pack.bins);
+    for (var p = 0; p < pending.length; p++) {
+      pending[p].solved = true;
+      rememberBadge(pack, pending[p]);
+    }
   }
 
   function badgeHitsView(badge, view, zoom) {
@@ -2751,10 +2913,16 @@
     }
     var packed = labelCache.built[next];
     if (!packed || packed.zoom !== zoom || packed.measureGen !== measureGen) {
-      packed = packBadges(model, next, zoom, options && options.labels);
+      /* Close zoom levels have one badge per leaf. Place the ones that can
+         overlap this view now, and place the rest when the camera reaches them,
+         so a zoom step does not collide the whole tree. */
+      packed = next >= 2
+        ? badgeSources(model, next, zoom, options && options.labels)
+        : packBadges(model, next, zoom, options && options.labels);
       packed.measureGen = measureGen;
       labelCache.built[next] = packed;
     }
+    if (next >= 2) placeVisibleBadges(packed, options && options.view, zoom);
     var visible = badgesInView(packed, options && options.view, zoom);
     var host = world.querySelector('#labelLayers');
     if (!host) {
@@ -3310,6 +3478,73 @@
     };
   }
 
+  function unionBox(box, rect) {
+    if (!rect) return box;
+    if (!box) return { minX: rect.minX, minY: rect.minY, maxX: rect.maxX, maxY: rect.maxY };
+    return {
+      minX: Math.min(box.minX, rect.minX),
+      minY: Math.min(box.minY, rect.minY),
+      maxX: Math.max(box.maxX, rect.maxX),
+      maxY: Math.max(box.maxY, rect.maxY)
+    };
+  }
+
+  function badgeWorldRect(node) {
+    var bb = null;
+    try { bb = node.getBBox(); } catch (err) { bb = null; }
+    if (bb && bb.width > 0 && bb.height > 0) {
+      return { minX: bb.x, minY: bb.y, maxX: bb.x + bb.width, maxY: bb.y + bb.height };
+    }
+    var x0 = parseFloat(node.getAttribute('data-x0'));
+    var y0 = parseFloat(node.getAttribute('data-y0'));
+    var x1 = parseFloat(node.getAttribute('data-x1'));
+    var y1 = parseFloat(node.getAttribute('data-y1'));
+    if (!(x1 > x0) || !(y1 > y0)) return null;
+    return { minX: x0, minY: y0, maxX: x1, maxY: y1 };
+  }
+
+  /**
+   * World box of the label badges an overview snapshot keeps.
+   * Fading layers are omitted, matching `panMarkup`. `svg` is the tree svg.
+   * Returns a bounds object, or null when no badge is measurable.
+   */
+  function labelLayerBox(svg) {
+    if (!svg || !svg.querySelector) return null;
+    var host = svg.querySelector('#labelLayers');
+    if (!host) return null;
+    var layers = host.querySelectorAll('.label-layer');
+    var box = null;
+    for (var i = 0; i < layers.length; i++) {
+      var layer = layers[i];
+      if (layer.getAttribute('data-fading') === '1') continue;
+      var badges = layer.querySelectorAll('.label-badge');
+      for (var b = 0; b < badges.length; b++) {
+        var node = badges[b];
+        if (node.getAttribute('display') === 'none') continue;
+        box = unionBox(box, badgeWorldRect(node));
+      }
+    }
+    return box;
+  }
+
+  /**
+   * Overview bitmap bounds: padded tree geometry unioned with padded badges.
+   * `bounds` is `model.bounds`. `svg` may be omitted when labels are absent.
+   * Returns a bounds object.
+   */
+  function overviewBox(bounds, svg) {
+    var box = panBox(bounds);
+    var labels = labelLayerBox(svg);
+    if (!labels) return box;
+    var pad = 16;
+    return {
+      minX: Math.min(box.minX, labels.minX - pad),
+      minY: Math.min(box.minY, labels.minY - pad),
+      maxX: Math.max(box.maxX, labels.maxX + pad),
+      maxY: Math.max(box.maxY, labels.maxY + pad)
+    };
+  }
+
   function panPixels(box, zoom, dpr) {
     var w = Math.ceil((box.maxX - box.minX) * zoom * dpr);
     var h = Math.ceil((box.maxY - box.minY) * zoom * dpr);
@@ -3323,12 +3558,13 @@
    * True when a raster of the whole tree at this zoom and device pixel ratio
    * stays inside the overview bitmap cap. Zoomed-in views return false.
    * `model` is a layout result, `zoom` is the camera scale, `dpr` defaults
-   * to the current device ratio. Returns a boolean.
+   * to the current device ratio. `svg`, when given, expands the raster so
+   * visible label badges are inside it. Returns a boolean.
    */
-  function panBitmapEligible(model, zoom, dpr) {
+  function panBitmapEligible(model, zoom, dpr, svg) {
     if (!model || !model.bounds || !(zoom > 0)) return false;
     var ratio = dpr > 0 ? dpr : deviceRatio();
-    return !!panPixels(panBox(model.bounds), zoom, ratio);
+    return !!panPixels(overviewBox(model.bounds, svg), zoom, ratio);
   }
 
   function panSignature(zoom, options) {
@@ -3509,7 +3745,7 @@
     var zoom = options.zoom || 1;
     var dpr = options.dpr > 0 ? options.dpr : deviceRatio();
     var state = panState(svg);
-    if (!state || !panBitmapEligible(model, zoom, dpr)) {
+    if (!state || !panBitmapEligible(model, zoom, dpr, svg)) {
       invalidatePanBitmap(svg);
       return Promise.resolve(false);
     }
@@ -3520,8 +3756,12 @@
       state.token += 1;
       state.pending = null;
     }
-    var box = panBox(model.bounds);
+    var box = overviewBox(model.bounds, svg);
     var px = panPixels(box, zoom, dpr);
+    if (!px) {
+      invalidatePanBitmap(svg);
+      return Promise.resolve(false);
+    }
     var markup = panMarkup(svg, box, px);
     if (!markup) return Promise.resolve(false);
     var token = state.token;
