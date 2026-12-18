@@ -123,8 +123,60 @@
     };
   }
 
+  /**
+   * Screen y of the grass line for the current camera. The line is the
+   * trunk buttress, so it pans and zooms with the tree. Returns null
+   * until a model exists.
+   */
+  function groundLine() {
+    if (!model || !model.trunk || !root.GinkgoRender || !root.GinkgoRender.trunkHorizonY) return null;
+    var worldY = root.GinkgoRender.trunkHorizonY(model.trunk);
+    var Sky = root.SkillgroveSky;
+    if (Sky && typeof Sky.groundScreenY === 'function') return Sky.groundScreenY(worldY, view.y, view.k || 1);
+    return view.y + worldY * (view.k || 1);
+  }
+
+  /**
+   * Place the shared grass strip on the trunk base. One element, moved
+   * with a transform while the horizon is on screen. Hidden when the
+   * stage is covered or the line is below the view. No per-frame drawing.
+   */
+  function placeGround() {
+    var host = api && api.host && api.host();
+    if (!host) host = document.getElementById('treeView');
+    if (!host) return;
+    var el = document.getElementById('skyGround');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'skyGround';
+      el.setAttribute('aria-hidden', 'true');
+    }
+    if (el.parentNode !== host) host.insertBefore(el, host.firstChild);
+    var vh = host.clientHeight;
+    var screenY = groundLine();
+    if (covered || !host.isConnected || host.hidden || vh < 2 || screenY == null || screenY >= vh) {
+      el.hidden = true;
+      return;
+    }
+    el.hidden = false;
+    el.style.left = '0px';
+    el.style.width = '100%';
+    el.style.top = '0px';
+    el.style.height = vh + 'px';
+    if (screenY <= 0) {
+      el.style.transform = 'translate3d(0px,0px,0)';
+      el.style.setProperty('--ground-line-h', '0px');
+      return;
+    }
+    el.style.transform = 'translate3d(0px,' + screenY + 'px,0)';
+    el.style.setProperty('--ground-line-h', (4 * (view.k || 1)) + 'px');
+  }
+
   function applyCamera() {
-    if (!camera) return;
+    if (!camera) {
+      placeGround();
+      return;
+    }
     if (fastCamera) {
       if (camera.style.willChange !== 'transform') {
         camera.style.willChange = 'transform';
@@ -133,12 +185,14 @@
       }
       if (camera.hasAttribute('transform')) camera.removeAttribute('transform');
       camera.style.transform = 'translate(' + view.x + 'px,' + view.y + 'px) scale(' + view.k + ')';
+      placeGround();
       return;
     }
     if (camera.style.willChange) camera.style.willChange = '';
     if (camera.style.transform) camera.style.transform = '';
     if (camera.style.transformOrigin) camera.style.transformOrigin = '';
     camera.setAttribute('transform', 'translate(' + view.x + ' ' + view.y + ') scale(' + view.k + ')');
+    placeGround();
   }
 
   function panOptions() {
@@ -1056,6 +1110,8 @@
     fit: fit,
     home: home,
     camera: function () { return { x: view.x, y: view.y, k: view.k }; },
+    groundLine: groundLine,
+    placeGround: placeGround,
     clientPoint: clientPoint,
     leaf: function (skillId) { return firstLeaf(skillId); },
     covered: function () { return covered; }

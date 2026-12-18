@@ -490,6 +490,16 @@
     };
   }
 
+  /**
+   * World y where the buttress meets the grass. The trunk's lowest root
+   * control sits at 42 times its vertical scale, positive downward.
+   * `trunk` is a visual trunk (`yScale`). Returns that world y.
+   */
+  function trunkHorizonY(trunk) {
+    var ys = trunk && trunk.yScale > 0 ? trunk.yScale : 1;
+    return 42 * ys;
+  }
+
   function metricsOf(style) {
     var s = style.tree_size;
     var twig = style.twig_length;
@@ -3625,6 +3635,7 @@
     leafUnits: leafUnits,
     formatCentimeters: formatCentimeters,
     visualTrunk: visualTrunk,
+    trunkHorizonY: trunkHorizonY,
     STYLE_DEFAULTS: STYLE_DEFAULTS,
     STYLE_LIMITS: STYLE_LIMITS,
     layout: layout,

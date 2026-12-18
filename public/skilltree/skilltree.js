@@ -1868,6 +1868,12 @@ function groundCam() {
 
 function placeGround() {
   if (!tv || !window.SkillgroveSky) return;
+  // Ginkgo anchors the same strip to the trunk. The classic path below
+  // stays on the lowest skill and must not inherit a camera transform.
+  if (ginkgoOwnsTree()) {
+    if (window.GinkgoLive && window.GinkgoLive.placeGround) window.GinkgoLive.placeGround();
+    return;
+  }
   let el = document.getElementById('skyGround');
   if (!el) {
     el = document.createElement('div');
@@ -1879,6 +1885,7 @@ function placeGround() {
   const L = curL();
   const box = window.SkillgroveSky.groundBox((L && L.nodes) || {}, TW, TH);
   const vh = tv.clientHeight;
+  el.style.transform = '';
   if (!box || tv.hidden || vh < 2) { el.hidden = true; return; }
   const cam = groundCam();
   const screenY = window.SkillgroveSky.groundScreenY(box.top, cam.y, cam.s);
@@ -2457,7 +2464,10 @@ function nightEdgeColor(id) {
   return 'rgba(' + c.map(v => Math.round(v + (255 - v) * 0.62)).join(',') + ',.82)';
 }
 function syncSkyBodies() {
-  const on = !!(lightsMode && filter.view === 'tree' && tv && !tv.hidden);
+  // The classic tree shows the sun and moon only in the zoomed-out lights
+  // view. Ginkgo shows them whenever its tree is on screen.
+  const treeOn = filter.view === 'tree' && tv && tv.isConnected && !tv.hidden;
+  const on = ginkgoOwnsTree() ? !!treeOn : !!(lightsMode && treeOn);
   document.documentElement.classList.toggle('sky-bodies', on);
 }
 function syncNightControl() {
@@ -3337,6 +3347,7 @@ function syncTreeMount() {
   if (!document.hidden) document.documentElement.classList.remove('sky-paused');
   if (ginkgoOwnsTree()) {
     if (window.GinkgoLive) window.GinkgoLive.setCovered(!!(tv && tv.hidden));
+    syncSkyBodies();
     return;
   }
   if (wasParked && tv && tv.isConnected) {
@@ -11462,6 +11473,7 @@ async function init() {
       const shape = await ginkgoReady;
       if (!window.GinkgoLive || !shape) throw new Error('ginkgo');
       window.GinkgoLive.start(ginkgoHooks(), shape);
+      syncSkyBodies();
     } catch (e) {
       delete document.documentElement.dataset.ui;
       showLayout(layoutMode, false);
