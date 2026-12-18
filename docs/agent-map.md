@@ -90,7 +90,7 @@ bash tools/skilltree-content/show.sh public/skilltree/skilltree-quiz.js renderQu
 | `public/skilltree/tests/tour.test.js` | Guided tour, phone chrome, virtual-row tour. |
 | `public/skilltree/tests/chrome.test.js` | Header, toolbar, contribute, panel, banner. |
 | `public/skilltree/tests/scenery.test.js` | Pan clamp, ground strip, live day and night scenery. |
-| `public/skilltree/tests/ginkgo.test.js` | Ginkgo editor, live tree, overview labels, zoom, decorative crown leaves, highlight links, Phase 4 controls and copy, Phase 6 search. |
+| `public/skilltree/tests/ginkgo.test.js` | Ginkgo editor, live tree, overview labels, zoom, decorative crown leaves, highlight links, Phase 4 controls and copy, Phase 6 search, Phase 7 scale LOD and 10k/100k stress. |
 | `public/skilltree/tests/exam.test.js` | Timed exam, tab locks, load speed, review page. |
 | `public/skilltree/tests/perf.test.js` | Reduced motion, idle canvas, virtual tiles, static views with no running animation, decorative bitmap cache. |
 
@@ -129,7 +129,7 @@ Cross-module state that does not sit next to its feature: `progress` and the lea
 | 21 | `skilltree-tour.js` | 431 | First-visit tour. `startTour`, `maybeAutoTour`, `finishTour` |
 | 22 | `skilltree-exam.js` | 1291 | Timed exam and practice-exam host. `startCourseExam`, `renderExam`, `bindExamRemote` |
 | 23 | `skilltree-keys.js` | 53 | Global shortcuts. `setupKeyboard` |
-| 24 | `skilltree-ginkgo.js` | 243 | Ginkgo loader, hooks, and compact course panel. `loadGinkgoAssets`, `ginkgoHooks`, `openGinkgoCourse`, `closeGinkgoCourse`, `courseHasExam` (`learner` seeds decorative leaves) |
+| 24 | `skilltree-ginkgo.js` | 243 | Ginkgo loader, hooks, and compact course panel. `loadGinkgoAssets`, `ginkgoHooks`, `openGinkgoCourse`, `closeGinkgoCourse`, `courseHasExam` (`learner` seeds decorative leaves). Live `?ui=ginkgo` then loads `ginkgo-icons.js`, `ginkgo-render.js`, `ginkgo-scale.js` (`GinkgoScale`: spatial grid, LOD, sprite atlas, stress catalog), and `ginkgo-live.js`. |
 | 25 | `skilltree-search.js` | 624 | Ginkgo search box. `openGinkgoSearch`, `closeGinkgoSearch`, `ginkgoSearchShortcut`, `bindGinkgoSearch` |
 | 26 | `skilltree.js` | 340 | Bootstrap, loaded last. `BASE_URL`, `init`. `window.__skillgrove` is still assigned at the end of `init` |
 
