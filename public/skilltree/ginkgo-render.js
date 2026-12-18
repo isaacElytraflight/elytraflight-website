@@ -2769,7 +2769,33 @@
       if (!badge.solved) pending += 1;
       fresh.push(badge);
     }
-    if (!pending) return;
+    /* A pinned label can lose its spot to a badge that was frozen outside
+       this neighborhood. Once that label is in view, collide again so it
+       can take the place a fresh pack would give it. */
+    var reopen = pending > 0;
+    if (!reopen) {
+      for (var r = 0; r < fresh.length; r++) {
+        var stuck = fresh[r];
+        if (stuck.pinned && (stuck.hidden || stuck.dx || stuck.dy)) { reopen = true; break; }
+      }
+    }
+    if (!reopen) return;
+    var keep = [];
+    for (var c = 0; c < held.length; c++) {
+      var other = held[c];
+      if (other.hidden) { keep.push(other); continue; }
+      var otherBox = screenBox(other, k);
+      var clashes = false;
+      for (var f = 0; f < fresh.length && !clashes; f++) {
+        var challenger = fresh[f];
+        var hurt = !challenger.solved || (challenger.pinned && (challenger.hidden || challenger.dx || challenger.dy));
+        if (!hurt) continue;
+        if (boxesOverlap(otherBox, screenBox(challenger, k))) clashes = true;
+      }
+      if (clashes) fresh.push(other);
+      else keep.push(other);
+    }
+    held = keep;
     pack.bins = badgeBins(160);
     for (var h = 0; h < held.length; h++) {
       if (!held[h].hidden) pack.bins.add(screenBox(held[h], k));

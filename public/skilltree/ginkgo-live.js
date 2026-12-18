@@ -317,11 +317,17 @@
     return true;
   }
 
+  /* The bitmap on screen is the one for this zoom and these label measurements. */
+  function overviewBitmapCurrent() {
+    if (!svg || !root.GinkgoRender || !root.GinkgoRender.panBitmapVisible(svg)) return false;
+    return root.GinkgoRender.panBitmapMatches(svg, view.k, panOptions());
+  }
+
   function endWheelPan() {
     wheelPanTimer = 0;
     if (!overviewHold) return;
     overviewHold = false;
-    if (root.GinkgoRender && root.GinkgoRender.panBitmapVisible(svg)) return;
+    if (overviewBitmapCurrent()) return;
     if (root.GinkgoRender) root.GinkgoRender.holdSparkles(false);
     fastCamera = treeOnScreen();
     paint();
@@ -837,7 +843,7 @@
       pinch = null;
       overviewHold = false;
       rememberSoon();
-      if (heldPan && root.GinkgoRender && !root.GinkgoRender.panBitmapVisible(svg)) {
+      if (heldPan && root.GinkgoRender && !overviewBitmapCurrent()) {
         root.GinkgoRender.holdSparkles(false);
         fastCamera = treeOnScreen();
         paint();
@@ -873,7 +879,7 @@
       pressHit = null;
       overviewHold = false;
       if (moved) remember();
-      if (heldPan && root.GinkgoRender && !root.GinkgoRender.panBitmapVisible(svg)) {
+      if (heldPan && root.GinkgoRender && !overviewBitmapCurrent()) {
         root.GinkgoRender.holdSparkles(false);
         fastCamera = treeOnScreen();
         paint();
@@ -1129,11 +1135,12 @@
     api = nextApi;
     shape = nextShape;
     ensureStage();
-    if (!fontWatch && document.fonts && document.fonts.ready) {
+      if (!fontWatch && document.fonts && document.fonts.ready) {
       fontWatch = true;
       document.fonts.ready.then(function () {
         if (root.GinkgoRender && root.GinkgoRender.invalidateLabelCache) root.GinkgoRender.invalidateLabelCache();
-        if (!covered && model && !overviewHold && !flying) paint();
+        if (svg && root.GinkgoRender) root.GinkgoRender.invalidatePanBitmap(svg);
+        if (!covered && model && !flying) paint();
       });
     }
     if (!motionBound && window.matchMedia) {
