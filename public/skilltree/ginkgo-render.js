@@ -3130,11 +3130,38 @@
     }
     var hidden = world.style.display === 'none';
     if (hidden) world.style.display = '';
+    /* A fade leaves the incoming layer at opacity 0 and animates it in.
+       The snapshot should show the settled layer, then the live styles return. */
+    var labelRestore = [];
+    var host = world.querySelector('#labelLayers');
+    if (host) {
+      var layers = host.querySelectorAll('.label-layer');
+      for (var n = 0; n < layers.length; n++) {
+        var layer = layers[n];
+        if (layer.getAttribute('data-fading') === '1') {
+          labelRestore.push({ node: layer, parent: layer.parentNode, next: layer.nextSibling, hidden: true });
+          if (layer.parentNode) layer.parentNode.removeChild(layer);
+        } else {
+          labelRestore.push({ node: layer, opacity: layer.style.opacity, hidden: false });
+          layer.style.opacity = '1';
+        }
+      }
+    }
     var bw = box.maxX - box.minX;
     var bh = box.maxY - box.minY;
     var markup = '<svg xmlns="http://www.w3.org/2000/svg" width="' + px.w + '" height="' + px.h
       + '" viewBox="' + box.minX + ' ' + box.minY + ' ' + bw + ' ' + bh + '">'
       + (defs ? defs.outerHTML : '') + world.outerHTML + '</svg>';
+    for (var r = 0; r < labelRestore.length; r++) {
+      var item = labelRestore[r];
+      if (item.hidden) {
+        if (!item.parent) continue;
+        if (item.next && item.next.parentNode === item.parent) item.parent.insertBefore(item.node, item.next);
+        else item.parent.appendChild(item.node);
+      } else {
+        item.node.style.opacity = item.opacity;
+      }
+    }
     if (hidden) world.style.display = 'none';
     for (var j = 0; j < parked.length; j++) {
       var spot = parked[j];
@@ -3266,6 +3293,10 @@
     var sig = panSignature(zoom, options);
     if (state.ready && state.sig === sig && state.image && state.image.width > 0) return Promise.resolve(true);
     if (state.pending && state.pending.sig === sig) return state.pending.promise;
+    if (state.pending) {
+      state.token += 1;
+      state.pending = null;
+    }
     var box = panBox(model.bounds);
     var px = panPixels(box, zoom, dpr);
     var markup = panMarkup(svg, box, px);

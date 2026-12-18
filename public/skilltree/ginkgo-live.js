@@ -570,9 +570,16 @@
     var moved = (drag && drag.moved) || !!pinch;
     delete pointers[e.pointerId];
     if (pointerCount() === 0) {
+      var heldPan = overviewHold;
       drag = null;
       pinch = null;
+      overviewHold = false;
       if (moved) remember();
+      if (heldPan && root.GinkgoRender && !root.GinkgoRender.panBitmapVisible(svg)) {
+        root.GinkgoRender.holdSparkles(false);
+        fastCamera = treeOnScreen();
+        paint();
+      }
       return;
     }
     if (pointerCount() === 1) {

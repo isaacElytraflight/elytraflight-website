@@ -20049,6 +20049,21 @@ async function test(name, fn) {
       R.draw(svg, model, { zoom: 4, view: view, labelLayers: true, reducedMotion: true, labels: { 'fixture-course': 'Fixture' } });
       const crisp = R.frameWork();
       const img = document.querySelector('canvas.ginkgo-pan-bitmap');
+      const layer = svg.querySelector('.label-layer');
+      let labelRestored = true;
+      if (layer) {
+        layer.style.opacity = '0';
+        await R.ensurePanBitmap(svg, model, opts);
+        labelRestored = layer.style.opacity === '0';
+      }
+      R.invalidatePanBitmap(svg);
+      const older = R.ensurePanBitmap(svg, model, opts);
+      const newerOpts = Object.assign({}, opts, { viewW: 801 });
+      const newer = R.ensurePanBitmap(svg, model, newerOpts);
+      await older;
+      const newerOk = await newer;
+      const newerMatches = R.panBitmapMatches(svg, zoom, newerOpts);
+      const olderShown = R.usePanBitmap(svg, model, zoom, true, opts);
       R.invalidatePanBitmap(svg);
       const latePromise = R.ensurePanBitmap(svg, model, opts);
       R.invalidatePanBitmap(svg);
@@ -20072,6 +20087,10 @@ async function test(name, fn) {
         missed: missed,
         crisp: crisp,
         imgHidden: !img || img.style.display === 'none',
+        labelRestored: labelRestored,
+        newerOk: newerOk,
+        newerMatches: newerMatches,
+        olderShown: olderShown,
         late: late,
         maxEdge: R.PAN_BITMAP_MAX_EDGE,
         maxPixels: R.PAN_BITMAP_MAX_PIXELS
@@ -20100,6 +20119,10 @@ async function test(name, fn) {
     assert.ok(fixture.crisp.leafVisits >= fixture.leaves, 'zooming back draws the vectors');
     assert.strictEqual(fixture.imgHidden, true);
     assert.strictEqual(fixture.late, false, 'a capture that finishes after invalidation is dropped');
+    assert.strictEqual(fixture.labelRestored, true, 'a capture restores live label opacity');
+    assert.strictEqual(fixture.newerOk, true);
+    assert.strictEqual(fixture.newerMatches, true, 'a newer capture replaces an older one');
+    assert.strictEqual(fixture.olderShown, false);
 
     await p.evaluate(() => window.GinkgoLive.fit());
     await p.waitForFunction(() => {
@@ -20193,6 +20216,31 @@ async function test(name, fn) {
 
     await p.evaluate(() => window.GinkgoLive.fit());
     await p.waitForFunction(() => window.GinkgoRender.panBitmapVisible(document.getElementById('ginkgoTree')), { timeout: 8000 });
+    await p.evaluate(() => {
+      const html = document.documentElement;
+      html.classList.add('sky-day');
+      html.classList.remove('night-ui', 'sky-night');
+    });
+    await p.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+    const cancelled = await p.evaluate(async () => {
+      const svg = document.getElementById('ginkgoTree');
+      const rect = svg.getBoundingClientRect();
+      const x = rect.left + 180;
+      const y = rect.top + 220;
+      svg.dispatchEvent(new PointerEvent('pointerdown', {
+        bubbles: true, cancelable: true, pointerId: 9, pointerType: 'mouse', button: 0, buttons: 1, clientX: x, clientY: y
+      }));
+      svg.dispatchEvent(new PointerEvent('pointermove', {
+        bubbles: true, cancelable: true, pointerId: 9, pointerType: 'mouse', button: 0, buttons: 1, clientX: x + 36, clientY: y
+      }));
+      svg.dispatchEvent(new PointerEvent('pointercancel', {
+        bubbles: true, cancelable: true, pointerId: 9, pointerType: 'mouse', button: 0, buttons: 0, clientX: x + 36, clientY: y
+      }));
+      document.documentElement.classList.add('night-ui');
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      return window.GinkgoRender.sparkleReason();
+    });
+    assert.notStrictEqual(cancelled, 'pan', 'a cancelled pan does not keep sparkles held');
     await p.evaluate(() => {
       const html = document.documentElement;
       html.classList.add('sky-day');
