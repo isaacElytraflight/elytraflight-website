@@ -34,6 +34,8 @@
   var overviewHold = false;
   var bitmapTimer = 0;
   var wheelPanTimer = 0;
+  var zoomSettleTimer = 0;
+  var zoomGen = 0;
   var overviewWatch = false;
   var target = null;
   var flyGen = 0;
@@ -250,7 +252,7 @@
       if (covered || !svg || !model || !root.GinkgoRender) return;
       if (flying || crispHold || !treeOnScreen()) return;
       var opts = panOptions();
-      if (!root.GinkgoRender.panBitmapEligible(model, view.k)) return;
+      if (!root.GinkgoRender.panBitmapEligible(model, view.k, 0, svg)) return;
       root.GinkgoRender.ensurePanBitmap(svg, model, opts).then(function (ok) {
         if (!ok || !svg || !root.GinkgoRender) return;
         if (flying || crispHold) return;
@@ -315,11 +317,17 @@
     return true;
   }
 
+  /* The bitmap on screen is the one for this zoom and these label measurements. */
+  function overviewBitmapCurrent() {
+    if (!svg || !root.GinkgoRender || !root.GinkgoRender.panBitmapVisible(svg)) return false;
+    return root.GinkgoRender.panBitmapMatches(svg, view.k, panOptions());
+  }
+
   function endWheelPan() {
     wheelPanTimer = 0;
     if (!overviewHold) return;
     overviewHold = false;
-    if (root.GinkgoRender && root.GinkgoRender.panBitmapVisible(svg)) return;
+    if (overviewBitmapCurrent()) return;
     if (root.GinkgoRender) root.GinkgoRender.holdSparkles(false);
     fastCamera = treeOnScreen();
     paint();
@@ -336,7 +344,51 @@
     return true;
   }
 
+  function cancelZoomSettle() {
+    zoomGen += 1;
+    if (zoomSettleTimer) clearTimeout(zoomSettleTimer);
+    zoomSettleTimer = 0;
+  }
+
+  /* One crisp draw after a burst of zoomed-in steps. Each step only moves the
+     camera; packing every skill badge on the step itself takes long enough
+     to stall the gesture. */
+  function scheduleZoomSettle() {
+    zoomGen += 1;
+    var gen = zoomGen;
+    if (zoomSettleTimer) clearTimeout(zoomSettleTimer);
+    zoomSettleTimer = setTimeout(function () {
+      zoomSettleTimer = 0;
+      if (gen !== zoomGen || covered || !svg || !model) return;
+      paint();
+      remember();
+    }, 80);
+  }
+
+  /**
+   * Apply a camera whose zoom just changed.
+   * Zoomed-in steps hide the overview bitmap, keep the vectors on a CSS
+   * transform, and redraw once the burst settles. A view that fits the
+   * whole tree redraws immediately so the overview bitmap can rebuild.
+   */
+  function noteZoom() {
+    if (svg && model && root.GinkgoRender) {
+      root.GinkgoRender.usePanBitmap(svg, model, view.k, false, panOptions());
+      root.GinkgoRender.holdSparkles(false);
+    }
+    if (!treeOnScreen()) {
+      fastCamera = true;
+      applyCamera();
+      scheduleZoomSettle();
+      return;
+    }
+    cancelZoomSettle();
+    applyCamera();
+    paint();
+  }
+
   function fit() {
+    cancelZoomSettle();
     stopFly();
     crispHold = false;
     pressHit = null;
@@ -355,6 +407,7 @@
   }
 
   function home(preferSaved) {
+    cancelZoomSettle();
     stopFly();
     crispHold = false;
     pressHit = null;
@@ -479,6 +532,7 @@
   /* Move the camera to `cam`. Jumps when reduced motion is on. A later fly, zoom, or pan cancels this one. */
   function flyTo(cam) {
     if (!cam || !svg || covered) return;
+    cancelZoomSettle();
     flyGen += 1;
     var gen = flyGen;
     flying = true;
@@ -684,12 +738,13 @@
     if (!model || covered || !isFinite(factor) || factor <= 0) return;
     var next = clamp(view.k * factor, 0.05, 8);
     var k = next / view.k;
+    if (!(k > 0) || k === 1) return;
     view.x = cx - (cx - view.x) * k;
     view.y = cy - (cy - view.y) * k;
     view.k = next;
-    applyCamera();
-    paint();
-    remember();
+    noteZoom();
+    if (zoomSettleTimer) rememberSoon();
+    else remember();
   }
 
   function pointerCount() {
@@ -745,8 +800,7 @@
       view.x = cx - (cx - view.x) * k;
       view.y = cy - (cy - view.y) * k;
       view.k = next;
-      applyCamera();
-      paint();
+      noteZoom();
       return;
     }
     if (!drag) return;
@@ -789,7 +843,7 @@
       pinch = null;
       overviewHold = false;
       rememberSoon();
-      if (heldPan && root.GinkgoRender && !root.GinkgoRender.panBitmapVisible(svg)) {
+      if (heldPan && root.GinkgoRender && !overviewBitmapCurrent()) {
         root.GinkgoRender.holdSparkles(false);
         fastCamera = treeOnScreen();
         paint();
@@ -825,7 +879,7 @@
       pressHit = null;
       overviewHold = false;
       if (moved) remember();
-      if (heldPan && root.GinkgoRender && !root.GinkgoRender.panBitmapVisible(svg)) {
+      if (heldPan && root.GinkgoRender && !overviewBitmapCurrent()) {
         root.GinkgoRender.holdSparkles(false);
         fastCamera = treeOnScreen();
         paint();
@@ -957,6 +1011,7 @@
   }
 
   function pauseMotion() {
+    cancelZoomSettle();
     var pending = !!rememberTimer || (drag && drag.moved) || !!pinch;
     if (rememberTimer) {
       clearTimeout(rememberTimer);
@@ -1080,11 +1135,12 @@
     api = nextApi;
     shape = nextShape;
     ensureStage();
-    if (!fontWatch && document.fonts && document.fonts.ready) {
+      if (!fontWatch && document.fonts && document.fonts.ready) {
       fontWatch = true;
       document.fonts.ready.then(function () {
         if (root.GinkgoRender && root.GinkgoRender.invalidateLabelCache) root.GinkgoRender.invalidateLabelCache();
-        if (!covered && model && !overviewHold && !flying) paint();
+        if (svg && root.GinkgoRender) root.GinkgoRender.invalidatePanBitmap(svg);
+        if (!covered && model && !flying) paint();
       });
     }
     if (!motionBound && window.matchMedia) {
