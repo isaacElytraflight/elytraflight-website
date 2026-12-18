@@ -375,6 +375,9 @@ function planSkillGraph(targetIds,lookup,mode){
   var extraList=[],extras={};
   function need(from){
     (prereqOf(from)||[]).forEach(function(p){
+      // start-here is a display prerequisite. Gating already treats it as
+      // satisfied, so a plan must not pull it in or hold a root for it.
+      if(p==='start-here')return;
       if(typeof p!=='string'||!p||!playable(p)||inSet[p]||extras[p])return;
       extras[p]=1;
       extraList.push(p);
@@ -385,7 +388,7 @@ function planSkillGraph(targetIds,lookup,mode){
   var ids=targets.concat(extraList),prereqs={},maxTier={};
   for(i=0;i<ids.length;i++){
     id=ids[i];
-    prereqs[id]=(prereqOf(id)||[]).filter(function(p){return ids.indexOf(p)!==-1});
+    prereqs[id]=(prereqOf(id)||[]).filter(function(p){return p!=='start-here'&&ids.indexOf(p)!==-1});
     var t=Number(topOf(id));
     if(!isFinite(t))t=0;
     t=Math.max(0,Math.min(4,t|0));

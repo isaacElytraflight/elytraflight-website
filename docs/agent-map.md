@@ -86,7 +86,7 @@ bash tools/skilltree-content/show.sh public/skilltree/skilltree-quiz.js renderQu
 | `public/skilltree/tests/tour.test.js` | Guided tour, phone chrome, virtual-row tour. |
 | `public/skilltree/tests/chrome.test.js` | Header, toolbar, contribute, panel, banner. |
 | `public/skilltree/tests/scenery.test.js` | Pan clamp, ground strip, live day and night scenery. |
-| `public/skilltree/tests/ginkgo.test.js` | Ginkgo editor, live tree, overview labels, zoom, decorative crown leaves, highlight links, Phase 4 controls and copy, Phase 6 search, Phase 7 scale LOD and 10k/100k stress. |
+| `public/skilltree/tests/ginkgo.test.js` | Ginkgo editor, live tree, overview labels, zoom, decorative crown leaves, highlight links, Phase 4 controls and copy, Phase 6 search, Phase 7 scale LOD and 10k/100k stress, Phase 5 start-here at the trunk base. |
 | `public/skilltree/tests/exam.test.js` | Timed exam, tab locks, load speed, review page. |
 | `public/skilltree/tests/perf.test.js` | Reduced motion, idle canvas, virtual tiles, static views with no running animation, decorative bitmap cache. |
 
@@ -103,7 +103,7 @@ Cross-module state that does not sit next to its feature: `progress` and the lea
 | Order | File | Lines | Indexed symbols |
 | --- | --- | --- | --- |
 | 1 | `skilltree-data.js` | 195 | Catalog fetch and graph caches. `DATA`, `COLLECTIONS`, `loadManifest`, `initCollections`, `getSkillBox`, `getSkillColorIndex`, `fetchBank`, `fetchExplainer` |
-| 2 | `skilltree-const.js` | 109 | Constants, colors, bank probes. `KEY`, `UIKEY`, `ginkgoFlag`, `ginkgoOwnsTree`, `PLAN_SCOPE_KEY`, `OUTSIDE_KEY`, `FOCUS_SHORT_TO_ID`, `TIERS`, `FILL`, `PALETTE`, `initData`, `chColor`, `hex2rgb`, `rgba`, `textOn`, `hasBank`, `hasRound`, `roundQsCount`, `isPlayable`, `hasExplainer` |
+| 2 | `skilltree-const.js` | 109 | Constants, colors, bank probes. `KEY`, `UIKEY`, `ginkgoFlag`, `ginkgoOwnsTree`, `PLAN_SCOPE_KEY`, `OUTSIDE_KEY`, `FOCUS_SHORT_TO_ID`, `TIERS`, `FILL`, `PALETTE`, `initData`, `linkStartHere`, `chColor`, `hex2rgb`, `rgba`, `textOn`, `hasBank`, `hasRound`, `roundQsCount`, `isPlayable`, `hasExplainer` |
 | 3 | `skilltree-progress.js` | 180 | Progress load/save. `probeStorage`, `normalizeSkill`, `normalizeProgress`, `knownSkillIds`, `applyRetirement`, `loadProgress`, `saveProgress`, `showWarn`, `flashSaved`, `sk`, `tierOf`, `lastOf` |
 | 4 | `skilltree-helpers.js` | 166 | DOM, math, readiness. `el`, `MATH_RE`, `appendMathSpan`, `setMath`, `mathPlain`, `shortMath`, `SVG_BAD`, `figureNode`, `$`, `ago`, `fmtDate`, `toast`, `colorVars`, `colorOf`, `READY_TIER`, `prereqGaps`, `isReady`, `examDueSkillIds`, `readySkillsOrdered`, `queue` |
 | 5 | `skilltree-layout.js` | 843 | Layout engines. `layeredLayout` calls `app.Sim.assignRowLayers` (`Sim` is `window.SkillSim`, declared in the plan module). `assignRowLayers`, `computeGroupedLayout`, `computeLayouts`, plus the box and lane helpers |

@@ -211,6 +211,7 @@ function ginkgoHooks() {
     chapters: ginkgoChapters,
     labels: ginkgoLabels,
     stateOf: ginkgoState,
+    startHere: () => !!(app.byId && app.byId['start-here']),
     learner: () => {
       const auth = window.SkillgroveAuth;
       const user = auth && auth.getUser ? auth.getUser() : null;
@@ -218,7 +219,7 @@ function ginkgoHooks() {
     },
     prereqs: id => (app.byId[id] && app.byId[id].prereqs) || [],
     dependents: id => app.dependents[id] || [],
-    select: id => app.selectSkill(id, false),
+    select: id => app.selectSkill(id, id === 'start-here'),
     openCourse: courseId => openGinkgoCourse(courseId),
     closeCourse: closeGinkgoCourse,
     writeCamera: cam => app.writeUi({ ginkgo: cam }),

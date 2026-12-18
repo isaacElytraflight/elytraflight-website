@@ -228,12 +228,12 @@ function planGraph(scope) {
   const legacyAll = scope == null || scope === '' || (typeof scope === 'string' && !app.boxById[scope]);
   if (!legacyAll) {
     const inBox = app.unionSkillIds(scope) || new Set();
-    const targetIds = app.playable.filter(s => inBox.has(s.id)).map(s => s.id);
+    const targetIds = app.playable.filter(s => s.id !== 'start-here' && inBox.has(s.id)).map(s => s.id);
     return Sim.planSkillGraph(targetIds, planLookup(), outsidePrereqsNow());
   }
-  const ids = app.playable.map(s => s.id), prereqs = {}, maxTier = {};
+  const ids = app.playable.map(s => s.id).filter(id => id !== 'start-here'), prereqs = {}, maxTier = {};
   ids.forEach(id => {
-    prereqs[id] = app.byId[id].prereqs.filter(p => ids.includes(p));
+    prereqs[id] = app.byId[id].prereqs.filter(p => p !== 'start-here' && ids.includes(p));
     let t = 0; while (app.hasRound(id, t + 1)) t++;
     maxTier[id] = t;
   });
