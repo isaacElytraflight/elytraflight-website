@@ -324,10 +324,12 @@ function setUniversityPref(value) {
     const hidden = hiddenVersionIdSet(app.COLLECTIONS.boxes, next);
     const kept = app.selectedInOrder().filter(id => !hidden.has(id));
     if (kept.length !== app.selectedBoxes.size) {
+      if (app.invalidateSearchIndex) app.invalidateSearchIndex();
       setScope(kept);
       return;
     }
   }
+  if (app.invalidateSearchIndex) app.invalidateSearchIndex();
   syncScopePicker();
 }
 function universityControl() {
@@ -447,6 +449,7 @@ function buildControls() {
   syncScopePicker();
   syncFocusPrompt();
   if (app.tourActive) app.tourLayout();
+  if (app.syncGinkgoSearchButton) app.syncGinkgoSearchButton();
 }
 
 function unionSkillIds(scope) {
