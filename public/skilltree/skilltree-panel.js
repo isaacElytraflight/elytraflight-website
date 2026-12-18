@@ -140,8 +140,9 @@ function renderPanel() {
     }
     const videoCard = recommendedVideoCard(s.video);
     if (videoCard) kids.push(videoCard);
-    const gaps = app.prereqGaps(id), soonP = s.prereqs.filter(p => !app.isPlayable(p));
-    if (t === 0 && ready) kids.push(app.el('div', { class: 'note ok', id: 'readyNote' }, app.el('b', { text: 'Ready to learn: ' }), s.prereqs.length && s.prereqs.some(app.isPlayable) ? 'all its prerequisites are at Level 2 or Mastered.' : 'it has no prerequisites you can practice yet, so you can start right away.'));
+    const gaps = app.prereqGaps(id), soonP = s.prereqs.filter(p => p !== 'start-here' && !app.isPlayable(p));
+    const practicePrereqs = s.prereqs.filter(p => p !== 'start-here' && app.isPlayable(p));
+    if (t === 0 && ready) kids.push(app.el('div', { class: 'note ok', id: 'readyNote' }, app.el('b', { text: 'Ready to learn: ' }), practicePrereqs.length ? 'all its prerequisites are at Level 2 or Mastered.' : 'it has no prerequisites you can practice yet, so you can start right away.'));
     if (gaps.length && t === 0) kids.push(app.el('div', { class: 'note warn', id: 'prereqNote' }, app.el('b', { text: 'Gentle heads-up: ' }), `this skill is recommended once its prerequisites reach Level 2. Still to go: ${gaps.map(p => `${app.byId[p].name} (${app.TIERS[app.tierOf(p)]})`).join('; ')}. Nothing is locked, so start whenever you like.`));
     if (soonP.length) kids.push(app.el('div', { class: 'note info', id: 'soonNote' }, `${soonP.length} prerequisite${soonP.length > 1 ? 's are' : ' is'} coming soon (${soonP.map(p => app.byId[p].name).join('; ')}). ${soonP.length > 1 ? 'They have' : 'It has'} no questions yet, so ${soonP.length > 1 ? 'they are' : 'it is'} ignored when deciding whether this skill is ready.`));
     if (app.quizOpen) kids.push(app.el('div', { class: 'note info', text: 'Finish or leave the current quiz to start something new.' }));

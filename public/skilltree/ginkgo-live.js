@@ -85,6 +85,7 @@
       });
       rows[shoot.id] = row;
     });
+    if (api.stateOf) rows['start-here'] = [api.stateOf('start-here')];
     cachedStates = rows;
     return rows;
   }
@@ -106,7 +107,10 @@
   function relayout() {
     if (!shape || !api || !root.GinkgoRender) return;
     cachedStates = null;
-    model = root.GinkgoRender.layout(shape, api.chapters(), { states: stateRows() });
+    model = root.GinkgoRender.layout(shape, api.chapters(), {
+      states: stateRows(),
+      startHere: !!(api.startHere && api.startHere())
+    });
     if (root.GinkgoScale && model && !model.leafIndex) model.leafIndex = root.GinkgoScale.buildIndex(model);
     indexLeaves();
     if (svg) root.GinkgoRender.invalidatePanBitmap(svg);
@@ -471,7 +475,9 @@
     var trunkH = model.trunk && model.trunk.height || 800;
     view.k = clamp(size.h * 0.62 / trunkH, 0.05, 8);
     view.x = size.w / 2;
-    view.y = size.h - 36;
+    var startLeaf = firstLeaf('start-here');
+    if (startLeaf) view.y = size.h - 64 - startLeaf.y * view.k;
+    else view.y = size.h - 36;
     applyCamera();
     paint();
     remember();

@@ -216,6 +216,18 @@
     for (let i = 0; i < skills.length; i++) {
       const skill = skills[i];
       if (!skill || !skill.id) continue;
+      if (skill.id === 'start-here') {
+        items.push({
+          kind: 'skill',
+          id: skill.id,
+          title: skill.name || skill.id,
+          detail: 'Trunk base',
+          also: '',
+          codes: [foldSearchText(skill.id)],
+          names: [foldSearchText(skill.name || ''), foldSearchText(skill.id)]
+        });
+        continue;
+      }
       const chapters = app.chaptersFor ? app.chaptersFor(skill.id, null) : [];
       const hidden = hiddenBoxes();
       const visibleChapters = chapters.filter(chapter => chapterVisible(chapter, hidden));

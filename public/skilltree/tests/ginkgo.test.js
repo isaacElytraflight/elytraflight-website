@@ -5404,6 +5404,7 @@ async function overview(ctx) {
     BASE_URL,
     newPage,
     test,
+    sleep,
   } = ctx;
   await test('ginkgo zoomed-out labels sit inside the overview bitmap', async () => {
     const p = await newPage(null, { virtual: true, viewport: { width: 1440, height: 900 } });
@@ -5898,6 +5899,154 @@ async function overview(ctx) {
     assert.ok(hundred.bench.panP95 < 400, JSON.stringify(hundred.bench));
     console.log('phase7-10k', JSON.stringify(ten.bench));
     console.log('phase7-100k', JSON.stringify(hundred.bench));
+    await p._ctx.close();
+  });
+
+  await test('start-here is always a satisfied prerequisite and the study plan skips it', async () => {
+    const p = await newPage(null, { realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.playableIds);
+    const before = await p.evaluate(() => {
+      const saved = JSON.parse(localStorage.getItem('skilltree.progress.v1') || '{"skills":{}}');
+      const plan = window.__skillgrove.planLayers(null);
+      const ids = Object.keys((plan && plan.layerOf) || plan || {});
+      return {
+        playable: window.__skillgrove.playableIds().includes('start-here'),
+        readyRoot: window.__skillgrove.ready().includes('lti-def'),
+        startProgress: saved.skills['start-here'] || null,
+        planHasStart: ids.includes('start-here'),
+        planIds: ids.length
+      };
+    });
+    assert.strictEqual(before.playable, true);
+    assert.strictEqual(before.readyRoot, true, 'a root stays ready while start-here is unpracticed');
+    assert.strictEqual(before.startProgress, null, 'gating writes no fake start-here tier');
+    assert.strictEqual(before.planHasStart, false, 'the everything plan skips start-here');
+    assert.ok(before.planIds > 0);
+    const scoped = await p.evaluate(() => {
+      const plan = window.__skillgrove.planLayers('ee105-ucb');
+      return Object.keys((plan && plan.layerOf) || plan || {});
+    });
+    assert.strictEqual(scoped.includes('start-here'), false, 'a course plan skips start-here');
+    const again = await p.evaluate(() => {
+      const saved = JSON.parse(localStorage.getItem('skilltree.progress.v1') || '{"skills":{}}');
+      return {
+        readyRoot: window.__skillgrove.ready().includes('lti-def'),
+        startProgress: saved.skills['start-here'] || null
+      };
+    });
+    assert.strictEqual(again.readyRoot, true);
+    assert.strictEqual(again.startProgress, null);
+    await p._ctx.close();
+  });
+
+  await test('ginkgo start-here sits at the trunk base and goHome frames it', async () => {
+    const p = await newPage(null, { realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.leaf && window.GinkgoLive.leaf('start-here'), { timeout: 20000 });
+    await p.evaluate(() => window.GinkgoLive.home(false));
+    const framed = await p.evaluate(() => {
+      const leaf = window.GinkgoLive.leaf('start-here');
+      const cam = window.GinkgoLive.camera();
+      const svg = document.getElementById('ginkgoTree');
+      const rect = svg.getBoundingClientRect();
+      const point = window.GinkgoLive.clientPoint('start-here');
+      const ground = window.GinkgoLive.groundLine();
+      return {
+        leaf: leaf,
+        copies: window.GinkgoLive.leafCopies('start-here').length,
+        onScreen: !!(point && point.x > rect.left + 8 && point.x < rect.right - 8 && point.y > rect.top + 8 && point.y < rect.bottom - 8),
+        nearBase: !!(leaf && ground != null && Math.abs((cam.y + leaf.y * cam.k) - ground) < 80),
+        point: point
+      };
+    });
+    assert.ok(framed.leaf, 'start-here leaf is laid out');
+    assert.strictEqual(framed.copies, 1);
+    assert.ok(framed.leaf.y > 0, 'trunk base is below the origin');
+    assert.ok(Math.abs(framed.leaf.x) < 1, 'start-here sits on the trunk axis');
+    assert.strictEqual(framed.onScreen, true, JSON.stringify(framed.point));
+    await p.evaluate(() => window.GinkgoLive.home(false));
+    const again = await p.evaluate(() => window.GinkgoLive.clientPoint('start-here'));
+    assert.ok(again && again.x > 0 && again.y > 0, 'a second goHome still frames start-here');
+    await p._ctx.close();
+  });
+
+  await test('ginkgo start-here click opens the panel and quiz, and hover highlights follow-up links', async () => {
+    const p = await newPage(null, { realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.leaf && window.GinkgoLive.leaf('start-here'), { timeout: 20000 });
+    await p.evaluate(() => window.GinkgoLive.home(false));
+    const point = await p.evaluate(() => window.GinkgoLive.clientPoint('start-here'));
+    assert.ok(point, 'start-here has a click point');
+    await p.mouse.move(point.x, point.y);
+    await p.waitForFunction(() => document.querySelectorAll('#ginkgoLinks .leaf-hot').length >= 1, { timeout: 4000 });
+    const hover = await p.evaluate(() => ({
+      hot: document.querySelectorAll('#ginkgoLinks .leaf-hot').length,
+      out: [...document.querySelectorAll('#ginkgoLinks line')].filter(el => el.getAttribute('stroke') === '#ff7a59').length
+    }));
+    assert.ok(hover.hot >= 1, 'hover rings start-here');
+    assert.ok(hover.out >= 1, 'hover draws follow-up links');
+    await p.mouse.click(point.x, point.y);
+    await p.waitForSelector('#panel.open #panelTitle');
+    const opened = await p.evaluate(() => ({
+      title: document.getElementById('panelTitle').textContent,
+      selected: window.__skillgrove && document.getElementById('panelTitle').textContent,
+      out: [...document.querySelectorAll('#ginkgoLinks line')].filter(el => el.getAttribute('stroke') === '#ff7a59').length,
+      startProgress: (JSON.parse(localStorage.getItem('skilltree.progress.v1') || '{"skills":{}}').skills || {})['start-here'] || null
+    }));
+    assert.strictEqual(opened.title, 'Start here!');
+    assert.ok(opened.out >= 1, 'selection keeps follow-up links');
+    assert.strictEqual(opened.startProgress, null);
+    await p.mouse.click(point.x, point.y);
+    await p.waitForSelector('#panel.open #panelTitle');
+    await p.click('#startBtn');
+    await p.waitForSelector('#quiz.open, #qPrompt');
+    const quiz = await p.evaluate(() => ({
+      open: document.getElementById('quiz').classList.contains('open'),
+      prompt: (document.getElementById('qPrompt') || {}).textContent || ''
+    }));
+    assert.strictEqual(quiz.open, true);
+    assert.ok(quiz.prompt.length > 0, quiz.prompt);
+    await p._ctx.close();
+  });
+
+  await test('ginkgo phase 6 search finds start-here', async () => {
+    const p = await newPage(null, { realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 20, { timeout: 20000 });
+    await p.click('#ginkgoSearchBtn');
+    await p.waitForSelector('#ginkgoSearchInput');
+    await p.type('#ginkgoSearchInput', 'Start here');
+    await p.waitForSelector('#ginkgoSearchList .ginkgo-search-row[data-kind="skill"][data-id="start-here"]');
+    await p.click('#ginkgoSearchList .ginkgo-search-row[data-id="start-here"] .ginkgo-search-pick');
+    await p.waitForSelector('#panel.open #panelTitle');
+    assert.strictEqual(await p.$eval('#panelTitle', el => el.textContent), 'Start here!');
+    await p._ctx.close();
+  });
+
+  await test('classic ui keeps start-here ready roots and skips it in the plan', async () => {
+    const p = await newPage(null, { realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.dom().places > 0);
+    const classic = await p.evaluate(() => {
+      const saved = JSON.parse(localStorage.getItem('skilltree.progress.v1') || '{"skills":{}}');
+      const plan = window.__skillgrove.planLayers(null);
+      const ids = Object.keys((plan && plan.layerOf) || plan || {});
+      return {
+        ui: document.documentElement.dataset.ui || '',
+        live: typeof window.GinkgoLive,
+        playable: window.__skillgrove.playableIds().includes('start-here'),
+        readyRoot: window.__skillgrove.ready().includes('lti-def'),
+        startProgress: saved.skills['start-here'] || null,
+        planHasStart: ids.includes('start-here'),
+        places: window.__skillgrove.dom().places
+      };
+    });
+    assert.strictEqual(classic.ui, '');
+    assert.strictEqual(classic.live, 'undefined');
+    assert.strictEqual(classic.playable, true);
+    assert.strictEqual(classic.readyRoot, true);
+    assert.strictEqual(classic.startProgress, null);
+    assert.strictEqual(classic.planHasStart, false);
+    assert.ok(classic.places > 0);
     await p._ctx.close();
   });
 

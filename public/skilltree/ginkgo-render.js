@@ -727,6 +727,82 @@
     include(bounds, clear.x + clear.ox * room, clear.y + 16);
   }
 
+  /**
+   * One interactive leaf for start-here at the trunk base.
+   * The shoot has no wood and no course label. Coordinates come from the
+   * laid-out trunk, not from tree-shape.json. `trunk` is a visual trunk.
+   */
+  function startHereShoot(trunk, leafScale, options, style) {
+    var horizon = trunkHorizonY(trunk);
+    var host = { id: 'start-here' };
+    var state = leafState(options, host, 0);
+    var radius = leafRadiusOf(leafScale, state);
+    var y = horizon + Math.max(10, radius * 0.2);
+    var leaf = {
+      x: 0,
+      y: y,
+      rot: 0,
+      scale: leafScale,
+      radius: radius,
+      clearRadius: leafRadiusOf(leafScale, 'green'),
+      outward: { x: 0, y: -1 },
+      title: 'start-here',
+      skillId: 'start-here',
+      chapterId: 'start-here',
+      index: 0,
+      jitter: 0,
+      siblings: [],
+      key: 'start-here::start-here::start-here::0',
+      savedLabel: null
+    };
+    var twig = {
+      id: 'start-here::start-here',
+      chapterId: 'start-here',
+      title: 'Start here!',
+      base: { x: 0, y: y },
+      tip: { x: 0, y: y },
+      dir: { x: 0, y: -1 },
+      length: 0,
+      angle: -90,
+      jitterAngle: 0,
+      jitterLength: 1,
+      samples: [
+        { x: 0, y: y, t: 0 },
+        { x: 0, y: y, t: 1 }
+      ],
+      leaves: [leaf],
+      savedLabel: null,
+      widthAt: twigWidthFn(style)
+    };
+    return {
+      id: 'start-here',
+      limb: '',
+      course: '',
+      t: 0,
+      angle: 0,
+      length: 0,
+      base: { x: 0, y: y },
+      tip: { x: 0, y: y },
+      dir: { x: 0, y: -1 },
+      samples: [
+        { x: 0, y: y, t: 0 },
+        { x: 0, y: y, t: 1 }
+      ],
+      twigs: [twig],
+      leaves: [leaf],
+      short: false,
+      chapterCount: 0,
+      widthAt: shootWidthFn(style),
+      flagWidth: 16 * style.tree_size,
+      flagStroke: 5 * style.tree_size,
+      flagWidthAt: function () { return 0; },
+      labelReach: 16 * style.tree_size,
+      shortReach: 22 * style.tree_size,
+      savedLabel: null,
+      startHere: true
+    };
+  }
+
   function layout(shape, chaptersByCourse, options) {
     var style = resolveStyle(shape);
     var trunk = visualTrunk(shape.trunk, style);
@@ -916,6 +992,14 @@
         savedLabel: savedPoint(shoot.label)
       });
     });
+
+    if (options && options.startHere) {
+      var rootShoot = startHereShoot(trunk, leafScale, options, style);
+      shoots.push(rootShoot);
+      var rootLeaf = rootShoot.leaves[0];
+      include(bounds, rootLeaf.x - rootLeaf.radius, rootLeaf.y - rootLeaf.radius);
+      include(bounds, rootLeaf.x + rootLeaf.radius, rootLeaf.y + rootLeaf.radius);
+    }
 
     var allLeaves = [];
     shoots.forEach(function (shoot) {
@@ -1977,6 +2061,28 @@
       'data-course': shoot.course || '',
       'data-short': shoot.short ? '1' : '0'
     });
+    if (shoot.startHere) {
+      (shoot.twigs || []).forEach(function (twig) {
+        var tg = svgEl('g', {
+          'data-twig': twig.id,
+          'data-chapter': twig.chapterId
+        });
+        writeBox(tg, twigBounds(twig));
+        if (twig.title) {
+          var title = svgEl('title');
+          title.textContent = twig.title;
+          tg.appendChild(title);
+        }
+        if (!(options && options.scaleLod)) {
+          twig.leaves.forEach(function (leaf) {
+            tg.appendChild(makeLeaf(leaf, leafState(options, shoot, leaf.index)));
+          });
+        }
+        g.appendChild(tg);
+      });
+      parent.appendChild(g);
+      return;
+    }
     if (shoot.short) {
       g.appendChild(svgEl('path', {
         class: 'short-flag',
@@ -2111,39 +2217,43 @@
       var shoot = model.shoots[s];
       var shootNode = nodes.shoots[shoot.id];
       if (!shootNode) return false;
-      var wood = shootNode.querySelector('[data-role="shoot-wood"]');
-      if (!wood) return false;
-      wood.setAttribute('d', shootRibbon(shoot));
-      var flagPath = shootNode.querySelector('[data-role="shoot-flag"]');
-      if (shoot.short) {
-        if (!flagPath) return false;
-        flagPath.setAttribute('d', flagRibbon(shoot));
-        flagPath.setAttribute('stroke-width', String(flagStrokeOf(shoot)));
-        flagPath.setAttribute('stroke-dasharray', flagDashOf(shoot));
-      }
-      var course = shootNode.querySelector('[data-role="course-label"]');
-      if (course) {
-        if (shoot.labelClear) applyLabelClear(course, shoot.labelClear);
-        else {
-          var reach = shoot.labelReach == null ? 16 : shoot.labelReach;
-          course.setAttribute('x', (shoot.tip.x + shoot.dir.x * reach).toFixed(2));
-          course.setAttribute('y', (shoot.tip.y + shoot.dir.y * reach).toFixed(2));
+      if (!shoot.startHere) {
+        var wood = shootNode.querySelector('[data-role="shoot-wood"]');
+        if (!wood) return false;
+        wood.setAttribute('d', shootRibbon(shoot));
+        var flagPath = shootNode.querySelector('[data-role="shoot-flag"]');
+        if (shoot.short) {
+          if (!flagPath) return false;
+          flagPath.setAttribute('d', flagRibbon(shoot));
+          flagPath.setAttribute('stroke-width', String(flagStrokeOf(shoot)));
+          flagPath.setAttribute('stroke-dasharray', flagDashOf(shoot));
         }
-      }
-      var shortLabel = shootNode.querySelector('[data-role="short-label"]');
-      if (shortLabel) {
-        var side = shoot.shortReach == null ? 22 : shoot.shortReach;
-        shortLabel.setAttribute('x', (shoot.tip.x - shoot.dir.y * side).toFixed(2));
-        shortLabel.setAttribute('y', (shoot.tip.y + shoot.dir.x * side).toFixed(2));
+        var course = shootNode.querySelector('[data-role="course-label"]');
+        if (course) {
+          if (shoot.labelClear) applyLabelClear(course, shoot.labelClear);
+          else {
+            var reach = shoot.labelReach == null ? 16 : shoot.labelReach;
+            course.setAttribute('x', (shoot.tip.x + shoot.dir.x * reach).toFixed(2));
+            course.setAttribute('y', (shoot.tip.y + shoot.dir.y * reach).toFixed(2));
+          }
+        }
+        var shortLabel = shootNode.querySelector('[data-role="short-label"]');
+        if (shortLabel) {
+          var side = shoot.shortReach == null ? 22 : shoot.shortReach;
+          shortLabel.setAttribute('x', (shoot.tip.x - shoot.dir.y * side).toFixed(2));
+          shortLabel.setAttribute('y', (shoot.tip.y + shoot.dir.x * side).toFixed(2));
+        }
       }
       var twigs = shoot.twigs || [];
       for (var t = 0; t < twigs.length; t++) {
         var twig = twigs[t];
         var twigNode = nodes.twigs[twig.id];
         if (!twigNode) return false;
-        var twigWood = twigNode.querySelector('[data-role="twig-wood"]');
-        if (!twigWood) return false;
-        twigWood.setAttribute('d', twigRibbon(twig));
+        if (!shoot.startHere) {
+          var twigWood = twigNode.querySelector('[data-role="twig-wood"]');
+          if (!twigWood) return false;
+          twigWood.setAttribute('d', twigRibbon(twig));
+        }
         writeBox(twigNode, twigBounds(twig));
         for (var k = 0; k < twig.leaves.length; k++) {
           var leaf = twig.leaves[k];

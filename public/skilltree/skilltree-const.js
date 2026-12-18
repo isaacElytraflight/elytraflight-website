@@ -35,12 +35,24 @@ const PALETTE=['#ff6b6b','#ff9f43','#f4b400','#8bc34a','#2ed47a','#14c1a8','#22b
 
 let skills, byId, dependents, chNums;
 
+/* Default prerequisite for every stored root. In memory only: the catalog
+   file and saved progress stay unchanged. A second call does not add it twice. */
+function linkStartHere() {
+  if (!byId['start-here']) return;
+  skills.forEach(s => {
+    if (s.id === 'start-here') return;
+    if (!s.prereqs.length) s.prereqs = ['start-here'];
+  });
+}
+
 function initData() {
   skills = app.DATA.skills;
   byId = {};
   skills.forEach(s => byId[s.id] = s);
+  skills.forEach(s => { if (!s.prereqs) s.prereqs = []; });
+  linkStartHere();
   dependents = {};
-  skills.forEach(s => { if (!s.prereqs) s.prereqs = []; dependents[s.id] = []; });
+  skills.forEach(s => { dependents[s.id] = []; });
   skills.forEach(s => s.prereqs.forEach(p => { if (dependents[p]) dependents[p].push(s.id); }));
   chNums = Object.keys(app.DATA.chapters).map(Number).sort((a, b) => a - b);
 }

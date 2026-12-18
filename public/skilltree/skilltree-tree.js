@@ -97,6 +97,7 @@ function selectionIsAll() {
   return ids.length > 0 && ids.every(id => selectedBoxes.has(id));
 }
 function skillInSelection(id) {
+  if (id === 'start-here' && app.byId[id] && selectedBoxes.size > 0) return true;
   if (selectionIsAll()) return true;
   for (const boxId of selectedBoxes) if (skillInBox(id, boxId)) return true;
   return false;

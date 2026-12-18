@@ -62,8 +62,11 @@ def main():
         for child in box.get("children") or []:
             if child not in box_by_id:
                 errors.append(f"{box['id']} child {child} does not resolve")
+    # start-here is the tree's root skill. It is visible in every scope and
+    # is not a member of any course box. No other skill may sit outside a box.
+    outside_box = {"start-here"}
     for sid in by_id:
-        if sid not in listed:
+        if sid not in listed and sid not in outside_box:
             errors.append(f"{sid} is not in any box")
 
     child_ids = {c for b in boxes for c in (b.get("children") or [])}
@@ -79,7 +82,7 @@ def main():
     for top in tops:
         covered |= members(top)
     for sid in by_id:
-        if sid not in covered:
+        if sid not in covered and sid not in outside_box:
             errors.append(f"{sid} is not inside a top-level box")
 
     if errors:
@@ -87,7 +90,7 @@ def main():
         for e in errors[:40]:
             print("ERROR", e)
         return 1
-    print(f"graph ok: {len(skills)} skills, acyclic, every skill in a top-level box")
+    print(f"graph ok: {len(skills)} skills, acyclic")
     return 0
 
 

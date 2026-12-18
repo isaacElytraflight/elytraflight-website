@@ -109,7 +109,8 @@ function colorVars(ch) { const c = app.chColor(ch || 1); return `--c:${c};--cs:$
 function colorOf(id) { return colorVars(app.getSkillColorIndex(id)); }
 
 const READY_TIER = 3;
-const prereqGaps = id => app.byId[id].prereqs.filter(p => app.isPlayable(p) && app.tierOf(p) < READY_TIER);
+/* start-here always counts as satisfied. No fake tier is written into progress. */
+const prereqGaps = id => app.byId[id].prereqs.filter(p => p !== 'start-here' && app.isPlayable(p) && app.tierOf(p) < READY_TIER);
 function isReady(id) { return app.isPlayable(id) && app.tierOf(id) === 0 && prereqGaps(id).length === 0 }
 function examDueSkillIds() {
   const plan = app.savedPlanNow();
