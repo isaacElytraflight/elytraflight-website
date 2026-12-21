@@ -16,6 +16,9 @@
 
 /* ====================== ginkgo (default live tree) ====================== */
 let ginkgoReady = null;
+let ginkgoBaseShape = null;
+let ginkgoShapeGen = 0;
+const ginkgoOverrideCache = Object.create(null);
 
 function ginkgoAsset(file) {
   const tpl = document.getElementById('ginkgoAssets');
@@ -41,7 +44,8 @@ function loadGinkgoScript(src) {
 
 function loadGinkgoAssets() {
   const shapeUrl = ginkgoAsset('tree-shape.json');
-  const scripts = loadGinkgoScript(ginkgoAsset('ginkgo-icons.js'))
+  const scripts = loadGinkgoScript(ginkgoAsset('ginkgo-override.js'))
+    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-icons.js')))
     .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-render.js')))
     .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-scale.js')))
     .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-live.js')));
@@ -52,23 +56,87 @@ function loadGinkgoAssets() {
   return Promise.all([scripts, shapePromise]).then(pair => pair[1]);
 }
 
+function courseKeyOfBox(box) {
+  return box && typeof box.course_key === 'string' ? box.course_key.trim() : '';
+}
+
+function universityOfBox(box) {
+  return box && typeof box.university === 'string' ? box.university.trim() : '';
+}
+
+function isGinkgoCourseBox(box) {
+  return !!(box && (box.kind === 'course' || box.kind === 'textbook'));
+}
+
+function chaptersOfBox(box) {
+  const chapters = [];
+  for (const childId of box.children || []) {
+    const child = app.boxById[childId];
+    if (!child || child.kind !== 'chapter') continue;
+    const ids = [];
+    for (const skillId of child.skills || []) {
+      if (typeof skillId === 'string' && skillId) ids.push(skillId);
+    }
+    chapters.push({ id: child.id, title: child.title || child.id, skills: ids });
+  }
+  return chapters;
+}
+
+function courseKeyGroups(boxes) {
+  const groups = new Map();
+  (boxes || []).forEach(box => {
+    const key = courseKeyOfBox(box);
+    if (!key || !isGinkgoCourseBox(box)) return;
+    let list = groups.get(key);
+    if (!list) groups.set(key, list = []);
+    list.push(box);
+  });
+  return groups;
+}
+
+/**
+ * Resolve a shoot course id to the version the current university shows.
+ * A shoot stored as me132 still maps to am08 in the generic view.
+ */
+function resolveGinkgoCourse(courseId) {
+  if (!courseId || !app.boxById) return courseId || '';
+  const box = app.boxById[courseId];
+  const key = courseKeyOfBox(box);
+  if (!key) return courseId;
+  const boxes = (app.COLLECTIONS && app.COLLECTIONS.boxes) || [];
+  const group = [];
+  boxes.forEach(item => {
+    if (courseKeyOfBox(item) === key && isGinkgoCourseBox(item)) group.push(item);
+  });
+  if (group.length < 2) return courseId;
+  const university = app.activeUniversity ? app.activeUniversity() : '';
+  let preferred = null;
+  if (university && university !== 'generic') {
+    preferred = group.find(item => universityOfBox(item) === university) || null;
+  }
+  if (!preferred) preferred = group.find(item => !universityOfBox(item)) || null;
+  return preferred ? preferred.id : courseId;
+}
+
+function aliasCourseKeyMap(map, pick) {
+  const boxes = (app.COLLECTIONS && app.COLLECTIONS.boxes) || [];
+  courseKeyGroups(boxes).forEach(group => {
+    if (group.length < 2) return;
+    const preferredId = resolveGinkgoCourse(group[0].id);
+    const value = pick(preferredId);
+    if (value == null) return;
+    group.forEach(box => { map[box.id] = value; });
+  });
+}
+
 function ginkgoChapters() {
   const courses = {};
   const boxes = (app.COLLECTIONS && app.COLLECTIONS.boxes) || [];
   for (const box of boxes) {
-    if (!box || box.kind !== 'course') continue;
-    const chapters = [];
-    for (const childId of box.children || []) {
-      const child = app.boxById[childId];
-      if (!child || child.kind !== 'chapter') continue;
-      const ids = [];
-      for (const skillId of child.skills || []) {
-        if (typeof skillId === 'string' && skillId) ids.push(skillId);
-      }
-      chapters.push({ id: child.id, title: child.title || child.id, skills: ids });
-    }
-    courses[box.id] = chapters;
+    if (!isGinkgoCourseBox(box)) continue;
+    courses[box.id] = chaptersOfBox(box);
   }
+  aliasCourseKeyMap(courses, id => courses[id]);
   return courses;
 }
 
@@ -76,9 +144,10 @@ function ginkgoLabels() {
   const labels = {};
   const boxes = (app.COLLECTIONS && app.COLLECTIONS.boxes) || [];
   for (const box of boxes) {
-    if (!box || box.kind !== 'course') continue;
+    if (!isGinkgoCourseBox(box)) continue;
     labels[box.id] = box.tab_title || box.title || box.id;
   }
+  aliasCourseKeyMap(labels, id => labels[id]);
   if (app.byId) {
     for (const id in app.byId) {
       const skill = app.byId[id];
@@ -86,6 +155,81 @@ function ginkgoLabels() {
     }
   }
   return labels;
+}
+
+function cloneShape(shape) {
+  return JSON.parse(JSON.stringify(shape));
+}
+
+function overrideApi() {
+  return window.GinkgoOverride || null;
+}
+
+/**
+ * Fetch tree-shape.<slug>.json for a university.
+ * A 404, a network error, or malformed JSON returns null so the base shape stays.
+ */
+function loadUniversityOverride(university) {
+  const Override = overrideApi();
+  const slug = Override && Override.universitySlug ? Override.universitySlug(university) : '';
+  if (!slug || slug === 'generic') return Promise.resolve(null);
+  if (Object.prototype.hasOwnProperty.call(ginkgoOverrideCache, slug)) {
+    return Promise.resolve(ginkgoOverrideCache[slug]);
+  }
+  const file = 'tree-shape.' + slug + '.json';
+  const url = ginkgoAsset(file);
+  return fetch(app.BASE_URL + url).then(res => {
+    if (res.status === 404) {
+      ginkgoOverrideCache[slug] = null;
+      return null;
+    }
+    if (!res.ok) return null;
+    return res.json().then(data => {
+      ginkgoOverrideCache[slug] = data && typeof data === 'object' ? data : null;
+      return ginkgoOverrideCache[slug];
+    }).catch(() => null);
+  }).catch(() => null);
+}
+
+/**
+ * Remember the generic base shape and apply the active university override.
+ * A stale call after a later university switch returns null.
+ */
+async function prepareGinkgoShape(baseShape) {
+  if (baseShape) ginkgoBaseShape = cloneShape(baseShape);
+  if (!ginkgoBaseShape) return null;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const gen = ginkgoShapeGen;
+    const university = app.activeUniversity ? app.activeUniversity() : 'generic';
+    let override = null;
+    if (university && university !== 'generic') {
+      override = await loadUniversityOverride(university);
+    }
+    if (gen !== ginkgoShapeGen) continue;
+    const current = app.activeUniversity ? app.activeUniversity() : 'generic';
+    if (current !== university) continue;
+    const Override = overrideApi();
+    if (!Override || !Override.applyShapeOverride) return cloneShape(ginkgoBaseShape);
+    return Override.applyShapeOverride(ginkgoBaseShape, override);
+  }
+  const Override = overrideApi();
+  if (!Override || !Override.applyShapeOverride) return cloneShape(ginkgoBaseShape);
+  return Override.applyShapeOverride(ginkgoBaseShape, null);
+}
+
+/**
+ * Re-apply the active university shape on the live tree.
+ * Learner progress is not read or written. A later call wins over an older fetch.
+ */
+async function refreshGinkgoUniversity() {
+  if (!app.ginkgoOwnsTree || !app.ginkgoOwnsTree()) return;
+  ginkgoShapeGen++;
+  if (!window.GinkgoLive || !ginkgoBaseShape) return;
+  if (window.GinkgoLive.rebuildLayout) window.GinkgoLive.rebuildLayout();
+  const shape = await prepareGinkgoShape();
+  if (!shape || !window.GinkgoLive) return;
+  if (window.GinkgoLive.setShape) window.GinkgoLive.setShape(shape);
+  else if (window.GinkgoLive.refresh) window.GinkgoLive.refresh();
 }
 
 function ginkgoState(id) {
@@ -210,6 +354,7 @@ function ginkgoHooks() {
     ready: () => !!(app.dataReady && app.byId),
     chapters: ginkgoChapters,
     labels: ginkgoLabels,
+    resolveCourse: resolveGinkgoCourse,
     stateOf: ginkgoState,
     startHere: () => !!(app.byId && app.byId['start-here']),
     learner: () => {
@@ -245,4 +390,7 @@ Object.defineProperty(app, "ginkgoReady", {
     configurable: true
   });
 app.loadGinkgoAssets = loadGinkgoAssets;
+app.prepareGinkgoShape = prepareGinkgoShape;
+app.refreshGinkgoUniversity = refreshGinkgoUniversity;
+app.resolveGinkgoCourse = resolveGinkgoCourse;
 });

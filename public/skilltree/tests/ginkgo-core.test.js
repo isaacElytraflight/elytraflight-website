@@ -1429,6 +1429,151 @@ async function live(ctx) {
     assert.strictEqual(afterTouch.lines, tapped.lines, 'a later touch move does not stick hover links');
     await p._ctx.close();
   });
+
+  function fixtureUniversityShape() {
+    return {
+      version: 1,
+      leaf_scale: 8,
+      trunk: { height: 420, base_half_width: 36, top_half_width: 12 },
+      limbs: [{ id: 'mech', discipline: 'Mechanical Eng.', base_t: 0.4, side: 'right', angle: 50, length: 240, bend: -20 }],
+      shoots: [
+        { id: 'shoot-feedback', limb: 'mech', t: 0.7, angle: -20, length: 120, course: 'me132' },
+        { id: 'shoot-ee', limb: 'mech', t: 0.4, angle: 15, length: 90, course: 'ee105-ucb' }
+      ]
+    };
+  }
+
+  function fixtureBerkeleyOverride() {
+    return {
+      version: 1,
+      shoots: {
+        'shoot-feedback': { t: 0.55, length: 160 },
+        'shoot-ee': { hidden: true }
+      },
+      addShoots: [
+        { id: 'shoot-nlo', limb: 'mech', t: 0.25, angle: 30, length: 80, course: 'nlo-tugraz' }
+      ]
+    };
+  }
+
+  async function openGinkgoWithShape(opts) {
+    const viewport = (opts && opts.viewport) || { width: 1280, height: 800 };
+    const seed = opts && opts.seed ? opts.seed : null;
+    const p = await newPage(seed, { virtual: true, viewport });
+    await p.evaluateOnNewDocument((shape, override, mode, delay) => {
+      const orig = window.fetch.bind(window);
+      window.fetch = function (url, init) {
+        const name = String(url);
+        if (name.indexOf('tree-shape.berkeley.json') !== -1) {
+          const send = () => {
+            if (mode === '404') return Promise.resolve(new Response('missing', { status: 404 }));
+            return Promise.resolve(new Response(JSON.stringify(override), {
+              status: 200,
+              headers: { 'Content-Type': 'application/json' }
+            }));
+          };
+          if (delay) return new Promise(resolve => setTimeout(resolve, delay)).then(send);
+          return send();
+        }
+        if (/tree-shape\.json(?:\?|$)/.test(name) && name.indexOf('tree-shape.') === name.lastIndexOf('tree-shape.')) {
+          return Promise.resolve(new Response(JSON.stringify(shape), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+          }));
+        }
+        return orig(url, init);
+      };
+    }, fixtureUniversityShape(), fixtureBerkeleyOverride(), (opts && opts.overrideMode) || 'ok', (opts && opts.delay) || 0);
+    await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'networkidle0', timeout: 30000 });
+    await p.waitForFunction(() => window.GinkgoLive && document.getElementById('ginkgoTree'), { timeout: 20000 });
+    return p;
+  }
+
+  async function liveCourses(p) {
+    return p.evaluate(() => ({
+      university: window.__skillgrove.university.choice(),
+      feedback: window.GinkgoLive.courseForShoot('shoot-feedback'),
+      ee: window.GinkgoLive.courseForShoot('shoot-ee'),
+      nlo: window.GinkgoLive.courseForShoot('shoot-nlo'),
+      am08Leaf: !!window.GinkgoLive.leaf('discrete-time'),
+      meLeaf: !!window.GinkgoLive.leaf('me-m01'),
+      nloLeaf: !!window.GinkgoLive.leaf('optimization-problem-formulation'),
+      eeLeaf: !!window.GinkgoLive.leaf('rc-lpf'),
+      warn: (document.getElementById('warnbar') || {}).style.display || '',
+      warnText: (document.getElementById('warnbar') || {}).textContent || ''
+    }));
+  }
+
+  await test('ginkgo generic view resolves the feedback shoot to am08', async () => {
+    for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 600 }]) {
+      const p = await openGinkgoWithShape({ viewport });
+      const generic = await liveCourses(p);
+      assert.strictEqual(generic.university, 'generic', JSON.stringify(viewport));
+      assert.strictEqual(generic.feedback, 'am08', JSON.stringify(generic));
+      assert.strictEqual(generic.am08Leaf, true, 'generic view draws the textbook skill on the feedback shoot');
+      assert.strictEqual(generic.meLeaf, false, 'generic view does not keep the Berkeley-only skill');
+      assert.strictEqual(await p.evaluate(() => window.GinkgoLive.fitSearchTarget('course', 'am08')), true);
+      await p._ctx.close();
+    }
+  });
+
+  await test('ginkgo missing university override falls back with no error banner', async () => {
+    const p = await openGinkgoWithShape({ overrideMode: '404' });
+    await openTreeScope(p);
+    await p.select('#universitySelect', 'Berkeley');
+    await p.waitForFunction(() => window.__skillgrove.university.choice() === 'Berkeley');
+    await sleep(200);
+    const missing = await liveCourses(p);
+    assert.strictEqual(missing.feedback, 'me132');
+    assert.strictEqual(missing.meLeaf, true);
+    assert.strictEqual(missing.ee, 'ee105-ucb');
+    assert.ok(!missing.warnText, missing.warnText);
+    assert.notStrictEqual(missing.warn, 'block');
+    await p._ctx.close();
+  });
+
+  await test('ginkgo university override moves hides and adds shoots', async () => {
+    const seed = T({ 'lti-def': { tier: 4, history: [] } });
+    const p = await openGinkgoWithShape({ seed });
+    const before = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.progress.v1')));
+    await openTreeScope(p);
+    await p.select('#universitySelect', 'Berkeley');
+    await p.waitForFunction(() => window.GinkgoLive.courseForShoot('shoot-nlo') === 'nlo-tugraz', { timeout: 8000 });
+    const applied = await liveCourses(p);
+    assert.strictEqual(applied.feedback, 'me132');
+    assert.strictEqual(applied.ee, '');
+    assert.strictEqual(applied.nlo, 'nlo-tugraz');
+    assert.strictEqual(applied.nloLeaf, true);
+    assert.strictEqual(applied.eeLeaf, false);
+    const after = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.progress.v1')));
+    assert.strictEqual(after.skills['lti-def'].tier, before.skills['lti-def'].tier);
+    await p.select('#universitySelect', 'Berkeley');
+    await sleep(150);
+    assert.strictEqual(await p.evaluate(() => window.GinkgoLive.courseForShoot('shoot-nlo')), 'nlo-tugraz');
+    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.courseForShoot('shoot-nlo') === 'nlo-tugraz', { timeout: 20000 });
+    await p._ctx.close();
+  });
+
+  await test('ginkgo rapid university switch keeps the latest shape', async () => {
+    const p = await openGinkgoWithShape({ delay: 700 });
+    await openTreeScope(p);
+    await p.select('#universitySelect', 'Berkeley');
+    await p.select('#universitySelect', 'generic');
+    await sleep(1000);
+    const latest = await liveCourses(p);
+    assert.strictEqual(latest.university, 'generic');
+    assert.strictEqual(latest.feedback, 'am08');
+    assert.strictEqual(latest.nlo, '');
+    assert.strictEqual(latest.ee, 'ee105-ucb');
+    await p.evaluate(() => window.__skillgrove && document.getElementById('ginkgoTree'));
+    const point = await p.evaluate(() => window.GinkgoLive.clientPoint('bode'));
+    if (point) {
+      await p.mouse.click(point.x, point.y);
+      await sleep(200);
+    }
+    await p._ctx.close();
+  });
 }
 
 module.exports = { live };

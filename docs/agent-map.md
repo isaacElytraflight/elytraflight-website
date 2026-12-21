@@ -95,11 +95,12 @@ bash tools/skilltree-content/show.sh public/skilltree/skilltree-quiz.js renderQu
 | `public/skilltree/tests/tour.test.js` | Guided tour, phone chrome, and the tour on a culled Ginkgo tree. |
 | `public/skilltree/tests/chrome.test.js` | Header, toolbar, contribute, panel, banner, and the Settings popup. |
 | `public/skilltree/tests/scenery.test.js` | Ginkgo pan, ground strip, live day and night scenery. |
-| `public/skilltree/tests/ginkgo-editor.test.js` | Ginkgo editor seed tree, shoots, JSON, leaf geometry, slider, and handles. Helpers: `ginkgo-editor-helpers.js`. |
+| `public/skilltree/tests/ginkgo-editor.test.js` | Ginkgo editor seed tree, shoots, JSON, leaf geometry, slider, handles, and the university picker. Helpers: `ginkgo-editor-helpers.js`. |
+| `public/skilltree/tests/test-ginkgo-override.js` | Node unit tests for sparse university tree-shape overrides (`universitySlug`, `applyShapeOverride`, `diffShapeOverride`). |
 | `public/skilltree/tests/ginkgo-labels.test.js` | Ginkgo editor labels: automatic placement, saved anchors, zoom fade, and drag. |
 | `public/skilltree/tests/ginkgo-style.test.js` | Ginkgo editor style: badges, leaf count, trunk, tree size, twigs, and legacy files. |
 | `public/skilltree/tests/ginkgo-leaf-stage.test.js` | Ginkgo leaf stage: shape maps, sparkle loop, scaled hits, and legacy preview. |
-| `public/skilltree/tests/ginkgo-core.test.js` | Ginkgo live tree: default flag, `?ui=ginkgo` alias, Grid fallback when assets fail (Tree stays hidden, saved Tree preference is kept), progress, overview bitmap, decorative leaves, hover, and highlight links. |
+| `public/skilltree/tests/ginkgo-core.test.js` | Ginkgo live tree: default flag, `?ui=ginkgo` alias, Grid fallback when assets fail (Tree stays hidden, saved Tree preference is kept), progress, overview bitmap, decorative leaves, hover, highlight links, and university shape overrides. |
 | `public/skilltree/tests/ginkgo-controls.test.js` | Ginkgo Phase 4 controls: scope framing, compact course panel, grid fallback, and tour sizes. Helpers: `ginkgo-live-helpers.js`. |
 | `public/skilltree/tests/ginkgo-search.test.js` | Ginkgo Phase 6 search: open, filter, select, keyboard, and lazy DOM. |
 | `public/skilltree/tests/ginkgo-scale.test.js` | Ginkgo overview labels, zoom, Phase 7 scale LOD and 10k/100k stress, Phase 5 start-here at the trunk base. |
@@ -147,7 +148,7 @@ Cross-module state that does not sit next to its feature: `progress` and the lea
 | 22 | `skilltree-exam.js` | 1296 | Timed exam and practice-exam host. `startCourseExam`, `renderExam`, `bindExamRemote`. Formula questions reuse `fillQuestionBody`. |
 | 23 | `skilltree-keys.js` | 53 | Global shortcuts. `setupKeyboard` |
 | 24 | `skilltree-settings.js` | 224 | Settings popup. `openSettings`, `closeSettings`, `settingsOpen`, `bindSettings`. Sound controls and the local-only sky location live here; the body is built on open and released on close. |
-| 25 | `skilltree-ginkgo.js` | 248 | Ginkgo loader, hooks, and compact course panel. `loadGinkgoAssets`, `ginkgoHooks`, `openGinkgoCourse`, `closeGinkgoCourse`, `courseHasExam` (`learner` seeds decorative leaves). The default view (and `?ui=ginkgo`) then loads `ginkgo-icons.js`, `ginkgo-render.js`, `ginkgo-scale.js` (`GinkgoScale`: spatial grid, LOD, sprite atlas, stress catalog), and `ginkgo-live.js`. A failed Ginkgo asset load falls back to Grid for that visit without saving Grid over a Tree preference. |
+| 25 | `skilltree-ginkgo.js` | 392 | Ginkgo loader, hooks, and compact course panel. `loadGinkgoAssets`, `ginkgoHooks`, `openGinkgoCourse`, `closeGinkgoCourse`, `courseHasExam`, `prepareGinkgoShape`, `refreshGinkgoUniversity`, `resolveGinkgoCourse` (`learner` seeds decorative leaves). The default view (and `?ui=ginkgo`) then loads `ginkgo-override.js`, `ginkgo-icons.js`, `ginkgo-render.js`, `ginkgo-scale.js` (`GinkgoScale`: spatial grid, LOD, sprite atlas, stress catalog), and `ginkgo-live.js`. A failed Ginkgo asset load falls back to Grid for that visit without saving Grid over a Tree preference. A missing `tree-shape.<slug>.json` falls back to the base shape. |
 | 26 | `skilltree-search.js` | 637 | Ginkgo search box. `openGinkgoSearch`, `closeGinkgoSearch`, `ginkgoSearchShortcut`, `bindGinkgoSearch`. Selecting a skill writes `?skill=` then calls `selectSkill`; `selectSkill` itself does not write the URL. Course, chapter, and discipline rows call `GinkgoLive.fitSearchTarget`, which holds the target with `showTarget` and flies the camera. `searchSurfaceBlocked` also treats an open Settings popup as a blocking surface. |
 | 27 | `skilltree.js` | 328 | Bootstrap, loaded last. `BASE_URL`, `init`. `window.__skillgrove` is still assigned at the end of `init`. A failed Ginkgo asset load falls back to Grid for that visit and does not overwrite a saved Tree preference. |
 
@@ -157,10 +158,11 @@ Cross-module state that does not sit next to its feature: `progress` and the lea
 
 | File | Lines | Role |
 | --- | --- | --- |
+| `ginkgo-override.js` | 330 | Sparse university tree-shape overrides. `universitySlug`, `applyShapeOverride`, `diffShapeOverride`. Shared by the live tree and the editor. |
 | `ginkgo-icons.js` | 14 | Badge icon paths. |
 | `ginkgo-render.js` | 5356 | Shared renderer. `requiredLength`, `decorativePlan` (learner-seeded crown leaves, click-through), `ensurePanBitmap` (overview pan blit; zoomed-in views return to vectors). |
 | `ginkgo-scale.js` | 479 | Phase 7 spatial grid, LOD, sprite atlas, stress catalog. |
-| `ginkgo-live.js` | 1833 | Live tree. `hitAt` uses world geometry, not `document.elementFromPoint`. Hover uses `elementFromPoint` on `#ginkgoTree` (`pointerOnTree`) so a parked stage or overlay is not a hit. `frameScope` flies the camera to the selected courses and leaves other leaves painted. `openGinkgoCourse` is the compact course panel in `skilltree-ginkgo.js`. |
+| `ginkgo-live.js` | 1860 | Live tree. `hitAt` uses world geometry, not `document.elementFromPoint`. Hover uses `elementFromPoint` on `#ginkgoTree` (`pointerOnTree`) so a parked stage or overlay is not a hit. `frameScope` flies the camera to the selected courses and leaves other leaves painted. `setShape` and `rebuildLayout` apply a university override or a course-key rematch. `openGinkgoCourse` is the compact course panel in `skilltree-ginkgo.js`. |
 
 **Ginkgo and UI test gotchas.**
 

@@ -99,8 +99,10 @@ async function init() {
   await new Promise(r => setTimeout(r, 0));
   if (wantGinkgo) {
     try {
-      const shape = await app.ginkgoReady;
-      if (!window.GinkgoLive || !shape) throw new Error('ginkgo');
+      const baseShape = await app.ginkgoReady;
+      if (!window.GinkgoLive || !baseShape) throw new Error('ginkgo');
+      const shape = app.prepareGinkgoShape ? await app.prepareGinkgoShape(baseShape) : baseShape;
+      if (!shape) throw new Error('ginkgo');
       window.GinkgoLive.start(app.ginkgoHooks(), shape);
       app.syncSkyBodies();
       if (app.bindGinkgoSearch) app.bindGinkgoSearch();

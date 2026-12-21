@@ -3,6 +3,7 @@
   'use strict';
 
   var STORAGE_KEY = 'skilltree.ginkgo-editor.v1';
+  var UNIVERSITY_KEY = 'skilltree.ginkgo-editor.university.v1';
   var STAGE_KEY = 'skilltree.ginkgo-editor.leaf-stage.v1';
   var STAGE_VALUES = {
     auto: true,
@@ -48,6 +49,10 @@
   var lastExport = null;
   var seedShape = null;
   var seedNote = '';
+  var editorUniversity = '';
+  var editorUniversities = [];
+  var universitySwitchGen = 0;
+  var serverOverrides = Object.create(null);
   var svg = null;
   var camera = null;
 
@@ -63,6 +68,14 @@
   function markReady() {
     document.documentElement.dataset.ginkgoReady = '1';
     document.documentElement.dataset.ginkgoBoot = String(bootSerial);
+    var sel = document.getElementById('editorUniversity');
+    if (sel) sel.disabled = false;
+  }
+
+  function markLoading() {
+    document.documentElement.dataset.ginkgoReady = '0';
+    var sel = document.getElementById('editorUniversity');
+    if (sel) sel.disabled = true;
   }
 
   function chaptersOf(courseId) {
@@ -312,12 +325,47 @@
     if (undo.length > 80) undo.shift();
   }
 
+  function overrideApi() {
+    return window.GinkgoOverride || null;
+  }
+
+  function universitySlug(name) {
+    var api = overrideApi();
+    return api && api.universitySlug ? api.universitySlug(name) : '';
+  }
+
+  function storageKey() {
+    if (!editorUniversity) return STORAGE_KEY;
+    var slug = universitySlug(editorUniversity);
+    return slug ? STORAGE_KEY + '.' + slug : STORAGE_KEY;
+  }
+
   function autosave() {
+    if (!shape) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(shape));
+      if (!editorUniversity) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(shape));
+        return;
+      }
+      var api = overrideApi();
+      var payload = api && seedShape ? api.diffShapeOverride(seedShape, shape) : shape;
+      localStorage.setItem(storageKey(), JSON.stringify(payload));
     } catch (err) {
       setStatus('Could not autosave in this browser.');
     }
+  }
+
+  function downloadName() {
+    if (!editorUniversity) return 'tree-shape.json';
+    var slug = universitySlug(editorUniversity);
+    return slug ? 'tree-shape.' + slug + '.json' : 'tree-shape.json';
+  }
+
+  function syncDownloadLabel() {
+    var button = document.getElementById('btnDownload');
+    if (button) button.textContent = 'Download ' + downloadName();
+    var input = document.getElementById('fileJson');
+    if (input) input.setAttribute('aria-label', 'Load ' + downloadName());
   }
 
   function findLimb(id) {
@@ -1399,13 +1447,18 @@
 
   function download() {
     if (!shape) return;
-    var text = JSON.stringify(exportShape(shape), null, 2);
+    var payload = exportShape(shape);
+    if (editorUniversity) {
+      var api = overrideApi();
+      payload = api && seedShape ? api.diffShapeOverride(seedShape, shape) : payload;
+    }
+    var text = JSON.stringify(payload, null, 2);
     lastExport = text;
     var blob = new Blob([text], { type: 'application/json' });
     var url = URL.createObjectURL(blob);
     var link = document.createElement('a');
     link.href = url;
-    link.download = 'tree-shape.json';
+    link.download = downloadName();
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -1474,7 +1527,12 @@
       return false;
     }
     pendingLoad = null;
-    var result = validateShape(text, catalog);
+    var result;
+    if (editorUniversity) {
+      result = loadUniversityFile(text);
+    } else {
+      result = validateShape(text, catalog);
+    }
     if (!result.ok) {
       loadError = result.error;
       setStatus(result.error);
@@ -1494,7 +1552,7 @@
     autosave();
     paintAll();
     fit();
-    setStatus(result.note || 'Loaded tree-shape.json.');
+    setStatus(result.note || ('Loaded ' + downloadName() + '.'));
     markReady();
     return true;
   }
@@ -1607,7 +1665,7 @@
     if (shape) paintCanvas();
   }
 
-  function resetToSeed() {
+  async function resetToSeed() {
     if (!shape) return;
     if (!window.confirm('Replace the current tree with the seed? You can undo this.')) return;
     if (!seedShape) {
@@ -1616,8 +1674,14 @@
     }
     /* Cancel an older boot or file load that resolves after this replacement. */
     applyGen++;
+    var gen = applyGen;
+    var switchGen = universitySwitchGen;
+    var uni = editorUniversity;
     pushUndo();
-    shape = JSON.parse(JSON.stringify(seedShape));
+    var published = null;
+    if (uni) published = await fetchUniversityOverride(uni);
+    if (gen !== applyGen || switchGen !== universitySwitchGen || uni !== editorUniversity) return;
+    shape = universityWorkingShape(published);
     selected = null;
     arm = null;
     cancelDrag();
@@ -1705,6 +1769,7 @@
       document.getElementById('fileJson').click();
     });
     document.getElementById('btnReset').addEventListener('click', resetToSeed);
+    bindUniversityPicker();
     document.getElementById('fileJson').addEventListener('change', onFile);
     document.getElementById('previewStates').addEventListener('change', onPreview);
     document.getElementById('leafStage').addEventListener('change', onLeafStage);
@@ -1753,12 +1818,185 @@
 
   function readSaved() {
     try {
-      var text = localStorage.getItem(STORAGE_KEY);
+      var text = localStorage.getItem(storageKey());
       if (!text) return null;
       return text;
     } catch (err) {
       return null;
     }
+  }
+
+  function looksLikeFullShape(data) {
+    return !!(data && typeof data === 'object' && data.trunk && Array.isArray(data.limbs) && Array.isArray(data.shoots));
+  }
+
+  function universityWorkingShape(override) {
+    var api = overrideApi();
+    if (!seedShape) return null;
+    if (!editorUniversity || !api || !api.applyShapeOverride) {
+      return JSON.parse(JSON.stringify(seedShape));
+    }
+    return api.applyShapeOverride(seedShape, override);
+  }
+
+  function loadUniversityFile(text) {
+    var parsed;
+    try {
+      parsed = typeof text === 'string' ? JSON.parse(text) : text;
+    } catch (err) {
+      return fail('That file is not valid JSON.');
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return fail('That file is not a tree shape override.');
+    }
+    if (!seedShape) return fail('The seed tree is not available.');
+    if (looksLikeFullShape(parsed)) {
+      var full = validateShape(parsed, catalog);
+      if (!full.ok) return full;
+      return { ok: true, shape: full.shape, note: full.note };
+    }
+    var applied = universityWorkingShape(parsed);
+    var checked = validateShape(applied, catalog);
+    if (!checked.ok) return checked;
+    return { ok: true, shape: checked.shape, note: 'Loaded ' + downloadName() + '.' };
+  }
+
+  function universitiesFromCollections(collections) {
+    var names = [];
+    ((collections && collections.boxes) || []).forEach(function (box) {
+      var name = box && typeof box.university === 'string' ? box.university.trim() : '';
+      if (name && names.indexOf(name) === -1) names.push(name);
+    });
+    return names;
+  }
+
+  function fillUniversityPicker() {
+    var sel = document.getElementById('editorUniversity');
+    if (!sel) return;
+    var current = editorUniversity;
+    sel.replaceChildren();
+    var base = document.createElement('option');
+    base.value = '';
+    base.textContent = 'Base (generic)';
+    sel.appendChild(base);
+    editorUniversities.forEach(function (name) {
+      var opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = name;
+      sel.appendChild(opt);
+    });
+    sel.value = current;
+    if (sel.value !== current) {
+      editorUniversity = '';
+      sel.value = '';
+    }
+  }
+
+  function readSavedUniversity() {
+    try {
+      var raw = localStorage.getItem(UNIVERSITY_KEY);
+      return typeof raw === 'string' ? raw : '';
+    } catch (err) {
+      return '';
+    }
+  }
+
+  function writeSavedUniversity() {
+    try {
+      localStorage.setItem(UNIVERSITY_KEY, editorUniversity || '');
+    } catch (err) { /* picker still works for this visit */ }
+  }
+
+  async function fetchUniversityOverride(name) {
+    var slug = universitySlug(name);
+    if (!slug) return null;
+    if (Object.prototype.hasOwnProperty.call(serverOverrides, slug)) return serverOverrides[slug];
+    try {
+      var response = await fetch('../tree-shape.' + slug + '.json');
+      if (response.status === 404) {
+        serverOverrides[slug] = null;
+        return null;
+      }
+      if (!response.ok) return null;
+      var data = await response.json();
+      serverOverrides[slug] = data && typeof data === 'object' ? data : null;
+      return serverOverrides[slug];
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function applyLoadedShape(next, note) {
+    shape = next;
+    undo = [];
+    selected = null;
+    arm = null;
+    rebuildPreview();
+    paintAll();
+    fit();
+    autosave();
+    if (note) setStatus(note);
+  }
+
+  async function switchEditorUniversity(nextName) {
+    var gen = ++universitySwitchGen;
+    autosave();
+    editorUniversity = nextName || '';
+    writeSavedUniversity();
+    fillUniversityPicker();
+    syncDownloadLabel();
+    if (!seedShape) return;
+    var override = null;
+    if (editorUniversity) {
+      var savedText = readSaved();
+      if (savedText) {
+        try { override = JSON.parse(savedText); } catch (err) { override = null; }
+      }
+      if (!override) override = await fetchUniversityOverride(editorUniversity);
+      if (gen !== universitySwitchGen) return;
+    } else {
+      var baseSaved = readSaved();
+      if (baseSaved) {
+        var restored = validateShape(baseSaved, catalog);
+        if (gen !== universitySwitchGen) return;
+        if (restored.ok) {
+          applyLoadedShape(restored.shape, 'Restored the saved tree.');
+          finishStageBoot();
+          markReady();
+          return;
+        }
+      }
+    }
+    if (gen !== universitySwitchGen) return;
+    var nextShape;
+    if (!editorUniversity) nextShape = JSON.parse(JSON.stringify(seedShape));
+    else if (looksLikeFullShape(override)) {
+      var full = validateShape(override, catalog);
+      nextShape = full.ok ? full.shape : universityWorkingShape(null);
+    } else {
+      nextShape = universityWorkingShape(override);
+    }
+    var checked = validateShape(nextShape, catalog);
+    if (!checked.ok) {
+      setStatus(checked.error || 'Could not apply that university shape.');
+      finishStageBoot();
+      markReady();
+      return;
+    }
+    applyLoadedShape(checked.shape, editorUniversity
+      ? 'Showing the ' + editorUniversity + ' tree.'
+      : 'Showing the base tree.');
+    finishStageBoot();
+    markReady();
+  }
+
+  function bindUniversityPicker() {
+    var sel = document.getElementById('editorUniversity');
+    if (!sel || sel.dataset.bound === '1') return;
+    sel.dataset.bound = '1';
+    sel.addEventListener('change', function () {
+      switchEditorUniversity(sel.value);
+    });
   }
 
   async function fetchJson(url) {
@@ -1771,7 +2009,7 @@
     var gen = ++applyGen;
     bootSerial++;
     loadError = '';
-    document.documentElement.dataset.ginkgoReady = '0';
+    markLoading();
     setStatus('Loading the tree…');
     try {
       var manifest = await fetchJson('../manifest.json');
@@ -1780,6 +2018,7 @@
       if (gen !== applyGen) return;
       var skillsDoc = await fetchJson('../' + manifest.skills.file);
       if (gen !== applyGen) return;
+      editorUniversities = universitiesFromCollections(collections);
       catalog = indexCatalog(collections);
       catalogPromise = Promise.resolve(catalog);
       comingSoon = indexComingSoon(skillsDoc);
@@ -1800,11 +2039,47 @@
         seedShape = null;
         seedNote = '';
       }
+      var savedUniversity = readSavedUniversity();
+      if (savedUniversity && editorUniversities.indexOf(savedUniversity) !== -1) {
+        editorUniversity = savedUniversity;
+      } else {
+        editorUniversity = '';
+      }
+      fillUniversityPicker();
+      syncDownloadLabel();
       var savedText = readSaved();
       var loaded = null;
       var note = '';
       var fromSave = false;
-      if (savedText) {
+      if (editorUniversity) {
+        var override = null;
+        if (savedText) {
+          try { override = JSON.parse(savedText); } catch (err) { override = null; }
+        }
+        var bootSwitchGen = universitySwitchGen;
+        var published = await fetchUniversityOverride(editorUniversity);
+        if (!override) override = published;
+        if (gen !== applyGen) return;
+        if (bootSwitchGen !== universitySwitchGen) return;
+        if (seedShape) {
+          if (looksLikeFullShape(override)) {
+            var savedFull = validateShape(override, catalog);
+            if (savedFull.ok) {
+              loaded = savedFull.shape;
+              note = savedFull.note;
+              fromSave = !!savedText;
+            }
+          } else {
+            var applied = universityWorkingShape(override);
+            var checkedApplied = applied ? validateShape(applied, catalog) : { ok: false };
+            if (checkedApplied.ok) {
+              loaded = checkedApplied.shape;
+              note = checkedApplied.note;
+              fromSave = !!savedText;
+            }
+          }
+        }
+      } else if (savedText) {
         var saved = validateShape(savedText, catalog);
         if (saved.ok) {
           loaded = saved.shape;
@@ -1819,10 +2094,11 @@
           markReady();
           return;
         }
-        loaded = JSON.parse(JSON.stringify(seedShape));
+        loaded = editorUniversity ? universityWorkingShape(null) : JSON.parse(JSON.stringify(seedShape));
         if (!note) note = seedNote;
       }
       if (gen !== applyGen) return;
+      if (typeof bootSwitchGen === 'number' && bootSwitchGen !== universitySwitchGen) return;
       finishStageBoot();
       shape = loaded;
       undo = [];
@@ -1926,6 +2202,8 @@
     clientPointForHandle: pointForHandle,
     beginLoad: beginLoad,
     finishLoad: finishLoad,
+    university: function () { return editorUniversity; },
+    storageKey: storageKey,
     leafStage: function () { return leafStage; },
     beginStageLoad: beginStageLoad,
     loadLeafStage: loadLeafStage,
