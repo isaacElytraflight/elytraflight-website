@@ -664,13 +664,16 @@ async function live(ctx) {
       const plan = R.decorativePlan(model, { learner: 'ada' });
       const again = R.decorativePlan(model, { learner: 'ada' });
       const scale = Math.abs(model.shoots[0].leaves[0].scale);
-      const fanReach = scale * 48 * 0.85;
+      /* 55 symbol units reaches the blade tip from the fan centroid. */
+      const fanReach = scale * 55;
       const fans = [];
       model.shoots.forEach(shoot => shoot.leaves.forEach(leaf => fans.push(R.leafFanPoint(leaf))));
       let overlaps = 0;
       plan.leaves.forEach(leaf => {
+        const decorFan = R.leafFanPoint(leaf);
+        const decorTip = Math.abs(leaf.scale) * 55;
         fans.forEach(fan => {
-          if (Math.hypot(leaf.fanX - fan.x, leaf.fanY - fan.y) < fanReach) overlaps += 1;
+          if (Math.hypot(decorFan.x - fan.x, decorFan.y - fan.y) < fanReach + decorTip) overlaps += 1;
         });
       });
       function labelPad(clear, chars) {

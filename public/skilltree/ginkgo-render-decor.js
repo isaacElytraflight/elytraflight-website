@@ -65,10 +65,12 @@
   var DECOR_OPACITY_NIGHT = 0.64;
   var DECOR_CACHE_MAX = 3;
   var DECOR_STATES = ['soon', 'unpracticed', 'practiced', 'level1', 'level2', 'mastered'];
-  /* Symbol-space radius of the disk on a real fan centroid. Label clearance
-     is much larger than the drawn leaf and must not be used as this reach. */
-  var DECOR_REAL_REACH = 48;
-  var DECOR_SELF_REACH = 46;
+  /* Symbol-space radius from a fan centroid to the drawn blade tip. The side
+     tip sits about 55 units out, so a shorter disk lets a background fan
+     cover a real leaf tip. Label clearance is much larger than the leaf and
+     must not be used as this reach. */
+  var DECOR_REAL_REACH = 56;
+  var DECOR_SELF_REACH = 56;
   var decorStates = typeof WeakMap === 'function' ? new WeakMap() : null;
   var decorMemo = { key: '', plan: null };
   C.decorInkCache = null;
@@ -329,11 +331,16 @@
       var rot = Math.atan2(leafDir.y, leafDir.x) * 180 / Math.PI + 90;
       var leaf = { x: px, y: py, rot: rot, scale: scale };
       var fan = C.leafUserPoint(leaf, 0, -34);
+      /* The blade tip is measured from the fan centroid. Testing the older
+         (0, -34) sample leaves the centroids close enough for tips to meet. */
+      var body = C.leafFanPoint(leaf);
       var reach = Math.abs(scale) * DECOR_SELF_REACH;
       if (!decorInCrown(bounds, fan.x, fan.y) || !decorInCrown(bounds, px, py)) continue;
-      if (index.blocked(fan.x, fan.y, reach) || index.blocked(px, py, reach * 0.35)) continue;
+      if (index.blocked(body.x, body.y, reach) || index.blocked(fan.x, fan.y, reach) || index.blocked(px, py, reach * 0.35)) continue;
       leaf.fanX = fan.x;
       leaf.fanY = fan.y;
+      leaf.bodyX = body.x;
+      leaf.bodyY = body.y;
       leaf.reach = reach;
       made.push(leaf);
     }
@@ -342,7 +349,7 @@
     twigs.push({ x0: start.x, y0: start.y, x1: tip.x, y1: tip.y });
     for (var m = 0; m < made.length; m++) {
       leaves.push(made[m]);
-      index.addDisk({ x: made[m].fanX, y: made[m].fanY, r: made[m].reach });
+      index.addDisk({ x: made[m].bodyX, y: made[m].bodyY, r: made[m].reach });
     }
     return true;
   }
