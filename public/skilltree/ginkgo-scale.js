@@ -27,6 +27,8 @@
   var atlas = Object.create(null);
   var atlasOrder = [];
   var atlasBuilds = 0;
+  var canvasCaches = [];
+  var CANVAS_CACHE_MAX = 4;
   var lastPaint = {
     lod: '',
     queried: 0,
@@ -286,8 +288,8 @@
     }
     if (!canvas) return;
     if (canvas.style.display !== 'none') canvas.style.display = 'none';
-    if (canvas.width) canvas.width = 0;
-    if (canvas.height) canvas.height = 0;
+    /* Keep the backing store. Zeroing it makes the next overview paint
+       reallocate a viewport canvas on the filter-restore frame. */
   }
 
   function stateOfLeaf(leaf, options) {
@@ -342,6 +344,32 @@
     ctx.clearRect((0 - cam.x) / k, (0 - cam.y) / k, w / k, h / k);
     var index = model.leafIndex;
     var lod = lodForModel(model, zoom);
+    var cacheKey = [
+      lod,
+      cam.x, cam.y, cam.k,
+      nextW, nextH,
+      options.stateGen || '',
+      index && index.count || 0
+    ].join('|');
+    var cached = null;
+    for (var ci = 0; ci < canvasCaches.length; ci++) {
+      if (canvasCaches[ci].key === cacheKey && canvasCaches[ci].canvas.width === nextW && canvasCaches[ci].canvas.height === nextH) {
+        cached = canvasCaches[ci].canvas;
+        break;
+      }
+    }
+    if (cached) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(cached, 0, 0);
+      lastPaint = {
+        lod: lod,
+        queried: lastPaint.queried,
+        painted: lastPaint.painted,
+        clusters: lastPaint.clusters,
+        atlasEntries: atlasOrder.length
+      };
+      return lastPaint;
+    }
     var queried = 0;
     var painted = 0;
     var clusters = 0;
@@ -406,6 +434,24 @@
       clusters: clusters,
       atlasEntries: atlasOrder.length
     };
+    var slot = null;
+    for (var si = 0; si < canvasCaches.length; si++) {
+      if (canvasCaches[si].key === cacheKey) slot = canvasCaches[si];
+    }
+    if (!slot) {
+      slot = { key: cacheKey, canvas: document.createElement('canvas') };
+      canvasCaches.push(slot);
+      if (canvasCaches.length > CANVAS_CACHE_MAX) canvasCaches.shift();
+    }
+    if (slot.canvas.width !== nextW) slot.canvas.width = nextW;
+    if (slot.canvas.height !== nextH) slot.canvas.height = nextH;
+    var cacheCtx = slot.canvas.getContext('2d');
+    if (cacheCtx) {
+      cacheCtx.setTransform(1, 0, 0, 1, 0, 0);
+      cacheCtx.clearRect(0, 0, nextW, nextH);
+      cacheCtx.drawImage(canvas, 0, 0);
+      slot.key = cacheKey;
+    }
     return lastPaint;
   }
 

@@ -483,6 +483,131 @@ async function virtual(ctx) {
     await cdp.detach();
     await p._ctx.close();
   });
+
+  await test('idle tree omits per-leaf titles and defers the search index', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.__skillgrove && window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
+    const idle = await p.evaluate(() => ({
+      titles: document.querySelectorAll('#treeWorld .leaf title').length,
+      twigTitles: document.querySelectorAll('#treeWorld [data-twig] title').length,
+      twigNamed: document.querySelector('#treeWorld [data-twig]') && document.querySelector('#treeWorld [data-twig]').getAttribute('aria-label'),
+      leaves: document.querySelectorAll('#treeWorld .leaf[data-skill]').length,
+      uses: document.querySelectorAll('#treeWorld .leaf use').length,
+      named: document.querySelector('#treeWorld .leaf[data-skill]') && document.querySelector('#treeWorld .leaf[data-skill]').getAttribute('aria-label'),
+      searchReady: !!(window.__skillgrove.searchIndexReady && window.__skillgrove.searchIndexReady()),
+      trunkPaths: document.querySelectorAll('#trunk path').length
+    }));
+    assert.ok(idle.leaves > 8, JSON.stringify(idle));
+    assert.strictEqual(idle.titles, 0, 'mounted leaves use aria-label instead of SVG titles');
+    assert.strictEqual(idle.twigTitles, 0, 'twigs use aria-label instead of SVG titles');
+    assert.ok(idle.twigNamed, 'a twig keeps an accessible name');
+    assert.ok(idle.uses > 8, JSON.stringify(idle));
+    assert.ok(idle.named, 'a live leaf keeps an accessible name');
+    assert.strictEqual(idle.searchReady, false, 'the search trigram index stays off the idle boot path');
+    assert.ok(idle.trunkPaths >= 4, JSON.stringify(idle));
+    await p.evaluate(() => document.getElementById('ginkgoSearchBtn').click());
+    await p.waitForSelector('#ginkgoSearch');
+    const opened = await p.evaluate(() => window.__skillgrove.searchIndexReady());
+    assert.strictEqual(opened, true, 'the first Search open builds the index');
+    await p.evaluate(() => document.getElementById('ginkgoSearchClose').click());
+    await p.waitForFunction(() => document.getElementById('ginkgoSearchBack').hidden);
+    await p.evaluate(() => document.getElementById('ginkgoSearchBtn').click());
+    await p.waitForSelector('#ginkgoSearch');
+    assert.strictEqual(await p.evaluate(() => window.__skillgrove.searchIndexReady()), true, 'a second Search open reuses the index');
+    await p._ctx.close();
+  });
+
+  await test('zoom sweep keeps the camera on a transform and settles LOD', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
+    const sweep = await p.evaluate(async () => {
+      window.GinkgoRender.resetFrameWork();
+      const svg = document.getElementById('ginkgoTree');
+      const cx = svg.clientWidth / 2;
+      const cy = svg.clientHeight / 2;
+      const before = window.GinkgoLive.camera();
+      for (let i = 0; i < 8; i++) window.GinkgoLive.zoomAt(1.08, cx, cy);
+      const camera = document.getElementById('ginkgoCamera');
+      const mid = {
+        draws: window.GinkgoRender.frameWork().draws,
+        transform: camera && (camera.style.transform || ''),
+        k: window.GinkgoLive.camera().k,
+        bitmap: !!(window.GinkgoRender.zoomBitmapVisible && window.GinkgoRender.zoomBitmapVisible(svg))
+      };
+      await new Promise((resolve) => setTimeout(resolve, 120));
+      window.GinkgoLive.flushPaint();
+      const skill = (document.querySelector('#treeWorld .leaf[data-skill]') || {}).getAttribute
+        ? document.querySelector('#treeWorld .leaf[data-skill]').getAttribute('data-skill')
+        : '';
+      const point = skill && window.GinkgoLive.clientPoint ? window.GinkgoLive.clientPoint(skill) : null;
+      return {
+        beforeK: before.k,
+        mid: mid,
+        afterDraws: window.GinkgoRender.frameWork().draws,
+        lod: window.GinkgoLive.stats().lod,
+        hit: !!(point && skill),
+        bitmapAfter: !!(window.GinkgoRender.zoomBitmapVisible && window.GinkgoRender.zoomBitmapVisible(document.getElementById('ginkgoTree'))),
+        worldHidden: document.getElementById('treeWorld').style.display === 'none',
+        worldVisibility: document.getElementById('treeWorld').style.visibility
+      };
+    });
+    assert.ok(sweep.mid.k > sweep.beforeK, JSON.stringify(sweep));
+    assert.ok(/translate3d\(/.test(sweep.mid.transform), sweep.mid.transform);
+    assert.ok(sweep.mid.draws <= 1, 'a same-band zoom sweep does not redraw once per step: ' + JSON.stringify(sweep.mid));
+    assert.ok(sweep.afterDraws >= 1, 'zoom settle redraws labels and LOD');
+    assert.strictEqual(sweep.bitmapAfter, false, 'zoom settle hides the snapshot');
+    assert.strictEqual(sweep.worldHidden, false, 'zoom settle shows the vector tree');
+    assert.notStrictEqual(sweep.worldVisibility, 'hidden', 'zoom settle restores vector visibility');
+    assert.strictEqual(sweep.hit, true, 'hit testing still finds a leaf after the zoom settle');
+    const again = await p.evaluate(async () => {
+      const svg = document.getElementById('ginkgoTree');
+      window.GinkgoLive.zoomAt(1.05, svg.clientWidth / 2, svg.clientHeight / 2);
+      window.GinkgoLive.zoomAt(1.05, svg.clientWidth / 2, svg.clientHeight / 2);
+      await new Promise((resolve) => setTimeout(resolve, 120));
+      return window.GinkgoLive.camera().k;
+    });
+    assert.ok(again > sweep.mid.k, 'a second zoom sweep still moves the camera');
+    await p._ctx.close();
+  });
+
+  await test('course filter keeps the world identity and restores the camera', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.__skillgrove && window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
+    const report = await p.evaluate(async () => {
+      const world = document.getElementById('treeWorld');
+      const ident = world && world.dataset.ident;
+      const collections = window.__skillgrove.collections;
+      const selected = collections.selected();
+      const one = selected && selected.length ? [selected[0]] : null;
+      collections.setSelected(one);
+      collections.setSelected(one);
+      await new Promise((resolve) => setTimeout(resolve, 480));
+      const filtered = {
+        ident: document.getElementById('treeWorld').dataset.ident,
+        k: window.GinkgoLive.camera().k,
+        leaves: document.querySelectorAll('#treeWorld .leaf[data-skill]').length
+      };
+      collections.setSelected(null);
+      await new Promise((resolve) => setTimeout(resolve, 480));
+      const restoredStats = window.GinkgoLive.stats();
+      return {
+        ident: ident,
+        filtered: filtered,
+        restoredIdent: document.getElementById('treeWorld').dataset.ident,
+        restoredLeaves: document.querySelectorAll('#treeWorld .leaf[data-skill]').length,
+        restoredLod: restoredStats.lod,
+        restoredCanvas: !!document.getElementById('ginkgoLeafCanvas'),
+        restoredModelLeaves: restoredStats.leaves
+      };
+    });
+    assert.ok(report.ident, JSON.stringify(report));
+    assert.strictEqual(report.filtered.ident, report.ident, 'a course filter reuses the cached world');
+    assert.strictEqual(report.restoredIdent, report.ident, 'filter restore keeps the same world');
+    assert.ok(report.filtered.leaves > 0, JSON.stringify(report));
+    assert.ok(report.restoredModelLeaves > 8, JSON.stringify(report));
+    assert.ok(report.restoredLod === 'near' ? report.restoredLeaves > 0 : report.restoredCanvas, JSON.stringify(report));
+    await p._ctx.close();
+  });
 }
 
 module.exports = { motion, virtual };
