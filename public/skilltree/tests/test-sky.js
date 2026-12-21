@@ -431,13 +431,15 @@ test('observer location clamps, defaults, and stays in localStorage', () => {
   const raw = JSON.parse(localStorage.getItem(Sky.LOCATION_KEY));
   near(raw.lat, 37.87, 0.001, 'localStorage lat');
   assert.ok(!('progress' in raw), 'location record is not a progress blob');
-  localStorage.removeItem(Sky.LOCATION_KEY);
+  Sky.setObserver(51.5, -0.12);
   const originalSet = localStorage.setItem;
   localStorage.setItem = function () { throw new Error('quota'); };
   const session = Sky.setObserver(12.5, 45.5);
   assert.strictEqual(session.source, 'session');
   near(Sky.observer().lat, 12.5, 0.001, 'session lat after failed save');
   near(Sky.observer().lon, 45.5, 0.001, 'session lon after failed save');
+  const leftover = JSON.parse(localStorage.getItem(Sky.LOCATION_KEY));
+  near(leftover.lat, 51.5, 0.001, 'failed save leaves the previous stored record');
   localStorage.setItem = originalSet;
   Sky.setObserver(0, 0);
   localStorage.removeItem(Sky.LOCATION_KEY);

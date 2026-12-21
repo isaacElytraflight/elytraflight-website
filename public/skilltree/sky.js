@@ -99,9 +99,9 @@
   /* Used when localStorage cannot keep the chosen place, so the live sky still follows it. */
   let sessionObserver = null;
 
-  /* Active observer for sky calculations. Stored coordinates win, then a session fallback. */
+  /* Active observer for sky calculations. A failed save's session place wins over an older stored record. */
   function observer(date) {
-    return readStoredObserver() || sessionObserver || defaultObserver(date);
+    return sessionObserver || readStoredObserver() || defaultObserver(date);
   }
 
   /* Persist a clamped observer in localStorage and refresh the live sky. */
