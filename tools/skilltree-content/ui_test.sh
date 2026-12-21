@@ -2,9 +2,12 @@
 # One-command targeted UI test for agents. Starts what is missing, runs once, prints a short result.
 #   bash tools/skilltree-content/ui_test.sh '<test name regex>' ['<another regex>' ...]
 #   bash tools/skilltree-content/ui_test.sh --verbose '<regex>'
+#   bash tools/skilltree-content/ui_test.sh --all                 # full browser suite, longer timeout
 #   bash tools/skilltree-content/ui_test.sh --list [pattern]   # filename and full test names
 #   bash tools/skilltree-content/ui_test.sh --serve            # only make sure the server on :5000 is up
 # Several regexes run in ONE browser launch (joined with |). The regex is case-insensitive.
+# Targeted runs time out after 120s (SKILLTREE_UI_TEST_TIMEOUT). --all uses 600s
+# (SKILLTREE_UI_TEST_ALL_TIMEOUT) and runs every test. Do not combine --all with a regex.
 # A run that matches no test name exits 1. A timeout (exit 124) is final: do not rerun it by hand.
 # Stdout is one PASS/FAIL line plus the log path. The raw runner output stays in that log.
 # A non-zero exit also prints each failing test name and a short assertion/stack tail.
@@ -64,18 +67,21 @@ no_tests_matched() {
 }
 
 main() {
-  local root tests port url log verbose pattern code
+  local root tests port url log verbose pattern code run_all timeout_s
   root=$(cd "$(dirname "$0")/../.." && pwd)
   tests="$root/public/skilltree/tests"
   port=${SKILLTREE_PORT:-5000}
   url="http://127.0.0.1:$port/skilltree/"
   log=${SKILLTREE_UI_TEST_LOG:-${TMPDIR:-/tmp}/skilltree-ui-test.log}
   verbose=0
+  run_all=0
   local args=()
   local arg
   for arg in "$@"; do
     if [[ $arg == --verbose ]]; then
       verbose=1
+    elif [[ $arg == --all ]]; then
+      run_all=1
     else
       args+=("$arg")
     fi
@@ -113,6 +119,10 @@ main() {
 
   # Test seam: run a stand-in for `node test.js` and still emit the summary and log.
   if [[ -n ${SKILLTREE_UI_TEST_CMD:-} ]]; then
+    if [[ $run_all -eq 1 && $# -gt 0 ]]; then
+      echo "usage: ui_test.sh --all does not take a test-name regex" >&2
+      exit 2
+    fi
     bash -c "$SKILLTREE_UI_TEST_CMD" >"$log" 2>&1
     code=$?
     summarize_ui_log "$log" "$code" "$verbose"
@@ -121,6 +131,14 @@ main() {
       exit 1
     fi
     exit $code
+  fi
+
+  if [[ ${1:-} != --serve ]]; then
+    if [[ $run_all -eq 1 ]]; then
+      [[ $# -eq 0 ]] || { echo "usage: ui_test.sh --all does not take a test-name regex" >&2; exit 2; }
+    else
+      [[ $# -ge 1 ]] || { echo "usage: ui_test.sh [--verbose] '<regex>' [...] | --all | --list [pattern] | --serve" >&2; exit 2; }
+    fi
   fi
 
   if [[ ! -d $tests/node_modules/puppeteer-core ]]; then
@@ -137,10 +155,19 @@ main() {
   fi
   [[ ${1:-} == --serve ]] && { echo "server up: $url"; exit 0; }
 
-  [[ $# -ge 1 ]] || { echo "usage: ui_test.sh [--verbose] '<regex>' [...] | --list [pattern] | --serve" >&2; exit 2; }
-  pattern=$(IFS='|'; echo "$*")
+  if [[ $run_all -eq 1 ]]; then
+    timeout_s=${SKILLTREE_UI_TEST_ALL_TIMEOUT:-600}
+    pattern=""
+  else
+    timeout_s=${SKILLTREE_UI_TEST_TIMEOUT:-120}
+    pattern=$(IFS='|'; echo "$*")
+  fi
   cd "$tests"
-  SKILLTREE_URL=$url SKILLTREE_GREP=$pattern timeout 120 node test.js >"$log" 2>&1
+  if [[ $run_all -eq 1 ]]; then
+    SKILLTREE_URL=$url timeout "$timeout_s" node test.js >"$log" 2>&1
+  else
+    SKILLTREE_URL=$url SKILLTREE_GREP=$pattern timeout "$timeout_s" node test.js >"$log" 2>&1
+  fi
   code=$?
   summarize_ui_log "$log" "$code" "$verbose"
   # test.js exits 0 when SKILLTREE_GREP matches nothing (0 passed, 0 failed).

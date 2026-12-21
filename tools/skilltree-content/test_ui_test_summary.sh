@@ -108,4 +108,56 @@ if ! grep -q '^FAIL ' <<<"$out" || ! grep -q '^log: ' <<<"$out"; then
   exit 1
 fi
 
+export SKILLTREE_UI_TEST_CMD='printf "%s\n" "=== Test Results ===" "full-suite" "3 passed, 0 failed" "=== Per-test timing ===" "SECRET_ALL_LOG"'
+set +e
+out=$(bash "$ui" --all)
+code=$?
+set -e
+if [[ $code -ne 0 ]]; then
+  echo "--all summary exited $code" >&2
+  echo "$out" >&2
+  exit 1
+fi
+if [[ "$out" != $'PASS 3 passed, 0 failed\nlog: '"$tmp/ui.log" ]]; then
+  echo "unexpected --all summary:" >&2
+  printf '%s\n' "$out" >&2
+  exit 1
+fi
+if grep -q SECRET_ALL_LOG <<<"$out"; then
+  echo "--all raw log leaked into stdout" >&2
+  exit 1
+fi
+
+set +e
+out=$(bash "$ui" --all --verbose)
+code=$?
+set -e
+if [[ $code -ne 0 ]] || ! grep -q '^PASS ' <<<"$out" || ! grep -q '^full-suite$' <<<"$out"; then
+  echo "--all --verbose summary missing the result name" >&2
+  printf '%s\n' "$out" >&2
+  exit 1
+fi
+
+set +e
+bash "$ui" --all 'ginkgo editor' >"$tmp/all-regex.out" 2>"$tmp/all-regex.err"
+code=$?
+set -e
+if [[ $code -ne 2 ]] || ! grep -q 'does not take a test-name regex' "$tmp/all-regex.err"; then
+  echo "--all with a regex was not rejected (code=$code)" >&2
+  cat "$tmp/all-regex.err" >&2
+  exit 1
+fi
+
+# Targeted runs still require a regex when the fixture command is unset.
+unset SKILLTREE_UI_TEST_CMD
+set +e
+bash "$ui" >"$tmp/usage.out" 2>"$tmp/usage.err"
+code=$?
+set -e
+if [[ $code -ne 2 ]] || ! grep -q 'usage:' "$tmp/usage.err"; then
+  echo "missing regex was not a usage error (code=$code)" >&2
+  cat "$tmp/usage.err" >&2
+  exit 1
+fi
+
 echo ok

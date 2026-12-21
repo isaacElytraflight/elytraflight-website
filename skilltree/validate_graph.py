@@ -62,9 +62,9 @@ def main():
         for child in box.get("children") or []:
             if child not in box_by_id:
                 errors.append(f"{box['id']} child {child} does not resolve")
-    # start-here is the tree's root skill. It is visible in every scope and
-    # is not a member of any course box. No other skill may sit outside a box.
-    outside_box = {"start-here"}
+    # A skill marked root is visible in every scope and may sit outside every
+    # course box. No other skill may sit outside a box.
+    outside_box = {s["id"] for s in skills if s.get("root") is True}
     for sid in by_id:
         if sid not in listed and sid not in outside_box:
             errors.append(f"{sid} is not in any box")

@@ -26,7 +26,8 @@
         "ee105-ch18"
       ],
       "skills": [],
-      "tab_title": "Microelectronic Devices and Circuits (Berkeley EE 105)"
+      "tab_title": "Microelectronic Devices and Circuits (Berkeley EE 105)",
+      "domain": "ee-devices"
     },
     {
       "id": "ee105-ch1",
@@ -323,6 +324,7 @@
       "skills": [],
       "top_level": true,
       "tab_title": "Dynamic Systems and Feedback (Berkeley ME 132)",
+      "domain": "feedback",
       "course_key": "feedback-systems",
       "university": "Berkeley"
     },
@@ -491,6 +493,7 @@
       "skills": [],
       "top_level": true,
       "tab_title": "Feedback Systems (Generic)",
+      "domain": "feedback",
       "course_key": "feedback-systems",
       "university": null
     },

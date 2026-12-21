@@ -256,6 +256,94 @@ class IndexFixtureTests(unittest.TestCase):
             self.assertIn("index_symbols: no symbol for noSuchSymbol", lookup.stderr)
             self.assertNotIn("no symbol for outside", lookup.stderr)
 
+    def test_css_and_empty_files_succeed_with_no_symbols(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            js_path = os.path.join(tmp, "fixture.js")
+            with open(js_path, "w", encoding="utf-8") as handle:
+                handle.write(FIXTURE)
+            css_path = os.path.join(tmp, "skilltree.css")
+            with open(css_path, "w", encoding="utf-8") as handle:
+                handle.write("#ginkgoTree { color: green; }\n")
+            empty_path = os.path.join(tmp, "empty.js")
+            with open(empty_path, "w", encoding="utf-8") as handle:
+                handle.write("")
+
+            lookup = subprocess.run(
+                [
+                    "python3",
+                    os.path.join(HERE, "index_symbols.py"),
+                    "--root",
+                    tmp,
+                    "--lookup",
+                    "skilltree.css",
+                    "empty.js",
+                    "outside",
+                ],
+                check=False,
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(lookup.returncode, 0, lookup.stderr)
+            self.assertIn("## skilltree.css no indexed symbols", lookup.stdout)
+            self.assertIn("## empty.js no indexed symbols", lookup.stdout)
+            self.assertIn("fixture.js\toutside\tfunction\t", lookup.stdout)
+            self.assertNotIn("no symbol for skilltree.css", lookup.stderr)
+            self.assertNotIn("no symbol for empty.js", lookup.stderr)
+
+            pack = subprocess.run(
+                ["bash", os.path.join(HERE, "context_pack.sh"), "--root", tmp, "skilltree.css"],
+                check=False,
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(pack.returncode, 0, pack.stderr)
+            self.assertIn("## skilltree.css no indexed symbols", pack.stdout)
+            self.assertEqual(pack.stderr, "")
+
+            pack_symbol = subprocess.run(
+                [
+                    "bash",
+                    os.path.join(HERE, "context_pack.sh"),
+                    "--root",
+                    tmp,
+                    "skilltree.css:color",
+                    "fixture.js:outside",
+                ],
+                check=False,
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(pack_symbol.returncode, 0, pack_symbol.stderr)
+            self.assertIn("## skilltree.css no indexed symbols", pack_symbol.stdout)
+            self.assertIn("function outside", pack_symbol.stdout)
+
+            live_css = subprocess.run(
+                ["bash", os.path.join(HERE, "context_pack.sh"), "skilltree.css"],
+                check=False,
+                cwd=REPO,
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(live_css.returncode, 0, live_css.stderr)
+            self.assertIn("skilltree.css no indexed symbols", live_css.stdout)
+            self.assertNotIn("no symbol for skilltree.css", live_css.stderr)
+
+            missing = subprocess.run(
+                [
+                    "bash",
+                    os.path.join(HERE, "context_pack.sh"),
+                    "--root",
+                    tmp,
+                    "missing/skilltree.css",
+                ],
+                check=False,
+                text=True,
+                capture_output=True,
+            )
+            self.assertNotEqual(missing.returncode, 0)
+            self.assertIn("no symbol for missing/skilltree.css", missing.stderr)
+            self.assertNotIn("no indexed symbols", missing.stdout)
+
 
 class LiveTreeTests(unittest.TestCase):
     def test_known_symbols_and_nested_helpers_stay_out(self):

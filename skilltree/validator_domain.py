@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Domain-leak check, run against a collections file.
 
-A skill is EE-only when it sits in EE 105 and in neither ME 132 nor Feedback
-Systems. The only content warning is structural: a skill inside ME 132 or
-Feedback Systems whose prerequisite closure contains an EE-only skill.
-There is no per-skill chapter list.
+A skill is EE-only when it sits in a box marked domain "ee-devices" and in
+no box marked domain "feedback". The only content warning is structural: a
+skill inside a feedback box whose prerequisite closure contains an EE-only
+skill. There is no per-skill chapter list and no hardcoded course id.
 
 Usage: python3 validator_domain.py [collections.json] [skills.json]
 Prints "N domain-leak warnings" and exits 0 when every warning is waived.
@@ -88,9 +88,17 @@ def main():
     def warn(msg):
         warns.append(msg)
 
-    me_ids = boxes_under(boxes, "me132")
-    am_ids = boxes_under(boxes, "am08")
-    ee_ids = boxes_under(boxes, "ee105-ucb")
+    def boxes_with_domain(domain):
+        ids = set()
+        for box in boxes:
+            if box.get("domain") == domain:
+                ids |= boxes_under(boxes, box["id"])
+        return ids
+
+    feedback_ids = boxes_with_domain("feedback")
+    ee_ids = boxes_with_domain("ee-devices")
+    if not feedback_ids or not ee_ids:
+        warn("domain check needs at least one feedback box and one ee-devices box")
 
     def members(ids):
         out = set()
@@ -98,8 +106,8 @@ def main():
             out.update(by[bid].get("skills") or [])
         return out
 
-    me, am, ee = members(me_ids), members(am_ids), members(ee_ids)
-    ee_only = ee - me - am
+    feedback, ee = members(feedback_ids), members(ee_ids)
+    ee_only = ee - feedback
 
     def closure(sid):
         out, stack = set(), list(skills[sid].get("prereqs") or [])
@@ -111,14 +119,13 @@ def main():
             stack.extend(skills[pre].get("prereqs") or [])
         return out
 
-    for sid in sorted(me | am):
+    for sid in sorted(feedback):
         if sid not in skills:
             warn(f"{sid} is listed in a box but missing from the graph")
             continue
         leak = sorted(closure(sid) & ee_only)
         if leak:
-            where = "ME 132" if sid in me else "Feedback Systems"
-            warn(f"{sid} ({where}) prerequisite closure contains EE-only {', '.join(leak)}")
+            warn(f"{sid} (feedback) prerequisite closure contains EE-only {', '.join(leak)}")
 
     grandfather = None
     grand_path = os.path.join(HERE, "deep_quota_grandfather.json")
