@@ -119,6 +119,10 @@ def test_schema():
     empty_solution["solution_code"] = "  "
     code, text = run_schema(bank_with("fixture", empty_solution))
     check("reject empty solution", code != 0 and "solution_code" in text, text)
+    mixed = code_q()
+    mixed["language"] = "Python"
+    code, text = run_schema(bank_with("fixture", mixed))
+    check("reject mixed-case language", code != 0 and "language" in text, text)
 
 
 def test_build_passthrough():
@@ -141,6 +145,10 @@ def test_build_passthrough():
         check("assert rejects empty tests", True)
     else:
         check("assert rejects empty tests", False)
+    mixed = dict(kept)
+    mixed["language"] = "Python"
+    assert_question(mixed)
+    check("build accepts mixed-case language", mixed["language"] == "python")
 
 
 if __name__ == "__main__":

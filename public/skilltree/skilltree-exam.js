@@ -158,7 +158,7 @@ function markExamResultsSeen() {
 
 function closeExamSurface() {
   const showingResults = examOpen && examSession && examSession.status === 'finished' && !!app.$('examScore');
-  if (typeof app.disposeCodeRunner === 'function') app.disposeCodeRunner();
+  if (!finishExam.running && typeof app.disposeCodeRunner === 'function') app.disposeCodeRunner();
   examOpen = false;
   const root = app.$('exam');
   if (root) root.classList.remove('open');
@@ -404,7 +404,7 @@ function prepareExamItem(row, i) {
     reasonPerm: prepared.reasonPerm || null,
     chosen: null,
     picks: [],
-    text: '',
+    text: prepared.text || '',
     reason: null,
     flagged: false,
     touched: false
@@ -764,13 +764,15 @@ function applyLoadedExam(loaded) {
     return null;
   }
   if (loaded.reason === 'empty' && examSession && (examSession.status === 'running' || examSession.status === 'finished')) {
-    if (examSession.status === 'running' && examSession.remainingMs() <= 0 && typeof examSession.finish === 'function') examSession.finish('timeout');
+    if (examSession.status === 'running' && examSession.remainingMs() <= 0) finishExam('timeout');
     return examSession;
   }
   if (examSession && loaded.session && examSession.id === loaded.session.id && (examSession.status === 'running' || examSession.status === 'finished')) {
+    if (loaded.expired && examSession.status === 'running') finishExam('timeout');
     return examSession;
   }
   examSession = loaded.session || null;
+  if (loaded.expired && examSession && examSession.status === 'running') finishExam('timeout');
   return examSession;
 }
 
@@ -961,7 +963,10 @@ function finishExam(reason) {
     .then(() => app.gradeCodeItems(items))
     .catch(() => { /* a failed code run grades as incorrect */ })
     .then(() => { finishExamNow(reason); })
-    .finally(() => { finishExam.running = false; });
+    .finally(() => {
+      finishExam.running = false;
+      if (!examOpen && typeof app.disposeCodeRunner === 'function') app.disposeCodeRunner();
+    });
 }
 
 function renderExamQuestion(wrap, session) {

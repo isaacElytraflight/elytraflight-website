@@ -212,6 +212,8 @@ def check_code(qid, q):
     language = q.get("language")
     if not (isinstance(language, str) and language.strip().lower() in CODE_LANGUAGES):
         err(qid, f"code language must be one of {sorted(CODE_LANGUAGES)}")
+    elif language != language.strip().lower():
+        err(qid, "code language must be the lowercase name python")
     starter = q.get("starter_code")
     if not isinstance(starter, str):
         err(qid, "code needs a starter_code string")

@@ -102,6 +102,8 @@ async function runPython(payload) {
   };
 }
 
+var jobChain = Promise.resolve();
+
 self.onmessage = function (event) {
   var data = event.data || {};
   if (data.op === 'loop') {
@@ -112,18 +114,24 @@ self.onmessage = function (event) {
     return;
   }
   if (data.op !== 'run') return;
-  runPython(data).then(function (result) {
-    result.id = data.id;
-    self.postMessage(result);
-  }).catch(function (err) {
-    self.postMessage({
-      id: data.id,
-      ok: false,
-      retryable: true,
-      stdout: '',
-      stderr: '',
-      error: err && err.message ? String(err.message) : 'Python failed to run.',
-      tests: []
+  jobChain = jobChain.then(function () {
+    self.postMessage({ id: data.id, phase: 'loading' });
+    return loadPyodideOnce().then(function () {
+      self.postMessage({ id: data.id, phase: 'ready' });
+      return runPython(data);
+    }).then(function (result) {
+      result.id = data.id;
+      self.postMessage(result);
+    }).catch(function (err) {
+      self.postMessage({
+        id: data.id,
+        ok: false,
+        retryable: true,
+        stdout: '',
+        stderr: '',
+        error: err && err.message ? String(err.message) : 'Python failed to run.',
+        tests: []
+      });
     });
-  });
+  }).catch(function () { /* keep the queue alive after a failed job */ });
 };

@@ -89,7 +89,9 @@ def assert_question(q: dict):
         assert len(options) >= 2, f"{q['id']}: multi needs options"
         assert isinstance(idxs, list) and idxs, f"{q['id']}: multi needs correct_indices"
     elif kind == "code":
-        assert q.get("language") == "python", f"{q['id']}: code language must be python"
+        language = str(q.get("language") or "").strip().lower()
+        assert language == "python", f"{q['id']}: code language must be python"
+        q["language"] = language
         assert isinstance(q.get("starter_code"), str), f"{q['id']}: code needs starter_code"
         assert isinstance(q.get("tests"), list) and q["tests"], f"{q['id']}: code needs tests"
 

@@ -105,6 +105,14 @@ async function box(ctx) {
     await p.click('#codeResetBtn');
     const reset = await p.$eval('#codeEditor', el => el.value);
     assert.strictEqual(reset, fixtureCodeQuestion().starter_code);
+    await p.click('#codeEditor');
+    await p.keyboard.down('Control');
+    await p.keyboard.press('KeyA');
+    await p.keyboard.up('Control');
+    await p.keyboard.press('Backspace');
+    await p.evaluate(() => window.__skillgrove.qa.renderQuiz());
+    const cleared = await p.$eval('#codeEditor', el => el.value);
+    assert.strictEqual(cleared, '', 'a cleared editor is not replaced with starter code');
     await p._ctx.close();
   });
 

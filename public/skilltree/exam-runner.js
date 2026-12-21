@@ -214,6 +214,11 @@
     return copy;
   }
 
+  function sessionHasCode(session) {
+    if (!session || !Array.isArray(session.items)) return false;
+    return session.items.some(function (item) { return item && item.q && item.q.type === 'code'; });
+  }
+
   function itemAnswered(item) {
     if (!item || !item.q) return false;
     var type = item.q.type;
@@ -224,7 +229,10 @@
     }
     if (type === 'multi') return !!(item.picks && item.picks.length);
     if (type === 'numeric' || type === 'symbolic') return String(item.text || '').trim() !== '';
-    if (type === 'code') return String(item.text || '').trim() !== '';
+    if (type === 'code') {
+      var starter = item.q.starter_code == null ? '' : String(item.q.starter_code);
+      return String(item.text == null ? starter : item.text) !== starter;
+    }
     if (type === 'order') return !!item.touched;
     return false;
   }
@@ -745,7 +753,7 @@
         return { ok: false, discarded: true, reason: 'corrupt', session: null, expired: false };
       } else if (active && active.storageKey === key && (active.status === 'running' || active.status === 'finished')) {
         if (active.status === 'running' && active.remainingMs() <= 0) {
-          active.finish('timeout');
+          if (!sessionHasCode(active)) active.finish('timeout');
           return { ok: true, discarded: false, reason: '', session: active, expired: true };
         }
         return { ok: true, discarded: false, reason: '', session: active, expired: false };
@@ -776,7 +784,7 @@
       if (active.id === data.sessionId && data.status === 'finished' && active.status === 'running' && typeof active.adoptFinished === 'function') {
         active.adoptFinished(data);
       } else if (active.id === data.sessionId && active.status === 'running' && active.remainingMs() <= 0) {
-        active.finish('timeout');
+        if (!sessionHasCode(active)) active.finish('timeout');
         return { ok: true, discarded: false, reason: '', session: active, expired: true };
       }
       return { ok: true, discarded: false, reason: '', session: active, expired: false };
@@ -789,7 +797,7 @@
     active = session;
     var expired = false;
     if (session.status === 'running' && session.remainingMs() <= 0) {
-      session.finish('timeout');
+      if (!sessionHasCode(session)) session.finish('timeout');
       expired = true;
     } else if (session.status === 'running') {
       if (!holdLock(key)) {

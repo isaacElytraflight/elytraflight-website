@@ -16,6 +16,8 @@
   var DEFAULT_TIMEOUT_MS = 5000;
   var MIN_TIMEOUT_MS = 100;
   var MAX_TIMEOUT_MS = 30000;
+  var LOAD_TIMEOUT_MS = 60000;
+  var pythonChain = Promise.resolve();
   var runners = Object.create(null);
   var pythonWorker = null;
   var pythonSeq = 0;
@@ -113,6 +115,19 @@
    * worker crash terminates the worker so the next run starts clean.
    */
   function runOnPythonWorker(payload, timeoutMs) {
+    var job = pythonChain.then(function () {
+      return runOnPythonWorkerNow(payload, timeoutMs);
+    });
+    pythonChain = job.catch(function () { /* keep later jobs running */ });
+    return job;
+  }
+
+  /**
+   * Post one job after the previous job has settled. The run timeout starts
+   * only after Pyodide reports ready, so a cold CDN load is not counted as
+   * a learner timeout.
+   */
+  function runOnPythonWorkerNow(payload, timeoutMs) {
     var worker;
     try {
       worker = ensurePythonWorker();
@@ -128,29 +143,50 @@
     }
     var id = ++pythonSeq;
     var generation = runGeneration;
+    var waitForReady = payload && payload.op === 'run';
     return new Promise(function (resolve) {
       var settled = false;
-      var timer = setTimeout(function () {
+      var timer = null;
+      function failTimeout(message, timedOut) {
         if (settled) return;
         settled = true;
+        if (timer) clearTimeout(timer);
         dispose();
         resolve({
           ok: false,
           retryable: true,
-          timedOut: true,
+          timedOut: !!timedOut,
           stdout: '',
           stderr: '',
-          error: 'The code ran too long and was stopped. You can try again.',
+          error: message,
           tests: []
         });
-      }, timeoutMs);
+      }
+      function startRunTimer() {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(function () {
+          failTimeout('The code ran too long and was stopped. You can try again.', true);
+        }, timeoutMs);
+      }
+      if (waitForReady) {
+        timer = setTimeout(function () {
+          failTimeout('Python could not be loaded. Check your connection and try again.', false);
+        }, LOAD_TIMEOUT_MS);
+      } else {
+        startRunTimer();
+      }
       function onMessage(event) {
         var data = event.data || {};
         if (data.id !== id) return;
         if (generation !== runGeneration) return;
         if (settled) return;
+        if (data.phase === 'loading') return;
+        if (data.phase === 'ready') {
+          startRunTimer();
+          return;
+        }
         settled = true;
-        clearTimeout(timer);
+        if (timer) clearTimeout(timer);
         worker.removeEventListener('message', onMessage);
         resolve({
           ok: !!data.ok,
@@ -284,14 +320,18 @@
    */
   function gradeCodeItems(items) {
     var list = Array.isArray(items) ? items : [];
-    var jobs = list.map(function (item) {
-      if (!item || !item.q || item.q.type !== 'code') return Promise.resolve();
-      return runQuestion(item.q, item.text || '').then(function (result) {
-        item.codeRun = result;
-        item.codeRunSource = item.text || '';
+    var chain = Promise.resolve();
+    list.forEach(function (item) {
+      if (!item || !item.q || item.q.type !== 'code') return;
+      chain = chain.then(function () {
+        var source = item.text || '';
+        return runQuestion(item.q, source).then(function (result) {
+          item.codeRun = result;
+          item.codeRunSource = source;
+        });
       });
     });
-    return Promise.all(jobs);
+    return chain;
   }
 
   /**
@@ -389,7 +429,7 @@
     var q = item.q;
     var reveal = !!hooks.reveal;
     var starter = q.starter_code == null ? '' : String(q.starter_code);
-    if (item.text == null || item.text === '') item.text = starter;
+    if (item.text == null) item.text = starter;
     var box = el('div', { class: 'codebox', id: 'codeBox' });
     var head = el('div', { class: 'codebox-head' });
     head.append(el('span', { class: 'code-lang', id: 'codeLang', text: (getRunner(q.language) && getRunner(q.language).label) || q.language || 'Python' }));
@@ -452,6 +492,7 @@
       // Run stays enabled so a second click can supersede an in-flight job.
       runBtn.disabled = reveal;
       resetBtn.disabled = reveal || busy;
+      editor.disabled = reveal || busy;
       var check = box.querySelector('#checkBtn');
       if (check) check.disabled = reveal || busy;
       status.textContent = busy ? 'Running…' : '';
@@ -462,17 +503,24 @@
       syncText();
       var seq = ++localSeq;
       var generation = runGeneration;
+      var ranSource = item.text;
       setBusy(true);
       output.replaceChildren();
-      return runQuestion(q, item.text).then(function (result) {
+      return runQuestion(q, ranSource).then(function (result) {
         if (seq !== localSeq || generation !== runGeneration) return result;
         item.codeRun = result;
-        item.codeRunSource = item.text;
+        item.codeRunSource = ranSource;
         setBusy(false);
         paintRunResult(output, result);
         var retry = output.querySelector('#codeRetryBtn');
         if (retry) retry.addEventListener('click', function () { runCurrent(false); });
-        if (thenCheck && typeof hooks.onCodeCheck === 'function') hooks.onCodeCheck(result);
+        if (thenCheck && typeof hooks.onCodeCheck === 'function') {
+          if ((item.text || '') !== ranSource) {
+            app.toast && app.toast('The code changed while it was running. Check again.');
+            return result;
+          }
+          hooks.onCodeCheck(result);
+        }
         return result;
       }).catch(function (err) {
         if (seq !== localSeq || generation !== runGeneration) return null;
@@ -485,6 +533,7 @@
           tests: []
         };
         item.codeRun = result;
+        item.codeRunSource = ranSource;
         setBusy(false);
         paintRunResult(output, result);
         var retry = output.querySelector('#codeRetryBtn');
