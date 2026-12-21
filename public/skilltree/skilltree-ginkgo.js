@@ -49,10 +49,16 @@ function loadGinkgoAssets() {
     .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-render.js')))
     .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-scale.js')))
     .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-live.js')));
-  const shapePromise = fetch(app.BASE_URL + shapeUrl).then(res => {
-    if (!res.ok) throw new Error('tree-shape ' + res.status);
-    return res.json();
-  });
+  const boot = window.__skillgroveBoot;
+  const shapePromise = (boot && boot.treeShape)
+    ? boot.treeShape.catch(() => fetch(app.BASE_URL + shapeUrl).then(res => {
+      if (!res.ok) throw new Error('tree-shape ' + res.status);
+      return res.json();
+    }))
+    : fetch(app.BASE_URL + shapeUrl).then(res => {
+      if (!res.ok) throw new Error('tree-shape ' + res.status);
+      return res.json();
+    });
   return Promise.all([scripts, shapePromise]).then(pair => pair[1]);
 }
 

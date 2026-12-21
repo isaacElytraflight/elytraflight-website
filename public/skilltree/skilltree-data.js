@@ -27,24 +27,42 @@ let parentOfBox = {};  // box_id -> parent box_id
 let dataReady = false;
 let loadError = null;
 
+async function fetchJson(url, label) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error((label || url) + ': ' + res.status);
+  return res.json();
+}
+
+/** Use the head prefetch when it is present; otherwise fetch the catalog now. */
+async function readCatalog() {
+  const boot = typeof window !== 'undefined' ? window.__skillgroveBoot : null;
+  if (boot && boot.catalog) {
+    try {
+      return await boot.catalog;
+    } catch (e) {
+      boot.catalog = null;
+    }
+  }
+  const manifest = await fetchJson(app.BASE_URL + 'manifest.json', 'manifest.json');
+  const skills = await fetchJson(app.BASE_URL + manifest.skills.file, manifest.skills.file);
+  let collections = null;
+  if (manifest.collections) {
+    const cRes = await fetch(app.BASE_URL + manifest.collections.file);
+    if (cRes.ok) collections = await cRes.json();
+  }
+  return { manifest: manifest, skills: skills, collections: collections };
+}
+
 async function loadManifest() {
   try {
-    const mRes = await fetch(app.BASE_URL + 'manifest.json');
-    if (!mRes.ok) throw new Error(`manifest.json: ${mRes.status}`);
-    const manifest = await mRes.json();
-    
-    const sRes = await fetch(app.BASE_URL + manifest.skills.file);
-    if (!sRes.ok) throw new Error(`${manifest.skills.file}: ${sRes.status}`);
-    DATA = await sRes.json();
-    
-    if (manifest.collections) {
-      const cRes = await fetch(app.BASE_URL + manifest.collections.file);
-      if (cRes.ok) {
-        COLLECTIONS = await cRes.json();
-        initCollections();
-      }
+    const packed = await readCatalog();
+    const manifest = packed.manifest;
+    DATA = packed.skills;
+    if (packed.collections) {
+      COLLECTIONS = packed.collections;
+      initCollections();
     }
-    
+
     bankMeta = DATA.banks || {};
     explainerMeta = DATA.explainers || {};
     app.installPracticeIndex(manifest.practiceExams || {});

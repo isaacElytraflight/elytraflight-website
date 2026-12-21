@@ -21,14 +21,16 @@ let examGen = 0;
 let examTimerHidden = false;
 let examResumed = false;
 let examLaunch = null;
-let examBankFetch = null;
-let examFetchActive = 0;
-let examFetchPeak = 0;
+// Test hooks can be set on app before this module loads. Keep those values
+// when the accessors below replace the plain properties.
+let examBankFetch = typeof app.examBankFetch === 'function' ? app.examBankFetch : null;
+let examFetchActive = typeof app.examFetchActive === 'number' ? app.examFetchActive : 0;
+let examFetchPeak = typeof app.examFetchPeak === 'number' ? app.examFetchPeak : 0;
 let practiceExamMeta = {};
-let practiceFetch = null;
+let practiceFetch = typeof app.practiceFetch === 'function' ? app.practiceFetch : null;
 let reviewGen = 0;
-let reviewHoldCatalog = false;
-let reviewGate = null;
+let reviewHoldCatalog = !!app.reviewHoldCatalog;
+let reviewGate = app.reviewGate || null;
 const EXAM_FETCH_LIMIT = 6;
 
 function formatExamDuration(ms) {
@@ -1096,6 +1098,10 @@ function renderExamResults(wrap, session) {
 }
 
 function renderExam() {
+  if (window.SkillgroveLazy && typeof app.ensureQuizRuntime === 'function' && !window.SkillgroveLazy.loaded('katex')) {
+    const items = examSession && examSession.items;
+    return app.ensureQuizRuntime(items).then(() => renderExam());
+  }
   const session = examSession;
   const root = ensureExamRoot();
   if (!session) { closeExamSurface(); return; }

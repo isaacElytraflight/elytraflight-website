@@ -75,6 +75,15 @@ function prepareQ(q) {
 
 async function doStartQuiz(id, round, mode) {
   if (bankLoading) return;
+  // Claim the start before the runtime download so a second click cannot
+  // pass the same guard and fetch the bank twice.
+  bankLoading = true;
+  try {
+    if (typeof app.ensureQuizRuntime === 'function') await app.ensureQuizRuntime();
+  } catch (e) {
+    bankLoading = false;
+    throw e;
+  }
   const epoch = app.quizEpoch;
   if (mode === 'practice' || mode === 'challenge') {
     stopQuizSounds();
@@ -82,10 +91,13 @@ async function doStartQuiz(id, round, mode) {
   }
 
   const meta = app.bankMeta[id];
-  if (!meta) { app.toast('No question bank for this skill.'); return; }
+  if (!meta) {
+    bankLoading = false;
+    app.toast('No question bank for this skill.');
+    return;
+  }
   
   if (!app.bankCache[id]) {
-    bankLoading = true;
     app.renderPanel();
     const btn = app.$('startBtn');
     if (btn) { btn.disabled = true; btn.textContent = 'Loading questions…'; }
@@ -103,8 +115,8 @@ async function doStartQuiz(id, round, mode) {
       });
       return;
     }
-    bankLoading = false;
   }
+  bankLoading = false;
   
   if (epoch !== app.quizEpoch) return;
   const qs = app.bankCache[id].filter(q => q.round === round);
@@ -230,8 +242,10 @@ async function openDiagnosticQuestion(id) {
 
 async function startDiagnostic(force) {
   if (diagBusy || !window.PlacementNav) return;
+  // Claim placement before the runtime download so a second click cannot start another pass.
   diagBusy = true;
   try {
+    if (typeof app.ensureQuizRuntime === 'function') await app.ensureQuizRuntime();
     const place = app.progress.placement;
     const opts = placementOpts();
     // "I'm done" keeps the summary. Continue is the only way back in, including
@@ -354,6 +368,12 @@ function renderPlacementSummaryBody() {
 }
 
 function startQuiz(id, round, mode, qs) {
+  if (window.SkillgroveLazy && typeof app.ensureQuizRuntime === 'function' && !window.SkillgroveLazy.loaded('calc')) {
+    return app.ensureQuizRuntime(qs).then(() => startQuiz(id, round, mode, qs));
+  }
+  if (qs && qs.some(q => q && q.type === 'code') && window.SkillgroveLazy && !window.SkillgroveLazy.loaded('code')) {
+    return window.SkillgroveLazy.load('code').then(() => startQuiz(id, round, mode, qs));
+  }
   app.quizEpoch++;
   quiz = { id, round, mode, items: qs.map(prepareQ), i: 0, result: null, t0: Date.now() };
   app.quizOpen = true;
@@ -577,6 +597,9 @@ function fillQuestionBody(card, it, hooks) {
 
 function renderQuiz() {
   const Q = quiz; if (!Q) return;
+  if (window.SkillgroveLazy && typeof app.ensureQuizRuntime === 'function' && !window.SkillgroveLazy.loaded('calc')) {
+    return app.ensureQuizRuntime(Q.items).then(() => renderQuiz());
+  }
   noteQuizTools();
   if (Q.summary) { renderPlacementSummaryBody(); return; }
   const s = app.byId[Q.id]; quizEl.style.cssText = app.colorOf(s.id);

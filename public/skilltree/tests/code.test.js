@@ -24,7 +24,8 @@ function fixtureCodeQuestion() {
 }
 
 async function installMockRunner(p, impl) {
-  await p.evaluate((source) => {
+  await p.evaluate(async (source) => {
+    if (window.SkillgroveLazy) await window.SkillgroveLazy.load('code');
     const run = eval('(' + source + ')');
     window.SkillgroveCodeRunner.registerRunner('python', {
       label: 'Python',
@@ -61,8 +62,8 @@ async function box(ctx) {
   await test('code runner stays idle on startup and on a non-code quiz', async () => {
     const p = await newPage();
     const boot = await p.evaluate(() => ({
-      workers: window.SkillgroveCodeRunner.stats().workers,
-      live: window.SkillgroveCodeRunner.stats().liveWorker,
+      workers: window.SkillgroveCodeRunner ? window.SkillgroveCodeRunner.stats().workers : 0,
+      live: window.SkillgroveCodeRunner ? window.SkillgroveCodeRunner.stats().liveWorker : false,
       box: !!document.getElementById('codeBox'),
       pyodide: performance.getEntriesByType('resource').some(e => /pyodide|code-worker-python/.test(e.name))
     }));
@@ -74,7 +75,7 @@ async function box(ctx) {
     await p.click('#startBtn');
     await p.waitForSelector('#quiz.open');
     const quiz = await p.evaluate(() => ({
-      workers: window.SkillgroveCodeRunner.stats().workers,
+      workers: window.SkillgroveCodeRunner ? window.SkillgroveCodeRunner.stats().workers : 0,
       box: !!document.getElementById('codeBox'),
       pyodide: performance.getEntriesByType('resource').some(e => /pyodide|code-worker-python/.test(e.name)),
       type: document.querySelector('#quiz .opt, #quiz #numIn, #quiz #exprIn') ? 'other' : 'missing'
@@ -328,7 +329,8 @@ async function box(ctx) {
 
   await test('a late reply from a superseded run does not overwrite a newer result', async () => {
     const p = await newPage();
-    await p.evaluate(() => {
+    await p.evaluate(async () => {
+      if (window.SkillgroveLazy) await window.SkillgroveLazy.load('code');
       let n = 0;
       window.SkillgroveCodeRunner.registerRunner('python', {
         label: 'Python',

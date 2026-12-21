@@ -30,10 +30,41 @@
 })();
 </script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="skilltree.css?v=dbc75056">
-<link rel="stylesheet" href="vendor/mathquill/mathquill.css?v=0b3fed53">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
-<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<link rel="preload" href="manifest.json" as="fetch" crossorigin>
+<script>
+(function () {
+  var boot = window.__skillgroveBoot = {};
+  var path = location.pathname || '/';
+  var profilePage = /\/profile\/?$/.test(path) || /\/profile\/[^/]+\/?$/.test(path);
+  function fetchJson(url) {
+    return fetch(url).then(function (res) {
+      if (!res.ok) throw new Error(url + ': ' + res.status);
+      return res.json();
+    });
+  }
+  boot.manifest = fetchJson('manifest.json');
+  // A standalone profile page does not draw the tree, so it must not fetch the shape.
+  // document.write keeps the ?v= token visible to bump_tokens.sh.
+  if (!profilePage) {
+    document.write('<link rel="preload" href="tree-shape.json?v=a1fbad1d" as="fetch" crossorigin>');
+    boot.treeShape = fetchJson('tree-shape.json?v=a1fbad1d');
+    boot.treeShape.catch(function () {});
+  }
+  boot.catalog = boot.manifest.then(function (manifest) {
+    var skills = fetchJson(manifest.skills.file);
+    var collections = manifest.collections
+      ? fetch(manifest.collections.file).then(function (res) { return res.ok ? res.json() : null; })
+      : Promise.resolve(null);
+    return Promise.all([skills, collections]).then(function (pair) {
+      return { manifest: manifest, skills: pair[0], collections: pair[1] };
+    });
+  });
+  boot.manifest.catch(function () {});
+  boot.catalog.catch(function () {});
+})();
+</script>
 </head>
 <body>
 <div id="loadingOverlay" style="position:fixed;inset:0;background:linear-gradient(160deg,#fffaf1,#eef5ff);display:flex;align-items:center;justify-content:center;z-index:999">
@@ -165,22 +196,15 @@
   <a href="/terms.html">Terms of Service</a>
 </footer>
 
-<script src="config.js"></script>
-<script src="supabase.min.js"></script>
-<script src="simcore.js?v=e006fdb2"></script>
-<script src="placement.js?v=456b9cf0"></script>
-<script src="migrate.js?v=550fc1f4"></script>
-<script src="auth.js?v=35790214"></script>
-<script src="expr.js"></script>
-<script src="explainer-md.js?v=ffaa352a"></script>
-<script src="explainer-video.js?v=5ce97367"></script>
-<script src="tutor-core.js?v=06f6c9a5"></script>
-<script src="sky.js?v=68546d1a"></script>
-<script src="music.js?v=bbb430c4"></script>
-<script src="vendor/jquery.min.js?v=fc9a93dd"></script>
-<script src="vendor/mathquill/mathquill.min.js?v=7712953d"></script>
-<script>if (window.jQuery && window.jQuery.noConflict) window.jQuery.noConflict(true);</script>
-<script src="exam-runner.js?v=76ffbe4d"></script>
+<script defer src="config.js"></script>
+<script defer src="supabase.min.js"></script>
+<script defer src="simcore.js?v=e006fdb2"></script>
+<script defer src="placement.js?v=456b9cf0"></script>
+<script defer src="migrate.js?v=550fc1f4"></script>
+<script defer src="auth.js?v=35790214"></script>
+<script defer src="expr.js"></script>
+<script defer src="explainer-video.js?v=5ce97367"></script>
+<script defer src="sky.js?v=68546d1a"></script>
 <template id="ginkgoAssets">
   <script src="ginkgo-override.js?v=06082d27"></script>
   <script src="ginkgo-icons.js?v=0f683924"></script>
@@ -189,35 +213,45 @@
   <script src="ginkgo-live.js?v=13b8b8c9"></script>
   <a href="tree-shape.json?v=a1fbad1d"></a>
 </template>
-<script src="skilltree-data.js?v=55c97746"></script>
-<script src="skilltree-const.js?v=8ff3c03a"></script>
-<script src="skilltree-progress.js?v=52c4a30a"></script>
-<script src="skilltree-helpers.js?v=7f51ee44"></script>
-<script src="skilltree-formula.js?v=b3aff5f3"></script>
-<script src="skilltree-layout.js?v=ffe11ba0"></script>
-<script src="skilltree-canvas.js?v=7e2fbf3b"></script>
-<script src="skilltree-nav.js?v=43629e66"></script>
-<script src="skilltree-grid.js?v=a0b49b1a"></script>
-<script src="skilltree-scope.js?v=bcbefb3a"></script>
-<script src="skilltree-panel.js?v=2abbe2ec"></script>
-<script src="skilltree-code-runner.js?v=2ce07d2d"></script>
-<script src="skilltree-quiz.js?v=b456332f"></script>
-<script src="skilltree-calc.js?v=78105223"></script>
-<script src="skilltree-modal.js?v=c3d3fa72"></script>
-<script src="skilltree-explainer.js?v=05fd1486"></script>
-<script src="skilltree-plan.js?v=04104330"></script>
-<script src="skilltree-io.js?v=efb5455c"></script>
-<script src="skilltree-todo.js?v=f5934c0e"></script>
-<script src="skilltree-profile.js?v=0798e38a"></script>
-<script src="skilltree-feedback.js?v=9d69e667"></script>
-<script src="skilltree-tour.js?v=f1110fcf"></script>
-<script src="skilltree-exam.js?v=baf75039"></script>
-<script src="skilltree-keys.js?v=d47374c2"></script>
-<script src="skilltree-settings.js?v=8855e745"></script>
-<script src="skilltree-ginkgo.js?v=6abdfe4b"></script>
-<script src="skilltree-search.js?v=35ff71c6"></script>
-<script src="skilltree.js?v=88997dbf"></script>
-<script src="telemetry.js"></script>
-<script src="tutor.js?v=7766b7c2"></script>
+<template id="lazyAssets">
+  <script src="vendor/jquery.min.js?v=fc9a93dd"></script>
+  <script src="vendor/mathquill/mathquill.min.js?v=7712953d"></script>
+  <link href="vendor/mathquill/mathquill.css?v=0b3fed53">
+  <script src="music.js?v=bbb430c4"></script>
+  <script src="tutor-core.js?v=06f6c9a5"></script>
+  <script src="tutor.js?v=7766b7c2"></script>
+  <script src="skilltree-calc.js?v=78105223"></script>
+  <script src="skilltree-code-runner.js?v=2ce07d2d"></script>
+  <script src="exam-runner.js?v=76ffbe4d"></script>
+  <script src="skilltree-exam.js?v=87c9275f"></script>
+  <script src="skilltree-profile.js?v=0798e38a"></script>
+  <script src="skilltree-tour.js?v=f1110fcf"></script>
+  <script src="skilltree-feedback.js?v=9d69e667"></script>
+  <script src="skilltree-io.js?v=efb5455c"></script>
+  <script src="explainer-md.js?v=ffaa352a"></script>
+  <script src="skilltree-explainer.js?v=05fd1486"></script>
+</template>
+<script defer src="skilltree-data.js?v=fddee0e1"></script>
+<script defer src="skilltree-const.js?v=6bb5e969"></script>
+<script defer src="skilltree-progress.js?v=52c4a30a"></script>
+<script defer src="skilltree-helpers.js?v=7f51ee44"></script>
+<script defer src="skilltree-formula.js?v=b3aff5f3"></script>
+<script defer src="skilltree-layout.js?v=ffe11ba0"></script>
+<script defer src="skilltree-canvas.js?v=1f24b021"></script>
+<script defer src="skilltree-nav.js?v=43629e66"></script>
+<script defer src="skilltree-grid.js?v=a0b49b1a"></script>
+<script defer src="skilltree-scope.js?v=bcbefb3a"></script>
+<script defer src="skilltree-panel.js?v=2abbe2ec"></script>
+<script defer src="skilltree-quiz.js?v=02df3b1a"></script>
+<script defer src="skilltree-modal.js?v=c3d3fa72"></script>
+<script defer src="skilltree-plan.js?v=04104330"></script>
+<script defer src="skilltree-todo.js?v=f5934c0e"></script>
+<script defer src="skilltree-keys.js?v=d47374c2"></script>
+<script defer src="skilltree-settings.js?v=8855e745"></script>
+<script defer src="skilltree-ginkgo.js?v=c9d9bbe8"></script>
+<script defer src="skilltree-search.js?v=35ff71c6"></script>
+<script defer src="skilltree-lazy.js?v=9fb4bfcd"></script>
+<script defer src="skilltree.js?v=faa66d2e"></script>
+<script defer src="telemetry.js"></script>
 </body>
 </html>

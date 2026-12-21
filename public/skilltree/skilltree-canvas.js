@@ -120,7 +120,12 @@ function setMusicPref(on) {
   app.progress.musicOn = !!on;
   app.saveProgress();
   syncMusicControls();
-  applyMusicTransport(true);
+  const apply = () => applyMusicTransport(true);
+  if (!window.SkillgroveMusic && window.SkillgroveLazy) {
+    window.SkillgroveLazy.load('music').then(apply).catch(() => {});
+    return;
+  }
+  apply();
 }
 function setMusicVolume(v) {
   const next = knownMusicVolume(v);
@@ -128,6 +133,7 @@ function setMusicVolume(v) {
   app.progress.musicVolume = next;
   app.saveProgress();
   if (window.SkillgroveMusic) window.SkillgroveMusic.setVolume(next);
+  else if (window.SkillgroveLazy) window.SkillgroveLazy.load('music').catch(() => {});
   syncMusicControls();
 }
 function musicControls(quiz) {

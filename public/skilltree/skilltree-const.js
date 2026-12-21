@@ -23,6 +23,19 @@ function ginkgoFlag() {
 function ginkgoOwnsTree() {
   return document.documentElement.dataset.ui === 'ginkgo';
 }
+/** True on /profile and /profile/<name>, including the short /profile routes. */
+function profileStandalone() {
+  const path = location.pathname || '/';
+  return /\/profile\/?$/.test(path) || /\/profile\/[^/]+\/?$/.test(path);
+}
+/** Own-profile path. Kept on the boot path so the Profile button can navigate before profile.js loads. */
+function ownProfilePath() {
+  return '/profile/me';
+}
+/** Public profile path for a username. */
+function publicProfileHref(username) {
+  return '/profile/' + encodeURIComponent(username);
+}
 const PLAN_SCOPE_KEY='skilltree.planscope.v1';
 const OUTSIDE_KEY='skilltree.outsideprereqs.v1';
 /* Short aliases for course boxes whose ids are longer than the link token.
@@ -98,6 +111,9 @@ Object.defineProperty(app, "dependents", {
   });
 app.ginkgoFlag = ginkgoFlag;
 app.ginkgoOwnsTree = ginkgoOwnsTree;
+app.profileStandalone = profileStandalone;
+app.ownProfilePath = ownProfilePath;
+app.publicProfileHref = publicProfileHref;
 app.hasExplainer = hasExplainer;
 app.hasRound = hasRound;
 app.hex2rgb = hex2rgb;
