@@ -410,6 +410,28 @@ function sizeCanvas(canvas) {
   return { ctx: ctx, w: rect.width, h: rect.height };
 }
 
+/**
+ * Canvas colors for the graph. Day mode keeps the original white plot.
+ * Night mode reads the tutor night CSS variables so the plot matches the panel.
+ */
+function calcPalette() {
+  const html = document.documentElement;
+  if (!html.classList.contains('night-ui')) {
+    return { bg: '#ffffff', grid: '#e7ebf3', axis: '#1d2433', label: '#8a93a7' };
+  }
+  const css = getComputedStyle(html);
+  const read = (name, fallback) => {
+    const value = css.getPropertyValue(name).trim();
+    return value || fallback;
+  };
+  return {
+    bg: read('--night-inset', '#101722'),
+    grid: read('--night-line', '#3a465c'),
+    axis: read('--night-ink', '#f4f7fb'),
+    label: read('--night-mute', '#c5d0e0')
+  };
+}
+
 function drawCalc(retry) {
   const canvas = app.$('calcCanvas');
   if (!canvas || !app.calcState.open) return;
@@ -440,8 +462,9 @@ function drawCalc(retry) {
 
 function paintCalc(ctx, w, h, v, parsed, samples) {
   const canvas = app.$('calcCanvas');
+  const pal = calcPalette();
   ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = pal.bg;
   ctx.fillRect(0, 0, w, h);
   const xSpan = v.x1 - v.x0;
   const ySpan = v.y1 - v.y0;
@@ -449,17 +472,17 @@ function paintCalc(ctx, w, h, v, parsed, samples) {
   const Y = y => (v.y1 - y) / ySpan * h;
   ctx.lineWidth = 1;
   ctx.font = '11px system-ui, sans-serif';
-  ctx.fillStyle = '#8a93a7';
+  ctx.fillStyle = pal.label;
   const xStep = niceStep(xSpan);
   const yStep = niceStep(ySpan);
   const xTicks = axisTicks(v.x0, v.x1, xStep);
   const yTicks = axisTicks(v.y0, v.y1, yStep);
-  ctx.strokeStyle = '#e7ebf3';
+  ctx.strokeStyle = pal.grid;
   ctx.beginPath();
   xTicks.forEach(t => { const px = X(t); ctx.moveTo(px, 0); ctx.lineTo(px, h); });
   yTicks.forEach(t => { const py = Y(t); ctx.moveTo(0, py); ctx.lineTo(w, py); });
   ctx.stroke();
-  ctx.strokeStyle = '#1d2433';
+  ctx.strokeStyle = pal.axis;
   ctx.lineWidth = 1.4;
   ctx.beginPath();
   if (v.y0 < 0 && v.y1 > 0) { const py = Y(0); ctx.moveTo(0, py); ctx.lineTo(w, py); }
@@ -1166,6 +1189,10 @@ function confetti() {
     document.body.append(d); setTimeout(() => d.remove(), 4000);
   }
 }
+
+document.addEventListener('skillgrove-sky', ev => {
+  if (ev.detail && ev.detail.nightChanged && app.calcState && app.calcState.open) drawCalc();
+});
 
 app.confetti = confetti;
 app.drawCalc = drawCalc;
