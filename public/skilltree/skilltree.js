@@ -33,7 +33,8 @@ const BASE_URL = (function() {
 })();
 
 /* ====================== init ====================== */
-async function init() {
+/** Start the Ginkgo asset load when the live tree is the default view. */
+function beginGinkgoBoot() {
   const wantGinkgo = app.ginkgoFlag() && !app.profileStandalone();
   if (wantGinkgo) {
     document.documentElement.dataset.ui = 'ginkgo';
@@ -42,53 +43,20 @@ async function init() {
     // here so the later catch can fall back to Grid without a page error.
     app.ginkgoReady.catch(() => {});
   }
-  app.syncCalcWidthFromStore();
-  document.addEventListener('skillgrove-sky', ev => {
-    if (ev.detail && ev.detail.nightChanged) {
-      app.applyEdgeColors();
-      app.scheduleTreeCanvas();
-    }
-  });
-  document.addEventListener('visibilitychange', app.onCanvasVisibility);
-  app.setupChrome();
-  const loading = app.$('loadingOverlay');
-  const ok = await app.loadManifest();
-  
-  if (!ok) {
-    if (wantGinkgo) delete document.documentElement.dataset.ui;
-    loading.innerHTML = `<div style="text-align:center;padding:40px"><h2 style="color:#e5484d">Failed to load</h2><p>${app.loadError}</p><button class="btn primary" onclick="location.reload()">Retry</button></div>`;
-    return;
-  }
-  
-  const keepLoading = !app.profileStandalone();
-  
-  app.initData();
-  app.playable = app.skills.filter(s => app.isPlayable(s.id));
-  app.allEdges = []; app.skills.forEach(s => s.prereqs.forEach(p => app.allEdges.push([p, s.id])));
-  
+  return wantGinkgo;
+}
+
+/** Cache the tree, panel, quiz, and modal nodes used after the catalog loads. */
+function cacheInitDom() {
   app.tv = app.$('treeView');
   app.panel = app.$('panel');
   app.quizEl = app.$('quiz');
   app.mb = app.$('modalBack');
   app.mEl = app.$('modal');
-  
-  app.loadProgress();
-  app.applyPlayablePref();
-  app.syncNightControl();
-  app.installMusic();
-  app.loadTiming();
-  const placeBtn = app.$('btnPlace');
-  if (placeBtn) placeBtn.addEventListener('click', () => app.startDiagnostic());
-  app.syncPlaceButton();
-  if (app.profileStandalone()) {
-    if (window.SkillgroveLazy) {
-      await window.SkillgroveLazy.load('profile');
-      // Export, import, and reset live on the profile page and stay synchronous.
-      await window.SkillgroveLazy.load('io');
-    }
-    app.cleanProfileUrl();
-  } else app.bootFocus();
-  app.$('playableNote').textContent = `${app.playable.length} of ${app.skills.length} skills ready`;
+}
+
+/** Restore the saved Grid view and row mode from `skilltree.ui.v1`. */
+function restoreSavedUi() {
   const savedUi = app.readUi();
   if (savedUi.view === 'grid') app.filter.view = 'grid';
   if (Object.prototype.hasOwnProperty.call(savedUi, 'rows')) {
@@ -96,42 +64,35 @@ async function init() {
     if (savedRows) app.rowMode = savedRows;
     if (savedUi.rows !== app.rowMode) app.writeUi({ rows: app.rowMode });
   }
-  app.buildControls();
-  if (app.selectedBoxes.size === 0) app.scopePanelOpen = true;
-  app.syncScopePicker();
-  app.syncFocusPrompt();
-  // The loading cover is still up. Yield so placing the tree and homing the
-  // camera are separate turns, each under the long-task budget.
-  await new Promise(r => setTimeout(r, 0));
-  if (wantGinkgo) {
-    try {
-      const baseShape = await app.ginkgoReady;
-      if (!window.GinkgoLive || !baseShape) throw new Error('ginkgo');
-      const shape = app.prepareGinkgoShape ? await app.prepareGinkgoShape(baseShape) : baseShape;
-      if (!shape) throw new Error('ginkgo');
-      window.GinkgoLive.start(app.ginkgoHooks(), shape);
-      app.syncSkyBodies();
-      if (app.bindGinkgoSearch) app.bindGinkgoSearch();
-    } catch (e) {
-      delete document.documentElement.dataset.ui;
-      app.ginkgoFailed = true;
-      app.buildControls();
-      app.filter.view = 'grid';
-    }
+}
+
+/** Start GinkgoLive from the loaded shape, or fall back to Grid for this visit. */
+async function startGinkgoTree(wantGinkgo) {
+  if (!wantGinkgo) return;
+  try {
+    const baseShape = await app.ginkgoReady;
+    if (!window.GinkgoLive || !baseShape) throw new Error('ginkgo');
+    const shape = app.prepareGinkgoShape ? await app.prepareGinkgoShape(baseShape) : baseShape;
+    if (!shape) throw new Error('ginkgo');
+    window.GinkgoLive.start(app.ginkgoHooks(), shape);
+    app.syncSkyBodies();
+    if (app.bindGinkgoSearch) app.bindGinkgoSearch();
+  } catch (e) {
+    delete document.documentElement.dataset.ui;
+    app.ginkgoFailed = true;
+    app.buildControls();
+    app.filter.view = 'grid';
   }
-  await new Promise(r => setTimeout(r, 0));
-  app.refreshAll();
-  app.setView(app.filter.view, app.ginkgoFailed ? { persist: false } : undefined);
-  app.goHome(false);
-  if (keepLoading) loading.remove();
-  app.openSkillFromUrl();
-  
+}
+
+/** Bind profile, import, help, scope, settings, and resize chrome. */
+function bindInitChrome() {
   app.setupPanZoom();
   app.bindTileEvents();
   app.watchSurfaces();
   app.setupKeyboard();
   app.bindExamGuards();
-  
+
   const profileLink = app.$('btnProfile');
   if (profileLink) profileLink.addEventListener('click', e => {
     const href = app.ownProfilePath();
@@ -164,8 +125,10 @@ async function init() {
   if (scopeClose) scopeClose.addEventListener('click', () => app.closeTreeScope());
   if (app.bindSettings) app.bindSettings();
   window.addEventListener('resize', () => { app.syncViewport(); if (app.panelOpen()) app.placePanel(); if (app.calcState.open) app.drawCalc(); });
-  app.watchWorldCamera();
-  
+}
+
+/** Publish the test and debug handle used by the UI suite. */
+function publishDebugHandle() {
   window.__skillgrove = {
     version: app.APP_VERSION, storageOK: () => app.storageOK,
     rows: () => app.rowMode,
@@ -307,7 +270,10 @@ async function init() {
       href: username => app.publicProfileHref(username)
     }
   };
-  
+}
+
+/** Finish auth, profile routing, exam resume, tour, and the delayed leaderboard. */
+async function finishInitBoot(loading) {
   const authReady = window.SkillgroveAuth ? window.SkillgroveAuth.init() : null;
   app.syncProfileLink();
   try { window.SkillgroveTelemetry && window.SkillgroveTelemetry.start(); } catch (e) { }
@@ -334,6 +300,66 @@ async function init() {
     const kickLeaderboard = () => { Promise.resolve(app.loadLeaderboard()).catch(() => {}); };
     setTimeout(kickLeaderboard, 1200);
   }
+}
+
+/** Load the catalog, start the tree, bind chrome, and publish the debug handle. */
+async function init() {
+  const wantGinkgo = beginGinkgoBoot();
+  app.syncCalcWidthFromStore();
+  app.setupChrome();
+  const loading = app.$('loadingOverlay');
+  const ok = await app.loadManifest();
+
+  if (!ok) {
+    if (wantGinkgo) delete document.documentElement.dataset.ui;
+    loading.innerHTML = `<div style="text-align:center;padding:40px"><h2 style="color:#e5484d">Failed to load</h2><p>${app.loadError}</p><button class="btn primary" onclick="location.reload()">Retry</button></div>`;
+    return;
+  }
+
+  const keepLoading = !app.profileStandalone();
+
+  app.initData();
+  app.playable = app.skills.filter(s => app.isPlayable(s.id));
+  app.allEdges = []; app.skills.forEach(s => s.prereqs.forEach(p => app.allEdges.push([p, s.id])));
+
+  cacheInitDom();
+
+  app.loadProgress();
+  app.applyPlayablePref();
+  app.syncNightControl();
+  app.installMusic();
+  app.loadTiming();
+  const placeBtn = app.$('btnPlace');
+  if (placeBtn) placeBtn.addEventListener('click', () => app.startDiagnostic());
+  app.syncPlaceButton();
+  if (app.profileStandalone()) {
+    if (window.SkillgroveLazy) {
+      await window.SkillgroveLazy.load('profile');
+      // Export, import, and reset live on the profile page and stay synchronous.
+      await window.SkillgroveLazy.load('io');
+    }
+    app.cleanProfileUrl();
+  } else app.bootFocus();
+  app.$('playableNote').textContent = `${app.playable.length} of ${app.skills.length} skills ready`;
+  restoreSavedUi();
+  app.buildControls();
+  if (app.selectedBoxes.size === 0) app.scopePanelOpen = true;
+  app.syncScopePicker();
+  app.syncFocusPrompt();
+  // The loading cover is still up. Yield so placing the tree and homing the
+  // camera are separate turns, each under the long-task budget.
+  await new Promise(r => setTimeout(r, 0));
+  await startGinkgoTree(wantGinkgo);
+  await new Promise(r => setTimeout(r, 0));
+  app.refreshAll();
+  app.setView(app.filter.view, app.ginkgoFailed ? { persist: false } : undefined);
+  app.goHome(false);
+  if (keepLoading) loading.remove();
+  app.openSkillFromUrl();
+
+  bindInitChrome();
+  publishDebugHandle();
+  await finishInitBoot(loading);
 }
 
 app.BASE_URL = BASE_URL;
