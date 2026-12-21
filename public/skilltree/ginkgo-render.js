@@ -2135,6 +2135,8 @@
     if (selectedId || focusKey) syncLiveLeafDom(world, model, options);
     var paintOpts = {
       view: options && options.view,
+      viewW: options && options.viewW,
+      viewH: options && options.viewH,
       zoom: zoom,
       camera: camera,
       states: options && options.states,
@@ -2185,6 +2187,8 @@
     if (zoomBitmapVisible(svg) && stage.querySelector('#ginkgoLeafCanvas')) return;
     Scale.paintCanvas(stage, svg, model, {
       view: options && options.view,
+      viewW: options && options.viewW,
+      viewH: options && options.viewH,
       zoom: zoom,
       camera: camera,
       states: options && options.states,

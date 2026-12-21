@@ -590,6 +590,19 @@ async function virtual(ctx) {
       collections.setSelected(null);
       await new Promise((resolve) => setTimeout(resolve, 480));
       const restoredStats = window.GinkgoLive.stats();
+      const svg = document.getElementById('ginkgoTree');
+      const cam = window.GinkgoLive.camera();
+      const snapOpts = {
+        camera: cam,
+        anchor: cam,
+        lod: restoredStats.lod,
+        viewW: svg.clientWidth,
+        viewH: svg.clientHeight
+      };
+      const started = performance.now();
+      while (!window.GinkgoRender.zoomBitmapMatches(svg, snapOpts) && performance.now() - started < 4000) {
+        await new Promise((resolve) => setTimeout(resolve, 40));
+      }
       return {
         ident: ident,
         filtered: filtered,
@@ -597,7 +610,8 @@ async function virtual(ctx) {
         restoredLeaves: document.querySelectorAll('#treeWorld .leaf[data-skill]').length,
         restoredLod: restoredStats.lod,
         restoredCanvas: !!document.getElementById('ginkgoLeafCanvas'),
-        restoredModelLeaves: restoredStats.leaves
+        restoredModelLeaves: restoredStats.leaves,
+        snapshotMatched: window.GinkgoRender.zoomBitmapMatches(svg, snapOpts)
       };
     });
     assert.ok(report.ident, JSON.stringify(report));
@@ -606,6 +620,78 @@ async function virtual(ctx) {
     assert.ok(report.filtered.leaves > 0, JSON.stringify(report));
     assert.ok(report.restoredModelLeaves > 8, JSON.stringify(report));
     assert.ok(report.restoredLod === 'near' ? report.restoredLeaves > 0 : report.restoredCanvas, JSON.stringify(report));
+    assert.strictEqual(report.snapshotMatched, true, 'filter restore still captures a zoom snapshot: ' + JSON.stringify(report));
+    await p._ctx.close();
+  });
+
+  await test('overview canvas uses the size passed by the tree draw', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoRender && window.GinkgoScale && window.GinkgoLive.stats().leaves > 8);
+    const report = await p.evaluate(() => {
+      const R = window.GinkgoRender;
+      const chapters = { course: [{ id: 'ch', title: 'Chapter', skills: ['one', 'two'] }] };
+      const shape = {
+        version: 1,
+        trunk: { height: 400, base_half_width: 30, top_half_width: 10 },
+        limbs: [{ id: 'limb', discipline: 'Physics', base_t: 0.6, side: 'left', angle: 40, length: 400, bend: -12 }],
+        shoots: [{ id: 'shoot', limb: 'limb', t: 0.55, angle: 0, length: 220, course: 'course' }]
+      };
+      const model = R.layout(shape, chapters, {});
+      model.leafIndex = window.GinkgoScale.buildIndex(model);
+      const NS = 'http://www.w3.org/2000/svg';
+      const stage = document.createElement('div');
+      stage.style.cssText = 'position:absolute;left:-4000px;top:0;width:800px;height:600px';
+      const svg = document.createElementNS(NS, 'svg');
+      svg.id = 'ginkgoTree';
+      svg.setAttribute('width', '800');
+      svg.setAttribute('height', '600');
+      svg.style.cssText = 'width:800px;height:600px';
+      const world = document.createElementNS(NS, 'g');
+      world.id = 'treeWorld';
+      svg.appendChild(world);
+      stage.appendChild(svg);
+      document.body.appendChild(stage);
+      const zoom = 0.2;
+      const cam = { x: 40, y: 30, k: zoom };
+      const bounds = model.bounds || { minX: -200, minY: -200, maxX: 800, maxY: 800 };
+      window.GinkgoScale.paintCanvas(stage, svg, model, {
+        zoom: zoom,
+        camera: cam,
+        view: { minX: bounds.minX - 80, minY: bounds.minY - 80, maxX: bounds.maxX + 80, maxY: bounds.maxY + 80 },
+        viewW: 640,
+        viewH: 400,
+        stateGen: 1
+      });
+      const canvas = stage.querySelector('#ginkgoLeafCanvas');
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const sized = {
+        width: canvas ? canvas.width : 0,
+        height: canvas ? canvas.height : 0,
+        expectW: Math.max(1, Math.round(640 * dpr)),
+        expectH: Math.max(1, Math.round(400 * dpr)),
+        painted: window.GinkgoScale.paintSnapshot().painted
+      };
+      stage.remove();
+      window.GinkgoLive.fit();
+      const live = document.getElementById('ginkgoTree');
+      const liveCanvas = document.getElementById('ginkgoLeafCanvas');
+      const liveDpr = Math.min(2, window.devicePixelRatio || 1);
+      return {
+        sized: sized,
+        liveLod: window.GinkgoLive.stats().lod,
+        liveW: liveCanvas ? liveCanvas.width : 0,
+        liveH: liveCanvas ? liveCanvas.height : 0,
+        liveExpectW: live ? Math.max(1, Math.round(live.clientWidth * liveDpr)) : 0,
+        liveExpectH: live ? Math.max(1, Math.round(live.clientHeight * liveDpr)) : 0
+      };
+    });
+    assert.strictEqual(report.sized.width, report.sized.expectW, JSON.stringify(report));
+    assert.strictEqual(report.sized.height, report.sized.expectH, JSON.stringify(report));
+    assert.ok(report.sized.painted > 0, JSON.stringify(report));
+    if (report.liveLod !== 'near') {
+      assert.strictEqual(report.liveW, report.liveExpectW, JSON.stringify(report));
+      assert.strictEqual(report.liveH, report.liveExpectH, JSON.stringify(report));
+    }
     await p._ctx.close();
   });
 

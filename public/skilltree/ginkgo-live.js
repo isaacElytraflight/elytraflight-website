@@ -58,6 +58,7 @@
   var docHoverBound = false;
   var svgRect = null;
   var sizeCache = null;
+  var paintSize = null;
   var paintRaf = 0;
   var interacting = false;
   var readLiveSize = false;
@@ -197,8 +198,8 @@
     if (!covered && model) paint();
   }
 
-  function viewport() {
-    var size = clientSize();
+  function viewport(size) {
+    size = size || clientSize();
     var w = size.w;
     var h = size.h;
     var k = view.k || 1;
@@ -212,11 +213,16 @@
   }
 
   function drawOptions() {
+    /* One size read per draw. The overview canvas reuses it so a restore
+       paint does not flush layout again just to size the leaf canvas. */
+    var size = clientSize();
     return {
       states: stateRows(),
       zoom: view.k,
       labels: api && api.labels ? api.labels() : {},
-      view: viewport(),
+      view: viewport(size),
+      viewW: size.w,
+      viewH: size.h,
       labelLayers: true,
       reducedMotion: reducedMotionOn(),
       decor: true,
@@ -407,7 +413,8 @@
   function clientSize() {
     /* A zoom sweep already knows the box. Re-reading clientWidth there flushes
        layout of the whole tree. Fit and home read the live box so a resize
-       cannot leave a stale camera. */
+       cannot leave a stale camera. The paint that follows reuses that read. */
+    if (paintSize) return paintSize;
     if (!readLiveSize && interacting && sizeCache) return sizeCache;
     var next = {
       w: Math.max(1, svg && svg.clientWidth || 1),
@@ -648,7 +655,9 @@
     view.x = size.w / 2 - ((b.minX + b.maxX) / 2) * view.k;
     view.y = size.h / 2 - ((b.minY + b.maxY) / 2) * view.k;
     applyCamera();
-    paint();
+    paintSize = size;
+    try { paint(); }
+    finally { paintSize = null; }
     remember();
   }
 
@@ -669,7 +678,9 @@
     if (startLeaf) view.y = size.h - 64 - startLeaf.y * view.k;
     else view.y = size.h - 36;
     applyCamera();
-    paint();
+    paintSize = size;
+    try { paint(); }
+    finally { paintSize = null; }
     remember();
   }
 

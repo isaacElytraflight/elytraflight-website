@@ -303,6 +303,9 @@
   /**
    * Paint far or mid leaves onto the viewport canvas. Only the queried
    * visible set is drawn. Far zoom merges each visible twig into one cluster.
+   * options.viewW and options.viewH, when both are greater than 1, size the
+   * canvas. Callers that already measured the SVG pass those values so this
+   * paint does not read clientWidth and flush layout again.
    */
   function paintCanvas(stage, svg, model, options) {
     var canvas = ensureCanvas(stage);
@@ -310,8 +313,9 @@
     var view = options.view;
     var zoom = options.zoom || 1;
     var cam = options.camera || { x: 0, y: 0, k: zoom };
-    var w = Math.max(1, svg && svg.clientWidth || stage.clientWidth || 1);
-    var h = Math.max(1, svg && svg.clientHeight || stage.clientHeight || 1);
+    var sized = options.viewW > 1 && options.viewH > 1;
+    var w = sized ? options.viewW : Math.max(1, svg && svg.clientWidth || stage.clientWidth || 1);
+    var h = sized ? options.viewH : Math.max(1, svg && svg.clientHeight || stage.clientHeight || 1);
     var host = canvas.parentNode;
     var k = cam.k || 1;
     if (host && host.id === 'ginkgoLeafFo') {
