@@ -87,6 +87,7 @@ bash tools/skilltree-content/show.sh public/skilltree/skilltree-quiz.js renderQu
 | `public/skilltree/tests/measure.test.js` | Question flags and usage batches. |
 | `public/skilltree/tests/dashboard.test.js` | Admin analytics and the tutor-usage dashboard. |
 | `public/skilltree/tests/test-admin-chart.js` | Node unit tests for admin chart tick scaling (`chartScale`). |
+| `public/skilltree/tests/test-seo.js` | Node checks for `public/sitemap.xml`, `public/robots.txt`, canonical tags on public pages, and `noindex` on admin and the tree editor. Pass `--build` to also run `npm run build` and check `build/`. |
 | `public/skilltree/tests/profile.test.js` | Profile page, usernames, leaderboard fixtures. |
 | `public/skilltree/tests/grid.test.js` | Grid focus and lazy grid build. |
 | `public/skilltree/tests/calculator.test.js` | Graphing calculator. |

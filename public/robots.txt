@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /skilltree/admin.html
+Disallow: /skilltree/tree-editor/
+
+Sitemap: https://www.elytraflight.com/sitemap.xml
