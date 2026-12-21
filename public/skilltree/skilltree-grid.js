@@ -18,6 +18,14 @@ let gridReady = false;
 let selectedSkillSet = null;
 let selectedSkillKey = '';
 let boxSkillCache = {};
+/** Mounted chapter sections, kept so filter and refresh skip a full DOM walk. */
+let gridSections = [];
+/** Child nodes created with each tile, so refresh does not query the tile again. */
+const tileParts = new WeakMap();
+/** Shared tile skeleton. Grid tiles clone this instead of rebuilding eight nodes. */
+let tileTemplate = null;
+/** Chapter color custom properties, keyed by color index. */
+const colorVarCache = {};
 
 /** Drop derived grid indexes after the catalog or skill map changes. */
 function invalidateGridCaches() {
@@ -94,15 +102,38 @@ function labelForTile(s, tile) {
   return app.chapterLabel(s.id);
 }
 
-function buildTile(s, st, boxId) {
-  const shimmerDelay = (Math.random() * 4 + 1).toFixed(2) + 's';
-  const ci = (boxId && app.boxById[boxId] && app.boxById[boxId].color_index != null) ? app.boxById[boxId].color_index : app.getSkillColorIndex(s.id);
-  const b = app.el('button', { class: 'tile' + (st ? ' st' : ''), 'data-id': s.id, style: app.colorVars(ci) + `;--shimmer-delay:${shimmerDelay}`, type: 'button', title: s.name },
-    app.el('span', { class: 'fill' }), app.el('span', { class: 'nm name', text: s.name }),
+/** Return the unattached grid-tile skeleton used by `buildTile`. */
+function gridTileTemplate() {
+  if (tileTemplate) return tileTemplate;
+  tileTemplate = app.el('button', { class: 'tile st', type: 'button' },
+    app.el('span', { class: 'fill' }), app.el('span', { class: 'nm name' }),
     app.el('span', { class: 'meta sub' }, app.el('span', { class: 'pips', 'aria-hidden': 'true' }), app.el('span', { class: 'tl' }), app.el('span', { class: 'tag' })),
     app.el('span', { class: 'star', 'aria-hidden': 'true', text: '★' }),
     app.el('span', { class: 'extstar', 'aria-hidden': 'true', text: '☆' }));
+  return tileTemplate;
+}
+
+/** Cached `colorVars` string for one chapter color index. */
+function cachedColorVars(ci) {
+  const key = String(ci || 1);
+  if (!colorVarCache[key]) colorVarCache[key] = app.colorVars(ci);
+  return colorVarCache[key];
+}
+
+function buildTile(s, st, boxId) {
+  const shimmerDelay = (Math.random() * 4 + 1).toFixed(2) + 's';
+  const ci = (boxId && app.boxById[boxId] && app.boxById[boxId].color_index != null) ? app.boxById[boxId].color_index : app.getSkillColorIndex(s.id);
+  const b = gridTileTemplate().cloneNode(true);
+  if (!st) b.classList.remove('st');
+  b.dataset.id = s.id;
+  b.style.cssText = cachedColorVars(ci) + ';--shimmer-delay:' + shimmerDelay;
+  b.title = s.name;
+  b.querySelector('.nm').textContent = s.name;
   if (boxId) b.dataset.box = boxId;
+  tileParts.set(b, {
+    tl: b.querySelector('.tl'),
+    tag: b.querySelector('.tag')
+  });
   return b;
 }
 
@@ -132,8 +163,11 @@ function refreshTile(b) {
   const boxDimmed = !tileInScope(b);
   b.className = 'tile' + (st ? ' st' : '') + ' t' + t + (soon ? ' soon' : '') + (ready ? ' ready' : '') + (app.selected === id ? ' sel' : '') + (boxDimmed ? ' boxdim' : '');
   b.style.setProperty('--fill', app.FILL[t] + '%');
-  b.querySelector('.tl').textContent = soon ? '' : app.TIERS[t];
-  const tag = b.querySelector('.tag'); tag.textContent = soon ? 'SOON' : (ready ? 'READY' : ''); tag.style.display = (soon || ready) ? '' : 'none';
+  const parts = tileParts.get(b);
+  const tl = parts && parts.tl ? parts.tl : b.querySelector('.tl');
+  const tag = parts && parts.tag ? parts.tag : b.querySelector('.tag');
+  tl.textContent = soon ? '' : app.TIERS[t];
+  tag.textContent = soon ? 'SOON' : (ready ? 'READY' : ''); tag.style.display = (soon || ready) ? '' : 'none';
   const gaps = (!soon && t === 0 && !ready) ? app.prereqGaps(id).length : 0;
   const label = labelForTile(s, b);
   const state = soon ? 'Coming soon, no questions yet' : app.TIERS[t] + (ready ? ', ready to learn' : '');
@@ -169,22 +203,34 @@ function setPlayablePref(on) {
 }
 
 function fillChapterCounts() {
-  document.querySelectorAll('[data-ct]').forEach(e => {
+  const nodes = gridSections.length
+    ? gridSections.map(section => section.countEl)
+    : document.querySelectorAll('[data-ct]');
+  for (let i = 0; i < nodes.length; i++) {
+    const e = nodes[i];
+    if (!e) continue;
     const box = app.boxById[e.dataset.ct];
-    if (!box) return;
+    if (!box) continue;
     const l = getBoxSkills(box.id);
     let p = 0;
     let c = 0;
-    for (let i = 0; i < l.length; i++) {
-      if (app.isPlayable(l[i])) p += 1;
-      if (app.tierOf(l[i]) > 0) c += 1;
+    for (let s = 0; s < l.length; s++) {
+      if (app.isPlayable(l[s])) p += 1;
+      if (app.tierOf(l[s]) > 0) c += 1;
     }
     e.textContent = `${c}/${l.length} colored in` + (p ? ` · ${p} playable` : '');
-  });
+  }
 }
 
 function paintGridTiles() {
-  document.querySelectorAll('#gridView .tile[data-id]').forEach(app.refreshTile);
+  if (gridSections.length) {
+    for (let i = 0; i < gridSections.length; i++) {
+      const tiles = gridSections[i].tiles;
+      for (let t = 0; t < tiles.length; t++) refreshTile(tiles[t]);
+    }
+  } else {
+    document.querySelectorAll('#gridView .tile[data-id]').forEach(app.refreshTile);
+  }
   fillChapterCounts();
 }
 
@@ -192,16 +238,27 @@ function buildGrid() {
   const g = app.$('gridView');
   const frag = document.createDocumentFragment();
   const chapters = app.allChapterBoxes();
+  const sections = [];
   for (let i = 0; i < chapters.length; i++) {
     const ch = chapters[i];
     const ids = getBoxSkills(ch.id);
     const tiles = [];
-    for (let s = 0; s < ids.length; s++) tiles.push(app.buildTile(app.byId[ids[s]], true, ch.id));
-    frag.append(app.el('section', { class: 'gsec', 'data-box': ch.id, style: app.colorVars(ch.color_index || 1) },
-      app.el('div', { class: 'hd' }, app.el('span', { class: 'cpill', text: app.chapterPillText(ch) }), app.el('b', { text: ch.title }), app.el('span', { class: 'ct', 'data-ct': ch.id })),
-      app.el('div', { class: 'ggrid' }, tiles)));
+    for (let s = 0; s < ids.length; s++) {
+      const tile = app.buildTile(app.byId[ids[s]], true, ch.id);
+      /* Paint before the tile is mounted so the fill starts at its tier
+         instead of transitioning up from the default 0%. */
+      refreshTile(tile);
+      tiles.push(tile);
+    }
+    const countEl = app.el('span', { class: 'ct', 'data-ct': ch.id });
+    const sec = app.el('section', { class: 'gsec', 'data-box': ch.id, style: cachedColorVars(ch.color_index || 1) },
+      app.el('div', { class: 'hd' }, app.el('span', { class: 'cpill', text: app.chapterPillText(ch) }), app.el('b', { text: ch.title }), countEl),
+      app.el('div', { class: 'ggrid' }, tiles));
+    sections.push({ sec: sec, tiles: tiles, countEl: countEl });
+    frag.append(sec);
   }
   g.replaceChildren(frag);
+  gridSections = sections;
   gridReady = true;
 }
 
@@ -209,19 +266,20 @@ function buildGrid() {
 function releaseGrid() {
   const g = app.$('gridView');
   if (g) g.replaceChildren();
+  gridSections = [];
   gridReady = false;
 }
 
 function ensureGrid() {
   if (gridReady) return;
   buildGrid();
-  paintGridTiles();
+  fillChapterCounts();
 }
 
 function rebuildGridIfReady() {
   if (!gridReady) return;
   buildGrid();
-  paintGridTiles();
+  fillChapterCounts();
 }
 
 /* A partial focus lists only chapters inside that selection (the same boxes the
@@ -236,6 +294,24 @@ function gridBoxInFocus(boxId) {
   return false;
 }
 function applyGridFilter() {
+  if (!gridReady) return;
+  const sections = gridSections.length ? gridSections : null;
+  if (sections) {
+    for (let i = 0; i < sections.length; i++) {
+      const sec = sections[i].sec;
+      const tiles = sections[i].tiles;
+      const inFocus = gridBoxInFocus(sec.dataset.box);
+      let any = false;
+      for (let t = 0; t < tiles.length; t++) {
+        const tile = tiles[t];
+        const hide = !inFocus || (app.filter.playable && !app.isPlayable(tile.dataset.id));
+        tile.style.display = hide ? 'none' : '';
+        if (!hide) any = true;
+      }
+      sec.style.display = any ? '' : 'none';
+    }
+    return;
+  }
   document.querySelectorAll('#gridView .gsec').forEach(sec => {
     const inFocus = gridBoxInFocus(sec.dataset.box);
     let any = false;

@@ -24,6 +24,7 @@
   let searchBack = null;
   let searchIndex = null;
   let searchIndexKey = '';
+  let emptyCourseRows = null;
   let activeIndex = 0;
   let lastFocus = null;
 
@@ -157,9 +158,9 @@
   }
 
   /** Top-level course boxes that the current university choice leaves visible. */
-  function visibleCourseBoxes() {
+  function visibleCourseBoxes(hidden) {
     const boxes = (app.COLLECTIONS && app.COLLECTIONS.boxes) || [];
-    const hidden = hiddenBoxes();
+    hidden = hidden || hiddenBoxes();
     const out = [];
     for (let i = 0; i < boxes.length; i++) {
       const box = boxes[i];
@@ -205,7 +206,8 @@
    * Skills include coming-soon entries. Shared skills keep every visible chapter.
    */
   function buildSearchIndex() {
-    const courses = visibleCourseBoxes();
+    const hidden = hiddenBoxes();
+    const courses = visibleCourseBoxes(hidden);
     const items = [];
     courses.forEach(box => {
       const title = box.title || box.id;
@@ -249,7 +251,6 @@
         continue;
       }
       const chapters = app.chaptersFor ? app.chaptersFor(skill.id, null) : [];
-      const hidden = hiddenBoxes();
       const visibleChapters = chapters.filter(chapter => chapterVisible(chapter, hidden));
       if (!visibleChapters.length) continue;
       const home = visibleChapters[0];
@@ -301,12 +302,14 @@
     if (searchIndex && searchIndexKey === key) return searchIndex;
     searchIndex = buildSearchIndex();
     searchIndexKey = key;
+    emptyCourseRows = null;
     return searchIndex;
   }
 
   /** Drop the cached index so the next open rebuilds it. */
   function invalidateSearchIndex() {
     searchIndex = null;
+    emptyCourseRows = null;
     searchIndexKey = '';
   }
 
@@ -325,7 +328,10 @@
 
   /** Empty-query rows: visible courses, each with an optional Exam action. */
   function emptyQueryCourses() {
-    return ensureSearchIndex().filter(item => item.kind === 'course').slice(0, RESULT_CAP);
+    const index = ensureSearchIndex();
+    if (emptyCourseRows) return emptyCourseRows;
+    emptyCourseRows = index.filter(item => item.kind === 'course').slice(0, RESULT_CAP);
+    return emptyCourseRows;
   }
 
   /** True when a quiz, exam, or profile surface should swallow search shortcuts. */
