@@ -735,6 +735,7 @@ async function editor(ctx) {
     assert.strictEqual(latest.university, '');
     assert.strictEqual(latest.t, 0.9);
     assert.strictEqual(latest.key, 'skilltree.ginkgo-editor.v1');
+    assert.strictEqual(await p.evaluate(() => document.documentElement.dataset.ginkgoReady), '1');
     await p._ctx.close();
   });
 

@@ -1932,7 +1932,6 @@
 
   async function switchEditorUniversity(nextName) {
     var gen = ++universitySwitchGen;
-    applyGen++;
     autosave();
     editorUniversity = nextName || '';
     writeSavedUniversity();
@@ -2046,7 +2045,12 @@
         var bootSwitchGen = universitySwitchGen;
         var published = await fetchUniversityOverride(editorUniversity);
         if (!override) override = published;
-        if (gen !== applyGen || bootSwitchGen !== universitySwitchGen) return;
+        if (gen !== applyGen) return;
+        if (bootSwitchGen !== universitySwitchGen) {
+          finishStageBoot();
+          markReady();
+          return;
+        }
         if (seedShape) {
           if (looksLikeFullShape(override)) {
             var savedFull = validateShape(override, catalog);
@@ -2084,6 +2088,11 @@
         if (!note) note = seedNote;
       }
       if (gen !== applyGen) return;
+      if (typeof bootSwitchGen === 'number' && bootSwitchGen !== universitySwitchGen) {
+        finishStageBoot();
+        markReady();
+        return;
+      }
       finishStageBoot();
       shape = loaded;
       undo = [];
