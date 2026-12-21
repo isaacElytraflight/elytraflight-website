@@ -53,6 +53,138 @@ async function open(ctx) {
     await p._ctx.close();
   });
 
+  await test('explainer without video stays unchanged and startup has no iframe', async () => {
+    const p = await newPage();
+    assert.strictEqual(await p.$$eval('iframe', els => els.length), 0, 'startup must not mount a player');
+    await openSkill(p, 'bode');
+    await p.click('#explainerBtn');
+    await p.waitForSelector('#explainerContent');
+    const state = await p.evaluate(() => ({
+      video: !!document.getElementById('explainerVideo'),
+      iframes: document.querySelectorAll('iframe').length,
+      sections: document.querySelectorAll('.exp-section').length
+    }));
+    assert.strictEqual(state.video, false);
+    assert.strictEqual(state.iframes, 0);
+    assert.ok(state.sections >= 1);
+    await p._ctx.close();
+  });
+
+  await test('explainer video stays a poster until play, then mounts one iframe', async () => {
+    const video = {
+      url: 'https://youtu.be/dQw4w9WgXcQ',
+      title: 'Fixture skill video',
+      starts: { overview: 0, level1: 30, level2: 75, mastered: 120 }
+    };
+    const p = await newPage(null, { explainerPatch: { bode: { video } } });
+    await openSkill(p, 'bode');
+    await p.click('#explainerBtn');
+    await p.waitForSelector('#explainerVideoPlay');
+    const poster = await p.evaluate(() => ({
+      iframes: document.querySelectorAll('#explainerContent iframe').length,
+      play: document.getElementById('explainerVideoPlay').textContent,
+      chapters: [...document.querySelectorAll('.exp-video-chapter')].map(btn => btn.textContent),
+      title: document.querySelector('.exp-video-title').textContent
+    }));
+    assert.strictEqual(poster.iframes, 0, 'opening the explainer must not mount a player');
+    assert.ok(/Play video/.test(poster.play));
+    assert.deepStrictEqual(poster.chapters, ['Overview', 'Level 1', 'Level 2', 'Mastered']);
+    assert.strictEqual(poster.title, 'Fixture skill video');
+
+    await p.click('#explainerVideoPlay');
+    await p.waitForSelector('#explainerVideoFrame');
+    const played = await p.$eval('#explainerVideoFrame', frame => frame.getAttribute('src'));
+    assert.ok(played.includes('/embed/dQw4w9WgXcQ'), played);
+    assert.ok(played.includes('start=0'), played);
+
+    await p.click('.exp-video-chapter[data-chapter="2"]');
+    await p.waitForSelector('#explainerVideoFrame');
+    const switched = await p.evaluate(() => ({
+      count: document.querySelectorAll('#explainerContent iframe').length,
+      src: document.getElementById('explainerVideoFrame').getAttribute('src')
+    }));
+    assert.strictEqual(switched.count, 1);
+    assert.ok(switched.src.includes('start=75'), switched.src);
+    assert.ok(switched.src.includes('end=120'), switched.src);
+
+    await p.keyboard.press('Escape');
+    await sleep(150);
+    assert.strictEqual(await p.$$eval('iframe', els => els.length), 0, 'closing tears the player down');
+
+    await p.click('#explainerBtn');
+    await p.waitForSelector('#explainerVideoPlay');
+    assert.strictEqual(await p.$$eval('#explainerContent iframe', els => els.length), 0, 'reopening stays unplayed');
+    await p.evaluate(() => window.__skillgrove.explainers.open('bode'));
+    await p.waitForSelector('#explainerVideoPlay');
+    assert.strictEqual(await p.$$eval('#explainerContent iframe', els => els.length), 0, 'a second open call stays unplayed');
+    await p._ctx.close();
+  });
+
+  await test('malformed explainer video is ignored and layout holds at night, reduced motion, and 390x600', async () => {
+    const p = await newPage(null, {
+      explainerPatch: {
+        bode: { video: { url: 'https://vimeo.com/123456789', title: 'Nope' } },
+        'lti-def': {
+          video: {
+            url: 'https://www.youtube.com/watch?v=abcdefghijk',
+            title: 'Night fixture video',
+            chapters: [{ label: 'Overview', start: 0, end: 20 }, { label: 'Level 1', start: 20 }]
+          }
+        }
+      }
+    });
+    await openSkill(p, 'bode');
+    await p.click('#explainerBtn');
+    await p.waitForSelector('#explainerContent');
+    assert.strictEqual(await p.$('#explainerVideo'), null, 'a rejected url does not render a player');
+    assert.ok(await p.$$eval('.exp-section', els => els.length) >= 1);
+    await p.keyboard.press('Escape');
+
+    await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+    await p.setViewport({ width: 390, height: 600 });
+    await p.evaluate(() => document.documentElement.classList.add('night-ui'));
+    await openSkill(p, 'lti-def');
+    await p.click('#explainerBtn');
+    await p.waitForSelector('#explainerVideoPlay');
+    const layout = await p.evaluate(() => {
+      function lum(color) {
+        const m = String(color).match(/[\d.]+/g);
+        if (!m) return 0;
+        const s = m.slice(0, 3).map(v => {
+          const x = Number(v) / 255;
+          return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * s[0] + 0.7152 * s[1] + 0.0722 * s[2];
+      }
+      function contrast(fgSel, bgSel) {
+        const fg = getComputedStyle(document.querySelector(fgSel));
+        const bg = getComputedStyle(document.querySelector(bgSel));
+        const hi = Math.max(lum(fg.color), lum(bg.backgroundColor));
+        const lo = Math.min(lum(fg.color), lum(bg.backgroundColor));
+        return (hi + 0.05) / (lo + 0.05);
+      }
+      const modal = document.getElementById('modal');
+      const video = document.getElementById('explainerVideo');
+      const box = video.getBoundingClientRect();
+      const modalBox = modal.getBoundingClientRect();
+      return {
+        iframes: document.querySelectorAll('iframe').length,
+        running: document.getAnimations().filter(a => a.playState === 'running' && video.contains(a.effect && a.effect.target)).length,
+        titleContrast: contrast('.exp-video-title', '.exp-video'),
+        chapterContrast: contrast('.exp-video-chapter', '.exp-video-chapter'),
+        fits: box.width > 40 && box.left >= modalBox.left - 1 && box.right <= modalBox.right + 1 && video.scrollWidth <= video.clientWidth + 2,
+        phone: window.innerWidth === 390 && window.innerHeight === 600
+      };
+    });
+    assert.strictEqual(layout.iframes, 0);
+    assert.strictEqual(layout.running, 0);
+    assert.ok(layout.titleContrast >= 4.5, 'night title contrast ' + layout.titleContrast);
+    assert.ok(layout.chapterContrast >= 4.5, 'night chapter contrast ' + layout.chapterContrast);
+    assert.strictEqual(layout.fits, true, JSON.stringify(layout));
+    assert.strictEqual(layout.phone, true);
+    await p._ctx.close();
+  });
+
   await test('skill without explainer has no explainer button', async () => {
     const p = await newPage();
     

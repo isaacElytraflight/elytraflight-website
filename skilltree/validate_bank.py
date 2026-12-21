@@ -12,6 +12,11 @@ Exit code 0 = all good."""
 import json, os, re, sys, math
 from expr import FUNCS, ExprError, free_names, parse as parse_expr
 
+_TOOLS = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "skilltree-content"))
+if _TOOLS not in sys.path:
+    sys.path.insert(0, _TOOLS)
+from video_gate import explainer_video_error
+
 _d = os.path.dirname(os.path.abspath(__file__))
 HERE = _d if os.path.isdir(os.path.join(_d, "bank")) else os.path.dirname(_d)   # works from gen/ or the repo root
 BANK = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "bank")
@@ -387,6 +392,26 @@ for sid in BATCH:
             err(qid, "preview only allowed in round 4")
     for r in (1, 2, 3, 4):
         if per_round[r] != 3: err(sid, f"round {r} has {per_round[r]} questions, expected 3")
+
+# Optional explainer.video is structural only: allowed host, integer timestamps,
+# and non-decreasing chapter order. A missing key is fine. No skill id is named.
+_explainer_dir = os.path.join(os.path.dirname(os.path.abspath(SKILLS)), "explainers")
+if os.path.isdir(_explainer_dir):
+    for _name in sorted(os.listdir(_explainer_dir)):
+        if not _name.endswith(".json"):
+            continue
+        _sid = _name[:-5]
+        if _vs != "ALL" and BATCH is not None and _sid not in BATCH:
+            continue
+        try:
+            _expl = json.load(open(os.path.join(_explainer_dir, _name), encoding="utf-8"))
+        except Exception as e:
+            err(_sid, f"explainer is not readable JSON: {e}")
+            continue
+        if "video" in _expl:
+            _video_err = explainer_video_error(_expl.get("video"))
+            if _video_err:
+                err(_sid, _video_err)
 
 print(f"Checked {len(BATCH)} skills, {n_q} questions ({n_mc} mc, {n_num} numeric, {n_sym} symbolic, {n_order} order, {n_errq} find-the-error, {n_multi} multi).")
 print(f"mc correct_index distribution (0..3): {pos_counts}")

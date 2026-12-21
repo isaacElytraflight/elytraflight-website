@@ -773,6 +773,20 @@ function serveFixture(req, p) {
   if (exp) {
     const file = path.join(FIXTURE, 'explainers', exp[1]);
     if (!fs.existsSync(file)) return req.respond({ status: 404, contentType: 'application/json', body: '{}' });
+    if (p && p._explainerPatch) {
+      const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+      const id = data.id || String(exp[1]).replace(/\.json$/, '');
+      if (Object.prototype.hasOwnProperty.call(p._explainerPatch, id)) {
+        const patch = p._explainerPatch[id];
+        if (patch && typeof patch === 'object') {
+          Object.keys(patch).forEach(key => {
+            if (patch[key] === undefined) delete data[key];
+            else data[key] = patch[key];
+          });
+        }
+      }
+      return jsonResponse(req, data);
+    }
     return jsonResponse(req, fs.readFileSync(file));
   }
   return false;
@@ -796,6 +810,10 @@ function routeRequest(req, p, opts) {
     }
     if (url.includes('i.ytimg.com')) {
       req.respond({ status: 200, contentType: 'image/png', body: TINY_PNG });
+      return;
+    }
+    if (/youtube(?:-nocookie)?\.com\/embed\//.test(url)) {
+      req.respond({ status: 200, contentType: 'text/html', body: '<!doctype html><title>embed</title>' });
       return;
     }
     if (handleMeasure(req, p)) return;
@@ -918,6 +936,7 @@ async function newPage(seed, opts = {}) {
   p._agentCodeCalls = [];
   p._agentCodes = [];
   p._videoPatch = opts.videoPatch || null;
+  p._explainerPatch = opts.explainerPatch || null;
   p._unplayable = Array.isArray(opts.unplayable) ? opts.unplayable : null;
   await p.setRequestInterception(true);
   p.on('request', req => routeRequest(req, p, opts));

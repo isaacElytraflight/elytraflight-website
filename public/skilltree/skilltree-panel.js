@@ -58,44 +58,23 @@ function tierPill(id) {
 
 const need = n => Math.ceil(n * 2 / 3);
 
-const YT_ID = /^[A-Za-z0-9_-]{11}$/;
-const YT_WATCH = 'https://www.youtube.com/watch?v=';
-const YT_THUMB = 'https://i.ytimg.com/vi/';
-
 /* Optional skill.video: {url, title?, start?, endorsed?}. Returns a sidebar card, or null. */
 function recommendedVideoCard(video) {
   if (!video || typeof video !== 'object' || Array.isArray(video)) return null;
   const keys = Object.keys(video);
   if (keys.some(k => k !== 'url' && k !== 'title' && k !== 'start' && k !== 'endorsed')) return null;
-  if (typeof video.url !== 'string' || !video.url || /\s/.test(video.url)) return null;
-  let u;
-  try { u = new URL(video.url); } catch (e) { return null; }
-  if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
-  if (u.username || u.password || (u.port && u.port !== '80' && u.port !== '443')) return null;
-  const host = u.hostname.toLowerCase().replace(/\.$/, '');
-  let id = '';
-  if (host === 'youtube.com' || host === 'www.youtube.com') {
-    if ((u.pathname.replace(/\/+$/, '') || '/') !== '/watch') return null;
-    const vs = u.searchParams.getAll('v');
-    if (vs.length !== 1) return null;
-    id = vs[0];
-  } else if (host === 'youtu.be' || host === 'www.youtu.be') {
-    const parts = u.pathname.split('/').filter(Boolean);
-    if (parts.length !== 1) return null;
-    id = parts[0];
-  } else return null;
-  if (!YT_ID.test(id)) return null;
+  const id = window.SkilltreeVideo.parseYouTubeUrl(video.url);
+  if (!id) return null;
   if (video.start != null && (typeof video.start !== 'number' || !Number.isInteger(video.start) || video.start < 0)) return null;
   if (video.title != null && (typeof video.title !== 'string' || !video.title.trim())) return null;
   if ('endorsed' in video && typeof video.endorsed !== 'boolean') return null;
-  let href = YT_WATCH + id;
-  if (video.start != null) href += '&t=' + video.start;
+  let href = window.SkilltreeVideo.watchHref(id, video.start != null ? video.start : null);
   const kicker = video.endorsed === true ? 'Recommended 3rd party video' : 'Relevant 3rd party video (not endorsed)';
   const copy = [app.el('span', { class: 'video-kicker', text: kicker })];
   if (video.title != null) copy.push(app.el('span', { class: 'video-title', text: video.title.trim() }));
   return app.el('a', {
     class: 'video-card', id: 'videoCard', href: href, target: '_blank', rel: 'noopener noreferrer'
-  }, app.el('img', { class: 'video-thumb', src: YT_THUMB + id + '/mqdefault.jpg', alt: '' }), app.el('span', { class: 'video-copy' }, copy));
+  }, app.el('img', { class: 'video-thumb', src: window.SkilltreeVideo.thumbSrc(id), alt: '' }), app.el('span', { class: 'video-copy' }, copy));
 }
 
 function togglePanelDetails() {

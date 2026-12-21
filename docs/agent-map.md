@@ -78,7 +78,8 @@ bash tools/skilltree-content/show.sh public/skilltree/skilltree-quiz.js renderQu
 | `public/skilltree/tests/tree.test.js` | Row layout, collections, grouping, edges, published tree. |
 | `public/skilltree/tests/plan.test.js` | Learning plan, exam dates, saved plans, pace. |
 | `public/skilltree/tests/load.test.js` | Base URL and the Google sign-in button. |
-| `public/skilltree/tests/explainer.test.js` | Explainer modal. |
+| `public/skilltree/tests/explainer.test.js` | Explainer modal, including the lazy explainer video poster. |
+| `public/skilltree/tests/test-explainer-video.js` | Node unit tests for YouTube URL parsing and explainer video shape. |
 | `public/skilltree/tests/lights.test.js` | Lights mode, hover paint, prerequisite strokes. |
 | `public/skilltree/tests/scope.test.js` | Scope picker, university filter, regions. |
 | `public/skilltree/tests/todo.test.js` | To-do notebook. |
@@ -106,7 +107,7 @@ bash tools/skilltree-content/show.sh public/skilltree/skilltree-quiz.js renderQu
 | `public/skilltree/tests/exam.test.js` | Timed exam, tab locks, load speed, review page. |
 | `public/skilltree/tests/perf.test.js` | Reduced motion, idle canvas, virtual tiles, static views with no running animation, decorative bitmap cache. |
 
-- `newPage(seed, opts)` lives in `harness.js`. `seed` is the progress object stored under `skilltree.progress.v1` (UI prefs live under `skilltree.ui.v1`). `opts`: `viewport`, `noStorage`, `dnt`, `session`, `realTree` (use the live catalog instead of the fixture), `videoPatch`, `feedbackMode`, `eventsMode`, `eventsFail`, `flagsMode`, `dashboardBody`, `profileMode`, `profiles`, `showTour`.
+- `newPage(seed, opts)` lives in `harness.js`. `seed` is the progress object stored under `skilltree.progress.v1` (UI prefs live under `skilltree.ui.v1`). `opts`: `viewport`, `noStorage`, `dnt`, `session`, `realTree` (use the live catalog instead of the fixture), `videoPatch`, `explainerPatch`, `feedbackMode`, `eventsMode`, `eventsFail`, `flagsMode`, `dashboardBody`, `profileMode`, `profiles`, `showTour`.
 - `newPage` serves the ME 132 fixture bank (`tests/fixture/`, including course `me132`), not the live bank. A check that needs live skill ids, start-here, or the full catalog passes `{ realTree: true }`.
 - Helpers (read one with `show.sh` on `harness.js`): `showAll(p)`, `openSkill(p, id)`, `pickBoxes(p, ids)`, `openGrid(p, query)`, `showGrouped(p)`, `showTree(p)`, `installAudioMock(p)`, `answerQuiz(p, skill, pattern, hooks)`, `openOwnProfile(p)`, `flushMeasure(p)`, `eventRows(p)`, `sleep(ms)`.
 - Requests are answered from `public/skilltree/tests/fixture/` by `serveFixture` (called from `routeRequest`). The fixture has 58 skills and 20 boxes: courses `ee105-ucb` (chapters `ee105-ch1`, `ee105-ch2`, `ee105-ch8`, `ee105-ch11`, `ee105-ch17`), `me132` (`me132/m1`, `m3`, `m4`, `m9`), `nlo-tugraz` (`nlo-tugraz/l1`, `l2`, `l12`), and textbook `am08` (`am08/ch5`, `ch8`, `ch9`, `ch99`). A test that needs a different shape patches the JSON it serves, or edits `fixture/collections.json` by hand. Do not run `fixture/build_fixture.py` for that.
@@ -114,6 +115,8 @@ bash tools/skilltree-content/show.sh public/skilltree/skilltree-quiz.js renderQu
 - Screenshots: take at most 3, with a small script run from `public/skilltree/tests` against `http://localhost:5000/skilltree/`. Launch with `puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox'] })`. Never run Chrome from the command line (`--dump-dom`, `--virtual-time-budget`); it can hang for 10 minutes.
 
 **`public/skilltree/sky.js` (912 lines).** Live sun and moon. `SkillgroveSky.observer`, `setObserver`, `clampLat`, `clampLon`, `defaultObserver`, `moonBrightLimb`, `sunTimes`. Observer coordinates live in `localStorage` key `skilltree.sky.location.v1`, never in progress. A failed save keeps the chosen place for the current session, ahead of an older stored record, so the sky still follows Settings.
+
+**`public/skilltree/explainer-video.js`.** Shared YouTube URL parse and explainer-video shape. `parseYouTubeUrl`, `parseExplainerVideo`, `embedSrc`, `watchHref`, `thumbSrc`. Loaded before the panel and explainer modules. Node tests `require()` the same file.
 
 **Skill Tree modules.** `index.html` loads these classic scripts in this order, then `telemetry.js` and `tutor.js`. A name missing from the table is still indexed: `python3 tools/skilltree-content/index_symbols.py --lookup <name>`. They share one non-enumerable `globalThis.SkillgroveApp`. A binding another module reads or writes is `app.name` on the factory parameter (a live getter/setter when the binding is `let` or `var`). `skilltree.js` loads last: it sets `BASE_URL` from its own script URL, exports it, then calls `init()`. Open a function with `show.sh` on the file that owns it.
 
@@ -132,11 +135,11 @@ Cross-module state that does not sit next to its feature: `progress` and the lea
 | 9 | `skilltree-nav.js` | 1009 | Virtualization, culling, pan/zoom. `setupPanZoom`, `virtualizeTree`, `commitLightsMode`, `goHome`, `goFit` |
 | 10 | `skilltree-grid.js` | 97 | Grid view. `buildGrid`, `ensureGrid`, `applyGridFilter` |
 | 11 | `skilltree-scope.js` | 630 | Scope picker, university, refresh. `setScope`, `refreshAll`, `universityOf`, `buildControls`, `ensureScopeCourseRows`, `releaseScopePickerRows`, `readUi`, `writeUi` |
-| 12 | `skilltree-panel.js` | 201 | Skill panel. `renderPanel`, `selectSkill`, `recommendedVideoCard` |
+| 12 | `skilltree-panel.js` | 182 | Skill panel. `renderPanel`, `selectSkill`, `recommendedVideoCard` |
 | 13 | `skilltree-quiz.js` | 1099 | Quiz, placement, sounds. Calculator lets live here. `renderQuiz`, `startQuiz`, `ensureAudio`, `primeQuizSound`. Symbolic answers use `mountFormulaField`. |
 | 14 | `skilltree-calc.js` | 1355 | Graphing calculator. `mountCalcPanel`, `drawCalc`, `calcPalette`, `mountCalcMath`, `calcReorder`. `mountCalcMath` calls `mountFormulaField`; `latexToSkill` lives in `skilltree-formula.js`. |
 | 15 | `skilltree-modal.js` | 80 | Shared modal. `openModal`, `closeModal`, `openTreeScope`, `closeTreeScope` |
-| 16 | `skilltree-explainer.js` | 172 | Explainer modal. `openExplainer`, `openQueue`, `openHelp` |
+| 16 | `skilltree-explainer.js` | 237 | Explainer modal. `openExplainer`, `renderExplainerVideo`, `mountExplainerVideo`, `tearDownExplainerVideo`, `openQueue`, `openHelp` |
 | 17 | `skilltree-plan.js` | 914 | Learning plan. Declares `Sim`. `runPlan`, `openPlan`, `calculateAndSavePlan`, `bootFocus` |
 | 18 | `skilltree-io.js` | 172 | Export, import, reset. `exportProgress`, `importFile`, `resetProgress` |
 | 19 | `skilltree-todo.js` | 650 | To-do list and plan exam dates. `todoList`, `addTodo`, `queueNextSession`, `renderTodo` |
@@ -191,7 +194,7 @@ Zoomed-out lights mode is painted by `#treeCanvas` (culled dots, edges, and cour
 | `skilltree/skills.json` | Skill graph: ids, names, prerequisites, optional `video`. |
 | `skilltree/collections.json` | Course and topic boxes (`boxes[].id`, `title`, `skills`). |
 | `skilltree/bank/<id>.json` | Question bank for one skill. This is the bank folder to edit. |
-| `skilltree/explainers/<id>.json` | Explainer for one skill. |
+| `skilltree/explainers/<id>.json` | Explainer for one skill. Optional `video` (`url`, `title?`, `start?`, `chapters?`, `starts?`) is copied into the built explainer JSON. |
 | `skilltree/deep_quota_grandfather.json` | Grandfather list. The `skills` array stays empty. |
 
 ## Generators and gates
@@ -205,7 +208,7 @@ Zoomed-out lights mode is painted by `#treeCanvas` (culled dots, edges, and cour
 | `tools/skilltree-content/agent_bootstrap.sh` | Installs sympy, numpy, and KaTeX on a fresh VM. On a fresh VM this runs automatically via .cursor/environment.json; run_gates.py also self-bootstraps. Run it manually before any generator or test if needed. |
 | `tools/skilltree-content/find.sh` | Capped search. Use this instead of a repo-wide grep. |
 | `tools/skilltree-content/wait_bugbot.sh` | Blocks until the `Cursor Bugbot` check on a sha completes. Always pass the PR number. On `TOO_LARGE` (exit 3) do not merge; stop and report to the owner. |
-| `tools/skilltree-content/video_gate.py` | Video URL gate. |
+| `tools/skilltree-content/video_gate.py` | Video URL gate for skill cards and explainer videos. `--sample` checks a skill video; `--explainer-sample` checks an explainer video. |
 | `tools/skilltree-content/reference_gate.py` | No source names in learner-facing text. |
 | `tools/skilltree-content/deep_quota_gate.py` | At least 25% deep-type questions. |
 | `tools/skilltree-content/dedupe_gate.py` | Cross-skill name and summary overlap. |

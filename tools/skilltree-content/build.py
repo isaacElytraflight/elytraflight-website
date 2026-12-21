@@ -24,7 +24,7 @@ import sys
 import shutil
 from pathlib import Path
 
-from video_gate import video_error
+from video_gate import explainer_video_error, video_error
 from practice_exam import collect_practice_exams
 
 REPO = Path(__file__).parent.parent.parent
@@ -209,6 +209,13 @@ def main():
             }
             if isinstance(explainer.get("version"), int):
                 explainer_data["version"] = explainer["version"]
+            if "video" in explainer:
+                video_err = explainer_video_error(explainer.get("video"))
+                if video_err:
+                    print(f"Error: {sid}: {video_err}", file=sys.stderr)
+                    errors += 1
+                else:
+                    explainer_data["video"] = explainer["video"]
             
             explainer_json = json.dumps(explainer_data, ensure_ascii=False, separators=(",", ":"))
             explainer_bytes = explainer_json.encode("utf-8")

@@ -40,6 +40,68 @@ function fillExplainerBody(node, text) {
   return node;
 }
 
+/* Drop a mounted player. Safe to call when none is present. */
+function tearDownExplainerVideo() {
+  const frame = document.getElementById('explainerVideoFrame');
+  if (!frame) return;
+  frame.src = 'about:blank';
+  frame.remove();
+}
+
+/* Mount one iframe for a chosen start (and optional end). Replaces any
+   player already in the stage so a segment switch leaves one iframe. */
+function mountExplainerVideo(parsed, start, end) {
+  const stage = document.getElementById('explainerVideoStage');
+  if (!stage || !parsed) return;
+  tearDownExplainerVideo();
+  const frame = document.createElement('iframe');
+  frame.id = 'explainerVideoFrame';
+  frame.className = 'exp-video-frame';
+  frame.title = parsed.title || 'Skill video';
+  frame.src = window.SkilltreeVideo.embedSrc(parsed.id, start, end);
+  frame.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
+  frame.setAttribute('allowfullscreen', '');
+  frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+  stage.append(frame);
+  const poster = document.getElementById('explainerVideoPlay');
+  if (poster) poster.hidden = true;
+}
+
+/* Lightweight poster and chapter buttons. No iframe until Play or a segment. */
+function renderExplainerVideo(video) {
+  const parsed = window.SkilltreeVideo.parseExplainerVideo(video);
+  if (!parsed) return null;
+  const wrap = app.el('div', { class: 'exp-video', id: 'explainerVideo' });
+  if (parsed.title) wrap.append(app.el('p', { class: 'exp-video-title', text: parsed.title }));
+  const poster = app.el('button', {
+    type: 'button',
+    class: 'exp-video-poster',
+    id: 'explainerVideoPlay',
+    'aria-label': parsed.title ? 'Play video: ' + parsed.title : 'Play video'
+  },
+    app.el('img', { class: 'exp-video-thumb', src: window.SkilltreeVideo.thumbSrc(parsed.id), alt: '' }),
+    app.el('span', { class: 'exp-video-play', text: 'Play video' })
+  );
+  poster.addEventListener('click', () => mountExplainerVideo(parsed, parsed.start, null));
+  wrap.append(poster);
+  if (parsed.chapters.length) {
+    const row = app.el('div', { class: 'exp-video-chapters', id: 'explainerVideoChapters' });
+    parsed.chapters.forEach((chapter, index) => {
+      const btn = app.el('button', {
+        type: 'button',
+        class: 'btn small exp-video-chapter',
+        'data-chapter': String(index),
+        'data-start': String(chapter.start)
+      }, chapter.label);
+      btn.addEventListener('click', () => mountExplainerVideo(parsed, chapter.start, chapter.end));
+      row.append(btn);
+    });
+    wrap.append(row);
+  }
+  wrap.append(app.el('div', { class: 'exp-video-stage', id: 'explainerVideoStage' }));
+  return wrap;
+}
+
 function renderExplainerSection(sec) {
   const div = app.el('div', { class: 'exp-section' });
   div.append(app.el('h3', { text: sec.heading }));
@@ -87,12 +149,14 @@ async function openExplainer(skillId) {
   if (!exp || !exp.sections) return;
   
   const body = app.el('div', { class: 'explainer-body', id: 'explainerContent' });
+  const videoBlock = renderExplainerVideo(exp.video);
+  if (videoBlock) body.append(videoBlock);
   exp.sections.forEach(sec => body.append(renderExplainerSection(sec)));
   
   app.openModal({
     title: exp.title || s.name,
     body,
-    actions: [{ label: 'Close', kind: 'primary' }],
+    actions: [{ label: 'Close', kind: 'primary', onClick: tearDownExplainerVideo }],
     wide: true
   });
 }
@@ -167,6 +231,7 @@ function openHelp() {
 
 app.fillExplainerBody = fillExplainerBody;
 app.openExplainer = openExplainer;
+app.tearDownExplainerVideo = tearDownExplainerVideo;
 app.openHelp = openHelp;
 app.openQueue = openQueue;
 });
