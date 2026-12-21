@@ -23011,6 +23011,7 @@
       "name": "Start here!",
       "summary": "Anyone can learn anything. Struggle is part of learning, and practice is how a skill grows.",
       "prereqs": [],
+      "root": true,
       "video": {
         "url": "https://www.youtube.com/watch?v=JC82Il2cjqA",
         "title": "You Can Learn Anything",

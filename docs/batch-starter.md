@@ -10,7 +10,7 @@ The goal is gap-free coverage (AGENTS.md, Mission): map every syllabus, lecture,
 
 These stand for every coming-soon course, before the first question bank.
 
-- Content batches never edit tests. `run_gates.py` rewrites `docs/catalog-snapshot.json` from the skill graph and `skilltree/collections.json`. Commit that file. `test-content.js` checks structure (every box has a title, every skill is in a box, prerequisites resolve, course labels match the allowlist pattern) and that the snapshot still matches. Add a new course's `tab_title` to `tools/skilltree-content/reference_allowlist.txt`. Do not add the id to a test.
+- Content batches never edit tests. `run_gates.py` rewrites `docs/catalog-snapshot.json` from the skill graph and `skilltree/collections.json`. Commit that file. `test-content.js` checks structure (every box has a title, every skill is in a box, prerequisites resolve, course labels match the selector-label pattern) and that the snapshot still matches. A new course's `tab_title` is the allowlist entry. Do not add the id to a test.
 - Do not leave a box of two or three skills. Merge it into a neighbor box unless the syllabus truly separates them. Boxes hold about 5–8 skills.
 - After a Bugbot fix, re-run `run_gates.py --batch <id> --no-browser --summary` only for the batch ids the fix touched. Run the browser suite once per pull request, and only if a changed path is not content.
 

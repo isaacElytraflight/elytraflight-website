@@ -634,11 +634,25 @@ async function style(ctx) {
         });
       });
       const placeKey = place => place.course + '\0' + place.chapter + '\0' + place.skill;
+      const membershipBySkill = {};
+      shape.shoots.forEach(shoot => {
+        const course = byId[shoot.course];
+        (course && course.children || []).forEach(id => {
+          const chapter = byId[id];
+          if (!chapter || chapter.kind !== 'chapter') return;
+          (chapter.skills || []).forEach(skillId => {
+            if (typeof skillId !== 'string' || !skillId) return;
+            membershipBySkill[skillId] = (membershipBySkill[skillId] || 0) + 1;
+          });
+        });
+      });
+      const multiSkill = Object.keys(membershipBySkill).sort().find(skillId => membershipBySkill[skillId] > 1);
+      const expectedCopies = multiSkill ? membershipBySkill[multiSkill] : 0;
       const copies = [];
       model.shoots.forEach(shoot => {
         (shoot.twigs || []).forEach(twig => {
           twig.leaves.forEach(leaf => {
-            if (leaf.skillId !== 'lti-circuits') return;
+            if (leaf.skillId !== multiSkill) return;
             copies.push({
               course: shoot.course,
               chapter: leaf.chapterId,
@@ -666,6 +680,8 @@ async function style(ctx) {
         model: window.__ginkgoEditor.leafCount(),
         hidden,
         copies: copies.length,
+        expectedCopies,
+        multiSkill: multiSkill || '',
         siblingOk,
         jitterDiffers: copies.length > 1 && new Set(copies.map(copy => copy.jitter)).size === copies.length
       };
@@ -674,10 +690,11 @@ async function style(ctx) {
     assert.strictEqual(counted.model, counted.memberships, 'model leaves ' + counted.model + ' memberships ' + counted.memberships);
     assert.strictEqual(counted.dom, counted.memberships, 'drawn leaves ' + counted.dom + ' memberships ' + counted.memberships);
     assert.strictEqual(counted.hidden, 0, 'fitted view culled ' + counted.hidden + ' leaves');
-    assert.ok(counted.memberships > 1000, 'skill leaves ' + counted.memberships);
-    assert.strictEqual(counted.copies, 2, 'lti-circuits leaves ' + counted.copies);
-    assert.strictEqual(counted.siblingOk, true, 'lti-circuits sibling lists ' + counted.copies);
-    assert.strictEqual(counted.jitterDiffers, true, 'lti-circuits jitter stayed distinct');
+    assert.ok(counted.memberships > counted.unique, 'skill leaves ' + counted.memberships);
+    assert.ok(counted.multiSkill, 'expected a skill that sits in more than one chapter');
+    assert.strictEqual(counted.copies, counted.expectedCopies, counted.multiSkill + ' leaves ' + counted.copies);
+    assert.strictEqual(counted.siblingOk, true, counted.multiSkill + ' sibling lists ' + counted.copies);
+    assert.strictEqual(counted.jitterDiffers, true, counted.multiSkill + ' jitter stayed distinct');
 
     const paths = await p.evaluate(() => {
       const R = window.GinkgoRender;

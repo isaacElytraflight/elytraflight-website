@@ -24,7 +24,6 @@ CONTENT = [
     "public/skilltree/manifest.json",
     "public/skilltree/skills.f25abd9f.json",
     "public/skilltree/collections.6c18ba13.json",
-    "tools/skilltree-content/reference_allowlist.txt",
     "tools/skilltree-content/me132_b1_gen.py",
     "tools/skilltree-content/sg057_g1_gen.py",
     "tools/skilltree-content/banklib.py",
@@ -78,7 +77,7 @@ class ContentPathTests(unittest.TestCase):
         self.assertIn("content-only", why)
 
     def test_docs_skip_and_js_runs(self):
-        self.assertFalse(run_gates.decide_browser(["docs/skill-tree-content-SOP.md", "tools/skilltree-content/reference_allowlist.txt"], None)[0])
+        self.assertFalse(run_gates.decide_browser(["docs/skill-tree-content-SOP.md", "skilltree/collections.json"], None)[0])
         self.assertTrue(run_gates.decide_browser(["docs/notation.md", "public/skilltree/index.html"], None)[0])
         self.assertTrue(run_gates.decide_browser(["public/skilltree/tests/test-content.js"], None)[0])
         self.assertTrue(run_gates.decide_browser(["tools/skilltree-content/run_gates.py"], None)[0])

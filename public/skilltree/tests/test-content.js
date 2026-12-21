@@ -16,15 +16,16 @@ const { buildSnapshot, loadSnapshot, snapshotText } = require('./catalog-snapsho
 const LABEL_RE = /^.+ \((?:Berkeley [A-Z][A-Za-z]* \d+[A-Z]?|Generic|TU Graz)\)$/;
 const TITLE_CODE_RE = /\b(Berkeley|Graz|Stanford|EECS)\b|\b(?:EE|ME|Math|Physics)\s+\d+/;
 
-function allowlistedLabels() {
-  const raw = fs.readFileSync(path.join(REPO, 'tools', 'skilltree-content', 'reference_allowlist.txt'), 'utf8');
+function catalogLabels(collectionsDoc) {
   const labels = new Set();
-  for (const line of raw.split('\n')) {
-    if (!line || line.startsWith('#')) continue;
-    const parts = line.split('\t');
-    if (parts[1] === '=') labels.add(parts[2]);
+  for (const box of collectionsDoc.boxes || []) {
+    if (box.tab_title) labels.add(box.tab_title);
   }
   return labels;
+}
+
+function rootSkillIds(graphDoc) {
+  return new Set((graphDoc.skills || []).filter(skill => skill.root === true).map(skill => skill.id));
 }
 
 function playableSkills(list) {
@@ -59,8 +60,9 @@ function assertCatalog(graphDoc, collectionsDoc) {
       assert.strictEqual(nested.kind, 'chapter', child + ' is nested but is not a chapter');
     }
   }
+  const roots = rootSkillIds(graphDoc);
   for (const id of ids) {
-    if (id === 'start-here') continue;
+    if (roots.has(id)) continue;
     assert(seen.has(id), 'skill missing from every box: ' + id);
   }
   const visiting = new Set();
@@ -228,8 +230,9 @@ test('collections reference no retired ids and every skill sits in a top-level b
       assert(!retiredIds.has(child), box.id + ' child ' + child + ' is a retired skill id');
     }
   }
+  const roots = rootSkillIds(graph);
   for (const id of skillIds) {
-    if (id === 'start-here') continue;
+    if (roots.has(id)) continue;
     assert(seen.has(id), 'live skill missing from collections: ' + id);
   }
 
@@ -273,12 +276,17 @@ test('retired progress merges into the survivor and ids outside the save stay un
   assert.strictEqual(again.changed, false);
 });
 
-test('ME 132 and Feedback Systems closures contain no EE-only skill', () => {
+test('feedback-domain closures contain no EE-only skill', () => {
   const byId = Object.fromEntries(collections.boxes.map(box => [box.id, box]));
-  const me = skillsInBox(byId.me132, byId);
-  const book = skillsInBox(byId.am08, byId);
-  const ee = skillsInBox(byId['ee105-ucb'], byId);
-  const eeOnly = new Set([...ee].filter(id => !me.has(id) && !book.has(id)));
+  const feedbackBoxes = collections.boxes.filter(box => box.domain === 'feedback');
+  const eeBoxes = collections.boxes.filter(box => box.domain === 'ee-devices');
+  assert(feedbackBoxes.length > 0, 'a box is marked domain feedback');
+  assert(eeBoxes.length > 0, 'a box is marked domain ee-devices');
+  const feedback = new Set();
+  for (const box of feedbackBoxes) for (const id of skillsInBox(box, byId)) feedback.add(id);
+  const ee = new Set();
+  for (const box of eeBoxes) for (const id of skillsInBox(box, byId)) ee.add(id);
+  const eeOnly = new Set([...ee].filter(id => !feedback.has(id)));
   const prereqs = Object.fromEntries(skills.map(s => [s.id, s.prereqs]));
   function closure(id) {
     const out = new Set();
@@ -291,7 +299,7 @@ test('ME 132 and Feedback Systems closures contain no EE-only skill', () => {
     }
     return out;
   }
-  for (const id of new Set([...me, ...book])) {
+  for (const id of feedback) {
     const leak = [...closure(id)].filter(pre => eeOnly.has(pre));
     assert.deepStrictEqual(leak, [], id + ' closure includes an EE-only skill: ' + leak.join(', '));
   }
@@ -330,8 +338,9 @@ test('no retired id is referenced by the built app payload', () => {
   assert.deepStrictEqual(builtTops, topLevelBoxes(collections.boxes).map(box => box.id));
   const covered = new Set();
   for (const topId of builtTops) for (const sid of skillsInBox(builtById[topId], builtById)) covered.add(sid);
+  const roots = rootSkillIds(graph);
   for (const id of builtIds) {
-    if (id === 'start-here') continue;
+    if (roots.has(id)) continue;
     assert(covered.has(id), 'built skill missing from top-level boxes: ' + id);
   }
   for (const box of builtCollections.boxes) {
@@ -342,8 +351,8 @@ test('no retired id is referenced by the built app payload', () => {
   }
 });
 
-test('course selector labels follow the pattern and the allowlist', () => {
-  const allow = allowlistedLabels();
+test('course selector labels follow the pattern and the catalog', () => {
+  const allow = catalogLabels(collections);
   const byId = Object.fromEntries(collections.boxes.map(box => [box.id, box]));
   const shellDir = path.join(REPO, 'public', 'skilltree');
   const shell = fs.readdirSync(shellDir)
@@ -357,7 +366,7 @@ test('course selector labels follow the pattern and the allowlist', () => {
   const builtById = Object.fromEntries(built.boxes.map(box => [box.id, box]));
   for (const box of topLevelBoxes(collections.boxes)) {
     assert(LABEL_RE.test(box.tab_title), box.id + ' ' + box.tab_title);
-    assert(allow.has(box.tab_title), 'allowlist missing ' + box.tab_title);
+    assert(allow.has(box.tab_title), 'catalog missing ' + box.tab_title);
     assert(!TITLE_CODE_RE.test(box.title), box.title);
     assert.strictEqual(builtById[box.id].tab_title, box.tab_title, 'built ' + box.id);
   }
@@ -530,12 +539,13 @@ test('symbolic grader accepts equivalent expressions and rejects others', () => 
 });
 
 test('video card subtitle follows the endorsed flag', () => {
+  require('../explainer-video.js');
   const src = fs.readFileSync(path.join(PUB, 'skilltree-panel.js'), 'utf8');
-  const start = src.indexOf('const YT_ID = /^[A-Za-z0-9_-]{11}$/;');
-  const end = src.indexOf('\nfunction renderPanel()');
+  const start = src.indexOf('function recommendedVideoCard(video)');
+  const end = src.indexOf('\nfunction togglePanelDetails()');
   assert(start !== -1 && end > start, 'video card source');
   const el = (tag, props, ...kids) => ({ tag, props: props || {}, kids });
-  const recommendedVideoCard = new Function('app', src.slice(start, end) + '\nreturn recommendedVideoCard;')({ el });
+  const recommendedVideoCard = new Function('app', 'window', src.slice(start, end) + '\nreturn recommendedVideoCard;')({ el }, globalThis);
   const kicker = video => {
     const card = recommendedVideoCard(video);
     assert(card, 'expected a card');

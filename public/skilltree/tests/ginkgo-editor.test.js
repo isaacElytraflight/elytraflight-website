@@ -37,17 +37,33 @@ async function editor(ctx) {
     const shape = await p.evaluate(() => window.__ginkgoEditor.shape());
     const courseIds = await p.evaluate(() => window.__ginkgoEditor.courseIds());
     assert.strictEqual(shape.version, 1);
-    assert.strictEqual(shape.trunk.height, 820);
-    assert.deepStrictEqual(shape.limbs.map(l => l.discipline), [
-      'Mechanical Eng.', 'Physics', 'Electrical Eng.', 'Pure Math', 'CS', 'Engineering Mathematics'
-    ]);
-    assert.deepStrictEqual(coursesOn(shape, 'cs'), ['cs61a', 'cs61b', 'cs61c', 'cs70', 'cs189']);
-    assert.deepStrictEqual(coursesOn(shape, 'pure-math'), ['math51', 'math52', 'math53', 'math54']);
-    assert.deepStrictEqual(coursesOn(shape, 'physics'), ['physics7a', 'physics7b', 'physics7c']);
-    assert.deepStrictEqual(coursesOn(shape, 'electrical'), ['ee64', 'ee66', 'ee105-ucb']);
-    assert.deepStrictEqual(coursesOn(shape, 'eng-math'), ['eecs126', 'eecs127', 'nlo-tugraz', 'ee120']);
-    assert.deepStrictEqual(coursesOn(shape, 'mechanical'), ['me132']);
+    assert.ok(shape.trunk && shape.trunk.height > 0, 'seed trunk height');
+    assert.ok(Array.isArray(shape.limbs) && shape.limbs.length > 0, 'seed limbs');
+    assert.ok(shape.limbs.every(limb => limb.id && limb.discipline), 'each limb has an id and a discipline');
+    assert.ok(shape.limbs.every(limb => coursesOn(shape, limb.id).length > 0), 'each limb has at least one shoot');
     assert.deepStrictEqual(shape.shoots.map(s => s.course).sort(), courseIds);
+    // Fixture values stay independent of the live tree-shape.json export.
+    const fixture = {
+      version: 1,
+      leaf_scale: 8,
+      trunk: { height: 360, base_half_width: 30, top_half_width: 10 },
+      limbs: [
+        { id: 'north', discipline: 'Fixture North', base_t: 0.55, side: 'left', angle: 40, length: 180, bend: -12 },
+        { id: 'south', discipline: 'Fixture South', base_t: 0.72, side: 'right', angle: 36, length: 160, bend: 10 }
+      ],
+      shoots: [
+        { id: 'shoot-a', limb: 'north', t: 0.85, angle: 6, length: 60, course: courseIds[0] },
+        { id: 'shoot-b', limb: 'south', t: 0.8, angle: -8, length: 55, course: courseIds[1] || courseIds[0] }
+      ]
+    };
+    await loadEditorShape(p, fixture);
+    const loaded = await p.evaluate(() => window.__ginkgoEditor.shape());
+    assert.strictEqual(loaded.version, fixture.version);
+    assert.strictEqual(loaded.trunk.height, fixture.trunk.height);
+    assert.deepStrictEqual(loaded.limbs.map(limb => limb.discipline), fixture.limbs.map(limb => limb.discipline));
+    assert.deepStrictEqual(coursesOn(loaded, 'north'), [fixture.shoots[0].course]);
+    assert.deepStrictEqual(coursesOn(loaded, 'south'), [fixture.shoots[1].course]);
+    await loadEditorShape(p, shape);
     const cs61a = await p.evaluate(async () => {
       const manifest = await (await fetch('../manifest.json')).json();
       const collections = await (await fetch('../' + manifest.collections.file)).json();

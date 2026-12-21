@@ -63,7 +63,6 @@ CONTENT_FILES = {
     "docs/dedupe-decisions.json",
     "docs/notation.md",
     "docs/sources.md",
-    "tools/skilltree-content/reference_allowlist.txt",
 }
 AUTHORING_FILES = {
     "banklib.py",
@@ -169,8 +168,6 @@ def is_content_path(path):
         return False
     if path == "public/skilltree/index.html" or path.endswith(".js"):
         return False
-    if path.startswith("tools/skilltree-content/") and not is_authoring_source(path):
-        return path == "tools/skilltree-content/reference_allowlist.txt"
     if path in CONTENT_FILES or any(path.startswith(prefix) for prefix in CONTENT_PREFIXES):
         return True
     if PUBLISHED_GRAPH.match(path):
