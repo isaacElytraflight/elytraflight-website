@@ -80,8 +80,14 @@ async function init() {
   const placeBtn = app.$('btnPlace');
   if (placeBtn) placeBtn.addEventListener('click', () => app.startDiagnostic());
   app.syncPlaceButton();
-  if (app.profileStandalone()) app.cleanProfileUrl();
-  else app.bootFocus();
+  if (app.profileStandalone()) {
+    if (window.SkillgroveLazy) {
+      await window.SkillgroveLazy.load('profile');
+      // Export, import, and reset live on the profile page and stay synchronous.
+      await window.SkillgroveLazy.load('io');
+    }
+    app.cleanProfileUrl();
+  } else app.bootFocus();
   app.$('playableNote').textContent = `${app.playable.length} of ${app.skills.length} skills ready`;
   const savedUi = app.readUi();
   if (savedUi.view === 'grid') app.filter.view = 'grid';
@@ -296,15 +302,15 @@ async function init() {
     },
     profile: {
       ready: () => app.leaderboardReady,
-      skillsCompleted: app.skillsCompleted,
-      href: app.publicProfileHref
+      skillsCompleted: () => app.skillsCompleted(),
+      href: username => app.publicProfileHref(username)
     }
   };
   
   const authReady = window.SkillgroveAuth ? window.SkillgroveAuth.init() : null;
   app.syncProfileLink();
   try { window.SkillgroveTelemetry && window.SkillgroveTelemetry.start(); } catch (e) { }
-  await app.loadLeaderboard();
+  if (app.profileStandalone()) await app.loadLeaderboard();
   if (authReady) await authReady;
   if (app.profileStandalone()) {
     try {
@@ -318,10 +324,14 @@ async function init() {
       if (loading.parentNode) loading.remove();
     }
   }
-  app.resumeSavedExam();
+  await Promise.resolve(app.resumeSavedExam());
   app.syncTreeMount();
-  app.maybeAutoTour();
+  await Promise.resolve(app.maybeAutoTour());
   if (window.__skillgrove) window.__skillgrove.tourReady = true;
+  if (!app.profileStandalone()) {
+    const kickLeaderboard = () => { Promise.resolve(app.loadLeaderboard()).catch(() => {}); };
+    setTimeout(kickLeaderboard, 1200);
+  }
 }
 
 app.BASE_URL = BASE_URL;

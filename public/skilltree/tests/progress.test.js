@@ -10,13 +10,19 @@ async function transfer(ctx) {
     assert,
     sleep,
     waitForAppReady,
-    newPage,
+    newPage: openPage,
     store,
     T,
     now,
     DAY,
     test,
   } = ctx;
+  /** Export and import stay synchronous once skilltree-io.js is present. */
+  async function newPage(seed, opts) {
+    const p = await openPage(seed, opts);
+    await p.evaluate(() => window.SkillgroveLazy.load('io'));
+    return p;
+  }
   await test('export / import merge', async () => {
     const p = await newPage(T({ bode: { tier: 2, lastPracticed: now - 2 * DAY, history: [] } }));
     const exported = await p.evaluate(() => {

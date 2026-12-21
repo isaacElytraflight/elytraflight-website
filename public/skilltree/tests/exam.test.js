@@ -14,10 +14,16 @@ async function session(ctx) {
     sleep,
     routeRequest,
     waitForAppReady,
-    newPage,
+    newPage: openPage,
     now,
     test,
   } = ctx;
+  /** Exam hooks stay synchronous once the module is present. Load it before these tests call them. */
+  async function newPage(seed, opts) {
+    const p = await openPage(seed, opts);
+    await p.evaluate(() => window.SkillgroveLazy.load('exam'));
+    return p;
+  }
   async function openExamSibling(p) {
     const p2 = await p._ctx.newPage();
     await p2.setViewport({ width: 1280, height: 800 });
@@ -43,6 +49,7 @@ async function session(ctx) {
     p2.on('request', req => routeRequest(req, p2, {}));
     await p2.goto(BASE_URL, { waitUntil: 'domcontentloaded', timeout: 30000 });
     await waitForAppReady(p2);
+    await p2.evaluate(() => window.SkillgroveLazy.load('exam'));
     await sleep(500);
     return p2;
   }
@@ -1352,9 +1359,15 @@ async function graded(ctx) {
     assert,
     FIXTURE,
     waitForAppReady,
-    newPage,
+    newPage: openPage,
     test,
   } = ctx;
+  /** Exam hooks stay synchronous once the module is present. Load it before these tests call them. */
+  async function newPage(seed, opts) {
+    const p = await openPage(seed, opts);
+    await p.evaluate(() => window.SkillgroveLazy.load('exam'));
+    return p;
+  }
   const PRACTICE_EXAM = JSON.parse(fs.readFileSync(path.join(FIXTURE, 'practice-exams', 'sample.json'), 'utf8'));
 
   await test('exam load speed distribution matches sampleEvenly', async () => {

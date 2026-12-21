@@ -186,7 +186,7 @@ async function virtual(ctx) {
       const id = sg.playableIds()[0];
       await sg.qa.fetchBank(id);
       const qs = sg.qa.bankCache()[id].filter(q => q && q.round === 1).slice(0, 1);
-      sg.qa.startQuiz(id, qs[0] && qs[0].round || 1, 'practice', qs);
+      await sg.qa.startQuiz(id, qs[0] && qs[0].round || 1, 'practice', qs);
     });
     await sleep(50);
     const parked = await p.evaluate(() => window.__skillgrove.dom());

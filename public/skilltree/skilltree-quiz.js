@@ -75,6 +75,7 @@ function prepareQ(q) {
 
 async function doStartQuiz(id, round, mode) {
   if (bankLoading) return;
+  if (typeof app.ensureQuizRuntime === 'function') await app.ensureQuizRuntime();
   const epoch = app.quizEpoch;
   if (mode === 'practice' || mode === 'challenge') {
     stopQuizSounds();
@@ -230,6 +231,7 @@ async function openDiagnosticQuestion(id) {
 
 async function startDiagnostic(force) {
   if (diagBusy || !window.PlacementNav) return;
+  if (typeof app.ensureQuizRuntime === 'function') await app.ensureQuizRuntime();
   diagBusy = true;
   try {
     const place = app.progress.placement;
@@ -354,6 +356,12 @@ function renderPlacementSummaryBody() {
 }
 
 function startQuiz(id, round, mode, qs) {
+  if (window.SkillgroveLazy && typeof app.ensureQuizRuntime === 'function' && !window.SkillgroveLazy.loaded('calc')) {
+    return app.ensureQuizRuntime(qs).then(() => startQuiz(id, round, mode, qs));
+  }
+  if (qs && qs.some(q => q && q.type === 'code') && window.SkillgroveLazy && !window.SkillgroveLazy.loaded('code')) {
+    return window.SkillgroveLazy.load('code').then(() => startQuiz(id, round, mode, qs));
+  }
   app.quizEpoch++;
   quiz = { id, round, mode, items: qs.map(prepareQ), i: 0, result: null, t0: Date.now() };
   app.quizOpen = true;
@@ -577,6 +585,9 @@ function fillQuestionBody(card, it, hooks) {
 
 function renderQuiz() {
   const Q = quiz; if (!Q) return;
+  if (window.SkillgroveLazy && typeof app.ensureQuizRuntime === 'function' && !window.SkillgroveLazy.loaded('calc')) {
+    return app.ensureQuizRuntime(Q.items).then(() => renderQuiz());
+  }
   noteQuizTools();
   if (Q.summary) { renderPlacementSummaryBody(); return; }
   const s = app.byId[Q.id]; quizEl.style.cssText = app.colorOf(s.id);

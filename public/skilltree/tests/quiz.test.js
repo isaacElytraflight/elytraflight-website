@@ -692,6 +692,7 @@ async function openState(ctx) {
     const p = await newPage();
     try {
       await openSkill(p, 'bode');
+      await p.evaluate(() => window.SkillgroveLazy.ensureQuizRuntime());
       const failed = await p.evaluate(() => {
         try {
           window.__skillgrove.qa.startQuiz('no-such-skill', 1, 'practice', [{ prompt: 'x' }]);
@@ -920,7 +921,7 @@ async function openState(ctx) {
     assert.strictEqual(nightInvalid.border, nightInvalid.bad, 'night invalid formula border uses the error color ' + JSON.stringify(nightInvalid));
     await night._ctx.close();
 
-    const phone = await newPage({}, { viewport: { width: 390, height: 600 } });
+    const phone = await newPage(null, { viewport: { width: 390, height: 600 } });
     await startSymbolicQuiz(phone, [symbolicQuestion('sym-phone', 'x')]);
     const phoneSnap = await phone.evaluate(() => {
       const host = document.getElementById('exprIn');
@@ -943,7 +944,10 @@ async function openState(ctx) {
 
   await test('formula question falls back to a plain input when MathQuill is unavailable', async () => {
     const p = await newPage();
-    await p.evaluate(() => { window.MathQuill = undefined; });
+    await p.evaluate(() => {
+      window.MathQuill = undefined;
+      if (window.SkillgroveLazy && window.SkillgroveLazy.disableMathQuill) window.SkillgroveLazy.disableMathQuill();
+    });
     await startSymbolicQuiz(p, [symbolicQuestion('sym-fallback', 'x^2')]);
     const snap = await p.evaluate(() => {
       const host = document.getElementById('exprIn');

@@ -10,7 +10,7 @@ async function page(ctx) {
     assert,
     sleep,
     waitForAppReady,
-    newPage,
+    newPage: openPage,
     store,
     T,
     now,
@@ -18,6 +18,12 @@ async function page(ctx) {
     openOwnProfile,
     test,
   } = ctx;
+  /** Export, import, and reset stay synchronous once skilltree-io.js is present. */
+  async function newPage(seed, opts) {
+    const p = await openPage(seed, opts);
+    await p.evaluate(() => window.SkillgroveLazy.load('io'));
+    return p;
+  }
   await test('profile page keeps export, import, and the reset confirm', async () => {
     const p = await newPage(T({ bode: { tier: 2, lastPracticed: now - DAY, history: [] } }));
     assert.strictEqual(await p.$('#btnSettings'), null);
