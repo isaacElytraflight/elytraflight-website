@@ -406,8 +406,8 @@
 
   function clientSize() {
     /* A zoom sweep already knows the box. Re-reading clientWidth there flushes
-       layout of the whole tree. Fit, home, and paint read the live box so a
-       resize cannot leave a stale camera. */
+       layout of the whole tree. Fit and home read the live box so a resize
+       cannot leave a stale camera. */
     if (!readLiveSize && interacting && sizeCache) return sizeCache;
     var next = {
       w: Math.max(1, svg && svg.clientWidth || 1),
@@ -453,6 +453,9 @@
   /** Capture the settled tree after paint so the next zoom can scale a bitmap. */
   function scheduleZoomBitmap() {
     if (!svg || !model || covered || !root.GinkgoRender || !root.GinkgoRender.ensureZoomBitmap) return;
+    /* A pan paint runs every frame. Capturing then would serialize the tree
+       on the gesture and the snapshot would be stale as soon as the camera moved. */
+    if ((drag && drag.moved) || wheelPanTimer) return;
     cancelZoomBitmap();
     var gen = zoomBitmapGen;
     zoomBitmapTimer = setTimeout(function () {
@@ -490,18 +493,6 @@
   }
 
   function paint() {
-    if (!svg || !model || covered || !root.GinkgoRender) return;
-    /* A fit or settle paint can land before the resize observer clears the
-       zoom-sweep size cache. Read the live box so the camera matches the SVG. */
-    readLiveSize = true;
-    try {
-      paintNow();
-    } finally {
-      readLiveSize = false;
-    }
-  }
-
-  function paintNow() {
     if (!svg || !model || covered || !root.GinkgoRender) return;
     hideZoomBitmap();
     if (paintRaf) {
