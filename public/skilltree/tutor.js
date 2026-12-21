@@ -1007,6 +1007,7 @@
   async function sendProxy(text, snap) {
     const epoch = treeEpoch;
     const parentId = core.discussionAttachId(state.tree);
+    const parentNode = parentId ? state.tree.nodes.filter(node => node.id === parentId)[0] : null;
     const prior = priorMessages(parentId);
     const note = currentNote(snap);
     const student = addTreeNode('student', text, parentId);
@@ -1038,7 +1039,8 @@
     const data = res ? await readJson(res) : null;
     if (treeEpoch !== epoch) return;
     const liveId = student ? livePendingId(student) : pendingId;
-    const replyParent = liveId || parentId;
+    const liveParent = parentNode ? livePendingId(parentNode) : null;
+    const replyParent = liveId || liveParent;
     if (data && data.error === 'cap') {
       landReply("Today's free tutor allowance is used. It resets tomorrow.", replyParent, liveId, epoch);
       return;
