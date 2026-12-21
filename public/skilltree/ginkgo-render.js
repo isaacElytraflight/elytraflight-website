@@ -2174,13 +2174,17 @@
     }
     var selected = options && options.selected;
     var selectedId = selected && (selected.kind === 'skill' || selected.kind === 'leaf') ? selected.id : '';
+    var focusKey = options && options.focusKey || '';
+    var index = worldIndex(world);
     if (selectedId && model.leafIndex.bySkill && model.leafIndex.bySkill[selectedId]) {
       var copies = model.leafIndex.bySkill[selectedId];
-      var index = worldIndex(world);
       for (var s = 0; s < copies.length; s++) {
         var kept = index.leaves[copies[s].key];
         if (kept && kept.getAttribute('data-keep') !== '1') kept.setAttribute('data-keep', '1');
       }
+    }
+    if (focusKey && index.leaves[focusKey] && index.leaves[focusKey].getAttribute('data-keep') !== '1') {
+      index.leaves[focusKey].setAttribute('data-keep', '1');
     }
     /* The settle paint redraws the canvas. While a zoom snapshot covers the
        tree, skip that raster so the LOD-out frame stays on the compositor. */
@@ -5489,18 +5493,54 @@
     }
     if (state && state.focusLeaf && state.focusLeaf.isConnected && document.activeElement !== state.focusLeaf) {
       var active = document.activeElement;
-      var worldNow = svg && svg.querySelector('#treeWorld');
-      var band = worldNow && worldNow.dataset.lod;
-      var hiddenLeaf = state.focusLeaf.style.display === 'none'
-        || (band && band !== 'near' && state.focusLeaf.classList && state.focusLeaf.classList.contains('leaf')
-          && state.focusLeaf.getAttribute('data-keep') !== '1');
       /* Restore focus only when the snapshot hid it. A Tab or click that moved
-         focus while the snapshot was up keeps the new target. A leaf that LOD
-         hid is no longer a keyboard stop. */
+         focus while the snapshot was up keeps the new target. */
       var focusLost = !active || active === document.body || active === document.documentElement;
-      if (!hiddenLeaf && focusLost && state.focusLeaf.focus) state.focusLeaf.focus({ preventScroll: true });
+      if (focusLost && leafIsKeyboardStop(svg, state.focusLeaf) && state.focusLeaf.focus) {
+        state.focusLeaf.focus({ preventScroll: true });
+      } else if (focusLost) {
+        /* Settle hides the snapshot before the draw marks the focused leaf
+           kept. Hold that leaf and restore after the draw, and only if it
+           is still a visible keyboard stop. */
+        state.pendingFocus = state.focusLeaf;
+      }
     }
     if (state) state.focusLeaf = null;
+  }
+
+  /** True when a leaf can take keyboard focus at the current LOD. */
+  function leafIsKeyboardStop(svg, leaf) {
+    if (!leaf || !leaf.isConnected || leaf.style.display === 'none') return false;
+    var world = svg && svg.querySelector('#treeWorld');
+    var band = world && world.dataset.lod;
+    if (band && band !== 'near' && leaf.classList && leaf.classList.contains('leaf')
+      && leaf.getAttribute('data-keep') !== '1') return false;
+    return true;
+  }
+
+  /**
+   * Restore a leaf focus that was waiting for the settle draw to mark it kept.
+   * A leaf that LOD still hides stays unfocused.
+   */
+  function restoreZoomFocus(svg) {
+    var state = svg && zoomStates && zoomStates.get(svg);
+    if (!state || !state.pendingFocus) return;
+    var leaf = state.pendingFocus;
+    state.pendingFocus = null;
+    var active = document.activeElement;
+    var focusLost = !active || active === document.body || active === document.documentElement;
+    if (focusLost && leafIsKeyboardStop(svg, leaf) && leaf.focus) leaf.focus({ preventScroll: true });
+  }
+
+  /**
+   * Leaf key the settle draw must keep visible. Snapshot hide can drop focus
+   * before that draw, so the pending leaf is included as well as the live one.
+   */
+  function zoomPendingFocusKey(svg) {
+    var state = svg && zoomStates && zoomStates.get(svg);
+    var leaf = state && state.pendingFocus;
+    if (!leaf || !leaf.getAttribute) return '';
+    return leaf.getAttribute('data-leaf') || '';
   }
 
   function dropZoomCanvas(slot) {
@@ -5578,8 +5618,51 @@
     var hideLeaves = (band === 'mid' || band === 'far')
       ? '<style>.leaf:not([data-keep="1"]){display:none}</style>'
       : '';
-    var markup = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h
-      + '" viewBox="0 0 ' + w + ' ' + h + '">' + hideLeaves + svg.innerHTML + '</svg>';
+    var svgOpen = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h
+      + '" viewBox="0 0 ' + w + ' ' + h + '">';
+    /* Live order is wood, then the leaf canvas, then labels. One raster keeps
+       the wood and the labels. The capture-time leaves go on top of that
+       raster, then the recorded label boxes are painted again. */
+    var markup = svgOpen + hideLeaves + svg.innerHTML + '</svg>';
+    /* Record label boxes now, in viewport pixels. The camera can move before
+       the raster finishes, and those boxes put labels back above the leaves.
+       Badge attributes are already world boxes, so this skips a layout read. */
+    var labelRects = [];
+    var camK = cam.k;
+    var badges = svg.querySelectorAll('#labelLayers .label-badge');
+    for (var li = 0; li < badges.length; li++) {
+      var badge = badges[li];
+      var x0 = parseFloat(badge.getAttribute('data-x0'));
+      var y0 = parseFloat(badge.getAttribute('data-y0'));
+      var x1 = parseFloat(badge.getAttribute('data-x1'));
+      var y1 = parseFloat(badge.getAttribute('data-y1'));
+      if (!(x1 > x0) || !(y1 > y0)) continue;
+      labelRects.push({
+        x: cam.x + x0 * camK - 2,
+        y: cam.y + y0 * camK - 2,
+        w: (x1 - x0) * camK + 4,
+        h: (y1 - y0) * camK + 4
+      });
+    }
+    var looseText = svg.querySelectorAll('#labelLayers text');
+    for (var ti = 0; ti < looseText.length; ti++) {
+      var textNode = looseText[ti];
+      if (textNode.closest && textNode.closest('.label-badge')) continue;
+      var tx = parseFloat(textNode.getAttribute('x'));
+      var ty = parseFloat(textNode.getAttribute('y'));
+      var font = parseFloat(textNode.getAttribute('font-size')) || 12;
+      if (!isFinite(tx) || !isFinite(ty)) continue;
+      var chars = (textNode.textContent || '').length;
+      var tw = Math.max(font, chars * font * 0.62);
+      var anchor = textNode.getAttribute('text-anchor') || 'start';
+      var left = anchor === 'end' ? tx - tw : (anchor === 'middle' ? tx - tw / 2 : tx);
+      labelRects.push({
+        x: cam.x + left * camK - 2,
+        y: cam.y + (ty - font) * camK - 2,
+        w: tw * camK + 4,
+        h: font * camK * 1.4 + 4
+      });
+    }
     for (var r = 0; r < parked.length; r++) {
       var spot = parked[r];
       if (!spot.parent) continue;
@@ -5606,19 +5689,35 @@
         canvas.height = 0;
         return false;
       }
-      /* Leaves sit under labels. Draw the captured leaf pixels first, then
-         the SVG raster, so wood and labels stay above the leaf canvas. */
+      /* Wood and labels first, then capture-time leaves, then the label boxes
+         again so leaves stay above the wood and under the labels. */
       if (!leafCopy) return canvas;
-      var stacked = document.createElement('canvas');
-      stacked.width = canvas.width;
-      stacked.height = canvas.height;
-      var stackCtx = stacked.getContext('2d');
+      var stackCtx = canvas.getContext('2d');
       if (!stackCtx) return canvas;
-      stackCtx.drawImage(leafCopy, 0, 0, stacked.width, stacked.height);
-      stackCtx.drawImage(canvas, 0, 0);
-      canvas.width = 0;
-      canvas.height = 0;
-      return stacked;
+      var sx = canvas.width / Math.max(1, w);
+      var sy = canvas.height / Math.max(1, h);
+      var patches = [];
+      for (var ri = 0; ri < labelRects.length; ri++) {
+        var rect = labelRects[ri];
+        var px = rect.x * sx;
+        var py = rect.y * sy;
+        var pw = Math.max(1, rect.w * sx);
+        var ph = Math.max(1, rect.h * sy);
+        var patch = document.createElement('canvas');
+        patch.width = Math.ceil(pw);
+        patch.height = Math.ceil(ph);
+        var patchCtx = patch.getContext('2d');
+        if (!patchCtx) continue;
+        patchCtx.drawImage(canvas, px, py, pw, ph, 0, 0, patch.width, patch.height);
+        patches.push({ canvas: patch, x: px, y: py });
+      }
+      stackCtx.drawImage(leafCopy, 0, 0, canvas.width, canvas.height);
+      for (var pi = 0; pi < patches.length; pi++) {
+        stackCtx.drawImage(patches[pi].canvas, patches[pi].x, patches[pi].y);
+        patches[pi].canvas.width = 0;
+        patches[pi].canvas.height = 0;
+      }
+      return canvas;
     }).then(function (canvas) {
       if (!canvas) return false;
       if (state.token !== token) {
@@ -5811,6 +5910,8 @@
     panBitmapMatches: panBitmapMatches,
     ensureZoomBitmap: ensureZoomBitmap,
     useZoomBitmap: useZoomBitmap,
+    restoreZoomFocus: restoreZoomFocus,
+    zoomPendingFocusKey: zoomPendingFocusKey,
     invalidateZoomBitmap: invalidateZoomBitmap,
     zoomBitmapVisible: zoomBitmapVisible,
     zoomBitmapReady: zoomBitmapReady,

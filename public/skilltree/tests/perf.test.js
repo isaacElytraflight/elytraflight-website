@@ -1001,7 +1001,7 @@ async function virtual(ctx) {
     await p._ctx.close();
   });
 
-  await test('LOD settle does not refocus a leaf hidden at mid or far', async () => {
+  await test('LOD settle restores focus only to a visible kept leaf', async () => {
     const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
     await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats().leaves > 8);
     const report = await p.evaluate(async () => {
@@ -1026,17 +1026,116 @@ async function virtual(ctx) {
       await new Promise((resolve) => setTimeout(resolve, 180));
       window.GinkgoLive.flushPaint();
       const active = document.activeElement;
+      const activeLeaf = active && active.classList && active.classList.contains('leaf') ? active : null;
       return {
         lod: window.GinkgoLive.stats().lod,
         key: key,
         hidden: !!(leaf && getComputedStyle(leaf).display === 'none'),
-        activeKey: active && active.getAttribute && active.getAttribute('data-leaf'),
-        activeHidden: !!(leaf && active === leaf)
+        activeKey: activeLeaf && activeLeaf.getAttribute('data-leaf'),
+        activeDisplay: activeLeaf ? getComputedStyle(activeLeaf).display : '',
+        activeKeep: activeLeaf && activeLeaf.getAttribute('data-keep'),
+        focusedHiddenLeaf: !!(leaf && active === leaf && getComputedStyle(leaf).display === 'none')
       };
     });
     assert.ok(report.lod === 'mid' || report.lod === 'far', JSON.stringify(report));
-    assert.strictEqual(report.hidden, true, JSON.stringify(report));
-    assert.strictEqual(report.activeHidden, false, 'settle refocused a leaf hidden by LOD: ' + JSON.stringify(report));
+    assert.strictEqual(report.focusedHiddenLeaf, false, 'settle refocused a leaf hidden by LOD: ' + JSON.stringify(report));
+    if (report.activeKey) {
+      assert.notStrictEqual(report.activeDisplay, 'none', 'settle focused a hidden leaf: ' + JSON.stringify(report));
+      assert.strictEqual(report.activeKeep, '1', 'settle focused a leaf without data-keep: ' + JSON.stringify(report));
+    }
+    await p._ctx.close();
+  });
+
+  await test('mid zoom settle restores focus to the kept keyboard leaf', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats().leaves > 8);
+    const report = await p.evaluate(async () => {
+      const svg = document.getElementById('ginkgoTree');
+      window.GinkgoLive.fit();
+      for (let i = 0; i < 16 && window.GinkgoLive.stats().lod !== 'near'; i++) {
+        window.GinkgoLive.zoomAt(1.15, svg.clientWidth / 2, svg.clientHeight / 2);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 160));
+      window.GinkgoLive.flushPaint();
+      const leaf = document.querySelector('#treeWorld .leaf[data-skill]');
+      if (leaf) {
+        leaf.setAttribute('tabindex', '0');
+        leaf.focus({ preventScroll: true });
+      }
+      const key = leaf && leaf.getAttribute('data-leaf');
+      for (let i = 0; i < 16 && window.GinkgoLive.stats().lod === 'near'; i++) {
+        window.GinkgoLive.zoomAt(0.82, svg.clientWidth / 2, svg.clientHeight / 2);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 180));
+      window.GinkgoLive.flushPaint();
+      const seed = document.querySelector('#treeWorld .leaf[data-skill]');
+      if (seed) window.GinkgoLive.highlight(seed.getAttribute('data-skill'), false);
+      window.GinkgoLive.flushPaint();
+      const kept = Array.prototype.find.call(
+        document.querySelectorAll('#treeWorld .leaf[data-skill]'),
+        (node) => getComputedStyle(node).display !== 'none'
+      );
+      if (kept) {
+        kept.setAttribute('tabindex', '0');
+        kept.focus({ preventScroll: true });
+      }
+      const keptKey = kept && kept.getAttribute('data-leaf');
+      window.GinkgoLive.zoomAt(1.04, svg.clientWidth / 2, svg.clientHeight / 2);
+      await new Promise((resolve) => setTimeout(resolve, 180));
+      window.GinkgoLive.flushPaint();
+      const active = document.activeElement;
+      return {
+        lod: window.GinkgoLive.stats().lod,
+        key: keptKey,
+        keep: kept && kept.getAttribute('data-keep'),
+        display: kept ? getComputedStyle(kept).display : '',
+        active: active && active.getAttribute && active.getAttribute('data-leaf')
+      };
+    });
+    assert.ok(report.lod === 'mid' || report.lod === 'far', JSON.stringify(report));
+    assert.ok(report.key, JSON.stringify(report));
+    assert.strictEqual(report.active, report.key, 'mid settle dropped keyboard focus: ' + JSON.stringify(report));
+    await p._ctx.close();
+  });
+
+  await test('mid zoom settle keeps keyboard focus on a visible leaf', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats().leaves > 8);
+    const report = await p.evaluate(async () => {
+      const svg = document.getElementById('ginkgoTree');
+      window.GinkgoLive.fit();
+      for (let i = 0; i < 16 && window.GinkgoLive.stats().lod !== 'near'; i++) {
+        window.GinkgoLive.zoomAt(1.15, svg.clientWidth / 2, svg.clientHeight / 2);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 160));
+      window.GinkgoLive.flushPaint();
+      svg.setAttribute('tabindex', '0');
+      svg.focus();
+      svg.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      const focused = document.activeElement;
+      const key = focused && focused.getAttribute && focused.getAttribute('data-leaf');
+      for (let i = 0; i < 16 && window.GinkgoLive.stats().lod === 'near'; i++) {
+        window.GinkgoLive.zoomAt(0.82, svg.clientWidth / 2, svg.clientHeight / 2);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 180));
+      window.GinkgoLive.flushPaint();
+      const active = document.activeElement;
+      const leaf = key && document.querySelector('#treeWorld .leaf[data-leaf="' + key + '"]');
+      return {
+        lod: window.GinkgoLive.stats().lod,
+        key: key,
+        active: active && active.getAttribute && active.getAttribute('data-leaf'),
+        keep: leaf && leaf.getAttribute('data-keep'),
+        display: leaf ? getComputedStyle(leaf).display : '',
+        activeHidden: !!(active && active.classList && active.classList.contains('leaf') && getComputedStyle(active).display === 'none')
+      };
+    });
+    assert.ok(report.lod === 'mid' || report.lod === 'far', JSON.stringify(report));
+    assert.ok(report.key, JSON.stringify(report));
+    assert.strictEqual(report.activeHidden, false, 'settle focused a hidden leaf: ' + JSON.stringify(report));
+    assert.strictEqual(report.active, report.key, 'mid settle dropped keyboard focus: ' + JSON.stringify(report));
+    assert.strictEqual(report.keep, '1', JSON.stringify(report));
+    assert.notStrictEqual(report.display, 'none', JSON.stringify(report));
     await p._ctx.close();
   });
 
@@ -1069,17 +1168,24 @@ async function virtual(ctx) {
         };
         await window.GinkgoRender.ensureZoomBitmap(svg, opts);
         const leafCopyAt = calls.findIndex((call) => call.fromLeaf);
-        let leafUnderSvg = false;
-        for (let i = 0; i < calls.length - 1; i++) {
-          if (calls[i].fromCopy && calls[i + 1].dest === calls[i].dest && !calls[i + 1].fromCopy && !calls[i + 1].fromLeaf) {
-            leafUnderSvg = true;
-          }
-        }
+        let stackOrder = [];
+        let stackDest = null;
+        calls.forEach((call) => {
+          if (call.fromCopy) stackDest = call.dest;
+        });
+        calls.forEach((call) => {
+          if (call.dest !== stackDest) return;
+          if (call.fromCopy) stackOrder.push('leaf');
+          else if (!call.fromLeaf) stackOrder.push('svg');
+        });
+        const leafAt = stackOrder.indexOf('leaf');
+        const labelRedraw = leafAt >= 0 && stackOrder.slice(leafAt + 1).indexOf('svg') >= 0;
         return {
           lod: opts.lod,
           leafCopyAt: leafCopyAt,
           leafVisible: !!(leaf && leaf.style.display !== 'none' && leaf.width > 0),
-          leafUnderSvg: leafUnderSvg,
+          stackOrder: stackOrder.join(','),
+          labelRedraw: labelRedraw,
           matched: window.GinkgoRender.zoomBitmapMatches(svg, opts)
         };
       } finally {
@@ -1089,7 +1195,8 @@ async function virtual(ctx) {
     assert.strictEqual(report.lod, 'mid', JSON.stringify(report));
     assert.strictEqual(report.leafVisible, true, 'the overview keeps the live leaf canvas: ' + JSON.stringify(report));
     assert.ok(report.leafCopyAt >= 0, 'mid capture copies the live leaf canvas: ' + JSON.stringify(report));
-    assert.strictEqual(report.leafUnderSvg, true, 'mid snapshot draws leaves before the SVG raster: ' + JSON.stringify(report));
+    assert.ok(report.stackOrder.indexOf('svg,leaf') === 0, 'mid snapshot draws the SVG before the leaves: ' + JSON.stringify(report));
+    assert.strictEqual(report.labelRedraw, true, 'mid snapshot redraws labels above the leaves: ' + JSON.stringify(report));
     assert.strictEqual(report.matched, true, JSON.stringify(report));
     await p._ctx.close();
   });

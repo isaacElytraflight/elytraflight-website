@@ -216,6 +216,19 @@
     };
   }
 
+  /** Leaf that currently holds keyboard focus, or the leaf waiting on settle. */
+  function keyboardFocusKey() {
+    var active = document.activeElement;
+    if (active && svg && svg.contains(active) && active.classList && active.classList.contains('leaf')
+      && active.getAttribute('data-skill')) {
+      return active.getAttribute('data-leaf') || '';
+    }
+    if (svg && root.GinkgoRender && root.GinkgoRender.zoomPendingFocusKey) {
+      return root.GinkgoRender.zoomPendingFocusKey(svg) || '';
+    }
+    return '';
+  }
+
   function drawOptions() {
     /* One size read per draw. The overview canvas reuses it so a restore
        paint does not flush layout again just to size the leaf canvas. */
@@ -234,7 +247,7 @@
       selected: target ? { kind: target.kind === 'leaf' ? 'skill' : target.kind, id: target.id } : null,
       scaleLod: true,
       camera: { x: view.x, y: view.y, k: view.k },
-      focusKey: hoverKey || anchorKey || '',
+      focusKey: keyboardFocusKey() || hoverKey || anchorKey || '',
       stateGen: stateGen
     };
   }
@@ -551,6 +564,9 @@
     fastCamera = !flying && !crispHold && treeOnScreen();
     applyCamera();
     root.GinkgoRender.draw(svg, model, drawOptions());
+    /* The settle draw marks the keyboard leaf kept. Restore focus after that,
+       and only when the leaf is still a visible stop. */
+    if (root.GinkgoRender.restoreZoomFocus) root.GinkgoRender.restoreZoomFocus(svg);
     applyHoverCursor();
     refreshHoverKey();
     drawLinks();
