@@ -733,6 +733,29 @@ async function virtual(ctx) {
     if (mid.activeSkill) assert.strictEqual(mid.activeKeep, '1', JSON.stringify(mid));
     await p._ctx.close();
   });
+
+  await test('fit after a resize ignores the zoom size cache', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
+    await p.evaluate(() => {
+      const svg = document.getElementById('ginkgoTree');
+      window.GinkgoLive.zoomAt(1.05, svg.clientWidth / 2, svg.clientHeight / 2);
+    });
+    await p.setViewport({ width: 1100, height: 760 });
+    const fitted = await p.evaluate(() => {
+      window.GinkgoLive.fit();
+      const svg = document.getElementById('ginkgoTree');
+      return { cam: window.GinkgoLive.camera(), w: svg.clientWidth, h: svg.clientHeight };
+    });
+    await p.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const again = await p.evaluate(() => {
+      window.GinkgoLive.fit();
+      return window.GinkgoLive.camera();
+    });
+    assert.ok(Math.abs(fitted.cam.k - again.k) < 0.001, JSON.stringify({ fitted: fitted, again: again }));
+    assert.ok(Math.abs(fitted.cam.x - again.x) < 1 && Math.abs(fitted.cam.y - again.y) < 1, JSON.stringify({ fitted: fitted, again: again }));
+    await p._ctx.close();
+  });
 }
 
 module.exports = { motion, virtual };

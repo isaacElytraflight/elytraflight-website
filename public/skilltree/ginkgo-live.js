@@ -60,6 +60,7 @@
   var sizeCache = null;
   var paintRaf = 0;
   var interacting = false;
+  var readLiveSize = false;
   var interactTimer = 0;
   var groundStamp = '';
 
@@ -405,9 +406,9 @@
 
   function clientSize() {
     /* A zoom sweep already knows the box. Re-reading clientWidth there flushes
-       layout of the whole tree. Outside the sweep, read the live box so a
-       panel or resize cannot leave a stale camera. */
-    if (interacting && sizeCache) return sizeCache;
+       layout of the whole tree. Fit, home, and paint read the live box so a
+       resize cannot leave a stale camera. */
+    if (!readLiveSize && interacting && sizeCache) return sizeCache;
     var next = {
       w: Math.max(1, svg && svg.clientWidth || 1),
       h: Math.max(1, svg && svg.clientHeight || 1)
@@ -489,6 +490,18 @@
   }
 
   function paint() {
+    if (!svg || !model || covered || !root.GinkgoRender) return;
+    /* A fit or settle paint can land before the resize observer clears the
+       zoom-sweep size cache. Read the live box so the camera matches the SVG. */
+    readLiveSize = true;
+    try {
+      paintNow();
+    } finally {
+      readLiveSize = false;
+    }
+  }
+
+  function paintNow() {
     if (!svg || !model || covered || !root.GinkgoRender) return;
     hideZoomBitmap();
     if (paintRaf) {
@@ -635,7 +648,9 @@
     if (!model || !svg || covered) return;
     var b = model.bounds;
     var pad = 48;
+    readLiveSize = true;
     var size = clientSize();
+    readLiveSize = false;
     var bw = Math.max(1, b.maxX - b.minX);
     var bh = Math.max(1, b.maxY - b.minY);
     view.k = clamp(Math.min((size.w - pad * 2) / bw, (size.h - pad * 2) / bh), 0.05, 8);
@@ -653,7 +668,9 @@
     pressHit = null;
     if (preferSaved && restore()) return;
     if (!model || !svg || covered) return;
+    readLiveSize = true;
     var size = clientSize();
+    readLiveSize = false;
     var trunkH = model.trunk && model.trunk.height || 800;
     view.k = clamp(size.h * 0.62 / trunkH, 0.05, 8);
     view.x = size.w / 2;

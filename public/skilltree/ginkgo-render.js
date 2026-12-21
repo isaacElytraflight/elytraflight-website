@@ -4999,8 +4999,10 @@
         cancelAnimationFrame(sparkle.raf);
         sparkle.raf = 0;
       }
-      sparkle.paused = false;
-      sparkle.reason = 'offscreen';
+      /* Reduced motion stays paused even when no float bud is on screen.
+         Clearing the flag made a zoom into an empty patch look unpaused. */
+      sparkle.paused = motionReduced();
+      sparkle.reason = sparkle.paused ? 'reduced-motion' : 'offscreen';
       return;
     }
     var dpr = deviceRatio();
