@@ -1512,6 +1512,7 @@ async function live(ctx) {
       assert.strictEqual(generic.feedback, 'am08', JSON.stringify(generic));
       assert.strictEqual(generic.am08Leaf, true, 'generic view draws the textbook skill on the feedback shoot');
       assert.strictEqual(generic.meLeaf, false, 'generic view does not keep the Berkeley-only skill');
+      assert.strictEqual(await p.evaluate(() => window.GinkgoLive.fitSearchTarget('course', 'am08')), true);
       await p._ctx.close();
     }
   });

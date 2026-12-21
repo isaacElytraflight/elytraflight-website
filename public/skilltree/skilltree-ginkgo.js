@@ -179,21 +179,16 @@ function loadUniversityOverride(university) {
   const file = 'tree-shape.' + slug + '.json';
   const url = ginkgoAsset(file);
   return fetch(app.BASE_URL + url).then(res => {
-    if (!res.ok) {
+    if (res.status === 404) {
       ginkgoOverrideCache[slug] = null;
       return null;
     }
+    if (!res.ok) return null;
     return res.json().then(data => {
       ginkgoOverrideCache[slug] = data && typeof data === 'object' ? data : null;
       return ginkgoOverrideCache[slug];
-    }).catch(() => {
-      ginkgoOverrideCache[slug] = null;
-      return null;
-    });
-  }).catch(() => {
-    ginkgoOverrideCache[slug] = null;
-    return null;
-  });
+    }).catch(() => null);
+  }).catch(() => null);
 }
 
 /**
@@ -203,16 +198,23 @@ function loadUniversityOverride(university) {
 async function prepareGinkgoShape(baseShape) {
   if (baseShape) ginkgoBaseShape = cloneShape(baseShape);
   if (!ginkgoBaseShape) return null;
-  const gen = ++ginkgoShapeGen;
-  const university = app.activeUniversity ? app.activeUniversity() : 'generic';
-  let override = null;
-  if (university && university !== 'generic') {
-    override = await loadUniversityOverride(university);
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const gen = ginkgoShapeGen;
+    const university = app.activeUniversity ? app.activeUniversity() : 'generic';
+    let override = null;
+    if (university && university !== 'generic') {
+      override = await loadUniversityOverride(university);
+    }
+    if (gen !== ginkgoShapeGen) continue;
+    const current = app.activeUniversity ? app.activeUniversity() : 'generic';
+    if (current !== university) continue;
+    const Override = overrideApi();
+    if (!Override || !Override.applyShapeOverride) return cloneShape(ginkgoBaseShape);
+    return Override.applyShapeOverride(ginkgoBaseShape, override);
   }
-  if (gen !== ginkgoShapeGen) return null;
   const Override = overrideApi();
   if (!Override || !Override.applyShapeOverride) return cloneShape(ginkgoBaseShape);
-  return Override.applyShapeOverride(ginkgoBaseShape, override);
+  return Override.applyShapeOverride(ginkgoBaseShape, null);
 }
 
 /**
@@ -221,6 +223,7 @@ async function prepareGinkgoShape(baseShape) {
  */
 async function refreshGinkgoUniversity() {
   if (!app.ginkgoOwnsTree || !app.ginkgoOwnsTree()) return;
+  ginkgoShapeGen++;
   if (!window.GinkgoLive || !ginkgoBaseShape) return;
   if (window.GinkgoLive.rebuildLayout) window.GinkgoLive.rebuildLayout();
   const shape = await prepareGinkgoShape();

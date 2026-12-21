@@ -145,6 +145,43 @@
     return shoot;
   }
 
+  function usableNewLimb(patch, limbIds) {
+    if (typeof patch.id !== 'string' || !patch.id || limbIds[patch.id]) return null;
+    if (typeof patch.discipline !== 'string' || !patch.discipline) return null;
+    if (!isFiniteNumber(patch.base_t) || patch.base_t < 0 || patch.base_t > 1) return null;
+    if (patch.side !== 'left' && patch.side !== 'right') return null;
+    if (!isFiniteNumber(patch.angle)) return null;
+    if (!isFiniteNumber(patch.length) || patch.length <= 0) return null;
+    if (!isFiniteNumber(patch.bend)) return null;
+    var limb = {
+      id: patch.id,
+      discipline: patch.discipline,
+      base_t: patch.base_t,
+      side: patch.side,
+      angle: patch.angle,
+      length: patch.length,
+      bend: patch.bend
+    };
+    var label = readLabel(patch.label);
+    if (label) limb.label = label;
+    return limb;
+  }
+
+  function applyTrunkPatch(shape, trunk) {
+    if (!isObject(trunk) || !isObject(shape.trunk)) return;
+    if (isFiniteNumber(trunk.height) && trunk.height > 0) shape.trunk.height = trunk.height;
+    if (isFiniteNumber(trunk.base_half_width) && trunk.base_half_width > 0) shape.trunk.base_half_width = trunk.base_half_width;
+    if (isFiniteNumber(trunk.top_half_width) && trunk.top_half_width > 0) shape.trunk.top_half_width = trunk.top_half_width;
+  }
+
+  function applyStylePatch(shape, style) {
+    if (!isObject(style)) return;
+    if (!isObject(shape.style)) shape.style = {};
+    Object.keys(style).forEach(function (key) {
+      if (isFiniteNumber(style[key])) shape.style[key] = style[key];
+    });
+  }
+
   function limbIdSet(limbs) {
     var ids = Object.create(null);
     for (var i = 0; i < limbs.length; i++) {
@@ -190,13 +227,38 @@
     var shape = cloneShape(base);
     if (!isObject(override)) return shape;
 
+    applyTrunkPatch(shape, override.trunk);
+    applyStylePatch(shape, override.style);
+    if (isFiniteNumber(override.leaf_scale) && override.leaf_scale > 0) shape.leaf_scale = override.leaf_scale;
+
     var limbPatches = patchList(override.limbs);
+    var dropLimbs = Object.create(null);
     for (var i = 0; i < limbPatches.length; i++) {
       var limbPatch = limbPatches[i];
       if (typeof limbPatch.id !== 'string' || !limbPatch.id) continue;
+      if (limbPatch.remove === true) {
+        dropLimbs[limbPatch.id] = true;
+        continue;
+      }
       var limb = limbById(shape.limbs, limbPatch.id);
       if (!limb) continue;
       applyLimbPatch(limb, limbPatch);
+    }
+    if (Object.keys(dropLimbs).length) {
+      shape.limbs = shape.limbs.filter(function (item) { return item && !dropLimbs[item.id]; });
+      shape.shoots = shape.shoots.filter(function (shoot) { return shoot && !dropLimbs[shoot.limb]; });
+    }
+    var extraLimbs = Array.isArray(override.addLimbs) ? override.addLimbs : [];
+    for (var L = 0; L < extraLimbs.length; L++) {
+      if (!isObject(extraLimbs[L])) continue;
+      var addedLimb = usableNewLimb(extraLimbs[L], limbIdSet(shape.limbs));
+      if (addedLimb) shape.limbs.push(addedLimb);
+    }
+    for (var p = 0; p < limbPatches.length; p++) {
+      var maybeNew = limbPatches[p];
+      if (!maybeNew || maybeNew.remove === true) continue;
+      var created = usableNewLimb(maybeNew, limbIdSet(shape.limbs));
+      if (created) shape.limbs.push(created);
     }
 
     var limbIds = limbIdSet(shape.limbs);
@@ -266,18 +328,48 @@
     var diff = { version: 1 };
     if (!isObject(base) || !isObject(edited)) return diff;
 
+    if (isObject(base.trunk) && isObject(edited.trunk)) {
+      var trunkPatch = {};
+      ['height', 'base_half_width', 'top_half_width'].forEach(function (key) {
+        if (base.trunk[key] !== edited.trunk[key]) trunkPatch[key] = edited.trunk[key];
+      });
+      if (Object.keys(trunkPatch).length) diff.trunk = trunkPatch;
+    }
+    if (base.leaf_scale !== edited.leaf_scale && isFiniteNumber(edited.leaf_scale)) {
+      diff.leaf_scale = edited.leaf_scale;
+    }
+    var baseStyle = isObject(base.style) ? base.style : {};
+    var editedStyle = isObject(edited.style) ? edited.style : {};
+    var stylePatch = {};
+    Object.keys(editedStyle).forEach(function (key) {
+      if (baseStyle[key] !== editedStyle[key]) stylePatch[key] = editedStyle[key];
+    });
+    if (Object.keys(stylePatch).length) diff.style = stylePatch;
+
     var baseLimbs = Array.isArray(base.limbs) ? base.limbs : [];
     var editedLimbs = Array.isArray(edited.limbs) ? edited.limbs : [];
     var limbDiff = {};
+    var addLimbs = [];
+    var editedLimbIds = Object.create(null);
     for (var i = 0; i < editedLimbs.length; i++) {
       var editedLimb = editedLimbs[i];
       if (!editedLimb || typeof editedLimb.id !== 'string') continue;
+      editedLimbIds[editedLimb.id] = true;
       var baseLimb = limbById(baseLimbs, editedLimb.id);
-      if (!baseLimb) continue;
+      if (!baseLimb) {
+        addLimbs.push(cloneJson(editedLimb));
+        continue;
+      }
       var limbPatch = changedFields(baseLimb, editedLimb, LIMB_FIELDS);
       if (limbPatch) limbDiff[editedLimb.id] = limbPatch;
     }
+    baseLimbs.forEach(function (baseLimb) {
+      if (baseLimb && typeof baseLimb.id === 'string' && !editedLimbIds[baseLimb.id]) {
+        limbDiff[baseLimb.id] = { remove: true };
+      }
+    });
     if (Object.keys(limbDiff).length) diff.limbs = limbDiff;
+    if (addLimbs.length) diff.addLimbs = addLimbs;
 
     var baseShoots = Array.isArray(base.shoots) ? base.shoots : [];
     var editedShoots = Array.isArray(edited.shoots) ? edited.shoots : [];

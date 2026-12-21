@@ -1657,7 +1657,7 @@
     if (shape) paintCanvas();
   }
 
-  function resetToSeed() {
+  async function resetToSeed() {
     if (!shape) return;
     if (!window.confirm('Replace the current tree with the seed? You can undo this.')) return;
     if (!seedShape) {
@@ -1667,7 +1667,9 @@
     /* Cancel an older boot or file load that resolves after this replacement. */
     applyGen++;
     pushUndo();
-    shape = universityWorkingShape(serverOverrides[universitySlug(editorUniversity)] || null);
+    var published = null;
+    if (editorUniversity) published = await fetchUniversityOverride(editorUniversity);
+    shape = universityWorkingShape(published);
     selected = null;
     arm = null;
     cancelDrag();
@@ -1899,15 +1901,15 @@
     if (Object.prototype.hasOwnProperty.call(serverOverrides, slug)) return serverOverrides[slug];
     try {
       var response = await fetch('../tree-shape.' + slug + '.json');
-      if (!response.ok) {
+      if (response.status === 404) {
         serverOverrides[slug] = null;
         return null;
       }
+      if (!response.ok) return null;
       var data = await response.json();
       serverOverrides[slug] = data && typeof data === 'object' ? data : null;
       return serverOverrides[slug];
     } catch (err) {
-      serverOverrides[slug] = null;
       return null;
     }
   }
@@ -2036,7 +2038,8 @@
         if (savedText) {
           try { override = JSON.parse(savedText); } catch (err) { override = null; }
         }
-        if (!override) override = await fetchUniversityOverride(editorUniversity);
+        var published = await fetchUniversityOverride(editorUniversity);
+        if (!override) override = published;
         if (gen !== applyGen) return;
         if (seedShape) {
           if (looksLikeFullShape(override)) {

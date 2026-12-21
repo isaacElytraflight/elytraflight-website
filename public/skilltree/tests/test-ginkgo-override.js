@@ -102,6 +102,26 @@ test('applyShapeOverride ignores unknown and malformed entries', () => {
   assert.strictEqual(applyShapeOverride(base, 'bad').limbs[0].id, 'mech');
 });
 
+test('diffShapeOverride keeps trunk, style, and added limbs', () => {
+  const base = fixtureShape();
+  const edited = applyShapeOverride(base, {
+    trunk: { height: 500 },
+    leaf_scale: 10,
+    style: { tree_size: 1.2 },
+    addLimbs: [{ id: 'phys', discipline: 'Physics', base_t: 0.6, side: 'left', angle: 40, length: 180, bend: -8 }]
+  });
+  const diff = diffShapeOverride(base, edited);
+  assert.strictEqual(diff.trunk.height, 500);
+  assert.strictEqual(diff.leaf_scale, 10);
+  assert.strictEqual(diff.style.tree_size, 1.2);
+  assert.strictEqual(diff.addLimbs[0].id, 'phys');
+  const round = applyShapeOverride(base, diff);
+  assert.strictEqual(round.trunk.height, 500);
+  assert.strictEqual(round.leaf_scale, 10);
+  assert.strictEqual(round.style.tree_size, 1.2);
+  assert.ok(round.limbs.find(limb => limb.id === 'phys'));
+});
+
 test('diffShapeOverride round-trips through applyShapeOverride', () => {
   const base = fixtureShape();
   const edited = applyShapeOverride(base, {

@@ -1524,7 +1524,7 @@
     if (kind === 'course' || kind === 'shoot') {
       var shoots = model.shoots || [];
       for (var s = 0; s < shoots.length; s++) {
-        if (shoots[s].course === id || shoots[s].id === id) {
+        if (shoots[s].course === id || shoots[s].id === id || resolvedShootCourse(shoots[s]) === id) {
           showTarget('shoot', shoots[s].id, true);
           return true;
         }
