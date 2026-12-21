@@ -760,6 +760,9 @@ async function rows(ctx) {
     await p.waitForSelector('#calcFn1');
     await typeFn(1, 'x/2');
     await p.waitForFunction(() => document.getElementById('calcCanvas').dataset.curves === '2');
+    await p.click('#calcReset');
+    const pinnedBefore = await p.evaluate(() => window.__skillgrove.calculator.snapshot());
+    assert.strictEqual(pinnedBefore.viewPinned, true);
     const beforeColors = await p.evaluate(() => ({
       first: getComputedStyle(document.querySelector('#calcRows .calc-row:nth-child(1) .calc-swatch')).backgroundColor,
       second: getComputedStyle(document.querySelector('#calcRows .calc-row:nth-child(2) .calc-swatch')).backgroundColor,
@@ -777,7 +780,11 @@ async function rows(ctx) {
     await p.keyboard.type('+0', { delay: 12 });
     const typed = await latexOf('calcFn0');
     assert.ok(/sin/.test(typed) && /\+0/.test(typed.replace(/\s/g, '')), 'typing in MathQuill still edits the field ' + typed);
+    await p.click('#calcReset');
+    assert.strictEqual(await p.evaluate(() => window.__skillgrove.calculator.snapshot().viewPinned), true);
 
+    await p.click('#calcRows .calc-row:nth-child(1) .calc-drag');
+    assert.strictEqual(await p.evaluate(() => document.activeElement && document.activeElement.classList.contains('calc-drag')), true, 'clicking a handle focuses it');
     await dragHandle('#calcRows .calc-row:nth-child(1) .calc-drag', '#calcRows .calc-row:nth-child(2)');
     await p.waitForFunction(() => {
       const rows = window.__skillgrove.calculator.snapshot().rows;
@@ -789,7 +796,8 @@ async function rows(ctx) {
       second: getComputedStyle(document.querySelector('#calcRows .calc-row:nth-child(2) .calc-swatch')).backgroundColor,
       curves: document.getElementById('calcCanvas').dataset.curves,
       focused: document.activeElement && document.activeElement.classList.contains('calc-drag'),
-      anim: document.getAnimations().filter(a => a.playState === 'running').length
+      anim: document.getAnimations().filter(a => a.playState === 'running').length,
+      pinned: window.__skillgrove.calculator.snapshot().viewPinned
     }));
     assert.ok(/x/.test(afterDrag.rows[0]) && /sin/.test(afterDrag.rows[1]), JSON.stringify(afterDrag.rows));
     assert.strictEqual(afterDrag.first, beforeColors.second, 'moved row keeps its color');
@@ -797,6 +805,7 @@ async function rows(ctx) {
     assert.strictEqual(afterDrag.curves, '2');
     assert.strictEqual(afterDrag.focused, true, 'drop restores focus to the moved handle');
     assert.strictEqual(afterDrag.anim, 0, 'reorder leaves no running animation');
+    assert.strictEqual(afterDrag.pinned, true, 'reorder keeps a pinned graph view');
 
     await dragHandle('#calcRows .calc-row:nth-child(1) .calc-drag', '#calcRows .calc-row:nth-child(2)');
     await p.waitForFunction(() => {
@@ -808,6 +817,18 @@ async function rows(ctx) {
       const rows = window.__skillgrove.calculator.snapshot().rows;
       return rows.length === 2 && /x/.test(rows[0]) && /sin/.test(rows[1]);
     }, { timeout: 4000 });
+
+    await p.click('#calcRows .calc-row:nth-child(1) .calc-remove');
+    await p.waitForSelector('#calcFn1', { hidden: true });
+    await p.click('#calcAdd');
+    await p.waitForSelector('#calcFn1');
+    const addedColors = await p.evaluate(() => ({
+      first: getComputedStyle(document.querySelector('#calcRows .calc-row:nth-child(1) .calc-swatch')).backgroundColor,
+      second: getComputedStyle(document.querySelector('#calcRows .calc-row:nth-child(2) .calc-swatch')).backgroundColor
+    }));
+    assert.notStrictEqual(addedColors.first, addedColors.second, 'a new row takes a free color ' + JSON.stringify(addedColors));
+    await typeFn(1, 'sin(x)');
+    await p.waitForFunction(() => document.getElementById('calcCanvas').dataset.curves === '2');
 
     await typeExpr(0, 'a=3', '3');
     await p.keyboard.press('Enter');

@@ -292,15 +292,30 @@ function calcAddRow() {
   if (field && field.focus) field.focus();
 }
 
+/** First palette tone that no current graph row is using. */
+function nextCalcRowTone() {
+  const used = {};
+  (app.calcState.rowColors || []).forEach(tone => { used[tone] = true; });
+  for (let i = 0; i < app.CALC_COLORS.length; i++) {
+    if (!used[i]) return i;
+  }
+  return 0;
+}
+
 /** Keep a color index beside each graph row so a reorder carries the curve color with the equation. */
 function ensureCalcRowColors() {
   if (!Array.isArray(app.calcState.rowColors)) app.calcState.rowColors = [];
   while (app.calcState.rowColors.length < app.calcState.rows.length) {
-    app.calcState.rowColors.push(app.calcState.rowColors.length % app.CALC_COLORS.length);
+    app.calcState.rowColors.push(nextCalcRowTone());
   }
   if (app.calcState.rowColors.length > app.calcState.rows.length) {
     app.calcState.rowColors.length = app.calcState.rows.length;
   }
+}
+
+/** Order-independent key of plotted rows, so a reorder does not unpin the graph view. */
+function calcFitKey() {
+  return app.calcState.rows.map(s => String(s).trim()).slice().sort().join('\n');
 }
 
 /** Paint color for graph row `i`, following the row's stored tone rather than its current slot. */
@@ -405,6 +420,7 @@ function calcRowDragDown(e, kind, index) {
   if (calcMovableCount(kind) < 2) return;
   const handle = e.currentTarget;
   e.preventDefault();
+  if (handle.focus) handle.focus();
   try { handle.setPointerCapture(e.pointerId); } catch (err) { }
   calcRowDrag = { kind: kind, from: index, to: index, pointerId: e.pointerId, handle: handle };
   handle.classList.add('dragging');
@@ -470,8 +486,21 @@ function calcReorder(kind, from, to, focusHandle) {
     ensureCalcRowColors();
     const tone = app.calcState.rowColors.splice(from, 1)[0];
     app.calcState.rowColors.splice(to, 0, tone);
+    const pinned = !!app.calcState.viewPinned;
+    const view = app.calcState.view ? {
+      x0: app.calcState.view.x0,
+      x1: app.calcState.view.x1,
+      y0: app.calcState.view.y0,
+      y1: app.calcState.view.y1
+    } : null;
     renderCalcRows();
     drawCalc();
+    if (pinned && view) {
+      app.calcState.view = view;
+      app.calcState.viewPinned = true;
+      app.calcState.fitKey = calcFitKey();
+      drawCalc();
+    }
   } else {
     ensureExprTail();
     renderCalcExprs();
@@ -649,7 +678,7 @@ function drawCalc(retry) {
     return;
   }
   const v = calcView();
-  const key = app.calcState.rows.map(s => String(s).trim()).join('\n');
+  const key = calcFitKey();
   if (key !== app.calcState.fitKey) {
     app.calcState.fitKey = key;
     app.calcState.viewPinned = false;
@@ -787,7 +816,7 @@ function zoomCalc(factor, px, py) {
 function resetCalcView() {
   app.calcState.view = { x0: -10, x1: 10, y0: -6, y1: 6 };
   app.calcState.viewPinned = true;
-  app.calcState.fitKey = app.calcState.rows.map(s => String(s).trim()).join('\n');
+  app.calcState.fitKey = calcFitKey();
   drawCalc();
 }
 
