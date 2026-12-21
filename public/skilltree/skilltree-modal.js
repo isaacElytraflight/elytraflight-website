@@ -50,6 +50,7 @@ function closeTreeScope() {
 }
 
 function openModal({ title, body, actions, wide }) {
+  if (app.tearDownExplainerVideo) app.tearDownExplainerVideo();
   modalFocusBack = document.activeElement;
   mEl.innerHTML = ''; mEl.classList.toggle('wide', !!wide); mEl.removeAttribute('aria-labelledby'); mEl.append(app.el('h2', { text: title }), body);
   const acts = app.el('div', { class: 'acts' });
@@ -58,7 +59,11 @@ function openModal({ title, body, actions, wide }) {
   const f = mEl.querySelector('.acts .btn.primary,.acts .btn.hot') || mEl.querySelector('.acts .btn'); f && f.focus();
 }
 
-function closeModal() { if (!mb.classList.contains('open')) return; mb.classList.remove('open'); mEl.innerHTML = ''; mEl.removeAttribute('aria-labelledby'); try { modalFocusBack && modalFocusBack.focus && modalFocusBack.focus() } catch (e) { } }
+function closeModal() {
+  if (!mb.classList.contains('open')) return;
+  if (app.tearDownExplainerVideo) app.tearDownExplainerVideo();
+  mb.classList.remove('open'); mEl.innerHTML = ''; mEl.removeAttribute('aria-labelledby'); try { modalFocusBack && modalFocusBack.focus && modalFocusBack.focus() } catch (e) { }
+}
 
 app.closeModal = closeModal;
 app.closeTreeScope = closeTreeScope;
