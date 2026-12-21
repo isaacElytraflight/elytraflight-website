@@ -632,7 +632,7 @@ async function overview(ctx) {
   });
 
   await test('classic ui keeps start-here ready roots and skips it in the plan', async () => {
-    const p = await newPage(null, { realTree: true, viewport: { width: 1280, height: 800 } });
+    const p = await newPage(null, { realTree: true, viewport: { width: 1280, height: 800 }, query: 'ui=classic' });
     await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.dom().places > 0);
     const classic = await p.evaluate(() => {
       const saved = JSON.parse(localStorage.getItem('skilltree.progress.v1') || '{"skills":{}}');

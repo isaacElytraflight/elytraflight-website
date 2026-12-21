@@ -23,8 +23,11 @@ async function zoom(ctx) {
     showAll,
     test,
   } = ctx;
+  const openClassic = (seed, opts) => newPage(seed, Object.assign({}, opts || {}, {
+    query: (opts && opts.query) || 'ui=classic'
+  }));
   await test('lights mode activates when zoomed out below threshold', async () => {
-    const p = await newPage(T({
+    const p = await openClassic(T({
       'bode': { tier: 4, lastPracticed: now - DAY, history: [] },
       'phasors': { tier: 4, lastPracticed: now - 2 * DAY, history: [] },
       'lti-def': { tier: 3, lastPracticed: now - DAY, history: [] },
@@ -70,7 +73,7 @@ async function zoom(ctx) {
   });
 
   await test('lights mode dots stay screen-sized, twinkle, and contrast with the tile', async () => {
-    const p = await newPage(T({
+    const p = await openClassic(T({
       'bode': { tier: 4, lastPracticed: now - DAY, history: [] },
       'phasors': { tier: 3, lastPracticed: now - DAY, history: [] },
       'lti-def': { tier: 2, lastPracticed: now - DAY, history: [] },
@@ -250,7 +253,7 @@ async function zoom(ctx) {
   });
 
   await test('lights mode hover does not repaint the tree or change its pixels', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
     await p.reload({ waitUntil: 'networkidle0' });
     await sleep(400);
@@ -434,7 +437,7 @@ async function zoom(ctx) {
   }
 
   await test('zoomed-in hover lifts the card without repainting the tree layer', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await showAll(p);
     await showTree(p);
     await p.evaluate(() => {
@@ -547,7 +550,7 @@ async function zoom(ctx) {
   });
 
   await test('edge highlight stays on the moving cards during a view animation', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await showTree(p);
     await showAll(p);
     await p.evaluate(() => {
@@ -644,7 +647,7 @@ async function zoom(ctx) {
   });
 
   await test('focus URL changes keep highlight strokes behind the cards', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await showTree(p);
     await p.evaluate(() => window.__skillgrove.collections.setSelected(['ee105-ucb']));
     await p.evaluate(() => document.getAnimations().forEach(a => { try { a.finish(); } catch (e) { } }));
@@ -717,7 +720,7 @@ async function zoom(ctx) {
   });
 
   await test('lights mode shows every prerequisite as a static thin stroke', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await showAll(p);
     await showTree(p);
     await sleep(200);

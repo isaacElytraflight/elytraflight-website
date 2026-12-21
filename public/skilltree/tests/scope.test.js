@@ -32,8 +32,11 @@ async function picker(ctx) {
     test,
     browser,
   } = ctx;
+  const openClassic = (seed, opts) => newPage(seed, Object.assign({}, opts || {}, {
+    query: (opts && opts.query) || 'ui=classic'
+  }));
   await test('learning plan includes out-of-box prerequisites with star marker', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     
     const prereqTest = await p.evaluate(() => {
       const sg = window.__skillgrove;
@@ -209,7 +212,7 @@ async function picker(ctx) {
   });
 
   await test('scope selector lists ME 132 and Feedback Systems as independent choices', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await openTreeScope(p);
     await expandScopeCourse(p, 'me132');
     await expandScopeCourse(p, 'am08');
@@ -291,7 +294,7 @@ async function picker(ctx) {
   }
 
   await test('university filter hides duplicate courses and falls back to generic', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await openUniversityPanel(p);
     const generic = await universityPicker(p);
     assert.strictEqual(generic.first, 'scope-university');
@@ -361,7 +364,7 @@ async function picker(ctx) {
     assert.deepStrictEqual(fallback.generic, ['gen', 'gen-ch', 'solo']);
     await p._ctx.close();
 
-    const phone = await newPage(null, { viewport: { width: 390, height: 844 } });
+    const phone = await openClassic(null, { viewport: { width: 390, height: 844 } });
     await phone.waitForSelector('#chromeToggle', { timeout: 10000 });
     await phone.click('#chromeToggle');
     await sleep(200);
@@ -407,7 +410,7 @@ async function picker(ctx) {
     assert.strictEqual(knownUniversity(''), null);
     assert.strictEqual(knownUniversity(null), null);
 
-    const p = await newPage();
+    const p = await openClassic();
     await openUniversityPanel(p);
     await p.select('#universitySelect', 'Berkeley');
     await sleep(150);
@@ -431,7 +434,7 @@ async function picker(ctx) {
       skills: { bode: { tier: 2, lastPracticed: 10, history: [] } },
       scope: { v: 2, boxes: ['ee105-ucb', 'me132', 'am08'] }
     };
-    const p = await newPage(both);
+    const p = await openClassic(both);
     await openUniversityPanel(p);
     const state = await p.evaluate(() => ({
       value: document.getElementById('universitySelect').value,
@@ -453,7 +456,7 @@ async function picker(ctx) {
       skills: { bode: { tier: 3, lastPracticed: 12, history: [] } },
       scope: { v: 2, boxes: ['me132', 'am08', 'me132/m1', 'am08/ch5'] }
     };
-    const q = await newPage(generic);
+    const q = await openClassic(generic);
     await openUniversityPanel(q);
     const kept = await q.evaluate(() => ({
       value: document.getElementById('universitySelect').value,
@@ -471,7 +474,7 @@ async function picker(ctx) {
       skills: { bode: { tier: 2, lastPracticed: 10, history: [] } },
       scope: { v: 2, boxes: ['me132', 'me132/m1'] }
     };
-    const r = await newPage(hiddenOnly);
+    const r = await openClassic(hiddenOnly);
     const dropped = await r.evaluate(() => ({
       scope: window.__skillgrove.collections.scope(),
       tier: JSON.parse(localStorage.getItem('skilltree.progress.v1')).skills.bode.tier
@@ -482,7 +485,7 @@ async function picker(ctx) {
   });
 
   await test('coming-soon skills stay out of readiness and the learning plan', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     const result = await p.evaluate(() => {
       const sg = window.__skillgrove;
       const playable = new Set(sg.playableIds());
@@ -550,7 +553,7 @@ async function picker(ctx) {
   });
 
   await test('shared skills keep one progress record across boxes', async () => {
-    const p = await newPage(T({
+    const p = await openClassic(T({
       bode: { tier: 4, lastPracticed: now - DAY, history: [] }
     }));
     await showGrouped(p);
@@ -643,7 +646,7 @@ async function picker(ctx) {
   });
 
   await test('ME 132 and Feedback Systems scopes render for review', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await p.setViewport({ width: 1440, height: 900 });
     const shoot = async (scope, file) => {
       await pickBoxes(p, [scope]);
@@ -712,7 +715,7 @@ async function picker(ctx) {
   });
 
   await test('each skill renders once in the full tree and clones when grouped', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     assert.strictEqual(await p.evaluate(() => document.querySelectorAll('#world .tile').length), NSKILL);
     assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'tree');
     await showAll(p);
@@ -757,7 +760,7 @@ async function picker(ctx) {
   });
 
   await test('selected regions contain their members and labels stay clear', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await p.setViewport({ width: 1440, height: 900 });
     await p.evaluate(() => document.getElementById('scopeAll').click());
     await showGrouped(p);
@@ -968,7 +971,7 @@ async function picker(ctx) {
   });
 
   await test('multi-select drives the drawn regions and the plan union', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await showGrouped(p);
     await pickBoxes(p, ['ee105-ucb', 'me132']);
     const drawn = await p.evaluate(() => {
@@ -1062,7 +1065,7 @@ async function picker(ctx) {
   });
 
   await test('scope selection persists across reloads and migrates a saved single scope', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await p.evaluate(() => localStorage.setItem('skilltree.planscope.v1', 'ee105-ch2'));
     await p.reload({ waitUntil: 'networkidle0' });
     await sleep(500);
@@ -1111,7 +1114,7 @@ async function picker(ctx) {
   await test('tree scope popup builds course rows on open and releases them on close', async () => {
     const saved = T({ bode: { tier: 1, lastPracticed: now - DAY, history: [] } });
     saved.scope = { v: 2, boxes: ['ee105-ucb'] };
-    const p = await newPage(saved);
+    const p = await openClassic(saved);
     const closedCount = () => p.evaluate(() => ({
       hidden: document.getElementById('treeScopeBack').hidden,
       nodes: document.querySelectorAll('#treeScopeBack *').length,
@@ -1224,7 +1227,7 @@ async function picker(ctx) {
   });
 
   await test('university switch before opening still hides the other course version', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     assert.strictEqual(await p.$eval('#treeScopeBack', el => el.hidden), true);
     assert.strictEqual(await p.$$eval('#treeScopeBack .scope-row', rows => rows.length), 0);
     await p.evaluate(() => {

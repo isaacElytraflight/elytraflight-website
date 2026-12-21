@@ -255,7 +255,7 @@ async function controls(ctx) {
   });
 
   await test('classic UI keeps legacy scope controls, legend, tour, and help', async () => {
-    const p = await newPage(null, { virtual: true, viewport: { width: 1280, height: 800 } });
+    const p = await newPage(null, { virtual: true, viewport: { width: 1280, height: 800 }, query: 'ui=classic' });
     await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.dom().places > 0);
     await openTreeScope(p);
     const classic = await p.evaluate(() => ({
@@ -282,7 +282,7 @@ async function controls(ctx) {
     assert.ok(help.includes('Balanced'), help);
     await p._ctx.close();
 
-    const tourPage = await newPage(null, { showTour: true, viewport: { width: 1280, height: 800 } });
+    const tourPage = await newPage(null, { showTour: true, viewport: { width: 1280, height: 800 }, query: 'ui=classic' });
     await tourPage.waitForSelector('#tourCard');
     const tourBody = await tourPage.$eval('#tourBody', el => el.textContent);
     assert.ok(tourBody.includes('Click any skill'), tourBody);

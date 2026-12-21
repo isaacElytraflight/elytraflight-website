@@ -368,7 +368,7 @@ async function toolbar(ctx) {
     assert.strictEqual(s.idInside, true);
 
     await p.click('#panelDetailsToggle');
-    await p.evaluate(() => document.querySelector('#world .tile[data-id="tf"]').click());
+    await p.evaluate(() => globalThis.SkillgroveApp.selectSkill('tf', true));
     await sleep(350);
     s = await p.evaluate(panelDetailSnap);
     assert.strictEqual(s.expanded, 'false', 're-render resets the disclosure');

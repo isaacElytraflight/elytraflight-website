@@ -19,8 +19,11 @@ async function focus(ctx) {
     newPage,
     test,
   } = ctx;
+  const openClassic = (seed, opts) => newPage(seed, Object.assign({}, opts || {}, {
+    query: (opts && opts.query) || 'ui=classic'
+  }));
   await test('grid view with one focus shows only that course', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await p.evaluate(() => localStorage.setItem('skilltree.layout.v1', 'grouped'));
     await allowComingSoon(p);
     await openGrid(p, '?focus=ee105');
@@ -35,7 +38,7 @@ async function focus(ctx) {
   });
 
   await test('grid view with several focuses shows only those courses', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await allowComingSoon(p);
     await openGrid(p, '?focus=ee105,me132');
     const state = await gridFocusState(p);
@@ -51,7 +54,7 @@ async function focus(ctx) {
   });
 
   await test('grid view with focus=all shows every course, and no focus selects everything without saving it', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await allowComingSoon(p);
     await openGrid(p, '?focus=all');
     const all = await gridFocusState(p);
@@ -68,7 +71,7 @@ async function focus(ctx) {
       localStorage.clear();
       localStorage.setItem('skilltree.ui.v1', JSON.stringify({ view: 'grid' }));
     });
-    await p.goto(BASE_URL, { waitUntil: 'networkidle0' });
+    await p.goto(BASE_URL + '?ui=classic', { waitUntil: 'networkidle0' });
     await sleep(400);
     const none = await gridFocusState(p);
     assert.strictEqual(none.focus, null, 'a new profile does not invent a focus parameter');
@@ -91,7 +94,7 @@ async function focus(ctx) {
   });
 
   await test('switching focus updates the grid immediately and switching views keeps it', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await p.evaluate(() => localStorage.setItem('skilltree.layout.v1', 'grouped'));
     await allowComingSoon(p);
     await openGrid(p, '?focus=ee105');
@@ -162,7 +165,7 @@ async function focus(ctx) {
   });
 
   await test('grid focus scrolls to the visible copy of a shared skill', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await openGrid(p, '?skill=bode&focus=me132');
     await p.waitForFunction(() => {
       const vis = [...document.querySelectorAll('#gridView .tile[data-id="bode"]')].find(t => t.offsetParent);
@@ -193,8 +196,11 @@ async function lazy(ctx) {
     newPage,
     test,
   } = ctx;
+  const openClassic = (seed, opts) => newPage(seed, Object.assign({}, opts || {}, {
+    query: (opts && opts.query) || 'ui=classic'
+  }));
   await test('b1 grid stays unbuilt until it is opened', async () => {
-    const p = await newPage(null);
+    const p = await openClassic(null);
     const before = await p.evaluate(() => ({
       tiles: document.querySelectorAll('#gridView .tile').length,
       sections: document.querySelectorAll('#gridView .gsec').length,
@@ -219,7 +225,7 @@ async function lazy(ctx) {
   });
 
   await test('b1 scope change leaves an unopened grid empty', async () => {
-    const p = await newPage(null);
+    const p = await openClassic(null);
     await p.evaluate(() => window.__skillgrove.collections.setSelected(['ee105-ucb']));
     const empty = await p.evaluate(() => document.querySelectorAll('#gridView .tile').length);
     assert.strictEqual(empty, 0);
@@ -239,7 +245,7 @@ async function lazy(ctx) {
   });
 
   await test('b1 scope change rebuilds an open grid', async () => {
-    const p = await newPage(null);
+    const p = await openClassic(null);
     await p.evaluate(() => document.getElementById('vGrid').click());
     const first = await p.evaluateHandle(() => document.querySelector('#gridView .tile'));
     const before = await p.evaluate(() => document.querySelectorAll('#gridView .gsec').length);
@@ -259,7 +265,7 @@ async function lazy(ctx) {
   });
 
   await test('b1 reload with the grid view builds it', async () => {
-    const p = await newPage(null, { ui: { view: 'grid' } });
+    const p = await openClassic(null, { ui: { view: 'grid' } });
     const state = await p.evaluate(() => ({
       tiles: document.querySelectorAll('#gridView .tile').length,
       hidden: document.getElementById('gridView').hidden
@@ -274,7 +280,7 @@ async function lazy(ctx) {
     const Sim = require('../simcore.js');
     const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
     const edges = [['a', 'd'], ['b', 'e'], ['c', 'd'], ['a', 'f'], ['e', 'h'], ['d', 'g'], ['b', 'g'], ['c', 'h'], ['f', 'h']];
-    const p = await newPage(null);
+    const p = await openClassic(null);
     for (const mode of ['balanced', 'adventurous', 'methodical']) {
       const live = await p.evaluate((ids, edges, mode) => window.__skillgrove.layoutPositions(ids, edges, mode), ids, edges, mode);
       const again = await p.evaluate((ids, edges, mode) => window.__skillgrove.layoutPositions(ids, edges, mode), ids, edges, mode);

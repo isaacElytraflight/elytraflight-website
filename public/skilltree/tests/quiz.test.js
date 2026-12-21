@@ -31,7 +31,7 @@ async function core(ctx) {
     test,
   } = ctx;
   await test(`initial render: everything is selected, playable only starts on, grid lists ${GRID} slots`, async () => {
-    const p = await newPage();
+    const p = await newPage(null, { query: 'ui=classic' });
     const r = await p.evaluate(() => ({
       tree: document.querySelectorAll('#world .tile').length,
       grid: document.querySelectorAll('#gridView .tile').length,
@@ -63,7 +63,7 @@ async function core(ctx) {
   });
 
   await test('coming-soon skills cannot start; skills with banks can', async () => {
-    const p = await newPage();
+    const p = await newPage(null, { query: 'ui=classic' });
     await showAll(p);
     await showTree(p);
     const soon = await p.$$eval('#world .tile.soon', els => els.map(e => e.dataset.id));
@@ -105,13 +105,13 @@ async function core(ctx) {
     assert(s.skills.bode.lastPracticed > now - 60000);
     assert.strictEqual(s.skills.bode.history.length, 1);
     
-    await p.reload();
-    await sleep(500);
+    await p.reload({ waitUntil: 'networkidle0' });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.leafCopies('bode').length > 0, { timeout: 20000 });
     s = await store(p);
     assert.strictEqual(s.skills.bode.tier, 1);
     
-    const cls = await p.$eval('#world .tile[data-id="bode"]', e => e.className);
-    assert(/\bt1\b/.test(cls), cls);
+    const leafStates = await p.evaluate(() => window.GinkgoLive.leafCopies('bode').map(el => el.state));
+    assert.ok(leafStates.length > 0 && leafStates.every(state => state === 'practiced'), leafStates.join(','));
     const fmt = v => (v < 10 ? v.toFixed(1) : String(Math.round(v)));
     const stats = await p.$eval('#stats', e => e.textContent);
     assert.strictEqual(await p.$eval('#pctTxt', e => e.textContent), fmt(1 / (4 * NSKILL) * 100) + '%');
@@ -455,6 +455,7 @@ async function openState(ctx) {
         open: document.body.classList.contains('quiz-open'),
         parked: window.__skillgrove.dom().parked,
         tiles: document.querySelectorAll('#world .tile').length,
+        leaves: document.querySelectorAll('#ginkgoTree .leaf').length,
         running,
         cloud: cloud ? getComputedStyle(cloud).animationPlayState : ''
       };
@@ -462,6 +463,7 @@ async function openState(ctx) {
     assert.strictEqual(paused.open, true, 'reloadProgress during the quiz leaves the cover on');
     assert.strictEqual(paused.parked, true, 'the tree is unmounted while the quiz is open');
     assert.strictEqual(paused.tiles, 0, 'unmounted tiles leave the document');
+    assert.strictEqual(paused.leaves, 0, 'the Ginkgo stage leaves the document while the quiz is open');
     assert.strictEqual(paused.running, 0, 'no animation keeps running under the quiz');
     assert.strictEqual(paused.cloud, 'paused', paused.cloud);
 
@@ -470,7 +472,8 @@ async function openState(ctx) {
       window.__skillgrove.refreshAll();
       const mid = {
         parked: window.__skillgrove.dom().parked,
-        tiles: document.querySelectorAll('#world .tile').length
+        tiles: document.querySelectorAll('#world .tile').length,
+        leaves: document.querySelectorAll('#ginkgoTree .leaf').length
       };
       window.__skillgrove.qa.closeQuizUI();
       const qs = window.__skillgrove.qa.bankCache().bode.filter(q => q.round === 1).slice(0, 1);
@@ -479,22 +482,23 @@ async function openState(ctx) {
     });
     assert.strictEqual(deferred.qs, 1);
     assert.strictEqual(deferred.mid.tiles, 0, 'a refresh during the quiz does not rebuild tiles');
+    assert.strictEqual(deferred.mid.leaves, 0, 'a refresh during the quiz does not rebuild Ginkgo leaves');
     assert.strictEqual(deferred.mid.parked, true);
     assert.strictEqual(deferred.after.parked, true, 'reopening in the same turn keeps the tree parked');
     assert.strictEqual(deferred.after.open, true);
     await p.evaluate(() => window.__skillgrove.qa.closeQuizUI());
-    const flushed = await p.evaluate(() => {
-      const tl = document.querySelector('#world .tile[data-id="bode"] .tl');
-      return { text: tl ? tl.textContent : '', open: document.body.classList.contains('quiz-open'), parked: window.__skillgrove.dom().parked };
-    });
-    assert.notStrictEqual(flushed.text, '', 'leaving rebuilds the tile');
+    const flushed = await p.evaluate(() => ({
+      leaves: document.querySelectorAll('#ginkgoTree .leaf').length,
+      open: document.body.classList.contains('quiz-open'),
+      parked: window.__skillgrove.dom().parked
+    }));
+    assert.ok(flushed.leaves > 0, 'leaving rebuilds the Ginkgo tree');
     assert.strictEqual(flushed.open, false);
     assert.strictEqual(flushed.parked, false, 'leaving mounts the tree again');
     const twice = await p.evaluate(() => {
-      const tl = document.querySelector('#world .tile[data-id="bode"] .tl');
-      const before = tl ? tl.textContent : '';
+      const before = document.querySelectorAll('#ginkgoTree .leaf').length;
       window.__skillgrove.qa.closeQuizUI();
-      return { before, after: tl ? tl.textContent : '' };
+      return { before, after: document.querySelectorAll('#ginkgoTree .leaf').length };
     });
     assert.strictEqual(twice.before, twice.after, 'a second close does not refresh again');
 

@@ -146,6 +146,7 @@ async function account(ctx) {
         glow: getComputedStyle(btn, '::after').animationName,
         tileAnimation: tile ? getComputedStyle(tile).animationName : '',
         tileRing: tile ? getComputedStyle(tile, '::after').animationName : '',
+        ginkgo: document.documentElement.dataset.ui === 'ginkgo',
         borderStyle: btnCss.borderStyle
       };
     });
@@ -153,8 +154,10 @@ async function account(ctx) {
     assert.strictEqual(signedOut.profileReady, false);
     assert.strictEqual(signedOut.animation, 'none');
     assert.strictEqual(signedOut.glow, 'glow');
-    assert.strictEqual(signedOut.tileAnimation, 'none');
-    assert.strictEqual(signedOut.tileRing, 'ready-ring');
+    if (!signedOut.ginkgo) {
+      assert.strictEqual(signedOut.tileAnimation, 'none');
+      assert.strictEqual(signedOut.tileRing, 'ready-ring');
+    }
     assert.strictEqual(signedOut.borderStyle, 'dashed');
 
     await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
@@ -172,7 +175,7 @@ async function account(ctx) {
         glow: getComputedStyle(btn, '::after').animationName,
         shadow: css.boxShadow,
         borderStyle: css.borderStyle,
-        tileRing: tile ? getComputedStyle(tile, '::after').animationName : ''
+        tileRing: tile ? getComputedStyle(tile, '::after').animationName : 'none'
       };
     });
     assert.strictEqual(reduced.animation, 'none', reduced.animation);
@@ -960,7 +963,7 @@ async function defaults(ctx) {
     test,
   } = ctx;
   await test('group courses stays off for a fresh profile and an explicit on survives sync', async () => {
-    const p = await newPage();
+    const p = await newPage(null, { query: 'ui=classic' });
     const fresh = await p.evaluate(() => {
       const raw = localStorage.getItem('skilltree.progress.v1');
       const parsed = raw ? JSON.parse(raw) : null;
@@ -1164,7 +1167,7 @@ async function defaults(ctx) {
       }
     };
 
-    const p = await newPage(null, { viewport: { width: 1280, height: 800 } });
+    const p = await newPage(null, { viewport: { width: 1280, height: 800 }, query: 'ui=classic' });
     const fresh = await surfaces(p);
     agree(fresh, true);
     assert.strictEqual(fresh.hasScope, false, 'boot does not store a scope');
@@ -1250,7 +1253,7 @@ async function defaults(ctx) {
     assert.strictEqual(remoteOn.gridSoonHidden, remoteOn.gridSoon, 'grid hides coming-soon skills after the merge');
     await p._ctx.close();
 
-    const other = await newPage();
+    const other = await newPage(null, { query: 'ui=classic' });
     assert.strictEqual(await other.evaluate(() => localStorage.getItem('skilltree.progress.v1')), null);
     const kept = await other.evaluate(() => {
       const local = { version: 1, skills: {} };

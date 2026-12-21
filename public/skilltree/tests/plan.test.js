@@ -627,7 +627,7 @@ async function highlight(ctx) {
     test,
   } = ctx;
   await test('saved plan highlights the current session and marks You are here', async () => {
-    const p = await newPage();
+    const p = await newPage(null, { query: 'ui=classic' });
     await p.click('#todoPlan');
     await sleep(300);
     const empty = await p.evaluate(() => ({

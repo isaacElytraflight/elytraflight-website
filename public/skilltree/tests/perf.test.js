@@ -15,8 +15,11 @@ async function motion(ctx) {
     test,
     BASE_URL,
   } = ctx;
+  const openClassic = (seed, opts) => newPage(seed, Object.assign({}, opts || {}, {
+    query: (opts && opts.query) || 'ui=classic'
+  }));
   await test('reduced motion disables decorative tree animations', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
     await p.reload({ waitUntil: 'networkidle0' });
     const reduced = await p.evaluate(() => {
@@ -54,7 +57,7 @@ async function motion(ctx) {
   });
 
   await test('zoomed-out canvas paints on change and idles', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await showAll(p);
     const paints = () => p.evaluate(() => window.__skillgrove.canvas.stats().paints);
     const countRaf = ms => p.evaluate(ms => new Promise(resolve => {
@@ -301,8 +304,11 @@ async function virtual(ctx) {
     newPage,
     test,
   } = ctx;
+  const openClassic = (seed, opts) => newPage(seed, Object.assign({}, opts || {}, {
+    query: (opts && opts.query) || 'ui=classic'
+  }));
   await test('virtual tiles stay in the viewport and focus mounts a far skill', async () => {
-    const p = await newPage(null, { virtual: true, realTree: true });
+    const p = await openClassic(null, { virtual: true, realTree: true });
     await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.dom && window.__skillgrove.dom().places > 100 && window.__skillgrove.dom().tiles > 0);
     const home = await p.evaluate(() => {
       const dom = window.__skillgrove.dom();
@@ -380,7 +386,7 @@ async function virtual(ctx) {
   });
 
   await test('static views run zero animations and a focused field pauses the tree', async () => {
-    const p = await newPage(null, { virtual: true });
+    const p = await openClassic(null, { virtual: true });
     await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.dom().tiles > 0);
     const live = await p.evaluate(() => document.getAnimations().filter(a => a.playState === 'running').length);
     assert.ok(live > 0, 'the open tree still animates');
@@ -444,7 +450,7 @@ async function virtual(ctx) {
   });
 
   await test('quiz-open before the catalog arrives still parks the tree', async () => {
-    const p = await newPage(null, { virtual: true, quizEarly: true });
+    const p = await openClassic(null, { virtual: true, quizEarly: true });
     await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.dom && window.__skillgrove.dom().parked);
     const early = await p.evaluate(() => window.__skillgrove.dom());
     assert.strictEqual(early.parked, true, 'a quiz flag set before init parks the tree');
@@ -464,8 +470,11 @@ async function rows(ctx) {
     newPage,
     test,
   } = ctx;
+  const openClassic = (seed, opts) => newPage(seed, Object.assign({}, opts || {}, {
+    query: (opts && opts.query) || 'ui=classic'
+  }));
   await test('a virtual row change keeps mounted tiles on the new nodes', async () => {
-    const p = await newPage(null, { virtual: true, realTree: true });
+    const p = await openClassic(null, { virtual: true, realTree: true });
     await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.dom().tiles > 0);
     const out = await p.evaluate(() => {
       const sg = window.__skillgrove;
@@ -486,7 +495,7 @@ async function rows(ctx) {
   });
 
   await test('b1 a second row-mode call keeps the tree', async () => {
-    const p = await newPage(null);
+    const p = await openClassic(null);
     const out = await p.evaluate(() => {
       const sg = window.__skillgrove;
       const source = sg.layoutSource();

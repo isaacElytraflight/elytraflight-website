@@ -11,7 +11,6 @@ async function boot(ctx) {
     assert,
     BASE_URL,
     SHOTS_DIR,
-    NSKILL,
     errs,
     sleep,
     routeRequest,
@@ -55,8 +54,15 @@ async function boot(ctx) {
     const loadingGone = await p.evaluate(() => !document.getElementById('loadingOverlay'));
     assert(loadingGone, 'loading overlay should be removed after data loads');
     
-    const tiles = await p.evaluate(() => document.querySelectorAll('#world .tile').length);
-    assert.strictEqual(tiles, NSKILL, 'a new profile draws every skill');
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 0, { timeout: 20000 });
+    const boot = await p.evaluate(() => ({
+      ui: document.documentElement.dataset.ui || '',
+      leaves: window.GinkgoLive.stats().leaves,
+      tiles: document.querySelectorAll('#world .tile').length
+    }));
+    assert.strictEqual(boot.ui, 'ginkgo', 'plain / boots Ginkgo');
+    assert.ok(boot.leaves > 0, 'a new profile draws Ginkgo leaves');
+    assert.strictEqual(boot.tiles, 0, 'the classic tree stays unmounted');
     
     const title = await p.$eval('h1', e => e.textContent);
     assert.strictEqual(title, "Elytraflight's Skill Tree");

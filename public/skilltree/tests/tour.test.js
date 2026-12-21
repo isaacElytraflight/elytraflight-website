@@ -15,6 +15,9 @@ async function guided(ctx) {
     openSkill,
     test,
   } = ctx;
+  const openClassic = (seed, opts) => newPage(seed, Object.assign({}, opts || {}, {
+    query: (opts && opts.query) || 'ui=classic'
+  }));
   function overlapArea(a, b) {
     if (!a || !b || a.w < 2 || b.w < 2) return 0;
     const iw = Math.min(a.right, b.right) - Math.max(a.left, b.left);
@@ -86,7 +89,7 @@ async function guided(ctx) {
   }
 
   await test('guided tour: brand-new visitor finishes with next, back, and done', async () => {
-    const p = await newPage(null, { showTour: true });
+    const p = await openClassic(null, { showTour: true });
     await tourReady(p);
     await p.waitForSelector('#tourRoot');
     let frame = await tourFrame(p);
@@ -149,7 +152,7 @@ async function guided(ctx) {
       musicOn: false,
       legacyKeep: true
     };
-    const p = await newPage(legacy, { showTour: true, ui: { view: 'tree', legacyUi: 'keep' } });
+    const p = await openClassic(legacy, { showTour: true, ui: { view: 'tree', legacyUi: 'keep' } });
     await tourReady(p);
     await sleep(200);
     assert.strictEqual(await p.$('#tourRoot'), null, 'a saved profile does not auto-start the tour');
@@ -173,7 +176,7 @@ async function guided(ctx) {
   });
 
   await test('guided tour: skip and escape dismiss without trapping clicks', async () => {
-    const skipped = await newPage(null, { showTour: true });
+    const skipped = await openClassic(null, { showTour: true });
     await tourReady(skipped);
     await skipped.waitForSelector('#tourSkip');
     await skipped.click('#tourSkip');
@@ -190,7 +193,7 @@ async function guided(ctx) {
     assert.strictEqual(await skipped.$('#tourRoot'), null, 'skip stays dismissed across reload');
     await skipped._ctx.close();
 
-    const escaped = await newPage(null, { showTour: true });
+    const escaped = await openClassic(null, { showTour: true });
     await tourReady(escaped);
     await escaped.waitForSelector('#tourRoot');
     await escaped.keyboard.press('Escape');
@@ -206,7 +209,7 @@ async function guided(ctx) {
   });
 
   await test('guided tour: help replay starts cleanly a second time', async () => {
-    const p = await newPage(null, { showTour: true });
+    const p = await openClassic(null, { showTour: true });
     await tourReady(p);
     await p.waitForSelector('#tourSkip');
     await p.click('#tourSkip');
@@ -238,7 +241,7 @@ async function guided(ctx) {
   });
 
   await test('guided tour: phone width keeps the callout on screen and skips hidden targets', async () => {
-    const p = await newPage(null, { showTour: true, viewport: { width: 390, height: 600 } });
+    const p = await openClassic(null, { showTour: true, viewport: { width: 390, height: 600 } });
     await tourReady(p);
     await p.waitForSelector('#tourCard');
     let frame = await tourFrame(p);
@@ -320,7 +323,7 @@ async function guided(ctx) {
   }
 
   await test('guided tour: phone toolbar expands and restores on done, skip, and escape', async () => {
-    const done = await newPage(null, { showTour: true, viewport: phoneTour, ui: { chromeCollapsed: true } });
+    const done = await openClassic(null, { showTour: true, viewport: phoneTour, ui: { chromeCollapsed: true } });
     await tourReady(done);
     await done.waitForSelector('#tourCard');
     const opened = await chromeSnap(done);
@@ -350,7 +353,7 @@ async function guided(ctx) {
     assert.strictEqual(await done.evaluate(() => document.body.style.pointerEvents), '');
     await done._ctx.close();
 
-    const skipped = await newPage(null, { showTour: true, viewport: phoneTour });
+    const skipped = await openClassic(null, { showTour: true, viewport: phoneTour });
     await tourReady(skipped);
     await skipped.waitForSelector('#tourSkip');
     assert.strictEqual((await chromeSnap(skipped)).pref, null, 'a default phone collapse stays unsaved');
@@ -364,7 +367,7 @@ async function guided(ctx) {
     assert.strictEqual(afterSkip.tour, 'skipped');
     await skipped._ctx.close();
 
-    const escaped = await newPage(null, { showTour: true, viewport: phoneTour });
+    const escaped = await openClassic(null, { showTour: true, viewport: phoneTour });
     await tourReady(escaped);
     await escaped.waitForSelector('#tourRoot');
     await escaped.keyboard.press('Escape');
@@ -378,7 +381,7 @@ async function guided(ctx) {
     assert.strictEqual(await escaped.$('#tourRoot'), null, 'a second escape does not reopen the tour');
     await escaped._ctx.close();
 
-    const openBar = await newPage(null, { showTour: true, viewport: phoneTour, ui: { chromeCollapsed: false } });
+    const openBar = await openClassic(null, { showTour: true, viewport: phoneTour, ui: { chromeCollapsed: false } });
     await tourReady(openBar);
     await openBar.waitForSelector('#tourCard');
     assert.strictEqual((await chromeSnap(openBar)).collapsed, false);
@@ -392,7 +395,7 @@ async function guided(ctx) {
   });
 
   await test('guided tour: phone chrome toggle during the tour is kept', async () => {
-    const p = await newPage(null, { showTour: true, viewport: phoneTour, ui: { chromeCollapsed: true } });
+    const p = await openClassic(null, { showTour: true, viewport: phoneTour, ui: { chromeCollapsed: true } });
     await tourReady(p);
     await p.waitForSelector('#tourCard');
     assert.strictEqual((await chromeSnap(p)).collapsed, false);
@@ -415,7 +418,7 @@ async function guided(ctx) {
     assert.strictEqual(snap.tour, 'skipped');
     await p._ctx.close();
 
-    const collapsed = await newPage(null, { showTour: true, viewport: phoneTour, ui: { chromeCollapsed: false } });
+    const collapsed = await openClassic(null, { showTour: true, viewport: phoneTour, ui: { chromeCollapsed: false } });
     await tourReady(collapsed);
     await collapsed.waitForSelector('#tourCard');
     await collapsed.click('#chromeToggle');
@@ -435,7 +438,7 @@ async function guided(ctx) {
   });
 
   await test('guided tour: phone second startTour expands cleanly again', async () => {
-    const p = await newPage(null, { showTour: true, viewport: phoneTour, ui: { chromeCollapsed: true } });
+    const p = await openClassic(null, { showTour: true, viewport: phoneTour, ui: { chromeCollapsed: true } });
     await tourReady(p);
     await p.waitForSelector('#tourNext');
     await p.click('#tourNext');
@@ -479,7 +482,7 @@ async function guided(ctx) {
   });
 
   await test('guided tour: short landscape phone keeps toolbar steps on screen', async () => {
-    const p = await newPage(null, { showTour: true, viewport: { width: 700, height: 400 }, ui: { chromeCollapsed: true } });
+    const p = await openClassic(null, { showTour: true, viewport: { width: 700, height: 400 }, ui: { chromeCollapsed: true } });
     await tourReady(p);
     await p.waitForSelector('#tourCard');
     assert.strictEqual((await chromeSnap(p)).collapsed, false);
@@ -520,7 +523,7 @@ async function guided(ctx) {
   });
 
   await test('guided tour: open layers, camera, and a focus save keep the tour', async () => {
-    const p = await newPage(null, { showTour: true });
+    const p = await openClassic(null, { showTour: true });
     await tourReady(p);
     await p.waitForSelector('#tourRoot');
     await p.evaluate(() => document.getElementById('scopeAll').click());
@@ -568,7 +571,7 @@ async function guided(ctx) {
     assert.ok(!step.endsWith('/ 5'), 'grid hides the tree step: ' + step);
     await p._ctx.close();
 
-    const again = await newPage(null, { showTour: true });
+    const again = await openClassic(null, { showTour: true });
     await tourReady(again);
     await again.waitForSelector('#tourRoot');
     await again.evaluate(() => {
@@ -591,8 +594,11 @@ async function short(ctx) {
     newPage,
     test,
   } = ctx;
+  const openClassic = (seed, opts) => newPage(seed, Object.assign({}, opts || {}, {
+    query: (opts && opts.query) || 'ui=classic'
+  }));
   await test('short-screen tour skips covered toolbar buttons and keeps the visible ones', async () => {
-    const p = await newPage(null, { viewport: { width: 730, height: 710 }, ui: { chromeCollapsed: false } });
+    const p = await openClassic(null, { viewport: { width: 730, height: 710 }, ui: { chromeCollapsed: false } });
     await p.waitForSelector('.tile');
     await p.evaluate(() => document.querySelector('.tile').click());
     await p.waitForSelector('#panel.open');
@@ -663,8 +669,11 @@ async function virtual(ctx) {
     tourFrame,
     assertTourInView,
   } = ctx;
+  const openClassic = (seed, opts) => newPage(seed, Object.assign({}, opts || {}, {
+    query: (opts && opts.query) || 'ui=classic'
+  }));
   await test('virtual tour stays on screen at phone width and at 600px height', async () => {
-    const p = await newPage(null, { showTour: true, virtual: true, realTree: true, viewport: { width: 390, height: 600 } });
+    const p = await openClassic(null, { showTour: true, virtual: true, realTree: true, viewport: { width: 390, height: 600 } });
     await tourReady(p);
     await p.waitForSelector('#tourCard');
     let frame = await tourFrame(p);
