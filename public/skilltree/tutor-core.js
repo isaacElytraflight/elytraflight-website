@@ -767,7 +767,6 @@
       remap[node.id] = id;
       const kept = copyDiscussionNode(node);
       kept.id = id;
-      kept.created = seq;
       nodes.push(kept);
       map[id] = kept;
       fromLocal[id] = 1;

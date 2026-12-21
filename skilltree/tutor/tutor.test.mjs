@@ -752,6 +752,10 @@ test('merge keeps the same wording when the two tabs used different parents', ()
   assert.equal(asks.length, 2);
   assert.equal(asks.some(node => node.parentId === 'n1'), true);
   assert.equal(asks.some(node => node.parentId === reply.id), true);
+  const again = core.discussionNormalize(merged.tree);
+  const keptAsk = again.nodes.filter(node => node.text === 'same ask' && node.parentId === reply.id)[0];
+  assert.equal(!!keptAsk, true);
+  assert.equal(again.nodes.filter(node => node.parentId == null).length, 1);
 });
 
 test('the proxy migration records usage, keeps RLS on, and does not edit questions', () => {

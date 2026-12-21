@@ -123,8 +123,8 @@
       branchTipId: state.tree.branchTipId,
       savedAt: treeSavedAt
     };
-    lastWrittenTree = JSON.stringify(payload);
-    storageSet(TREE_KEY, lastWrittenTree);
+    const written = JSON.stringify(payload);
+    if (storageSet(TREE_KEY, written)) lastWrittenTree = written;
     return remap;
   }
 
@@ -882,7 +882,6 @@
   function landReply(text, replyParent, pendingId, epoch) {
     if (epoch != null && epoch !== treeEpoch) return;
     const parentId = replyParent && state.tree.nodes.some(node => node.id === replyParent) ? replyParent : null;
-    if (replyParent && !parentId) return;
     const selected = state.tree.selectedId;
     const leftForAnother = !!(pendingId && selected && selected !== pendingId);
     addTreeNode('tutor', text, parentId, leftForAnother ? { select: false } : null);
@@ -1038,8 +1037,8 @@
     }
     const data = res ? await readJson(res) : null;
     if (treeEpoch !== epoch) return;
-    const liveId = livePendingId(student) || pendingId;
-    const replyParent = liveId || parentId;
+    const liveId = student ? livePendingId(student) : pendingId;
+    const replyParent = liveId || (student ? null : parentId);
     if (data && data.error === 'cap') {
       landReply("Today's free tutor allowance is used. It resets tomorrow.", replyParent, liveId, epoch);
       return;
