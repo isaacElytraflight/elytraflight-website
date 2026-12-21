@@ -439,6 +439,7 @@ async function openState(ctx) {
     newPage,
     openSkill,
     sleep,
+    answerQuiz,
     test,
   } = ctx;
   await test('quiz-open class tracks start, finish, close, reload, and a second open', async () => {
@@ -642,12 +643,12 @@ async function openState(ctx) {
     assert.strictEqual(restored.btnBg, day.btnBg, JSON.stringify({ day, restored }));
     assert.strictEqual(restored.quizColor, day.quizColor, JSON.stringify({ day, restored }));
 
-    for (let i = 0; i < 8; i++) {
-      if (await p.$('#score')) break;
-      if (await p.$('#nextBtn')) await p.click('#nextBtn');
-      else if (await p.$('#quiz .opt:not([disabled])')) await p.click('#quiz .opt');
-      await sleep(80);
-    }
+    await p.evaluate(() => window.__skillgrove.qa.closeQuizUI());
+    await openSkill(p, 'bode');
+    await p.click('#startBtn');
+    await p.waitForSelector('#quiz.open .qcard', { timeout: 10000 });
+    const n = await p.evaluate(() => document.querySelectorAll('.prog i').length);
+    await answerQuiz(p, 'bode', Array(n).fill(true));
     await p.waitForSelector('.qexplain summary');
     const review = await p.$eval('.qexplain summary', el => el.textContent);
     assert.ok(/Q1/.test(review) && /[✓✗]/.test(review), review);
