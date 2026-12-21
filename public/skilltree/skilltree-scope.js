@@ -223,7 +223,9 @@ function applyUniversityRowVisibility() {
 function fillScopeChapters(box, chapters) {
   if (!chapters || chapters.dataset.built === '1') return;
   const kids = cachedScopePickerMeta().kids[box.id] || [];
-  kids.forEach(child => appendScopeBox(child, 1, chapters));
+  const frag = document.createDocumentFragment();
+  kids.forEach(child => appendScopeBox(child, 1, frag));
+  chapters.append(frag);
   chapters.dataset.built = '1';
   applyUniversityRowVisibility();
   chapters.querySelectorAll('input[type=checkbox]').forEach(inp => {
@@ -290,7 +292,9 @@ function fillScopeCourseRows(list) {
   const done = [];
   const open = [];
   meta.tops.forEach(box => (app.courseFullyPlayable(box.id) ? done : open).push(box));
-  done.concat(open).forEach(box => appendScopeBox(box, 0, list));
+  const frag = document.createDocumentFragment();
+  done.concat(open).forEach(box => appendScopeBox(box, 0, frag));
+  list.replaceChildren(frag);
   list.dataset.built = '1';
 }
 
@@ -522,7 +526,7 @@ function scheduleTreeFlush() {
 }
 function refreshAll() {
   if (app.quizOpen) { app.treeDirty = true; return; }
-  document.querySelectorAll('.tile[data-id]').forEach(app.refreshTile);
+  if (app.gridReady) document.querySelectorAll('.tile[data-id]').forEach(app.refreshTile);
   renderStats();
   app.$('qCount').textContent = app.queue().length;
   app.fillChapterCounts();
@@ -563,14 +567,34 @@ function renderStats() {
   st.append(app.el('span', { class: 'chip', 'data-stat': 'soon', title: 'No round-1 questions yet' }, app.el('span', { class: 'sw soon' }), 'Coming soon ', app.el('b', { text: nSoon })));
 }
 
+let uiCache = null;
+function invalidateUiCache() {
+  uiCache = null;
+}
 function readUi() {
+  if (uiCache) return uiCache;
   try {
     const u = JSON.parse(localStorage.getItem(app.UIKEY) || 'null');
-    return u && typeof u === 'object' ? u : {};
+    uiCache = u && typeof u === 'object' ? u : {};
+    return uiCache;
   } catch (e) { return {}; }
 }
 function writeUi(patch) {
-  try { localStorage.setItem(app.UIKEY, JSON.stringify(Object.assign({}, readUi(), patch))); } catch (e) { }
+  try {
+    const next = Object.assign({}, readUi(), patch);
+    localStorage.setItem(app.UIKEY, JSON.stringify(next));
+    uiCache = next;
+  } catch (e) { }
+}
+if (!readUi.storageBound) {
+  readUi.storageBound = true;
+  window.addEventListener('storage', event => {
+    if (!event) return;
+    if (event.key === app.UIKEY || event.key === null) invalidateUiCache();
+    if (event.key === app.KEY || event.key === null) {
+      if (typeof app.reloadProgress === 'function') app.reloadProgress();
+    }
+  });
 }
 /**
  * Switch Tree or Grid. Tree stays blocked when Ginkgo failed to start, so the
@@ -602,6 +626,7 @@ function setView(v, opts) {
   if (app.closeGinkgoCourse) app.closeGinkgoCourse();
   if (app.ginkgoOwnsTree() && window.GinkgoLive) window.GinkgoLive.setCovered(v !== 'tree' || app.treeCovered());
   if (v === 'grid') app.ensureGrid();
+  else if (typeof app.releaseGrid === 'function') app.releaseGrid();
   app.applyGridFilter();
   app.scheduleTreeCanvas();
   app.scheduleTreeCull();
@@ -620,6 +645,7 @@ app.knownSavedUniversity = knownSavedUniversity;
 app.maybeMigrateVersions = maybeMigrateVersions;
 app.migrateVersionSelection = migrateVersionSelection;
 app.placeScopePanel = placeScopePanel;
+app.invalidateUiCache = invalidateUiCache;
 app.readUi = readUi;
 app.refreshAll = refreshAll;
 app.scheduleTreeFlush = scheduleTreeFlush;

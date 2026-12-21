@@ -163,7 +163,11 @@ function closeExamSurface() {
   if (!finishExam.running && typeof app.disposeCodeRunner === 'function') app.disposeCodeRunner();
   examOpen = false;
   const root = app.$('exam');
-  if (root) root.classList.remove('open');
+  if (root) {
+    if (typeof app.releaseFormulaTree === 'function') app.releaseFormulaTree(root);
+    root.classList.remove('open');
+    root.replaceChildren();
+  }
   syncExamChrome();
   if (showingResults) markExamResultsSeen();
 }
@@ -195,6 +199,9 @@ function installExamScope(spec) {
     app.bankMeta[skill.id] = { file: 'banks/' + skill.id + '.json', questionCount: count, rounds: { 1: count } };
     delete app.bankCache[skill.id];
   });
+  if (typeof app.invalidatePlayable === 'function') app.invalidatePlayable();
+  if (typeof app.invalidateDescendantSkills === 'function') app.invalidateDescendantSkills();
+  if (typeof app.invalidateGridCaches === 'function') app.invalidateGridCaches();
 }
 
 function installPracticeExams(list) {

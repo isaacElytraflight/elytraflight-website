@@ -1086,6 +1086,7 @@ function closeQuizUI() {
   stopQuizSounds();
   if (typeof app.disposeCodeRunner === 'function') app.disposeCodeRunner();
   app.setCalcOpen(false, { restoreFocus: false });
+  if (typeof app.releaseFormulaTree === 'function') app.releaseFormulaTree(quizEl);
   app.dropCalcFields();
   app.dropCalcFnFields();
   if (window.ElytraTutor && window.ElytraTutor.close) window.ElytraTutor.close(false);
@@ -1094,7 +1095,7 @@ function closeQuizUI() {
   document.body.classList.remove('quiz-open');
   quizToolKey = '';
   quizEl.classList.remove('open', 'calc-open', 'tutor-open');
-  quizEl.innerHTML = '';
+  quizEl.replaceChildren();
   document.body.style.overflow = '';
   app.syncTreeMount();
   app.scheduleTreeFlush();

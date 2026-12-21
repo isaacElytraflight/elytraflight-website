@@ -159,6 +159,91 @@ function lockFormulaHost(host, locked) {
   if (input) input.disabled = !!locked;
 }
 
+/** MathQuill Node class. Its `byId` map keeps every mounted node, including after revert. */
+let mathQuillNodeClass = null;
+
+/**
+ * Remember MathQuill's node class from a live controller so teardown can
+ * drop registry entries after the field DOM is gone.
+ */
+function rememberMathQuillRegistry(controller) {
+  if (mathQuillNodeClass || !controller || !controller.root) return;
+  let proto = controller.root;
+  while (proto) {
+    if (proto.constructor && proto.constructor.byId) {
+      mathQuillNodeClass = proto.constructor;
+      return;
+    }
+    proto = Object.getPrototypeOf(proto);
+  }
+}
+
+/**
+ * Collect MathQuill node ids under `node`, including the cursor.
+ * Cursor nodes often have an empty jQ list, so a DOM query misses them.
+ */
+function collectMathQuillNodeIds(node, ids, seen) {
+  if (!node || seen.has(node)) return;
+  seen.add(node);
+  if (node.id != null) ids.push(node.id);
+  if (node.cursor) collectMathQuillNodeIds(node.cursor, ids, seen);
+  if (typeof node.eachChild === 'function') {
+    try {
+      node.eachChild(function (child) { collectMathQuillNodeIds(child, ids, seen); });
+    } catch (e) { /* tree already torn down */ }
+  }
+}
+
+/** Ids for one live MathQuill controller, gathered before revert empties the host. */
+function mathQuillIdsForController(controller) {
+  const ids = [];
+  if (!controller) return ids;
+  rememberMathQuillRegistry(controller);
+  const seen = new Set();
+  collectMathQuillNodeIds(controller.root, ids, seen);
+  if (controller.cursor) collectMathQuillNodeIds(controller.cursor, ids, seen);
+  return ids;
+}
+
+/**
+ * Stop MathQuill timers and drop the handler graph before revert.
+ * Revert unbinds `.mathquill` events, but cursor blink intervals and
+ * `options.handlers` can still pin the host after the field leaves the page.
+ */
+function releaseMathQuillController(controller) {
+  if (!controller) return;
+  const cursor = controller.cursor;
+  if (cursor && cursor.intervalId) {
+    clearInterval(cursor.intervalId);
+    cursor.intervalId = null;
+  }
+  if (cursor && cursor.blink && cursor.blink.intervalId) {
+    clearInterval(cursor.blink.intervalId);
+    cursor.blink.intervalId = null;
+  }
+  if (controller.options) controller.options.handlers = null;
+}
+
+/**
+ * Drop MathQuill registry entries for `ids`.
+ * MathQuill 0.10 revert unbinds the host and never calls Node.dispose, so
+ * `byId` would otherwise keep detached field DOM alive across open/close.
+ */
+function disposeMathQuillIds(ids) {
+  const registry = mathQuillNodeClass && mathQuillNodeClass.byId;
+  if (!registry || !ids || !ids.length) return;
+  for (let i = 0; i < ids.length; i++) {
+    const id = ids[i];
+    const node = registry[id];
+    if (!node) continue;
+    if (typeof node.dispose === 'function') {
+      try { node.dispose(); } catch (e) { delete registry[id]; }
+    } else {
+      delete registry[id];
+    }
+  }
+}
+
 /**
  * Mount the shared formula field on `host`. Uses MathQuill when it is loaded,
  * otherwise a plain text input. Returns `{ latex, focus, revert, fallback }`.
@@ -183,7 +268,7 @@ function mountFormulaField(host, opts) {
   host.setAttribute('aria-label', label);
 
   if (!MQ) {
-    const input = document.createElement('input');
+    let input = document.createElement('input');
     input.type = 'text';
     input.className = opts.fallbackClass || 'formula-fallback';
     input.autocomplete = 'off';
@@ -203,6 +288,7 @@ function mountFormulaField(host, opts) {
     const field = {
       fallback: true,
       latex: function (v) {
+        if (!input) return '';
         if (arguments.length) {
           input.value = v == null ? '' : String(v);
           if (typeof opts.onEdit === 'function') opts.onEdit(input.value);
@@ -210,15 +296,25 @@ function mountFormulaField(host, opts) {
         }
         return input.value;
       },
-      focus: function () { input.focus(); return this; },
-      revert: function () { input.remove(); host._formulaField = null; }
+      focus: function () { if (input) input.focus(); return this; },
+      revert: function () {
+        if (input) input.remove();
+        if (host) {
+          host._formulaField = null;
+          host.replaceChildren();
+        }
+        opts.onEdit = null;
+        opts.onFallbackKeydown = null;
+        input = null;
+        host = null;
+      }
     };
     host._formulaField = field;
     return field;
   }
 
   let mute = true;
-  const mqField = MQ.MathField(host, {
+  let mqField = MQ.MathField(host, {
     spaceBehavesLikeTab: true,
     autoCommands: opts.autoCommands != null ? opts.autoCommands : FORMULA_AUTO_COMMANDS,
     handlers: {
@@ -236,10 +332,12 @@ function mountFormulaField(host, opts) {
   }
   mute = false;
   lockFormulaHost(host, !!opts.disabled);
+  rememberMathQuillRegistry(mqField.__controller);
   const field = {
     fallback: false,
     _isMathQuill: true,
     latex: function (v) {
+      if (!mqField) return '';
       if (arguments.length) {
         try { mqField.latex(v == null ? '' : String(v)); } catch (e) { mqField.latex(''); }
         if (!opts.disabled && typeof opts.onEdit === 'function') opts.onEdit(mqField.latex());
@@ -247,10 +345,27 @@ function mountFormulaField(host, opts) {
       }
       return mqField.latex();
     },
-    focus: function () { mqField.focus(); return this; },
+    focus: function () { if (mqField) mqField.focus(); return this; },
     revert: function () {
-      try { mqField.revert(); } catch (e) { /* already reverted */ }
-      host._formulaField = null;
+      const controller = mqField && mqField.__controller;
+      const registryIds = mathQuillIdsForController(controller);
+      if (mqField) {
+        try { mqField.revert(); } catch (e) { /* already reverted */ }
+      }
+      releaseMathQuillController(controller);
+      disposeMathQuillIds(registryIds);
+      if (host) {
+        host._formulaField = null;
+        // MathQuill can leave helper nodes and listeners on the host after revert.
+        host.replaceChildren();
+      }
+      // Drop DOM and controller refs so a leftover field object cannot pin the host tree.
+      opts.onEdit = null;
+      opts.onFallbackKeydown = null;
+      field.__controller = null;
+      field._katexReflow = false;
+      mqField = null;
+      host = null;
     },
     _katexReflow: false
   };
@@ -287,7 +402,26 @@ function syncFormulaAnswer(it) {
 app.formulaMathQuill = formulaMathQuill;
 app.latexToSkill = latexToSkill;
 app.formulaExprFromLatex = formulaExprFromLatex;
+/**
+ * Revert every formula field under `root`, including `root` itself.
+ * Used when a quiz, exam, or calculator surface is torn down.
+ */
+function releaseFormulaTree(root) {
+  if (!root) return;
+  if (root._formulaField && typeof root._formulaField.revert === 'function') {
+    try { root._formulaField.revert(); } catch (e) { /* field already gone */ }
+  }
+  const nodes = root.querySelectorAll ? root.querySelectorAll('*') : [];
+  for (let i = 0; i < nodes.length; i++) {
+    const node = nodes[i];
+    if (node._formulaField && typeof node._formulaField.revert === 'function') {
+      try { node._formulaField.revert(); } catch (e) { /* field already gone */ }
+    }
+  }
+}
+
 app.mountFormulaField = mountFormulaField;
+app.releaseFormulaTree = releaseFormulaTree;
 app.syncFormulaAnswer = syncFormulaAnswer;
 app.markFormulaInvalid = markFormulaInvalid;
 app.FORMULA_QUIZ_AUTO_COMMANDS = FORMULA_QUIZ_AUTO_COMMANDS;

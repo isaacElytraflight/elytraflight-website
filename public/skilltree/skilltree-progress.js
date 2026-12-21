@@ -60,8 +60,14 @@ function normalizeProgress(raw) {
   return out;
 }
 
+let knownSkillIdCache = null;
+let knownSkillSource = null;
 function knownSkillIds() {
-  return (Array.isArray(app.skills) && app.skills.length) ? app.skills.map(s => s.id) : null;
+  if (!Array.isArray(app.skills) || !app.skills.length) return null;
+  if (knownSkillIdCache && knownSkillSource === app.skills) return knownSkillIdCache;
+  knownSkillSource = app.skills;
+  knownSkillIdCache = app.skills.map(s => s.id);
+  return knownSkillIdCache;
 }
 
 function applyRetirement(p) {
