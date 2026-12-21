@@ -129,12 +129,25 @@ function examDueSkillIds() {
   });
   return ids;
 }
-function readySkillsOrdered() {
-  const ready = app.skills.filter(s => isReady(s.id));
+let catalogLayerCache = null;
+let catalogLayerStamp = '';
+
+/** Row layers for the full catalog. The scan depends on the graph and row mode, not progress. */
+function catalogRowLayers() {
+  const skills = app.skills || [];
+  const stamp = String(app.rowMode || '') + '|' + ((app.DATA && (app.DATA.version || app.DATA.built)) || '') + '|' + skills.length + '|' + (skills[0] && skills[0].id || '') + '|' + (skills.length ? skills[skills.length - 1].id : '');
+  if (catalogLayerCache && catalogLayerStamp === stamp) return catalogLayerCache;
   const ids = app.skills.map(s => s.id);
   const edges = [];
   app.skills.forEach(s => (s.prereqs || []).forEach(p => { if (app.byId[p]) edges.push([p, s.id]); }));
-  const layers = app.assignRowLayers(ids, edges, app.rowMode);
+  catalogLayerCache = app.assignRowLayers(ids, edges, app.rowMode);
+  catalogLayerStamp = stamp;
+  return catalogLayerCache;
+}
+
+function readySkillsOrdered() {
+  const ready = app.skills.filter(s => isReady(s.id));
+  const layers = catalogRowLayers();
   const ordered = ready.slice().sort((a, b) => (layers[a.id] || 0) - (layers[b.id] || 0) || app.skills.indexOf(a) - app.skills.indexOf(b));
   const due = examDueSkillIds();
   if (!due.length) return ordered;

@@ -243,6 +243,45 @@ async function lazy(ctx) {
     await p._ctx.close();
   });
 
+  await test('grid open paints tile fill and a second open rebuilds after unmount', async () => {
+    const p = await newPage();
+    await p.evaluate(() => document.getElementById('vGrid').click());
+    await p.waitForFunction(() => document.querySelectorAll('#gridView .tile').length > 0);
+    const opened = await p.evaluate(() => {
+      const tile = document.querySelector('#gridView .tile[data-id]');
+      return {
+        tiles: document.querySelectorAll('#gridView .tile').length,
+        fill: tile ? tile.style.getPropertyValue('--fill') : '',
+        label: tile ? tile.getAttribute('aria-label') : '',
+        sections: document.querySelectorAll('#gridView .gsec').length
+      };
+    });
+    assert.ok(opened.tiles > 0, JSON.stringify(opened));
+    assert.ok(opened.sections > 0, JSON.stringify(opened));
+    assert.ok(opened.fill, 'a mounted tile already has its tier fill');
+    assert.ok(opened.label, 'a mounted tile keeps its accessible name');
+    await p.evaluate(() => window.__skillgrove.collections.setSelected(['ee105-ucb']));
+    const filtered = await p.evaluate(() => {
+      const secs = [...document.querySelectorAll('#gridView .gsec')];
+      return {
+        hiddenSections: secs.filter(sec => sec.style.display === 'none').length,
+        shown: secs.filter(sec => sec.style.display !== 'none').length
+      };
+    });
+    assert.ok(filtered.hiddenSections > 0, JSON.stringify(filtered));
+    assert.ok(filtered.shown > 0, JSON.stringify(filtered));
+    await p.evaluate(() => document.getElementById('vTree').click());
+    await p.waitForFunction(() => document.getElementById('gridView').hidden === true);
+    const closed = await p.evaluate(() => document.querySelectorAll('#gridView .tile').length);
+    assert.strictEqual(closed, 0, 'leaving Grid releases the tiles');
+    await p.evaluate(() => document.getElementById('vGrid').click());
+    await p.waitForFunction(() => document.querySelectorAll('#gridView .tile').length > 0);
+    await p.evaluate(() => document.getElementById('vGrid').click());
+    const again = await p.evaluate(() => document.querySelectorAll('#gridView .tile').length);
+    assert.ok(again > 0, 'a second Grid open rebuilds the tiles');
+    await p._ctx.close();
+  });
+
   await test('b1 reload with the grid view builds it', async () => {
     const p = await newPage(null, { ui: { view: 'grid' } });
     const state = await p.evaluate(() => ({

@@ -160,6 +160,11 @@ function setCalcOpen(open, opts) {
     clearCalcPointers();
     endCalcResize();
     calcCancelRowDrag();
+    if (calcDrawRaf) {
+      cancelAnimationFrame(calcDrawRaf);
+      calcDrawRaf = 0;
+    }
+    clearCalcSampleCache();
   }
   if (!app.quizEl) return;
   if (!app.calcState.open) {
@@ -664,6 +669,24 @@ function calcPalette() {
   };
 }
 
+let calcSampleCache = null;
+let calcDrawRaf = 0;
+
+/** Drop cached graph samples after the calculator closes or the canvas resets. */
+function clearCalcSampleCache() {
+  calcSampleCache = null;
+}
+
+/**
+ * Sample key for one graph paint. View, canvas size, and row text all have to
+ * match before a later drawCalc can reuse the previous samples.
+ */
+function calcSampleKey(parsed, v, n, w, h) {
+  let key = n + '|' + w + '|' + h + '|' + v.x0 + '|' + v.x1 + '|' + (app.calcState.viewPinned ? '1' : '0');
+  for (let i = 0; i < parsed.length; i++) key += '|' + (parsed[i].text || '') + ':' + (parsed[i].error || '');
+  return key;
+}
+
 function drawCalc(retry) {
   const canvas = app.$('calcCanvas');
   if (!canvas || !app.calcState.open) return;
@@ -684,12 +707,38 @@ function drawCalc(retry) {
   if (key !== app.calcState.fitKey) {
     app.calcState.fitKey = key;
     app.calcState.viewPinned = false;
+    calcSampleCache = null;
   }
   const n = Math.max(180, Math.floor(sized.w));
-  const samples = parsed.map(p => p.ast ? sampleFn(p.ast, v.x0, v.x1, n) : null);
+  const sampleKey = calcSampleKey(parsed, v, n, sized.w, sized.h);
+  let samples;
+  if (calcSampleCache && calcSampleCache.key === sampleKey) {
+    samples = calcSampleCache.samples;
+  } else {
+    samples = parsed.map(p => p.ast ? sampleFn(p.ast, v.x0, v.x1, n) : null);
+    calcSampleCache = { key: sampleKey, samples: samples };
+  }
   if (!app.calcState.viewPinned) fitY(v, samples);
   clampView(v);
   paintCalc(sized.ctx, sized.w, sized.h, v, parsed, samples);
+}
+
+/** Coalesce pan and zoom redraws to one paint per animation frame. */
+function scheduleCalcDraw() {
+  if (calcDrawRaf) return;
+  calcDrawRaf = requestAnimationFrame(() => {
+    calcDrawRaf = 0;
+    if (app.calcState.open) drawCalc();
+  });
+}
+
+/** Paint immediately and drop a queued pan frame. */
+function flushCalcDraw() {
+  if (calcDrawRaf) {
+    cancelAnimationFrame(calcDrawRaf);
+    calcDrawRaf = 0;
+  }
+  drawCalc();
 }
 
 function paintCalc(ctx, w, h, v, parsed, samples) {
@@ -783,7 +832,7 @@ function panCalc(dx, dy) {
   v.x0 += dx; v.x1 += dx; v.y0 += dy; v.y1 += dy;
   app.calcState.viewPinned = true;
   clampView(v);
-  drawCalc();
+  scheduleCalcDraw();
 }
 
 function panByPixels(dxPx, dyPx) {
@@ -812,14 +861,15 @@ function zoomCalc(factor, px, py) {
   v.y0 = v.y1 - ny;
   app.calcState.viewPinned = true;
   clampView(v);
-  drawCalc();
+  scheduleCalcDraw();
 }
 
 function resetCalcView() {
   app.calcState.view = { x0: -10, x1: 10, y0: -6, y1: 6 };
   app.calcState.viewPinned = true;
   app.calcState.fitKey = calcFitKey();
-  drawCalc();
+  clearCalcSampleCache();
+  flushCalcDraw();
 }
 
 const calcPointers = new Map();
@@ -864,6 +914,7 @@ function clearCalcPointers() {
 function calcPointerEnd(e) {
   calcPointers.delete(e.pointerId);
   if (calcPointers.size < 2) calcPinch = null;
+  if (!calcPointers.size && app.calcState.open) flushCalcDraw();
 }
 
 function calcWheel(e) {

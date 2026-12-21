@@ -1350,6 +1350,24 @@ async function session(ctx) {
     assert.strictEqual(after.lock, null);
     await p._ctx.close();
   });
+
+  await test('exam open renders a question and a second launch still paints', async () => {
+    const p = await newPage();
+    await launchExam(p, 'ee105-ch2');
+    const first = await p.evaluate(() => ({
+      open: document.getElementById('exam').classList.contains('open'),
+      question: !!document.querySelector('#exam .qcard, #exam .qp, #examRun'),
+      running: document.getAnimations().filter(a => a.playState === 'running').length
+    }));
+    assert.strictEqual(first.open, true, JSON.stringify(first));
+    assert.strictEqual(first.question, true, JSON.stringify(first));
+    assert.strictEqual(first.running, 0, 'the exam view has no running animation');
+    await p.evaluate(() => window.__skillgrove.timedExam.reset());
+    await launchExam(p, 'ee105-ch2');
+    const second = await p.evaluate(() => document.getElementById('exam').classList.contains('open'));
+    assert.strictEqual(second, true, 'a second exam launch still opens the exam surface');
+    await p._ctx.close();
+  });
 }
 
 async function graded(ctx) {

@@ -1279,6 +1279,31 @@ async function graph(ctx) {
     assert.ok(phone.w > 40 && phone.left >= phone.panelLeft - 2 && phone.right <= phone.panelRight + 2, JSON.stringify(phone));
     await p._ctx.close();
   });
+
+  await test('calculator pan redraws and a second open still plots', async () => {
+    const p = await newPage();
+    await openSkill(p, 'cs-intro');
+    await clickReady(p, '#startBtn');
+    await p.waitForSelector('#calcBtn', { timeout: 10000 });
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcPanel:not([hidden]) #calcFn0');
+    await p.click('#calcFn0');
+    await p.keyboard.type('sin(x)', { delay: 10 });
+    await p.waitForFunction(() => document.getElementById('calcCanvas').dataset.curves === '1');
+    const beforePan = await p.evaluate(() => window.__skillgrove.calculator.snapshot().view.x0);
+    await p.focus('#calcCanvas');
+    await p.keyboard.press('ArrowRight');
+    await p.waitForFunction((prev) => {
+      const view = window.__skillgrove.calculator.snapshot().view;
+      return view && view.x0 !== prev && document.getElementById('calcCanvas').dataset.curves === '1';
+    }, {}, beforePan);
+    await p.click('#calcClose');
+    await p.waitForSelector('#calcPanel[hidden]');
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcPanel:not([hidden]) #calcCanvas');
+    await p.waitForFunction(() => document.getElementById('calcCanvas').dataset.curves === '1');
+    await p._ctx.close();
+  });
 }
 
 module.exports = { open, rows, graph };

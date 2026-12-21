@@ -1583,6 +1583,22 @@ async function parts(ctx) {
     assert.deepStrictEqual(await idsOf(), [ids[0], ids[2], ids[3]]);
     await p._ctx.close();
   });
+
+  await test('study plan opens, keeps ready order, and a second open rebuilds the dialog', async () => {
+    const p = await newPage();
+    const firstOrder = await p.evaluate(() => window.__skillgrove.readyOrder().join(','));
+    const secondOrder = await p.evaluate(() => window.__skillgrove.readyOrder().join(','));
+    assert.strictEqual(secondOrder, firstOrder, 'a second ready-order read keeps the same sequence');
+    await p.click('#todoPlan');
+    await p.waitForSelector('#planBody');
+    await p.evaluate(() => document.querySelector('#modal .acts .btn').click());
+    await p.waitForFunction(() => !document.getElementById('modalBack').classList.contains('open'));
+    await p.click('#todoPlan');
+    await p.waitForSelector('#planBody');
+    const open = await p.evaluate(() => !!document.getElementById('planSavePlan'));
+    assert.strictEqual(open, true, 'a second Plan open rebuilds the dialog');
+    await p._ctx.close();
+  });
 }
 
 module.exports = { modal, schedule, highlight, parts };

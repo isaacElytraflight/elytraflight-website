@@ -224,13 +224,11 @@
 
   /** Load KaTeX, MathQuill, and the calculator chrome a quiz surface needs. */
   async function ensureQuizRuntime(qs) {
-    await load('katex');
-    if (!mathQuillDisabled) {
-      try { await load('mathquill'); }
-      catch (e) { mathQuillDisabled = true; }
-    }
-    await load('calc');
-    await load('tutor');
+    const mathQuillLoad = mathQuillDisabled
+      ? Promise.resolve()
+      : load('mathquill').catch(function () { mathQuillDisabled = true; });
+    await Promise.all([load('katex'), mathQuillLoad]);
+    await Promise.all([load('calc'), load('tutor')]);
     if (questionsNeedCode(qs)) await load('code');
   }
 

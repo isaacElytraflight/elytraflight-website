@@ -966,6 +966,31 @@ async function openState(ctx) {
     await p.waitForSelector('#feedback.ok');
     await p._ctx.close();
   });
+
+  await test('quiz open loads math runtime and a second open still renders', async () => {
+    const p = await newPage();
+    await openSkill(p, 'bode');
+    await clickReady(p, '#startBtn');
+    await p.waitForSelector('#quiz.open', { timeout: 10000 });
+    const first = await p.evaluate(() => ({
+      katex: typeof katex !== 'undefined',
+      calc: !!document.getElementById('calcBtn'),
+      prompt: !!document.getElementById('qPrompt'),
+      running: document.getAnimations().filter(a => a.playState === 'running').length
+    }));
+    assert.strictEqual(first.katex, true, 'KaTeX loads with the quiz');
+    assert.strictEqual(first.calc, true, 'calculator chrome loads with the quiz');
+    assert.strictEqual(first.prompt, true);
+    assert.strictEqual(first.running, 0, 'the quiz view has no running animation');
+    await p.evaluate(() => window.__skillgrove.qa.closeQuizUI());
+    await p.waitForFunction(() => !document.getElementById('quiz').classList.contains('open'));
+    await openSkill(p, 'bode');
+    await clickReady(p, '#startBtn');
+    await p.waitForSelector('#quiz.open #qPrompt', { timeout: 10000 });
+    const second = await p.evaluate(() => document.getAnimations().filter(a => a.playState === 'running').length);
+    assert.strictEqual(second, 0, 'a second quiz open still has no running animation');
+    await p._ctx.close();
+  });
 }
 
 module.exports = { core, figures, openState };

@@ -310,6 +310,37 @@ async function search(ctx) {
     assert.strictEqual(view.gridHidden, true);
     await p._ctx.close();
   });
+
+  await test('ginkgo search filters on input and a second open reuses the index', async () => {
+    const p = await openGinkgoLive();
+    await p.click('#ginkgoSearchBtn');
+    await p.waitForSelector('#ginkgoSearchList .ginkgo-search-row');
+    const empty = await p.evaluate(() => ({
+      ready: window.__skillgrove.searchIndexReady(),
+      rows: document.querySelectorAll('#ginkgoSearchList .ginkgo-search-row').length
+    }));
+    assert.strictEqual(empty.ready, true);
+    assert.ok(empty.rows > 0, JSON.stringify(empty));
+    await p.type('#ginkgoSearchInput', 'bode');
+    await p.waitForFunction(() => {
+      const row = document.querySelector('#ginkgoSearchList .ginkgo-search-row');
+      return row && /bode/i.test(row.textContent || '');
+    });
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(() => document.getElementById('ginkgoSearchBack').hidden);
+    assert.strictEqual(await p.evaluate(() => document.querySelectorAll('#ginkgoSearchList .ginkgo-search-row').length), 0);
+    await p.click('#ginkgoSearchBtn');
+    await p.waitForSelector('#ginkgoSearchList .ginkgo-search-row');
+    const again = await p.evaluate(() => ({
+      ready: window.__skillgrove.searchIndexReady(),
+      query: document.getElementById('ginkgoSearchInput').value,
+      rows: document.querySelectorAll('#ginkgoSearchList .ginkgo-search-row').length
+    }));
+    assert.strictEqual(again.ready, true, 'a second Search open reuses the index');
+    assert.strictEqual(again.query, '', 'reopening Search clears the previous query');
+    assert.ok(again.rows > 0, JSON.stringify(again));
+    await p._ctx.close();
+  });
 }
 
 module.exports = { search };
