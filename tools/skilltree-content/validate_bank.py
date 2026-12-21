@@ -140,6 +140,39 @@ for sid in BATCH:
             if isinstance(a, (int, float)) and a == 0: err(qid, "answer 0 with relative tolerance is ungradable")
             for bad in ("options", "correct_index"):
                 if bad in q: err(qid, f"numeric has mc field '{bad}'")
+        elif t == "code":
+            language = q.get("language")
+            if not (isinstance(language, str) and language.strip().lower() == "python"):
+                err(qid, "code language must be python")
+            elif language != "python":
+                err(qid, "code language must be the lowercase name python")
+            if not isinstance(q.get("starter_code"), str):
+                err(qid, "code needs a starter_code string")
+            tests = q.get("tests")
+            if not (isinstance(tests, list) and tests):
+                err(qid, "code needs a non-empty tests list")
+            else:
+                for i, row in enumerate(tests):
+                    if isinstance(row, str):
+                        if not row.strip():
+                            err(qid, f"tests[{i}] is empty")
+                        continue
+                    if not isinstance(row, dict):
+                        err(qid, f"tests[{i}] must be a string or an object")
+                        continue
+                    extra = sorted(k for k in row if k not in ("name", "code"))
+                    if extra:
+                        err(qid, f"tests[{i}] has unexpected field '{extra[0]}'")
+                    if "name" in row and not (isinstance(row.get("name"), str) and row["name"].strip()):
+                        err(qid, f"tests[{i}] name must be a non-empty string")
+                    if not (isinstance(row.get("code"), str) and row["code"].strip()):
+                        err(qid, f"tests[{i}] needs a non-empty code string")
+            if "timeout_ms" in q:
+                timeout = q.get("timeout_ms")
+                if not (isinstance(timeout, int) and not isinstance(timeout, bool) and 100 <= timeout <= 30000):
+                    err(qid, "timeout_ms must be an integer from 100 to 30000")
+            if "solution_code" in q and not (isinstance(q.get("solution_code"), str) and q["solution_code"].strip()):
+                err(qid, "solution_code must be a non-empty string")
         else:
             err(qid, f"bad type {t}")
         if r == 4:

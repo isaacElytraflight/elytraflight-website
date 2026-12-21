@@ -42,7 +42,7 @@ except Exception as e:
 skills = {s['id']: s for s in sk['skills']}
 
 ids_seen = set()
-n_q = n_mc = n_num = n_sym = n_order = n_errq = n_multi = 0
+n_q = n_mc = n_num = n_sym = n_order = n_errq = n_multi = n_code = 0
 pos_counts = [0]*4
 LATEX = re.compile(r"\$")   # '$' math delimiters are not allowed; use \( ... \) and \[ ... \]
 def check_delims(qid, field, v):
@@ -93,7 +93,11 @@ TYPE_FIELDS = {
     "order": {"steps"},
     "error": {"steps", "flaw_index", "reasons", "correct_reason"},
     "multi": {"options", "correct_indices"},
+    "code": {"language", "starter_code", "tests", "timeout_ms", "solution_code"},
 }
+CODE_LANGUAGES = {"python"}
+CODE_TIMEOUT_MIN = 100
+CODE_TIMEOUT_MAX = 30000
 
 def is_int(v):
     return isinstance(v, int) and not isinstance(v, bool)
@@ -202,6 +206,42 @@ def check_error(qid, q):
     cr = q.get("correct_reason")
     if not (is_int(cr) and 0 <= cr < len(reasons)):
         err(qid, f"bad correct_reason {cr}")
+
+def check_code(qid, q):
+    """Validate a type:code question: language, starter, tests, optional timeout and solution."""
+    language = q.get("language")
+    if not (isinstance(language, str) and language.strip().lower() in CODE_LANGUAGES):
+        err(qid, f"code language must be one of {sorted(CODE_LANGUAGES)}")
+    elif language != language.strip().lower():
+        err(qid, "code language must be the lowercase name python")
+    starter = q.get("starter_code")
+    if not isinstance(starter, str):
+        err(qid, "code needs a starter_code string")
+    tests = q.get("tests")
+    if not (isinstance(tests, list) and tests):
+        err(qid, "code needs a non-empty tests list")
+    else:
+        for i, row in enumerate(tests):
+            if isinstance(row, str):
+                if not row.strip():
+                    err(qid, f"tests[{i}] is empty")
+                continue
+            if not isinstance(row, dict):
+                err(qid, f"tests[{i}] must be a string or an object")
+                continue
+            extra = sorted(k for k in row if k not in ("name", "code"))
+            if extra:
+                err(qid, f"tests[{i}] has unexpected field '{extra[0]}'")
+            if "name" in row and not (isinstance(row.get("name"), str) and row["name"].strip()):
+                err(qid, f"tests[{i}] name must be a non-empty string")
+            if not (isinstance(row.get("code"), str) and row["code"].strip()):
+                err(qid, f"tests[{i}] needs a non-empty code string")
+    if "timeout_ms" in q:
+        timeout = q.get("timeout_ms")
+        if not (is_int(timeout) and CODE_TIMEOUT_MIN <= timeout <= CODE_TIMEOUT_MAX):
+            err(qid, f"timeout_ms must be an integer from {CODE_TIMEOUT_MIN} to {CODE_TIMEOUT_MAX}")
+    if "solution_code" in q and not (isinstance(q.get("solution_code"), str) and q["solution_code"].strip()):
+        err(qid, "solution_code must be a non-empty string")
 
 def check_multi(qid, q):
     options = q.get("options")
@@ -332,6 +372,9 @@ for sid in BATCH:
         elif t == "multi":
             n_multi += 1
             check_multi(qid, q)
+        elif t == "code":
+            n_code += 1
+            check_code(qid, q)
         if r == 4:
             pv = q.get("preview")
             if not (isinstance(pv, list) and pv and all(isinstance(x, str) for x in pv)):
@@ -384,6 +427,8 @@ for sid in BATCH:
             check_error(qid, q)
         elif t == "multi":
             check_multi(qid, q)
+        elif t == "code":
+            check_code(qid, q)
         if r == 4:
             pv = q.get("preview")
             if not (isinstance(pv, list) and pv and all(isinstance(x, str) for x in pv)):
@@ -413,7 +458,7 @@ if os.path.isdir(_explainer_dir):
             if _video_err:
                 err(_sid, _video_err)
 
-print(f"Checked {len(BATCH)} skills, {n_q} questions ({n_mc} mc, {n_num} numeric, {n_sym} symbolic, {n_order} order, {n_errq} find-the-error, {n_multi} multi).")
+print(f"Checked {len(BATCH)} skills, {n_q} questions ({n_mc} mc, {n_num} numeric, {n_sym} symbolic, {n_order} order, {n_errq} find-the-error, {n_multi} multi, {n_code} code).")
 print(f"mc correct_index distribution (0..3): {pos_counts}")
 seen_w = {}
 for w in warns:
