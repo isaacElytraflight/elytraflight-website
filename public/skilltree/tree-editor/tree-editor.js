@@ -1953,6 +1953,8 @@
         if (gen !== universitySwitchGen) return;
         if (restored.ok) {
           applyLoadedShape(restored.shape, 'Restored the saved tree.');
+          finishStageBoot();
+          markReady();
           return;
         }
       }
@@ -1969,11 +1971,15 @@
     var checked = validateShape(nextShape, catalog);
     if (!checked.ok) {
       setStatus(checked.error || 'Could not apply that university shape.');
+      finishStageBoot();
+      markReady();
       return;
     }
     applyLoadedShape(checked.shape, editorUniversity
       ? 'Showing the ' + editorUniversity + ' tree.'
       : 'Showing the base tree.');
+    finishStageBoot();
+    markReady();
   }
 
   function bindUniversityPicker() {
@@ -2046,11 +2052,7 @@
         var published = await fetchUniversityOverride(editorUniversity);
         if (!override) override = published;
         if (gen !== applyGen) return;
-        if (bootSwitchGen !== universitySwitchGen) {
-          finishStageBoot();
-          markReady();
-          return;
-        }
+        if (bootSwitchGen !== universitySwitchGen) return;
         if (seedShape) {
           if (looksLikeFullShape(override)) {
             var savedFull = validateShape(override, catalog);
@@ -2088,11 +2090,7 @@
         if (!note) note = seedNote;
       }
       if (gen !== applyGen) return;
-      if (typeof bootSwitchGen === 'number' && bootSwitchGen !== universitySwitchGen) {
-        finishStageBoot();
-        markReady();
-        return;
-      }
+      if (typeof bootSwitchGen === 'number' && bootSwitchGen !== universitySwitchGen) return;
       finishStageBoot();
       shape = loaded;
       undo = [];
