@@ -714,6 +714,253 @@ async function rows(ctx) {
     assert.strictEqual(stacked.handle, 'none');
     await p._ctx.close();
   });
+
+  await test('calculator rows reorder by drag handle and keyboard', async () => {
+    const p = await newPage();
+    await openSkill(p, 'cs-intro');
+    await p.click('#startBtn');
+    await p.waitForSelector('#numIn', { timeout: 10000 });
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcPanel:not([hidden]) #calcFn0');
+
+    async function typeFn(i, text) {
+      await p.click('#calcFn' + i);
+      await p.keyboard.type(text, { delay: 12 });
+    }
+    async function typeExpr(i, text, want) {
+      await p.click('#calcExpr' + i);
+      await p.keyboard.type(text, { delay: 12 });
+      await p.waitForFunction((idx, expected) => {
+        const node = document.getElementById('calcRes' + idx);
+        return node && node.textContent.trim() === expected;
+      }, { timeout: 4000 }, i, want);
+    }
+    async function latexOf(id) {
+      return p.$eval('#' + id, el => {
+        try { return window.MathQuill(el).latex(); } catch (e) { return el.textContent; }
+      });
+    }
+    async function dragHandle(selector, targetSelector) {
+      const from = await p.$eval(selector, el => {
+        const box = el.getBoundingClientRect();
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      });
+      const to = await p.$eval(targetSelector, el => {
+        const box = el.getBoundingClientRect();
+        return { x: box.x + Math.min(24, box.width / 2), y: box.y + box.height / 2 };
+      });
+      await p.mouse.move(from.x, from.y);
+      await p.mouse.down();
+      await p.mouse.move(to.x, to.y, { steps: 10 });
+      await p.mouse.up();
+    }
+
+    await typeFn(0, 'sin(x)');
+    await p.click('#calcAdd');
+    await p.waitForSelector('#calcFn1');
+    await typeFn(1, 'x/2');
+    await p.waitForFunction(() => document.getElementById('calcCanvas').dataset.curves === '2');
+    const beforeColors = await p.evaluate(() => ({
+      first: getComputedStyle(document.querySelector('#calcRows .calc-row:nth-child(1) .calc-swatch')).backgroundColor,
+      second: getComputedStyle(document.querySelector('#calcRows .calc-row:nth-child(2) .calc-swatch')).backgroundColor,
+      rows: window.__skillgrove.calculator.snapshot().rows
+    }));
+    assert.notStrictEqual(beforeColors.first, beforeColors.second);
+
+    await p.click('#calcFn0');
+    await p.keyboard.down('Shift');
+    await p.keyboard.press('Home');
+    await p.keyboard.up('Shift');
+    const selected = await latexOf('calcFn0');
+    assert.ok(/sin/.test(selected), 'selecting inside MathQuill keeps the equation ' + selected);
+    await p.click('#calcFn0');
+    await p.keyboard.type('+0', { delay: 12 });
+    const typed = await latexOf('calcFn0');
+    assert.ok(/sin/.test(typed) && /\+0/.test(typed.replace(/\s/g, '')), 'typing in MathQuill still edits the field ' + typed);
+
+    await dragHandle('#calcRows .calc-row:nth-child(1) .calc-drag', '#calcRows .calc-row:nth-child(2)');
+    await p.waitForFunction(() => {
+      const rows = window.__skillgrove.calculator.snapshot().rows;
+      return rows.length === 2 && /x/.test(rows[0]) && /sin/.test(rows[1]);
+    }, { timeout: 4000 });
+    const afterDrag = await p.evaluate(() => ({
+      rows: window.__skillgrove.calculator.snapshot().rows,
+      first: getComputedStyle(document.querySelector('#calcRows .calc-row:nth-child(1) .calc-swatch')).backgroundColor,
+      second: getComputedStyle(document.querySelector('#calcRows .calc-row:nth-child(2) .calc-swatch')).backgroundColor,
+      curves: document.getElementById('calcCanvas').dataset.curves,
+      focused: document.activeElement && document.activeElement.classList.contains('calc-drag'),
+      anim: document.getAnimations().filter(a => a.playState === 'running').length
+    }));
+    assert.ok(/x/.test(afterDrag.rows[0]) && /sin/.test(afterDrag.rows[1]), JSON.stringify(afterDrag.rows));
+    assert.strictEqual(afterDrag.first, beforeColors.second, 'moved row keeps its color');
+    assert.strictEqual(afterDrag.second, beforeColors.first, 'the other row keeps its color');
+    assert.strictEqual(afterDrag.curves, '2');
+    assert.strictEqual(afterDrag.focused, true, 'drop restores focus to the moved handle');
+    assert.strictEqual(afterDrag.anim, 0, 'reorder leaves no running animation');
+
+    await dragHandle('#calcRows .calc-row:nth-child(1) .calc-drag', '#calcRows .calc-row:nth-child(2)');
+    await p.waitForFunction(() => {
+      const rows = window.__skillgrove.calculator.snapshot().rows;
+      return rows.length === 2 && /sin/.test(rows[0]) && /x/.test(rows[1]);
+    }, { timeout: 4000 });
+    await dragHandle('#calcRows .calc-row:nth-child(1) .calc-drag', '#calcRows .calc-row:nth-child(2)');
+    await p.waitForFunction(() => {
+      const rows = window.__skillgrove.calculator.snapshot().rows;
+      return rows.length === 2 && /x/.test(rows[0]) && /sin/.test(rows[1]);
+    }, { timeout: 4000 });
+
+    await typeExpr(0, 'a=3', '3');
+    await p.keyboard.press('Enter');
+    await p.waitForSelector('#calcExpr1');
+    await typeExpr(1, 'b=a^2', '9');
+    await p.keyboard.press('Enter');
+    await p.waitForSelector('#calcExpr2');
+    await typeExpr(2, 'a+b', '12');
+    await p.waitForSelector('#calcExprs .calc-expr:nth-child(1) .calc-drag');
+
+    await dragHandle('#calcExprs .calc-expr:nth-child(2) .calc-drag', '#calcExprs .calc-expr:nth-child(1)');
+    await p.waitForFunction(() => {
+      const exprs = window.__skillgrove.calculator.snapshot().exprs;
+      return /b=a/.test(String(exprs[0]).replace(/\s/g, '')) && /a=3/.test(String(exprs[1]).replace(/\s/g, ''));
+    }, { timeout: 4000 });
+    const broken = await p.evaluate(() => ({
+      exprs: window.__skillgrove.calculator.snapshot().exprs,
+      r0: document.getElementById('calcRes0').textContent.trim(),
+      r0bad: document.getElementById('calcRes0').classList.contains('bad'),
+      r2: document.getElementById('calcRes2').textContent.trim()
+    }));
+    assert.ok(broken.r0bad || /unknown|undefined|not defined|Can't read|Could not/i.test(broken.r0), 'moving b=a^2 above a=3 recomputes ' + JSON.stringify(broken));
+
+    await p.focus('#calcExprs .calc-expr:nth-child(1) .calc-drag');
+    await p.keyboard.press('ArrowDown');
+    await p.waitForFunction(() => {
+      const exprs = window.__skillgrove.calculator.snapshot().exprs;
+      return /a=3/.test(String(exprs[0]).replace(/\s/g, '')) && /b=a/.test(String(exprs[1]).replace(/\s/g, ''));
+    });
+    await p.waitForFunction(() => document.getElementById('calcRes2').textContent.trim() === '12');
+    const restored = await p.evaluate(() => ({
+      r0: document.getElementById('calcRes0').textContent.trim(),
+      r1: document.getElementById('calcRes1').textContent.trim(),
+      r2: document.getElementById('calcRes2').textContent.trim(),
+      live: document.getElementById('calcLive').textContent,
+      handle: document.activeElement && document.activeElement.getAttribute('aria-label')
+    }));
+    assert.strictEqual(restored.r0, '3');
+    assert.strictEqual(restored.r1, '9');
+    assert.strictEqual(restored.r2, '12');
+    assert.ok(/moved to position/.test(restored.live), restored.live);
+    assert.ok(/Reorder expression 2/.test(restored.handle), restored.handle);
+
+    await p.keyboard.press('ArrowUp');
+    await p.waitForFunction(() => /b=a/.test(String(window.__skillgrove.calculator.snapshot().exprs[0]).replace(/\s/g, '')));
+    await p.keyboard.down('Alt');
+    await p.keyboard.press('ArrowDown');
+    await p.keyboard.up('Alt');
+    await p.waitForFunction(() => /a=3/.test(String(window.__skillgrove.calculator.snapshot().exprs[0]).replace(/\s/g, '')));
+    await p.waitForFunction(() => document.getElementById('calcRes2').textContent.trim() === '12');
+
+    const saved = await p.evaluate(() => window.__skillgrove.calculator.snapshot());
+    await p.click('#calcClose');
+    await p.waitForSelector('#calcPanel[hidden]');
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcPanel:not([hidden]) #calcFn0');
+    const reopened = await p.evaluate(() => window.__skillgrove.calculator.snapshot());
+    assert.deepStrictEqual(reopened.rows, saved.rows, 'close then open keeps graph row order');
+    assert.deepStrictEqual(reopened.exprs, saved.exprs, 'close then open keeps evaluation row order');
+    assert.strictEqual(await p.$eval('#calcRes2', el => el.textContent.trim()), '12');
+
+    await p.reload({ waitUntil: 'networkidle0' });
+    await sleep(500);
+    await openSkill(p, 'cs-intro');
+    await p.click('#startBtn');
+    await p.waitForSelector('#numIn', { timeout: 10000 });
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcPanel:not([hidden]) #calcFn0');
+    const afterReload = await p.evaluate(() => window.__skillgrove.calculator.snapshot());
+    assert.deepStrictEqual(afterReload.rows, [''], 'reload starts a fresh calculator session');
+    await p._ctx.close();
+
+    const phone = await newPage(null, { viewport: { width: 390, height: 600, isMobile: true, hasTouch: true } });
+    await openSkill(phone, 'cs-intro');
+    await phone.evaluate(() => window.SkillgroveSky.setPref('dark'));
+    await phone.click('#startBtn');
+    await phone.waitForSelector('#numIn', { timeout: 10000 });
+    await phone.click('#calcBtn');
+    await phone.waitForSelector('#calcPanel:not([hidden]) #calcFn0');
+    await phone.click('#calcFn0');
+    await phone.keyboard.type('sin(x)', { delay: 12 });
+    await phone.click('#calcAdd');
+    await phone.waitForSelector('#calcFn1');
+    await phone.click('#calcFn1');
+    await phone.keyboard.type('x/2', { delay: 12 });
+    await phone.waitForSelector('#calcRows .calc-drag');
+    await phone.$eval('#calcExpr0', el => el.scrollIntoView({ block: 'center' }));
+    await phone.click('#calcExpr0');
+    await phone.keyboard.type('a=3', { delay: 12 });
+    await phone.waitForFunction(() => {
+      const node = document.getElementById('calcRes0');
+      return node && node.textContent.trim() === '3';
+    }, { timeout: 4000 });
+    await phone.keyboard.press('Enter');
+    await phone.waitForSelector('#calcExpr1');
+    await phone.click('#calcExpr1');
+    await phone.keyboard.type('b=a^2', { delay: 12 });
+    await phone.waitForFunction(() => {
+      const node = document.getElementById('calcRes1');
+      return node && node.textContent.trim() === '9';
+    }, { timeout: 4000 });
+    await phone.waitForSelector('#calcExprs .calc-drag');
+    await phone.$eval('#calcRows .calc-drag', el => el.scrollIntoView({ block: 'center' }));
+    const fit = await phone.evaluate(() => {
+      const panel = document.getElementById('calcPanel').getBoundingClientRect();
+      const handles = [...document.querySelectorAll('#calcPanel .calc-drag')].map(el => {
+        const box = el.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        return {
+          w: box.width,
+          h: box.height,
+          inPanelX: box.left >= panel.left - 1 && box.right <= panel.right + 1,
+          touch: style.touchAction,
+          color: style.color
+        };
+      });
+      const shown = document.querySelector('#calcRows .calc-drag').getBoundingClientRect();
+      const shownInside = shown.left >= panel.left - 1 && shown.right <= panel.right + 1 && shown.top >= panel.top - 1 && shown.bottom <= panel.bottom + 1;
+      return {
+        night: document.documentElement.classList.contains('night-ui'),
+        vw: window.innerWidth,
+        vh: window.innerHeight,
+        panelFits: panel.left >= -1 && panel.right <= window.innerWidth + 1 && panel.bottom <= window.innerHeight + 1,
+        handles,
+        shownInside
+      };
+    });
+    assert.strictEqual(fit.night, true);
+    assert.strictEqual(fit.vw, 390);
+    assert.strictEqual(fit.vh, 600);
+    assert.strictEqual(fit.panelFits, true, JSON.stringify(fit));
+    assert.ok(fit.handles.length >= 2, 'phone night calculator shows drag handles');
+    assert.strictEqual(fit.shownInside, true, JSON.stringify(fit));
+    fit.handles.forEach(handle => {
+      assert.ok(handle.w >= 24 && handle.h >= 24, JSON.stringify(handle));
+      assert.strictEqual(handle.inPanelX, true, JSON.stringify(handle));
+      assert.strictEqual(handle.touch, 'none');
+    });
+
+    const touchMoved = await phone.evaluate(() => {
+      const handle = document.querySelector('#calcRows .calc-row:nth-child(1) .calc-drag');
+      const target = document.querySelector('#calcRows .calc-row:nth-child(2)');
+      const from = handle.getBoundingClientRect();
+      const to = target.getBoundingClientRect();
+      const opts = { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true };
+      handle.dispatchEvent(new PointerEvent('pointerdown', Object.assign({ buttons: 1, clientX: from.x + from.width / 2, clientY: from.y + from.height / 2 }, opts)));
+      handle.dispatchEvent(new PointerEvent('pointermove', Object.assign({ buttons: 1, clientX: to.x + 20, clientY: to.bottom - 2 }, opts)));
+      handle.dispatchEvent(new PointerEvent('pointerup', Object.assign({ buttons: 0, clientX: to.x + 20, clientY: to.bottom - 2 }, opts)));
+      return window.__skillgrove.calculator.snapshot().rows;
+    });
+    assert.ok(/x/.test(touchMoved[0]) && /sin/.test(touchMoved[1]), 'touch drag reorders graph rows ' + JSON.stringify(touchMoved));
+    await phone._ctx.close();
+  });
 }
 
 async function graph(ctx) {

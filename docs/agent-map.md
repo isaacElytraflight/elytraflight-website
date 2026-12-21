@@ -129,7 +129,7 @@ Cross-module state that does not sit next to its feature: `progress` and the lea
 | 10 | `skilltree-scope.js` | 630 | Scope picker, university, refresh. `setScope`, `refreshAll`, `universityOf`, `buildControls`, `ensureScopeCourseRows`, `releaseScopePickerRows`, `readUi`, `writeUi` |
 | 11 | `skilltree-panel.js` | 201 | Skill panel. `renderPanel`, `selectSkill`, `recommendedVideoCard` |
 | 12 | `skilltree-quiz.js` | 1055 | Quiz, placement, sounds. Calculator lets live here. `renderQuiz`, `startQuiz`, `ensureAudio`, `primeQuizSound` |
-| 13 | `skilltree-calc.js` | 1210 | Graphing calculator. `mountCalcPanel`, `drawCalc`, `calcPalette`, `mountCalcMath` |
+| 13 | `skilltree-calc.js` | 1445 | Graphing calculator. `mountCalcPanel`, `drawCalc`, `calcPalette`, `mountCalcMath`, `calcReorder` |
 | 14 | `skilltree-modal.js` | 80 | Shared modal. `openModal`, `closeModal`, `openTreeScope`, `closeTreeScope` |
 | 15 | `skilltree-explainer.js` | 172 | Explainer modal. `openExplainer`, `openQueue`, `openHelp` |
 | 16 | `skilltree-plan.js` | 914 | Learning plan. Declares `Sim`. `runPlan`, `openPlan`, `calculateAndSavePlan`, `bootFocus` |

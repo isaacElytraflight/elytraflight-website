@@ -157,6 +157,7 @@ function setCalcOpen(open, opts) {
   if (!app.calcState.open) {
     clearCalcPointers();
     endCalcResize();
+    calcCancelRowDrag();
   }
   if (!app.quizEl) return;
   if (!app.calcState.open) {
@@ -221,7 +222,8 @@ function mountCalcPanel() {
       app.el('h2', { id: 'calcTitle', text: 'Calculator' }),
       app.el('button', { type: 'button', class: 'calc-close', id: 'calcClose', 'aria-label': 'Close calculator', onclick: () => setCalcOpen(false, { restoreFocus: true }) }, '×')),
     app.el('div', { class: 'calc-body' },
-      app.el('p', { class: 'calc-hint', text: 'Functions of x graph above. Each row below is one expression or a definition such as a = 3 or b = a^2. Later rows can use those names, and the result sits to the right. Drag the graph to pan. Drag the left edge to resize.' }),
+      app.el('p', { class: 'calc-hint', text: 'Functions of x graph above. Each row below is one expression or a definition such as a = 3 or b = a^2. Later rows can use those names, and the result sits to the right. Drag a row handle to reorder. Drag the graph to pan. Drag the left edge to resize.' }),
+      app.el('div', { id: 'calcLive', class: 'calc-live', role: 'status', 'aria-live': 'polite' }),
       app.el('div', { id: 'calcRows' }),
       app.el('button', { type: 'button', class: 'btn small', id: 'calcAdd', onclick: calcAddRow }, 'Add function'),
       app.el('div', { class: 'calc-graph' },
@@ -240,8 +242,10 @@ function mountCalcPanel() {
 function renderCalcRows() {
   const host = app.$('calcRows');
   if (!host) return;
+  calcCancelRowDrag();
   dropCalcFnFields();
   host.replaceChildren();
+  ensureCalcRowColors();
   app.calcState.rows.forEach((src, i) => {
     const span = app.el('span', {
       id: 'calcFn' + i,
@@ -251,7 +255,8 @@ function renderCalcRows() {
     });
     const many = app.calcState.rows.length > 1;
     host.append(app.el('div', { class: 'calc-row' },
-      app.el('span', { class: 'calc-swatch', style: 'background:' + app.CALC_COLORS[i % app.CALC_COLORS.length], 'aria-hidden': 'true' }),
+      calcDragHandle('rows', i, many),
+      app.el('span', { class: 'calc-swatch', style: 'background:' + calcRowPaint(i), 'aria-hidden': 'true' }),
       app.el('span', { class: 'calc-field' },
         app.el('span', { class: 'calc-ph', 'aria-hidden': 'true', text: i === 0 ? 'sin(x) or y = x^2' : 'another function of x' }),
         span),
@@ -260,8 +265,11 @@ function renderCalcRows() {
         class: 'btn small calc-remove',
         'aria-label': many ? 'Remove function ' + (i + 1) : 'Clear function 1',
         onclick: () => {
-          if (app.calcState.rows.length > 1) app.calcState.rows.splice(i, 1);
-          else app.calcState.rows[0] = '';
+          if (app.calcState.rows.length > 1) {
+            app.calcState.rows.splice(i, 1);
+            ensureCalcRowColors();
+            app.calcState.rowColors.splice(i, 1);
+          } else app.calcState.rows[0] = '';
           renderCalcRows();
           drawCalc();
           const field = app.calcFnFields[Math.min(i, app.calcFnFields.length - 1)];
@@ -278,9 +286,202 @@ function renderCalcRows() {
 function calcAddRow() {
   if (app.calcState.rows.length >= app.CALC_COLORS.length) return;
   app.calcState.rows.push('');
+  ensureCalcRowColors();
   renderCalcRows();
   const field = app.calcFnFields[app.calcState.rows.length - 1];
   if (field && field.focus) field.focus();
+}
+
+/** Keep a color index beside each graph row so a reorder carries the curve color with the equation. */
+function ensureCalcRowColors() {
+  if (!Array.isArray(app.calcState.rowColors)) app.calcState.rowColors = [];
+  while (app.calcState.rowColors.length < app.calcState.rows.length) {
+    app.calcState.rowColors.push(app.calcState.rowColors.length % app.CALC_COLORS.length);
+  }
+  if (app.calcState.rowColors.length > app.calcState.rows.length) {
+    app.calcState.rowColors.length = app.calcState.rows.length;
+  }
+}
+
+/** Paint color for graph row `i`, following the row's stored tone rather than its current slot. */
+function calcRowPaint(i) {
+  ensureCalcRowColors();
+  const tone = app.calcState.rowColors[i];
+  const index = tone == null ? i : tone;
+  return app.CALC_COLORS[index % app.CALC_COLORS.length];
+}
+
+/** Trailing blank evaluation row stays last, so only filled rows can move. */
+function calcExprMovableCount() {
+  const list = app.calcState.exprs;
+  if (list.length > 1 && exprBlank(list[list.length - 1])) return list.length - 1;
+  return list.length;
+}
+
+function calcMovableCount(kind) {
+  return kind === 'rows' ? app.calcState.rows.length : calcExprMovableCount();
+}
+
+function calcListFor(kind) {
+  return kind === 'rows' ? app.calcState.rows : app.calcState.exprs;
+}
+
+/** Drag handle for one calculator row. A single row still shows a spacer so the grid stays aligned. */
+function calcDragHandle(kind, index, enabled) {
+  if (!enabled) {
+    return app.el('span', { class: 'calc-drag-spacer', 'aria-hidden': 'true' });
+  }
+  const noun = kind === 'rows' ? 'function' : 'expression';
+  const handle = app.el('button', {
+    type: 'button',
+    class: 'calc-drag',
+    'aria-label': 'Reorder ' + noun + ' ' + (index + 1) + '. Arrow keys move it up or down.',
+    title: 'Drag to reorder'
+  }, '⋮⋮');
+  handle.addEventListener('pointerdown', e => calcRowDragDown(e, kind, index));
+  handle.addEventListener('keydown', e => calcRowDragKey(e, kind, index));
+  return handle;
+}
+
+let calcRowDrag = null;
+
+function calcAnnounce(text) {
+  const live = app.$('calcLive');
+  if (live) live.textContent = text;
+}
+
+function calcClearDropMarks() {
+  document.querySelectorAll('.calc-drop').forEach(el => el.classList.remove('calc-drop'));
+}
+
+function calcMarkDrop(kind, index) {
+  calcClearDropMarks();
+  const host = kind === 'rows' ? app.$('calcRows') : app.$('calcExprs');
+  if (!host || !host.children[index]) return;
+  host.children[index].classList.add('calc-drop');
+}
+
+function calcDropIndex(kind, clientY) {
+  const host = kind === 'rows' ? app.$('calcRows') : app.$('calcExprs');
+  if (!host) return 0;
+  const movable = calcMovableCount(kind);
+  for (let i = 0; i < movable; i++) {
+    const row = host.children[i];
+    if (!row) break;
+    const box = row.getBoundingClientRect();
+    if (clientY < box.bottom) return i;
+  }
+  return Math.max(0, movable - 1);
+}
+
+function calcFocusHandle(kind, index) {
+  const host = kind === 'rows' ? app.$('calcRows') : app.$('calcExprs');
+  const row = host && host.children[index];
+  const handle = row && row.querySelector('.calc-drag');
+  if (handle && handle.focus) handle.focus();
+}
+
+function calcUnbindDrag(handle) {
+  if (!handle) return;
+  handle.removeEventListener('pointermove', calcRowDragMove);
+  handle.removeEventListener('pointerup', calcRowDragUp);
+  handle.removeEventListener('pointercancel', calcRowDragCancel);
+  handle.removeEventListener('lostpointercapture', calcRowDragLost);
+  handle.classList.remove('dragging');
+}
+
+/** Abort an in-progress row drag and leave the saved order unchanged. */
+function calcCancelRowDrag() {
+  if (!calcRowDrag) return;
+  const drag = calcRowDrag;
+  calcRowDrag = null;
+  calcUnbindDrag(drag.handle);
+  calcClearDropMarks();
+}
+
+function calcRowDragDown(e, kind, index) {
+  if (e.button != null && e.button !== 0) return;
+  if (calcRowDrag) return;
+  if (calcMovableCount(kind) < 2) return;
+  const handle = e.currentTarget;
+  e.preventDefault();
+  try { handle.setPointerCapture(e.pointerId); } catch (err) { }
+  calcRowDrag = { kind: kind, from: index, to: index, pointerId: e.pointerId, handle: handle };
+  handle.classList.add('dragging');
+  calcMarkDrop(kind, index);
+  handle.addEventListener('pointermove', calcRowDragMove);
+  handle.addEventListener('pointerup', calcRowDragUp);
+  handle.addEventListener('pointercancel', calcRowDragCancel);
+  handle.addEventListener('lostpointercapture', calcRowDragLost);
+}
+
+function calcRowDragMove(e) {
+  if (!calcRowDrag || e.pointerId !== calcRowDrag.pointerId) return;
+  const to = calcDropIndex(calcRowDrag.kind, e.clientY);
+  if (to === calcRowDrag.to) return;
+  calcRowDrag.to = to;
+  calcMarkDrop(calcRowDrag.kind, to);
+}
+
+function calcFinishRowDrag(commit) {
+  if (!calcRowDrag) return;
+  const drag = calcRowDrag;
+  calcRowDrag = null;
+  calcUnbindDrag(drag.handle);
+  calcClearDropMarks();
+  try { drag.handle.releasePointerCapture(drag.pointerId); } catch (err) { }
+  if (commit) calcReorder(drag.kind, drag.from, drag.to, true);
+}
+
+function calcRowDragUp(e) {
+  if (!calcRowDrag || (e && e.pointerId !== calcRowDrag.pointerId)) return;
+  calcFinishRowDrag(true);
+}
+
+function calcRowDragCancel(e) {
+  if (!calcRowDrag || (e && e.pointerId != null && e.pointerId !== calcRowDrag.pointerId)) return;
+  calcFinishRowDrag(false);
+}
+
+function calcRowDragLost(e) {
+  if (!calcRowDrag || (e && e.pointerId !== calcRowDrag.pointerId)) return;
+  calcFinishRowDrag(true);
+}
+
+function calcRowDragKey(e, kind, index) {
+  if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+  e.preventDefault();
+  e.stopPropagation();
+  calcReorder(kind, index, index + (e.key === 'ArrowUp' ? -1 : 1), true);
+}
+
+/**
+ * Move one calculator row from `from` to `to`, then redraw.
+ * Graph rows keep their stored colors. Evaluation rows recompute in the new order.
+ * Returns true when the order changed.
+ */
+function calcReorder(kind, from, to, focusHandle) {
+  const max = calcMovableCount(kind);
+  if (from === to || from < 0 || to < 0 || from >= max || to >= max) return false;
+  const list = calcListFor(kind);
+  const item = list.splice(from, 1)[0];
+  list.splice(to, 0, item);
+  if (kind === 'rows') {
+    ensureCalcRowColors();
+    const tone = app.calcState.rowColors.splice(from, 1)[0];
+    app.calcState.rowColors.splice(to, 0, tone);
+    renderCalcRows();
+    drawCalc();
+  } else {
+    ensureExprTail();
+    renderCalcExprs();
+    refreshExprResults();
+    drawCalc();
+  }
+  const noun = kind === 'rows' ? 'Function' : 'Expression';
+  calcAnnounce(noun + ' moved to position ' + (to + 1) + ' of ' + calcMovableCount(kind) + '.');
+  if (focusHandle) calcFocusHandle(kind, to);
+  return true;
 }
 
 function calcView() {
@@ -518,7 +719,7 @@ function paintCalc(ctx, w, h, v, parsed, samples) {
     if (!row || !parsed[i].ast) return;
     names.push(parsed[i].text);
     ctx.beginPath();
-    ctx.strokeStyle = app.CALC_COLORS[i % app.CALC_COLORS.length];
+    ctx.strokeStyle = calcRowPaint(i);
     ctx.lineWidth = 2.4;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
@@ -999,9 +1200,20 @@ function watchCalcMathFonts() {
   watchCalcMathFonts.armed = true;
   whenCalcMathFonts().then(() => reflowPendingCalcFields());
 }
+/** Read a mounted math field's current list index from its span id, so a reorder cannot write into the old slot. */
+function calcMathLiveIndex(span, bucket, fallback) {
+  const prefix = bucket === 'rows' ? 'calcFn' : 'calcExpr';
+  const id = span && span.id ? span.id : '';
+  if (id.indexOf(prefix) === 0) {
+    const n = parseInt(id.slice(prefix.length), 10);
+    if (Number.isFinite(n) && n >= 0) return n;
+  }
+  return fallback;
+}
 function mountCalcMath(span, index, bucket) {
   bucket = bucket === 'rows' ? 'rows' : 'exprs';
   const list = () => app.calcState[bucket];
+  const liveIndex = () => calcMathLiveIndex(span, bucket, index);
   const MQ = calcMathQuill();
   if (!MQ) {
     const input = document.createElement('input');
@@ -1012,16 +1224,18 @@ function mountCalcMath(span, index, bucket) {
     input.value = list()[index] || '';
     input.setAttribute('aria-label', span.getAttribute('aria-label') || 'Expression');
     input.addEventListener('input', () => {
+      const at = liveIndex();
       if (bucket === 'rows') {
-        if (app.calcState.rows[index] === input.value) return;
-        app.calcState.rows[index] = input.value;
+        if (app.calcState.rows[at] === input.value) return;
+        app.calcState.rows[at] = input.value;
         drawCalc();
-      } else noteExprLatex(index, input.value);
+      } else noteExprLatex(at, input.value);
     });
     span.append(input);
     return {
       latex: function (v) {
-        if (arguments.length) { input.value = v; list()[index] = v; return this; }
+        const at = liveIndex();
+        if (arguments.length) { input.value = v; list()[at] = v; return this; }
         return input.value;
       },
       focus: function () { input.focus(); return this; },
@@ -1036,13 +1250,14 @@ function mountCalcMath(span, index, bucket) {
       edit: function (mf) {
         if (mute || !mf || typeof mf.latex !== 'function') return;
         const latex = mf.latex();
+        const at = liveIndex();
         if (bucket === 'rows') {
-          if (app.calcState.rows[index] === latex) return;
-          app.calcState.rows[index] = latex;
+          if (app.calcState.rows[at] === latex) return;
+          app.calcState.rows[at] = latex;
           drawCalc();
           return;
         }
-        noteExprLatex(index, latex);
+        noteExprLatex(at, latex);
       }
     }
   });
@@ -1083,12 +1298,29 @@ function syncExprRowChrome() {
   [...host.children].forEach((row, i) => {
     const tail = i === last && exprBlank(app.calcState.exprs[i]);
     row.classList.toggle('calc-expr-tail', tail);
+    syncExprDragHandle(row, i, !tail && calcExprMovableCount() > 1);
     const btn = row.querySelector('.calc-remove');
     if (!btn) return;
     btn.hidden = !only && tail;
     btn.textContent = only ? 'Clear' : '×';
     btn.setAttribute('aria-label', only ? 'Clear expression 1' : 'Delete expression ' + (i + 1));
   });
+}
+
+/** Keep each evaluation row's drag handle in sync when a tail row is added or cleared without a full remount. */
+function syncExprDragHandle(row, index, enabled) {
+  const current = row.firstElementChild;
+  const wantsHandle = !!enabled;
+  const hasHandle = current && current.classList.contains('calc-drag');
+  if (wantsHandle === hasHandle && current) {
+    if (hasHandle) {
+      current.setAttribute('aria-label', 'Reorder expression ' + (index + 1) + '. Arrow keys move it up or down.');
+    }
+    return;
+  }
+  const next = calcDragHandle('exprs', index, wantsHandle);
+  if (current) current.replaceWith(next);
+  else row.insertBefore(next, row.firstChild);
 }
 function appendExprRow(i) {
   const host = app.$('calcExprs');
@@ -1098,7 +1330,10 @@ function appendExprRow(i) {
     class: 'calc-math',
     'aria-label': 'Expression ' + (i + 1)
   });
+  const last = app.calcState.exprs.length - 1;
+  const tail = i === last && exprBlank(app.calcState.exprs[i]) && last > 0;
   const row = app.el('div', { class: 'calc-expr' },
+    calcDragHandle('exprs', i, !tail && calcExprMovableCount() > 1),
     app.el('span', { class: 'calc-field' },
       app.el('span', { class: 'calc-ph', 'aria-hidden': 'true', text: 'type an expression' }),
       span),
@@ -1145,6 +1380,7 @@ function noteExprLatex(index, latex) {
 function renderCalcExprs() {
   const host = app.$('calcExprs');
   if (!host) return;
+  calcCancelRowDrag();
   dropCalcFields();
   ensureExprTail();
   host.replaceChildren();
