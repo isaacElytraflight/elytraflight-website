@@ -68,6 +68,14 @@
   function markReady() {
     document.documentElement.dataset.ginkgoReady = '1';
     document.documentElement.dataset.ginkgoBoot = String(bootSerial);
+    var sel = document.getElementById('editorUniversity');
+    if (sel) sel.disabled = false;
+  }
+
+  function markLoading() {
+    document.documentElement.dataset.ginkgoReady = '0';
+    var sel = document.getElementById('editorUniversity');
+    if (sel) sel.disabled = true;
   }
 
   function chaptersOf(courseId) {
@@ -1937,11 +1945,7 @@
     writeSavedUniversity();
     fillUniversityPicker();
     syncDownloadLabel();
-    if (!seedShape) {
-      finishStageBoot();
-      markReady();
-      return;
-    }
+    if (!seedShape) return;
     var override = null;
     if (editorUniversity) {
       var savedText = readSaved();
@@ -2005,7 +2009,7 @@
     var gen = ++applyGen;
     bootSerial++;
     loadError = '';
-    document.documentElement.dataset.ginkgoReady = '0';
+    markLoading();
     setStatus('Loading the tree…');
     try {
       var manifest = await fetchJson('../manifest.json');
@@ -2056,13 +2060,7 @@
         var published = await fetchUniversityOverride(editorUniversity);
         if (!override) override = published;
         if (gen !== applyGen) return;
-        if (bootSwitchGen !== universitySwitchGen) {
-          if (!seedShape || shape) {
-            finishStageBoot();
-            markReady();
-          }
-          return;
-        }
+        if (bootSwitchGen !== universitySwitchGen) return;
         if (seedShape) {
           if (looksLikeFullShape(override)) {
             var savedFull = validateShape(override, catalog);
@@ -2100,13 +2098,7 @@
         if (!note) note = seedNote;
       }
       if (gen !== applyGen) return;
-      if (typeof bootSwitchGen === 'number' && bootSwitchGen !== universitySwitchGen) {
-        if (!seedShape || shape) {
-          finishStageBoot();
-          markReady();
-        }
-        return;
-      }
+      if (typeof bootSwitchGen === 'number' && bootSwitchGen !== universitySwitchGen) return;
       finishStageBoot();
       shape = loaded;
       undo = [];
