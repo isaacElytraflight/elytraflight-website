@@ -617,6 +617,9 @@
     if (!root.GinkgoScale) return false;
     if (!svg || !model || !root.GinkgoRender || covered) return false;
     cancelBitmapShow();
+    /* A zoom or pinch may have queued an 80 ms settle. That paint would
+       redraw the leaves and hide the snapshot in the middle of the pan. */
+    cancelZoomSettle();
     overviewHold = true;
     fastCamera = true;
     root.GinkgoRender.holdSparkles(true);
@@ -671,6 +674,9 @@
     zoomSettleTimer = setTimeout(function () {
       zoomSettleTimer = 0;
       if (gen !== zoomGen || covered || !svg || !model) return;
+      /* A pan that started after this timer was queued owns the camera
+         until pointer-up or the wheel-pan timeout. */
+      if (overviewHold || wheelPanTimer || (drag && drag.moved)) return;
       paint();
       remember();
     }, 80);

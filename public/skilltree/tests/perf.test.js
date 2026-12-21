@@ -425,6 +425,48 @@ async function virtual(ctx) {
     await p._ctx.close();
   });
 
+  await test('a scale pan cancels a pending zoom settle', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoScale && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
+    await p.waitForFunction(() => {
+      const svg = document.getElementById('ginkgoTree');
+      return !!(svg && window.GinkgoRender && window.GinkgoRender.zoomBitmapReady && window.GinkgoRender.zoomBitmapReady(svg));
+    }, { timeout: 4000 });
+    const report = await p.evaluate(async () => {
+      const svg = document.getElementById('ginkgoTree');
+      const rect = svg.getBoundingClientRect();
+      const x = rect.left + rect.width * 0.42;
+      const y = rect.top + rect.height * 0.48;
+      window.GinkgoLive.zoomAt(1.08, x, y);
+      window.GinkgoRender.resetFrameWork();
+      svg.dispatchEvent(new PointerEvent('pointerdown', {
+        bubbles: true, cancelable: true, pointerId: 41, pointerType: 'mouse', button: 0, buttons: 1, clientX: x, clientY: y
+      }));
+      svg.dispatchEvent(new PointerEvent('pointermove', {
+        bubbles: true, cancelable: true, pointerId: 41, pointerType: 'mouse', button: 0, buttons: 1,
+        clientX: x + 28, clientY: y + 12
+      }));
+      await new Promise((resolve) => setTimeout(resolve, 140));
+      const during = {
+        draws: window.GinkgoRender.frameWork().draws,
+        bitmap: !!(window.GinkgoRender.zoomBitmapVisible && window.GinkgoRender.zoomBitmapVisible(svg)),
+        camera: window.GinkgoLive.camera()
+      };
+      svg.dispatchEvent(new PointerEvent('pointerup', {
+        bubbles: true, cancelable: true, pointerId: 41, pointerType: 'mouse', button: 0, buttons: 0,
+        clientX: x + 28, clientY: y + 12
+      }));
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      return {
+        during: during,
+        after: window.GinkgoRender.frameWork().draws
+      };
+    });
+    assert.strictEqual(report.during.draws, 0, 'a pending zoom settle does not redraw during the pan: ' + JSON.stringify(report));
+    assert.ok(report.after >= 1, 'pointerup still settles after the cancelled zoom timer: ' + JSON.stringify(report));
+    await p._ctx.close();
+  });
+
   await test('ginkgo boot homes the camera and a reload restores a saved camera', async () => {
     const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
     await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
