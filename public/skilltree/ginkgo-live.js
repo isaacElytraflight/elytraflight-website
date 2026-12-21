@@ -52,6 +52,11 @@
   var linksToggle = null;
   var treeCursor = '';
   var docHoverBound = false;
+  var svgRect = null;
+  var paintRaf = 0;
+  var interacting = false;
+  var interactTimer = 0;
+  var groundStamp = '';
 
   function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
 
@@ -68,6 +73,7 @@
   function rounds(n) { return Math.round(n * 100) / 100; }
 
   var cachedStates = null;
+  var stateGen = 0;
 
   function stateRows() {
     if (cachedStates) return cachedStates;
@@ -107,6 +113,7 @@
   function relayout() {
     if (!shape || !api || !root.GinkgoRender) return;
     cachedStates = null;
+    stateGen += 1;
     model = root.GinkgoRender.layout(shape, api.chapters(), {
       states: stateRows(),
       startHere: !!(api.startHere && api.startHere())
@@ -118,6 +125,69 @@
 
   function reducedMotionOn() {
     return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  /** Drop the cached SVG client rect after a resize, park, or cover change. */
+  function invalidateSvgRect() {
+    svgRect = null;
+  }
+
+  /** SVG client box, cached until the next layout invalidation. */
+  function svgBox() {
+    if (!svg) return { left: 0, top: 0, width: 1, height: 1 };
+    if (!svgRect) svgRect = svg.getBoundingClientRect();
+    return svgRect;
+  }
+
+  /** GPU-composited camera transform for the live tree. */
+  function cameraTransform() {
+    return 'translate3d(' + view.x + 'px,' + view.y + 'px,0) scale(' + view.k + ')';
+  }
+
+  /**
+   * Mark the camera as actively panning or zooming.
+   * will-change stays on only while that interaction is live.
+   */
+  function setInteracting(on) {
+    interacting = !!on;
+    if (interactTimer) {
+      clearTimeout(interactTimer);
+      interactTimer = 0;
+    }
+    if (!camera) return;
+    if (interacting) {
+      if (camera.style.willChange !== 'transform') camera.style.willChange = 'transform';
+      return;
+    }
+    if (camera.style.willChange) camera.style.willChange = '';
+  }
+
+  /** Keep will-change through a short wheel/zoom burst, then drop it. */
+  function holdInteraction() {
+    setInteracting(true);
+    interactTimer = setTimeout(function () {
+      interactTimer = 0;
+      if (drag && drag.moved || pinch || flying) return;
+      setInteracting(false);
+    }, 180);
+  }
+
+  /** Coalesce pan/zoom redraws to one paint on the next animation frame. */
+  function scheduleInteractionPaint() {
+    if (paintRaf) return;
+    paintRaf = requestAnimationFrame(function () {
+      paintRaf = 0;
+      if (!covered && model) paint();
+    });
+  }
+
+  /** Apply any coalesced pan/zoom paint immediately, then draw. */
+  function flushInteractionPaint() {
+    if (paintRaf) {
+      cancelAnimationFrame(paintRaf);
+      paintRaf = 0;
+    }
+    if (!covered && model) paint();
   }
 
   function viewport() {
@@ -146,7 +216,8 @@
       selected: target ? { kind: target.kind === 'leaf' ? 'skill' : target.kind, id: target.id } : null,
       scaleLod: true,
       camera: { x: view.x, y: view.y, k: view.k },
-      focusKey: hoverKey || anchorKey || ''
+      focusKey: hoverKey || anchorKey || '',
+      stateGen: stateGen
     };
   }
 
@@ -186,17 +257,18 @@
       return;
     }
     el.hidden = false;
+    var lineH = screenY <= 0 ? '0px' : (4 * (view.k || 1)) + 'px';
+    var transform = screenY <= 0 ? 'translate3d(0px,0px,0)' : 'translate3d(0px,' + screenY + 'px,0)';
+    var stamp = vh + '|' + transform + '|' + lineH + '|' + (interacting ? '1' : '0');
+    if (stamp === groundStamp && el.parentNode === host) return;
+    groundStamp = stamp;
     el.style.left = '0px';
     el.style.width = '100%';
     el.style.top = '0px';
     el.style.height = vh + 'px';
-    if (screenY <= 0) {
-      el.style.transform = 'translate3d(0px,0px,0)';
-      el.style.setProperty('--ground-line-h', '0px');
-      return;
-    }
-    el.style.transform = 'translate3d(0px,' + screenY + 'px,0)';
-    el.style.setProperty('--ground-line-h', (4 * (view.k || 1)) + 'px');
+    el.style.willChange = interacting ? 'transform' : '';
+    el.style.transform = transform;
+    el.style.setProperty('--ground-line-h', lineH);
   }
 
   function applyCamera() {
@@ -204,14 +276,14 @@
       placeGround();
       return;
     }
-    if (fastCamera) {
-      if (camera.style.willChange !== 'transform') {
-        camera.style.willChange = 'transform';
-        camera.style.transformBox = 'view-box';
-        camera.style.transformOrigin = '0 0';
-      }
+    if (fastCamera || interacting) {
+      if (camera.style.transformBox !== 'view-box') camera.style.transformBox = 'view-box';
+      if (camera.style.transformOrigin !== '0 0') camera.style.transformOrigin = '0 0';
+      if (interacting && camera.style.willChange !== 'transform') camera.style.willChange = 'transform';
+      if (!interacting && camera.style.willChange) camera.style.willChange = '';
       if (camera.hasAttribute('transform')) camera.removeAttribute('transform');
-      camera.style.transform = 'translate(' + view.x + 'px,' + view.y + 'px) scale(' + view.k + ')';
+      var next = cameraTransform();
+      if (camera.style.transform !== next) camera.style.transform = next;
       placeGround();
       applyHoverCursor();
       syncHoverHighlight();
@@ -329,6 +401,10 @@
 
   function paint() {
     if (!svg || !model || covered || !root.GinkgoRender) return;
+    if (paintRaf) {
+      cancelAnimationFrame(paintRaf);
+      paintRaf = 0;
+    }
     cancelBitmapShow();
     overviewHold = false;
     var opts = panOptions();
@@ -379,7 +455,10 @@
 
   function endWheelPan() {
     wheelPanTimer = 0;
-    if (!overviewHold) return;
+    if (!overviewHold) {
+      flushInteractionPaint();
+      return;
+    }
     overviewHold = false;
     if (overviewBitmapCurrent()) return;
     if (root.GinkgoRender) root.GinkgoRender.holdSparkles(false);
@@ -442,7 +521,7 @@
     }
     cancelZoomSettle();
     applyCamera();
-    paint();
+    scheduleInteractionPaint();
   }
 
   function fit() {
@@ -820,7 +899,7 @@
   }
 
   function worldPoint(clientX, clientY) {
-    var rect = svg.getBoundingClientRect();
+    var rect = svgBox();
     return {
       x: (clientX - rect.left - view.x) / view.k,
       y: (clientY - rect.top - view.y) / view.k
@@ -1112,7 +1191,7 @@
         pinch.k = view.k;
         pinch.dist = dist;
       }
-      var rect = svg.getBoundingClientRect();
+      var rect = svgBox();
       var ids = Object.keys(pointers);
       var cx = (pointers[ids[0]].x + pointers[ids[1]].x) / 2 - rect.left;
       var cy = (pointers[ids[0]].y + pointers[ids[1]].y) / 2 - rect.top;
@@ -1121,6 +1200,7 @@
       view.x = cx - (cx - view.x) * k;
       view.y = cy - (cy - view.y) * k;
       view.k = next;
+      holdInteraction();
       noteZoom();
       return;
     }
@@ -1152,9 +1232,10 @@
     crispHold = false;
     view.x = drag.x + dx;
     view.y = drag.y + dy;
+    setInteracting(true);
     if (tryOverviewPan()) return;
     applyCamera();
-    paint();
+    scheduleInteractionPaint();
   }
 
   function onPointerUp(e) {
@@ -1173,7 +1254,10 @@
         root.GinkgoRender.holdSparkles(false);
         fastCamera = treeOnScreen();
         paint();
+      } else if (wasDrag || wasPinch) {
+        flushInteractionPaint();
       }
+      setInteracting(false);
     } else if (pointerCount() === 1) {
       var id = Object.keys(pointers)[0];
       var left = pointers[id];
@@ -1210,7 +1294,10 @@
         root.GinkgoRender.holdSparkles(false);
         fastCamera = treeOnScreen();
         paint();
+      } else if (moved) {
+        flushInteractionPaint();
       }
+      setInteracting(false);
       noteHover(e);
       return;
     }
@@ -1318,7 +1405,8 @@
     if (e.target && e.target.closest && e.target.closest('.zoomctl')) return;
     e.preventDefault();
     e.stopPropagation();
-    var rect = svg.getBoundingClientRect();
+    var rect = svgBox();
+    holdInteraction();
     if (e.ctrlKey || e.metaKey) {
       zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.01)), e.clientX - rect.left, e.clientY - rect.top);
       return;
@@ -1335,7 +1423,7 @@
       return;
     }
     applyCamera();
-    paint();
+    scheduleInteractionPaint();
     rememberSoon();
   }
 
@@ -1357,6 +1445,8 @@
 
   function watchSize(host) {
     var paintSize = function () {
+      invalidateSvgRect();
+      groundStamp = '';
       if (svg && root.GinkgoRender) {
         root.GinkgoRender.invalidatePanBitmap(svg);
         if (root.GinkgoRender.invalidateLabelCache) root.GinkgoRender.invalidateLabelCache();
@@ -1406,6 +1496,13 @@
   }
 
   function pauseMotion() {
+    if (paintRaf) {
+      cancelAnimationFrame(paintRaf);
+      paintRaf = 0;
+    }
+    setInteracting(false);
+    invalidateSvgRect();
+    groundStamp = '';
     cancelZoomSettle();
     cancelBitmapShow();
     var pending = !!rememberTimer || (drag && drag.moved) || !!pinch;
@@ -1437,6 +1534,9 @@
       root.GinkgoScale.hideCanvas(svg.parentNode);
       var liveLeaves = svg.querySelectorAll('#treeWorld .leaf');
       for (var li = 0; li < liveLeaves.length; li++) liveLeaves[li].remove();
+      if (root.GinkgoRender.invalidateWorldIndex) {
+        root.GinkgoRender.invalidateWorldIndex(svg.querySelector('#treeWorld'));
+      }
     }
     if (!svg || !root.GinkgoRender) return;
     var nodes = svg.querySelectorAll('.leaf[data-sparkle="float"]');
@@ -1578,6 +1678,7 @@
 
   function refresh(skillId) {
     cachedStates = null;
+    stateGen += 1;
     if (!shape || !api || covered) return;
     if (api.ready && !api.ready()) return;
     refreshLeafRadii(skillId);
@@ -1647,6 +1748,7 @@
     if (!root.GinkgoScale || !root.GinkgoRender || !svg) return stats();
     var pack = root.GinkgoScale.stressCatalog(count);
     cachedStates = null;
+    stateGen += 1;
     shape = pack.shape;
     var states = {};
     var row = [];
@@ -1717,7 +1819,7 @@
     var state = api && api.stateOf ? api.stateOf(leaf.skillId) : 'level2';
     var fan = state === 'level1' || state === 'level2' || state === 'mastered';
     var spots = fan ? [[0, -23], [0, -41.08], [0, -12]] : [[0, -36], [0, -20], [0, -8]];
-    var rect = svg.getBoundingClientRect();
+    var rect = svgBox();
     var pt = null;
     for (var i = 0; i < spots.length; i++) {
       var next = root.GinkgoRender.leafUserPoint(leaf, spots[i][0], spots[i][1]);
@@ -1851,6 +1953,7 @@
     fit: fit,
     home: home,
     camera: function () { return { x: view.x, y: view.y, k: view.k }; },
+    flushPaint: flushInteractionPaint,
     groundLine: groundLine,
     placeGround: placeGround,
     clientPoint: clientPoint,

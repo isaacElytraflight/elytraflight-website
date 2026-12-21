@@ -285,6 +285,99 @@ async function virtual(ctx) {
     assert.ok(await p.evaluate(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves) > 0, 'clearing the early flag rebuilds the viewport');
     await p._ctx.close();
   });
+
+  await test('ginkgo pan coalesces redraws and keeps hit testing', async () => {
+    const p = await newPage(null, { virtual: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
+    const report = await p.evaluate(async () => {
+      const svg = document.getElementById('ginkgoTree');
+      const rect = svg.getBoundingClientRect();
+      const x = rect.left + rect.width * 0.42;
+      const y = rect.top + rect.height * 0.48;
+      window.GinkgoRender.resetFrameWork();
+      svg.dispatchEvent(new PointerEvent('pointerdown', {
+        bubbles: true, cancelable: true, pointerId: 21, pointerType: 'mouse', button: 0, buttons: 1, clientX: x, clientY: y
+      }));
+      for (let i = 1; i <= 8; i++) {
+        svg.dispatchEvent(new PointerEvent('pointermove', {
+          bubbles: true, cancelable: true, pointerId: 21, pointerType: 'mouse', button: 0, buttons: 1,
+          clientX: x + i * 7, clientY: y + i * 2
+        }));
+      }
+      const mid = window.GinkgoRender.frameWork();
+      const camera = document.getElementById('ginkgoCamera');
+      const during = {
+        draws: mid.draws,
+        transform: camera && (camera.style.transform || camera.getAttribute('transform') || ''),
+        willChange: camera ? camera.style.willChange : ''
+      };
+      svg.dispatchEvent(new PointerEvent('pointerup', {
+        bubbles: true, cancelable: true, pointerId: 21, pointerType: 'mouse', button: 0, buttons: 0,
+        clientX: x + 56, clientY: y + 16
+      }));
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const after = window.GinkgoRender.frameWork();
+      const skill = (document.querySelector('#treeWorld .leaf[data-skill]') || {}).getAttribute
+        ? document.querySelector('#treeWorld .leaf[data-skill]').getAttribute('data-skill')
+        : '';
+      let hit = null;
+      if (skill && window.GinkgoLive.clientPoint) {
+        const point = window.GinkgoLive.clientPoint(skill);
+        if (point) {
+          const leaf = window.GinkgoLive.leaf(skill);
+          hit = !!(leaf && point.key);
+        }
+      }
+      return {
+        during: during,
+        afterDraws: after.draws,
+        camera: window.GinkgoLive.camera(),
+        willChangeAfter: camera ? camera.style.willChange : '',
+        hit: hit,
+        skill: skill
+      };
+    });
+    assert.ok(report.during.draws <= 1, 'a burst of pan moves does not redraw once per event: ' + JSON.stringify(report.during));
+    assert.ok(/translate3d\(/.test(report.during.transform) || /translate\(/.test(report.during.transform), report.during.transform);
+    assert.ok(report.afterDraws >= 1, 'pointerup flushes the coalesced paint');
+    assert.strictEqual(report.willChangeAfter, '', 'will-change clears after the pan ends');
+    if (report.skill) assert.strictEqual(report.hit, true, 'hit testing still finds a leaf after pan');
+    await p._ctx.close();
+  });
+
+  await test('ginkgo university switch rebuilds leaf lookup maps', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
+    const before = await p.evaluate(() => {
+      const leaf = document.querySelector('#treeWorld .leaf[data-skill]');
+      const id = leaf ? leaf.getAttribute('data-skill') : '';
+      if (id) window.GinkgoLive.highlight(id, false);
+      return {
+        id: id,
+        targets: document.querySelectorAll('.leaf-target').length,
+        ident: (document.getElementById('treeWorld') || {}).dataset.ident || ''
+      };
+    });
+    await p.select('#universitySelect', 'Berkeley');
+    await p.waitForFunction(() => window.__skillgrove.university.choice() === 'Berkeley', { timeout: 8000 });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 0, { timeout: 8000 });
+    const after = await p.evaluate((skillId) => {
+      if (skillId) window.GinkgoLive.highlight(skillId, false);
+      const world = document.getElementById('treeWorld');
+      return {
+        ident: world ? world.dataset.ident : '',
+        targets: document.querySelectorAll('.leaf-target').length,
+        stale: !!(skillId && document.querySelector('.leaf-target') && !window.GinkgoLive.leaf(skillId))
+      };
+    }, before.id);
+    assert.ok(after.ident, 'the rebuilt world keeps an identity stamp');
+    assert.strictEqual(after.stale, false, 'highlight after a university switch does not keep a detached leaf');
+    await p.select('#universitySelect', 'Berkeley');
+    await p.evaluate(() => window.GinkgoLive.highlight('', false));
+    const cleared = await p.evaluate(() => document.querySelectorAll('.leaf-target').length);
+    assert.strictEqual(cleared, 0, 'a second highlight clear drops the target rings');
+    await p._ctx.close();
+  });
 }
 
 module.exports = { motion, virtual };

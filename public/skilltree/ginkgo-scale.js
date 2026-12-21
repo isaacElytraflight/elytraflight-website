@@ -281,11 +281,13 @@
   function hideCanvas(stage) {
     var host = stage && (stage.querySelector('#ginkgoLeafFo') || stage.querySelector('#ginkgoLeafCanvas'));
     var canvas = stage && stage.querySelector('#ginkgoLeafCanvas');
-    if (host && host.id === 'ginkgoLeafFo') host.setAttribute('display', 'none');
+    if (host && host.id === 'ginkgoLeafFo' && host.getAttribute('display') !== 'none') {
+      host.setAttribute('display', 'none');
+    }
     if (!canvas) return;
-    canvas.style.display = 'none';
-    canvas.width = 0;
-    canvas.height = 0;
+    if (canvas.style.display !== 'none') canvas.style.display = 'none';
+    if (canvas.width) canvas.width = 0;
+    if (canvas.height) canvas.height = 0;
   }
 
   function stateOfLeaf(leaf, options) {
@@ -309,23 +311,29 @@
     var w = Math.max(1, svg && svg.clientWidth || stage.clientWidth || 1);
     var h = Math.max(1, svg && svg.clientHeight || stage.clientHeight || 1);
     var host = canvas.parentNode;
+    var k = cam.k || 1;
     if (host && host.id === 'ginkgoLeafFo') {
-      var k = cam.k || 1;
       host.removeAttribute('display');
-      host.setAttribute('x', String((0 - cam.x) / k));
-      host.setAttribute('y', String((0 - cam.y) / k));
-      host.setAttribute('width', String(w / k));
-      host.setAttribute('height', String(h / k));
+      var fox = String((0 - cam.x) / k);
+      var foy = String((0 - cam.y) / k);
+      var fow = String(w / k);
+      var foh = String(h / k);
+      if (host.getAttribute('x') !== fox) host.setAttribute('x', fox);
+      if (host.getAttribute('y') !== foy) host.setAttribute('y', foy);
+      if (host.getAttribute('width') !== fow) host.setAttribute('width', fow);
+      if (host.getAttribute('height') !== foh) host.setAttribute('height', foh);
       var labels = host.parentNode && host.parentNode.querySelector('#labelLayers');
       if (labels && host.nextSibling !== labels) host.parentNode.insertBefore(host, labels);
     }
     var dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
     if (!(k > 0)) k = 1;
-    canvas.style.display = 'block';
-    canvas.style.width = '100%';
-    canvas.style.height = '100%';
-    canvas.width = Math.max(1, Math.round(w * dpr));
-    canvas.height = Math.max(1, Math.round(h * dpr));
+    if (canvas.style.display !== 'block') canvas.style.display = 'block';
+    if (canvas.style.width !== '100%') canvas.style.width = '100%';
+    if (canvas.style.height !== '100%') canvas.style.height = '100%';
+    var nextW = Math.max(1, Math.round(w * dpr));
+    var nextH = Math.max(1, Math.round(h * dpr));
+    if (canvas.width !== nextW) canvas.width = nextW;
+    if (canvas.height !== nextH) canvas.height = nextH;
     var ctx = canvas.getContext('2d');
     if (!ctx) return lastPaint;
     /* The foreign object lives in the camera-scaled world, so draw in world
