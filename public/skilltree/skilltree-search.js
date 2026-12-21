@@ -640,13 +640,18 @@
     else row.append(btn);
   }
 
+  /** True when the trigram index matches the current catalog and university. */
+  function searchIndexReady() {
+    return !!(searchIndex && searchIndexKey === currentIndexKey());
+  }
+
   /**
    * Bind Ginkgo search once the live tree owns the page.
-   * Safe to call again: it only syncs the toolbar button.
+   * Safe to call again: it only syncs the toolbar button. The trigram index
+   * stays unbuilt until the first Search open or search call.
    */
   function bindGinkgoSearch() {
     syncGinkgoSearchButton();
-    if (app.ginkgoOwnsTree && app.ginkgoOwnsTree()) ensureSearchIndex();
   }
 
   app.ginkgoSearchOpen = ginkgoSearchOpen;
@@ -657,4 +662,5 @@
   app.syncGinkgoSearchButton = syncGinkgoSearchButton;
   app.moveGinkgoSearch = moveGinkgoSearch;
   app.invalidateSearchIndex = invalidateSearchIndex;
+  app.searchIndexReady = searchIndexReady;
 });

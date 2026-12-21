@@ -492,7 +492,10 @@ function setScope(ids, opts) {
   app.savePlanScope();
   app.writeFocusUrl();
   app.rebuildGridIfReady();
-  refreshAll();
+  /* Scope only moves the camera. refreshAll would paint the old camera, then
+     frameScope would paint again. Skip the tree paint here and let the frame
+     own the one redraw. */
+  refreshAll({ skipTree: true });
   refreshOpenPlan();
   syncScopePicker();
   syncFocusPrompt();
@@ -524,7 +527,7 @@ function scheduleTreeFlush() {
     });
   });
 }
-function refreshAll() {
+function refreshAll(opts) {
   if (app.quizOpen) { app.treeDirty = true; return; }
   if (app.gridReady) document.querySelectorAll('.tile[data-id]').forEach(app.refreshTile);
   renderStats();
@@ -542,7 +545,7 @@ function refreshAll() {
     app.scrollPlanCurrent();
   }
   if (app.tourActive) app.tourLayout();
-  if (app.ginkgoOwnsTree() && window.GinkgoLive) window.GinkgoLive.refresh();
+  if (!(opts && opts.skipTree) && app.ginkgoOwnsTree() && window.GinkgoLive) window.GinkgoLive.refresh();
 }
 
 function renderStats() {

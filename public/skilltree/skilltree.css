@@ -1045,6 +1045,7 @@ html[data-ui="ginkgo"] #skyGround{display:block}
 #ginkgoStage{position:absolute;inset:0;z-index:2}
 #ginkgoTree{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #ginkgoLeafFo,#ginkgoLeafCanvas{pointer-events:none}
+#treeWorld[data-lod="mid"] .leaf:not([data-keep="1"]),#treeWorld[data-lod="far"] .leaf:not([data-keep="1"]){display:none}
 #ginkgoLeafCanvas{width:100%;height:100%;display:block}
 #ginkgoTree.hit{cursor:pointer}
 #ginkgoTree.drag,#ginkgoTree.drag.hit{cursor:grabbing}

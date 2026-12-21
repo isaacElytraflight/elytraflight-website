@@ -108,9 +108,11 @@
   function svgEl(name, attrs) {
     var node = document.createElementNS('http://www.w3.org/2000/svg', name);
     if (attrs) {
-      Object.keys(attrs).forEach(function (key) {
-        if (attrs[key] != null) node.setAttribute(key, String(attrs[key]));
-      });
+      for (var key in attrs) {
+        if (Object.prototype.hasOwnProperty.call(attrs, key) && attrs[key] != null) {
+          node.setAttribute(key, String(attrs[key]));
+        }
+      }
     }
     return node;
   }
@@ -1605,16 +1607,23 @@
       d: profilePath(frontProfile(trunk)),
       fill: 'url(#wood-front)'
     }));
-    var bark = svgEl('g', { fill: 'none', stroke: '#2a160e', 'stroke-opacity': '0.28', 'stroke-width': '1.4', 'stroke-linecap': 'round' });
+    var bark = [];
     [-0.42, -0.16, 0.08, 0.28, 0.46].forEach(function (frac, i) {
       var x = bw * frac;
-      bark.appendChild(svgEl('path', {
-        d: 'M ' + (x * 0.25).toFixed(1) + ' ' + (-H * (0.72 + (i % 2) * 0.08)).toFixed(1) +
-          ' Q ' + (x * 0.8).toFixed(1) + ' ' + (-H * 0.38).toFixed(1) +
-          ' ' + (x * 1.15).toFixed(1) + ' ' + (-H * 0.05).toFixed(1)
-      }));
+      bark.push(
+        'M ' + (x * 0.25).toFixed(1) + ' ' + (-H * (0.72 + (i % 2) * 0.08)).toFixed(1) +
+        ' Q ' + (x * 0.8).toFixed(1) + ' ' + (-H * 0.38).toFixed(1) +
+        ' ' + (x * 1.15).toFixed(1) + ' ' + (-H * 0.05).toFixed(1)
+      );
     });
-    g.appendChild(bark);
+    g.appendChild(svgEl('path', {
+      d: bark.join(' '),
+      fill: 'none',
+      stroke: '#2a160e',
+      'stroke-opacity': '0.28',
+      'stroke-width': '1.4',
+      'stroke-linecap': 'round'
+    }));
     parent.appendChild(g);
     return g;
   }
@@ -1842,29 +1851,40 @@
     return svgEl('use', attrs);
   }
 
+  /**
+   * Paint one leaf symbol. A wrapper group is kept only when detail sparkles
+   * need sibling circles; otherwise the `<use>` itself is the `.leaf-art` node.
+   */
   function fillLeafArt(holder, state, scale, detail) {
     var geom = stageGeometry(state);
     var art = holder.querySelector('.leaf-art');
     if (art) art.remove();
-    art = svgEl('g', { class: 'leaf-art', transform: 'scale(' + scale + ')' });
+    var use;
     if (geom.kind === 'fan' && !detail) {
-      art.appendChild(leafUse(geom.simple || '#ginkgo-simple', geom.fill));
+      use = leafUse(geom.simple || '#ginkgo-simple', geom.fill);
     } else if (geom.kind === 'fan' || geom.kind === 'half') {
-      art.appendChild(leafUse(geom.symbol, geom.fill));
-      if (detail && geom.staticSparkle) {
-        SPARKLES.forEach(function (dot) {
-          art.appendChild(svgEl('circle', {
-            class: 'sparkle',
-            cx: String(dot[0]),
-            cy: String(dot[1]),
-            r: String(SPARKLE_R),
-            fill: '#fff6d0',
-            opacity: '0.8'
-          }));
-        });
-      }
+      use = leafUse(geom.symbol, geom.fill);
     } else {
-      art.appendChild(leafUse(geom.symbol));
+      use = leafUse(geom.symbol);
+    }
+    var sparkleKids = !!(detail && geom.staticSparkle && (geom.kind === 'fan' || geom.kind === 'half'));
+    if (sparkleKids) {
+      art = svgEl('g', { class: 'leaf-art', transform: 'scale(' + scale + ')' });
+      art.appendChild(use);
+      SPARKLES.forEach(function (dot) {
+        art.appendChild(svgEl('circle', {
+          class: 'sparkle',
+          cx: String(dot[0]),
+          cy: String(dot[1]),
+          r: String(SPARKLE_R),
+          fill: '#fff6d0',
+          opacity: '0.8'
+        }));
+      });
+    } else {
+      use.setAttribute('class', 'leaf-art');
+      use.setAttribute('transform', 'scale(' + scale + ')');
+      art = use;
     }
     if (detail && geom.glow) holder.setAttribute('filter', 'url(#gold-glow)');
     else holder.removeAttribute('filter');
@@ -1920,30 +1940,47 @@
     node.setAttribute('data-y1', box.maxY.toFixed(2));
   }
 
-  function makeLeaf(leaf, state) {
+  var leafShells = Object.create(null);
+
+  /**
+   * One detached leaf shell per state and detail flag. Callers clone it so a
+   * near-zoom mount does not rebuild the same `<use>` tree hundreds of times.
+   */
+  function leafShell(state, detail) {
+    var key = state + (detail ? ':1' : ':0');
+    if (leafShells[key]) return leafShells[key];
     var holder = svgEl('g', {
       class: 'leaf leaf-' + state,
-      'data-leaf': leaf.key,
-      'data-skill': leaf.skillId,
       'data-state': state
     });
+    fillLeafArt(holder, state, 1, !!detail);
+    leafShells[key] = holder;
+    return holder;
+  }
+
+  function makeLeaf(leaf, state) {
+    var holder = leafShell(state, false).cloneNode(true);
+    holder.setAttribute('data-leaf', leaf.key);
+    holder.setAttribute('data-skill', leaf.skillId);
     writeLeafPose(holder, leaf);
-    if (leaf.title) {
-      var title = svgEl('title');
-      title.textContent = leaf.title;
-      holder.appendChild(title);
-    }
+    /* Native SVG tooltips duplicated the accessible name and cost one node
+       plus a text node on every mounted leaf. Live leaves already set
+       aria-label in makeLiveLeaf; editor leaves get the same name here. */
+    if (leaf.title) holder.setAttribute('aria-label', leaf.title);
     return holder;
   }
 
   /** Interactive near-zoom leaf: hover, click, keyboard, and a screen-reader name. */
   function makeLiveLeaf(leaf, state, labels) {
-    var holder = makeLeaf(leaf, state);
+    var holder = leafShell(state, true).cloneNode(true);
     var name = (labels && labels[leaf.skillId]) || leaf.title || leaf.skillId;
+    holder.setAttribute('data-leaf', leaf.key);
+    holder.setAttribute('data-skill', leaf.skillId);
     holder.setAttribute('role', 'button');
     holder.setAttribute('tabindex', '-1');
     holder.setAttribute('aria-label', name);
     holder.setAttribute('data-art', stageGeometry(state).art);
+    writeLeafPose(holder, leaf);
     return holder;
   }
 
@@ -1967,6 +2004,7 @@
     var selected = options && options.selected;
     var selectedId = selected && (selected.kind === 'skill' || selected.kind === 'leaf') ? selected.id : '';
     var focusKey = options && options.focusKey || '';
+    var deferCull = !!(options && options.deferCull);
     if (lod === 'near') {
       var visible = root.GinkgoScale.queryLeaves(model.leafIndex, view, root.GinkgoScale.VIEW_PAD);
       frameWork.leafVisits += visible.length;
@@ -1988,8 +2026,19 @@
       var node = index.leaves[mountedKeys[m]];
       if (!node) continue;
       if (!want[mountedKeys[m]]) {
-        node.remove();
-        mutated = true;
+        /* Mid and far keep the leaf nodes hidden so the next near zoom can
+           show them again. Near still drops offscreen leaves, except a zoom
+           LOD cross leaves that cull to the settle paint. */
+        if (lod !== 'near' || deferCull) {
+          if (node.getAttribute('data-keep') === '1') node.removeAttribute('data-keep');
+        } else {
+          node.remove();
+          mutated = true;
+        }
+      } else if (lod !== 'near') {
+        if (node.getAttribute('data-keep') !== '1') node.setAttribute('data-keep', '1');
+      } else if (node.hasAttribute('data-keep')) {
+        node.removeAttribute('data-keep');
       }
     }
     if (mutated) {
@@ -1999,6 +2048,7 @@
     var labels = options && options.labels || {};
     var count = 0;
     var keys = Object.keys(want);
+    var pending = [];
     for (var k = 0; k < keys.length; k++) {
       var leaf = want[keys[k]];
       var host = twigNodeOf(world, leaf.twigId);
@@ -2008,9 +2058,8 @@
       if (existing && existing.isConnected === false) existing = null;
       if (!existing) {
         existing = makeLiveLeaf(leaf, state, labels);
-        host.appendChild(existing);
-        fillLeafArt(existing, state, leafDrawScale(leaf), true);
         existing.setAttribute('data-lod', '1');
+        pending.push({ host: host, node: existing });
         mutated = true;
       } else if (existing.getAttribute('data-state') !== state) {
         existing.setAttribute('data-state', state);
@@ -2020,6 +2069,20 @@
       writeLeafPose(existing, leaf);
       existing.setAttribute('tabindex', '-1');
       count += 1;
+    }
+    /* One append per twig keeps a near-zoom mount off a per-leaf layout pass. */
+    if (pending.length) {
+      var batchHost = pending[0].host;
+      var frag = document.createDocumentFragment();
+      for (var p = 0; p < pending.length; p++) {
+        if (pending[p].host !== batchHost) {
+          batchHost.appendChild(frag);
+          batchHost = pending[p].host;
+          frag = document.createDocumentFragment();
+        }
+        frag.appendChild(pending[p].node);
+      }
+      batchHost.appendChild(frag);
     }
     if (mutated) invalidateWorldIndex(world);
     var active = typeof document !== 'undefined' ? document.activeElement : null;
@@ -2063,17 +2126,81 @@
       syncLiveLeafDom(world, model, options);
       return;
     }
-    syncLiveLeafDom(world, model, options);
+    /* Mid and far hide leaf nodes with CSS. Walking every mounted leaf on
+       each overview paint costs more than the canvas raster itself. */
+    world.dataset.lod = lod;
+    var selected = options && options.selected;
+    var selectedId = selected && (selected.kind === 'skill' || selected.kind === 'leaf') ? selected.id : '';
+    var focusKey = options && options.focusKey || '';
+    if (selectedId || focusKey) syncLiveLeafDom(world, model, options);
     var paintOpts = {
       view: options && options.view,
+      viewW: options && options.viewW,
+      viewH: options && options.viewH,
       zoom: zoom,
       camera: camera,
       states: options && options.states,
+      stateGen: options && options.stateGen,
       stateOfLeaf: function (leaf) {
         return leafState(options, leafShoot(model, leaf), leaf.index);
       }
     };
     Scale.paintCanvas(stage, svg, model, paintOpts);
+  }
+
+  /**
+   * Paint the LOD band a zoom crosses into. Mid and far only flip the hidden
+   * leaf CSS and redraw the overview canvas. Near remounts missing leaves and
+   * leaves the offscreen cull to the settle paint.
+   */
+  function applyLodBand(svg, world, model, options) {
+    var stage = svg && svg.parentNode;
+    var Scale = root.GinkgoScale;
+    if (!Scale || !stage || !world || !model) return;
+    if (!model.leafIndex) model.leafIndex = Scale.buildIndex(model);
+    var zoom = options && options.zoom || 1;
+    var lod = Scale.lodForModel(model, zoom);
+    var camera = options && options.camera || { x: 0, y: 0, k: zoom };
+    world.dataset.lod = lod;
+    if (lod === 'near') {
+      var host = stage.querySelector('#ginkgoLeafFo');
+      var canvas = stage.querySelector('#ginkgoLeafCanvas');
+      if (host && host.getAttribute('display') !== 'none') host.setAttribute('display', 'none');
+      if (canvas && canvas.style.display !== 'none') canvas.style.display = 'none';
+      /* Remount and pose the leaves this camera can hit. Offscreen nodes stay
+         until the settle paint so the zoom frame does not detach them. */
+      syncLiveLeafDom(world, model, Object.assign({}, options || {}, { deferCull: true }));
+      return;
+    }
+    var selected = options && options.selected;
+    var selectedId = selected && (selected.kind === 'skill' || selected.kind === 'leaf') ? selected.id : '';
+    var focusKey = options && options.focusKey || '';
+    var index = worldIndex(world);
+    if (selectedId && model.leafIndex.bySkill && model.leafIndex.bySkill[selectedId]) {
+      var copies = model.leafIndex.bySkill[selectedId];
+      for (var s = 0; s < copies.length; s++) {
+        var kept = index.leaves[copies[s].key];
+        if (kept && kept.getAttribute('data-keep') !== '1') kept.setAttribute('data-keep', '1');
+      }
+    }
+    if (focusKey && index.leaves[focusKey] && index.leaves[focusKey].getAttribute('data-keep') !== '1') {
+      index.leaves[focusKey].setAttribute('data-keep', '1');
+    }
+    /* The settle paint redraws the canvas. While a zoom snapshot covers the
+       tree, skip that raster so the LOD-out frame stays on the compositor. */
+    if (zoomBitmapVisible(svg) && stage.querySelector('#ginkgoLeafCanvas')) return;
+    Scale.paintCanvas(stage, svg, model, {
+      view: options && options.view,
+      viewW: options && options.viewW,
+      viewH: options && options.viewH,
+      zoom: zoom,
+      camera: camera,
+      states: options && options.states,
+      stateGen: options && options.stateGen,
+      stateOfLeaf: function (leaf) {
+        return leafState(options, leafShoot(model, leaf), leaf.index);
+      }
+    });
   }
 
   function drawShoot(parent, shoot, options) {
@@ -2090,11 +2217,8 @@
           'data-chapter': twig.chapterId
         });
         writeBox(tg, twigBounds(twig));
-        if (twig.title) {
-          var title = svgEl('title');
-          title.textContent = twig.title;
-          tg.appendChild(title);
-        }
+        /* aria-label keeps the twig name without a title node on every chapter. */
+        if (twig.title) tg.setAttribute('aria-label', twig.title);
         if (!(options && options.scaleLod)) {
           twig.leaves.forEach(function (leaf) {
             tg.appendChild(makeLeaf(leaf, leafState(options, shoot, leaf.index)));
@@ -2134,11 +2258,8 @@
         d: twigRibbon(twig),
         fill: '#9a6840'
       }));
-      if (twig.title) {
-        var title = svgEl('title');
-        title.textContent = twig.title;
-        tg.appendChild(title);
-      }
+      /* aria-label keeps the twig name without a title node on every chapter. */
+      if (twig.title) tg.setAttribute('aria-label', twig.title);
       /* Live scale mode mounts leaf DOM later, and only for the near-zoom viewport. */
       if (!(options && options.scaleLod)) {
         twig.leaves.forEach(function (leaf) {
@@ -2533,14 +2654,16 @@
     world.dataset.labelsHidden = '';
     invalidateWorldIndex(world);
     while (world.firstChild) world.removeChild(world.firstChild);
-    drawTrunk(world, model.trunk);
+    var frag = document.createDocumentFragment();
+    drawTrunk(frag, model.trunk);
     var selectedLimb = options && options.selected && options.selected.kind === 'limb' ? options.selected.id : null;
     model.limbs.forEach(function (limb) {
-      drawLimb(world, limb, limb.id === selectedLimb, model.trunk);
+      drawLimb(frag, limb, limb.id === selectedLimb, model.trunk);
     });
     model.shoots.forEach(function (shoot) {
-      drawShoot(world, shoot, options || {});
+      drawShoot(frag, shoot, options || {});
     });
+    world.appendChild(frag);
   }
 
   var LABEL_EDGES = [170, 360, 680];
@@ -3445,6 +3568,16 @@
     if (!node) return;
     node.setAttribute('stroke', on ? '#f0d78c' : 'none');
     node.setAttribute('stroke-width', on ? String(width) : '0');
+  }
+
+  /**
+   * Paint the selection stroke without a full redraw. A scope or badge flight
+   * moves the camera on the snapshot, and the click still has to show the gold
+   * limb stroke before the next frame.
+   */
+  function highlightTarget(svg, selected, model) {
+    var world = svg && svg.querySelector('#treeWorld');
+    applyTargetHighlight(world, selected, model);
   }
 
   /* Gold stroke on the selected limb, shoot, or twig, and a ring on each copy of a skill. */
@@ -4590,7 +4723,11 @@
       && world.dataset.stateGen === stateGen
       && !(options && options.onlySkill);
     if (!cameraOnly) {
-      refreshChangedLeaves(world, model, options);
+      /* A camera or zoom change does not alter leaf state. Walking every
+         mounted leaf is wasted work on fit and filter restore. */
+      if (!stateGen || world.dataset.stateGen !== stateGen || (options && options.onlySkill)) {
+        refreshChangedLeaves(world, model, options);
+      }
       scaleLabels(world, zoomNow);
       if (stateGen) world.dataset.stateGen = stateGen;
     }
@@ -4870,8 +5007,10 @@
         cancelAnimationFrame(sparkle.raf);
         sparkle.raf = 0;
       }
-      sparkle.paused = false;
-      sparkle.reason = 'offscreen';
+      /* Reduced motion stays paused even when no float bud is on screen.
+         Clearing the flag made a zoom into an empty patch look unpaused. */
+      sparkle.paused = motionReduced();
+      sparkle.reason = sparkle.paused ? 'reduced-motion' : 'offscreen';
       return;
     }
     var dpr = deviceRatio();
@@ -5093,7 +5232,7 @@
     return false;
   }
 
-  function rasterizeMarkup(markup, w, h) {
+  function rasterizeMarkup(markup, w, h, checkInk) {
     return new Promise(function (resolve, reject) {
       var blob = new Blob([markup], { type: 'image/svg+xml;charset=utf-8' });
       var url = URL.createObjectURL(blob);
@@ -5110,11 +5249,22 @@
         }
         ctx.drawImage(img, 0, 0, w, h);
         URL.revokeObjectURL(url);
-        if (!bitmapHasInk(ctx, w, h)) {
-          canvas.width = 0;
-          canvas.height = 0;
-          reject(new Error('bitmap'));
-          return;
+        /* Zoom snapshots can include blob sparkle sprites, which taint the
+           canvas. Those bitmaps are only displayed, never read back. */
+        if (checkInk !== false) {
+          try {
+            if (!bitmapHasInk(ctx, w, h)) {
+              canvas.width = 0;
+              canvas.height = 0;
+              reject(new Error('bitmap'));
+              return;
+            }
+          } catch (err) {
+            canvas.width = 0;
+            canvas.height = 0;
+            reject(err);
+            return;
+          }
         }
         resolve(canvas);
       };
@@ -5288,6 +5438,468 @@
     return state.sig === panSignature(zoom, options, svg);
   }
 
+  var zoomStates = typeof WeakMap === 'function' ? new WeakMap() : null;
+
+  function zoomState(svg) {
+    if (!svg || !zoomStates) return null;
+    var state = zoomStates.get(svg);
+    if (!state) {
+      state = { token: 0, pending: null, slots: {}, hidWorld: false, shown: '' };
+      zoomStates.set(svg, state);
+    }
+    return state;
+  }
+
+  function zoomSignature(svg, options) {
+    var world = svg && svg.querySelector('#treeWorld');
+    var cam = options && options.camera || {};
+    return [
+      cam.x, cam.y, cam.k,
+      options && options.lod || '',
+      world && world.dataset.ident || '',
+      world && world.dataset.pose || '',
+      world && world.dataset.stateGen || '',
+      options && options.viewW || 0,
+      options && options.viewH || 0
+    ].join('|');
+  }
+
+  /** Tree identity, progress, and viewport size. Camera is left out so a sweep can scale one capture. */
+  function zoomContentKey(svg, options) {
+    var world = svg && svg.querySelector('#treeWorld');
+    return [
+      world && world.dataset.ident || '',
+      world && world.dataset.pose || '',
+      world && world.dataset.stateGen || '',
+      options && options.viewW || 0,
+      options && options.viewH || 0
+    ].join('|');
+  }
+
+  function hideZoomImage(svg, state) {
+    if (state && state.slots) {
+      Object.keys(state.slots).forEach(function (lod) {
+        var slot = state.slots[lod];
+        if (slot && slot.image) slot.image.style.display = 'none';
+      });
+    }
+    state && (state.shown = '');
+    if (state && state.hidWorld) {
+      var world = svg && svg.querySelector('#treeWorld');
+      /* visibility, not display: tests and hit hooks still see the vector
+         world, while the zoom frame skips painting it under the snapshot. */
+      if (world) world.style.visibility = '';
+      state.hidWorld = false;
+    }
+    if (state && state.focusLeaf && state.focusLeaf.isConnected && document.activeElement !== state.focusLeaf) {
+      var active = document.activeElement;
+      /* Restore focus only when the snapshot hid it. A Tab or click that moved
+         focus while the snapshot was up keeps the new target. */
+      var focusLost = !active || active === document.body || active === document.documentElement;
+      if (focusLost && leafIsKeyboardStop(svg, state.focusLeaf) && state.focusLeaf.focus) {
+        state.focusLeaf.focus({ preventScroll: true });
+      } else if (focusLost) {
+        /* Settle hides the snapshot before the draw marks the focused leaf
+           kept. Hold that leaf and restore after the draw, and only if it
+           is still a visible keyboard stop. */
+        state.pendingFocus = state.focusLeaf;
+      }
+    }
+    if (state) state.focusLeaf = null;
+  }
+
+  /** True when a leaf can take keyboard focus at the current LOD. */
+  function leafIsKeyboardStop(svg, leaf) {
+    if (!leaf || !leaf.isConnected || leaf.style.display === 'none') return false;
+    var world = svg && svg.querySelector('#treeWorld');
+    var band = world && world.dataset.lod;
+    if (band && band !== 'near' && leaf.classList && leaf.classList.contains('leaf')
+      && leaf.getAttribute('data-keep') !== '1') return false;
+    return true;
+  }
+
+  /**
+   * Restore a leaf focus that was waiting for the settle draw to mark it kept.
+   * A leaf that LOD still hides stays unfocused.
+   */
+  function restoreZoomFocus(svg) {
+    var state = svg && zoomStates && zoomStates.get(svg);
+    if (!state || !state.pendingFocus) return;
+    var leaf = state.pendingFocus;
+    state.pendingFocus = null;
+    var active = document.activeElement;
+    var focusLost = !active || active === document.body || active === document.documentElement;
+    if (focusLost && leafIsKeyboardStop(svg, leaf) && leaf.focus) leaf.focus({ preventScroll: true });
+  }
+
+  /**
+   * Leaf key the settle draw must keep visible. Snapshot hide can drop focus
+   * before that draw, so the pending leaf is included as well as the live one.
+   */
+  function zoomPendingFocusKey(svg) {
+    var state = svg && zoomStates && zoomStates.get(svg);
+    var leaf = state && state.pendingFocus;
+    if (!leaf || !leaf.getAttribute) return '';
+    return leaf.getAttribute('data-leaf') || '';
+  }
+
+  function dropZoomCanvas(slot) {
+    if (!slot || !slot.image) return;
+    slot.image.width = 0;
+    slot.image.height = 0;
+    if (slot.image.parentNode) slot.image.parentNode.removeChild(slot.image);
+    slot.image = null;
+    slot.ready = false;
+  }
+
+  /**
+   * Drop the zoom snapshot and show the vector tree. A capture that finishes
+   * later is ignored. Returns nothing.
+   */
+  function invalidateZoomBitmap(svg) {
+    var state = svg && zoomStates && zoomStates.get(svg);
+    if (!state) return;
+    state.token += 1;
+    state.pending = null;
+    hideZoomImage(svg, state);
+    Object.keys(state.slots || {}).forEach(function (lod) {
+      dropZoomCanvas(state.slots[lod]);
+    });
+    state.slots = {};
+  }
+
+  function mountZoomCanvas(svg, canvas, lod) {
+    canvas.className = 'ginkgo-zoom-bitmap';
+    canvas.id = lod === 'near' || !lod ? 'ginkgoZoomBitmap' : 'ginkgoZoomBitmap-' + lod;
+    canvas.style.position = 'absolute';
+    canvas.style.left = '0';
+    canvas.style.top = '0';
+    canvas.style.pointerEvents = 'none';
+    canvas.style.transformOrigin = '0 0';
+    canvas.style.display = 'none';
+    canvas.style.willChange = 'transform';
+    if (svg.parentNode) svg.parentNode.insertBefore(canvas, svg);
+    else document.body.appendChild(canvas);
+  }
+
+  /**
+   * Rasterize the current viewport once so a zoom sweep can GPU-scale that
+   * snapshot. Resolves true when the bitmap matches `options.camera`.
+   */
+  function ensureZoomBitmap(svg, options) {
+    options = options || {};
+    var state = zoomState(svg);
+    if (!state || !svg) return Promise.resolve(false);
+    var cam = options.camera || {};
+    if (!(cam.k > 0)) return Promise.resolve(false);
+    var lod = options.lod || 'near';
+    var slot = state.slots[lod] || (state.slots[lod] = { ready: false, image: null, cam: null, sig: '' });
+    var sig = zoomSignature(svg, options);
+    if (slot.ready && slot.sig === sig && slot.image && slot.image.width > 0) return Promise.resolve(true);
+    if (state.pending && state.pending.sig === sig) return state.pending.promise;
+    /* A newer signature supersedes an in-flight raster. The older completion
+       sees the bumped token and drops its canvas. */
+    state.token += 1;
+    var w = Math.max(1, Math.round(options.viewW || svg.clientWidth || 1));
+    var h = Math.max(1, Math.round(options.viewH || svg.clientHeight || 1));
+    /* Sparkle sprites are blob URLs. Leaving them in the snapshot taints the
+       canvas, and the ink check then throws. Park them for the serialize. */
+    var parked = [];
+    var sparks = svg.querySelectorAll('.bud-sparkles, image.bud-sparkle');
+    for (var i = 0; i < sparks.length; i++) {
+      parked.push({ node: sparks[i], parent: sparks[i].parentNode, next: sparks[i].nextSibling });
+      if (sparks[i].parentNode) sparks[i].parentNode.removeChild(sparks[i]);
+    }
+    /* The standalone SVG image does not get page CSS. Mid and far hide leaves
+       with a stylesheet rule, so bake that hide into the serialized markup
+       instead of writing display on every leaf. */
+    var worldNode = svg.querySelector('#treeWorld');
+    var band = worldNode && worldNode.dataset.lod;
+    var hideLeaves = (band === 'mid' || band === 'far')
+      ? '<style>.leaf:not([data-keep="1"]){display:none}</style>'
+      : '';
+    var svgOpen = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h
+      + '" viewBox="0 0 ' + w + ' ' + h + '">';
+    /* Live order is wood, then the leaf canvas, then selection rings, then
+       labels. One raster keeps that order. Capture-time leaves go on top,
+       then the ring boxes and the settled label boxes are painted again. */
+    /* A fade leaves the outgoing layer in the tree and the incoming layer at
+       opacity 0. The snapshot keeps the settled labels, matching the pan blit. */
+    var labelRestore = [];
+    var labelHost = svg.querySelector('#labelLayers');
+    if (labelHost) {
+      var layers = labelHost.querySelectorAll('.label-layer');
+      for (var ln = 0; ln < layers.length; ln++) {
+        var layer = layers[ln];
+        if (layer.getAttribute('data-fading') === '1') {
+          labelRestore.push({ node: layer, parent: layer.parentNode, next: layer.nextSibling, hidden: true });
+          if (layer.parentNode) layer.parentNode.removeChild(layer);
+        } else {
+          labelRestore.push({ node: layer, opacity: layer.style.opacity, hidden: false });
+          layer.style.opacity = '1';
+        }
+      }
+    }
+    var markup = svgOpen + hideLeaves + svg.innerHTML + '</svg>';
+    /* Record label and selection-ring boxes now, in viewport pixels. The camera
+       can move before the raster finishes. Live order is leaves, then rings,
+       then labels. Badge and ring attributes are already world boxes. */
+    var labelRects = [];
+    var ringRects = [];
+    var camK = cam.k;
+    var badges = svg.querySelectorAll('#labelLayers .label-badge');
+    for (var li = 0; li < badges.length; li++) {
+      var badge = badges[li];
+      if (badge.getAttribute('display') === 'none') continue;
+      var x0 = parseFloat(badge.getAttribute('data-x0'));
+      var y0 = parseFloat(badge.getAttribute('data-y0'));
+      var x1 = parseFloat(badge.getAttribute('data-x1'));
+      var y1 = parseFloat(badge.getAttribute('data-y1'));
+      if (!(x1 > x0) || !(y1 > y0)) continue;
+      labelRects.push({
+        x: cam.x + x0 * camK - 2,
+        y: cam.y + y0 * camK - 2,
+        w: (x1 - x0) * camK + 4,
+        h: (y1 - y0) * camK + 4
+      });
+    }
+    var looseText = svg.querySelectorAll('#labelLayers text');
+    for (var ti = 0; ti < looseText.length; ti++) {
+      var textNode = looseText[ti];
+      if (textNode.closest && textNode.closest('.label-badge')) continue;
+      var tx = parseFloat(textNode.getAttribute('x'));
+      var ty = parseFloat(textNode.getAttribute('y'));
+      var font = parseFloat(textNode.getAttribute('font-size')) || 12;
+      if (!isFinite(tx) || !isFinite(ty)) continue;
+      var chars = (textNode.textContent || '').length;
+      var tw = Math.max(font, chars * font * 0.62);
+      var anchor = textNode.getAttribute('text-anchor') || 'start';
+      var left = anchor === 'end' ? tx - tw : (anchor === 'middle' ? tx - tw / 2 : tx);
+      labelRects.push({
+        x: cam.x + left * camK - 2,
+        y: cam.y + (ty - font) * camK - 2,
+        w: tw * camK + 4,
+        h: font * camK * 1.4 + 4
+      });
+    }
+    var rings = svg.querySelectorAll('#ginkgoTargets .leaf-target');
+    for (var gi = 0; gi < rings.length; gi++) {
+      var ring = rings[gi];
+      var rcx = parseFloat(ring.getAttribute('cx'));
+      var rcy = parseFloat(ring.getAttribute('cy'));
+      var rr = parseFloat(ring.getAttribute('r'));
+      var stroke = parseFloat(ring.getAttribute('stroke-width')) || 0;
+      if (!isFinite(rcx) || !isFinite(rcy) || !(rr > 0)) continue;
+      var reach = (rr + stroke / 2) * camK + 2;
+      ringRects.push({
+        x: cam.x + rcx * camK - reach,
+        y: cam.y + rcy * camK - reach,
+        w: reach * 2,
+        h: reach * 2
+      });
+    }
+    for (var lr = 0; lr < labelRestore.length; lr++) {
+      var labelItem = labelRestore[lr];
+      if (labelItem.hidden) {
+        if (!labelItem.parent) continue;
+        if (labelItem.next && labelItem.next.parentNode === labelItem.parent) labelItem.parent.insertBefore(labelItem.node, labelItem.next);
+        else labelItem.parent.appendChild(labelItem.node);
+      } else {
+        labelItem.node.style.opacity = labelItem.opacity;
+      }
+    }
+    for (var r = 0; r < parked.length; r++) {
+      var spot = parked[r];
+      if (!spot.parent) continue;
+      if (spot.next && spot.next.parentNode === spot.parent) spot.parent.insertBefore(spot.node, spot.next);
+      else spot.parent.appendChild(spot.node);
+    }
+    var token = state.token;
+    var leafCanvas = svg.querySelector('#ginkgoLeafCanvas')
+      || (svg.parentNode && svg.parentNode.querySelector('#ginkgoLeafCanvas'));
+    /* Copy leaf pixels now. The canvas can be repainted for a later camera
+       before the SVG raster finishes. */
+    var leafCopy = null;
+    if (leafCanvas && leafCanvas.style.display !== 'none' && leafCanvas.width > 0) {
+      leafCopy = document.createElement('canvas');
+      leafCopy.width = leafCanvas.width;
+      leafCopy.height = leafCanvas.height;
+      var leafCtx = leafCopy.getContext('2d');
+      if (leafCtx) leafCtx.drawImage(leafCanvas, 0, 0);
+      else leafCopy = null;
+    }
+    var promise = rasterizeMarkup(markup, w, h, false).then(function (canvas) {
+      if (state.token !== token) {
+        canvas.width = 0;
+        canvas.height = 0;
+        return false;
+      }
+      /* Wood, rings, and labels first, then capture-time leaves, then the
+         ring boxes and the label boxes so rings and labels stay above leaves. */
+      if (!leafCopy) return canvas;
+      var stackCtx = canvas.getContext('2d');
+      if (!stackCtx) return canvas;
+      var sx = canvas.width / Math.max(1, w);
+      var sy = canvas.height / Math.max(1, h);
+      function copyPatches(rects) {
+        var patches = [];
+        for (var ri = 0; ri < rects.length; ri++) {
+          var rect = rects[ri];
+          var px = rect.x * sx;
+          var py = rect.y * sy;
+          var pw = Math.max(1, rect.w * sx);
+          var ph = Math.max(1, rect.h * sy);
+          var patch = document.createElement('canvas');
+          patch.width = Math.ceil(pw);
+          patch.height = Math.ceil(ph);
+          var patchCtx = patch.getContext('2d');
+          if (!patchCtx) continue;
+          patchCtx.drawImage(canvas, px, py, pw, ph, 0, 0, patch.width, patch.height);
+          patches.push({ canvas: patch, x: px, y: py });
+        }
+        return patches;
+      }
+      function paintPatches(patches) {
+        for (var pi = 0; pi < patches.length; pi++) {
+          stackCtx.drawImage(patches[pi].canvas, patches[pi].x, patches[pi].y);
+          patches[pi].canvas.width = 0;
+          patches[pi].canvas.height = 0;
+        }
+      }
+      var ringPatches = copyPatches(ringRects);
+      var labelPatches = copyPatches(labelRects);
+      stackCtx.drawImage(leafCopy, 0, 0, canvas.width, canvas.height);
+      paintPatches(ringPatches);
+      paintPatches(labelPatches);
+      return canvas;
+    }).then(function (canvas) {
+      if (!canvas) return false;
+      if (state.token !== token) {
+        canvas.width = 0;
+        canvas.height = 0;
+        return false;
+      }
+      if (leafCopy) {
+        leafCopy.width = 0;
+        leafCopy.height = 0;
+        leafCopy = null;
+      }
+      if (slot.image && slot.image !== canvas) dropZoomCanvas(slot);
+      slot.image = canvas;
+      mountZoomCanvas(svg, canvas, lod);
+      slot.cam = { x: cam.x, y: cam.y, k: cam.k };
+      slot.sig = sig;
+      slot.content = zoomContentKey(svg, options);
+      slot.ready = true;
+      state.pending = null;
+      canvas.style.width = w + 'px';
+      canvas.style.height = h + 'px';
+      return true;
+    }, function () {
+      if (state.pending && state.pending.sig === sig) state.pending = null;
+      return false;
+    });
+    state.pending = { sig: sig, promise: promise };
+    return promise;
+  }
+
+  /**
+   * Show the zoom snapshot for the camera it was captured at, transformed to
+   * `options.camera`. Hides the vector world while the snapshot is up.
+   * Returns whether the snapshot is showing.
+   */
+  function useZoomBitmap(svg, on, options) {
+    var state = svg && zoomStates && zoomStates.get(svg);
+    if (!on) {
+      hideZoomImage(svg, state);
+      return false;
+    }
+    var lod = options && options.lod || 'near';
+    var content = zoomContentKey(svg, options);
+    var anchor = options && options.anchor || options && options.camera;
+    var continuing = !!(state && state.shown);
+    function slotUsable(candidate) {
+      if (!candidate || !candidate.ready || !candidate.image || !candidate.cam || !(candidate.cam.k > 0)) return false;
+      if (candidate.content !== content) return false;
+      /* A sweep may keep scaling the snapshot it already showed. A new show
+         starts only from the camera that snapshot was captured at, so a pan
+         or fit cannot reuse the previous viewport crop. */
+      if (continuing) return state.slots[state.shown] === candidate;
+      return camerasClose(candidate.cam, anchor);
+    }
+    var slot = state && state.slots && state.slots[lod];
+    var shownLod = lod;
+    if (!slotUsable(slot)) {
+      /* A LOD cross can land before that band's snapshot exists. A snapshot
+         of the same tree and progress can still scale with the camera. */
+      slot = null;
+      var keys = state && state.slots ? Object.keys(state.slots) : [];
+      for (var i = 0; i < keys.length; i++) {
+        var candidate = state.slots[keys[i]];
+        if (slotUsable(candidate)) {
+          slot = candidate;
+          shownLod = keys[i];
+          break;
+        }
+      }
+    }
+    if (!slot) return false;
+    var cam = options && options.camera || slot.cam;
+    var scale = cam.k / slot.cam.k;
+    var tx = cam.x - slot.cam.x * scale;
+    var ty = cam.y - slot.cam.y * scale;
+    if (state.shown && state.shown !== shownLod && state.slots[state.shown] && state.slots[state.shown].image) {
+      state.slots[state.shown].image.style.display = 'none';
+    }
+    slot.image.style.display = '';
+    slot.image.style.transform = 'translate3d(' + tx + 'px,' + ty + 'px,0) scale(' + scale + ')';
+    state.shown = shownLod;
+    var world = svg.querySelector('#treeWorld');
+    var active = document.activeElement;
+    if (active && world && world.contains(active)) state.focusLeaf = active;
+    if (world && world.style.visibility !== 'hidden') {
+      world.style.visibility = 'hidden';
+      state.hidWorld = true;
+    }
+    return true;
+  }
+
+  function zoomBitmapVisible(svg) {
+    var state = svg && zoomStates && zoomStates.get(svg);
+    var slot = state && state.shown && state.slots[state.shown];
+    var canvas = slot && slot.image;
+    return !!(canvas && canvas.isConnected && canvas.style.display !== 'none' && canvas.width > 0);
+  }
+
+  function zoomBitmapReady(svg, lod) {
+    var state = svg && zoomStates && zoomStates.get(svg);
+    if (!state || !state.slots) return false;
+    if (lod) {
+      var slot = state.slots[lod];
+      return !!(slot && slot.ready && slot.image && slot.image.width > 0);
+    }
+    return Object.keys(state.slots).some(function (key) {
+      var slot = state.slots[key];
+      return !!(slot && slot.ready && slot.image && slot.image.width > 0);
+    });
+  }
+
+  function camerasClose(a, b) {
+    if (!a || !b) return false;
+    return Math.abs(a.x - b.x) < 0.05 && Math.abs(a.y - b.y) < 0.05 && Math.abs(a.k - b.k) < 0.0001;
+  }
+
+  /** True when a ready snapshot was captured for this camera, tree, and progress. */
+  function zoomBitmapMatches(svg, options) {
+    var state = svg && zoomStates && zoomStates.get(svg);
+    if (!state || !state.slots) return false;
+    var sig = zoomSignature(svg, options || {});
+    return Object.keys(state.slots).some(function (key) {
+      var slot = state.slots[key];
+      return !!(slot && slot.ready && slot.image && slot.image.width > 0 && slot.sig === sig);
+    });
+  }
+
   /**
    * Pause or resume bud sparkles. `on` true cancels the animation frame so a
    * pan does not dirty the tree. Returns nothing.
@@ -5338,6 +5950,8 @@
     layout: layout,
     draw: draw,
     syncLiveLeafDom: syncLiveLeafDom,
+    syncScaleLod: syncScaleLod,
+    applyLodBand: applyLodBand,
     lodForModel: function (model, zoom) {
       return root.GinkgoScale ? root.GinkgoScale.lodForModel(model, zoom) : 'near';
     },
@@ -5348,6 +5962,14 @@
     panBitmapVisible: panBitmapVisible,
     panBitmapReady: panBitmapReady,
     panBitmapMatches: panBitmapMatches,
+    ensureZoomBitmap: ensureZoomBitmap,
+    useZoomBitmap: useZoomBitmap,
+    restoreZoomFocus: restoreZoomFocus,
+    zoomPendingFocusKey: zoomPendingFocusKey,
+    invalidateZoomBitmap: invalidateZoomBitmap,
+    zoomBitmapVisible: zoomBitmapVisible,
+    zoomBitmapReady: zoomBitmapReady,
+    zoomBitmapMatches: zoomBitmapMatches,
     panBitmapPixels: function (svg) {
       var state = svg && panStates && panStates.get(svg);
       return state && state.ready ? state.pixels : 0;
@@ -5365,6 +5987,7 @@
     chooseLabelLevel: chooseLabelLevel,
     layoutBadges: layoutBadges,
     hitBadge: hitBadge,
+    highlightTarget: highlightTarget,
     labelClick: labelClick,
     invalidateLabelCache: invalidateLabelCache,
     invalidateWorldIndex: invalidateWorldIndex,

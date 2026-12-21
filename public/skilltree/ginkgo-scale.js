@@ -27,6 +27,8 @@
   var atlas = Object.create(null);
   var atlasOrder = [];
   var atlasBuilds = 0;
+  var canvasCaches = [];
+  var CANVAS_CACHE_MAX = 4;
   var lastPaint = {
     lod: '',
     queried: 0,
@@ -286,8 +288,8 @@
     }
     if (!canvas) return;
     if (canvas.style.display !== 'none') canvas.style.display = 'none';
-    if (canvas.width) canvas.width = 0;
-    if (canvas.height) canvas.height = 0;
+    /* Keep the backing store. Zeroing it makes the next overview paint
+       reallocate a viewport canvas on the filter-restore frame. */
   }
 
   function stateOfLeaf(leaf, options) {
@@ -301,6 +303,9 @@
   /**
    * Paint far or mid leaves onto the viewport canvas. Only the queried
    * visible set is drawn. Far zoom merges each visible twig into one cluster.
+   * options.viewW and options.viewH, when both are greater than 1, size the
+   * canvas. Callers that already measured the SVG pass those values so this
+   * paint does not read clientWidth and flush layout again.
    */
   function paintCanvas(stage, svg, model, options) {
     var canvas = ensureCanvas(stage);
@@ -308,8 +313,9 @@
     var view = options.view;
     var zoom = options.zoom || 1;
     var cam = options.camera || { x: 0, y: 0, k: zoom };
-    var w = Math.max(1, svg && svg.clientWidth || stage.clientWidth || 1);
-    var h = Math.max(1, svg && svg.clientHeight || stage.clientHeight || 1);
+    var sized = options.viewW > 1 && options.viewH > 1;
+    var w = sized ? options.viewW : Math.max(1, svg && svg.clientWidth || stage.clientWidth || 1);
+    var h = sized ? options.viewH : Math.max(1, svg && svg.clientHeight || stage.clientHeight || 1);
     var host = canvas.parentNode;
     var k = cam.k || 1;
     if (host && host.id === 'ginkgoLeafFo') {
@@ -342,6 +348,32 @@
     ctx.clearRect((0 - cam.x) / k, (0 - cam.y) / k, w / k, h / k);
     var index = model.leafIndex;
     var lod = lodForModel(model, zoom);
+    var cacheKey = [
+      lod,
+      cam.x, cam.y, cam.k,
+      nextW, nextH,
+      options.stateGen || '',
+      index && index.count || 0
+    ].join('|');
+    var cached = null;
+    for (var ci = 0; ci < canvasCaches.length; ci++) {
+      if (canvasCaches[ci].key === cacheKey && canvasCaches[ci].canvas.width === nextW && canvasCaches[ci].canvas.height === nextH) {
+        cached = canvasCaches[ci].canvas;
+        break;
+      }
+    }
+    if (cached) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(cached, 0, 0);
+      lastPaint = {
+        lod: lod,
+        queried: lastPaint.queried,
+        painted: lastPaint.painted,
+        clusters: lastPaint.clusters,
+        atlasEntries: atlasOrder.length
+      };
+      return lastPaint;
+    }
     var queried = 0;
     var painted = 0;
     var clusters = 0;
@@ -406,6 +438,24 @@
       clusters: clusters,
       atlasEntries: atlasOrder.length
     };
+    var slot = null;
+    for (var si = 0; si < canvasCaches.length; si++) {
+      if (canvasCaches[si].key === cacheKey) slot = canvasCaches[si];
+    }
+    if (!slot) {
+      slot = { key: cacheKey, canvas: document.createElement('canvas') };
+      canvasCaches.push(slot);
+      if (canvasCaches.length > CANVAS_CACHE_MAX) canvasCaches.shift();
+    }
+    if (slot.canvas.width !== nextW) slot.canvas.width = nextW;
+    if (slot.canvas.height !== nextH) slot.canvas.height = nextH;
+    var cacheCtx = slot.canvas.getContext('2d');
+    if (cacheCtx) {
+      cacheCtx.setTransform(1, 0, 0, 1, 0, 0);
+      cacheCtx.clearRect(0, 0, nextW, nextH);
+      cacheCtx.drawImage(canvas, 0, 0);
+      slot.key = cacheKey;
+    }
     return lastPaint;
   }
 

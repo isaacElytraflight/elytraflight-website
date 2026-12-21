@@ -283,6 +283,7 @@ async function init() {
       }
     },
     openModal: app.openModal, toast: app.toast, reloadProgress: app.reloadProgress, reloadTiming: app.loadTiming, refreshAll: app.refreshAll,
+    searchIndexReady: () => !!(app.searchIndexReady && app.searchIndexReady()),
     onAuthChange: () => {
       app.syncProfileLink();
       app.refreshAccountNudge();

@@ -38,6 +38,10 @@
   var wheelPanTimer = 0;
   var zoomSettleTimer = 0;
   var zoomGen = 0;
+  var paintedLod = '';
+  var settledCam = null;
+  var zoomBitmapTimer = 0;
+  var zoomBitmapGen = 0;
   var overviewWatch = false;
   var target = null;
   var flyGen = 0;
@@ -53,8 +57,13 @@
   var treeCursor = '';
   var docHoverBound = false;
   var svgRect = null;
+  var sizeCache = null;
+  var panelOpenSeen = null;
+  var hostHeightCache = 0;
+  var paintSize = null;
   var paintRaf = 0;
   var interacting = false;
+  var readLiveSize = false;
   var interactTimer = 0;
   var groundStamp = '';
 
@@ -130,6 +139,9 @@
   /** Drop the cached SVG client rect after a resize, park, or cover change. */
   function invalidateSvgRect() {
     svgRect = null;
+    sizeCache = null;
+    hostHeightCache = 0;
+    panelOpenSeen = null;
   }
 
   /** SVG client box, cached until the next layout invalidation. */
@@ -190,9 +202,10 @@
     if (!covered && model) paint();
   }
 
-  function viewport() {
-    var w = Math.max(1, svg ? svg.clientWidth : 1);
-    var h = Math.max(1, svg ? svg.clientHeight : 1);
+  function viewport(size) {
+    size = size || clientSize();
+    var w = size.w;
+    var h = size.h;
     var k = view.k || 1;
     var pad = 240 / k;
     return {
@@ -203,12 +216,30 @@
     };
   }
 
+  /** Leaf that currently holds keyboard focus, or the leaf waiting on settle. */
+  function keyboardFocusKey() {
+    var active = document.activeElement;
+    if (active && svg && svg.contains(active) && active.classList && active.classList.contains('leaf')
+      && active.getAttribute('data-skill')) {
+      return active.getAttribute('data-leaf') || '';
+    }
+    if (svg && root.GinkgoRender && root.GinkgoRender.zoomPendingFocusKey) {
+      return root.GinkgoRender.zoomPendingFocusKey(svg) || '';
+    }
+    return '';
+  }
+
   function drawOptions() {
+    /* One size read per draw. The overview canvas reuses it so a restore
+       paint does not flush layout again just to size the leaf canvas. */
+    var size = clientSize();
     return {
       states: stateRows(),
       zoom: view.k,
       labels: api && api.labels ? api.labels() : {},
-      view: viewport(),
+      view: viewport(size),
+      viewW: size.w,
+      viewH: size.h,
       labelLayers: true,
       reducedMotion: reducedMotionOn(),
       decor: true,
@@ -216,7 +247,7 @@
       selected: target ? { kind: target.kind === 'leaf' ? 'skill' : target.kind, id: target.id } : null,
       scaleLod: true,
       camera: { x: view.x, y: view.y, k: view.k },
-      focusKey: hoverKey || anchorKey || '',
+      focusKey: keyboardFocusKey() || hoverKey || anchorKey || '',
       stateGen: stateGen
     };
   }
@@ -250,7 +281,9 @@
       el.setAttribute('aria-hidden', 'true');
     }
     if (el.parentNode !== host) host.insertBefore(el, host.firstChild);
-    var vh = host.clientHeight;
+    /* The cached height was read with the SVG box, before a snapshot hide
+       dirtied the tree. Reading clientHeight here would lay the SVG out again. */
+    var vh = hostHeightCache > 1 ? hostHeightCache : host.clientHeight;
     var screenY = groundLine();
     if (covered || !host.isConnected || host.hidden || vh < 2 || screenY == null || screenY >= vh) {
       el.hidden = true;
@@ -276,7 +309,7 @@
       placeGround();
       return;
     }
-    if (fastCamera || interacting) {
+    if (fastCamera || interacting || flying) {
       if (camera.style.transformBox !== 'view-box') camera.style.transformBox = 'view-box';
       if (camera.style.transformOrigin !== '0 0') camera.style.transformOrigin = '0 0';
       if (interacting && camera.style.willChange !== 'transform') camera.style.willChange = 'transform';
@@ -285,8 +318,12 @@
       var next = cameraTransform();
       if (camera.style.transform !== next) camera.style.transform = next;
       placeGround();
-      applyHoverCursor();
-      syncHoverHighlight();
+      /* Wheel and API zoom do not move the pointer. Hit-testing every leaf
+         on those frames costs more than the camera transform itself. */
+      if (!interacting && !flying) {
+        applyHoverCursor();
+        syncHoverHighlight();
+      }
       return;
     }
     if (camera.style.willChange) camera.style.willChange = '';
@@ -393,14 +430,118 @@
   }
 
   function clientSize() {
-    return {
+    /* Re-reading clientWidth flushes layout of the whole tree. The cached box
+       stays valid until a resize, park, or cover clears it. Fit and home set
+       readLiveSize so a resize cannot leave a stale camera. */
+    if (paintSize) return paintSize;
+    /* Opening the skill panel can shrink the SVG in the same turn. The
+       resize observer has not fired yet, so a cached box would center the
+       leaf on the old width. */
+    var dock = document.getElementById('panel');
+    var panelOpen = !!(dock && dock.classList.contains('open'));
+    if (panelOpenSeen !== null && panelOpenSeen !== panelOpen) {
+      sizeCache = null;
+      hostHeightCache = 0;
+      svgRect = null;
+    }
+    panelOpenSeen = panelOpen;
+    if (!readLiveSize && sizeCache) return sizeCache;
+    var next = {
       w: Math.max(1, svg && svg.clientWidth || 1),
       h: Math.max(1, svg && svg.clientHeight || 1)
     };
+    if (next.w > 1 && next.h > 1) sizeCache = next;
+    /* Record the host height in the same clean layout pass. placeGround
+       reuses it so a later camera paint does not flush the tree again. */
+    var host = api && api.host && api.host();
+    if (!host) host = document.getElementById('treeView');
+    if (host && host.clientHeight > 1) hostHeightCache = host.clientHeight;
+    return next;
+  }
+
+  function zoomBitmapOptions() {
+    var size = clientSize();
+    return {
+      camera: { x: view.x, y: view.y, k: view.k },
+      /* The settled camera is the only crop a new snapshot show may use.
+         The live camera has already moved by the first zoom frame. */
+      anchor: settledCam || { x: view.x, y: view.y, k: view.k },
+      lod: currentLodBand(),
+      viewW: size.w,
+      viewH: size.h
+    };
+  }
+
+  function hideZoomBitmap() {
+    if (svg && root.GinkgoRender && root.GinkgoRender.useZoomBitmap) {
+      root.GinkgoRender.useZoomBitmap(svg, false);
+    }
+  }
+
+  /** Show the settled viewport snapshot when it matches the painted LOD. */
+  function showZoomBitmap() {
+    if (!svg || !root.GinkgoRender || !root.GinkgoRender.useZoomBitmap) return false;
+    return root.GinkgoRender.useZoomBitmap(svg, true, zoomBitmapOptions());
+  }
+
+  function cancelZoomBitmap() {
+    zoomBitmapGen += 1;
+    if (zoomBitmapTimer) {
+      clearTimeout(zoomBitmapTimer);
+      zoomBitmapTimer = 0;
+    }
+  }
+
+  /** Capture the settled tree after paint so the next zoom can scale a bitmap. */
+  function scheduleZoomBitmap() {
+    if (!svg || !model || covered || !root.GinkgoRender || !root.GinkgoRender.ensureZoomBitmap) return;
+    /* A pan paint runs every frame. Capturing then would serialize the tree
+       on the gesture and the snapshot would be stale as soon as the camera moved.
+       An active pointer press holds capture too, so a queued timeout cannot
+       snapshot while the pointer is down. */
+    if (drag || wheelPanTimer) return;
+    cancelZoomBitmap();
+    var gen = zoomBitmapGen;
+    zoomBitmapTimer = setTimeout(function () {
+      zoomBitmapTimer = 0;
+      if (gen !== zoomBitmapGen || covered || flying || zoomSettleTimer || !svg || !model) return;
+      /* A pan can start after this capture was queued. Serializing then would
+         snapshot a camera the gesture has already left. */
+      if (drag || wheelPanTimer) return;
+      if (root.GinkgoRender.zoomBitmapVisible && root.GinkgoRender.zoomBitmapVisible(svg)) return;
+      /* Recapture when the settled camera, tree, or progress no longer matches.
+         A sweep still scales the snapshot captured for this same tree. */
+      var opts = zoomBitmapOptions();
+      if (root.GinkgoRender.zoomBitmapMatches && root.GinkgoRender.zoomBitmapMatches(svg, opts)) return;
+      root.GinkgoRender.ensureZoomBitmap(svg, opts);
+    }, 0);
+  }
+
+  /**
+   * Update leaf DOM and the overview canvas for a new LOD band without
+   * rebuilding labels. The settle frame does the full paint.
+   */
+  function paintLodBand() {
+    if (!svg || !model || covered || !root.GinkgoRender) return;
+    fastCamera = true;
+    applyCamera();
+    /* Cover the vector world before the LOD CSS change so showing or hiding
+       every leaf does not land in this zoom frame. */
+    var coveredByBitmap = showZoomBitmap();
+    var worldNode = svg.querySelector('#treeWorld');
+    if (worldNode && root.GinkgoRender.applyLodBand) {
+      root.GinkgoRender.applyLodBand(svg, worldNode, model, drawOptions());
+    } else if (worldNode && root.GinkgoRender.syncScaleLod) {
+      root.GinkgoRender.syncScaleLod(svg, worldNode, model, drawOptions());
+    }
+    paintedLod = currentLodBand();
+    if (!coveredByBitmap && !showZoomBitmap()) hideZoomBitmap();
+    scheduleZoomSettle();
   }
 
   function paint() {
     if (!svg || !model || covered || !root.GinkgoRender) return;
+    hideZoomBitmap();
     if (paintRaf) {
       cancelAnimationFrame(paintRaf);
       paintRaf = 0;
@@ -423,10 +564,22 @@
     fastCamera = !flying && !crispHold && treeOnScreen();
     applyCamera();
     root.GinkgoRender.draw(svg, model, drawOptions());
+    /* The settle draw marks the keyboard leaf kept. Restore focus after that,
+       and only when the leaf is still a visible stop. */
+    if (root.GinkgoRender.restoreZoomFocus) root.GinkgoRender.restoreZoomFocus(svg);
     applyHoverCursor();
     refreshHoverKey();
     drawLinks();
+    paintedLod = currentLodBand();
+    settledCam = { x: view.x, y: view.y, k: view.k };
     if (!root.GinkgoScale && !flying && !crispHold) scheduleBitmap();
+    if (!flying) scheduleZoomBitmap();
+  }
+
+  /** Current scale-LOD band for the live camera, or '' before the catalog exists. */
+  function currentLodBand() {
+    if (!model || !root.GinkgoScale) return '';
+    return root.GinkgoScale.lodForModel(model, view.k);
   }
 
   /* Pure translation while the whole tree is on screen, or a bitmap already
@@ -500,57 +653,79 @@
 
   /**
    * Apply a camera whose zoom just changed.
-   * Zoomed-in steps hide the overview bitmap, keep the vectors on a CSS
-   * transform, and redraw once the burst settles. A view that fits the
-   * whole tree redraws immediately so the overview bitmap can rebuild.
+   * The camera stays on a CSS transform for the whole sweep. Labels, leaf
+   * DOM, and the far/mid canvas redraw on the 80 ms settle, or immediately
+   * when the LOD band changes.
    */
   function noteZoom() {
     cancelBitmapShow();
     if (svg && model && root.GinkgoRender) {
       root.GinkgoRender.usePanBitmap(svg, model, view.k, false, panOptions());
-      root.GinkgoRender.holdSparkles(false);
+      root.GinkgoRender.holdSparkles(true);
     }
-    var lod = root.GinkgoScale && model ? root.GinkgoScale.lodForModel(model, view.k) : '';
-    /* Far and mid leaves live on the viewport canvas, so a CSS-only zoom
-       would leave that canvas on the previous camera until settle. */
-    if (!treeOnScreen() && lod !== 'far' && lod !== 'mid') {
-      fastCamera = true;
-      applyCamera();
-      scheduleZoomSettle();
+    holdInteraction();
+    var lod = currentLodBand();
+    /* Keep the GPU camera during a continuous sweep. Labels, leaf DOM, and
+       the far/mid canvas catch up on the settle frame. A LOD band change
+       paints immediately so a zoom-out still mounts the canvas before the
+       caller reads stats. */
+    fastCamera = true;
+    applyCamera();
+    if (lod && paintedLod && lod !== paintedLod) {
+      cancelZoomSettle();
+      cancelZoomBitmap();
+      paintLodBand();
       return;
     }
-    cancelZoomSettle();
-    applyCamera();
-    scheduleInteractionPaint();
+    if (!showZoomBitmap()) hideZoomBitmap();
+    scheduleZoomSettle();
   }
 
   function fit() {
     cancelZoomSettle();
-    stopFly();
     crispHold = false;
     pressHit = null;
-    if (!model || !svg || covered) return;
+    if (!model || !svg || covered) {
+      stopFly();
+      return;
+    }
     var b = model.bounds;
     var pad = 48;
+    /* Measure before stopFly hides the zoom snapshot. That hide dirties the
+       tree, and the size read would otherwise lay the whole SVG out. */
+    readLiveSize = true;
     var size = clientSize();
+    readLiveSize = false;
+    stopFly();
     var bw = Math.max(1, b.maxX - b.minX);
     var bh = Math.max(1, b.maxY - b.minY);
     view.k = clamp(Math.min((size.w - pad * 2) / bw, (size.h - pad * 2) / bh), 0.05, 8);
     view.x = size.w / 2 - ((b.minX + b.maxX) / 2) * view.k;
     view.y = size.h / 2 - ((b.minY + b.maxY) / 2) * view.k;
     applyCamera();
-    paint();
+    paintSize = size;
+    try { paint(); }
+    finally { paintSize = null; }
     remember();
   }
 
   function home(preferSaved) {
     cancelZoomSettle();
-    stopFly();
     crispHold = false;
     pressHit = null;
-    if (preferSaved && restore()) return;
-    if (!model || !svg || covered) return;
+    if (preferSaved) {
+      stopFly();
+      if (restore()) return;
+    }
+    if (!model || !svg || covered) {
+      if (!preferSaved) stopFly();
+      return;
+    }
+    /* Same order as fit: measure before the snapshot hide dirties layout. */
+    readLiveSize = true;
     var size = clientSize();
+    readLiveSize = false;
+    if (!preferSaved) stopFly();
     var trunkH = model.trunk && model.trunk.height || 800;
     view.k = clamp(size.h * 0.62 / trunkH, 0.05, 8);
     view.x = size.w / 2;
@@ -558,13 +733,18 @@
     if (startLeaf) view.y = size.h - 64 - startLeaf.y * view.k;
     else view.y = size.h - 36;
     applyCamera();
-    paint();
+    paintSize = size;
+    try { paint(); }
+    finally { paintSize = null; }
     remember();
   }
 
   function stopFly() {
+    var wasFlying = flying;
     flyGen += 1;
     flying = false;
+    if (wasFlying) hideZoomBitmap();
+    if (root.GinkgoRender) root.GinkgoRender.holdSparkles(false);
   }
 
   /* Width reserved by the open skill panel on a wide viewport. */
@@ -657,6 +837,9 @@
 
   function cameraForBox(box) {
     if (!box || !svg) return null;
+    /* Scope flights use this path directly. Measure the live SVG so a stale
+       cache cannot frame the course against the previous viewport. */
+    invalidateSvgRect();
     var size = clientSize();
     var panel = panelOffset();
     var pad = 56;
@@ -673,6 +856,10 @@
   }
 
   function cameraFor(kind, id) {
+    /* A fly centers on the viewport the user sees now. Drop the cached box
+       so a resize or panel open in the previous turn cannot aim the camera
+       at the old width. */
+    invalidateSvgRect();
     if (kind === 'leaf') return leafCamera(anchorLeaf() || firstLeaf(id));
     return cameraForBox(clusterBox(kind, id));
   }
@@ -685,7 +872,15 @@
     var gen = flyGen;
     flying = true;
     crispHold = true;
-    paint();
+    fastCamera = true;
+    if (root.GinkgoRender) root.GinkgoRender.holdSparkles(true);
+    applyCamera();
+    /* The flight itself stays on the snapshot. The selection stroke still has
+       to land before the caller reads the limb, the same as the old fly paint. */
+    if (root.GinkgoRender && root.GinkgoRender.highlightTarget) {
+      root.GinkgoRender.highlightTarget(svg, drawOptions().selected, model);
+    }
+    showZoomBitmap();
     if (reducedMotionOn() || !window.requestAnimationFrame) {
       flying = false;
       view.x = cam.x;
@@ -706,7 +901,12 @@
       view.x = from.x + (cam.x - from.x) * e;
       view.y = from.y + (cam.y - from.y) * e;
       if (t < 1) {
-        paint();
+        fastCamera = true;
+        applyCamera();
+        /* Scope flights keep the snapshot until the camera lands. LOD and
+           labels catch up on the final paint, which the filter bench does
+           not wait for. */
+        if (!showZoomBitmap()) hideZoomBitmap();
         requestAnimationFrame(step);
       } else {
         flying = false;
@@ -1169,6 +1369,9 @@
       drag = { x: view.x, y: view.y, k: view.k, cx: e.clientX, cy: e.clientY, moved: false };
       pinch = null;
       pressHit = hitAt(e.clientX, e.clientY);
+      /* A press can become a pan. Drop any capture already queued so the
+         timeout cannot serialize the tree after the camera starts moving. */
+      cancelZoomBitmap();
     } else if (pointerCount() === 2) {
       pinch = { dist: Math.max(1, pinchSpan()), k: view.k };
       drag = null;
@@ -1209,6 +1412,7 @@
     var dy = e.clientY - drag.cy;
     if (!drag.moved && Math.hypot(dx, dy) > TAP) {
       drag.moved = true;
+      cancelZoomBitmap();
       /* Take over at the camera the user has now. A finished fly, wheel, zoom,
          Fit, or Home may have moved it since the press. */
       if (flying || view.x !== drag.x || view.y !== drag.y || view.k !== drag.k) {
@@ -1256,6 +1460,8 @@
         paint();
       } else if (wasDrag || wasPinch) {
         flushInteractionPaint();
+      } else if (!flying) {
+        scheduleZoomBitmap();
       }
       setInteracting(false);
     } else if (pointerCount() === 1) {
@@ -1296,6 +1502,8 @@
         paint();
       } else if (moved) {
         flushInteractionPaint();
+      } else if (!flying) {
+        scheduleZoomBitmap();
       }
       setInteracting(false);
       noteHover(e);
@@ -1332,10 +1540,14 @@
     if (!svg) return [];
     var size = clientSize();
     var nodes = svg.querySelectorAll('#treeWorld .leaf[data-skill]');
+    var worldNode = svg.querySelector('#treeWorld');
+    var band = worldNode && worldNode.dataset.lod;
     var out = [];
     for (var i = 0; i < nodes.length; i++) {
       var node = nodes[i];
       if (node.closest && node.closest('#decorLayer')) continue;
+      if (band && band !== 'near' && node.getAttribute('data-keep') !== '1') continue;
+      if (node.style.display === 'none') continue;
       var leaf = leafByKey[node.getAttribute('data-leaf')];
       if (!leaf) continue;
       var sx = view.x + leaf.x * view.k;
@@ -1348,6 +1560,8 @@
 
   function focusLeafNode(node) {
     if (!node) return;
+    /* A zoom snapshot hides the vector world. A hidden leaf cannot take focus. */
+    hideZoomBitmap();
     var nodes = visibleLeafNodes();
     for (var i = 0; i < nodes.length; i++) nodes[i].setAttribute('tabindex', nodes[i] === node ? '0' : '-1');
     if (node.focus) node.focus({ preventScroll: true });
@@ -1419,9 +1633,15 @@
     if (tryOverviewPan()) {
       if (wheelPanTimer) clearTimeout(wheelPanTimer);
       wheelPanTimer = setTimeout(endWheelPan, 160);
+      cancelZoomBitmap();
       rememberSoon();
       return;
     }
+    /* Scale LOD pans still paint every frame. Hold snapshot capture until the
+       wheel gesture ends, the same way a pointer pan does. */
+    if (wheelPanTimer) clearTimeout(wheelPanTimer);
+    wheelPanTimer = setTimeout(endWheelPan, 160);
+    cancelZoomBitmap();
     applyCamera();
     scheduleInteractionPaint();
     rememberSoon();
@@ -1453,6 +1673,12 @@
       }
       if (!covered && model) paint();
     };
+    /* Window resize must drop the size cache before the next camera read.
+       ResizeObserver is async, so a highlight in the same turn as a viewport
+       change would otherwise center on the previous box. */
+    window.addEventListener('resize', function () {
+      invalidateSvgRect();
+    });
     if (window.ResizeObserver) {
       var lastW = -1, lastH = -1;
       new ResizeObserver(function () {
@@ -1546,6 +1772,7 @@
 
   function setCovered(on) {
     covered = !!on;
+    invalidateSvgRect();
     if (covered) {
       hoverKey = '';
       pauseMotion();
@@ -1725,7 +1952,17 @@
   }
 
   function stats() {
-    var domLeaves = svg ? svg.querySelectorAll('#treeWorld .leaf').length : 0;
+    var domLeaves = 0;
+    if (svg) {
+      var worldNode = svg.querySelector('#treeWorld');
+      var band = worldNode && worldNode.dataset.lod;
+      var leafNodes = svg.querySelectorAll('#treeWorld .leaf');
+      for (var di = 0; di < leafNodes.length; di++) {
+        var leafNode = leafNodes[di];
+        if (band && band !== 'near' && leafNode.getAttribute('data-keep') !== '1') continue;
+        if (leafNode.style.display !== 'none') domLeaves += 1;
+      }
+    }
     var leaves = model && model.leafIndex ? model.leafIndex.count : 0;
     var lod = model && root.GinkgoScale ? root.GinkgoScale.lodForModel(model, view.k) : '';
     var paint = root.GinkgoScale ? root.GinkgoScale.paintSnapshot() : {};
