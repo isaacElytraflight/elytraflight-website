@@ -416,6 +416,12 @@ test('observer location clamps, defaults, and stays in localStorage', () => {
   near(Sky.clampLat(120), 90, 0.001, 'lat clamp high');
   near(Sky.clampLat(-120), -90, 0.001, 'lat clamp low');
   near(Sky.clampLon(190), -170, 0.001, 'lon wrap');
+  near(Sky.clampLon(-180), -180, 0.001, 'antimeridian stays west');
+  near(Sky.clampLon(180), 180, 0.001, 'antimeridian stays east');
+  near(Sky.clampLon(210), -150, 0.001, 'UTC+14 longitude wraps onto the map');
+  near(Sky.clampLon(Sky.longitudeFromOffset(-840)), -150, 0.001, 'UTC+14 default lon stays on the map');
+  const def = Sky.defaultObserver(new Date());
+  assert.ok(def.lon >= -180 && def.lon <= 180, 'default longitude stays on the map');
   const stored = Sky.setObserver(37.87, -122.27);
   near(stored.lat, 37.87, 0.001, 'berkeley lat');
   near(stored.lon, -122.27, 0.001, 'berkeley lon');
@@ -425,6 +431,15 @@ test('observer location clamps, defaults, and stays in localStorage', () => {
   const raw = JSON.parse(localStorage.getItem(Sky.LOCATION_KEY));
   near(raw.lat, 37.87, 0.001, 'localStorage lat');
   assert.ok(!('progress' in raw), 'location record is not a progress blob');
+  localStorage.removeItem(Sky.LOCATION_KEY);
+  const originalSet = localStorage.setItem;
+  localStorage.setItem = function () { throw new Error('quota'); };
+  const session = Sky.setObserver(12.5, 45.5);
+  assert.strictEqual(session.source, 'session');
+  near(Sky.observer().lat, 12.5, 0.001, 'session lat after failed save');
+  near(Sky.observer().lon, 45.5, 0.001, 'session lon after failed save');
+  localStorage.setItem = originalSet;
+  Sky.setObserver(0, 0);
   localStorage.removeItem(Sky.LOCATION_KEY);
 });
 

@@ -48,7 +48,8 @@
     const x = box.width ? (clientX - box.left) / box.width : 0.5;
     const y = box.height ? (clientY - box.top) / box.height : 0.5;
     const Sky = skyApi();
-    const lon = Sky && Sky.clampLon ? Sky.clampLon(x * 360 - 180) : x * 360 - 180;
+    const rawLon = x * 360 - 180;
+    const lon = Sky && Sky.clampLon ? Sky.clampLon(rawLon) : rawLon;
     const lat = Sky && Sky.clampLat ? Sky.clampLat(90 - y * 180) : 90 - y * 180;
     return { lat: lat, lon: lon };
   }
@@ -57,8 +58,8 @@
     const latInput = app.$('settingsLat');
     const lonInput = app.$('settingsLon');
     const pin = app.$('settingsMapPin');
-    if (latInput && latInput !== document.activeElement) latInput.value = place.lat.toFixed(2);
-    if (lonInput && lonInput !== document.activeElement) lonInput.value = place.lon.toFixed(2);
+    if (latInput) latInput.value = place.lat.toFixed(2);
+    if (lonInput) lonInput.value = place.lon.toFixed(2);
     if (pin) {
       const pt = pinPoint(place.lat, place.lon);
       pin.setAttribute('cx', pt.x.toFixed(2));

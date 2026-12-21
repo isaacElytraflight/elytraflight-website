@@ -729,6 +729,7 @@ async function settings(ctx) {
     assert,
     sleep,
     newPage,
+    openSkill,
     test,
     BASE_URL,
   } = ctx;
@@ -844,6 +845,27 @@ async function settings(ctx) {
     assert.ok(Math.abs(clicked.lat) < 3, JSON.stringify(clicked));
     assert.ok(Math.abs(clicked.lon) < 3, JSON.stringify(clicked));
     assert.ok(Math.abs(clicked.observer.lat - clicked.lat) < 0.05);
+    await p.focus('#settingsLat');
+    await p.$eval('#settingsLat', el => {
+      el.value = '120';
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    const clamped = await p.evaluate(() => ({
+      lat: document.getElementById('settingsLat').value,
+      observer: window.SkillgroveSky.observer().lat
+    }));
+    assert.strictEqual(clamped.lat, '90.00');
+    assert.ok(Math.abs(clamped.observer - 90) < 0.01);
+    const edge = await map.boundingBox();
+    await p.mouse.click(edge.x + 1, edge.y + edge.height * 0.5);
+    const west = await p.evaluate(() => ({
+      lat: Number(document.getElementById('settingsLat').value),
+      lon: Number(document.getElementById('settingsLon').value),
+      cx: Number(document.getElementById('settingsMapPin').getAttribute('cx'))
+    }));
+    assert.ok(west.lon < -170, JSON.stringify(west));
+    assert.ok(Math.abs(west.lat) < 8, 'a map click rewrites the focused latitude');
+    assert.ok(west.cx < 8, 'the antimeridian pin stays on the clicked edge');
     await p._ctx.close();
   });
 
@@ -967,6 +989,46 @@ async function settings(ctx) {
     assert.ok(fit.privacy.indexOf('only stored locally') >= 0);
     assert.strictEqual(fit.doc, true);
     await p._ctx.close();
+  });
+
+  await test('settings blocks quiz answers and ginkgo search while open', async () => {
+    const quiz = await newPage();
+    await openSkill(quiz, 'bode');
+    await quiz.click('#startBtn');
+    await quiz.waitForSelector('#quizSettingsBtn', { timeout: 10000 });
+    await quiz.click('#quizSettingsBtn');
+    await quiz.waitForSelector('#settingsPanel', { timeout: 10000 });
+    await quiz.keyboard.press('1');
+    await sleep(200);
+    const blocked = await quiz.evaluate(() => {
+      const item = window.SkillgroveApp.quiz && window.SkillgroveApp.quiz.items[window.SkillgroveApp.quiz.i];
+      return {
+        settings: !document.getElementById('settingsBack').hidden,
+        done: !!(item && item.done),
+        chosen: item ? item.chosen : null
+      };
+    });
+    assert.strictEqual(blocked.settings, true);
+    assert.strictEqual(blocked.done, false, 'a number key does not grade the hidden quiz');
+    assert.strictEqual(blocked.chosen, null);
+    await quiz._ctx.close();
+
+    const ginkgo = await newPage(null, { viewport: { width: 1280, height: 800 } });
+    await ginkgo.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'networkidle0', timeout: 30000 });
+    await ginkgo.waitForFunction(() => window.GinkgoLive && document.getElementById('settingsBtn'), { timeout: 20000 });
+    await openSettings(ginkgo);
+    await ginkgo.keyboard.press('/');
+    await sleep(200);
+    const search = await ginkgo.evaluate(() => {
+      const back = document.getElementById('ginkgoSearchBack');
+      return {
+        settings: !document.getElementById('settingsBack').hidden,
+        search: !!(back && !back.hidden)
+      };
+    });
+    assert.strictEqual(search.settings, true);
+    assert.strictEqual(search.search, false, 'slash does not open search over Settings');
+    await ginkgo._ctx.close();
   });
 }
 

@@ -43,7 +43,7 @@ function setupKeyboard() {
     const tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     if (e.target && (e.target.isContentEditable || (e.target.closest && e.target.closest('[contenteditable]')))) return;
-    if (app.quiz && !app.quiz.result && !app.mb.classList.contains('open')) {
+    if (app.quiz && !app.quiz.result && !app.mb.classList.contains('open') && !(app.settingsOpen && app.settingsOpen())) {
       const it = app.quiz.items[app.quiz.i];
       if (it.q.type === 'mc' && !it.done && /^[1-4a-dA-D]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) { const i = '1234'.includes(e.key) ? +e.key - 1 : 'abcd'.indexOf(e.key.toLowerCase()); if (i < it.opts.length) app.answerMC(i) }
     }

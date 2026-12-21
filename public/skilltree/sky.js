@@ -52,8 +52,11 @@
     if (lon == null || lon === '') return null;
     const n = Number(lon);
     if (!Number.isFinite(n)) return null;
-    const wrapped = wrap(n + 180) - 180;
-    return wrapped === -180 ? 180 : wrapped;
+    /* Keep both -180 and 180 so a map click on either edge stays on that edge. */
+    let wrapped = n % 360;
+    if (wrapped > 180) wrapped -= 360;
+    else if (wrapped < -180) wrapped += 360;
+    return wrapped;
   }
 
   function julianDay(date) {
@@ -74,7 +77,7 @@
     const when = date || new Date();
     return {
       lat: LAT,
-      lon: longitudeFromOffset(when.getTimezoneOffset()),
+      lon: clampLon(longitudeFromOffset(when.getTimezoneOffset())),
       source: 'default'
     };
   }
@@ -93,9 +96,12 @@
     }
   }
 
-  /* Active observer for sky calculations. Stored coordinates win over the default. */
+  /* Used when localStorage cannot keep the chosen place, so the live sky still follows it. */
+  let sessionObserver = null;
+
+  /* Active observer for sky calculations. Stored coordinates win, then a session fallback. */
   function observer(date) {
-    return readStoredObserver() || defaultObserver(date);
+    return readStoredObserver() || sessionObserver || defaultObserver(date);
   }
 
   /* Persist a clamped observer in localStorage and refresh the live sky. */
@@ -103,13 +109,16 @@
     const nextLat = clampLat(lat);
     const nextLon = clampLon(lon);
     if (nextLat == null || nextLon == null) return observer();
+    let persisted = false;
     try {
       if (typeof localStorage !== 'undefined') {
         localStorage.setItem(LOCATION_KEY, JSON.stringify({ lat: nextLat, lon: nextLon }));
+        persisted = true;
       }
     } catch (e) { /* private mode can throw */ }
+    sessionObserver = persisted ? null : { lat: nextLat, lon: nextLon, source: 'session' };
     if (mounted) tick();
-    return { lat: nextLat, lon: nextLon, source: 'stored' };
+    return persisted ? { lat: nextLat, lon: nextLon, source: 'stored' } : sessionObserver;
   }
 
   function geomMeanLong(t) {
