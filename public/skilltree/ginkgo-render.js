@@ -2018,7 +2018,7 @@
         fillLeafArt(existing, state, leafDrawScale(leaf), true);
       }
       writeLeafPose(existing, leaf);
-      if (existing.getAttribute('tabindex') !== '0') existing.setAttribute('tabindex', '-1');
+      existing.setAttribute('tabindex', '-1');
       count += 1;
     }
     if (mutated) invalidateWorldIndex(world);

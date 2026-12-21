@@ -472,8 +472,6 @@
   let bgHorizonFill = null;
   let bgHorizonStroke = null;
   let bgHorizonSize = '';
-  let lastViewTop = null;
-  let lastViewTopKey = '';
   let lastMoonKey = '';
 
   function nowDate() {
@@ -854,19 +852,7 @@
     const w = window.innerWidth;
     const h = window.innerHeight;
     const view = document.getElementById('treeView');
-    const topKey = w + 'x' + h + ':' + (view ? '1' : '0');
-    let top = 0;
-    if (view && view.getBoundingClientRect) {
-      if (lastViewTopKey === topKey && lastViewTop != null) top = lastViewTop;
-      else {
-        top = view.getBoundingClientRect().top;
-        lastViewTop = top;
-        lastViewTopKey = topKey;
-      }
-    } else {
-      lastViewTop = 0;
-      lastViewTopKey = topKey;
-    }
+    const top = view && view.getBoundingClientRect ? view.getBoundingClientRect().top : 0;
     placeOne(sunEl, project(sky.alt, sky.az, w, h, top), 54);
     const moonPos = project(moon.alt, moon.az, w, h, top);
     const showMoon = moonShown(moon.elongation) && moonPos.visible;
