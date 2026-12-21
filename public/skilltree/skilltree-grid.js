@@ -15,33 +15,77 @@
 
 /* ====================== grid view ====================== */
 let gridReady = false;
+let selectedSkillSet = null;
+let selectedSkillKey = '';
+let boxSkillCache = {};
+
+/** Drop derived grid indexes after the catalog or skill map changes. */
+function invalidateGridCaches() {
+  selectedSkillSet = null;
+  selectedSkillKey = '';
+  boxSkillCache = {};
+}
 
 function getBoxSkills(boxId) {
+  if (boxSkillCache[boxId]) return boxSkillCache[boxId];
   const box = app.boxById[boxId];
   if (!box) return [];
-  return (box.skills || []).filter(id => app.byId[id]);
+  const out = [];
+  const skills = box.skills || [];
+  for (let i = 0; i < skills.length; i++) {
+    if (app.byId[skills[i]]) out.push(skills[i]);
+  }
+  boxSkillCache[boxId] = out;
+  return out;
 }
 
 function getBoxDescendantSkills(boxId) {
+  if (typeof app.cachedDescendantSkills === 'function') return app.cachedDescendantSkills(boxId);
   const box = app.boxById[boxId];
   if (!box) return [];
-  const direct = (box.skills || []).filter(id => app.byId[id]);
+  const direct = getBoxSkills(boxId);
   const childSkills = (box.children || []).flatMap(cid => getBoxDescendantSkills(cid));
   return [...new Set([...direct, ...childSkills])];
 }
 function courseFullyPlayable(boxId) {
   const ids = getBoxDescendantSkills(boxId);
-  return ids.length > 0 && ids.every(app.isPlayable);
+  if (!ids.length) return false;
+  for (let i = 0; i < ids.length; i++) {
+    if (!app.isPlayable(ids[i])) return false;
+  }
+  return true;
 }
 
 function skillInBox(skillId, boxId) {
-  const boxes = app.skillToBoxes[skillId] || [];
-  if (boxes.includes(boxId)) return true;
+  if (app.skillListedOnBox && app.skillListedOnBox(skillId, boxId)) return true;
   const box = app.boxById[boxId];
   if (box && box.children) {
-    return box.children.some(cid => skillInBox(skillId, cid));
+    for (let i = 0; i < box.children.length; i++) {
+      if (skillInBox(skillId, box.children[i])) return true;
+    }
   }
   return false;
+}
+
+function selectionCacheKey() {
+  if (!app.selectedBoxes) return '';
+  return app.selectedBoxes.size + ':' + selectedInOrder().join(',');
+}
+
+/** Skill ids covered by the current box selection. */
+function selectedSkills() {
+  const key = selectionCacheKey();
+  if (selectedSkillSet && selectedSkillKey === key) return selectedSkillSet;
+  const set = new Set();
+  if (app.selectedBoxes) {
+    app.selectedBoxes.forEach(boxId => {
+      const ids = getBoxDescendantSkills(boxId);
+      for (let i = 0; i < ids.length; i++) set.add(ids[i]);
+    });
+  }
+  selectedSkillSet = set;
+  selectedSkillKey = key;
+  return set;
 }
 
 function labelForTile(s, tile) {
@@ -72,8 +116,7 @@ function selectionIsAll() {
 function skillInSelection(id) {
   if (id === 'start-here' && app.byId[id] && app.selectedBoxes.size > 0) return true;
   if (selectionIsAll()) return true;
-  for (const boxId of app.selectedBoxes) if (skillInBox(id, boxId)) return true;
-  return false;
+  return selectedSkills().has(id);
 }
 function tileInScope(tile) { return skillInSelection(tile.dataset.id); }
 function selectedInOrder() { return allBoxIds().filter(id => app.selectedBoxes.has(id)); }
@@ -129,9 +172,13 @@ function fillChapterCounts() {
   document.querySelectorAll('[data-ct]').forEach(e => {
     const box = app.boxById[e.dataset.ct];
     if (!box) return;
-    const l = (box.skills || []).filter(id => app.byId[id]);
-    const p = l.filter(id => app.isPlayable(id)).length;
-    const c = l.filter(id => app.tierOf(id) > 0).length;
+    const l = getBoxSkills(box.id);
+    let p = 0;
+    let c = 0;
+    for (let i = 0; i < l.length; i++) {
+      if (app.isPlayable(l[i])) p += 1;
+      if (app.tierOf(l[i]) > 0) c += 1;
+    }
     e.textContent = `${c}/${l.length} colored in` + (p ? ` · ${p} playable` : '');
   });
 }
@@ -142,14 +189,27 @@ function paintGridTiles() {
 }
 
 function buildGrid() {
-  const g = app.$('gridView'); g.innerHTML = '';
-  for (const ch of app.allChapterBoxes()) {
-    const list = (ch.skills || []).filter(id => app.byId[id]).map(id => app.byId[id]);
-    g.append(app.el('section', { class: 'gsec', 'data-box': ch.id, style: app.colorVars(ch.color_index || 1) },
+  const g = app.$('gridView');
+  const frag = document.createDocumentFragment();
+  const chapters = app.allChapterBoxes();
+  for (let i = 0; i < chapters.length; i++) {
+    const ch = chapters[i];
+    const ids = getBoxSkills(ch.id);
+    const tiles = [];
+    for (let s = 0; s < ids.length; s++) tiles.push(app.buildTile(app.byId[ids[s]], true, ch.id));
+    frag.append(app.el('section', { class: 'gsec', 'data-box': ch.id, style: app.colorVars(ch.color_index || 1) },
       app.el('div', { class: 'hd' }, app.el('span', { class: 'cpill', text: app.chapterPillText(ch) }), app.el('b', { text: ch.title }), app.el('span', { class: 'ct', 'data-ct': ch.id })),
-      app.el('div', { class: 'ggrid' }, list.map(s => app.buildTile(s, true, ch.id)))));
+      app.el('div', { class: 'ggrid' }, tiles)));
   }
+  g.replaceChildren(frag);
   gridReady = true;
+}
+
+/** Drop the heavy grid DOM while the tree is showing. */
+function releaseGrid() {
+  const g = app.$('gridView');
+  if (g) g.replaceChildren();
+  gridReady = false;
 }
 
 function ensureGrid() {
@@ -194,6 +254,8 @@ app.applyPlayablePref = applyPlayablePref;
 app.buildTile = buildTile;
 app.courseFullyPlayable = courseFullyPlayable;
 app.ensureGrid = ensureGrid;
+app.invalidateGridCaches = invalidateGridCaches;
+app.releaseGrid = releaseGrid;
 app.fillChapterCounts = fillChapterCounts;
 app.getBoxDescendantSkills = getBoxDescendantSkills;
 app.getBoxSkills = getBoxSkills;

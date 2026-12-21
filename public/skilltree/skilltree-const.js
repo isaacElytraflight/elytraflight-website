@@ -68,6 +68,11 @@ function initData() {
   skills.forEach(s => { dependents[s.id] = []; });
   skills.forEach(s => s.prereqs.forEach(p => { if (dependents[p]) dependents[p].push(s.id); }));
   chNums = Object.keys(app.DATA.chapters).map(Number).sort((a, b) => a - b);
+  playableSet = null;
+  playableSetSource = null;
+  if (typeof app.invalidateDescendantSkills === 'function') app.invalidateDescendantSkills();
+  if (typeof app.invalidateGridCaches === 'function') app.invalidateGridCaches();
+  if (typeof app.invalidateSearchIndex === 'function') app.invalidateSearchIndex();
 }
 
 const chColor = n => PALETTE[(n - 1) % PALETTE.length];
@@ -84,7 +89,28 @@ const roundQsCount = (id, r) => {
   const m = app.bankMeta[id];
   return (m && m.rounds && m.rounds[r]) || 0;
 };
-const isPlayable = id => hasRound(id, 1);
+let playableSet = null;
+let playableSetSource = null;
+/** Drop the playable-id set after bank metadata is added or replaced in place. */
+function invalidatePlayable() {
+  playableSet = null;
+  playableSetSource = null;
+}
+/** O(1) playable lookup. Rebuilds when the bank metadata object changes. */
+function playableLookup() {
+  if (playableSet && playableSetSource === app.bankMeta) return playableSet;
+  playableSet = new Set();
+  const meta = app.bankMeta || {};
+  const ids = Object.keys(meta);
+  for (let i = 0; i < ids.length; i++) {
+    const id = ids[i];
+    const row = meta[id];
+    if (row && row.rounds && row.rounds[1] > 0) playableSet.add(id);
+  }
+  playableSetSource = app.bankMeta;
+  return playableSet;
+}
+const isPlayable = id => playableLookup().has(id);
 const hasExplainer = id => !!(app.explainerMeta[id] && app.explainerMeta[id].sectionCount > 0);
 let playable = [];
 
@@ -119,6 +145,7 @@ app.hasRound = hasRound;
 app.hex2rgb = hex2rgb;
 app.initData = initData;
 app.isPlayable = isPlayable;
+app.invalidatePlayable = invalidatePlayable;
 Object.defineProperty(app, "playable", {
     get: function () { return playable; },
     set: function (v) { playable = v; },

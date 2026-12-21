@@ -115,7 +115,8 @@ function quizSurface() {
   let body = app.$('quizBody');
   if (!body || body.parentNode !== app.quizEl) {
     const keepCalc = app.$('calcPanel');
-    app.quizEl.innerHTML = '';
+    if (!keepCalc && typeof app.releaseFormulaTree === 'function') app.releaseFormulaTree(app.quizEl);
+    app.quizEl.replaceChildren();
     body = app.el('div', { id: 'quizBody' });
     app.quizEl.append(body);
     if (keepCalc) app.quizEl.append(keepCalc);
@@ -1147,8 +1148,9 @@ function calcMathLiveIndex(span, bucket, fallback) {
 }
 function mountCalcMath(span, index, bucket) {
   bucket = bucket === 'rows' ? 'rows' : 'exprs';
+  const hostId = span.id;
   const list = () => app.calcState[bucket];
-  const liveIndex = () => calcMathLiveIndex(span, bucket, index);
+  const liveIndex = () => calcMathLiveIndex(hostId ? document.getElementById(hostId) : null, bucket, index);
   const field = app.mountFormulaField(span, {
     value: list()[index] || '',
     ariaLabel: span.getAttribute('aria-label') || 'Expression',
@@ -1186,10 +1188,12 @@ function mountCalcMath(span, index, bucket) {
 function dropCalcFields() {
   const fields = app.calcFields.splice(0, app.calcFields.length);
   fields.forEach(field => { try { if (field && field.revert) field.revert(); } catch (e) { } });
+  if (typeof app.releaseFormulaTree === 'function') app.releaseFormulaTree(app.$('calcExprs'));
 }
 function dropCalcFnFields() {
   const fields = app.calcFnFields.splice(0, app.calcFnFields.length);
   fields.forEach(field => { try { if (field && field.revert) field.revert(); } catch (e) { } });
+  if (typeof app.releaseFormulaTree === 'function') app.releaseFormulaTree(app.$('calcRows'));
 }
 function exprBlank(latex) {
   return !String(latex || '').trim();

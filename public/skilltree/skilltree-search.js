@@ -96,6 +96,26 @@
    * Order: exact short code, name prefix, whole-word, then fuzzy.
    * Returns 0 when the item does not match.
    */
+  /** Precompute folded words and trigrams so typing does not rebuild them. */
+  function prepareSearchItem(item) {
+    const names = item.names || [];
+    const words = [];
+    const grams = [];
+    for (let n = 0; n < names.length; n++) {
+      const name = names[n];
+      if (!name) {
+        grams.push(new Set());
+        continue;
+      }
+      const split = searchWords(name);
+      for (let w = 0; w < split.length; w++) words.push(split[w]);
+      grams.push(trigramSet(name));
+    }
+    item.words = words;
+    item.grams = grams;
+    return item;
+  }
+
   function scoreSearchItem(query, item) {
     if (!query) return 0;
     const codes = item.codes || [];
@@ -106,24 +126,24 @@
     let best = 0;
     const queryGrams = trigramSet(query);
     const fuzzyLimit = query.length >= 6 ? 2 : query.length >= 4 ? 1 : 0;
+    const words = item.words || [];
+    for (let w = 0; w < words.length; w++) {
+      const word = words[w];
+      if (word === query) best = Math.max(best, 700);
+      else if (word.startsWith(query) && query.length >= 2) best = Math.max(best, 640);
+      else if (fuzzyLimit && editDistance(query, word, fuzzyLimit) <= fuzzyLimit) {
+        best = Math.max(best, 420 - editDistance(query, word, fuzzyLimit) * 20);
+      }
+    }
     for (let n = 0; n < names.length; n++) {
       const name = names[n];
       if (!name) continue;
       if (name === query) best = Math.max(best, 920);
       else if (name.startsWith(query)) best = Math.max(best, 800);
-      const words = searchWords(name);
-      for (let w = 0; w < words.length; w++) {
-        const word = words[w];
-        if (word === query) best = Math.max(best, 700);
-        else if (word.startsWith(query) && query.length >= 2) best = Math.max(best, 640);
-        else if (fuzzyLimit && editDistance(query, word, fuzzyLimit) <= fuzzyLimit) {
-          best = Math.max(best, 420 - editDistance(query, word, fuzzyLimit) * 20);
-        }
-      }
       if (fuzzyLimit && name.length <= 48 && editDistance(query, name, fuzzyLimit) <= fuzzyLimit) {
         best = Math.max(best, 400);
       }
-      const overlap = trigramOverlap(queryGrams, trigramSet(name));
+      const overlap = trigramOverlap(queryGrams, (item.grams && item.grams[n]) || trigramSet(name));
       if (overlap >= 0.42) best = Math.max(best, 280 + Math.round(overlap * 80));
     }
     return best;
@@ -190,7 +210,7 @@
     courses.forEach(box => {
       const title = box.title || box.id;
       const tab = box.tab_title || title;
-      items.push({
+      items.push(prepareSearchItem({
         kind: 'course',
         id: box.id,
         title: courseLabel(box),
@@ -198,18 +218,18 @@
         exam: !!(app.courseHasExam && app.courseHasExam(box.id)),
         codes: courseCodes(box.id),
         names: [foldSearchText(title), foldSearchText(tab), foldSearchText(box.id)]
-      });
+      }));
       (box.children || []).forEach(chapterId => {
         const chapter = app.boxById && app.boxById[chapterId];
         if (!chapter || chapter.kind !== 'chapter') return;
-        items.push({
+        items.push(prepareSearchItem({
           kind: 'chapter',
           id: chapter.id,
           title: chapter.title || chapter.id,
           detail: courseLabel(box),
           codes: [foldSearchText(chapter.id)],
           names: [foldSearchText(chapter.title || ''), foldSearchText(chapter.id)]
-        });
+        }));
       });
     });
     const skills = app.skills || [];
@@ -217,7 +237,7 @@
       const skill = skills[i];
       if (!skill || !skill.id) continue;
       if (skill.id === 'start-here') {
-        items.push({
+        items.push(prepareSearchItem({
           kind: 'skill',
           id: skill.id,
           title: skill.name || skill.id,
@@ -225,7 +245,7 @@
           also: '',
           codes: [foldSearchText(skill.id)],
           names: [foldSearchText(skill.name || ''), foldSearchText(skill.id)]
-        });
+        }));
         continue;
       }
       const chapters = app.chaptersFor ? app.chaptersFor(skill.id, null) : [];
@@ -239,7 +259,7 @@
         return (course ? courseLabel(course) + ' · ' : '') + (chapter.title || chapter.id);
       });
       const soon = app.isPlayable && !app.isPlayable(skill.id);
-      items.push({
+      items.push(prepareSearchItem({
         kind: 'skill',
         id: skill.id,
         title: skill.name || skill.id,
@@ -247,20 +267,20 @@
         also: extras.length ? 'also in ' + extras.join('; ') : '',
         codes: [foldSearchText(skill.id)],
         names: [foldSearchText(skill.name || ''), foldSearchText(skill.id)]
-      });
+      }));
     }
     const limbs = window.GinkgoLive && window.GinkgoLive.limbs ? window.GinkgoLive.limbs() : [];
     limbs.forEach(limb => {
       const discipline = limb && (limb.discipline || limb.id);
       if (!discipline) return;
-      items.push({
+      items.push(prepareSearchItem({
         kind: 'discipline',
         id: discipline,
         title: discipline,
         detail: 'Discipline',
         codes: [foldSearchText(limb.id || '')],
         names: [foldSearchText(discipline), foldSearchText(limb.id || '')]
-      });
+      }));
     });
     return items;
   }
@@ -410,10 +430,11 @@
     if (!input || !list) return;
     const query = input.value || '';
     const rows = foldSearchText(query) ? rankedSearchResults(query) : emptyQueryCourses();
-    list.replaceChildren();
+    const frag = document.createDocumentFragment();
     activeIndex = 0;
     if (!rows.length) {
-      list.append(app.el('p', { class: 'ginkgo-search-empty' }, query ? 'No matches' : 'No courses in this university'));
+      frag.append(app.el('p', { class: 'ginkgo-search-empty' }, query ? 'No matches' : 'No courses in this university'));
+      list.replaceChildren(frag);
       return;
     }
     rows.forEach((item, i) => {
@@ -452,8 +473,9 @@
           }
         }, 'Take exam'));
       }
-      list.append(row);
+      frag.append(row);
     });
+    list.replaceChildren(frag);
     syncActiveRow();
   }
 
@@ -624,6 +646,7 @@
    */
   function bindGinkgoSearch() {
     syncGinkgoSearchButton();
+    if (app.ginkgoOwnsTree && app.ginkgoOwnsTree()) ensureSearchIndex();
   }
 
   app.ginkgoSearchOpen = ginkgoSearchOpen;

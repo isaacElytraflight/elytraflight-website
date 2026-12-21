@@ -378,6 +378,111 @@ async function virtual(ctx) {
     assert.strictEqual(cleared, 0, 'a second highlight clear drops the target rings');
     await p._ctx.close();
   });
+
+  await test('grid tiles unmount when the tree view returns', async () => {
+    const p = await newPage(null, { virtual: true });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
+    assert.strictEqual(await p.evaluate(() => document.querySelectorAll('#gridView .tile').length), 0);
+    await p.evaluate(() => document.getElementById('vGrid').click());
+    await p.waitForFunction(() => document.querySelectorAll('#gridView .tile').length > 0);
+    await p.evaluate(() => document.getElementById('vTree').click());
+    await p.waitForFunction(() => document.getElementById('gridView').hidden === true);
+    const closed = await p.evaluate(() => ({
+      tiles: document.querySelectorAll('#gridView .tile').length,
+      sections: document.querySelectorAll('#gridView .gsec').length
+    }));
+    assert.strictEqual(closed.tiles, 0, 'leaving Grid releases the tile DOM');
+    assert.strictEqual(closed.sections, 0, 'leaving Grid releases the chapter sections');
+    await p.evaluate(() => document.getElementById('vGrid').click());
+    await p.waitForFunction(() => document.querySelectorAll('#gridView .tile').length > 0);
+    await p.evaluate(() => document.getElementById('vGrid').click());
+    const again = await p.evaluate(() => document.querySelectorAll('#gridView .gsec').length);
+    assert.ok(again > 0, 'a second Grid open rebuilds the same sections');
+    await p._ctx.close();
+  });
+
+  await test('repeated open close cycles keep nodes and listeners bounded', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true });
+    await p.waitForFunction(() => window.__skillgrove && window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
+    const cdp = await p.target().createCDPSession();
+    await cdp.send('Performance.enable');
+    await cdp.send('HeapProfiler.enable');
+    async function waitSel(selector) {
+      const handle = await p.waitForSelector(selector);
+      if (handle) await handle.dispose();
+    }
+    async function footprint() {
+      await cdp.send('HeapProfiler.collectGarbage');
+      await cdp.send('HeapProfiler.collectGarbage');
+      const payload = await cdp.send('Performance.getMetrics');
+      const metrics = {};
+      (payload.metrics || []).forEach(row => { metrics[row.name] = row.value; });
+      return {
+        nodes: Math.round(metrics.Nodes || 0),
+        listeners: Math.round(metrics.JSEventListeners || 0)
+      };
+    }
+    async function cycle(kind) {
+      if (kind === 'quiz' || kind === 'calculator') {
+        await p.evaluate(async () => {
+          const sg = window.__skillgrove;
+          const id = sg.playableIds()[0];
+          await sg.qa.fetchBank(id);
+          const bank = sg.qa.bankCache()[id] || [];
+          const qs = bank.filter(q => q && q.round === 1);
+          await sg.qa.startQuiz(id, 1, 'practice', qs.length ? qs : bank.slice(0, 1));
+        });
+        await waitSel('#quiz.open');
+      }
+      if (kind === 'calculator') {
+        await p.evaluate(() => document.getElementById('calcBtn').click());
+        await waitSel('#calcPanel:not([hidden])');
+        await p.evaluate(() => document.getElementById('calcClose').click());
+        await waitSel('#calcPanel[hidden]');
+      }
+      if (kind === 'quiz' || kind === 'calculator') {
+        await p.evaluate(() => window.__skillgrove.qa.closeQuizUI());
+        await p.waitForFunction(() => !document.getElementById('quiz').classList.contains('open'));
+      }
+      if (kind === 'grid') {
+        await p.evaluate(() => document.getElementById('vGrid').click());
+        await p.waitForFunction(() => document.querySelectorAll('#gridView .tile').length > 0);
+        await p.evaluate(() => document.getElementById('vTree').click());
+        await p.waitForFunction(() => document.getElementById('gridView').hidden === true);
+      }
+      if (kind === 'scope') {
+        await p.evaluate(() => document.getElementById('treeScopeBtn').click());
+        await p.waitForFunction(() => !document.getElementById('treeScopeBack').hidden);
+        await p.evaluate(() => document.getElementById('treeScopeClose').click());
+        await p.waitForFunction(() => document.getElementById('treeScopeBack').hidden);
+      }
+      if (kind === 'search') {
+        await p.evaluate(() => document.getElementById('ginkgoSearchBtn').click());
+        await waitSel('#ginkgoSearch');
+        await p.evaluate(() => document.getElementById('ginkgoSearchClose').click());
+        await p.waitForFunction(() => document.getElementById('ginkgoSearchBack').hidden);
+      }
+      if (kind === 'settings') {
+        await p.evaluate(() => document.getElementById('settingsBtn').click());
+        await p.waitForFunction(() => !document.getElementById('settingsBack').hidden);
+        await p.evaluate(() => document.getElementById('settingsClose').click());
+        await p.waitForFunction(() => document.getElementById('settingsBack').hidden);
+      }
+      await sleep(20);
+    }
+    const kinds = ['quiz', 'grid', 'scope', 'search', 'calculator', 'settings'];
+    for (let k = 0; k < kinds.length; k++) {
+      const kind = kinds[k];
+      await cycle(kind);
+      const first = await footprint();
+      for (let i = 0; i < 4; i++) await cycle(kind);
+      const last = await footprint();
+      assert.ok(last.nodes <= first.nodes + 40, kind + ' nodes grew from ' + first.nodes + ' to ' + last.nodes);
+      assert.ok(last.listeners <= first.listeners + 8, kind + ' listeners grew from ' + first.listeners + ' to ' + last.listeners);
+    }
+    await cdp.detach();
+    await p._ctx.close();
+  });
 }
 
 module.exports = { motion, virtual };

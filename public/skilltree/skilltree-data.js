@@ -23,9 +23,12 @@ let explainerCache = {};  // skill_id -> loaded explainer
 let explainerMeta = {};   // skill_id -> {file, hash, sectionCount}
 let boxById = {};      // box_id -> box object
 let skillToBoxes = {}; // skill_id -> [box_ids] (all boxes containing this skill)
+let skillToBoxSet = {}; // skill_id -> Set of box_ids, for O(1) membership
 let parentOfBox = {};  // box_id -> parent box_id
+let descendantSkillsCache = {}; // box_id -> skill ids under that box
 let dataReady = false;
 let loadError = null;
+const EMPTY_BOX_SET = new Set();
 
 async function fetchJson(url, label) {
   const res = await fetch(url);
@@ -79,16 +82,22 @@ function initCollections() {
   if (!COLLECTIONS || !COLLECTIONS.boxes) return;
   boxById = {};
   skillToBoxes = {};
+  skillToBoxSet = {};
   parentOfBox = {};
+  descendantSkillsCache = {};
   
   for (const box of COLLECTIONS.boxes) {
     boxById[box.id] = box;
     for (const sid of (box.skills || [])) {
       if (!skillToBoxes[sid]) skillToBoxes[sid] = [];
       skillToBoxes[sid].push(box.id);
+      if (!skillToBoxSet[sid]) skillToBoxSet[sid] = new Set();
+      skillToBoxSet[sid].add(box.id);
     }
     for (const cid of (box.children || [])) parentOfBox[cid] = box.id;
   }
+  if (typeof app.invalidateGridCaches === 'function') app.invalidateGridCaches();
+  if (typeof app.invalidateSearchIndex === 'function') app.invalidateSearchIndex();
 }
 
 function getSkillBox(skillId) {
@@ -97,9 +106,55 @@ function getSkillBox(skillId) {
   return boxById[boxIds[0]];
 }
 
+/** True when `skillId` is listed on `boxId` itself. */
+function skillListedOnBox(skillId, boxId) {
+  const set = skillToBoxSet[skillId];
+  return !!(set && set.has(boxId));
+}
+
+/**
+ * Skill ids under `boxId`, including nested chapters. Cached until the
+ * catalog is rebuilt.
+ */
+function invalidateDescendantSkills() {
+  descendantSkillsCache = {};
+}
+
+function cachedDescendantSkills(boxId) {
+  if (descendantSkillsCache[boxId]) return descendantSkillsCache[boxId];
+  const box = boxById[boxId];
+  if (!box) return [];
+  if (!app.byId) return [];
+  const seen = new Set();
+  const out = [];
+  const walk = (id) => {
+    const node = boxById[id];
+    if (!node) return;
+    const skills = node.skills || [];
+    for (let i = 0; i < skills.length; i++) {
+      const sid = skills[i];
+      if (!app.byId || !app.byId[sid] || seen.has(sid)) continue;
+      seen.add(sid);
+      out.push(sid);
+    }
+    const children = node.children || [];
+    for (let c = 0; c < children.length; c++) walk(children[c]);
+  };
+  walk(boxId);
+  descendantSkillsCache[boxId] = out;
+  return out;
+}
+
 function getSkillColorIndex(skillId) {
   const chapters = app.chaptersFor(skillId, null);
-  const box = chapters.find(b => b.color_index != null) || getSkillBox(skillId);
+  let box = null;
+  for (let i = 0; i < chapters.length; i++) {
+    if (chapters[i] && chapters[i].color_index != null) {
+      box = chapters[i];
+      break;
+    }
+  }
+  if (!box) box = getSkillBox(skillId);
   if (box && box.color_index != null) return box.color_index;
   const s = app.byId[skillId];
   return (s && s.chapter) || 1;
@@ -187,10 +242,20 @@ Object.defineProperty(app, "explainerMeta", {
     enumerable: true,
     configurable: true
   });
+app.cachedDescendantSkills = cachedDescendantSkills;
+app.invalidateDescendantSkills = invalidateDescendantSkills;
 app.fetchBank = fetchBank;
 app.fetchExplainer = fetchExplainer;
 app.getSkillBox = getSkillBox;
 app.getSkillColorIndex = getSkillColorIndex;
+app.skillListedOnBox = skillListedOnBox;
+Object.defineProperty(app, "skillToBoxSet", {
+    get: function () { return skillToBoxSet; },
+    set: function (v) { skillToBoxSet = v; },
+    enumerable: true,
+    configurable: true
+  });
+app.EMPTY_BOX_SET = EMPTY_BOX_SET;
 Object.defineProperty(app, "loadError", {
     get: function () { return loadError; },
     set: function (v) { loadError = v; },
