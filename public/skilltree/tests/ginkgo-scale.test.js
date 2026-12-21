@@ -618,6 +618,197 @@ async function overview(ctx) {
     assert.ok(quiz.prompt.length > 0, quiz.prompt);
     await p._ctx.close();
   });
+  await test('ginkgo far lod clusters stay inside the twig at small zoom', async () => {
+    const p = await newPage(null, { virtual: true, viewport: { width: 390, height: 844 } });
+    await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await p.waitForFunction(() => window.GinkgoScale && window.GinkgoRender, { timeout: 20000 });
+    const report = await p.evaluate(() => {
+      const Scale = window.GinkgoScale;
+      const leaves = [];
+      for (let i = 0; i < 4; i++) {
+        leaves.push({
+          x: 10 + i * 6,
+          y: -4 + (i % 2) * 3,
+          rot: 20 + i * 15,
+          scale: 0.4,
+          radius: 8,
+          key: 'far-' + i,
+          skillId: 'far-skill-' + i,
+          index: i
+        });
+      }
+      const rSmall = Scale.farClusterRadius(leaves, 0.02);
+      const rAgain = Scale.farClusterRadius(leaves, 0.02);
+      const rLarger = Scale.farClusterRadius(leaves, 0.4);
+      let sx = 0;
+      let sy = 0;
+      leaves.forEach(leaf => { sx += leaf.x; sy += leaf.y; });
+      const cx = sx / leaves.length;
+      const cy = sy / leaves.length;
+      const fan = Math.hypot(53, 54) * 0.4;
+      let envelope = 0;
+      leaves.forEach(leaf => {
+        envelope = Math.max(envelope, Math.hypot(leaf.x - cx, leaf.y - cy) + fan);
+      });
+      const model = {
+        shoots: [{
+          id: 'shoot',
+          leaves: leaves,
+          twigs: [{ id: 'twig', base: { x: 0, y: 0 }, tip: { x: 40, y: 0 }, leaves: leaves }]
+        }]
+      };
+      model.leafIndex = Scale.buildIndex(model);
+      const NS = 'http://www.w3.org/2000/svg';
+      const stage = document.createElement('div');
+      const svg = document.createElementNS(NS, 'svg');
+      svg.id = 'ginkgoTree';
+      const world = document.createElementNS(NS, 'g');
+      world.id = 'treeWorld';
+      svg.appendChild(world);
+      stage.appendChild(svg);
+      document.body.appendChild(stage);
+      const k = 0.08;
+      const viewW = 320;
+      const viewH = 480;
+      const cam = { x: viewW / 2, y: viewH / 2, k: k };
+      const view = { minX: -400, minY: -400, maxX: 400, maxY: 400 };
+      const paint = Scale.paintCanvas(stage, svg, model, {
+        view: view, viewW: viewW, viewH: viewH, zoom: k, camera: cam, stateGen: 'far-a'
+      });
+      const second = Scale.paintCanvas(stage, svg, model, {
+        view: view, viewW: viewW, viewH: viewH, zoom: k, camera: cam, stateGen: 'far-a'
+      });
+      const canvas = document.getElementById('ginkgoLeafCanvas');
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      function alphaAt(wx, wy) {
+        const px = Math.round((cam.x + wx * k) * dpr);
+        const py = Math.round((cam.y + wy * k) * dpr);
+        return canvas.getContext('2d').getImageData(px, py, 1, 1).data[3];
+      }
+      const center = alphaAt(cx, cy);
+      const outside = alphaAt(cx + rSmall * 3, cy);
+      stage.remove();
+      return {
+        rSmall: rSmall,
+        rAgain: rAgain,
+        rLarger: rLarger,
+        envelope: envelope,
+        center: center,
+        outside: outside,
+        lod: paint.lod,
+        clusters: paint.clusters,
+        second: second.clusters,
+        oldBlow: 9 / 0.02
+      };
+    });
+    assert.strictEqual(report.lod, 'far', JSON.stringify(report));
+    assert.strictEqual(report.clusters, 1, JSON.stringify(report));
+    assert.strictEqual(report.second, 1, JSON.stringify(report));
+    assert.strictEqual(report.rSmall, report.rAgain);
+    assert.strictEqual(report.rSmall, report.rLarger, JSON.stringify(report));
+    assert.ok(report.rSmall > 0 && report.rSmall <= report.envelope + 0.05, JSON.stringify(report));
+    assert.ok(report.rSmall * 3 < report.oldBlow, JSON.stringify(report));
+    assert.ok(report.center > 200, JSON.stringify(report));
+    assert.strictEqual(report.outside, 0, JSON.stringify(report));
+    await p._ctx.close();
+  });
+
+  await test('ginkgo mid lod sprites match near leaf anchors', async () => {
+    const p = await newPage(null, { virtual: true, viewport: { width: 390, height: 844 } });
+    await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await p.waitForFunction(() => window.GinkgoScale && window.GinkgoRender && window.GinkgoRender.leafUserPoint, { timeout: 20000 });
+    const report = await p.evaluate(() => {
+      const Scale = window.GinkgoScale;
+      const R = window.GinkgoRender;
+      const leaf = { x: 30, y: -12, rot: 37, scale: 0.25, radius: 6, key: 'mid', skillId: 'mid-skill', index: 0 };
+      const fanNear = R.leafUserPoint(leaf, 0, -41);
+      const fanMid = Scale.midSymbolPoint(leaf, 0, -41);
+      const petiole = Scale.midSymbolPoint(leaf, 0, 0);
+      const place = Scale.midLeafPlacement(leaf);
+      const again = Scale.midLeafPlacement(leaf);
+      const rots = [0, 90, 180, -25];
+      let drift = 0;
+      rots.forEach(rot => {
+        const sample = { x: leaf.x, y: leaf.y, rot: rot, scale: leaf.scale };
+        const near = R.leafUserPoint(sample, 12, -50);
+        const mid = Scale.midSymbolPoint(sample, 12, -50);
+        drift = Math.max(drift, Math.hypot(near.x - mid.x, near.y - mid.y));
+      });
+      const zoom = 0.3;
+      const oldSize = Math.max(6, Scale.leafPx(leaf, zoom) * 0.55) / zoom;
+      const model = {
+        shoots: [{
+          id: 'shoot',
+          leaves: [leaf],
+          twigs: [{ id: 'twig', base: { x: 20, y: -12 }, tip: { x: 40, y: -12 }, leaves: [leaf] }]
+        }]
+      };
+      model.leafIndex = Scale.buildIndex(model);
+      const NS = 'http://www.w3.org/2000/svg';
+      const stage = document.createElement('div');
+      const svg = document.createElementNS(NS, 'svg');
+      svg.id = 'ginkgoTree';
+      const world = document.createElementNS(NS, 'g');
+      world.id = 'treeWorld';
+      svg.appendChild(world);
+      stage.appendChild(svg);
+      document.body.appendChild(stage);
+      const viewW = 360;
+      const viewH = 480;
+      const cam = { x: viewW / 2 - leaf.x * zoom, y: viewH / 2 - leaf.y * zoom, k: zoom };
+      const view = { minX: -80, minY: -80, maxX: 80, maxY: 80 };
+      const paint = Scale.paintCanvas(stage, svg, model, {
+        view: view, viewW: viewW, viewH: viewH, zoom: zoom, camera: cam, stateGen: 'mid-a'
+      });
+      const second = Scale.paintCanvas(stage, svg, model, {
+        view: view, viewW: viewW, viewH: viewH, zoom: zoom, camera: cam, stateGen: 'mid-a'
+      });
+      const canvas = document.getElementById('ginkgoLeafCanvas');
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      function alphaAt(wx, wy) {
+        const px = Math.round((cam.x + wx * zoom) * dpr);
+        const py = Math.round((cam.y + wy * zoom) * dpr);
+        if (px < 0 || py < 0 || px >= canvas.width || py >= canvas.height) return -1;
+        return canvas.getContext('2d').getImageData(px, py, 1, 1).data[3];
+      }
+      const fanAlpha = alphaAt(fanMid.x, fanMid.y);
+      const outsidePoint = Scale.midSymbolPoint(leaf, 0, -90);
+      const outside = alphaAt(outsidePoint.x, outsidePoint.y);
+      stage.remove();
+      return {
+        fanDx: fanNear.x - fanMid.x,
+        fanDy: fanNear.y - fanMid.y,
+        petioleDx: petiole.x - leaf.x,
+        petioleDy: petiole.y - leaf.y,
+        width: place.width,
+        height: place.height,
+        rot: place.rot,
+        sameWidth: place.width === again.width && place.rot === again.rot,
+        drift: drift,
+        oldSize: oldSize,
+        lod: paint.lod,
+        painted: paint.painted,
+        second: second.painted,
+        fanAlpha: fanAlpha,
+        outside: outside
+      };
+    });
+    assert.ok(Math.abs(report.fanDx) < 0.001 && Math.abs(report.fanDy) < 0.001, JSON.stringify(report));
+    assert.ok(Math.abs(report.petioleDx) < 0.001 && Math.abs(report.petioleDy) < 0.001, JSON.stringify(report));
+    assert.strictEqual(report.width, 128 * 0.25, JSON.stringify(report));
+    assert.strictEqual(report.height, 76 * 0.25, JSON.stringify(report));
+    assert.strictEqual(report.rot, 37);
+    assert.strictEqual(report.sameWidth, true);
+    assert.ok(report.drift < 0.001, JSON.stringify(report));
+    assert.ok(report.width > report.oldSize, JSON.stringify(report));
+    assert.strictEqual(report.lod, 'mid', JSON.stringify(report));
+    assert.strictEqual(report.painted, 1, JSON.stringify(report));
+    assert.strictEqual(report.second, 1, JSON.stringify(report));
+    assert.ok(report.fanAlpha > 200, JSON.stringify(report));
+    assert.strictEqual(report.outside, 0, JSON.stringify(report));
+    await p._ctx.close();
+  });
+
   await test('ginkgo phase 6 search finds start-here', async () => {
     const p = await newPage(null, { realTree: true, viewport: { width: 1280, height: 800 } });
     await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'domcontentloaded', timeout: 30000 });

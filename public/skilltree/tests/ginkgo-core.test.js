@@ -628,6 +628,104 @@ async function live(ctx) {
     await p._ctx.close();
   });
 
+  await test('ginkgo decorative crown stays visible on a dense fixture', async () => {
+    const p = await newPage(null, { virtual: true, viewport: { width: 1280, height: 800 } });
+    await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await p.waitForFunction(() => window.GinkgoRender && window.GinkgoRender.decorativePlan, { timeout: 20000 });
+    const report = await p.evaluate(() => {
+      const R = window.GinkgoRender;
+      const shape = {
+        version: 1,
+        leaf_scale: 8,
+        style: { tree_size: 1, twig_length: 2.2, leaf_spacing: 2.4, twig_spacing: 1.6 },
+        trunk: { height: 420, base_half_width: 28, top_half_width: 10 },
+        limbs: [
+          { id: 'L', discipline: 'Limb', base_t: 0.5, side: 'right', angle: 52, length: 300, bend: -24 },
+          { id: 'R', discipline: 'Other', base_t: 0.72, side: 'left', angle: 48, length: 280, bend: 18 }
+        ],
+        shoots: [0, 1, 2, 3].map(i => ({
+          id: 's' + i,
+          limb: i < 2 ? 'L' : 'R',
+          t: 0.28 + (i % 2) * 0.35,
+          angle: i % 2 ? 18 : -16,
+          length: 220,
+          course: 'c' + i
+        }))
+      };
+      const chapters = {};
+      shape.shoots.forEach(shoot => {
+        chapters[shoot.course] = [0, 1, 2, 3, 4].map(n => ({
+          id: shoot.course + '-ch' + n,
+          title: 'C' + n,
+          skills: [0, 1, 2, 3, 4, 5].map(k => shoot.course + '-s' + n + '-' + k)
+        }));
+      });
+      const model = R.layout(shape, chapters, {});
+      const plan = R.decorativePlan(model, { learner: 'ada' });
+      const again = R.decorativePlan(model, { learner: 'ada' });
+      const scale = Math.abs(model.shoots[0].leaves[0].scale);
+      /* 55 symbol units reaches the blade tip from the fan centroid. */
+      const fanReach = scale * 55;
+      const fans = [];
+      model.shoots.forEach(shoot => shoot.leaves.forEach(leaf => fans.push(R.leafFanPoint(leaf))));
+      let overlaps = 0;
+      plan.leaves.forEach(leaf => {
+        const decorFan = R.leafFanPoint(leaf);
+        const decorTip = Math.abs(leaf.scale) * 55;
+        fans.forEach(fan => {
+          if (Math.hypot(decorFan.x - fan.x, decorFan.y - fan.y) < fanReach + decorTip) overlaps += 1;
+        });
+      });
+      function labelPad(clear, chars) {
+        if (!clear) return null;
+        const span = 24 + chars * 16;
+        return {
+          x0: clear.ox < 0 ? clear.x - span : clear.x - 6,
+          y0: clear.y - 22,
+          x1: clear.ox < 0 ? clear.x + 6 : clear.x + span,
+          y1: clear.y + 18
+        };
+      }
+      const pads = [];
+      model.limbs.forEach(limb => {
+        const pad = labelPad(limb.labelClear, String(limb.discipline || limb.id).length);
+        if (pad) pads.push(pad);
+      });
+      model.shoots.forEach(shoot => {
+        const pad = labelPad(shoot.labelClear, String(shoot.course || '').length + 2);
+        if (pad) pads.push(pad);
+      });
+      let labelHits = 0;
+      plan.leaves.forEach(leaf => {
+        pads.forEach(pad => {
+          if (leaf.fanX >= pad.x0 && leaf.fanX <= pad.x1 && leaf.fanY >= pad.y0 && leaf.fanY <= pad.y1) labelHits += 1;
+        });
+      });
+      const same = plan.leaves.length === again.leaves.length && plan.leaves.every((leaf, i) => {
+        return leaf.x === again.leaves[i].x && leaf.y === again.leaves[i].y && leaf.scale === again.leaves[i].scale;
+      });
+      let real = 0;
+      model.shoots.forEach(shoot => { real += shoot.leaves.length; });
+      return {
+        real: real,
+        leaves: plan.leaves.length,
+        twigs: plan.twigs.length,
+        overlaps: overlaps,
+        labelHits: labelHits,
+        opacity: plan.opacity,
+        same: same
+      };
+    });
+    assert.ok(report.real > 80, JSON.stringify(report));
+    assert.ok(report.leaves >= 12 && report.leaves <= 180, JSON.stringify(report));
+    assert.ok(report.twigs >= 4, JSON.stringify(report));
+    assert.strictEqual(report.overlaps, 0, JSON.stringify(report));
+    assert.strictEqual(report.labelHits, 0, JSON.stringify(report));
+    assert.strictEqual(report.opacity, 0.55);
+    assert.strictEqual(report.same, true, 'a second plan moved the dense crown');
+    await p._ctx.close();
+  });
+
   await test('ginkgo decorative leaves follow the learner mix and stay click-through', async () => {
     const p = await newPage(null, { virtual: true, viewport: { width: 1280, height: 800 } });
     await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'domcontentloaded', timeout: 30000 });
@@ -895,8 +993,8 @@ async function live(ctx) {
     assert.strictEqual(mix.labelHits, 0, 'decorative fans sit on course labels');
     assert.strictEqual(mix.ready, '1');
     assert.strictEqual(mix.pointer, 'none');
-    assert.strictEqual(mix.opacity, '0.36');
-    assert.ok(mix.alpha > 30 && mix.alpha < 170, 'day alpha ' + mix.alpha);
+    assert.strictEqual(mix.opacity, '0.55');
+    assert.ok(mix.alpha > 100 && mix.alpha < 180, 'day alpha ' + mix.alpha);
     assert.strictEqual(mix.leafNodes, 0);
     assert.strictEqual(mix.sparkles, 0);
     assert.strictEqual(mix.buildsOnce, true, JSON.stringify(mix));
@@ -906,7 +1004,7 @@ async function live(ctx) {
     assert.strictEqual(mix.culled, true);
     assert.strictEqual(mix.shown, true);
     assert.strictEqual(mix.night, '1');
-    assert.strictEqual(mix.nightOpacity, '0.44');
+    assert.strictEqual(mix.nightOpacity, '0.64');
     assert.ok(mix.nightBuilds > mix.dayBuilds, JSON.stringify(mix));
     assert.strictEqual(mix.afterLate, mix.nightBuilds, 'a stale bitmap build mounted');
     assert.strictEqual(mix.bucketSame, true);
