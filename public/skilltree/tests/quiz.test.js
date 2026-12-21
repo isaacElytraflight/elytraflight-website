@@ -1,5 +1,5 @@
 /**
- * Quiz rounds, sounds, the session queue, figures, and the quiz-open class.
+ * Quiz rounds, sounds, the session queue, figures, night palette, and the quiz-open class.
  * Loaded by test.js, which runs these functions in the original suite order.
  * ctx is the shared harness (test, newPage, fixture helpers). Names this
  * file publishes for a later file are written back onto ctx before return.
@@ -438,6 +438,8 @@ async function openState(ctx) {
     results,
     newPage,
     openSkill,
+    sleep,
+    answerQuiz,
     test,
   } = ctx;
   await test('quiz-open class tracks start, finish, close, reload, and a second open', async () => {
@@ -529,6 +531,158 @@ async function openState(ctx) {
     await p.waitForFunction(() => !document.body.classList.contains('quiz-open'));
     assert.strictEqual(await p.$('#quiz.open'), null);
     await p._ctx.close();
+  });
+
+  await test('quiz window adopts night palette and stays still', async () => {
+    const p = await newPage();
+    await openSkill(p, 'bode');
+    await p.evaluate(() => window.SkillgroveSky.setPref('light'));
+    await p.click('#startBtn');
+    await p.waitForSelector('#quiz.open .opt', { timeout: 10000 });
+    const contrast = (fgSel, bgSel) => p.evaluate((fgSel, bgSel) => {
+      const lum = sel => {
+        const raw = getComputedStyle(document.querySelector(sel)).color;
+        const m = raw.match(/[\d.]+/g);
+        if (!m) return 0;
+        const s = m.slice(0, 3).map(v => {
+          const x = Number(v) / 255;
+          return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * s[0] + 0.7152 * s[1] + 0.0722 * s[2];
+      };
+      const bgLum = sel => {
+        const raw = getComputedStyle(document.querySelector(sel)).backgroundColor;
+        const m = raw.match(/[\d.]+/g);
+        if (!m) return 1;
+        const s = m.slice(0, 3).map(v => {
+          const x = Number(v) / 255;
+          return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * s[0] + 0.7152 * s[1] + 0.0722 * s[2];
+      };
+      const hi = Math.max(lum(fgSel), bgLum(bgSel));
+      const lo = Math.min(lum(fgSel), bgLum(bgSel));
+      return (hi + 0.05) / (lo + 0.05);
+    }, fgSel, bgSel);
+    const snap = () => p.evaluate(() => {
+      const quiz = document.getElementById('quiz');
+      const card = document.querySelector('#quiz .qcard');
+      const opt = document.querySelector('#quiz .opt');
+      const btn = document.getElementById('qLeave');
+      return {
+        night: document.documentElement.classList.contains('night-ui'),
+        quizBg: getComputedStyle(quiz).backgroundColor,
+        quizColor: getComputedStyle(quiz).color,
+        cardBg: getComputedStyle(card).backgroundColor,
+        optBg: getComputedStyle(opt).backgroundColor,
+        btnBg: getComputedStyle(btn).backgroundColor,
+        running: document.getAnimations().filter(a => a.playState === 'running').length
+      };
+    });
+    const day = await snap();
+    assert.strictEqual(day.night, false);
+    assert.strictEqual(day.cardBg, 'rgb(255, 255, 255)', JSON.stringify(day));
+    assert.ok(await contrast('#quiz .qp', '#quiz .qcard') >= 4.5, 'day prompt');
+    assert.ok(await contrast('#quiz .opt', '#quiz .opt') >= 4.5, 'day choice');
+
+    await p.evaluate(() => window.SkillgroveSky.setPref('dark'));
+    await p.waitForFunction(() => document.documentElement.classList.contains('night-ui'));
+    await sleep(200);
+    const night = await snap();
+    assert.strictEqual(night.night, true);
+    assert.notStrictEqual(night.quizBg, day.quizBg, JSON.stringify({ day, night }));
+    assert.notStrictEqual(night.cardBg, day.cardBg, JSON.stringify({ day, night }));
+    assert.strictEqual(night.cardBg, 'rgb(28, 36, 51)', JSON.stringify(night));
+    assert.strictEqual(night.optBg, 'rgb(28, 36, 51)', JSON.stringify(night));
+    assert.strictEqual(night.quizColor, 'rgb(244, 247, 251)', JSON.stringify(night));
+    assert.ok(await contrast('#quiz .qp', '#quiz .qcard') >= 4.5, 'night prompt');
+    assert.ok(await contrast('#quiz .opt', '#quiz .opt') >= 4.5, 'night choice');
+    assert.ok(await contrast('#qLeave', '#qLeave') >= 4.5, 'night leave button');
+    assert.strictEqual(night.running, 0, 'static night quiz has no running animation');
+
+    await p.click('#quiz .opt');
+    await p.waitForSelector('#feedback');
+    await sleep(300);
+    assert.ok(await contrast('#feedback', '#feedback') >= 4.5, 'night feedback');
+    assert.ok(await contrast('#feedback .ex', '#feedback') >= 4.5, 'night explanation');
+    const badge = await p.evaluate(() => {
+      const key = document.querySelector('#quiz .opt.right .k, #quiz .opt.wrong .k');
+      if (!key) return null;
+      const style = getComputedStyle(key);
+      return { bg: style.backgroundColor, color: style.color };
+    });
+    assert.ok(badge, 'revealed choice keeps a correctness badge');
+    assert.strictEqual(badge.color, 'rgb(255, 255, 255)', JSON.stringify(badge));
+    assert.ok(badge.bg === 'rgb(31, 178, 107)' || badge.bg === 'rgb(229, 72, 77)', JSON.stringify(badge));
+    const diag = await p.evaluate(() => {
+      const panel = document.createElement('div');
+      panel.className = 'diag-info-panel';
+      panel.id = 'nightDiagProbe';
+      panel.textContent = 'Placement help';
+      document.getElementById('quiz').append(panel);
+      const style = getComputedStyle(panel);
+      return { bg: style.backgroundColor, color: style.color };
+    });
+    assert.strictEqual(diag.bg, 'rgb(28, 36, 51)', JSON.stringify(diag));
+    assert.ok(await contrast('#nightDiagProbe', '#nightDiagProbe') >= 4.5, 'night diagnostic help');
+    const afterAnswer = await snap();
+    assert.strictEqual(afterAnswer.running, 0, 'night feedback leaves no running animation');
+
+    await p.evaluate(() => {
+      window.SkillgroveSky.setPref('light');
+      window.SkillgroveSky.setPref('dark');
+    });
+    const second = await snap();
+    assert.strictEqual(second.cardBg, night.cardBg, 'a second night-ui call keeps the night card');
+
+    await p.evaluate(() => window.SkillgroveSky.setPref('light'));
+    await p.waitForFunction(() => !document.documentElement.classList.contains('night-ui'));
+    await sleep(200);
+    const restored = await snap();
+    assert.strictEqual(restored.cardBg, day.cardBg, JSON.stringify({ day, restored }));
+    assert.strictEqual(restored.btnBg, day.btnBg, JSON.stringify({ day, restored }));
+    assert.strictEqual(restored.quizColor, day.quizColor, JSON.stringify({ day, restored }));
+
+    await p.evaluate(() => window.__skillgrove.qa.closeQuizUI());
+    await openSkill(p, 'bode');
+    await p.click('#startBtn');
+    await p.waitForSelector('#quiz.open .qcard', { timeout: 10000 });
+    const n = await p.evaluate(() => document.querySelectorAll('.prog i').length);
+    await answerQuiz(p, 'bode', Array(n).fill(true));
+    await p.waitForSelector('.qexplain summary');
+    const review = await p.$eval('.qexplain summary', el => el.textContent);
+    assert.ok(/Q1/.test(review) && /[✓✗]/.test(review), review);
+    await p._ctx.close();
+
+    const phonePage = await newPage(null, { viewport: { width: 390, height: 600, isMobile: true, hasTouch: true } });
+    await openSkill(phonePage, 'bode');
+    await phonePage.evaluate(() => window.SkillgroveSky.setPref('dark'));
+    await phonePage.click('#startBtn');
+    await phonePage.waitForSelector('#quiz.open .qcard', { timeout: 10000 });
+    await phonePage.waitForFunction(() => document.getAnimations().filter(a => a.playState === 'running').length === 0);
+    const phone = await phonePage.evaluate(() => {
+      const quiz = document.getElementById('quiz').getBoundingClientRect();
+      const card = document.querySelector('#quiz .qcard').getBoundingClientRect();
+      const leave = document.getElementById('qLeave').getBoundingClientRect();
+      return {
+        vw: window.innerWidth,
+        vh: window.innerHeight,
+        night: document.documentElement.classList.contains('night-ui'),
+        cardFits: card.left >= quiz.left - 1 && card.right <= quiz.right + 1 && card.width > 200,
+        leaveFits: leave.left >= 0 && leave.right <= window.innerWidth + 1,
+        scroll: document.getElementById('quiz').scrollWidth,
+        client: document.getElementById('quiz').clientWidth,
+        running: document.getAnimations().filter(a => a.playState === 'running').length
+      };
+    });
+    assert.strictEqual(phone.vw, 390);
+    assert.strictEqual(phone.vh, 600);
+    assert.strictEqual(phone.night, true);
+    assert.strictEqual(phone.cardFits, true, JSON.stringify(phone));
+    assert.strictEqual(phone.leaveFits, true, JSON.stringify(phone));
+    assert.ok(phone.scroll <= phone.client + 1, JSON.stringify(phone));
+    assert.strictEqual(phone.running, 0, JSON.stringify(phone));
+    await phonePage._ctx.close();
   });
 
   await test('a failed quiz start restores the skill panel', async () => {

@@ -1,5 +1,5 @@
 /**
- * Graphing calculator: open, rows, resize, and the math preview.
+ * Graphing calculator: open, rows, resize, night palette, and the math preview.
  * Loaded by test.js, which runs these functions in the original suite order.
  * ctx is the shared harness (test, newPage, fixture helpers). Names this
  * file publishes for a later file are written back onto ctx before return.
@@ -724,6 +724,135 @@ async function graph(ctx) {
     openSkill,
     test,
   } = ctx;
+  await test('calculator tab adopts night palette and canvas', async () => {
+    const p = await newPage();
+    await openSkill(p, 'cs-intro');
+    await p.evaluate(() => window.SkillgroveSky.setPref('light'));
+    await p.click('#startBtn');
+    await p.waitForSelector('#numIn', { timeout: 10000 });
+    await p.click('#calcBtn');
+    await p.waitForSelector('#calcPanel:not([hidden]) #calcFn0');
+    await p.click('#calcFn0');
+    await p.keyboard.type('sin(x)', { delay: 15 });
+    await p.waitForFunction(() => document.getElementById('calcCanvas').dataset.curves === '1');
+    const sample = () => p.evaluate(() => {
+      const panel = document.getElementById('calcPanel');
+      const canvas = document.getElementById('calcCanvas');
+      const field = document.getElementById('calcFn0');
+      const ctx = canvas.getContext('2d');
+      const pixel = ctx.getImageData(2, 2, 1, 1).data;
+      const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      let purple = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+        if (a < 40) continue;
+        if (b > r + 30 && b > g + 30 && b > 120) purple++;
+      }
+      return {
+        night: document.documentElement.classList.contains('night-ui'),
+        panelBg: getComputedStyle(panel).backgroundColor,
+        fieldBg: getComputedStyle(field).backgroundColor,
+        fieldColor: getComputedStyle(field).color,
+        canvasBg: [pixel[0], pixel[1], pixel[2]],
+        purple: purple
+      };
+    });
+    const contrast = (fgSel, bgSel) => p.evaluate((fgSel, bgSel) => {
+      const parse = raw => {
+        const m = raw.match(/[\d.]+/g);
+        if (!m) return [0, 0, 0];
+        return m.slice(0, 3).map(Number);
+      };
+      const lumOf = rgb => {
+        const s = rgb.map(v => {
+          const x = v / 255;
+          return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * s[0] + 0.7152 * s[1] + 0.0722 * s[2];
+      };
+      const fg = lumOf(parse(getComputedStyle(document.querySelector(fgSel)).color));
+      const bg = lumOf(parse(getComputedStyle(document.querySelector(bgSel)).backgroundColor));
+      const hi = Math.max(fg, bg);
+      const lo = Math.min(fg, bg);
+      return (hi + 0.05) / (lo + 0.05);
+    }, fgSel, bgSel);
+
+    const day = await sample();
+    assert.strictEqual(day.panelBg, 'rgb(255, 255, 255)', JSON.stringify(day));
+    assert.deepStrictEqual(day.canvasBg, [255, 255, 255], JSON.stringify(day));
+    assert.ok(day.purple > 20, 'day curve pixels ' + day.purple);
+    assert.ok(await contrast('#calcFn0', '#calcFn0') >= 4.5, 'day math field');
+
+    await p.evaluate(() => window.SkillgroveSky.setPref('dark'));
+    await p.waitForFunction(() => document.documentElement.classList.contains('night-ui'));
+    await p.waitForFunction(() => {
+      const canvas = document.getElementById('calcCanvas');
+      const pixel = canvas.getContext('2d').getImageData(2, 2, 1, 1).data;
+      return pixel[0] < 40 && pixel[1] < 40 && pixel[2] < 50;
+    });
+    const night = await sample();
+    assert.strictEqual(night.panelBg, 'rgb(20, 26, 38)', JSON.stringify(night));
+    assert.notStrictEqual(night.panelBg, day.panelBg);
+    assert.ok(night.canvasBg[0] < 40 && night.canvasBg[2] < 50, JSON.stringify(night));
+    assert.ok(night.purple > 20, 'night curve pixels ' + night.purple);
+    assert.ok(await contrast('#calcFn0', '#calcFn0') >= 4.5, 'night math field');
+    assert.ok(await contrast('#calcPanel h2', '#calcPanel') >= 4.5, 'night calculator title');
+    assert.ok(await contrast('#numIn', '#numIn') >= 4.5, 'night quiz number field');
+    await p.click('#calcAdd');
+    await p.waitForSelector('#calcFn1');
+    assert.ok(await contrast('#calcRows .calc-row:nth-child(2) .calc-ph', '#calcFn1') >= 4.5, 'night function placeholder');
+    await p.click('#calcExpr0');
+    await p.keyboard.type('1/0', { delay: 15 });
+    await p.waitForFunction(() => {
+      const node = document.getElementById('calcRes0');
+      return node && node.classList.contains('bad');
+    });
+    assert.strictEqual(await p.$eval('#calcRes0', el => getComputedStyle(el).color), 'rgb(229, 72, 77)');
+
+    await p.evaluate(() => window.SkillgroveSky.setPref('dark'));
+    const second = await sample();
+    assert.deepStrictEqual(second.canvasBg, night.canvasBg, 'a second night redraw keeps the night canvas');
+
+    await p.evaluate(() => window.SkillgroveSky.setPref('light'));
+    await p.waitForFunction(() => {
+      const canvas = document.getElementById('calcCanvas');
+      const pixel = canvas.getContext('2d').getImageData(2, 2, 1, 1).data;
+      return pixel[0] > 250 && pixel[1] > 250 && pixel[2] > 250;
+    });
+    const restored = await sample();
+    assert.strictEqual(restored.panelBg, day.panelBg, JSON.stringify({ day, restored }));
+    assert.deepStrictEqual(restored.canvasBg, day.canvasBg, JSON.stringify({ day, restored }));
+    await p._ctx.close();
+
+    const phonePage = await newPage(null, { viewport: { width: 390, height: 600, isMobile: true, hasTouch: true } });
+    await openSkill(phonePage, 'cs-intro');
+    await phonePage.evaluate(() => window.SkillgroveSky.setPref('dark'));
+    await phonePage.click('#startBtn');
+    await phonePage.waitForSelector('#numIn', { timeout: 10000 });
+    await phonePage.click('#calcBtn');
+    await phonePage.waitForSelector('#calcPanel:not([hidden]) #calcFn0');
+    const phone = await phonePage.evaluate(() => {
+      const panel = document.getElementById('calcPanel').getBoundingClientRect();
+      const field = document.getElementById('calcFn0').getBoundingClientRect();
+      const canvas = document.getElementById('calcCanvas').getBoundingClientRect();
+      return {
+        vw: window.innerWidth,
+        vh: window.innerHeight,
+        night: document.documentElement.classList.contains('night-ui'),
+        panelFits: panel.left >= -1 && panel.right <= window.innerWidth + 1 && panel.bottom <= window.innerHeight + 1,
+        fieldFits: field.left >= panel.left - 1 && field.right <= panel.right + 1,
+        canvasFits: canvas.width > 40 && canvas.left >= panel.left - 1 && canvas.right <= panel.right + 1
+      };
+    });
+    assert.strictEqual(phone.vw, 390);
+    assert.strictEqual(phone.vh, 600);
+    assert.strictEqual(phone.night, true);
+    assert.strictEqual(phone.panelFits, true, JSON.stringify(phone));
+    assert.strictEqual(phone.fieldFits, true, JSON.stringify(phone));
+    assert.strictEqual(phone.canvasFits, true, JSON.stringify(phone));
+    await phonePage._ctx.close();
+  });
+
   await test('calculator graph functions render math and reflow after reopen', async () => {
     const p = await newPage();
     await openSkill(p, 'cs-intro');
