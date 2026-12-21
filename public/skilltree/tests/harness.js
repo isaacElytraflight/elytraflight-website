@@ -1137,6 +1137,26 @@ function noteBursts(notes) {
   return notes.filter(n => n.kind === 'note');
 }
 
+async function fillSymbolicAnswer(p, value) {
+  const kind = await p.evaluate(() => {
+    const host = document.getElementById('exprIn');
+    if (!host) return 'missing';
+    if (host.tagName === 'INPUT' || host.tagName === 'TEXTAREA') return 'input';
+    if (host.querySelector('input')) return 'fallback';
+    return 'mq';
+  });
+  if (kind === 'input') {
+    await p.click('#exprIn', { clickCount: 3 });
+    await p.type('#exprIn', value);
+    return;
+  }
+  await p.evaluate((text) => {
+    const host = document.getElementById('exprIn');
+    const field = host && host._formulaField;
+    if (field && typeof field.latex === 'function') field.latex(text);
+  }, value);
+}
+
 async function answerQuiz(p, skill, pattern, hooks) {
   const n = await p.evaluate(() => document.querySelectorAll('.prog i').length);
   for (let i = 0; i < n; i++) {
@@ -1158,7 +1178,7 @@ async function answerQuiz(p, skill, pattern, hooks) {
       await p.type('#numIn', val);
       await p.click('#checkBtn');
     } else if (q.type === 'symbolic') {
-      await p.type('#exprIn', ok ? q.answer : '0');
+      await fillSymbolicAnswer(p, ok ? q.answer : '0');
       await p.click('#checkBtn');
     } else if (q.type === 'order') {
       if (ok) {
@@ -1406,6 +1426,7 @@ const ctx = {
   takeSoundNotes,
   noteBursts,
   answerQuiz,
+  fillSymbolicAnswer,
   flushMeasure,
   eventRows,
   openOwnProfile,
