@@ -101,19 +101,30 @@
   C.textWidths = Object.create(null);
   C.measureSvg = null;
   C.measureTextNode = null;
+  C.measureCanvas = null;
+  C.measureCtx = null;
 
   /* Width of `text` in the badge font, in screen pixels. Cached until
-     invalidateLabelCache. Falls back to a per-character estimate when the
-     SVG measurer is not in the document yet. */
+     invalidateLabelCache. Canvas measureText matches the SVG badge font
+     without laying out the live tree. Falls back to the hidden SVG
+     measurer, then to a per-character estimate. */
   function measureBadgeText(text) {
     var value = String(text || '');
     var key = C.measureGen + '\0' + value;
     if (C.textWidths[key] > 0) return C.textWidths[key];
     var width = 0;
-    var node = badgeMeasureNode();
-    if (node) {
-      node.textContent = value;
-      width = node.getComputedTextLength();
+    if (!C.measureCtx && typeof document !== 'undefined') {
+      C.measureCanvas = document.createElement('canvas');
+      C.measureCtx = C.measureCanvas.getContext('2d');
+      if (C.measureCtx) C.measureCtx.font = BADGE_FONT;
+    }
+    if (C.measureCtx) width = C.measureCtx.measureText(value).width;
+    if (!(width > 0)) {
+      var node = badgeMeasureNode();
+      if (node) {
+        node.textContent = value;
+        width = node.getComputedTextLength();
+      }
     }
     if (!(width > 0)) width = Math.max(1, value.length) * 6.6;
     C.textWidths[key] = width;
@@ -150,8 +161,14 @@
     return badgeScreenWidth(badge && badge.chars);
   }
 
+  /* Drop packed badge positions. Text widths stay cached because a resize
+     does not change the 12px badge font. */
+  function invalidateLabelLayout() {
+    labelCache.built = {};
+  }
+
   /* Drop measured widths and the per-zoom badge cache. Call after a font
-     load or a resize so the next draw measures and packs again. */
+     load so the next draw measures and packs again. */
   function invalidateLabelCache() {
     C.measureGen += 1;
     C.textWidths = Object.create(null);
@@ -1078,6 +1095,7 @@
   C.hitBadge = hitBadge;
   C.iconPath = iconPath;
   C.invalidateLabelCache = invalidateLabelCache;
+  C.invalidateLabelLayout = invalidateLabelLayout;
   C.labelClick = labelClick;
   C.labelNight = labelNight;
   C.layoutBadgeList = layoutBadgeList;

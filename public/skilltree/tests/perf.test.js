@@ -345,6 +345,207 @@ async function virtual(ctx) {
     await p._ctx.close();
   });
 
+  await test('ginkgo scale pan moves the camera without a draw until settle', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoScale && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
+    await p.waitForFunction(() => {
+      const svg = document.getElementById('ginkgoTree');
+      return !!(svg && window.GinkgoRender && window.GinkgoRender.zoomBitmapReady && window.GinkgoRender.zoomBitmapReady(svg));
+    }, { timeout: 4000 });
+    const report = await p.evaluate(async () => {
+      const svg = document.getElementById('ginkgoTree');
+      const rect = svg.getBoundingClientRect();
+      const x = rect.left + rect.width * 0.42;
+      const y = rect.top + rect.height * 0.48;
+      const before = window.GinkgoLive.camera();
+      window.GinkgoRender.resetFrameWork();
+      svg.dispatchEvent(new PointerEvent('pointerdown', {
+        bubbles: true, cancelable: true, pointerId: 31, pointerType: 'mouse', button: 0, buttons: 1, clientX: x, clientY: y
+      }));
+      for (let i = 1; i <= 10; i++) {
+        svg.dispatchEvent(new PointerEvent('pointermove', {
+          bubbles: true, cancelable: true, pointerId: 31, pointerType: 'mouse', button: 0, buttons: 1,
+          clientX: x + i * 8, clientY: y + i * 3
+        }));
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+      const during = {
+        draws: window.GinkgoRender.frameWork().draws,
+        camera: window.GinkgoLive.camera(),
+        transform: (document.getElementById('ginkgoCamera') || {}).style.transform || '',
+        bitmap: !!(window.GinkgoRender.zoomBitmapVisible && window.GinkgoRender.zoomBitmapVisible(svg))
+      };
+      svg.dispatchEvent(new PointerEvent('pointerup', {
+        bubbles: true, cancelable: true, pointerId: 31, pointerType: 'mouse', button: 0, buttons: 0,
+        clientX: x + 80, clientY: y + 30
+      }));
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const afterFirst = {
+        draws: window.GinkgoRender.frameWork().draws,
+        camera: window.GinkgoLive.camera()
+      };
+      window.GinkgoRender.resetFrameWork();
+      svg.dispatchEvent(new PointerEvent('pointerdown', {
+        bubbles: true, cancelable: true, pointerId: 32, pointerType: 'mouse', button: 0, buttons: 1, clientX: x, clientY: y
+      }));
+      svg.dispatchEvent(new PointerEvent('pointermove', {
+        bubbles: true, cancelable: true, pointerId: 32, pointerType: 'mouse', button: 0, buttons: 1,
+        clientX: x + 24, clientY: y + 10
+      }));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      const secondDuring = window.GinkgoRender.frameWork().draws;
+      svg.dispatchEvent(new PointerEvent('pointercancel', {
+        bubbles: true, cancelable: true, pointerId: 32, pointerType: 'mouse', button: 0, buttons: 0,
+        clientX: x + 24, clientY: y + 10
+      }));
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const skillNode = document.querySelector('#treeWorld .leaf[data-skill]');
+      const skill = skillNode ? skillNode.getAttribute('data-skill') : '';
+      const point = skill && window.GinkgoLive.clientPoint ? window.GinkgoLive.clientPoint(skill) : null;
+      return {
+        before: before,
+        during: during,
+        afterFirst: afterFirst,
+        secondDuring: secondDuring,
+        secondAfter: window.GinkgoRender.frameWork().draws,
+        hit: !!(point && point.key),
+        bitmapAfter: !!(window.GinkgoRender.zoomBitmapVisible && window.GinkgoRender.zoomBitmapVisible(svg)),
+        sparkleHeld: false
+      };
+    });
+    assert.strictEqual(report.during.draws, 0, 'a scale pan does not redraw on each animation frame: ' + JSON.stringify(report.during));
+    assert.ok(report.during.camera.x !== report.before.x || report.during.camera.y !== report.before.y, JSON.stringify(report));
+    assert.ok(/translate3d\(/.test(report.during.transform), report.during.transform);
+    assert.strictEqual(report.during.bitmap, true, 'a ready snapshot covers the leaf DOM during the pan: ' + JSON.stringify(report.during));
+    assert.ok(report.afterFirst.draws >= 1, 'pointerup settles the scale pan: ' + JSON.stringify(report.afterFirst));
+    assert.strictEqual(report.bitmapAfter, false, 'pan settle hides the snapshot');
+    assert.strictEqual(report.secondDuring, 0, 'a second pan still skips mid-gesture draws');
+    assert.ok(report.secondAfter >= 1, 'pointercancel settles the second pan');
+    assert.strictEqual(report.hit, true, 'hit testing still finds a leaf after the settled pan');
+    await p._ctx.close();
+  });
+
+  await test('a scale pan cancels a pending zoom settle', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoScale && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
+    await p.waitForFunction(() => {
+      const svg = document.getElementById('ginkgoTree');
+      return !!(svg && window.GinkgoRender && window.GinkgoRender.zoomBitmapReady && window.GinkgoRender.zoomBitmapReady(svg));
+    }, { timeout: 4000 });
+    const report = await p.evaluate(async () => {
+      const svg = document.getElementById('ginkgoTree');
+      const rect = svg.getBoundingClientRect();
+      const x = rect.left + rect.width * 0.42;
+      const y = rect.top + rect.height * 0.48;
+      window.GinkgoLive.zoomAt(1.08, x, y);
+      window.GinkgoRender.resetFrameWork();
+      svg.dispatchEvent(new PointerEvent('pointerdown', {
+        bubbles: true, cancelable: true, pointerId: 41, pointerType: 'mouse', button: 0, buttons: 1, clientX: x, clientY: y
+      }));
+      svg.dispatchEvent(new PointerEvent('pointermove', {
+        bubbles: true, cancelable: true, pointerId: 41, pointerType: 'mouse', button: 0, buttons: 1,
+        clientX: x + 28, clientY: y + 12
+      }));
+      await new Promise((resolve) => setTimeout(resolve, 140));
+      const during = {
+        draws: window.GinkgoRender.frameWork().draws,
+        bitmap: !!(window.GinkgoRender.zoomBitmapVisible && window.GinkgoRender.zoomBitmapVisible(svg)),
+        camera: window.GinkgoLive.camera()
+      };
+      svg.dispatchEvent(new PointerEvent('pointerup', {
+        bubbles: true, cancelable: true, pointerId: 41, pointerType: 'mouse', button: 0, buttons: 0,
+        clientX: x + 28, clientY: y + 12
+      }));
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      return {
+        during: during,
+        after: window.GinkgoRender.frameWork().draws
+      };
+    });
+    assert.strictEqual(report.during.draws, 0, 'a pending zoom settle does not redraw during the pan: ' + JSON.stringify(report));
+    assert.ok(report.after >= 1, 'pointerup still settles after the cancelled zoom timer: ' + JSON.stringify(report));
+    await p._ctx.close();
+  });
+
+  await test('ginkgo boot homes the camera and a reload restores a saved camera', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
+    const first = await p.evaluate(() => window.GinkgoLive.camera());
+    assert.ok(first && first.k > 0.2 && first.k < 0.5, 'first visit homes near the start-here zoom: ' + JSON.stringify(first));
+    await p.evaluate(() => {
+      window.GinkgoLive.fit();
+      const cam = window.GinkgoLive.camera();
+      const ui = JSON.parse(localStorage.getItem('skilltree.ui.v1') || '{}') || {};
+      ui.ginkgo = { x: cam.x + 40, y: cam.y - 24, k: cam.k };
+      localStorage.setItem('skilltree.ui.v1', JSON.stringify(ui));
+    });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
+    const restored = await p.evaluate(() => {
+      const ui = JSON.parse(localStorage.getItem('skilltree.ui.v1') || '{}') || {};
+      return { camera: window.GinkgoLive.camera(), saved: ui.ginkgo || null };
+    });
+    assert.ok(restored.saved, JSON.stringify(restored));
+    assert.ok(Math.abs(restored.camera.x - restored.saved.x) < 1.5, JSON.stringify(restored));
+    assert.ok(Math.abs(restored.camera.y - restored.saved.y) < 1.5, JSON.stringify(restored));
+    assert.ok(Math.abs(restored.camera.k - restored.saved.k) < 0.02, JSON.stringify(restored));
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
+    const second = await p.evaluate(() => window.GinkgoLive.camera());
+    assert.ok(Math.abs(second.x - restored.camera.x) < 1.5, 'a second reload keeps the saved camera');
+    await p._ctx.close();
+  });
+
+  await test('badge widths measure off the live tree and survive a resize', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoRender && window.GinkgoLive.stats().leaves > 8);
+    const report = await p.evaluate(() => {
+      const badge = document.querySelector('#labelLayers .label-badge text');
+      const value = badge ? badge.textContent : '';
+      const pageSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      const pageText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      pageText.setAttribute('font-family', 'system-ui, sans-serif');
+      pageText.setAttribute('font-size', '12');
+      pageText.textContent = value;
+      pageSvg.appendChild(pageText);
+      document.body.appendChild(pageSvg);
+      const pageWidth = pageText.getComputedTextLength();
+      pageSvg.remove();
+      const cached = window.__GinkgoRenderCore.measureBadgeText(value);
+      const genBefore = window.__GinkgoRenderCore.measureGen;
+      window.GinkgoRender.invalidateLabelLayout();
+      const genAfterLayout = window.__GinkgoRenderCore.measureGen;
+      const measurer = document.getElementById('ginkgoBadgeMeasure');
+      return {
+        value: value,
+        pageWidth: pageWidth,
+        cached: cached,
+        genBefore: genBefore,
+        genAfterLayout: genAfterLayout,
+        svgMeasurer: !!(measurer && measurer.ownerDocument === document)
+      };
+    });
+    assert.ok(report.value, JSON.stringify(report));
+    assert.ok(Math.abs(report.cached - report.pageWidth) < 0.05, JSON.stringify(report));
+    assert.strictEqual(report.genAfterLayout, report.genBefore, 'a layout invalidation keeps measured widths');
+    assert.strictEqual(report.svgMeasurer, false, 'boot measurement does not mount the SVG fallback measurer');
+    await p.setViewport({ width: 1100, height: 760 });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats().leaves > 8);
+    const afterResize = await p.evaluate((value) => {
+      return {
+        gen: window.__GinkgoRenderCore.measureGen,
+        cached: window.__GinkgoRenderCore.measureBadgeText(value),
+        badges: document.querySelectorAll('#labelLayers .label-badge').length
+      };
+    }, report.value);
+    assert.strictEqual(afterResize.gen, report.genBefore, 'a resize keeps the badge width cache');
+    assert.ok(afterResize.badges > 0 && Math.abs(afterResize.cached - report.pageWidth) < 0.05, JSON.stringify(afterResize));
+    await p.setViewport({ width: 1100, height: 760 });
+    const second = await p.evaluate(() => window.__GinkgoRenderCore.measureGen);
+    assert.strictEqual(second, report.genBefore, 'a second resize still keeps the badge width cache');
+    await p._ctx.close();
+  });
+
   await test('ginkgo university switch rebuilds leaf lookup maps', async () => {
     const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
     await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);

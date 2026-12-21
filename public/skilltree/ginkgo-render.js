@@ -116,20 +116,20 @@
       C.scaleLabels(world, zoomNow);
       if (stateGen) world.dataset.stateGen = stateGen;
     }
+    if (options && options.labelLayers && world.dataset.labelsHidden !== '1') {
+      var plain = world.querySelectorAll('.tree-label');
+      for (var pi = 0; pi < plain.length; pi++) {
+        if (plain[pi].getAttribute('data-role') === 'short-label') continue;
+        if (plain[pi].getAttribute('display') !== 'none') plain[pi].setAttribute('display', 'none');
+      }
+      world.dataset.labelsHidden = '1';
+    }
     if (options && options.scaleLod && root.GinkgoScale) {
       C.syncScaleLod(svg, world, model, options);
     } else {
       C.cullAndLod(world, options);
     }
     if (options && options.labelLayers) {
-      if (world.dataset.labelsHidden !== '1') {
-        var plain = world.querySelectorAll('.tree-label');
-        for (var pi = 0; pi < plain.length; pi++) {
-          if (plain[pi].getAttribute('data-role') === 'short-label') continue;
-          if (plain[pi].getAttribute('display') !== 'none') plain[pi].setAttribute('display', 'none');
-        }
-        world.dataset.labelsHidden = '1';
-      }
       C.syncLabelLayers(world, model, options);
     }
     C.syncDecorative(svg, world, model, options || {});
@@ -241,6 +241,7 @@
     highlightTarget: C.highlightTarget,
     labelClick: C.labelClick,
     invalidateLabelCache: C.invalidateLabelCache,
+    invalidateLabelLayout: C.invalidateLabelLayout,
     invalidateWorldIndex: C.invalidateWorldIndex,
     cull: cull,
     drawSky: C.drawSky,

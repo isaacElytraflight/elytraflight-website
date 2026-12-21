@@ -48,6 +48,7 @@
   var flying = false;
   var crispHold = false;
   var fontWatch = false;
+  var pinCanvas = false;
   var hoverX = 0;
   var hoverY = 0;
   var hoverPointerType = '';
@@ -248,7 +249,8 @@
       scaleLod: true,
       camera: { x: view.x, y: view.y, k: view.k },
       focusKey: keyboardFocusKey() || hoverKey || anchorKey || '',
-      stateGen: stateGen
+      stateGen: stateGen,
+      pinCanvas: pinCanvas
     };
   }
 
@@ -295,13 +297,17 @@
     var stamp = vh + '|' + transform + '|' + lineH + '|' + (interacting ? '1' : '0');
     if (stamp === groundStamp && el.parentNode === host) return;
     groundStamp = stamp;
-    el.style.left = '0px';
-    el.style.width = '100%';
-    el.style.top = '0px';
-    el.style.height = vh + 'px';
-    el.style.willChange = interacting ? 'transform' : '';
-    el.style.transform = transform;
-    el.style.setProperty('--ground-line-h', lineH);
+    /* Rewriting width and height on every pan frame dirties layout of the
+       stage. The ground only needs a new transform while the camera moves. */
+    if (el.style.left !== '0px') el.style.left = '0px';
+    if (el.style.width !== '100%') el.style.width = '100%';
+    if (el.style.top !== '0px') el.style.top = '0px';
+    var height = vh + 'px';
+    if (el.style.height !== height) el.style.height = height;
+    var willChange = interacting ? 'transform' : '';
+    if (el.style.willChange !== willChange) el.style.willChange = willChange;
+    if (el.style.transform !== transform) el.style.transform = transform;
+    if (el.style.getPropertyValue('--ground-line-h') !== lineH) el.style.setProperty('--ground-line-h', lineH);
   }
 
   function applyCamera() {
@@ -600,6 +606,28 @@
     return true;
   }
 
+  /**
+   * Scale-LOD pan: move the camera with a CSS transform and leave leaf DOM,
+   * labels, and the overview canvas until the gesture settles.
+   * When the settled viewport snapshot is ready, the pan scales that bitmap
+   * instead of transforming every near-zoom leaf. Returns true when the live
+   * scale renderer owns the pan.
+   */
+  function tryScalePan() {
+    if (!root.GinkgoScale) return false;
+    if (!svg || !model || !root.GinkgoRender || covered) return false;
+    cancelBitmapShow();
+    /* A zoom or pinch may have queued an 80 ms settle. That paint would
+       redraw the leaves and hide the snapshot in the middle of the pan. */
+    cancelZoomSettle();
+    overviewHold = true;
+    fastCamera = true;
+    root.GinkgoRender.holdSparkles(true);
+    applyCamera();
+    if (!showZoomBitmap()) hideZoomBitmap();
+    return true;
+  }
+
   /* The bitmap on screen is the one for this zoom and these label measurements. */
   function overviewBitmapCurrent() {
     if (!svg || !root.GinkgoRender || !root.GinkgoRender.panBitmapVisible(svg)) return false;
@@ -646,6 +674,9 @@
     zoomSettleTimer = setTimeout(function () {
       zoomSettleTimer = 0;
       if (gen !== zoomGen || covered || !svg || !model) return;
+      /* A pan that started after this timer was queued owns the camera
+         until pointer-up or the wheel-pan timeout. */
+      if (overviewHold || wheelPanTimer || (drag && drag.moved)) return;
       paint();
       remember();
     }, 80);
@@ -704,8 +735,12 @@
     view.y = size.h / 2 - ((b.minY + b.maxY) / 2) * view.k;
     applyCamera();
     paintSize = size;
+    pinCanvas = true;
     try { paint(); }
-    finally { paintSize = null; }
+    finally {
+      paintSize = null;
+      pinCanvas = false;
+    }
     remember();
   }
 
@@ -1259,6 +1294,12 @@
     hoverX = e.clientX;
     hoverY = e.clientY;
     hoverPointerType = e.pointerType || 'mouse';
+    /* A press owns the pointer until release. Hit-testing, including the
+       capture-phase sample, would otherwise run on every pan frame. */
+    if (drag) {
+      if (drag.moved) setTreeCursor('grabbing');
+      return;
+    }
     applyHoverCursor();
     syncHoverHighlight();
   }
@@ -1370,8 +1411,13 @@
       pinch = null;
       pressHit = hitAt(e.clientX, e.clientY);
       /* A press can become a pan. Drop any capture already queued so the
-         timeout cannot serialize the tree after the camera starts moving. */
+         timeout cannot serialize the tree after the camera starts moving.
+         Keep a ready snapshot: the pan can scale it instead of the leaf DOM.
+         Show it now so the first pan frame does not hide the leaf world. */
       cancelZoomBitmap();
+      if (root.GinkgoRender && root.GinkgoRender.zoomBitmapReady && root.GinkgoRender.zoomBitmapReady(svg)) {
+        showZoomBitmap();
+      }
     } else if (pointerCount() === 2) {
       pinch = { dist: Math.max(1, pinchSpan()), k: view.k };
       drag = null;
@@ -1437,7 +1483,7 @@
     view.x = drag.x + dx;
     view.y = drag.y + dy;
     setInteracting(true);
-    if (tryOverviewPan()) return;
+    if (tryOverviewPan() || tryScalePan()) return;
     applyCamera();
     scheduleInteractionPaint();
   }
@@ -1461,6 +1507,9 @@
       } else if (wasDrag || wasPinch) {
         flushInteractionPaint();
       } else if (!flying) {
+        if (root.GinkgoRender && root.GinkgoRender.zoomBitmapVisible && root.GinkgoRender.zoomBitmapVisible(svg)) {
+          hideZoomBitmap();
+        }
         scheduleZoomBitmap();
       }
       setInteracting(false);
@@ -1503,6 +1552,9 @@
       } else if (moved) {
         flushInteractionPaint();
       } else if (!flying) {
+        if (root.GinkgoRender && root.GinkgoRender.zoomBitmapVisible && root.GinkgoRender.zoomBitmapVisible(svg)) {
+          hideZoomBitmap();
+        }
         scheduleZoomBitmap();
       }
       setInteracting(false);
@@ -1630,19 +1682,18 @@
       view.x -= e.deltaX;
       view.y -= e.deltaY;
     }
-    if (tryOverviewPan()) {
+    if (tryOverviewPan() || tryScalePan()) {
       if (wheelPanTimer) clearTimeout(wheelPanTimer);
       wheelPanTimer = setTimeout(endWheelPan, 160);
       cancelZoomBitmap();
       rememberSoon();
       return;
     }
-    /* Scale LOD pans still paint every frame. Hold snapshot capture until the
-       wheel gesture ends, the same way a pointer pan does. */
     if (wheelPanTimer) clearTimeout(wheelPanTimer);
     wheelPanTimer = setTimeout(endWheelPan, 160);
     cancelZoomBitmap();
     applyCamera();
+    if (!showZoomBitmap()) hideZoomBitmap();
     scheduleInteractionPaint();
     rememberSoon();
   }
@@ -1669,7 +1720,8 @@
       groundStamp = '';
       if (svg && root.GinkgoRender) {
         root.GinkgoRender.invalidatePanBitmap(svg);
-        if (root.GinkgoRender.invalidateLabelCache) root.GinkgoRender.invalidateLabelCache();
+        if (root.GinkgoRender.invalidateLabelLayout) root.GinkgoRender.invalidateLabelLayout();
+        else if (root.GinkgoRender.invalidateLabelCache) root.GinkgoRender.invalidateLabelCache();
       }
       if (!covered && model) paint();
     };
@@ -1771,7 +1823,11 @@
   }
 
   function setCovered(on) {
-    covered = !!on;
+    var next = !!on;
+    /* Boot calls setView while the tree is already uncovered. A second
+       uncover must not paint the live tree again. */
+    if (next === covered) return;
+    covered = next;
     invalidateSvgRect();
     if (covered) {
       hoverKey = '';
@@ -2129,10 +2185,13 @@
     syncLinksToggle();
       if (!fontWatch && document.fonts && document.fonts.ready) {
       fontWatch = true;
+      /* A resolved font set already measured the first paint. Repainting then
+         only repeats the boot draw. Late fonts still invalidate and redraw. */
+      var fontsWereReady = document.fonts.status === 'loaded';
       document.fonts.ready.then(function () {
         if (root.GinkgoRender && root.GinkgoRender.invalidateLabelCache) root.GinkgoRender.invalidateLabelCache();
         if (svg && root.GinkgoRender) root.GinkgoRender.invalidatePanBitmap(svg);
-        if (!covered && model && !flying) paint();
+        if (!fontsWereReady && !covered && model && !flying) paint();
       });
     }
     if (!motionBound && window.matchMedia) {

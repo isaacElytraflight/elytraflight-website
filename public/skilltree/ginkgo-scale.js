@@ -29,6 +29,7 @@
   var atlasBuilds = 0;
   var canvasCaches = [];
   var CANVAS_CACHE_MAX = 4;
+  var pinnedCanvas = null;
   var lastPaint = {
     lod: '',
     queried: 0,
@@ -356,13 +357,16 @@
       index && index.count || 0
     ].join('|');
     var cached = null;
+    var cachedSlot = null;
     for (var ci = 0; ci < canvasCaches.length; ci++) {
       if (canvasCaches[ci].key === cacheKey && canvasCaches[ci].canvas.width === nextW && canvasCaches[ci].canvas.height === nextH) {
         cached = canvasCaches[ci].canvas;
+        cachedSlot = canvasCaches[ci];
         break;
       }
     }
     if (cached) {
+      if (options.pinCache) pinnedCanvas = cachedSlot;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.drawImage(cached, 0, 0);
       lastPaint = {
@@ -445,8 +449,13 @@
     if (!slot) {
       slot = { key: cacheKey, canvas: document.createElement('canvas') };
       canvasCaches.push(slot);
-      if (canvasCaches.length > CANVAS_CACHE_MAX) canvasCaches.shift();
+      if (canvasCaches.length > CANVAS_CACHE_MAX) {
+        var evict = 0;
+        if (canvasCaches[0] === pinnedCanvas && canvasCaches.length > 1) evict = 1;
+        canvasCaches.splice(evict, 1);
+      }
     }
+    if (options.pinCache) pinnedCanvas = slot;
     if (slot.canvas.width !== nextW) slot.canvas.width = nextW;
     if (slot.canvas.height !== nextH) slot.canvas.height = nextH;
     var cacheCtx = slot.canvas.getContext('2d');
