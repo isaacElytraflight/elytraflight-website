@@ -430,16 +430,9 @@
     }
   }
 
-  /**
-   * Build the code box for one question. Called only for type:code, so
-   * other questions never create this DOM.
-   */
-  function mountCodeQuestion(card, item, hooks) {
-    hooks = hooks || {};
+  /** Build the code-box DOM for one question and return the live controls. */
+  function buildCodeBox(item, hooks, reveal, starter) {
     var q = item.q;
-    var reveal = !!hooks.reveal;
-    var starter = q.starter_code == null ? '' : String(q.starter_code);
-    if (item.text == null) item.text = starter;
     var box = el('div', { class: 'codebox', id: 'codeBox' });
     var head = el('div', { class: 'codebox-head' });
     head.append(el('span', { class: 'code-lang', id: 'codeLang', text: (getRunner(q.language) && getRunner(q.language).label) || q.language || 'Python' }));
@@ -476,26 +469,23 @@
       box.append(el('div', { class: 'code-pane-label', text: 'Reference solution' }));
       box.append(el('pre', { class: 'code-solution', id: 'codeSolution', text: q.solution_code }));
     }
-    card.append(box);
+    return { box: box, editor: editor, runBtn: runBtn, resetBtn: resetBtn, status: status, output: output, starter: starter };
+  }
+
+  /** Bind typing, run, reset, and check on a mounted code box. */
+  function bindCodeBox(parts, item, hooks, reveal) {
+    var editor = parts.editor;
+    var box = parts.box;
+    var output = parts.output;
+    var status = parts.status;
+    var runBtn = parts.runBtn;
+    var resetBtn = parts.resetBtn;
+    var q = item.q;
 
     function syncText() {
       item.text = editor.value;
       if (typeof hooks.onText === 'function') hooks.onText(item.text);
     }
-
-    editor.addEventListener('input', syncText);
-    editor.addEventListener('keydown', function (event) {
-      if (event.key === 'Tab') {
-        event.preventDefault();
-        editor.value = indentTextarea(editor, event.shiftKey);
-        syncText();
-        return;
-      }
-      if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-        event.preventDefault();
-        runCurrent(false);
-      }
-    });
 
     var localSeq = 0;
     function setBusy(busy) {
@@ -508,6 +498,14 @@
       status.textContent = busy ? 'Running…' : '';
     }
 
+    function paintRetry(result) {
+      item.codeRun = result;
+      setBusy(false);
+      paintRunResult(output, result);
+      var retry = output.querySelector('#codeRetryBtn');
+      if (retry) retry.addEventListener('click', function () { runCurrent(false); });
+    }
+
     function runCurrent(thenCheck) {
       if (reveal) return Promise.resolve(item.codeRun || null);
       syncText();
@@ -518,12 +516,8 @@
       output.replaceChildren();
       return runQuestion(q, ranSource).then(function (result) {
         if (seq !== localSeq || generation !== runGeneration) return result;
-        item.codeRun = result;
         item.codeRunSource = ranSource;
-        setBusy(false);
-        paintRunResult(output, result);
-        var retry = output.querySelector('#codeRetryBtn');
-        if (retry) retry.addEventListener('click', function () { runCurrent(false); });
+        paintRetry(result);
         if (thenCheck && typeof hooks.onCodeCheck === 'function') {
           if ((item.text || '') !== ranSource) {
             app.toast && app.toast('The code changed while it was running. Check again.');
@@ -542,19 +536,28 @@
           error: err && err.message ? String(err.message) : 'The code runner failed.',
           tests: []
         };
-        item.codeRun = result;
         item.codeRunSource = ranSource;
-        setBusy(false);
-        paintRunResult(output, result);
-        var retry = output.querySelector('#codeRetryBtn');
-        if (retry) retry.addEventListener('click', function () { runCurrent(false); });
+        paintRetry(result);
         return result;
       });
     }
 
+    editor.addEventListener('input', syncText);
+    editor.addEventListener('keydown', function (event) {
+      if (event.key === 'Tab') {
+        event.preventDefault();
+        editor.value = indentTextarea(editor, event.shiftKey);
+        syncText();
+        return;
+      }
+      if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+        event.preventDefault();
+        runCurrent(false);
+      }
+    });
     runBtn.addEventListener('click', function () { runCurrent(false); });
     resetBtn.addEventListener('click', function () {
-      editor.value = starter;
+      editor.value = parts.starter;
       item.codeRun = null;
       item.codeRunSource = '';
       syncText();
@@ -568,7 +571,22 @@
     if (hooks.focusInput && !reveal) {
       setTimeout(function () { editor.focus(); }, 0);
     }
-    return box;
+  }
+
+  /**
+   * Build the code box for one question. Called only for type:code, so
+   * other questions never create this DOM.
+   */
+  function mountCodeQuestion(card, item, hooks) {
+    hooks = hooks || {};
+    var q = item.q;
+    var reveal = !!hooks.reveal;
+    var starter = q.starter_code == null ? '' : String(q.starter_code);
+    if (item.text == null) item.text = starter;
+    var parts = buildCodeBox(item, hooks, reveal, starter);
+    card.append(parts.box);
+    bindCodeBox(parts, item, hooks, reveal);
+    return parts.box;
   }
 
   var api = {

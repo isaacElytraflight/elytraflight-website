@@ -465,134 +465,171 @@ function noteQuizTools() {
   const tutor = window.ElytraTutor;
   if (tutor && typeof tutor.clearDiscussion === 'function') tutor.clearDiscussion();
 }
-function fillQuestionBody(card, it, hooks) {
-  hooks = hooks || {};
+/** Drop the previous symbolic field before the next question body is built. */
+function releaseQuestionField() {
   if (fillQuestionBody.field && typeof fillQuestionBody.field.revert === 'function') {
     try { fillQuestionBody.field.revert(); } catch (e) { /* previous field already left the document */ }
   }
   fillQuestionBody.field = null;
+}
+
+/** Draw the single-choice option buttons for one question. */
+function fillMcBody(card, it, reveal, call) {
+  const box = app.el('div', { class: 'opts', role: 'group', 'aria-labelledby': 'qPrompt' });
+  it.opts.forEach((o, i) => {
+    let cls = 'opt';
+    if (reveal) { if (i === it.ci) cls += ' right'; else if (i === it.chosen) cls += ' wrong' } else if (i === it.chosen) cls += ' sel';
+    box.append(app.el('button', { class: cls, type: 'button', disabled: reveal, 'data-i': i, 'data-o': it.perm ? it.perm[i] : i, onclick: () => call('onMC', i) }, app.el('span', { class: 'k', text: 'ABCD'[i] }), app.el('span', { class: 'ot', math: o })));
+  });
+  card.append(box);
+}
+
+/** Draw the multi-select option buttons and the exact-set hint. */
+function fillMultiBody(card, it, reveal, showCheck, call) {
+  const q = it.q;
+  const box = app.el('div', { class: 'opts', role: 'group', 'aria-labelledby': 'qPrompt' });
+  it.opts.forEach((o, i) => {
+    const orig = it.perm[i];
+    const picked = it.picks.includes(i);
+    const key = q.correct_indices.includes(orig);
+    let cls = 'opt';
+    if (reveal) { if (key && picked) cls += ' right'; else if (picked || key) cls += ' wrong'; }
+    else if (picked) cls += ' sel';
+    box.append(app.el('button', { class: cls, type: 'button', disabled: reveal, 'data-i': i, 'aria-pressed': String(picked), onclick: () => call('onMulti', i) }, app.el('span', { class: 'tick', text: (picked || (reveal && key)) ? '✓' : '' }), app.el('span', { class: 'ot', math: o })));
+  });
+  card.append(box);
+  if (!reveal) {
+    if (showCheck) card.append(app.el('div', { class: 'numrow', style: 'margin-top:12px' }, app.el('button', { class: 'btn primary', id: 'checkBtn', onclick: () => call('onMultiCheck') }, 'Check selection')));
+    card.append(app.el('div', { class: 'kv', style: 'margin-top:8px', text: 'Select every correct option. The question counts only when the set is exact.' }));
+  }
+}
+
+/** Draw the ordered-step rows and the move-up / move-down controls. */
+function fillOrderBody(card, it, reveal, showCheck, call) {
+  const q = it.q;
+  const box = app.el('div', { class: 'ord', role: 'list', 'aria-labelledby': 'qPrompt' });
+  it.perm.forEach((orig, i) => {
+    box.append(app.el('div', { class: 'ordrow', role: 'listitem' },
+      app.el('span', { class: 'n', text: String(i + 1) }),
+      app.el('span', { class: 'tx', math: q.steps[orig] }),
+      app.el('span', { class: 'mv' },
+        app.el('button', { class: 'btn small', type: 'button', disabled: reveal || i === 0, 'aria-label': 'Move step up', onclick: () => call('onMove', i, -1) }, '↑'),
+        app.el('button', { class: 'btn small', type: 'button', disabled: reveal || i === it.perm.length - 1, 'aria-label': 'Move step down', onclick: () => call('onMove', i, 1) }, '↓'))));
+  });
+  card.append(box);
+  if (!reveal) {
+    if (showCheck) card.append(app.el('div', { class: 'numrow', style: 'margin-top:12px' }, app.el('button', { class: 'btn primary', id: 'checkBtn', onclick: () => call('onOrderCheck') }, 'Check order')));
+    card.append(app.el('div', { class: 'kv', style: 'margin-top:8px', text: 'Arrange the steps from first to last. The whole order has to be right.' }));
+  }
+}
+
+/** Draw the flawed-step buttons and, when present, the reason choices. */
+function fillErrorBody(card, it, reveal, showCheck, call) {
+  const q = it.q;
+  const box = app.el('div', { class: 'opts', role: 'group', 'aria-labelledby': 'qPrompt' });
+  q.steps.forEach((step, i) => {
+    let cls = 'opt';
+    if (reveal) { if (i === q.flaw_index) cls += ' right'; else if (i === it.chosen) cls += ' wrong'; }
+    else if (i === it.chosen) cls += ' sel';
+    box.append(app.el('button', { class: cls, type: 'button', disabled: reveal, 'data-i': i, onclick: () => call('onErrorStep', i) }, app.el('span', { class: 'k', text: String(i + 1) }), app.el('span', { class: 'ot', math: step })));
+  });
+  card.append(box);
+  if (q.reasons && q.reasons.length) {
+    card.append(app.el('div', { class: 'kv', style: 'margin:12px 0 8px', text: 'Why is that step wrong?' }));
+    const reasons = app.el('div', { class: 'opts', role: 'group', 'aria-label': 'Reason' });
+    it.reasonPerm.forEach((orig, i) => {
+      let cls = 'opt';
+      if (reveal) { if (orig === q.correct_reason) cls += ' right'; else if (i === it.reason) cls += ' wrong'; }
+      else if (i === it.reason) cls += ' sel';
+      reasons.append(app.el('button', { class: cls, type: 'button', disabled: reveal, onclick: () => { if (!reveal) call('onReason', i); } }, app.el('span', { class: 'k', text: 'ABCD'[i] || String(i + 1) }), app.el('span', { class: 'ot', math: q.reasons[orig] })));
+    });
+    card.append(reasons);
+    if (showCheck) card.append(app.el('div', { class: 'numrow', style: 'margin-top:12px' }, app.el('button', { class: 'btn primary', id: 'checkBtn', onclick: () => call('onErrorCheck') }, 'Check')));
+  }
+}
+
+/** Mount the symbolic formula field and keep `fillQuestionBody.field` current. */
+function fillSymbolicBody(card, it, hooks, reveal, showCheck, call) {
+  const q = it.q;
+  const host = app.el('span', { id: 'exprIn', class: 'formula-field', 'aria-label': 'Your expression' });
+  const initial = it.formulaLatex || it.text || '';
+  const field = app.mountFormulaField(host, {
+    value: initial,
+    disabled: reveal,
+    ariaLabel: 'Your expression',
+    fallbackClass: 'formula-fallback',
+    autoCommands: app.FORMULA_QUIZ_AUTO_COMMANDS,
+    onEdit: function () {
+      app.syncFormulaAnswer(it);
+      call('onText', it.text);
+    }
+  });
+  fillQuestionBody.field = field;
+  if (!reveal) {
+    host.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
+      // MathQuill commits a backslash command on Enter. Submitting here would drop it.
+      if (host.querySelector('.mq-latex-command-input')) return;
+      e.preventDefault();
+      if (showCheck) call('onExprCheck');
+    }, true);
+  }
+  const check = (showCheck || reveal) ? app.el('button', { class: 'btn primary', id: 'checkBtn', disabled: reveal, onclick: () => call('onExprCheck') }, 'Check') : null;
+  card.append(app.el('div', { class: 'numrow exprrow' }, host, check));
+  if (!reveal) {
+    const names = q.variables.map(v => v.name).join(', ');
+    const ranges = q.variables.map(v => `${v.name} from ${v.min} to ${v.max}`).join('; ');
+    card.append(app.el('div', { class: 'kv', style: 'margin-top:8px', text: `Use ${names}. + − * / ^ and parentheses. Functions: sqrt, abs, exp, ln, log, sin, cos, tan. pi and e are constants, log is the natural log, and 2e-3 is a number. Checked at random points (${ranges}).` }));
+    if (hooks.focusInput) setTimeout(() => { if (field && typeof field.focus === 'function') field.focus(); }, 0);
+  }
+}
+
+/** Draw the numeric answer field, optional unit, and tolerance hint. */
+function fillNumericBody(card, it, hooks, reveal, showCheck, call) {
+  const q = it.q;
+  const inp = app.el('input', { type: 'text', id: 'numIn', autocomplete: 'off', spellcheck: 'false', placeholder: 'Type a number', disabled: reveal, 'aria-label': 'Your answer' + (hasUnit(q.unit) ? ' in ' + app.mathPlain(q.unit) : '') });
+  inp.value = it.text;
+  inp.addEventListener('input', () => call('onText', inp.value));
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (showCheck) call('onNumCheck'); } });
+  const check = (showCheck || reveal) ? app.el('button', { class: 'btn primary', id: 'checkBtn', disabled: reveal, onclick: () => call('onNumCheck') }, 'Check') : null;
+  card.append(app.el('div', { class: 'numrow' }, inp, hasUnit(q.unit) ? app.el('span', { class: 'u', math: q.unit }) : null, check));
+  if (!reveal) {
+    card.append(app.el('div', { class: 'kv', style: 'margin-top:8px', text: `Plain numbers or scientific notation (like 2.5e-3) work. Accepted within ±${((q.tolerance != null ? q.tolerance : .02) * 100).toFixed(0)}%.` }));
+    if (hooks.focusInput) setTimeout(() => inp.focus(), 0);
+  }
+}
+
+/** Mount the code box when the runner loaded, or show a load-failure note. */
+function fillCodeBody(card, it, hooks, reveal, showCheck, call) {
+  if (typeof app.mountCodeQuestion === 'function') {
+    app.mountCodeQuestion(card, it, {
+      reveal: reveal,
+      showCheck: showCheck,
+      focusInput: !!hooks.focusInput,
+      onText: value => call('onText', value),
+      onCodeCheck: result => call('onCodeCheck', result)
+    });
+  } else {
+    card.append(app.el('div', { class: 'note warn', text: 'The code runner failed to load.' }));
+  }
+}
+
+/** Fill the question card for the current type, releasing any previous formula field. */
+function fillQuestionBody(card, it, hooks) {
+  hooks = hooks || {};
+  releaseQuestionField();
   const q = it.q;
   const reveal = !!hooks.reveal;
   const showCheck = !!hooks.showCheck;
   const call = (name, ...args) => { if (typeof hooks[name] === 'function') hooks[name](...args); };
-  if (q.type === 'mc') {
-    const box = app.el('div', { class: 'opts', role: 'group', 'aria-labelledby': 'qPrompt' });
-    it.opts.forEach((o, i) => {
-      let cls = 'opt';
-      if (reveal) { if (i === it.ci) cls += ' right'; else if (i === it.chosen) cls += ' wrong' } else if (i === it.chosen) cls += ' sel';
-      box.append(app.el('button', { class: cls, type: 'button', disabled: reveal, 'data-i': i, 'data-o': it.perm ? it.perm[i] : i, onclick: () => call('onMC', i) }, app.el('span', { class: 'k', text: 'ABCD'[i] }), app.el('span', { class: 'ot', math: o })));
-    });
-    card.append(box);
-  } else if (q.type === 'multi') {
-    const box = app.el('div', { class: 'opts', role: 'group', 'aria-labelledby': 'qPrompt' });
-    it.opts.forEach((o, i) => {
-      const orig = it.perm[i];
-      const picked = it.picks.includes(i);
-      const key = q.correct_indices.includes(orig);
-      let cls = 'opt';
-      if (reveal) { if (key && picked) cls += ' right'; else if (picked || key) cls += ' wrong'; }
-      else if (picked) cls += ' sel';
-      box.append(app.el('button', { class: cls, type: 'button', disabled: reveal, 'data-i': i, 'aria-pressed': String(picked), onclick: () => call('onMulti', i) }, app.el('span', { class: 'tick', text: (picked || (reveal && key)) ? '✓' : '' }), app.el('span', { class: 'ot', math: o })));
-    });
-    card.append(box);
-    if (!reveal) {
-      if (showCheck) card.append(app.el('div', { class: 'numrow', style: 'margin-top:12px' }, app.el('button', { class: 'btn primary', id: 'checkBtn', onclick: () => call('onMultiCheck') }, 'Check selection')));
-      card.append(app.el('div', { class: 'kv', style: 'margin-top:8px', text: 'Select every correct option. The question counts only when the set is exact.' }));
-    }
-  } else if (q.type === 'order') {
-    const box = app.el('div', { class: 'ord', role: 'list', 'aria-labelledby': 'qPrompt' });
-    it.perm.forEach((orig, i) => {
-      box.append(app.el('div', { class: 'ordrow', role: 'listitem' },
-        app.el('span', { class: 'n', text: String(i + 1) }),
-        app.el('span', { class: 'tx', math: q.steps[orig] }),
-        app.el('span', { class: 'mv' },
-          app.el('button', { class: 'btn small', type: 'button', disabled: reveal || i === 0, 'aria-label': 'Move step up', onclick: () => call('onMove', i, -1) }, '↑'),
-          app.el('button', { class: 'btn small', type: 'button', disabled: reveal || i === it.perm.length - 1, 'aria-label': 'Move step down', onclick: () => call('onMove', i, 1) }, '↓'))));
-    });
-    card.append(box);
-    if (!reveal) {
-      if (showCheck) card.append(app.el('div', { class: 'numrow', style: 'margin-top:12px' }, app.el('button', { class: 'btn primary', id: 'checkBtn', onclick: () => call('onOrderCheck') }, 'Check order')));
-      card.append(app.el('div', { class: 'kv', style: 'margin-top:8px', text: 'Arrange the steps from first to last. The whole order has to be right.' }));
-    }
-  } else if (q.type === 'error') {
-    const box = app.el('div', { class: 'opts', role: 'group', 'aria-labelledby': 'qPrompt' });
-    q.steps.forEach((step, i) => {
-      let cls = 'opt';
-      if (reveal) { if (i === q.flaw_index) cls += ' right'; else if (i === it.chosen) cls += ' wrong'; }
-      else if (i === it.chosen) cls += ' sel';
-      box.append(app.el('button', { class: cls, type: 'button', disabled: reveal, 'data-i': i, onclick: () => call('onErrorStep', i) }, app.el('span', { class: 'k', text: String(i + 1) }), app.el('span', { class: 'ot', math: step })));
-    });
-    card.append(box);
-    if (q.reasons && q.reasons.length) {
-      card.append(app.el('div', { class: 'kv', style: 'margin:12px 0 8px', text: 'Why is that step wrong?' }));
-      const reasons = app.el('div', { class: 'opts', role: 'group', 'aria-label': 'Reason' });
-      it.reasonPerm.forEach((orig, i) => {
-        let cls = 'opt';
-        if (reveal) { if (orig === q.correct_reason) cls += ' right'; else if (i === it.reason) cls += ' wrong'; }
-        else if (i === it.reason) cls += ' sel';
-        reasons.append(app.el('button', { class: cls, type: 'button', disabled: reveal, onclick: () => { if (!reveal) call('onReason', i); } }, app.el('span', { class: 'k', text: 'ABCD'[i] || String(i + 1) }), app.el('span', { class: 'ot', math: q.reasons[orig] })));
-      });
-      card.append(reasons);
-      if (showCheck) card.append(app.el('div', { class: 'numrow', style: 'margin-top:12px' }, app.el('button', { class: 'btn primary', id: 'checkBtn', onclick: () => call('onErrorCheck') }, 'Check')));
-    }
-  } else if (q.type === 'symbolic') {
-    const host = app.el('span', { id: 'exprIn', class: 'formula-field', 'aria-label': 'Your expression' });
-    const initial = it.formulaLatex || it.text || '';
-    const field = app.mountFormulaField(host, {
-      value: initial,
-      disabled: reveal,
-      ariaLabel: 'Your expression',
-      fallbackClass: 'formula-fallback',
-      autoCommands: app.FORMULA_QUIZ_AUTO_COMMANDS,
-      onEdit: function () {
-        app.syncFormulaAnswer(it);
-        call('onText', it.text);
-      }
-    });
-    fillQuestionBody.field = field;
-    if (!reveal) {
-      host.addEventListener('keydown', e => {
-        if (e.key !== 'Enter' || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
-        // MathQuill commits a backslash command on Enter. Submitting here would drop it.
-        if (host.querySelector('.mq-latex-command-input')) return;
-        e.preventDefault();
-        if (showCheck) call('onExprCheck');
-      }, true);
-    }
-    const check = (showCheck || reveal) ? app.el('button', { class: 'btn primary', id: 'checkBtn', disabled: reveal, onclick: () => call('onExprCheck') }, 'Check') : null;
-    card.append(app.el('div', { class: 'numrow exprrow' }, host, check));
-    if (!reveal) {
-      const names = q.variables.map(v => v.name).join(', ');
-      const ranges = q.variables.map(v => `${v.name} from ${v.min} to ${v.max}`).join('; ');
-      card.append(app.el('div', { class: 'kv', style: 'margin-top:8px', text: `Use ${names}. + − * / ^ and parentheses. Functions: sqrt, abs, exp, ln, log, sin, cos, tan. pi and e are constants, log is the natural log, and 2e-3 is a number. Checked at random points (${ranges}).` }));
-      if (hooks.focusInput) setTimeout(() => { if (field && typeof field.focus === 'function') field.focus(); }, 0);
-    }
-  } else if (q.type === 'numeric') {
-    const inp = app.el('input', { type: 'text', id: 'numIn', autocomplete: 'off', spellcheck: 'false', placeholder: 'Type a number', disabled: reveal, 'aria-label': 'Your answer' + (hasUnit(q.unit) ? ' in ' + app.mathPlain(q.unit) : '') });
-    inp.value = it.text;
-    inp.addEventListener('input', () => call('onText', inp.value));
-    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (showCheck) call('onNumCheck'); } });
-    const check = (showCheck || reveal) ? app.el('button', { class: 'btn primary', id: 'checkBtn', disabled: reveal, onclick: () => call('onNumCheck') }, 'Check') : null;
-    card.append(app.el('div', { class: 'numrow' }, inp, hasUnit(q.unit) ? app.el('span', { class: 'u', math: q.unit }) : null, check));
-    if (!reveal) {
-      card.append(app.el('div', { class: 'kv', style: 'margin-top:8px', text: `Plain numbers or scientific notation (like 2.5e-3) work. Accepted within ±${((q.tolerance != null ? q.tolerance : .02) * 100).toFixed(0)}%.` }));
-      if (hooks.focusInput) setTimeout(() => inp.focus(), 0);
-    }
-  } else if (q.type === 'code') {
-    if (typeof app.mountCodeQuestion === 'function') {
-      app.mountCodeQuestion(card, it, {
-        reveal: reveal,
-        showCheck: showCheck,
-        focusInput: !!hooks.focusInput,
-        onText: value => call('onText', value),
-        onCodeCheck: result => call('onCodeCheck', result)
-      });
-    } else {
-      card.append(app.el('div', { class: 'note warn', text: 'The code runner failed to load.' }));
-    }
-  } else {
-    card.append(app.el('div', { class: 'note warn', text: 'This question type cannot be graded in this build.' }));
-  }
+  if (q.type === 'mc') fillMcBody(card, it, reveal, call);
+  else if (q.type === 'multi') fillMultiBody(card, it, reveal, showCheck, call);
+  else if (q.type === 'order') fillOrderBody(card, it, reveal, showCheck, call);
+  else if (q.type === 'error') fillErrorBody(card, it, reveal, showCheck, call);
+  else if (q.type === 'symbolic') fillSymbolicBody(card, it, hooks, reveal, showCheck, call);
+  else if (q.type === 'numeric') fillNumericBody(card, it, hooks, reveal, showCheck, call);
+  else if (q.type === 'code') fillCodeBody(card, it, hooks, reveal, showCheck, call);
+  else card.append(app.el('div', { class: 'note warn', text: 'This question type cannot be graded in this build.' }));
 }
 
 function renderQuiz() {

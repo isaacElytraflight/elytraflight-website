@@ -26,8 +26,6 @@ function edgeColorVar(id) {
   const hex = app.chColor(app.getSkillColorIndex(id));
   return skyNightUI() ? lightenHex(hex) : hex;
 }
-/** Classic edge recolor is gone; night changes still refresh the sky bodies. */
-function applyEdgeColors() {}
 function nightEdgeColor(id) {
   const c = app.hex2rgb(app.chColor(app.getSkillColorIndex(id)));
   return 'rgba(' + c.map(v => Math.round(v + (255 - v) * 0.62)).join(',') + ',.82)';
@@ -160,11 +158,6 @@ function musicControls(quiz) {
   return app.el('span', { class: 'music-pref' }, btn, app.el('label', { class: 'sky-pref' }, 'Volume', vol));
 }
 
-/** Classic lights canvas is gone. Callers still invoke this after a view change. */
-function scheduleTreeCanvas() {}
-function onCanvasVisibility() {}
-
-app.applyEdgeColors = applyEdgeColors;
 app.applyMusicTransport = applyMusicTransport;
 app.edgeColorVar = edgeColorVar;
 app.installMusic = installMusic;
@@ -173,8 +166,6 @@ app.knownMusicVolume = knownMusicVolume;
 app.knownNightMode = knownNightMode;
 app.musicControls = musicControls;
 app.nightEdgeColor = nightEdgeColor;
-app.onCanvasVisibility = onCanvasVisibility;
-app.scheduleTreeCanvas = scheduleTreeCanvas;
 app.setMusicPref = setMusicPref;
 app.setMusicVolume = setMusicVolume;
 app.setNightPref = setNightPref;

@@ -425,24 +425,105 @@
     var limit = Number(config && config.timeLimitMs);
     session.timeLimitMs = Number.isFinite(limit) && limit > 0 ? limit : session.items.length * 90 * 1000;
 
+    bindSessionClock(session);
+    bindSessionAnswers(session);
+    bindSessionFinish(session);
+    return session;
+  }
+
+  /** Attach the countdown, save, and dispose methods to one exam session. */
+  function bindSessionClock(session) {
     session.remainingMs = function () {
       if (!session.endsAt) return session.timeLimitMs;
       return Math.max(0, session.endsAt - session.clock());
     };
-
     session.toJSON = function () {
       return recordFromSession(session);
     };
-
     session.persist = function () {
       if (session.status !== 'running' && session.status !== 'finished') return false;
       return saveExam(session);
     };
-
     session.clearSave = function () {
       clearExam({ storageKey: session.storageKey });
     };
+    session.stopTimer = function () {
+      if (!session._handle) return;
+      clearInterval(session._handle);
+      session._handle = null;
+      liveTimers = Math.max(0, liveTimers - 1);
+    };
+    session.arm = function () {
+      session.stopTimer();
+      if (session.status !== 'running') return;
+      session._handle = setInterval(function () { session.tick(); }, 250);
+      liveTimers += 1;
+    };
+    session.dispose = function () {
+      session.status = 'disposed';
+      session.stopTimer();
+      if (active === session) active = null;
+    };
+    session.tick = function () {
+      if (session.status !== 'running') return session.status;
+      if (session.remainingMs() > 0) {
+        if (session.onTick) session.onTick(session.remainingMs());
+        return 'running';
+      }
+      session.stopTimer();
+      if (session !== active || session.status !== 'running') return session.status;
+      if (session.onExpire) session.onExpire();
+      else session.finish('timeout');
+      return session.status;
+    };
+    session.start = function () {
+      if (session.status === 'disposed') return null;
+      if (!holdLock(session.storageKey)) return null;
+      var now = session.clock();
+      session.startedAt = now;
+      session.endsAt = now + session.timeLimitMs;
+      session.status = 'running';
+      session.result = null;
+      session.persist();
+      session.arm();
+      return session;
+    };
+  }
 
+  /** Attach answer, flag, and navigation methods to one exam session. */
+  function bindSessionAnswers(session) {
+    session.answer = function (index, patch) {
+      if (session.status !== 'running') return;
+      var item = session.items[index];
+      if (!item || !patch) return;
+      if (Object.prototype.hasOwnProperty.call(patch, 'chosen')) item.chosen = patch.chosen;
+      if (Object.prototype.hasOwnProperty.call(patch, 'picks') && Array.isArray(patch.picks)) item.picks = patch.picks.slice();
+      if (Object.prototype.hasOwnProperty.call(patch, 'text')) item.text = patch.text == null ? '' : String(patch.text);
+      if (Object.prototype.hasOwnProperty.call(patch, 'reason')) item.reason = patch.reason;
+      if (Object.prototype.hasOwnProperty.call(patch, 'perm') && Array.isArray(patch.perm)) item.perm = patch.perm.slice();
+      if (Object.prototype.hasOwnProperty.call(patch, 'touched')) item.touched = !!patch.touched;
+      session.persist();
+    };
+    session.flag = function (index) {
+      if (session.status !== 'running') return false;
+      var item = session.items[index];
+      if (!item) return false;
+      item.flagged = !item.flagged;
+      session.persist();
+      return item.flagged;
+    };
+    session.go = function (index) {
+      if (session.status !== 'running') return;
+      if (!Number.isInteger(index) || index < 0 || index >= session.items.length) return;
+      session.index = index;
+      session.persist();
+    };
+    session.next = function () { session.go(session.index + 1); };
+    session.prev = function () { session.go(session.index - 1); };
+  }
+
+  /** Attach submit, timeout grading, and finished-record adoption. */
+  function bindSessionFinish(session) {
     session.adoptFinished = function (record) {
       if (session.status === 'finished' || session.status === 'disposed') return session.result;
       session.stopTimer();
@@ -466,58 +547,6 @@
       releaseLock(session.storageKey);
       return session.result;
     };
-
-    session.stopTimer = function () {
-      if (!session._handle) return;
-      clearInterval(session._handle);
-      session._handle = null;
-      liveTimers = Math.max(0, liveTimers - 1);
-    };
-
-    session.arm = function () {
-      session.stopTimer();
-      if (session.status !== 'running') return;
-      session._handle = setInterval(function () { session.tick(); }, 250);
-      liveTimers += 1;
-    };
-
-    session.dispose = function () {
-      session.status = 'disposed';
-      session.stopTimer();
-      if (active === session) active = null;
-    };
-
-    session.answer = function (index, patch) {
-      if (session.status !== 'running') return;
-      var item = session.items[index];
-      if (!item || !patch) return;
-      if (Object.prototype.hasOwnProperty.call(patch, 'chosen')) item.chosen = patch.chosen;
-      if (Object.prototype.hasOwnProperty.call(patch, 'picks') && Array.isArray(patch.picks)) item.picks = patch.picks.slice();
-      if (Object.prototype.hasOwnProperty.call(patch, 'text')) item.text = patch.text == null ? '' : String(patch.text);
-      if (Object.prototype.hasOwnProperty.call(patch, 'reason')) item.reason = patch.reason;
-      if (Object.prototype.hasOwnProperty.call(patch, 'perm') && Array.isArray(patch.perm)) item.perm = patch.perm.slice();
-      if (Object.prototype.hasOwnProperty.call(patch, 'touched')) item.touched = !!patch.touched;
-      session.persist();
-    };
-
-    session.flag = function (index) {
-      if (session.status !== 'running') return false;
-      var item = session.items[index];
-      if (!item) return false;
-      item.flagged = !item.flagged;
-      session.persist();
-      return item.flagged;
-    };
-
-    session.go = function (index) {
-      if (session.status !== 'running') return;
-      if (!Number.isInteger(index) || index < 0 || index >= session.items.length) return;
-      session.index = index;
-      session.persist();
-    };
-    session.next = function () { session.go(session.index + 1); };
-    session.prev = function () { session.go(session.index - 1); };
-
     session.finish = function (reason) {
       if (session.status === 'finished' || session.status === 'disposed') return session.result;
       if (session._finishing) return session.result;
@@ -550,34 +579,6 @@
       return session.result;
     };
     session.submit = function (reason) { return session.finish(reason); };
-
-    session.tick = function () {
-      if (session.status !== 'running') return session.status;
-      if (session.remainingMs() > 0) {
-        if (session.onTick) session.onTick(session.remainingMs());
-        return 'running';
-      }
-      session.stopTimer();
-      if (session !== active || session.status !== 'running') return session.status;
-      if (session.onExpire) session.onExpire();
-      else session.finish('timeout');
-      return session.status;
-    };
-
-    session.start = function () {
-      if (session.status === 'disposed') return null;
-      if (!holdLock(session.storageKey)) return null;
-      var now = session.clock();
-      session.startedAt = now;
-      session.endsAt = now + session.timeLimitMs;
-      session.status = 'running';
-      session.result = null;
-      session.persist();
-      session.arm();
-      return session;
-    };
-
-    return session;
   }
 
   function create(items, config) {

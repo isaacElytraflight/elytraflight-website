@@ -120,10 +120,6 @@ function watchSurfaces() {
   document.addEventListener('skilltree-tutor-layout', syncTreeMount);
 }
 
-/** Classic cull is gone. Callers still invoke this after a view change. */
-function scheduleTreeCull() {}
-function watchWorldCamera() {}
-
 function goHome(anim) {
   if (app.ginkgoOwnsTree() && window.GinkgoLive) {
     window.GinkgoLive.home(!anim);
@@ -258,7 +254,6 @@ Object.defineProperty(app, "selectedBoxes", {
     enumerable: true,
     configurable: true
   });
-app.scheduleTreeCull = scheduleTreeCull;
 app.setupChrome = setupChrome;
 app.setupPanZoom = setupPanZoom;
 app.syncTreeMount = syncTreeMount;
@@ -289,6 +284,5 @@ Object.defineProperty(app, "view", {
     configurable: true
   });
 app.watchSurfaces = watchSurfaces;
-app.watchWorldCamera = watchWorldCamera;
 app.zoomAt = zoomAt;
 });

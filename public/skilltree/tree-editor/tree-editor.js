@@ -2005,6 +2005,133 @@
     return response.json();
   }
 
+  /** Fetch the catalog files and index universities, courses, and coming-soon skills. */
+  async function loadEditorCatalog(gen) {
+    var manifest = await fetchJson('../manifest.json');
+    if (gen !== applyGen) return false;
+    var collections = await fetchJson('../' + manifest.collections.file);
+    if (gen !== applyGen) return false;
+    var skillsDoc = await fetchJson('../' + manifest.skills.file);
+    if (gen !== applyGen) return false;
+    editorUniversities = universitiesFromCollections(collections);
+    catalog = indexCatalog(collections);
+    catalogPromise = Promise.resolve(catalog);
+    comingSoon = indexComingSoon(skillsDoc);
+    return true;
+  }
+
+  /** Load the published seed tree and keep a copy when it validates. */
+  async function loadEditorSeed(gen) {
+    var seed = await fetchJson('../tree-shape.json');
+    if (gen !== applyGen) return null;
+    var seeded = validateShape(seed, catalog);
+    if (gen !== applyGen) return null;
+    if (seeded.ok) {
+      seedShape = JSON.parse(JSON.stringify(seeded.shape));
+      seedNote = seeded.note || '';
+    } else {
+      seedShape = null;
+      seedNote = '';
+    }
+    return seeded;
+  }
+
+  /** Restore the saved university when it is still in the catalog, then refresh the picker. */
+  function restoreEditorUniversity() {
+    var savedUniversity = readSavedUniversity();
+    if (savedUniversity && editorUniversities.indexOf(savedUniversity) !== -1) {
+      editorUniversity = savedUniversity;
+    } else {
+      editorUniversity = '';
+    }
+    fillUniversityPicker();
+    syncDownloadLabel();
+  }
+
+  /**
+   * Choose the working shape from a university save, a base save, or the seed.
+   * Returns null when a newer boot or university switch cancelled this load.
+   */
+  async function chooseBootShape(gen, seeded) {
+    var savedText = readSaved();
+    var loaded = null;
+    var note = '';
+    var fromSave = false;
+    var bootSwitchGen;
+    if (editorUniversity) {
+      var override = null;
+      if (savedText) {
+        try { override = JSON.parse(savedText); } catch (err) { override = null; }
+      }
+      bootSwitchGen = universitySwitchGen;
+      var published = await fetchUniversityOverride(editorUniversity);
+      if (!override) override = published;
+      if (gen !== applyGen) return null;
+      if (bootSwitchGen !== universitySwitchGen) return null;
+      if (seedShape) {
+        if (looksLikeFullShape(override)) {
+          var savedFull = validateShape(override, catalog);
+          if (savedFull.ok) {
+            loaded = savedFull.shape;
+            note = savedFull.note;
+            fromSave = !!savedText;
+          }
+        } else {
+          var applied = universityWorkingShape(override);
+          var checkedApplied = applied ? validateShape(applied, catalog) : { ok: false };
+          if (checkedApplied.ok) {
+            loaded = checkedApplied.shape;
+            note = checkedApplied.note;
+            fromSave = !!savedText;
+          }
+        }
+      }
+    } else if (savedText) {
+      var saved = validateShape(savedText, catalog);
+      if (saved.ok) {
+        loaded = saved.shape;
+        note = saved.note;
+        fromSave = true;
+      }
+    }
+    if (!loaded) {
+      if (!seedShape) {
+        setStatus(seeded.error || 'Could not load the tree.');
+        finishStageBoot();
+        markReady();
+        return null;
+      }
+      loaded = editorUniversity ? universityWorkingShape(null) : JSON.parse(JSON.stringify(seedShape));
+      if (!note) note = seedNote;
+    }
+    if (gen !== applyGen) return null;
+    if (typeof bootSwitchGen === 'number' && bootSwitchGen !== universitySwitchGen) return null;
+    return { loaded: loaded, note: note, fromSave: fromSave };
+  }
+
+  /** Paint the chosen boot shape and report whether it came from a save. */
+  function paintBootedShape(choice) {
+    finishStageBoot();
+    shape = choice.loaded;
+    undo = [];
+    selected = null;
+    arm = null;
+    rebuildPreview();
+    R.drawSky(svg, svg.clientWidth, svg.clientHeight);
+    paintAll();
+    fit();
+    autosave();
+    var lead = choice.fromSave ? 'Restored the saved tree.' : 'Seed tree loaded.';
+    if (loadError) {
+      var fallback = choice.fromSave ? 'Restored the saved tree instead.' : 'Showing the seed tree instead.';
+      setStatus(loadError + ' ' + fallback);
+    } else {
+      setStatus(choice.note ? lead + ' ' + choice.note : lead);
+    }
+    markReady();
+  }
+
+  /** Load the catalog, seed, and saved editor tree, then paint the first frame. */
   async function boot() {
     var gen = ++applyGen;
     bootSerial++;
@@ -2012,111 +2139,19 @@
     markLoading();
     setStatus('Loading the tree…');
     try {
-      var manifest = await fetchJson('../manifest.json');
-      if (gen !== applyGen) return;
-      var collections = await fetchJson('../' + manifest.collections.file);
-      if (gen !== applyGen) return;
-      var skillsDoc = await fetchJson('../' + manifest.skills.file);
-      if (gen !== applyGen) return;
-      editorUniversities = universitiesFromCollections(collections);
-      catalog = indexCatalog(collections);
-      catalogPromise = Promise.resolve(catalog);
-      comingSoon = indexComingSoon(skillsDoc);
+      if (!(await loadEditorCatalog(gen))) return;
       R.drawSky(svg, svg.clientWidth, svg.clientHeight);
       if (drainPendingLoad()) {
         markReady();
         return;
       }
       if (gen !== applyGen) return;
-      var seed = await fetchJson('../tree-shape.json');
-      if (gen !== applyGen) return;
-      var seeded = validateShape(seed, catalog);
-      if (gen !== applyGen) return;
-      if (seeded.ok) {
-        seedShape = JSON.parse(JSON.stringify(seeded.shape));
-        seedNote = seeded.note || '';
-      } else {
-        seedShape = null;
-        seedNote = '';
-      }
-      var savedUniversity = readSavedUniversity();
-      if (savedUniversity && editorUniversities.indexOf(savedUniversity) !== -1) {
-        editorUniversity = savedUniversity;
-      } else {
-        editorUniversity = '';
-      }
-      fillUniversityPicker();
-      syncDownloadLabel();
-      var savedText = readSaved();
-      var loaded = null;
-      var note = '';
-      var fromSave = false;
-      if (editorUniversity) {
-        var override = null;
-        if (savedText) {
-          try { override = JSON.parse(savedText); } catch (err) { override = null; }
-        }
-        var bootSwitchGen = universitySwitchGen;
-        var published = await fetchUniversityOverride(editorUniversity);
-        if (!override) override = published;
-        if (gen !== applyGen) return;
-        if (bootSwitchGen !== universitySwitchGen) return;
-        if (seedShape) {
-          if (looksLikeFullShape(override)) {
-            var savedFull = validateShape(override, catalog);
-            if (savedFull.ok) {
-              loaded = savedFull.shape;
-              note = savedFull.note;
-              fromSave = !!savedText;
-            }
-          } else {
-            var applied = universityWorkingShape(override);
-            var checkedApplied = applied ? validateShape(applied, catalog) : { ok: false };
-            if (checkedApplied.ok) {
-              loaded = checkedApplied.shape;
-              note = checkedApplied.note;
-              fromSave = !!savedText;
-            }
-          }
-        }
-      } else if (savedText) {
-        var saved = validateShape(savedText, catalog);
-        if (saved.ok) {
-          loaded = saved.shape;
-          note = saved.note;
-          fromSave = true;
-        }
-      }
-      if (!loaded) {
-        if (!seedShape) {
-          setStatus(seeded.error || 'Could not load the tree.');
-          finishStageBoot();
-          markReady();
-          return;
-        }
-        loaded = editorUniversity ? universityWorkingShape(null) : JSON.parse(JSON.stringify(seedShape));
-        if (!note) note = seedNote;
-      }
-      if (gen !== applyGen) return;
-      if (typeof bootSwitchGen === 'number' && bootSwitchGen !== universitySwitchGen) return;
-      finishStageBoot();
-      shape = loaded;
-      undo = [];
-      selected = null;
-      arm = null;
-      rebuildPreview();
-      R.drawSky(svg, svg.clientWidth, svg.clientHeight);
-      paintAll();
-      fit();
-      autosave();
-      var lead = fromSave ? 'Restored the saved tree.' : 'Seed tree loaded.';
-      if (loadError) {
-        var fallback = fromSave ? 'Restored the saved tree instead.' : 'Showing the seed tree instead.';
-        setStatus(loadError + ' ' + fallback);
-      } else {
-        setStatus(note ? lead + ' ' + note : lead);
-      }
-      markReady();
+      var seeded = await loadEditorSeed(gen);
+      if (!seeded) return;
+      restoreEditorUniversity();
+      var choice = await chooseBootShape(gen, seeded);
+      if (!choice) return;
+      paintBootedShape(choice);
     } catch (err) {
       if (gen !== applyGen) return;
       setStatus('Could not load the tree.');
