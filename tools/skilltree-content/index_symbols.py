@@ -29,6 +29,9 @@ one hit exits 0 even when other names missed.
 
 `--pack` accepts `file:sym`, `file:sym1,sym2`, repeated `file:sym`, and bare
 symbols after a `file:sym` (those bare names stay in that same file).
+A CSS file, or any other file with no indexed symbols, is a clean success:
+`--pack skilltree.css` and `--lookup skilltree.css` print a short note and
+exit 0 instead of treating the filename as a missing symbol.
 """
 import os
 import sys
@@ -1007,6 +1010,69 @@ def file_matches(path, file_part):
     return path == file_part or path.endswith("/" + file_part)
 
 
+def query_file_part(query):
+    """File token from `file`, `file:symbol`, or a public/skilltree path."""
+    text = (query or "").replace("\\", "/").strip()
+    if not text:
+        return ""
+    if ":" in text:
+        text = text.split(":", 1)[0]
+    return text
+
+
+def resolve_root_file(root, file_part):
+    """Disk path and display path when `file_part` names a file under `root`."""
+    if not file_part:
+        return None
+    file_part = file_part.replace("\\", "/")
+    candidates = []
+    if os.path.isabs(file_part):
+        candidates.append(file_part)
+    candidates.append(os.path.join(root, os.path.basename(file_part)))
+    candidates.append(os.path.join(root, file_part))
+    if file_part.startswith("public/skilltree/"):
+        candidates.append(os.path.join(root, file_part[len("public/skilltree/"):]))
+    seen = set()
+    for candidate in candidates:
+        real = os.path.abspath(candidate)
+        if real in seen:
+            continue
+        seen.add(real)
+        if os.path.isfile(real):
+            return real, display_for(root, real)
+    return None
+
+
+def file_symbol_count(symbols, display):
+    """How many indexed symbols belong to `display`."""
+    return sum(1 for item in symbols if item.path == display)
+
+
+def unindexed_file_note(display):
+    """Stdout note for a file the index does not cover."""
+    return f"## {display} no indexed symbols\n"
+
+
+def unindexed_file_query(symbols, root, query):
+    """Display path when `query` names a file that exists and has no symbols.
+
+    CSS files are never indexed. An empty or non-JS file is the same case.
+    A JS file that does have symbols is not this case: a missing name in that
+    file is still a miss.
+    """
+    file_part = query_file_part(query)
+    resolved = resolve_root_file(root, file_part)
+    if not resolved:
+        return None
+    _disk, display = resolved
+    if file_symbol_count(symbols, display) == 0:
+        return display
+    # A bare CSS name is never a symbol, even if some other file used that text.
+    if file_part.endswith(".css"):
+        return display
+    return None
+
+
 def resolve_query(symbols, query):
     """Symbols for `file:name` or a bare name."""
     if ":" in query:
@@ -1034,6 +1100,10 @@ def pack_symbols(symbols, queries, root, include_all):
     queries = expand_queries(queries)
     chunks = []
     for query in queries:
+        unindexed = unindexed_file_query(symbols, root, query)
+        if unindexed:
+            chunks.append(unindexed_file_note(unindexed).rstrip("\n"))
+            continue
         matches = resolve_query(symbols, query)
         if not matches:
             raise PackError(1, f"context pack: no symbol for {query}")
@@ -1126,17 +1196,23 @@ def main(argv=None):
             return 2
         rows = []
         missing = []
+        notes = []
         for name in expand_queries(names):
+            unindexed = unindexed_file_query(symbols, root, name)
+            if unindexed:
+                notes.append(unindexed_file_note(unindexed))
+                continue
             matches = resolve_query(symbols, name)
             if not matches:
                 missing.append(name)
             rows.extend(matches)
         for name in missing:
             print("index_symbols: no symbol for " + name, file=sys.stderr)
-        if not rows:
+        if not rows and not notes:
             return 1
-        emit("".join(format_lookup_row(item, root) for item in rows), out_path)
+        emit("".join(notes) + "".join(format_lookup_row(item, root) for item in rows), out_path)
         # Partial hits succeed: unknown CSS ids must not hide the symbols that matched.
+        # A CSS file with no symbols is a hit of its own and also exits 0.
         return 0
     try:
         text = pack_symbols(symbols, names, root, include_all)

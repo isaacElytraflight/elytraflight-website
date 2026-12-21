@@ -51,6 +51,7 @@ Run a targeted UI test with one command. It installs `puppeteer-core` if missing
 
 ```bash
 bash tools/skilltree-content/ui_test.sh '<test name regex>' ['<another regex>' ...]
+bash tools/skilltree-content/ui_test.sh --all                 # full browser suite, 600s timeout
 bash tools/skilltree-content/ui_test.sh --list [word]      # filename and full test names
 ```
 
@@ -63,7 +64,7 @@ bash tools/skilltree-content/context_pack.sh ginkgo-live.js:hitAt,frameScope
 bash tools/skilltree-content/show.sh public/skilltree/skilltree-quiz.js renderQuiz
 ```
 
-`--lookup` prints the file and a one-line module role. An unknown CSS id is one miss; other names in the same call still print, and the command exits 0 when any name hit. A non-zero `ui_test.sh` run prints the failing test name and a short assertion/stack tail; the full transcript stays in the log.
+`--lookup` prints the file and a one-line module role. An unknown CSS id is one miss; other names in the same call still print, and the command exits 0 when any name hit. A CSS file, or any file with no indexed symbols, prints a short note and exits 0. A non-zero `ui_test.sh` run prints the failing test name and a short assertion/stack tail; the full transcript stays in the log.
 
 **Writing a UI test.** `public/skilltree/tests/test.js` is the runner. It loads `harness.js` and the feature files below, in the original order. `node test.js` and `ui_test.sh '<regex>'` still enter through `test.js`. Add a test in the feature file for that behavior, in the phase the runner already calls. Shape: `await test('name', async () => { const p = await newPage(seed, opts); ... await p._ctx.close(); });`
 
@@ -228,7 +229,7 @@ Row order (balanced, adventurous, methodical) is computed by `assignRowLayers` i
 | `skilltree/figure_bounds.py` | Figure size gate. |
 | `skilltree/verify_harness.py` | Shared numeric and symbolic checker. Batch verifiers are `skilltree/verify_<batch>.py`. New batches copy `skilltree/verify_eecs127_eb1.py`. |
 
-New batches copy `tools/skilltree-content/eecs127_eb1_gen.py` and `skilltree/verify_eecs127_eb1.py`. Leave `nlo_nb2_gen.py`, `skilltree/verify_nlo_nb2.py`, and the `batch2a` / `batch2b` files as history. The verifier must not import the generator.
+New batches copy `tools/skilltree-content/eecs127_eb1_gen.py` and `skilltree/verify_eecs127_eb1.py`. Leave `nlo_nb2_gen.py`, `skilltree/verify_nlo_nb2.py`, and the remaining `batch2a` / `batch2b` files as history. The old `batch2a_validate.py` / `batch2b_validate.py` copies and `skilltree/gen/validate_bank.py` were removed; they still carried `LEAF_PREVIEW_ALLOWED`. The verifier must not import the generator.
 
 Always pass the pull request number to `wait_bugbot.sh`. On `TOO_LARGE` (exit 3) do not merge; stop and report to the owner.
 
@@ -291,6 +292,6 @@ The offline demo is the other rebuild: `python3 skilltree/app/build_app.py` writ
 
 ## Tooling
 
-`bash tools/skilltree-content/bump_tokens.sh` fetches `origin` and rewrites `?v=` tokens in `public/skilltree/index.html` to content hashes. It skips any asset whose token already differs from `origin/main`, so a second run on the same branch is a no-op. A scratch `index.html` path still rewrites every token. It prints bumped, skipped, and unchanged assets.
+`bash tools/skilltree-content/bump_tokens.sh` rewrites `?v=` tokens in `public/skilltree/index.html` to the current content hashes, including tokens inside `#ginkgoAssets` and `#lazyAssets`. A second edit on the same branch still updates every changed file. A re-run is a no-op when every hash already matches. It prints bumped and unchanged assets.
 
 `bash tools/skilltree-content/sync_main.sh [--batch <id>]` runs `git fetch origin && git merge origin/main`. Conflicts only in `docs/content-versions.json`, `docs/catalog-snapshot.json`, `docs/CHANGELOG.md`, and `docs/cs189-content-batches.md` take main's copy. Regeneration runs `build.py`, `node public/skilltree/tests/write-catalog-snapshot.js`, and `write_batch_docs.py --batch <id>` (`--batch` is required then). The CS 189 plan has no generator: main's copy is kept and the branch copy path is printed. A failed regeneration aborts the merge. Any other conflict aborts and lists the files.
