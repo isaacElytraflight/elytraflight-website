@@ -318,8 +318,6 @@ function tourTight() {
 }
 function tourChromeRefresh() {
   if (app.panelOpen()) app.placePanel();
-  app.scheduleTreeCanvas();
-  app.scheduleTreeCull();
   if (tourActive) tourLayout();
 }
 function tourHoldChrome() {

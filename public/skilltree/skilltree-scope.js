@@ -536,8 +536,6 @@ function refreshAll(opts) {
   app.applyGridFilter();
   syncScopePicker();
   app.renderTodo();
-  app.scheduleTreeCanvas();
-  app.scheduleTreeCull();
   app.syncPlaceButton();
   const planBox = app.$('planResults');
   if (planBox) {
@@ -571,6 +569,7 @@ function renderStats() {
 }
 
 let uiCache = null;
+/** Drop the in-memory `skilltree.ui.v1` cache so the next `readUi` reloads storage. */
 function invalidateUiCache() {
   uiCache = null;
 }
@@ -631,8 +630,6 @@ function setView(v, opts) {
   if (v === 'grid') app.ensureGrid();
   else if (typeof app.releaseGrid === 'function') app.releaseGrid();
   app.applyGridFilter();
-  app.scheduleTreeCanvas();
-  app.scheduleTreeCull();
   app.syncSkyBodies();
   if (app.tourActive) app.tourLayout();
 }
