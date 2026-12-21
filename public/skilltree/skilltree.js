@@ -326,7 +326,8 @@ async function init() {
   }
   await Promise.resolve(app.resumeSavedExam());
   app.syncTreeMount();
-  await Promise.resolve(app.maybeAutoTour());
+  try { await Promise.resolve(app.maybeAutoTour()); }
+  catch (e) { /* a failed tour load must not block tourReady or the leaderboard */ }
   if (window.__skillgrove) window.__skillgrove.tourReady = true;
   if (!app.profileStandalone()) {
     const kickLeaderboard = () => { Promise.resolve(app.loadLeaderboard()).catch(() => {}); };

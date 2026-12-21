@@ -283,7 +283,7 @@
           root.SkillgroveMusic.noteGesture();
         }
         if (typeof app.installMusic === 'function') app.installMusic();
-      }).catch(function () { /* a later gesture can retry */ });
+      }).catch(function () { armMusicGesture(); });
     };
     document.addEventListener('pointerdown', go, true);
     document.addEventListener('keydown', go, true);

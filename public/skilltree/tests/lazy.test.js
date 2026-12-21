@@ -21,6 +21,7 @@ async function boot(ctx) {
     assert,
     newPage,
     waitForAppReady,
+    openSkill,
     test,
   } = ctx;
 
@@ -121,6 +122,59 @@ async function boot(ctx) {
     assert.strictEqual(retry.leftover, false, 'failed script tag should be removed');
     assert.strictEqual(retry.again, 'fail');
     assert.strictEqual(missing.length, 2, 'concurrent failure shares one request, and retry fetches again');
+    await p._ctx.close();
+  });
+
+  await test('a failed music load can retry on the next gesture', async () => {
+    const p = await newPage();
+    await waitForAppReady(p);
+    await p.evaluate(() => {
+      const head = document.head;
+      const append = head.appendChild.bind(head);
+      window.__restoreAppend = () => { head.appendChild = append; };
+      head.appendChild = function (node) {
+        if (node && node.tagName === 'SCRIPT' && String(node.src || '').includes('music.js')) {
+          node.src = 'missing-music.js';
+          window.__restoreAppend();
+        }
+        return append(node);
+      };
+    });
+    await p.keyboard.press('End');
+    await new Promise(resolve => setTimeout(resolve, 400));
+    assert.strictEqual(await p.evaluate(() => !!window.SkillgroveMusic), false);
+    await p.keyboard.press('End');
+    await p.waitForFunction(() => window.SkillgroveMusic, { timeout: 8000 });
+    await p._ctx.close();
+  });
+
+  await test('a second quiz start during the runtime load does not open twice', async () => {
+    const p = await newPage();
+    await waitForAppReady(p);
+    await openSkill(p, 'bode');
+    const report = await p.evaluate(async () => {
+      const app = window.SkillgroveApp;
+      const real = app.ensureQuizRuntime;
+      let release;
+      const gate = new Promise(resolve => { release = resolve; });
+      let calls = 0;
+      app.ensureQuizRuntime = function () {
+        calls += 1;
+        return gate.then(() => real());
+      };
+      const first = app.doStartQuiz('bode', 1, 'practice');
+      const second = app.doStartQuiz('bode', 1, 'practice');
+      release();
+      await Promise.all([first, second]);
+      return {
+        calls: calls,
+        open: document.getElementById('quiz').classList.contains('open'),
+        epoch: app.quizEpoch
+      };
+    });
+    assert.strictEqual(report.calls, 1, 'the second start should wait out the first runtime load');
+    assert.strictEqual(report.open, true);
+    assert.strictEqual(report.epoch, 1);
     await p._ctx.close();
   });
 }
