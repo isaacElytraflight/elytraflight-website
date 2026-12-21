@@ -95,10 +95,10 @@ Round-4 `preview` targets are other live skill ids. There is no per-leaf allowli
 
 ## Before you push
 
-Put a states × disruptions table in the pull request. States are the modes and data shapes the change touches. Disruptions are reload, a second tab, timeout, a failed save, a late async reply, and a second call. Each cell is the outcome. Add a test for any surprising cell.
+Put a states × disruptions table in the pull request. States are the modes and data shapes the change touches. Disruptions are reload, a second tab, timeout, a failed save, a late async reply, and a second call. Each cell is the outcome. Verify every cell in code (do not treat the table as prose) and add a targeted test for every non-trivial cell.
 
-For each new toggle, mode, or lifecycle path, note what it tears down and what a second call, a reload, or a hidden document does. Add one second-call test.
+For each new toggle, mode, or lifecycle path, note what it tears down and what a second call, a reload, or a hidden document does. Add one second-call test. Re-check generation, mount, and cancellation state after every `await`.
 
-Then walk the **Pre-push checklist** in `docs/agent-map.md` for the areas this change touches (figures, hit testing, loads and saves, scale, tour and panel, audio, parsers, Supabase, content wording). Those checks are situational; do them only when the change touches that area.
+Then walk the **Pre-push checklist** in `docs/agent-map.md` for every area this change touches (figures, hit testing, saved sessions/prefs, caches/snapshots, camera flights, `pointercancel`, CSS/night/MathQuill, keyboard focus, loads and saves, scale, tour and panel, audio, parsers, Supabase, file splits/gates, content wording). Those checks are situational; do them only when the change touches that area.
 
 There is no Bugbot round cap. On `FINDINGS`, fix and run `wait_bugbot.sh` again until the latest head is clean. Stop on `TIMEOUT` or `TOO_LARGE` (exit 3). A finding in a file you did not author that arrived via merge: reply `out of scope, arrived via merge`.

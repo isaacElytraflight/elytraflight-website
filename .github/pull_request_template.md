@@ -1,5 +1,9 @@
 ## What changed
 
+## Design rationale
+
+Why this approach, and what alternatives were rejected (per `AGENTS.md` Engineering standard).
+
 ## How you checked it
 
 ## Content
@@ -20,3 +24,9 @@ If this pull request edits banks, explainers, or the skill graph, confirm:
 ## Secrets
 
 - [ ] This pull request contains no service-role key, no production credential, and no learner data.
+
+## Agent notes
+
+- Easiest part:
+- Hardest thing to understand as an agent:
+- One concrete docs or tooling change that would have saved calls:
