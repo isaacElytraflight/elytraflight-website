@@ -446,7 +446,7 @@ async function tutorUsage(ctx) {
         const frame = document.querySelector(frameSel);
         const svg = document.querySelector(svgSel);
         const titles = Array.from(frame.querySelectorAll('.chart-y-title')).map(node => node.textContent);
-        const axisTicks = Array.from(frame.querySelectorAll('.chart-y')).map(axis =>
+        const axisTicks = Array.from(frame.querySelectorAll('.chart-y-ticks')).map(axis =>
           Array.from(axis.querySelectorAll('.chart-y-tick')).map(node => ({
             text: node.textContent,
             value: node.getAttribute('data-tick'),
@@ -476,6 +476,26 @@ async function tutorUsage(ctx) {
         ticks.forEach((tick, i) => {
           ticks.forEach((other, j) => { if (j > i && overlap(tick.box, other.box)) tickOverlap += 1; });
         });
+        const leftTicks = Array.from(frame.querySelectorAll('.chart-y-ticks-left .chart-y-tick'));
+        const grids = Array.from(svg.querySelectorAll('.chart-grid'));
+        let tickMiss = 0;
+        leftTicks.forEach((tick, i) => {
+          if (!grids[i]) { tickMiss += 1; return; }
+          const tickMid = (box(tick).top + box(tick).bottom) / 2;
+          const gridMid = (box(grids[i]).top + box(grids[i]).bottom) / 2;
+          if (Math.abs(tickMid - gridMid) > 3) tickMiss += 1;
+        });
+        const rightTicks = frame.querySelector('.chart-y-ticks-right');
+        const rightTitle = frame.querySelector('.chart-y-title-right');
+        let rightOrderOk = true;
+        if (rightTicks && rightTitle) {
+          const tickBox = box(rightTicks);
+          const titleBox = box(rightTitle);
+          const phone = window.innerWidth <= 600;
+          rightOrderOk = phone
+            ? titleBox.bottom <= tickBox.top + 2
+            : titleBox.left >= tickBox.right - 1;
+        }
         return {
           titles: titles,
           ticks: ticks.map(tick => tick.text),
@@ -485,6 +505,8 @@ async function tutorUsage(ctx) {
           labelOverlap: labelOverlap,
           plotOverlap: plotOverlap,
           tickOverlap: tickOverlap,
+          tickMiss: tickMiss,
+          rightOrderOk: rightOrderOk,
           lineBox: lineBox,
           svgWidth: svgBox.width
         };
@@ -512,6 +534,9 @@ async function tutorUsage(ctx) {
     assert.strictEqual(snap.users.labelOverlap, 0, label + ' users labels overlap each other');
     assert.strictEqual(snap.spend.tickOverlap, 0, label + ' spend ticks overlap');
     assert.strictEqual(snap.users.tickOverlap, 0, label + ' users ticks overlap');
+    assert.strictEqual(snap.spend.tickMiss, 0, label + ' spend ticks miss gridlines');
+    assert.strictEqual(snap.users.tickMiss, 0, label + ' users ticks miss gridlines');
+    assert.strictEqual(snap.spend.rightOrderOk, true, label + ' cumulative title order');
     snap.spend.ticks.forEach(text => assert.ok(text.charAt(0) === '$', label + ' spend tick ' + text));
     snap.users.ticks.forEach(text => assert.ok(/^\d+$/.test(text), label + ' users tick ' + text));
     assert.ok(snap.overflow <= 1, label + ' overflow ' + snap.overflow);

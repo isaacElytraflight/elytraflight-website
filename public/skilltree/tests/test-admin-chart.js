@@ -81,4 +81,22 @@ const rich = Chart.chartScale(0.5, 'usd');
 assert.ok(rich.max >= 0.5);
 assert.ok(rich.ticks.indexOf(0.5) >= 0 || rich.max >= 0.5);
 
+function assertLabelsMatchTicks(scale) {
+  const labels = scale.ticks.map(tick => Chart.formatChartTick(tick, 'usd', scale));
+  assert.strictEqual(new Set(labels).size, labels.length, labels.join(','));
+  scale.ticks.forEach((tick, i) => {
+    const parsed = Number(String(labels[i]).replace(/[$,]/g, ''));
+    assert.ok(Math.abs(parsed - tick) < 1e-12, labels[i] + ' != ' + tick);
+  });
+}
+
+[0.08, 0.1, 0.008, 1e-6, 2e-6].forEach(max => {
+  const scale = Chart.chartScale(max, 'usd');
+  assertScale(max, 'usd');
+  assertLabelsMatchTicks(scale);
+});
+assertLabelsMatchTicks({ max: 0.1, step: 0.025, ticks: [0, 0.025, 0.05, 0.075, 0.1] });
+assertLabelsMatchTicks({ max: 0.01, step: 0.0025, ticks: [0, 0.0025, 0.005, 0.0075, 0.01] });
+assertLabelsMatchTicks({ max: 1e-6, step: 2.5e-7, ticks: [0, 2.5e-7, 5e-7, 7.5e-7, 1e-6] });
+
 console.log('admin chart tick scaling: ok');

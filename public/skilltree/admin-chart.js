@@ -105,17 +105,34 @@
   }
 
   /**
-   * Format a USD tick. Small steps keep enough decimals that labels stay unique.
+   * Decimal places needed to print `step` exactly, including 2.5-family steps
+   * such as 0.025. Caps at 12 so a pathological step cannot explode the label.
+   */
+  function decimalsForStep(step) {
+    const size = Math.abs(Number(step));
+    if (!(size > 0) || !Number.isFinite(size)) return 2;
+    for (let digits = 0; digits <= 12; digits++) {
+      const scaled = size * Math.pow(10, digits);
+      if (Math.abs(scaled - Math.round(scaled)) <= 1e-8 * Math.max(1, Math.abs(scaled))) return digits;
+    }
+    return 12;
+  }
+
+  /**
+   * Format a USD tick. The step decides the decimal count so a 2.5-family
+   * gap such as 0.025 or 2.5e-7 never rounds onto a neighbor.
    */
   function formatUsdTick(value, scale) {
     const n = Number(value);
     if (!Number.isFinite(n)) return '—';
     const ticks = scale && Array.isArray(scale.ticks) ? scale.ticks : [0, 1];
-    const gap = minPositiveGap(ticks);
+    const gap = scale && Number.isFinite(scale.step) && scale.step > 0
+      ? scale.step
+      : minPositiveGap(ticks);
     const axisMax = scale && Number.isFinite(scale.max) ? scale.max : Math.abs(n);
-    let decimals = 2;
-    if (gap >= 1 && axisMax >= 10 && Math.abs(n - Math.round(n)) < 1e-9) decimals = 0;
-    if (gap < 0.01) decimals = Math.min(6, Math.max(2, Math.ceil(-Math.log10(gap) - 1e-12)));
+    let decimals = decimalsForStep(gap);
+    const needsCents = axisMax < 10 || ticks.some(tick => Math.abs(tick - Math.round(tick)) > 1e-9);
+    if (needsCents) decimals = Math.max(decimals, 2);
     const body = Math.abs(n).toLocaleString('en-US', {
       minimumFractionDigits: decimals,
       maximumFractionDigits: decimals

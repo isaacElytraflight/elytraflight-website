@@ -235,28 +235,54 @@ function plotY(value, scaleMax, height, padY, plotH) {
 }
 
 /**
- * Build one HTML y-axis: a rotated title with units and tick labels from
- * top to bottom. Labels sit outside the SVG so they stay readable when the
- * chart viewBox shrinks on a phone.
+ * Percent from the top of the SVG viewBox to a tick's gridline.
+ * Matches chartSvg: height 220, padY 16.
  */
-function chartAxis(scale, title, kind, side) {
+function tickTopPercent(tick, scaleMax) {
+  const height = 220;
+  const padY = 16;
+  const plotH = height - padY * 2;
+  const ratio = scaleMax > 0 ? Math.max(0, Math.min(1, Number(tick) / scaleMax)) : 0;
+  const y = padY + (1 - ratio) * plotH;
+  return (y / height) * 100;
+}
+
+/**
+ * Axis title with units. Desktop CSS rotates it; phone CSS leaves it horizontal
+ * so a long title cannot grow the plot row past the SVG.
+ */
+function chartAxisTitle(title, side) {
+  return el('div', {
+    class: 'chart-y-title chart-y-title-' + side,
+    text: title
+  });
+}
+
+/**
+ * Tick labels placed on the same y as the SVG gridlines. Absolute positions
+ * keep each label centered on its line instead of stretching with space-between.
+ */
+function chartAxisTicks(scale, kind, side) {
   const api = chartApi();
-  const ticks = scale.ticks.slice().reverse();
-  const col = el('div', { class: 'chart-y-ticks' });
-  ticks.forEach(tick => {
+  const col = el('div', {
+    class: 'chart-y-ticks chart-y-ticks-' + side,
+    'data-axis': side,
+    'data-kind': kind
+  });
+  let widest = 1;
+  scale.ticks.forEach(tick => {
+    const label = api.formatChartTick(tick, kind, scale);
+    if (label.length > widest) widest = label.length;
     col.append(el('span', {
       class: 'chart-y-tick',
       'data-tick': String(tick),
-      text: api.formatChartTick(tick, kind, scale)
+      style: 'top:' + tickTopPercent(tick, scale.max).toFixed(3) + '%',
+      text: label
     }));
   });
-  return el('div', {
-    class: 'chart-y chart-y-' + side,
-    'data-axis': side,
-    'data-kind': kind
-  },
-    el('div', { class: 'chart-y-title', text: title }),
-    col);
+  // Absolute ticks do not size the column, so reserve room for the longest label.
+  col.style.minWidth = widest + 'ch';
+  return col;
 }
 
 /**
@@ -265,9 +291,9 @@ function chartAxis(scale, title, kind, side) {
  */
 function chartSvg(rows, mode, primary, secondary) {
   const w = 640;
-  const h = 180;
+  const h = 220;
   const padX = 8;
-  const padY = 12;
+  const padY = 16;
   const plotW = w - padX * 2;
   const plotH = h - padY * 2;
   const n = Math.max(rows.length, 1);
@@ -366,9 +392,13 @@ function chartPlot(rows, mode) {
     class: 'chart-frame',
     'data-chart': spend ? 'spend' : 'users'
   });
-  frame.append(chartAxis(primary, spend ? 'Spend (USD)' : 'Active learners', spend ? 'usd' : 'count', 'left'));
+  frame.append(chartAxisTitle(spend ? 'Spend (USD)' : 'Active learners', 'left'));
+  frame.append(chartAxisTicks(primary, spend ? 'usd' : 'count', 'left'));
   frame.append(chartSvg(rows, mode, primary, secondary));
-  if (secondary) frame.append(chartAxis(secondary, 'Cumulative (USD)', 'usd', 'right'));
+  if (secondary) {
+    frame.append(chartAxisTicks(secondary, 'usd', 'right'));
+    frame.append(chartAxisTitle('Cumulative (USD)', 'right'));
+  }
   frame.append(el('div', { class: 'axis' }, el('span', { text: first }), el('span', { text: rows.length > 1 ? last : '' })));
   return frame;
 }
