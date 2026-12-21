@@ -685,7 +685,13 @@ function isProfileRequest(url) {
     || url.includes('/rest/v1/rpc/profile_lookup')
     || url.includes('/rest/v1/profiles');
 }
+const delayedProfileResponses = new WeakSet();
 function respondProfile(req, p) {
+  if (p._profileDelayMs && !delayedProfileResponses.has(req)) {
+    delayedProfileResponses.add(req);
+    setTimeout(() => respondProfile(req, p), p._profileDelayMs);
+    return;
+  }
   const cors = profileCors();
   if (req.method() === 'OPTIONS') {
     req.respond({ status: 204, headers: cors, body: '' });
@@ -1432,12 +1438,22 @@ function eventRows(p) {
 }
 
 async function openOwnProfile(p) {
-  await Promise.all([
-    p.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 30000 }),
-    p.click('#btnProfile')
-  ]);
+  await p.click('#btnProfile');
+  const deadline = Date.now() + 30000;
+  let ready = false;
+  while (Date.now() < deadline) {
+    try {
+      ready = await p.evaluate(() => {
+        const page = document.getElementById('profilePage');
+        const editor = document.getElementById('profileEditor');
+        return !!(page && page.hidden === false && editor && editor.hidden === false);
+      });
+      if (ready) break;
+    } catch (e) { /* a full navigation drops the context until the next document */ }
+    await sleep(30);
+  }
+  if (!ready) throw new Error('profile editor did not open');
   await waitForAppReady(p);
-  await p.waitForSelector('#profilePage:not([hidden]) #profileEditor:not([hidden])');
 }
 
 /**

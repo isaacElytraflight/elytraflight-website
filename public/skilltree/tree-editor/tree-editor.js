@@ -593,7 +593,7 @@
           limb.discipline = input.value;
           title.textContent = input.value || 'Limb';
           autosave();
-          paintCanvas();
+          requestEditorFrame('canvas');
         });
         body.appendChild(label);
         body.appendChild(input);
@@ -663,6 +663,55 @@
     syncStyle();
   }
 
+  /* Pan, zoom, handle drag, and slider input can fire many times a frame.
+     The shape updates immediately. The SVG paint runs once per frame, and
+     again on pointerup so a gesture always finishes drawn. A hidden document
+     paints immediately because animation frames are paused there. */
+  var frameId = 0;
+  var frameWant = 0;
+  var paintCount = 0;
+
+  /**
+   * Ask for one paint. `kind` is 'all', 'canvas', or 'camera'.
+   * The first request in a frame paints now. Later requests share one frame.
+   */
+  function requestEditorFrame(kind) {
+    if (kind === 'all') frameWant |= 4;
+    else if (kind === 'canvas') frameWant |= 2;
+    else frameWant |= 1;
+    if (frameId) return;
+    if (document.hidden) {
+      flushEditorFrame();
+      return;
+    }
+    /* The first request in a frame paints before the caller returns, so one
+       slider step or one wheel tick is on screen immediately. Later requests
+       in that frame share the animation frame even when the first paint
+       itself takes longer than 16 ms. */
+    flushEditorFrame();
+    if (frameId) return;
+    frameId = requestAnimationFrame(flushEditorFrame);
+  }
+
+  /** Apply any coalesced camera or canvas paint now. Safe to call twice. */
+  function flushEditorFrame() {
+    if (frameId) {
+      cancelAnimationFrame(frameId);
+      frameId = 0;
+    }
+    var want = frameWant;
+    frameWant = 0;
+    if (!want) return;
+    paintCount += 1;
+    if (want & 4) {
+      paintAll();
+      return;
+    }
+    if (want & 1) applyCamera();
+    if (want & 2) paintCanvas();
+    else if ((want & 1) && model) R.cull(svg, drawOptions());
+  }
+
   function applyStyleKey(key, raw) {
     if (!shape || !R.STYLE_LIMITS[key]) return;
     var style = R.resolveStyle(shape);
@@ -670,7 +719,7 @@
     style[key] = value;
     shape.style = R.resolveStyle({ style: style });
     autosave();
-    paintAll();
+    requestEditorFrame('all');
   }
 
   function drawnTwigGap(style) {
@@ -808,7 +857,7 @@
     if (!shape) return;
     shape.leaf_scale = leafScaleOf(value);
     autosave();
-    paintAll();
+    requestEditorFrame('all');
   }
 
   function ensurePreview(shootId) {
@@ -1128,8 +1177,8 @@
     var rect = svg.getBoundingClientRect();
     view.x = midX - rect.left - pinch.world.x * view.k;
     view.y = midY - rect.top - pinch.world.y * view.k;
-    applyCamera();
-    paintCanvas();
+    requestEditorFrame('camera');
+    requestEditorFrame('canvas');
   }
 
   function rememberUndo() {
@@ -1155,8 +1204,7 @@
       drag.lastX = event.clientX;
       drag.lastY = event.clientY;
       if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 4) drag.moved = true;
-      applyCamera();
-      if (model) R.cull(svg, drawOptions());
+      requestEditorFrame('camera');
       return;
     }
     if (drag.kind === 'label') {
@@ -1166,7 +1214,7 @@
       if (!drag.moved) return;
       rememberUndo();
       placeDraggedLabel(drag, event.clientX, event.clientY);
-      paintCanvas();
+      requestEditorFrame('canvas');
       return;
     }
     if (Math.hypot(dx, dy) > 4) drag.moved = true;
@@ -1180,7 +1228,7 @@
       rememberUndo();
       dragShoot(drag.id, 'body', world);
     }
-    paintCanvas();
+    requestEditorFrame('canvas');
   }
 
   function dragLimb(id, part, world) {
@@ -1241,6 +1289,7 @@
   }
 
   function onPointerUp(event) {
+    flushEditorFrame();
     if (!pointers.has(event.pointerId)) return;
     pointers.delete(event.pointerId);
     if (pointers.size >= 2) return;
@@ -1311,11 +1360,11 @@
     var rect = svg.getBoundingClientRect();
     view.x = event.clientX - rect.left - before.x * view.k;
     view.y = event.clientY - rect.top - before.y * view.k;
-    applyCamera();
     if (drag && drag.kind === 'label' && drag.moved) {
       placeDraggedLabel(drag, drag.lastX, drag.lastY);
     }
-    paintCanvas();
+    requestEditorFrame('camera');
+    requestEditorFrame('canvas');
   }
 
   function typingTarget(event) {
@@ -2232,6 +2281,8 @@
     selected: function () { return selected ? { kind: selected.kind, id: selected.id } : null; },
     get lastExport() { return lastExport; },
     view: function () { return { x: view.x, y: view.y, k: view.k }; },
+    get paintCount() { return paintCount; },
+    flushFrame: flushEditorFrame,
     clientPointForLimb: pointForLimb,
     clientPointForShoot: pointForShoot,
     clientPointForHandle: pointForHandle,

@@ -212,9 +212,11 @@ async function usernameClaimsEditor(name) {
 }
 async function publishProfileUrl(username) {
   if (!profileStandalone()) return;
+  const gen = app.profileRouteGen;
   const name = sanitizeUsername(username);
   if (!name || usernameError(name)) return;
   if (!(await usernameClaimsEditor(name))) return;
+  if (gen !== app.profileRouteGen || !profileStandalone()) return;
   const next = publicProfileHref(name);
   if (location.pathname === next && !new URLSearchParams(location.search).has('focus') && !new URLSearchParams(location.search).has('skill')) return;
   history.replaceState(history.state, '', next);
@@ -687,8 +689,131 @@ async function openProfileEditor(gen) {
   const box = app.$('profileUsername');
   if (box) box.focus();
 }
+let savedTreeTitle = '';
+let profileClosing = false;
+
+/** Keep relative asset URLs on /skilltree/ after the address becomes /profile/… */
+function ensureTreeBase() {
+  if (document.querySelector('base')) return;
+  const base = document.createElement('base');
+  base.href = new URL('.', location.href).href;
+  const head = document.head || document.documentElement;
+  head.insertBefore(base, head.firstChild);
+}
+
+/**
+ * Show the standalone profile shell on the already-booted tree document.
+ * The title is remembered so closing can put it back.
+ */
+function enterProfileShell() {
+  if (!document.documentElement.classList.contains('profile-standalone')) savedTreeTitle = document.title;
+  document.documentElement.classList.add('profile-standalone');
+}
+
+/**
+ * Hide the profile shell and park nothing: the tree mount follows the hidden
+ * page. Bumps the route generation so a late profile reply cannot reopen it.
+ */
+function leaveProfileShell() {
+  profileClosing = false;
+  app.profileRouteGen = (app.profileRouteGen || 0) + 1;
+  const page = app.$('profilePage');
+  if (page) page.hidden = true;
+  const editor = app.$('profileEditor');
+  const view = app.$('profilePublicView');
+  if (editor) editor.hidden = true;
+  if (view) view.hidden = true;
+  document.documentElement.classList.remove('profile-standalone');
+  document.body.style.overflow = '';
+  if (savedTreeTitle) document.title = savedTreeTitle;
+  app.syncTreeMount();
+  const backFocus = app.$('btnProfile');
+  if (backFocus && backFocus.isConnected) backFocus.focus();
+}
+
+/**
+ * Export, import, and reset live on the profile page. Cold boot loads them
+ * before the editor is shown so a click stays synchronous. The warm shell
+ * does the same before it reveals the editor.
+ * Result: a promise that settles when skilltree-io.js is loaded.
+ */
+function ensureProfileTools() {
+  if (!window.SkillgroveLazy || typeof window.SkillgroveLazy.load !== 'function') return Promise.resolve();
+  return window.SkillgroveLazy.load('io');
+}
+
+/**
+ * Open the profile editor on this document when the tree already booted.
+ * A cold /profile/… load still assigns, because that document never drew the tree.
+ * Result: the routed-profile promise, or undefined when the browser navigates.
+ */
+function openProfileInPage(href) {
+  const next = href || ownProfilePath();
+  if (app.profileBootCold) {
+    location.assign(next);
+    return;
+  }
+  const gen = app.profileRouteGen || 0;
+  return ensureProfileTools().then(() => {
+    if (app.profileBootCold || (app.profileRouteGen || 0) !== gen) return;
+    ensureTreeBase();
+    const here = location.pathname + location.search + location.hash;
+    if (here !== next) history.pushState({ skilltreeProfile: 1 }, '', next);
+    enterProfileShell();
+    return openRoutedProfile();
+  }).catch(() => {
+    if (!app.profileBootCold) location.assign(next);
+  });
+}
+
 function closeProfilePage() {
-  location.assign('/skilltree/');
+  if (app.profileBootCold) {
+    location.assign('/skilltree/');
+    return;
+  }
+  if (!profileStandalone() || profileClosing) return;
+  profileClosing = true;
+  if (history.state && history.state.skilltreeProfile) {
+    history.back();
+    return;
+  }
+  ensureTreeBase();
+  history.pushState({ skilltreeTree: 1 }, '', '/skilltree/');
+  leaveProfileShell();
+}
+
+/** Back/forward follows the address. Unrelated history entries are ignored. */
+function onProfilePop() {
+  if (app.profileBootCold) return;
+  const state = history.state || {};
+  const ours = !!(state.skilltreeProfile || state.skilltreeTree);
+  const shell = document.documentElement.classList.contains('profile-standalone');
+  if (!ours && !shell && !profileStandalone()) return;
+  if (profileStandalone()) {
+    enterProfileShell();
+    const gen = app.profileRouteGen || 0;
+    ensureProfileTools().then(() => {
+      if ((app.profileRouteGen || 0) !== gen || !profileStandalone()) return;
+      openRoutedProfile();
+    }).catch(() => {
+      if (profileStandalone()) location.assign(location.pathname + location.search + location.hash);
+    });
+    return;
+  }
+  if (shell || ours) leaveProfileShell();
+}
+
+function bindProfileNavigation() {
+  if (bindProfileNavigation.done) return;
+  bindProfileNavigation.done = true;
+  const back = app.$('profileBack');
+  if (back) back.addEventListener('click', e => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (app.profileBootCold) return;
+    e.preventDefault();
+    closeProfilePage();
+  });
+  window.addEventListener('popstate', onProfilePop);
 }
 async function openPublicProfile(username, gen) {
   if (gen != null && gen !== app.profileRouteGen) return;
@@ -904,9 +1029,12 @@ async function openRoutedProfile() {
   return run;
 }
 
+bindProfileNavigation();
+
 app.cleanProfileUrl = cleanProfileUrl;
 app.closeLeaderboard = closeLeaderboard;
 app.closeProfilePage = closeProfilePage;
+app.openProfileInPage = openProfileInPage;
 app.createAgentCode = createAgentCode;
 app.loadLeaderboard = loadLeaderboard;
 app.loadOwnProfile = loadOwnProfile;

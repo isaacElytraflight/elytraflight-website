@@ -939,10 +939,8 @@ async function standalone(ctx) {
     assert(/back to the tree/i.test(landed.backText));
     assert.strictEqual(landed.name, 'isaac');
     assert.strictEqual(landed.editor, false);
-    await Promise.all([
-      p.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 30000 }),
-      p.click('#profileBack')
-    ]);
+    await p.click('#profileBack');
+    await p.waitForFunction(() => location.pathname.indexOf('/skilltree') === 0 && location.pathname.indexOf('/profile') < 0, { timeout: 30000 });
     await waitForAppReady(p);
     await sleep(300);
     const back = await p.evaluate(() => ({
@@ -958,6 +956,78 @@ async function standalone(ctx) {
     assert.strictEqual(back.treeParked, false);
     assert.notStrictEqual(back.treeDisplay, 'none');
     assert.notStrictEqual(back.treeDisplay, 'missing');
+    await p._ctx.close();
+  });
+
+  await test('profile opens and closes on the tree document, and a reload still uses the cold page', async () => {
+    const p = await newPage();
+    p._profileDelayMs = 400;
+    await openOwnProfile(p);
+    const open = await p.evaluate(() => ({
+      path: location.pathname,
+      shell: document.documentElement.classList.contains('profile-standalone'),
+      parked: window.__skillgrove.dom().parked,
+      running: document.getAnimations().filter(a => a.playState === 'running').map(a => a.animationName || 'transition'),
+      base: (document.querySelector('base') || {}).href || ''
+    }));
+    assert.strictEqual(open.path, '/profile/me');
+    assert.strictEqual(open.shell, true);
+    assert.strictEqual(open.parked, true);
+    assert.deepStrictEqual(open.running, []);
+    assert.match(open.base, /\/skilltree\/$/);
+    const exported = await p.evaluate(() => new Promise(resolve => {
+      const orig = URL.createObjectURL;
+      URL.createObjectURL = blob => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.readAsText(blob);
+        return 'blob:fake';
+      };
+      document.getElementById('btnExport').click();
+      URL.createObjectURL = orig;
+      setTimeout(() => resolve(''), 500);
+    }));
+    assert.match(exported, /"app": "skillgrove"/, 'export stays synchronous once the editor is visible');
+    await p.click('#profileClose');
+    await p.waitForFunction(() => {
+      const page = document.getElementById('profilePage');
+      return location.pathname.indexOf('/profile') < 0 && page && page.hidden && !document.documentElement.classList.contains('profile-standalone');
+    }, { timeout: 30000 });
+    await sleep(500);
+    const closed = await p.evaluate(() => ({
+      path: location.pathname,
+      hidden: document.getElementById('profilePage').hidden,
+      shell: document.documentElement.classList.contains('profile-standalone'),
+      parked: window.__skillgrove.dom().parked,
+      leaves: window.GinkgoLive && window.GinkgoLive.stats ? window.GinkgoLive.stats().leaves : 0
+    }));
+    assert.ok(closed.path.indexOf('/profile') < 0, closed.path);
+    assert.strictEqual(closed.hidden, true);
+    assert.strictEqual(closed.shell, false);
+    assert.strictEqual(closed.parked, false);
+    assert.ok(closed.leaves > 8, 'tree was rebuilt instead of unparked');
+    await openOwnProfile(p);
+    assert.strictEqual(await p.evaluate(() => location.pathname), '/profile/me');
+    await p.click('#profileClose');
+    await p.waitForFunction(() => document.getElementById('profilePage').hidden);
+    p._profileDelayMs = 0;
+    await openOwnProfile(p);
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
+    const cold = await p.evaluate(() => ({
+      path: location.pathname,
+      editor: document.getElementById('profileEditor').hidden,
+      shell: document.documentElement.classList.contains('profile-standalone')
+    }));
+    assert.strictEqual(cold.path, '/profile/me');
+    assert.strictEqual(cold.editor, false);
+    assert.strictEqual(cold.shell, true);
+    await Promise.all([
+      p.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 30000 }),
+      p.click('#profileClose')
+    ]);
+    await waitForAppReady(p);
+    assert.ok((await p.evaluate(() => location.pathname)).indexOf('/profile') < 0);
     await p._ctx.close();
   });
 }

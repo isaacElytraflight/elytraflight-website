@@ -35,6 +35,7 @@ const BASE_URL = (function() {
 /* ====================== init ====================== */
 /** Start the Ginkgo asset load when the live tree is the default view. */
 function beginGinkgoBoot() {
+  app.profileBootCold = app.profileStandalone();
   const wantGinkgo = app.ginkgoFlag() && !app.profileStandalone();
   if (wantGinkgo) {
     document.documentElement.dataset.ui = 'ginkgo';
@@ -99,7 +100,14 @@ function bindInitChrome() {
     profileLink.setAttribute('href', href);
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    location.assign(href);
+    if (app.profileBootCold || !window.SkillgroveLazy) {
+      location.assign(href);
+      return;
+    }
+    window.SkillgroveLazy.load('profile').then(() => {
+      if (typeof app.openProfileInPage === 'function') return app.openProfileInPage(href);
+      location.assign(href);
+    }).catch(() => { location.assign(href); });
   });
   app.$('profileClose').onclick = () => app.closeProfilePage();
   app.$('profileSignIn').onclick = () => { if (window.SkillgroveAuth) window.SkillgroveAuth.openSignIn(); };
@@ -149,7 +157,7 @@ function publishDebugHandle() {
     plan: (scratch, scope) => app.runPlan(!!scratch, scope), planState: () => app.planState,
     ready: () => app.skills.filter(s => app.isReady(s.id)).map(s => s.id), playableIds: () => app.playable.map(s => s.id),
     retired: () => (app.DATA && app.DATA.retired) || {},
-    qa: { bankMeta: () => app.bankMeta, bankCache: () => app.bankCache, fetchBank: app.fetchBank, prepareQ: app.prepareQ, renderQuiz: app.renderQuiz, setQuiz: q => { app.quiz = q }, startQuiz: app.startQuiz, closeQuizUI: app.closeQuizUI, openQuiz: () => app.quizEl.classList.add('open'), figureNode: app.figureNode, katexErrors: () => window.__katexErrors },
+    qa: { bankMeta: () => app.bankMeta, bankCache: () => app.bankCache, fetchBank: app.fetchBank, prepareQ: app.prepareQ, renderQuiz: app.renderQuiz, setQuiz: q => { app.quiz = q }, startQuiz: app.startQuiz, closeQuizUI: app.closeQuizUI, openQuiz: () => app.quizEl.classList.add('open'), figureNode: app.figureNode, katexErrors: () => window.__katexErrors, mathCache: () => app.mathCacheStats ? app.mathCacheStats() : null, appendMath: (tex, disp) => { const host = document.createElement('div'); app.appendMathSpan(host, tex, !!disp); return host.innerHTML; } },
     explainers: { meta: () => app.explainerMeta, cache: () => app.explainerCache, fetch: app.fetchExplainer, has: app.hasExplainer, open: app.openExplainer, fill: app.fillExplainerBody },
     camera: () => ({ x: app.view.x, y: app.view.y, s: app.view.s }),
     zoomAt: (f, cx, cy) => app.zoomAt(f, cx, cy),

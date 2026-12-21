@@ -31,24 +31,87 @@ window.__katexErrors = window.__katexErrors || [];
 // so bold never runs inside these spans.
 const MATH_RE = /\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]/g;
 
-function appendMathSpan(node, tex, disp) {
-  const sp = document.createElement(disp ? 'div' : 'span'); sp.className = disp ? 'mathd' : 'mathi';
-  try {
-    if (typeof katex === 'undefined') throw new Error('KaTeX not loaded');
-    katex.render(tex, sp, { displayMode: disp, throwOnError: true, strict: 'ignore', output: 'htmlAndMathml' });
-  } catch (err) { window.__katexErrors.push(String(err && err.message || err) + ' :: ' + tex); sp.textContent = tex; sp.classList.add('matherr') }
-  node.append(sp);
+/* Repeated quiz and explainer stems share the same TeX. Keep the rendered
+   fragment, not a live node, and cap the map so a long session cannot grow it. */
+const MATH_CACHE_MAX = 256;
+const mathCache = new Map();
+let mathHits = 0;
+let mathMisses = 0;
+
+function mathCacheKey(tex, disp) {
+  return (disp ? '1\n' : '0\n') + tex;
 }
 
+function rememberMath(key, entry) {
+  if (mathCache.has(key)) mathCache.delete(key);
+  mathCache.set(key, entry);
+  while (mathCache.size > MATH_CACHE_MAX) {
+    const oldest = mathCache.keys().next().value;
+    mathCache.delete(oldest);
+  }
+}
+
+/**
+ * Append one KaTeX span. `tex` is the source inside \( \) or \[ \], and `disp`
+ * selects display mode. A repeated expression clones the cached fragment.
+ * Result: the span appended to `node`.
+ */
+function appendMathSpan(node, tex, disp) {
+  const sp = document.createElement(disp ? 'div' : 'span');
+  sp.className = disp ? 'mathd' : 'mathi';
+  const key = mathCacheKey(tex, !!disp);
+  const cached = mathCache.get(key);
+  if (cached) {
+    mathHits++;
+    mathCache.delete(key);
+    mathCache.set(key, cached);
+    if (cached.err) {
+      sp.textContent = tex;
+      sp.classList.add('matherr');
+    } else sp.append(cached.tpl.content.cloneNode(true));
+    node.append(sp);
+    return sp;
+  }
+  mathMisses++;
+  try {
+    if (typeof katex === 'undefined') throw new Error('KaTeX not loaded');
+    katex.render(tex, sp, { displayMode: !!disp, throwOnError: true, strict: 'ignore', output: 'htmlAndMathml' });
+    const tpl = document.createElement('template');
+    while (sp.firstChild) tpl.content.append(sp.firstChild);
+    sp.append(tpl.content.cloneNode(true));
+    rememberMath(key, { tpl: tpl });
+  } catch (err) {
+    window.__katexErrors.push(String(err && err.message || err) + ' :: ' + tex);
+    sp.textContent = tex;
+    sp.classList.add('matherr');
+    if (typeof katex !== 'undefined') rememberMath(key, { err: true });
+  }
+  node.append(sp);
+  return sp;
+}
+
+/** Hit, miss, and size counters for the bounded KaTeX fragment cache. */
+function mathCacheStats() {
+  return { size: mathCache.size, hits: mathHits, misses: mathMisses, max: MATH_CACHE_MAX };
+}
+
+/**
+ * Replace `node` with the text and math runs in `text`. Math uses \( \) and \[ \].
+ * The pieces are built on a fragment and inserted once.
+ * Result: `node`.
+ */
 function setMath(node, text) {
-  node.textContent = ''; text = text == null ? '' : String(text);
-  let last = 0, m; MATH_RE.lastIndex = 0;
+  const frag = document.createDocumentFragment();
+  text = text == null ? '' : String(text);
+  let last = 0, m;
+  MATH_RE.lastIndex = 0;
   while ((m = MATH_RE.exec(text))) {
-    if (m.index > last) node.append(document.createTextNode(text.slice(last, m.index)));
-    appendMathSpan(node, m[2] != null ? m[2] : m[1], m[2] != null);
+    if (m.index > last) frag.append(document.createTextNode(text.slice(last, m.index)));
+    appendMathSpan(frag, m[2] != null ? m[2] : m[1], m[2] != null);
     last = m.index + m[0].length;
   }
-  if (last < text.length) node.append(document.createTextNode(text.slice(last)));
+  if (last < text.length) frag.append(document.createTextNode(text.slice(last)));
+  node.replaceChildren(frag);
   return node;
 }
 
@@ -165,6 +228,7 @@ app.$ = $;
 app.READY_TIER = READY_TIER;
 app.ago = ago;
 app.appendMathSpan = appendMathSpan;
+app.mathCacheStats = mathCacheStats;
 app.colorOf = colorOf;
 app.colorVars = colorVars;
 app.el = el;

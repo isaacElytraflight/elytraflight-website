@@ -199,6 +199,59 @@ async function open(ctx) {
     
     await p._ctx.close();
   });
+
+  await test('KaTeX cache reuses an expression, stays bounded, and explainer reopen hits it', async () => {
+    const p = await newPage();
+    await p.evaluate(() => window.SkillgroveLazy.load('katex'));
+    await p.waitForFunction(() => window.katex && typeof window.katex.render === 'function');
+    const cached = await p.evaluate(() => {
+      const qa = window.__skillgrove.qa;
+      const first = qa.appendMath('\\frac{a}{b}+1', false);
+      const again = qa.appendMath('\\frac{a}{b}+1', false);
+      const bad = qa.appendMath('\\frac{', false);
+      const before = qa.mathCache();
+      for (let i = 0; i < 300; i++) qa.appendMath('x_{' + i + '}', false);
+      const full = qa.mathCache();
+      qa.appendMath('\\frac{a}{b}+1', false);
+      const evicted = qa.mathCache();
+      return {
+        same: first === again,
+        katex: first.indexOf('katex') >= 0,
+        bad: bad.indexOf('matherr') >= 0,
+        before: before,
+        full: full,
+        evictedMiss: evicted.misses === full.misses + 1,
+        size: evicted.size
+      };
+    });
+    assert.strictEqual(cached.same, true);
+    assert.strictEqual(cached.katex, true);
+    assert.strictEqual(cached.bad, true);
+    assert.ok(cached.before.hits >= 1, JSON.stringify(cached.before));
+    assert.ok(cached.full.size <= cached.full.max, JSON.stringify(cached.full));
+    assert.strictEqual(cached.full.size, cached.full.max);
+    assert.strictEqual(cached.evictedMiss, true, JSON.stringify(cached));
+    assert.ok(cached.size <= cached.full.max);
+    await openSkill(p, 'bode');
+    await p.evaluate(() => { window.__katexErrors.length = 0; });
+    const beforeOpen = await p.evaluate(() => window.__skillgrove.qa.mathCache().hits);
+    await p.click('#explainerBtn');
+    await p.waitForSelector('#explainerContent .katex');
+    const opened = await p.evaluate(() => ({
+      hits: window.__skillgrove.qa.mathCache().hits,
+      errs: (window.__katexErrors || []).filter(e => e.indexOf('KaTeX not loaded') < 0).length
+    }));
+    assert.ok(opened.hits >= beforeOpen, 'explainer did not render math');
+    assert.strictEqual(opened.errs, 0);
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(() => !document.getElementById('modalBack').classList.contains('open'));
+    const beforeReopen = await p.evaluate(() => window.__skillgrove.qa.mathCache().hits);
+    await p.click('#explainerBtn');
+    await p.waitForSelector('#explainerContent .katex');
+    const reopened = await p.evaluate(() => window.__skillgrove.qa.mathCache().hits);
+    assert.ok(reopened > beforeReopen, 'reopening the explainer rendered every expression again');
+    await p._ctx.close();
+  });
 }
 
 module.exports = { open };
