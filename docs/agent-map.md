@@ -48,14 +48,19 @@ Run a targeted UI test with one command. It installs `puppeteer-core` if missing
 
 ```bash
 bash tools/skilltree-content/ui_test.sh '<test name regex>' ['<another regex>' ...]
-bash tools/skilltree-content/ui_test.sh --list [word]      # test names, capped at 40 lines
+bash tools/skilltree-content/ui_test.sh --list [word]      # filename and full test names
 ```
 
 Do not set up npm, Chrome, or the server by hand. `test.js` needs `/usr/bin/google-chrome`, the server on :5000, and `public/skilltree/tests/node_modules/puppeteer-core`. The regex is case-insensitive and matches the test name. A run takes about 4 to 14 s. An unmatched name exits 1. A timeout is final: do not rerun it. Read one function by name instead of guessing a line range:
 
 ```bash
+python3 tools/skilltree-content/index_symbols.py --lookup hitAt '#ginkgoTree'
+bash tools/skilltree-content/context_pack.sh public/skilltree/ginkgo-live.js:hitAt frameScope
+bash tools/skilltree-content/context_pack.sh ginkgo-live.js:hitAt,frameScope
 bash tools/skilltree-content/show.sh public/skilltree/skilltree-quiz.js renderQuiz
 ```
+
+`--lookup` prints the file and a one-line module role. An unknown CSS id is one miss; other names in the same call still print, and the command exits 0 when any name hit. A non-zero `ui_test.sh` run prints the failing test name and a short assertion/stack tail; the full transcript stays in the log.
 
 **Writing a UI test.** `public/skilltree/tests/test.js` is the runner. It loads `harness.js` and the feature files below, in the original order. `node test.js` and `ui_test.sh '<regex>'` still enter through `test.js`. Add a test in the feature file for that behavior, in the phase the runner already calls. Shape: `await test('name', async () => { const p = await newPage(seed, opts); ... await p._ctx.close(); });`
 
@@ -86,11 +91,19 @@ bash tools/skilltree-content/show.sh public/skilltree/skilltree-quiz.js renderQu
 | `public/skilltree/tests/tour.test.js` | Guided tour, phone chrome, virtual-row tour. |
 | `public/skilltree/tests/chrome.test.js` | Header, toolbar, contribute, panel, banner. |
 | `public/skilltree/tests/scenery.test.js` | Pan clamp, ground strip, live day and night scenery. |
-| `public/skilltree/tests/ginkgo.test.js` | Ginkgo editor, live tree, overview labels, zoom, decorative crown leaves, highlight links, Phase 4 controls and copy, Phase 6 search, Phase 7 scale LOD and 10k/100k stress, Phase 5 start-here at the trunk base. |
+| `public/skilltree/tests/ginkgo-editor.test.js` | Ginkgo editor seed tree, shoots, JSON, leaf geometry, slider, and handles. Helpers: `ginkgo-editor-helpers.js`. |
+| `public/skilltree/tests/ginkgo-labels.test.js` | Ginkgo editor labels: automatic placement, saved anchors, zoom fade, and drag. |
+| `public/skilltree/tests/ginkgo-style.test.js` | Ginkgo editor style: badges, leaf count, trunk, tree size, twigs, and legacy files. |
+| `public/skilltree/tests/ginkgo-leaf-stage.test.js` | Ginkgo leaf stage: shape maps, sparkle loop, scaled hits, and legacy preview. |
+| `public/skilltree/tests/ginkgo-core.test.js` | Ginkgo live tree: flag, progress, overview bitmap, decorative leaves, hover, and highlight links. |
+| `public/skilltree/tests/ginkgo-controls.test.js` | Ginkgo Phase 4 controls: scope framing, compact course panel, grid fallback, and tour sizes. Helpers: `ginkgo-live-helpers.js`. |
+| `public/skilltree/tests/ginkgo-search.test.js` | Ginkgo Phase 6 search: open, filter, select, keyboard, and lazy DOM. |
+| `public/skilltree/tests/ginkgo-scale.test.js` | Ginkgo overview labels, zoom, Phase 7 scale LOD and 10k/100k stress, Phase 5 start-here at the trunk base. |
 | `public/skilltree/tests/exam.test.js` | Timed exam, tab locks, load speed, review page. |
 | `public/skilltree/tests/perf.test.js` | Reduced motion, idle canvas, virtual tiles, static views with no running animation, decorative bitmap cache. |
 
 - `newPage(seed, opts)` lives in `harness.js`. `seed` is the progress object stored under `skilltree.progress.v1` (UI prefs live under `skilltree.ui.v1`). `opts`: `viewport`, `noStorage`, `dnt`, `session`, `realTree` (use the live catalog instead of the fixture), `videoPatch`, `feedbackMode`, `eventsMode`, `eventsFail`, `flagsMode`, `dashboardBody`, `profileMode`, `profiles`, `showTour`.
+- `newPage` serves the ME 132 fixture bank (`tests/fixture/`, including course `me132`), not the live bank. A check that needs live skill ids, start-here, or the full catalog passes `{ realTree: true }`.
 - Helpers (read one with `show.sh` on `harness.js`): `showAll(p)`, `openSkill(p, id)`, `pickBoxes(p, ids)`, `openGrid(p, query)`, `showGrouped(p)`, `showTree(p)`, `installAudioMock(p)`, `answerQuiz(p, skill, pattern, hooks)`, `openOwnProfile(p)`, `flushMeasure(p)`, `eventRows(p)`, `sleep(ms)`.
 - Requests are answered from `public/skilltree/tests/fixture/` by `serveFixture` (called from `routeRequest`). The fixture has 58 skills and 20 boxes: courses `ee105-ucb` (chapters `ee105-ch1`, `ee105-ch2`, `ee105-ch8`, `ee105-ch11`, `ee105-ch17`), `me132` (`me132/m1`, `m3`, `m4`, `m9`), `nlo-tugraz` (`nlo-tugraz/l1`, `l2`, `l12`), and textbook `am08` (`am08/ch5`, `ch8`, `ch9`, `ch99`). A test that needs a different shape patches the JSON it serves, or edits `fixture/collections.json` by hand. Do not run `fixture/build_fixture.py` for that.
 - In-page debug API: `window.__skillgrove` (defined near the end of `init()` in `skilltree.js`). Members used by tests: `collections` (`selected`, `setSelected`, `scope`, `boxById`, `data`), `university` (`choice`, `visibleIds`, `migrate`), `rows` and `setRows`, `readyOrder`, `plan`, `savedPlan`, `currentSession`, `calculatePlan`, `todo` (`list`, `add`, `remove`, `move`, `queueSession`), `exams`, `qa`, `camera`, `lights`, `telemetry`, `profile`.
@@ -105,7 +118,7 @@ Cross-module state that does not sit next to its feature: `progress` and the lea
 | 1 | `skilltree-data.js` | 195 | Catalog fetch and graph caches. `DATA`, `COLLECTIONS`, `loadManifest`, `initCollections`, `getSkillBox`, `getSkillColorIndex`, `fetchBank`, `fetchExplainer` |
 | 2 | `skilltree-const.js` | 109 | Constants, colors, bank probes. `KEY`, `UIKEY`, `ginkgoFlag`, `ginkgoOwnsTree`, `PLAN_SCOPE_KEY`, `OUTSIDE_KEY`, `FOCUS_SHORT_TO_ID`, `TIERS`, `FILL`, `PALETTE`, `initData`, `linkStartHere`, `chColor`, `hex2rgb`, `rgba`, `textOn`, `hasBank`, `hasRound`, `roundQsCount`, `isPlayable`, `hasExplainer` |
 | 3 | `skilltree-progress.js` | 180 | Progress load/save. `probeStorage`, `normalizeSkill`, `normalizeProgress`, `knownSkillIds`, `applyRetirement`, `loadProgress`, `saveProgress`, `showWarn`, `flashSaved`, `sk`, `tierOf`, `lastOf` |
-| 4 | `skilltree-helpers.js` | 166 | DOM, math, readiness. `el`, `MATH_RE`, `appendMathSpan`, `setMath`, `mathPlain`, `shortMath`, `SVG_BAD`, `figureNode`, `$`, `ago`, `fmtDate`, `toast`, `colorVars`, `colorOf`, `READY_TIER`, `prereqGaps`, `isReady`, `examDueSkillIds`, `readySkillsOrdered`, `queue` |
+| 4 | `skilltree-helpers.js` | 167 | DOM, math, readiness. `el`, `MATH_RE`, `appendMathSpan`, `setMath`, `mathPlain`, `shortMath`, `SVG_BAD`, `figureNode`, `$`, `ago`, `fmtDate`, `toast`, `colorVars`, `colorOf`, `READY_TIER`, `prereqGaps`, `isReady`, `examDueSkillIds`, `readySkillsOrdered`, `queue` |
 | 5 | `skilltree-layout.js` | 843 | Layout engines. `layeredLayout` calls `app.Sim.assignRowLayers` (`Sim` is `window.SkillSim`, declared in the plan module). `assignRowLayers`, `computeGroupedLayout`, `computeLayouts`, plus the box and lane helpers |
 | 6 | `skilltree-tree.js` | 1333 | Classic tree DOM: tiles, edges, regions, legend, layout-mode controls. `buildTree`, `showLayout`, `setRowMode`, `syncRowButtons`, `rowMode` |
 | 7 | `skilltree-canvas.js` | 772 | Lights canvas, night sky, music controls, camera picture. `paintCanvas`, `musicControls`, `setNightPref`, `parseCamera` |
@@ -125,9 +138,25 @@ Cross-module state that does not sit next to its feature: `progress` and the lea
 | 21 | `skilltree-tour.js` | 431 | First-visit tour. `startTour`, `maybeAutoTour`, `finishTour` |
 | 22 | `skilltree-exam.js` | 1291 | Timed exam and practice-exam host. `startCourseExam`, `renderExam`, `bindExamRemote` |
 | 23 | `skilltree-keys.js` | 53 | Global shortcuts. `setupKeyboard` |
-| 24 | `skilltree-ginkgo.js` | 243 | Ginkgo loader, hooks, and compact course panel. `loadGinkgoAssets`, `ginkgoHooks`, `openGinkgoCourse`, `closeGinkgoCourse`, `courseHasExam` (`learner` seeds decorative leaves). Live `?ui=ginkgo` then loads `ginkgo-icons.js`, `ginkgo-render.js`, `ginkgo-scale.js` (`GinkgoScale`: spatial grid, LOD, sprite atlas, stress catalog), and `ginkgo-live.js`. |
-| 25 | `skilltree-search.js` | 624 | Ginkgo search box. `openGinkgoSearch`, `closeGinkgoSearch`, `ginkgoSearchShortcut`, `bindGinkgoSearch` |
+| 24 | `skilltree-ginkgo.js` | 245 | Ginkgo loader, hooks, and compact course panel. `loadGinkgoAssets`, `ginkgoHooks`, `openGinkgoCourse`, `closeGinkgoCourse`, `courseHasExam` (`learner` seeds decorative leaves). Live `?ui=ginkgo` then loads `ginkgo-icons.js`, `ginkgo-render.js`, `ginkgo-scale.js` (`GinkgoScale`: spatial grid, LOD, sprite atlas, stress catalog), and `ginkgo-live.js`. |
+| 25 | `skilltree-search.js` | 624 | Ginkgo search box. `openGinkgoSearch`, `closeGinkgoSearch`, `ginkgoSearchShortcut`, `bindGinkgoSearch`. Selecting a skill writes `?skill=` then calls `selectSkill`; `selectSkill` itself does not write the URL. Course, chapter, and discipline rows call `GinkgoLive.fitSearchTarget`, which holds the target with `showTarget` and flies the camera. |
 | 26 | `skilltree.js` | 340 | Bootstrap, loaded last. `BASE_URL`, `init`. `window.__skillgrove` is still assigned at the end of `init` |
+
+**Ginkgo modules** (indexed with the other `public/skilltree/*.js` files; look up with `index_symbols.py --lookup` or `context_pack.sh ginkgo-live.js:hitAt frameScope`):
+
+| File | Lines | Role |
+| --- | --- | --- |
+| `ginkgo-icons.js` | 14 | Badge icon paths. |
+| `ginkgo-render.js` | 5356 | Shared renderer. `requiredLength`, `decorativePlan` (learner-seeded crown leaves, click-through), `ensurePanBitmap` (overview pan blit; zoomed-in views return to vectors). |
+| `ginkgo-scale.js` | 479 | Phase 7 spatial grid, LOD, sprite atlas, stress catalog. |
+| `ginkgo-live.js` | 1833 | Live tree. `hitAt` uses world geometry, not `document.elementFromPoint`. Hover uses `elementFromPoint` on `#ginkgoTree` (`pointerOnTree`) so a parked stage or overlay is not a hit. `frameScope` flies the camera to the selected courses and leaves other leaves painted. `openGinkgoCourse` is the compact course panel in `skilltree-ginkgo.js`. |
+
+**Ginkgo and UI test gotchas.**
+
+- Hit tests: click a leaf through `GinkgoLive` geometry (`hitAt` / `clientPoint`). `document.elementFromPoint` on `#ginkgoTree` is the hover-over-tree check, and it misses when `#treeView` is parked.
+- Scope picker rows are lazy: `ensureScopeCourseRows` builds them when the picker opens, and `releaseScopePickerRows` drops them on close. Query the rows after opening the picker.
+- Opening profile parks `#treeView` (`syncTreeMount` / `parkNode`): `document.getElementById('treeView')` is null and `window.__skillgrove.dom().parked` is true until the profile closes. The same park happens for quiz, exam, and tutor.
+- `prereqGaps` lives in `skilltree-helpers.js`. `ginkgoHooks` lives in `skilltree-ginkgo.js`.
 
 Zoomed-out lights mode is painted by `#treeCanvas` (culled dots, edges, and course shapes); the DOM cards stay for hits and accessibility. Row order (balanced, adventurous, methodical) is computed by `assignRowLayers` in `public/skilltree/simcore.js`; the buttons are `#rowBalanced`, `#rowAdventurous`, `#rowMethodical`.
 

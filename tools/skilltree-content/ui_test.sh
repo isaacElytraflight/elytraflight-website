@@ -2,11 +2,12 @@
 # One-command targeted UI test for agents. Starts what is missing, runs once, prints a short result.
 #   bash tools/skilltree-content/ui_test.sh '<test name regex>' ['<another regex>' ...]
 #   bash tools/skilltree-content/ui_test.sh --verbose '<regex>'
-#   bash tools/skilltree-content/ui_test.sh --list [pattern]   # test names, capped at 40 lines
+#   bash tools/skilltree-content/ui_test.sh --list [pattern]   # filename and full test names
 #   bash tools/skilltree-content/ui_test.sh --serve            # only make sure the server on :5000 is up
 # Several regexes run in ONE browser launch (joined with |). The regex is case-insensitive.
 # A run that matches no test name exits 1. A timeout (exit 124) is final: do not rerun it by hand.
 # Stdout is one PASS/FAIL line plus the log path. The raw runner output stays in that log.
+# A non-zero exit also prints each failing test name and a short assertion/stack tail.
 # --verbose also prints the result names and the first error lines.
 # Screenshot slots are not taken here. Call screenshot_cap.sh before each capture;
 # it refuses the 4th screenshot of the run.
@@ -30,12 +31,24 @@ summarize_ui_log() {
     fi
   fi
   echo "log: $log"
+  if [[ $code -ne 0 ]]; then
+    print_failure_tail "$log" "$code"
+  fi
   if [[ $verbose -eq 1 ]]; then
     awk '/=== Test Results ===/{p=1;next} /=== Per-test timing/{p=0} p&&NF' "$log"
-    if [[ $code -ne 0 ]]; then
-      echo "--- exit $code; first error lines (full log: $log) ---"
-      rg -m 3 -A 7 --max-columns 200 'AssertionError|TypeError|ReferenceError|TimeoutError|PAGEERR' "$log" || tail -n 15 "$log"
-    fi
+  fi
+}
+
+print_failure_tail() {
+  # Concise failing names plus a short assertion/stack tail. Full text stays in the log.
+  local log=$1 code=$2
+  echo "--- failed tests ---"
+  awk '/=== Test Results ===/{p=1;next} /=== Per-test timing/{p=0} p && /^✗ / {print}' "$log"
+  echo "--- assertion/stack tail (exit $code) ---"
+  if awk 'BEGIN{found=0} /=== Test Results ===/{found=1} END{exit found?0:1}' "$log"; then
+    awk 'BEGIN{p=1} /=== Test Results ===/{p=0} p' "$log" | tail -n 20
+  else
+    tail -n 20 "$log"
   fi
 }
 
@@ -75,18 +88,26 @@ main() {
 
   if [[ ${1:-} == --list ]]; then
     # Names live in the feature files. Read them in the order test.js loads
-    # each file so the 40-line cap is stable. test.js itself is only the runner.
+    # each file. Print the filename and the full untruncated test name.
     local listed=()
-    local file
+    local file base names name
     while IFS= read -r file; do
       listed+=("$tests/$file")
     done < <(sed -n "s/^const [A-Za-z0-9_]* = require('\\.\\/\\(.*\\.test\\.js\\)');/\\1/p" "$tests/test.js")
-    # One file at a time. rg reorders parallel inputs, and --list is capped at 40.
-    {
-      for file in "${listed[@]}"; do
-        rg -o --no-filename --no-line-number --max-columns 200 "await test\\(['\"\`][^'\"\`]*${2:-}[^'\"\`]*" "$file" || true
-      done
-    } | sed -E "s/^await test\\(['\"\`]//" | head -n 40
+    # One file at a time. rg reorders parallel inputs.
+    for file in "${listed[@]}"; do
+      base=$(basename "$file")
+      names=$(rg -o --no-filename --no-line-number "await test\\(['\"\`][^'\"\`]*(${2:-})[^'\"\`]*" "$file" || true)
+      [[ -n $names ]] || continue
+      while IFS= read -r name; do
+        [[ -n $name ]] || continue
+        name=${name#await test\(}
+        name=${name#\'}
+        name=${name#\"}
+        name=${name#\`}
+        printf '%s\t%s\n' "$base" "$name"
+      done <<<"$names"
+    done
     exit 0
   fi
 
