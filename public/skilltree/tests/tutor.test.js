@@ -1029,6 +1029,80 @@ async function discussion(ctx) {
     await p._ctx.close();
   });
 
+  await test('a second tab write with the same savedAt still merges', async () => {
+    const session = {
+      access_token: 'user-access-token',
+      user: { id: '11111111-1111-4111-8111-111111111111', email: 'ada@example.com' }
+    };
+    const p = await newPage(null, { session });
+    await p.evaluate(() => {
+      localStorage.setItem('skilltree.tutor.tree.v1', JSON.stringify({
+        seq: 2,
+        nodes: [
+          { id: 'n1', role: 'student', text: 'stamp ask', parentId: null, created: 1 },
+          { id: 'n2', role: 'tutor', text: 'stamp reply', parentId: 'n1', created: 2 }
+        ],
+        selectedId: 'n2',
+        branchTipId: 'n2',
+        savedAt: 50
+      }));
+    });
+    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.click('#tutorDashBtn');
+    await p.waitForSelector('#tutorTree .disc-node[data-id="n2"]');
+    await p.evaluate(() => {
+      const stored = JSON.parse(localStorage.getItem('skilltree.tutor.tree.v1'));
+      stored.nodes.push({ id: 'n3', role: 'student', text: 'same stamp ask', parentId: 'n2', created: 3 });
+      stored.seq = 3;
+      stored.savedAt = stored.savedAt;
+      localStorage.setItem('skilltree.tutor.tree.v1', JSON.stringify(stored));
+    });
+    await p.click('#tutorTree .disc-node[data-id="n1"]');
+    const kept = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.tutor.tree.v1')).nodes.map(node => node.text));
+    assert.ok(kept.includes('same stamp ask') && kept.includes('stamp ask'), kept.join(' | '));
+    await p._ctx.close();
+  });
+
+  await test('a late reply does not restore a tree cleared in another tab', async () => {
+    const session = {
+      access_token: 'user-access-token',
+      user: { id: '11111111-1111-4111-8111-111111111111', email: 'ada@example.com' }
+    };
+    const p = await newPage(null, { session });
+    await p.click('#tutorDashBtn');
+    await p.waitForSelector('#tutorReady');
+    await p.evaluate(() => {
+      window.__tutorRelease = null;
+      window.__tutorHold = new Promise(resolve => { window.__tutorRelease = resolve; });
+      window.__skillgroveTutorFetch = async (url, opts) => {
+        if (!String(url).includes('/functions/v1/tutor-proxy')) return window.fetch(url, opts);
+        await window.__tutorHold;
+        return new Response(JSON.stringify({ ok: true, reply: 'should not land' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      };
+    });
+    await p.type('#tutorInput', 'clear me');
+    await p.click('#tutorSend');
+    await p.waitForFunction(() => document.getElementById('tutorLog').textContent.includes('clear me'));
+    await p.evaluate(() => {
+      const raw = JSON.stringify({ seq: 0, nodes: [], selectedId: null, branchTipId: null, savedAt: Date.now() + 20 });
+      localStorage.setItem('skilltree.tutor.tree.v1', raw);
+      window.dispatchEvent(new StorageEvent('storage', { key: 'skilltree.tutor.tree.v1', newValue: raw }));
+    });
+    await p.waitForFunction(() => {
+      const raw = JSON.parse(localStorage.getItem('skilltree.tutor.tree.v1') || '{"nodes":[]}');
+      return raw.nodes.length === 0;
+    });
+    await p.evaluate(() => window.__tutorRelease());
+    await sleep(300);
+    const after = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.tutor.tree.v1') || '{"nodes":[]}'));
+    assert.strictEqual(after.nodes.length, 0, JSON.stringify(after.nodes));
+    assert.strictEqual(await p.$('#tutorTree .disc-node'), null);
+    await p._ctx.close();
+  });
+
   await test('a deselected pending reply still appears', async () => {
     const session = {
       access_token: 'user-access-token',

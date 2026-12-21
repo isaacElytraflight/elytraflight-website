@@ -739,8 +739,12 @@
   }
 
   // Union two trees so a second tab cannot drop the other tab's messages.
-  // Same id with different text keeps both nodes; the local copy gets a new id.
+  // Same id with different text or parent keeps both nodes; the local copy gets a new id.
   function discussionMerge(localRaw, remoteRaw) {
+    return discussionMergeResult(localRaw, remoteRaw).tree;
+  }
+
+  function discussionMergeResult(localRaw, remoteRaw) {
     const local = discussionNormalize(localRaw);
     const remote = discussionNormalize(remoteRaw);
     const nodes = remote.nodes.map(copyDiscussionNode);
@@ -757,7 +761,7 @@
         fromLocal[kept.id] = 1;
         return;
       }
-      if (other.role === node.role && other.text === node.text) return;
+      if (other.role === node.role && other.text === node.text && other.parentId === node.parentId) return;
       seq += 1;
       const id = 'n' + seq;
       remap[node.id] = id;
@@ -782,10 +786,13 @@
     let branchTipId = live(local.branchTipId) || live(remote.branchTipId);
     if (!branchTipId && nodes.length) branchTipId = nodes[nodes.length - 1].id;
     return {
-      seq: Math.max(seq, nodes.reduce((max, node) => Math.max(max, Number(node.id.slice(1))), 0)),
-      nodes: nodes,
-      selectedId: selectedId,
-      branchTipId: branchTipId
+      tree: {
+        seq: Math.max(seq, nodes.reduce((max, node) => Math.max(max, Number(node.id.slice(1))), 0)),
+        nodes: nodes,
+        selectedId: selectedId,
+        branchTipId: branchTipId
+      },
+      remap: remap
     };
   }
 
@@ -1220,6 +1227,7 @@
     discussionShown: discussionShown,
     discussionPair: discussionPair,
     discussionMerge: discussionMerge,
+    discussionMergeResult: discussionMergeResult,
     pruneDiscussion: pruneDiscussion,
     discussionLayout: discussionLayout,
     compactNote: compactNote,

@@ -67,6 +67,8 @@
   }
 
   let treeSavedAt = 0;
+  let lastWrittenTree = '';
+  let treeEpoch = 0;
 
   function readStoredTree() {
     try { return JSON.parse(storageGet(TREE_KEY) || 'null'); }
@@ -87,24 +89,30 @@
 
   function loadTree() {
     const raw = readStoredTree();
+    const hadNodes = !!(state.tree && state.tree.nodes && state.tree.nodes.length);
     try { state.tree = core.discussionNormalize(raw); }
     catch (e) { state.tree = core.emptyDiscussion(); }
     treeSavedAt = storedSavedAt(raw);
+    lastWrittenTree = storageGet(TREE_KEY) || '';
+    if (hadNodes && !state.tree.nodes.length) treeEpoch += 1;
     if (treeNeedsRewrite(raw, state.tree)) saveTree();
   }
 
-  // Merge the other tab's stored tree before writing, unless this tab is
-  // replacing the record (clear) or the other tab already cleared a newer copy.
+  // Merge when storage changed since this tab last wrote, even if savedAt matches.
+  // A replace write is a local clear. A newer empty store is a clear from another tab.
   function saveTree(opts) {
     const replace = !!(opts && opts.replace);
+    const storedRaw = storageGet(TREE_KEY) || '';
     const stored = readStoredTree();
-    const storedAt = storedSavedAt(stored);
-    if (!replace && stored && storedAt > treeSavedAt) {
+    const remap = Object.create(null);
+    if (!replace && stored && storedRaw !== lastWrittenTree) {
       if (!Array.isArray(stored.nodes) || stored.nodes.length === 0) {
         state.tree = core.emptyDiscussion();
+        treeEpoch += 1;
       } else {
-        state.tree = core.discussionMerge(state.tree, stored);
-        state.tree = core.pruneDiscussion(state.tree, state.tree.selectedId || state.tree.branchTipId);
+        const merged = core.discussionMergeResult(state.tree, stored);
+        Object.keys(merged.remap).forEach(id => { remap[id] = merged.remap[id]; });
+        state.tree = core.pruneDiscussion(merged.tree, merged.tree.selectedId || merged.tree.branchTipId);
       }
     }
     treeSavedAt = Math.max(Date.now(), treeSavedAt + 1);
@@ -115,7 +123,9 @@
       branchTipId: state.tree.branchTipId,
       savedAt: treeSavedAt
     };
-    storageSet(TREE_KEY, JSON.stringify(payload));
+    lastWrittenTree = JSON.stringify(payload);
+    storageSet(TREE_KEY, lastWrittenTree);
+    return remap;
   }
 
   function loadReports() {
@@ -823,6 +833,7 @@
   function emptyTreeNow() {
     state.tree = core.emptyDiscussion();
     state.treeClearArmed = false;
+    treeEpoch += 1;
     saveTree({ replace: true });
     renderPanel();
   }
@@ -853,16 +864,28 @@
     if (opts && opts.select === false) spec.select = false;
     const added = core.discussionAdd(state.tree, spec);
     state.tree = added.tree;
-    saveTree();
+    const remap = saveTree();
     renderTree();
     renderSelected();
-    return added.node;
+    const liveId = added.node && remap[added.node.id] ? remap[added.node.id] : (added.node && added.node.id);
+    return state.tree.nodes.filter(node => node.id === liveId)[0] || added.node;
   }
 
-  function landReply(text, replyParent, pendingId) {
+  function livePendingId(node) {
+    if (!node) return null;
+    const current = state.tree.nodes.filter(item => item.id === node.id)[0];
+    if (current && current.role === node.role && current.text === node.text) return current.id;
+    const moved = state.tree.nodes.filter(item => item.role === node.role && item.text === node.text);
+    return moved.length ? moved[moved.length - 1].id : null;
+  }
+
+  function landReply(text, replyParent, pendingId, epoch) {
+    if (epoch != null && epoch !== treeEpoch) return;
+    const parentId = replyParent && state.tree.nodes.some(node => node.id === replyParent) ? replyParent : null;
+    if (replyParent && !parentId) return;
     const selected = state.tree.selectedId;
     const leftForAnother = !!(pendingId && selected && selected !== pendingId);
-    addTreeNode('tutor', text, replyParent, leftForAnother ? { select: false } : null);
+    addTreeNode('tutor', text, parentId, leftForAnother ? { select: false } : null);
   }
 
   async function refreshAuth() {
@@ -983,6 +1006,7 @@
   }
 
   async function sendProxy(text, snap) {
+    const epoch = treeEpoch;
     const parentId = core.discussionAttachId(state.tree);
     const prior = priorMessages(parentId);
     const note = currentNote(snap);
@@ -1013,21 +1037,23 @@
       } catch (e) { res = null; }
     }
     const data = res ? await readJson(res) : null;
-    const replyParent = student ? student.id : parentId;
+    if (treeEpoch !== epoch) return;
+    const liveId = livePendingId(student) || pendingId;
+    const replyParent = liveId || parentId;
     if (data && data.error === 'cap') {
-      landReply("Today's free tutor allowance is used. It resets tomorrow.", replyParent, pendingId);
+      landReply("Today's free tutor allowance is used. It resets tomorrow.", replyParent, liveId, epoch);
       return;
     }
     if (data && data.error === 'ip_cap') {
       const note = data.message || "This network's free tutor allowance for today is used. It resets tomorrow.";
-      landReply(note, replyParent, pendingId);
+      landReply(note, replyParent, liveId, epoch);
       return;
     }
     if (!res || !res.ok || !data || !data.ok || !data.reply) {
-      landReply('The tutor could not reply.', replyParent, pendingId);
+      landReply('The tutor could not reply.', replyParent, liveId, epoch);
       return;
     }
-    landReply(data.reply, replyParent, pendingId);
+    landReply(data.reply, replyParent, liveId, epoch);
     if (data.report && snap.question && snap.question.id) {
       await fileReport({
         question_id: snap.question.id,
@@ -1049,6 +1075,7 @@
     state.sending = true;
     const sendBtn = $('tutorSend');
     if (sendBtn) sendBtn.disabled = true;
+    const epoch = treeEpoch;
     try {
       await refreshAuth();
       if (!state.signedIn) {
@@ -1063,7 +1090,7 @@
       const snap = quizSnapshot() || blankSnapshot();
       await sendProxy(text, snap);
     } catch (e) {
-      addTreeNode('tutor', 'The tutor could not reply.', core.discussionAttachId(state.tree));
+      if (treeEpoch === epoch) addTreeNode('tutor', 'The tutor could not reply.', core.discussionAttachId(state.tree));
     } finally {
       state.sending = false;
       if (state.clearAfterSend) {

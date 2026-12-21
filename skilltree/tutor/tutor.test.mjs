@@ -740,6 +740,20 @@ test('merging two discussion trees keeps both tabs of messages', () => {
   assert.equal(merged.nodes.length, 2);
 });
 
+test('merge keeps the same wording when the two tabs used different parents', () => {
+  let left = core.discussionAdd(core.emptyDiscussion(), { role: 'student', text: 'root', parentId: null }).tree;
+  left = core.discussionAdd(left, { role: 'tutor', text: 'reply', parentId: 'n1' }).tree;
+  left = core.discussionAdd(left, { role: 'student', text: 'same ask', parentId: 'n2' }).tree;
+  let right = core.discussionAdd(core.emptyDiscussion(), { role: 'student', text: 'root', parentId: null }).tree;
+  right = core.discussionAdd(right, { role: 'student', text: 'same ask', parentId: 'n1' }).tree;
+  const merged = core.discussionMergeResult(left, right);
+  const asks = merged.tree.nodes.filter(node => node.text === 'same ask');
+  const reply = merged.tree.nodes.filter(node => node.text === 'reply')[0];
+  assert.equal(asks.length, 2);
+  assert.equal(asks.some(node => node.parentId === 'n1'), true);
+  assert.equal(asks.some(node => node.parentId === reply.id), true);
+});
+
 test('the proxy migration records usage, keeps RLS on, and does not edit questions', () => {
   const sql = fs.readFileSync(path.join(root, 'skilltree', 'supabase', 'migrations', '20261205120000_tutor_usage_and_consent.sql'), 'utf8');
   assert.equal(sql.includes('tutor_usage_daily'), true);
