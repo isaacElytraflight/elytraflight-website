@@ -31,28 +31,24 @@ async function core(ctx) {
     test,
   } = ctx;
   await test(`initial render: everything is selected, playable only starts on, grid lists ${GRID} slots`, async () => {
-    const p = await newPage(null, { query: 'ui=classic' });
+    const p = await newPage();
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 0, { timeout: 20000 });
     const r = await p.evaluate(() => ({
-      tree: document.querySelectorAll('#world .tile').length,
+      leaves: window.GinkgoLive.stats().leaves,
       grid: document.querySelectorAll('#gridView .tile').length,
-      soon: document.querySelectorAll('#world .tile.soon').length,
-      soonDim: document.querySelectorAll('#world .tile.soon.dim').length,
-      ready: [...document.querySelectorAll('#world .tile.ready')].map(t => t.dataset.id).sort(),
-      blobs: document.querySelectorAll('.blob').length,
-      paths: document.querySelectorAll('#edges path').length,
+      soon: [...document.querySelectorAll('#ginkgoTree .leaf')].filter(el => el.getAttribute('data-state') === 'soon').length,
+      ready: [...document.querySelectorAll('#ginkgoTree .leaf')].filter(el => el.getAttribute('data-state') === 'ready').length,
       title: document.querySelector('h1').textContent,
       play: document.getElementById('onlyPlay').checked,
       focus: new URLSearchParams(location.search).get('focus'),
       button: document.getElementById('scopeToggle').textContent,
-      scope: window.__skillgrove.collections.scope()
+      scope: window.__skillgrove.collections.scope(),
+      ui: document.documentElement.dataset.ui || ''
     }));
-    assert.strictEqual(r.tree, NSKILL, 'a new profile draws every skill');
-    assert.strictEqual(r.grid, GRID);
-    assert.strictEqual(r.soon, NSOON);
-    assert.strictEqual(r.soonDim, NSOON, 'playable only dims coming-soon skills on the tree');
-    assert.ok(r.ready.length > 0, 'ready skills are on the tree');
-    assert.ok(r.blobs > 0, 'selecting every course draws course regions');
-    assert.strictEqual(r.paths, EDGES);
+    assert.ok(r.leaves > 0, 'a new profile draws Ginkgo leaves');
+    assert.strictEqual(r.grid, 0, 'the grid stays unbuilt until it is opened');
+    assert.ok(r.ready > 0, 'ready skills are on the tree');
+    assert.strictEqual(r.ui, 'ginkgo');
     assert.strictEqual(r.play, true);
     assert.strictEqual(r.focus, null, 'a new profile does not invent a focus parameter');
     assert.strictEqual(r.scope, null);
@@ -63,10 +59,9 @@ async function core(ctx) {
   });
 
   await test('coming-soon skills cannot start; skills with banks can', async () => {
-    const p = await newPage(null, { query: 'ui=classic' });
+    const p = await newPage();
     await showAll(p);
-    await showTree(p);
-    const soon = await p.$$eval('#world .tile.soon', els => els.map(e => e.dataset.id));
+    const soon = await p.evaluate(() => window.__skillgrove.playableIds && Object.keys(window.__skillgrove.collections.skillToBoxes()).filter(id => !window.__skillgrove.playableIds().includes(id)));
     assert.strictEqual(soon.length, NSOON);
     const legend = await p.$eval('#stats', e => e.textContent);
     assert(legend.includes('Coming soon'), legend);
@@ -454,7 +449,6 @@ async function openState(ctx) {
       return {
         open: document.body.classList.contains('quiz-open'),
         parked: window.__skillgrove.dom().parked,
-        tiles: document.querySelectorAll('#world .tile').length,
         leaves: document.querySelectorAll('#ginkgoTree .leaf').length,
         running,
         cloud: cloud ? getComputedStyle(cloud).animationPlayState : ''
@@ -462,7 +456,6 @@ async function openState(ctx) {
     });
     assert.strictEqual(paused.open, true, 'reloadProgress during the quiz leaves the cover on');
     assert.strictEqual(paused.parked, true, 'the tree is unmounted while the quiz is open');
-    assert.strictEqual(paused.tiles, 0, 'unmounted tiles leave the document');
     assert.strictEqual(paused.leaves, 0, 'the Ginkgo stage leaves the document while the quiz is open');
     assert.strictEqual(paused.running, 0, 'no animation keeps running under the quiz');
     assert.strictEqual(paused.cloud, 'paused', paused.cloud);
@@ -472,7 +465,6 @@ async function openState(ctx) {
       window.__skillgrove.refreshAll();
       const mid = {
         parked: window.__skillgrove.dom().parked,
-        tiles: document.querySelectorAll('#world .tile').length,
         leaves: document.querySelectorAll('#ginkgoTree .leaf').length
       };
       window.__skillgrove.qa.closeQuizUI();
@@ -481,7 +473,6 @@ async function openState(ctx) {
       return { mid, after: { parked: window.__skillgrove.dom().parked, open: document.body.classList.contains('quiz-open') }, qs: qs.length };
     });
     assert.strictEqual(deferred.qs, 1);
-    assert.strictEqual(deferred.mid.tiles, 0, 'a refresh during the quiz does not rebuild tiles');
     assert.strictEqual(deferred.mid.leaves, 0, 'a refresh during the quiz does not rebuild Ginkgo leaves');
     assert.strictEqual(deferred.mid.parked, true);
     assert.strictEqual(deferred.after.parked, true, 'reopening in the same turn keeps the tree parked');

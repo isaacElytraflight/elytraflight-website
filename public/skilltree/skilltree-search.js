@@ -1,6 +1,6 @@
 /* Skill Tree — Ginkgo search box for courses, skills, chapters, and disciplines.
    Loaded on every page, but it builds DOM and binds shortcuts only while
-   Ginkgo owns the tree. ?ui=classic leaves the classic UI unchanged.
+   Ginkgo owns the tree.
    Shares live state through the non-enumerable globalThis.SkillgroveApp object. */
 (function (root, factory) {
   if (!Object.prototype.hasOwnProperty.call(root, 'SkillgroveApp')) {

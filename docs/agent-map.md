@@ -75,13 +75,12 @@ bash tools/skilltree-content/show.sh public/skilltree/skilltree-quiz.js renderQu
 | `public/skilltree/tests/music.test.js` | Ambient music gesture and the persisted off switch. |
 | `public/skilltree/tests/quiz.test.js` | Quiz rounds, sounds, queue, figures, and the quiz-open class. |
 | `public/skilltree/tests/progress.test.js` | Export/import merge and retired skill ids. |
-| `public/skilltree/tests/tree.test.js` | Row layout, collections, grouping, edges, published tree. |
+| `public/skilltree/tests/tree.test.js` | Collections, header, published Ginkgo tree, and course sort. |
 | `public/skilltree/tests/plan.test.js` | Learning plan, exam dates, saved plans, pace. |
 | `public/skilltree/tests/load.test.js` | Base URL and the Google sign-in button. |
 | `public/skilltree/tests/explainer.test.js` | Explainer modal, including the lazy explainer video poster. |
 | `public/skilltree/tests/test-explainer-video.js` | Node unit tests for YouTube URL parsing and explainer video shape. |
-| `public/skilltree/tests/lights.test.js` | Lights mode, hover paint, prerequisite strokes. |
-| `public/skilltree/tests/scope.test.js` | Scope picker, university filter, regions. |
+| `public/skilltree/tests/scope.test.js` | Scope picker, university filter, shared skills, and saved scope. |
 | `public/skilltree/tests/todo.test.js` | To-do notebook. |
 | `public/skilltree/tests/feedback.test.js` | Feedback posts and the UI screenshots. |
 | `public/skilltree/tests/focus.test.js` | Focus URL and collapsed chapters. |
@@ -93,25 +92,25 @@ bash tools/skilltree-content/show.sh public/skilltree/skilltree-quiz.js renderQu
 | `public/skilltree/tests/calculator.test.js` | Graphing calculator. |
 | `public/skilltree/tests/placement.test.js` | Placement walk, practice quiz, effort label. |
 | `public/skilltree/tests/tutor.test.js` | Tutor chat and the discussion tree. |
-| `public/skilltree/tests/tour.test.js` | Guided tour, phone chrome, virtual-row tour. |
+| `public/skilltree/tests/tour.test.js` | Guided tour, phone chrome, and the tour on a culled Ginkgo tree. |
 | `public/skilltree/tests/chrome.test.js` | Header, toolbar, contribute, panel, banner, and the Settings popup. |
-| `public/skilltree/tests/scenery.test.js` | Pan clamp, ground strip, live day and night scenery. |
+| `public/skilltree/tests/scenery.test.js` | Ginkgo pan, ground strip, live day and night scenery. |
 | `public/skilltree/tests/ginkgo-editor.test.js` | Ginkgo editor seed tree, shoots, JSON, leaf geometry, slider, and handles. Helpers: `ginkgo-editor-helpers.js`. |
 | `public/skilltree/tests/ginkgo-labels.test.js` | Ginkgo editor labels: automatic placement, saved anchors, zoom fade, and drag. |
 | `public/skilltree/tests/ginkgo-style.test.js` | Ginkgo editor style: badges, leaf count, trunk, tree size, twigs, and legacy files. |
 | `public/skilltree/tests/ginkgo-leaf-stage.test.js` | Ginkgo leaf stage: shape maps, sparkle loop, scaled hits, and legacy preview. |
-| `public/skilltree/tests/ginkgo-core.test.js` | Ginkgo live tree: default flag, `?ui=classic` escape hatch, `?ui=ginkgo` alias, asset-load fallback, progress, overview bitmap, decorative leaves, hover, and highlight links. |
+| `public/skilltree/tests/ginkgo-core.test.js` | Ginkgo live tree: default flag, `?ui=ginkgo` alias, Grid fallback when assets fail (Tree stays hidden, saved Tree preference is kept), progress, overview bitmap, decorative leaves, hover, and highlight links. |
 | `public/skilltree/tests/ginkgo-controls.test.js` | Ginkgo Phase 4 controls: scope framing, compact course panel, grid fallback, and tour sizes. Helpers: `ginkgo-live-helpers.js`. |
 | `public/skilltree/tests/ginkgo-search.test.js` | Ginkgo Phase 6 search: open, filter, select, keyboard, and lazy DOM. |
 | `public/skilltree/tests/ginkgo-scale.test.js` | Ginkgo overview labels, zoom, Phase 7 scale LOD and 10k/100k stress, Phase 5 start-here at the trunk base. |
 | `public/skilltree/tests/exam.test.js` | Timed exam, tab locks, load speed, review page. |
-| `public/skilltree/tests/perf.test.js` | Reduced motion, idle canvas, virtual tiles, static views with no running animation, decorative bitmap cache. |
+| `public/skilltree/tests/perf.test.js` | Reduced motion, static views with no running animation, decorative bitmap cache, and tree park/unpark. |
 
 - `newPage(seed, opts)` lives in `harness.js`. `seed` is the progress object stored under `skilltree.progress.v1` (UI prefs live under `skilltree.ui.v1`). `opts`: `viewport`, `noStorage`, `dnt`, `session`, `realTree` (use the live catalog instead of the fixture), `videoPatch`, `explainerPatch`, `feedbackMode`, `eventsMode`, `eventsFail`, `flagsMode`, `dashboardBody`, `profileMode`, `profiles`, `showTour`.
 - `newPage` serves the ME 132 fixture bank (`tests/fixture/`, including course `me132`), not the live bank. A check that needs live skill ids, start-here, or the full catalog passes `{ realTree: true }`.
 - Helpers (read one with `show.sh` on `harness.js`): `showAll(p)`, `openSkill(p, id)`, `pickBoxes(p, ids)`, `openGrid(p, query)`, `showGrouped(p)`, `showTree(p)`, `installAudioMock(p)`, `answerQuiz(p, skill, pattern, hooks)`, `openOwnProfile(p)`, `flushMeasure(p)`, `eventRows(p)`, `sleep(ms)`.
 - Requests are answered from `public/skilltree/tests/fixture/` by `serveFixture` (called from `routeRequest`). The fixture has 58 skills and 20 boxes: courses `ee105-ucb` (chapters `ee105-ch1`, `ee105-ch2`, `ee105-ch8`, `ee105-ch11`, `ee105-ch17`), `me132` (`me132/m1`, `m3`, `m4`, `m9`), `nlo-tugraz` (`nlo-tugraz/l1`, `l2`, `l12`), and textbook `am08` (`am08/ch5`, `ch8`, `ch9`, `ch99`). A test that needs a different shape patches the JSON it serves, or edits `fixture/collections.json` by hand. Do not run `fixture/build_fixture.py` for that.
-- In-page debug API: `window.__skillgrove` (defined near the end of `init()` in `skilltree.js`). Members used by tests: `collections` (`selected`, `setSelected`, `scope`, `boxById`, `data`), `university` (`choice`, `visibleIds`, `migrate`), `rows` and `setRows`, `readyOrder`, `plan`, `savedPlan`, `currentSession`, `calculatePlan`, `todo` (`list`, `add`, `remove`, `move`, `queueSession`), `exams`, `qa`, `camera`, `lights`, `telemetry`, `profile`.
+- In-page debug API: `window.__skillgrove` (defined near the end of `init()` in `skilltree.js`). Members used by tests: `collections` (`selected`, `setSelected`, `scope`, `boxById`, `data`), `university` (`choice`, `visibleIds`, `migrate`), `rows` and `setRows`, `readyOrder`, `plan`, `savedPlan`, `currentSession`, `calculatePlan`, `todo` (`list`, `add`, `remove`, `move`, `queueSession`), `exams`, `qa`, `camera`, `dom`, `telemetry`, `profile`. Live Ginkgo camera and leaf copies are on `window.GinkgoLive`.
 - Screenshots: take at most 3, with a small script run from `public/skilltree/tests` against `http://localhost:5000/skilltree/`. Launch with `puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox'] })`. Never run Chrome from the command line (`--dump-dom`, `--virtual-time-budget`); it can hang for 10 minutes.
 
 **`public/skilltree/sky.js` (912 lines).** Live sun and moon. `SkillgroveSky.observer`, `setObserver`, `clampLat`, `clampLon`, `defaultObserver`, `moonBrightLimb`, `sunTimes`. Observer coordinates live in `localStorage` key `skilltree.sky.location.v1`, never in progress. A failed save keeps the chosen place for the current session, ahead of an older stored record, so the sky still follows Settings.
@@ -120,38 +119,37 @@ bash tools/skilltree-content/show.sh public/skilltree/skilltree-quiz.js renderQu
 
 **Skill Tree modules.** `index.html` loads these classic scripts in this order, then `telemetry.js` and `tutor.js`. A name missing from the table is still indexed: `python3 tools/skilltree-content/index_symbols.py --lookup <name>`. They share one non-enumerable `globalThis.SkillgroveApp`. A binding another module reads or writes is `app.name` on the factory parameter (a live getter/setter when the binding is `let` or `var`). `skilltree.js` loads last: it sets `BASE_URL` from its own script URL, exports it, then calls `init()`. Open a function with `show.sh` on the file that owns it.
 
-Cross-module state that does not sit next to its feature: `progress` and the leaderboard route counters are declared in `skilltree-progress.js`; `rowMode`, `view`, and the tree DOM nodes are declared in `skilltree-tree.js`; calculator session lets (`calcFields`, `calcFnFields`, `calcResize`) are declared in `skilltree-quiz.js`; `const Sim = window.SkillSim` is declared in `skilltree-plan.js`.
+Cross-module state that does not sit next to its feature: `progress` and the leaderboard route counters are declared in `skilltree-progress.js`; `rowMode` is declared in `skilltree-layout.js`; `view` and the tree DOM nodes are declared in `skilltree-nav.js`; calculator session lets (`calcFields`, `calcFnFields`, `calcResize`) are declared in `skilltree-quiz.js`; `const Sim = window.SkillSim` is declared in `skilltree-plan.js`.
 
 | Order | File | Lines | Indexed symbols |
 | --- | --- | --- | --- |
 | 1 | `skilltree-data.js` | 195 | Catalog fetch and graph caches. `DATA`, `COLLECTIONS`, `loadManifest`, `initCollections`, `getSkillBox`, `getSkillColorIndex`, `fetchBank`, `fetchExplainer` |
-| 2 | `skilltree-const.js` | 109 | Constants, colors, bank probes. `KEY`, `UIKEY`, `ginkgoFlag` (true unless `?ui=classic`), `ginkgoOwnsTree`, `PLAN_SCOPE_KEY`, `OUTSIDE_KEY`, `FOCUS_SHORT_TO_ID`, `TIERS`, `FILL`, `PALETTE`, `initData`, `linkStartHere`, `chColor`, `hex2rgb`, `rgba`, `textOn`, `hasBank`, `hasRound`, `roundQsCount`, `isPlayable`, `hasExplainer` |
+| 2 | `skilltree-const.js` | 121 | Constants, colors, bank probes. `KEY`, `UIKEY`, `ginkgoFlag` (always true), `ginkgoOwnsTree`, `PLAN_SCOPE_KEY`, `OUTSIDE_KEY`, `FOCUS_SHORT_TO_ID`, `TIERS`, `FILL`, `PALETTE`, `initData`, `linkStartHere`, `chColor`, `hex2rgb`, `rgba`, `textOn`, `hasBank`, `hasRound`, `roundQsCount`, `isPlayable`, `hasExplainer` |
 | 3 | `skilltree-progress.js` | 180 | Progress load/save. `probeStorage`, `normalizeSkill`, `normalizeProgress`, `knownSkillIds`, `applyRetirement`, `loadProgress`, `saveProgress`, `showWarn`, `flashSaved`, `sk`, `tierOf`, `lastOf` |
 | 4 | `skilltree-helpers.js` | 167 | DOM, math, readiness. `el`, `MATH_RE`, `appendMathSpan`, `setMath`, `mathPlain`, `shortMath`, `SVG_BAD`, `figureNode`, `$`, `ago`, `fmtDate`, `toast`, `colorVars`, `colorOf`, `READY_TIER`, `prereqGaps`, `isReady`, `examDueSkillIds`, `readySkillsOrdered`, `queue` |
 | 5 | `skilltree-formula.js` | 278 | Shared MathQuill formula field. `formulaMathQuill`, `latexToSkill`, `formulaExprFromLatex`, `mountFormulaField`, `syncFormulaAnswer`. Calculator, tutor, quiz, and exam all mount this field. |
-| 6 | `skilltree-layout.js` | 843 | Layout engines. `layeredLayout` calls `app.Sim.assignRowLayers` (`Sim` is `window.SkillSim`, declared in the plan module). `assignRowLayers`, `computeGroupedLayout`, `computeLayouts`, plus the box and lane helpers |
-| 7 | `skilltree-tree.js` | 1333 | Classic tree DOM: tiles, edges, regions, legend, layout-mode controls. `buildTree`, `showLayout`, `setRowMode`, `syncRowButtons`, `rowMode` |
-| 8 | `skilltree-canvas.js` | 775 | Lights canvas, night sky, music controls, camera picture. `paintCanvas`, `musicControls`, `setNightPref`, `parseCamera`. Live sun and moon use `SkillgroveSky.observer()`. |
-| 9 | `skilltree-nav.js` | 1009 | Virtualization, culling, pan/zoom. `setupPanZoom`, `virtualizeTree`, `commitLightsMode`, `goHome`, `goFit` |
-| 10 | `skilltree-grid.js` | 97 | Grid view. `buildGrid`, `ensureGrid`, `applyGridFilter` |
-| 11 | `skilltree-scope.js` | 630 | Scope picker, university, refresh. `setScope`, `refreshAll`, `universityOf`, `buildControls`, `ensureScopeCourseRows`, `releaseScopePickerRows`, `readUi`, `writeUi` |
-| 12 | `skilltree-panel.js` | 182 | Skill panel. `renderPanel`, `selectSkill`, `recommendedVideoCard` |
-| 13 | `skilltree-quiz.js` | 1099 | Quiz, placement, sounds. Calculator lets live here. `renderQuiz`, `startQuiz`, `ensureAudio`, `primeQuizSound`. Symbolic answers use `mountFormulaField`. |
-| 14 | `skilltree-calc.js` | 1355 | Graphing calculator. `mountCalcPanel`, `drawCalc`, `calcPalette`, `mountCalcMath`, `calcReorder`. `mountCalcMath` calls `mountFormulaField`; `latexToSkill` lives in `skilltree-formula.js`. |
-| 15 | `skilltree-modal.js` | 80 | Shared modal. `openModal`, `closeModal`, `openTreeScope`, `closeTreeScope` |
-| 16 | `skilltree-explainer.js` | 237 | Explainer modal. `openExplainer`, `renderExplainerVideo`, `mountExplainerVideo`, `tearDownExplainerVideo`, `openQueue`, `openHelp` |
-| 17 | `skilltree-plan.js` | 914 | Learning plan. Declares `Sim`. `runPlan`, `openPlan`, `calculateAndSavePlan`, `bootFocus` |
-| 18 | `skilltree-io.js` | 172 | Export, import, reset. `exportProgress`, `importFile`, `resetProgress` |
-| 19 | `skilltree-todo.js` | 650 | To-do list and plan exam dates. `todoList`, `addTodo`, `queueNextSession`, `renderTodo` |
-| 20 | `skilltree-profile.js` | 925 | Profile, public page, leaderboard. `openProfileEditor`, `loadLeaderboard`, `saveProfile` |
-| 21 | `skilltree-feedback.js` | 167 | Feedback. `openFeedback`, `submitFeedback`, `openContribute` |
-| 22 | `skilltree-tour.js` | 431 | First-visit tour. `startTour`, `maybeAutoTour`, `finishTour` |
-| 23 | `skilltree-exam.js` | 1296 | Timed exam and practice-exam host. `startCourseExam`, `renderExam`, `bindExamRemote`. Formula questions reuse `fillQuestionBody`. |
-| 24 | `skilltree-keys.js` | 54 | Global shortcuts. `setupKeyboard` |
-| 25 | `skilltree-settings.js` | 224 | Settings popup. `openSettings`, `closeSettings`, `settingsOpen`, `bindSettings`. Sound controls and the local-only sky location live here; the body is built on open and released on close. |
-| 26 | `skilltree-ginkgo.js` | 245 | Ginkgo loader, hooks, and compact course panel. `loadGinkgoAssets`, `ginkgoHooks`, `openGinkgoCourse`, `closeGinkgoCourse`, `courseHasExam` (`learner` seeds decorative leaves). The default view (and `?ui=ginkgo`) then loads `ginkgo-icons.js`, `ginkgo-render.js`, `ginkgo-scale.js` (`GinkgoScale`: spatial grid, LOD, sprite atlas, stress catalog), and `ginkgo-live.js`. `?ui=classic` skips those assets. |
-| 27 | `skilltree-search.js` | 637 | Ginkgo search box. `openGinkgoSearch`, `closeGinkgoSearch`, `ginkgoSearchShortcut`, `bindGinkgoSearch`. Selecting a skill writes `?skill=` then calls `selectSkill`; `selectSkill` itself does not write the URL. Course, chapter, and discipline rows call `GinkgoLive.fitSearchTarget`, which holds the target with `showTarget` and flies the camera. `searchSurfaceBlocked` also treats an open Settings popup as a blocking surface. |
-| 28 | `skilltree.js` | 341 | Bootstrap, loaded last. `BASE_URL`, `init`. `window.__skillgrove` is still assigned at the end of `init` |
+| 6 | `skilltree-layout.js` | 132 | Course-box helpers and the row-layer scan used by ready order. `assignRowLayers` forwards to `simcore.js`. `knownRowMode`, `rowMode`, `topLevelBoxes`, `isCourseLike`, `chapterLabel` |
+| 7 | `skilltree-canvas.js` | 178 | Night sky preference and music controls. `setNightPref`, `musicControls`. Live sun and moon use `SkillgroveSky.observer()`. |
+| 8 | `skilltree-nav.js` | 294 | Shared tree-view state, park/unpark, chrome, and Ginkgo zoom. `syncTreeMount`, `goHome`, `goFit`, `focusTile`, `focusScope` |
+| 9 | `skilltree-grid.js` | 218 | Grid view and Grid tiles. `buildGrid`, `ensureGrid`, `applyGridFilter`, `buildTile`, `refreshTile` |
+| 10 | `skilltree-scope.js` | 631 | Scope picker, university, refresh. `setScope`, `setView`, `refreshAll`, `universityOf`, `buildControls`, `ensureScopeCourseRows`, `releaseScopePickerRows`, `readUi`, `writeUi`. `setView('tree')` stays on Grid when Ginkgo did not start, and a failed load does not persist Grid over a saved Tree preference. |
+| 11 | `skilltree-panel.js` | 182 | Skill panel. `renderPanel`, `selectSkill`, `recommendedVideoCard` |
+| 12 | `skilltree-quiz.js` | 1103 | Quiz, placement, sounds. Calculator lets live here. `renderQuiz`, `startQuiz`, `ensureAudio`, `primeQuizSound`. Symbolic answers use `mountFormulaField`. |
+| 13 | `skilltree-calc.js` | 1355 | Graphing calculator. `mountCalcPanel`, `drawCalc`, `calcPalette`, `mountCalcMath`, `calcReorder`. `mountCalcMath` calls `mountFormulaField`; `latexToSkill` lives in `skilltree-formula.js`. |
+| 14 | `skilltree-modal.js` | 85 | Shared modal. `openModal`, `closeModal`, `openTreeScope`, `closeTreeScope` |
+| 15 | `skilltree-explainer.js` | 221 | Explainer modal. `openExplainer`, `renderExplainerVideo`, `mountExplainerVideo`, `tearDownExplainerVideo`, `openQueue`, `openHelp` |
+| 16 | `skilltree-plan.js` | 909 | Learning plan. Declares `Sim`. `runPlan`, `openPlan`, `calculateAndSavePlan`, `bootFocus` |
+| 17 | `skilltree-io.js` | 171 | Export, import, reset. `exportProgress`, `importFile`, `resetProgress` |
+| 18 | `skilltree-todo.js` | 650 | To-do list and plan exam dates. `todoList`, `addTodo`, `queueNextSession`, `renderTodo` |
+| 19 | `skilltree-profile.js` | 925 | Profile, public page, leaderboard. `openProfileEditor`, `loadLeaderboard`, `saveProfile` |
+| 20 | `skilltree-feedback.js` | 167 | Feedback. `openFeedback`, `submitFeedback`, `openContribute` |
+| 21 | `skilltree-tour.js` | 422 | First-visit tour. `startTour`, `maybeAutoTour`, `finishTour` |
+| 22 | `skilltree-exam.js` | 1296 | Timed exam and practice-exam host. `startCourseExam`, `renderExam`, `bindExamRemote`. Formula questions reuse `fillQuestionBody`. |
+| 23 | `skilltree-keys.js` | 53 | Global shortcuts. `setupKeyboard` |
+| 24 | `skilltree-settings.js` | 224 | Settings popup. `openSettings`, `closeSettings`, `settingsOpen`, `bindSettings`. Sound controls and the local-only sky location live here; the body is built on open and released on close. |
+| 25 | `skilltree-ginkgo.js` | 248 | Ginkgo loader, hooks, and compact course panel. `loadGinkgoAssets`, `ginkgoHooks`, `openGinkgoCourse`, `closeGinkgoCourse`, `courseHasExam` (`learner` seeds decorative leaves). The default view (and `?ui=ginkgo`) then loads `ginkgo-icons.js`, `ginkgo-render.js`, `ginkgo-scale.js` (`GinkgoScale`: spatial grid, LOD, sprite atlas, stress catalog), and `ginkgo-live.js`. A failed Ginkgo asset load falls back to Grid for that visit without saving Grid over a Tree preference. |
+| 26 | `skilltree-search.js` | 637 | Ginkgo search box. `openGinkgoSearch`, `closeGinkgoSearch`, `ginkgoSearchShortcut`, `bindGinkgoSearch`. Selecting a skill writes `?skill=` then calls `selectSkill`; `selectSkill` itself does not write the URL. Course, chapter, and discipline rows call `GinkgoLive.fitSearchTarget`, which holds the target with `showTarget` and flies the camera. `searchSurfaceBlocked` also treats an open Settings popup as a blocking surface. |
+| 27 | `skilltree.js` | 328 | Bootstrap, loaded last. `BASE_URL`, `init`. `window.__skillgrove` is still assigned at the end of `init`. A failed Ginkgo asset load falls back to Grid for that visit and does not overwrite a saved Tree preference. |
 
 **Tutor.** `tutor-core.js` owns the discussion tree: `discussionNormalize` (including legacy pair-shaped migration), `discussionShown`, `discussionMerge`, `pruneDiscussion`, `discussionAdd`, `discussionLayout`. `tutor.js` renders one message per node, alternating learner white and tutor green, and merges a second tab before save.
 
@@ -171,7 +169,7 @@ Cross-module state that does not sit next to its feature: `progress` and the lea
 - Opening profile parks `#treeView` (`syncTreeMount` / `parkNode`): `document.getElementById('treeView')` is null and `window.__skillgrove.dom().parked` is true until the profile closes. The same park happens for quiz, exam, and tutor.
 - `prereqGaps` lives in `skilltree-helpers.js`. `ginkgoHooks` lives in `skilltree-ginkgo.js`.
 
-Zoomed-out lights mode is painted by `#treeCanvas` (culled dots, edges, and course shapes); the DOM cards stay for hits and accessibility. Row order (balanced, adventurous, methodical) is computed by `assignRowLayers` in `public/skilltree/simcore.js`; the buttons are `#rowBalanced`, `#rowAdventurous`, `#rowMethodical`.
+Row order (balanced, adventurous, methodical) is computed by `assignRowLayers` in `public/skilltree/simcore.js`. `readySkillsOrdered` still uses that scan. Grid tiles keep the `.tile` styles.
 
 **Recipe: add a synced UI preference.** `nightMode`, `university`, and `musicOn` all use the same touch points. Copy the one for `university`:
 1. `public/skilltree/migrate.js`: add `known<Name>(raw)` and `merge<Name>(local, remote)` (later save wins; a missing value never wipes a known one), call both inside `mergeProgress`, and add a line to the header comment.

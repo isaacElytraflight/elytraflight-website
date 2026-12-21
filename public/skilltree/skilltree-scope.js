@@ -397,8 +397,6 @@ function nightModeControl() {
 }
 function buildControls() {
   const hc = app.$('hctl');
-  const groupBtn = app.$('btnGroup');
-  if (groupBtn && groupBtn.parentNode) groupBtn.remove();
   hc.innerHTML = '';
   const list = app.el('div', { class: 'scope-list', role: 'group', 'aria-label': 'Courses, select all that apply' });
   const panel = app.el('div', { class: 'scope-panel', id: 'scopePanel' });
@@ -414,31 +412,19 @@ function buildControls() {
   const chk = app.el('input', { type: 'checkbox', id: 'onlyPlay' });
   chk.checked = app.filter.playable;
   chk.onchange = () => { app.setPlayablePref(chk.checked); };
-  const ginkgo = app.ginkgoOwnsTree();
   const head = [universityControl()];
-  if (groupBtn) {
-    groupBtn.hidden = ginkgo;
-    head.push(groupBtn);
-  }
-  const playableLabel = app.el('label', { class: ginkgo ? 'chk quiet' : 'chk' }, chk, 'Playable only');
-  const rowPlacement = app.el('div', { class: 'seg', role: 'group', 'aria-label': 'Row placement' },
-    app.el('button', { id: 'rowBalanced', 'aria-pressed': String(app.rowMode === 'balanced'), title: 'Keep each skill on the row just under its nearest follow-up', onclick: () => app.setRowMode('balanced', true) }, 'Balanced'),
-    app.el('button', { id: 'rowAdventurous', 'aria-pressed': String(app.rowMode === 'adventurous'), title: 'Place each skill just above its deepest prerequisite', onclick: () => app.setRowMode('adventurous', true) }, 'Adventurous'),
-    app.el('button', { id: 'rowMethodical', 'aria-pressed': String(app.rowMode === 'methodical'), title: 'Place each skill by its longest follow-up chain, with skills that have none on the top row', onclick: () => app.setRowMode('methodical', true) }, 'Methodical'));
-  rowPlacement.hidden = ginkgo;
+  const playableLabel = app.el('label', { class: 'chk quiet' }, chk, 'Playable only');
   hc.append(
     ...head,
     app.el('div', { class: 'seg', role: 'group', 'aria-label': 'View' },
-      app.el('button', { id: 'vTree', 'aria-pressed': String(app.filter.view === 'tree'), onclick: () => setView('tree') }, 'Tree'),
+      app.el('button', { id: 'vTree', 'aria-pressed': String(app.filter.view === 'tree'), hidden: !!app.ginkgoFailed, onclick: () => setView('tree') }, 'Tree'),
       app.el('button', { id: 'vGrid', 'aria-pressed': String(app.filter.view === 'grid'), onclick: () => setView('grid') }, 'Grid')),
-    rowPlacement,
     playableLabel,
     app.el('span', { class: 'scope-label', id: 'scopeLabel', text: 'Courses' }),
     app.el('div', { class: 'scope-multi', id: 'scopePicker' }, toggle, panel));
   if (!buildControls.bound) {
     document.addEventListener('click', e => {
       if (app.scopePanelOpen && app.treeScopeOpen() && !(e.target.closest && e.target.closest('#scopePicker'))) { app.scopePanelOpen = false; syncScopePicker(); }
-      if (!(e.target.closest && e.target.closest('.clone-tag,.clone-menu'))) app.closeCloneMenu();
     });
     buildControls.bound = true;
   }
@@ -498,10 +484,6 @@ function setScope(ids, opts) {
   }
   app.savePlanScope();
   app.writeFocusUrl();
-  app.computeLayouts();
-  app.updateBlobsDOM();
-  app.legendBuild();
-  if (app.world) app.showLayout(app.layoutMode, false);
   app.rebuildGridIfReady();
   refreshAll();
   refreshOpenPlan();
@@ -536,13 +518,12 @@ function scheduleTreeFlush() {
   });
 }
 function refreshAll() {
-  app.canvasGeomGen++;
   if (app.quizOpen) { app.treeDirty = true; return; }
   document.querySelectorAll('.tile[data-id]').forEach(app.refreshTile);
   renderStats();
   app.$('qCount').textContent = app.queue().length;
   app.fillChapterCounts();
-  app.applyBoxFilter(); app.applyGridFilter(); app.applyEdgeHighlight();
+  app.applyGridFilter();
   syncScopePicker();
   app.renderTodo();
   app.scheduleTreeCanvas();
@@ -588,17 +569,33 @@ function readUi() {
 function writeUi(patch) {
   try { localStorage.setItem(app.UIKEY, JSON.stringify(Object.assign({}, readUi(), patch))); } catch (e) { }
 }
-function setView(v) {
+/**
+ * Switch Tree or Grid. Tree stays blocked when Ginkgo failed to start, so the
+ * learner cannot open an empty canvas. `opts.persist === false` leaves
+ * `skilltree.ui.v1` unchanged, which keeps a saved Tree preference across a
+ * temporary asset failure.
+ */
+function setView(v, opts) {
+  let persist = !opts || opts.persist !== false;
+  const standalone = app.profileStandalone && app.profileStandalone();
+  if (v === 'tree' && !standalone && !(app.ginkgoOwnsTree() && window.GinkgoLive)) {
+    v = 'grid';
+    persist = false;
+  }
+  // A failed Ginkgo load leaves Grid as the only view. Clicks on that
+  // control must not rewrite a saved Tree preference.
+  if (app.ginkgoFailed) persist = false;
   app.filter.view = v;
   const tree = app.tv || app.nodeById('treeView');
   const grid = app.nodeById('gridView');
   if (tree) tree.hidden = v !== 'tree';
   if (grid) grid.hidden = v !== 'grid';
-  const groupBtn = app.$('btnGroup');
-  if (groupBtn) groupBtn.hidden = app.ginkgoOwnsTree() || v !== 'tree';
   app.placeGround();
-  app.$('vTree').setAttribute('aria-pressed', String(v === 'tree')); app.$('vGrid').setAttribute('aria-pressed', String(v === 'grid'));
-  writeUi({ view: v });
+  const treeBtn = app.$('vTree');
+  const gridBtn = app.$('vGrid');
+  if (treeBtn) treeBtn.setAttribute('aria-pressed', String(v === 'tree'));
+  if (gridBtn) gridBtn.setAttribute('aria-pressed', String(v === 'grid'));
+  if (persist) writeUi({ view: v });
   if (app.closeGinkgoCourse) app.closeGinkgoCourse();
   if (app.ginkgoOwnsTree() && window.GinkgoLive) window.GinkgoLive.setCovered(v !== 'tree' || app.treeCovered());
   if (v === 'grid') app.ensureGrid();

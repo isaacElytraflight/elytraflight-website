@@ -21,7 +21,7 @@ function selectSkill(id, focus) {
   app.selected = id;
   document.querySelectorAll('.tile[data-id]').forEach(app.refreshTile);
   placePanel(); app.panel.classList.add('open'); app.panel.setAttribute('aria-hidden', 'false');
-  renderPanel(); app.applyEdgeHighlight();
+  renderPanel();
   if (focus && app.filter.view === 'tree') app.focusTile(id);
   if (focus && app.filter.view === 'grid') {
     const t = [...document.querySelectorAll(`#gridView .tile[data-id="${id}"]`)].find(el => el.offsetParent);
@@ -43,7 +43,7 @@ function placePanel() {
 function closePanel() {
   const was = app.selected;
   app.panel.classList.remove('open'); app.panel.setAttribute('aria-hidden', 'true');
-  app.selected = null; document.querySelectorAll('.tile[data-id]').forEach(app.refreshTile); app.applyEdgeHighlight();
+  app.selected = null; document.querySelectorAll('.tile[data-id]').forEach(app.refreshTile);
   if (was && !app.quizOpen) { const vis = [...document.querySelectorAll(`.tile[data-id="${was}"]`)].find(x => x.offsetParent); vis && vis.focus({ preventScroll: true }) }
   if (app.tourActive) app.tourLayout();
   if (app.ginkgoOwnsTree() && window.GinkgoLive) window.GinkgoLive.highlight('', false);

@@ -627,7 +627,7 @@ async function highlight(ctx) {
     test,
   } = ctx;
   await test('saved plan highlights the current session and marks You are here', async () => {
-    const p = await newPage(null, { query: 'ui=classic' });
+    const p = await newPage();
     await p.click('#todoPlan');
     await sleep(300);
     const empty = await p.evaluate(() => ({
@@ -681,8 +681,6 @@ async function highlight(ctx) {
 
     await p.click('#todoPlan');
     await sleep(400);
-    await p.evaluate(() => window.__skillgrove.lights.setScale(0.25));
-    await sleep(120);
     const view = await p.evaluate(() => {
       function marker(id, n) {
         const chart = document.getElementById(id);
@@ -719,7 +717,6 @@ async function highlight(ctx) {
       const bottom = Math.min(wr.bottom, mr.bottom, window.innerHeight);
       const n = window.__skillgrove.currentSession().n;
       return {
-        lights: window.__skillgrove.lights.mode(),
         n: n,
         highlighted: current.length,
         rowN: row ? row.getAttribute('data-n') : '',
@@ -739,7 +736,6 @@ async function highlight(ctx) {
         planner: !!document.getElementById('planTodayStatus')
       };
     });
-    assert.strictEqual(view.lights, true, 'the highlight is checked in lights mode');
     assert.strictEqual(view.highlighted, 1);
     assert.strictEqual(view.labels, 1);
     assert.strictEqual(view.rowN, String(view.n));

@@ -121,7 +121,6 @@ function afterImport(msg) {
     try { localStorage.setItem(app.PLAN_SCOPE_KEY, JSON.stringify(app.scopePayloadFromSelection())); } catch (e) { }
     app.writeFocusUrl();
   }
-  if (app.world) { app.computeLayouts(); app.updateBlobsDOM(); app.legendBuild(); app.applySavedLayout(false); }
   app.rebuildGridIfReady();
   app.refreshAll();
   app.syncFocusPrompt();
@@ -161,7 +160,7 @@ function resetProgress() {
       if (playableOnly != null) app.progress.playableOnly = playableOnly;
       app.applyPlayablePref();
       app.syncPlayableControl();
-      app.saveProgress(); app.legendBuild(); app.rebuildGridIfReady(); app.refreshAll(); if (app.selected) app.renderPanel(); app.toast('Progress reset.');
+      app.saveProgress(); app.rebuildGridIfReady(); app.refreshAll(); if (app.selected) app.renderPanel(); app.toast('Progress reset.');
     } }]
   });
 }

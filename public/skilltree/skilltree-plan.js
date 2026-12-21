@@ -181,11 +181,6 @@ function reloadProgress() {
     writeFocusUrl();
   }
   app.renderTodo();
-  if (!app.world) return;
-  app.computeLayouts();
-  app.updateBlobsDOM();
-  app.legendBuild();
-  app.applySavedLayout(false);
   app.refreshAll();
   app.syncFocusPrompt();
   if (app.selected) { if (app.byId[app.selected]) app.renderPanel(); else app.closePanel(); }

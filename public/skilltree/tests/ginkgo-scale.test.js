@@ -631,30 +631,28 @@ async function overview(ctx) {
     await p._ctx.close();
   });
 
-  await test('classic ui keeps start-here ready roots and skips it in the plan', async () => {
-    const p = await newPage(null, { realTree: true, viewport: { width: 1280, height: 800 }, query: 'ui=classic' });
-    await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.dom().places > 0);
-    const classic = await p.evaluate(() => {
+  await test('start-here stays playable, ready roots stay ready, and the plan skips start-here', async () => {
+    const p = await newPage(null, { realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 20, { timeout: 20000 });
+    const live = await p.evaluate(() => {
       const saved = JSON.parse(localStorage.getItem('skilltree.progress.v1') || '{"skills":{}}');
       const plan = window.__skillgrove.planLayers(null);
       const ids = Object.keys((plan && plan.layerOf) || plan || {});
       return {
         ui: document.documentElement.dataset.ui || '',
-        live: typeof window.GinkgoLive,
         playable: window.__skillgrove.playableIds().includes('start-here'),
         readyRoot: window.__skillgrove.ready().includes('lti-def'),
         startProgress: saved.skills['start-here'] || null,
         planHasStart: ids.includes('start-here'),
-        places: window.__skillgrove.dom().places
+        leaves: window.GinkgoLive.stats().leaves
       };
     });
-    assert.strictEqual(classic.ui, '');
-    assert.strictEqual(classic.live, 'undefined');
-    assert.strictEqual(classic.playable, true);
-    assert.strictEqual(classic.readyRoot, true);
-    assert.strictEqual(classic.startProgress, null);
-    assert.strictEqual(classic.planHasStart, false);
-    assert.ok(classic.places > 0);
+    assert.strictEqual(live.ui, 'ginkgo');
+    assert.strictEqual(live.playable, true);
+    assert.strictEqual(live.readyRoot, true);
+    assert.strictEqual(live.startProgress, null);
+    assert.strictEqual(live.planHasStart, false);
+    assert.ok(live.leaves > 20);
     await p._ctx.close();
   });
 }

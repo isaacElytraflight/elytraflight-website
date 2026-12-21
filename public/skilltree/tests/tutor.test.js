@@ -1411,7 +1411,7 @@ async function composer(ctx) {
       sel.dispatchEvent(new Event('change'));
       sel.value = 'light';
       sel.dispatchEvent(new Event('change'));
-      window.__skillgrove.lights.setScale(0.2);
+      window.__skillgrove.zoomAt(0.8, 640, 400);
     });
     await p.setViewport({ width: 1000, height: 700 });
     await sleep(80);

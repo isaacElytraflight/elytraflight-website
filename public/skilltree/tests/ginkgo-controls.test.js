@@ -33,18 +33,13 @@ async function controls(ctx) {
     const p = await openGinkgoLive();
     await openTreeScope(p);
     const ui = await p.evaluate(() => {
-      const hidden = sel => {
-        const el = document.querySelector(sel);
-        if (!el) return true;
-        const st = getComputedStyle(el);
-        return el.hidden || st.display === 'none' || st.visibility === 'hidden';
-      };
+      const gone = sel => !document.querySelector(sel);
       return {
-        group: hidden('#btnGroup'),
-        balanced: hidden('#rowBalanced'),
-        adventurous: hidden('#rowAdventurous'),
-        methodical: hidden('#rowMethodical'),
-        legend: hidden('#chLegend'),
+        group: gone('#btnGroup'),
+        balanced: gone('#rowBalanced'),
+        adventurous: gone('#rowAdventurous'),
+        methodical: gone('#rowMethodical'),
+        legend: gone('#chLegend'),
         university: !!document.getElementById('universitySelect') || !!document.querySelector('#treeScope select'),
         all: !!document.getElementById('scopeAll'),
         none: !!document.getElementById('scopeNone'),
@@ -60,7 +55,7 @@ async function controls(ctx) {
     assert.strictEqual(ui.balanced, true);
     assert.strictEqual(ui.adventurous, true);
     assert.strictEqual(ui.methodical, true);
-    assert.strictEqual(ui.legend, true, '#chLegend stays hidden under ginkgo');
+    assert.strictEqual(ui.legend, true, 'the topic legend is gone');
     assert.strictEqual(ui.all, true);
     assert.strictEqual(ui.none, true);
     assert.strictEqual(ui.playable, true);
@@ -205,13 +200,13 @@ async function controls(ctx) {
         card: boxOf('#tourCard'),
         panel: boxOf('#panel'),
         panelOpen: document.getElementById('panel').classList.contains('open'),
-        legend: getComputedStyle(document.getElementById('chLegend')).display,
+        legend: !!document.getElementById('chLegend'),
         z: getComputedStyle(document.getElementById('tourCard')).zIndex
       };
     });
     assert.strictEqual(first.title, 'Skill tree');
     assert.ok(first.body.includes('Ginkgo') || first.body.includes('badge'), first.body);
-    assert.strictEqual(first.legend, 'none');
+    assert.strictEqual(first.legend, false);
     assert.ok(first.card.left >= -2 && first.card.right <= 392 && first.card.top >= -2 && first.card.bottom <= 602, JSON.stringify(first.card));
     if (first.panelOpen) {
       const overlap = Math.max(0, Math.min(first.card.right, first.panel.right) - Math.max(first.card.left, first.panel.left))
@@ -254,40 +249,6 @@ async function controls(ctx) {
     await p._ctx.close();
   });
 
-  await test('classic UI keeps legacy scope controls, legend, tour, and help', async () => {
-    const p = await newPage(null, { virtual: true, viewport: { width: 1280, height: 800 }, query: 'ui=classic' });
-    await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.dom().places > 0);
-    await openTreeScope(p);
-    const classic = await p.evaluate(() => ({
-      group: !!document.getElementById('btnGroup'),
-      balanced: !!document.getElementById('rowBalanced'),
-      adventurous: !!document.getElementById('rowAdventurous'),
-      methodical: !!document.getElementById('rowMethodical'),
-      legend: getComputedStyle(document.getElementById('chLegend')).display,
-      hint: (document.querySelector('#treeView .hint') || {}).textContent || '',
-      ui: document.documentElement.dataset.ui || ''
-    }));
-    assert.strictEqual(classic.ui, '');
-    assert.strictEqual(classic.group, true);
-    assert.strictEqual(classic.balanced, true);
-    assert.strictEqual(classic.adventurous, true);
-    assert.strictEqual(classic.methodical, true);
-    assert.notStrictEqual(classic.legend, 'none');
-    assert.ok(classic.hint.includes('click a tile'), classic.hint);
-    await closeTreeScope(p);
-    await p.click('#btnHelp');
-    await p.waitForSelector('#modalBack.open');
-    const help = await p.$eval('#modal', el => el.textContent);
-    assert.ok(help.includes('Group by course'), help);
-    assert.ok(help.includes('Balanced'), help);
-    await p._ctx.close();
-
-    const tourPage = await newPage(null, { showTour: true, viewport: { width: 1280, height: 800 }, query: 'ui=classic' });
-    await tourPage.waitForSelector('#tourCard');
-    const tourBody = await tourPage.$eval('#tourBody', el => el.textContent);
-    assert.ok(tourBody.includes('Click any skill'), tourBody);
-    await tourPage._ctx.close();
-  });
 }
 
 module.exports = { controls };

@@ -182,6 +182,11 @@ async function flags(ctx) {
     assert.strictEqual(state.checked, false);
     assert.strictEqual(state.disabled, true);
     assert(/not to be tracked/i.test(state.note));
+    await Promise.all([
+      dnt.waitForNavigation({ waitUntil: 'networkidle0', timeout: 30000 }),
+      dnt.click('#profileClose')
+    ]);
+    await sleep(300);
     await openSkill(dnt, 'bode');
     await flushMeasure(dnt);
     assert.strictEqual(dnt._eventPosts.length, 0);

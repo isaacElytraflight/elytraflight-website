@@ -1,4 +1,4 @@
-/* Read-only live Ginkgo tree. Loaded on the default view; ?ui=classic skips it.
+/* Read-only live Ginkgo tree. Loaded on the default view.
    Calls the page's tierOf / isReady / isPlayable / prereqGaps through the
    hooks it is given. It does not write progress or add progress keys.
    Camera memory goes through readCamera / writeCamera (skilltree.ui.v1).

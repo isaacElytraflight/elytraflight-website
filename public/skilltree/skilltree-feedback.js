@@ -32,7 +32,7 @@ function feedbackContext() {
     skill_name: id ? app.byId[id].name : null,
     user_agent: agent,
     view: app.filter.view,
-    layout: app.layoutMode
+    layout: app.ginkgoOwnsTree() ? 'ginkgo' : 'grid'
   };
 }
 

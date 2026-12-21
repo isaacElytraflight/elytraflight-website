@@ -959,6 +959,7 @@ function finishQuiz() {
   }
   Q.result = { correct, n, passed, before, after };
   app.refreshAll();
+  app.renderTodo();
   if (after > before) {
     app.pendingPopId = Q.id;
     app.confetti();

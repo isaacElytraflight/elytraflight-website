@@ -76,7 +76,7 @@ function tourEls(sels) {
 function tourPickFrom(nodes) {
   let best = null;
   const ax = window.innerWidth / 2, ay = window.innerHeight / 2;
-  const docks = ['#todoBook', '#chLegend', '#ginkgoLinksToggle', '#ginkgoCoursePanel', '#chromeBar', 'header', '.zoomctl'];
+  const docks = ['#todoBook', '#ginkgoLinksToggle', '#ginkgoCoursePanel', '#chromeBar', 'header', '.zoomctl'];
   for (const node of nodes) {
     if (!tourShown(node)) continue;
     const r = tourBox(node);
@@ -92,28 +92,22 @@ function tourPickFrom(nodes) {
   return best && best.el;
 }
 function tourPickTile() {
-  if (app.ginkgoOwnsTree()) return tourPickFrom(document.querySelectorAll('#ginkgoTree .leaf'));
-  return tourPickFrom(document.querySelectorAll('#world .tile'));
+  return tourPickFrom(document.querySelectorAll('#ginkgoTree .leaf'));
 }
 function tourStepDefs() {
-  const ginkgo = app.ginkgoOwnsTree();
   return [
     {
       id: 'tree',
       title: 'Skill tree',
-      body: ginkgo
-        ? 'Pan and zoom the Ginkgo tree. Click a discipline, course, or chapter badge to zoom. Tap a leaf to practice. Links shows prerequisite lines.'
-        : 'Pan and zoom the tree. Click any skill to read its explainer or take its mastery quiz.',
+      body: 'Pan and zoom the Ginkgo tree. Click a discipline, course, or chapter badge to zoom. Tap a leaf to practice. Links shows prerequisite lines.',
       els() {
         const out = [];
         const tile = tourPickTile();
         if (tile) out.push(tile);
         const zoom = document.querySelector('.zoomctl');
         if (tourShown(zoom)) out.push(zoom);
-        if (ginkgo) {
-          const links = document.querySelector('#ginkgoLinksToggle');
-          if (tourShown(links)) out.push(links);
-        }
+        const links = document.querySelector('#ginkgoLinksToggle');
+        if (tourShown(links)) out.push(links);
         const tree = app.$('treeView');
         if (tourShown(tree)) out.push(tree);
         return out;
@@ -122,9 +116,7 @@ function tourStepDefs() {
     {
       id: 'scope',
       title: 'Tree scope',
-      body: ginkgo
-        ? 'Choose your university and courses. The camera frames the selected branches, and Playable only hides skills that are still coming soon.'
-        : 'Choose your university, courses, or filter what is shown on the tree.',
+      body: 'Choose your university and courses. The camera frames the selected branches, and Playable only hides skills that are still coming soon.',
       els() { return tourEls(['#treeScopeBtn']); }
     },
     {
@@ -248,7 +240,7 @@ function tourPaint(rects) {
     if (wideBackdrop) return;
     if (r.width < window.innerWidth * 0.7 || r.height < window.innerHeight * 0.7) avoid.push(r);
   });
-  ['#todoBook', '.zoomctl', '#chLegend', '#ginkgoLinksToggle', '#ginkgoCoursePanel', '#chromeBar', 'header', '.hint', '#panel'].forEach(sel => {
+  ['#todoBook', '.zoomctl', '#ginkgoLinksToggle', '#ginkgoCoursePanel', '#chromeBar', 'header', '.hint', '#panel'].forEach(sel => {
     const node = document.querySelector(sel);
     if (node && node.id === 'panel' && node.classList.contains('open')) {
       avoid.push(tourDockBox(node));
@@ -326,7 +318,6 @@ function tourTight() {
 }
 function tourChromeRefresh() {
   if (app.panelOpen()) app.placePanel();
-  app.refreshEdgeHi();
   app.scheduleTreeCanvas();
   app.scheduleTreeCull();
   if (tourActive) tourLayout();

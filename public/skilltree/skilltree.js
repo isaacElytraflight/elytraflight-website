@@ -38,6 +38,9 @@ async function init() {
   if (wantGinkgo) {
     document.documentElement.dataset.ui = 'ginkgo';
     app.ginkgoReady = app.loadGinkgoAssets();
+    // A fast 404 can reject before init awaits this promise. Mark it handled
+    // here so the later catch can fall back to Grid without a page error.
+    app.ginkgoReady.catch(() => {});
   }
   app.syncCalcWidthFromStore();
   document.addEventListener('skillgrove-sky', ev => {
@@ -49,7 +52,6 @@ async function init() {
   document.addEventListener('visibilitychange', app.onCanvasVisibility);
   app.setupChrome();
   const loading = app.$('loadingOverlay');
-  const layoutPromise = fetch(BASE_URL + 'layout-precompute.json').then(r => r.ok ? r.json() : null).catch(() => null);
   const ok = await app.loadManifest();
   
   if (!ok) {
@@ -64,10 +66,7 @@ async function init() {
   app.playable = app.skills.filter(s => app.isPlayable(s.id));
   app.allEdges = []; app.skills.forEach(s => s.prereqs.forEach(p => app.allEdges.push([p, s.id])));
   
-  app.world = app.$('world');
   app.tv = app.$('treeView');
-  app.edgesSvg = app.$('edges');
-  app.setupEdgeHi();
   app.panel = app.$('panel');
   app.quizEl = app.$('quiz');
   app.mb = app.$('modalBack');
@@ -91,15 +90,13 @@ async function init() {
     if (savedRows) app.rowMode = savedRows;
     if (savedUi.rows !== app.rowMode) app.writeUi({ rows: app.rowMode });
   }
-  app.adoptLayoutBank(await layoutPromise);
-  app.buildTree(); app.legendBuild(); app.buildControls();
+  app.buildControls();
   if (app.selectedBoxes.size === 0) app.scopePanelOpen = true;
   app.syncScopePicker();
   app.syncFocusPrompt();
   // The loading cover is still up. Yield so placing the tree and homing the
   // camera are separate turns, each under the long-task budget.
   await new Promise(r => setTimeout(r, 0));
-  app.applySavedLayout(false);
   if (wantGinkgo) {
     try {
       const shape = await app.ginkgoReady;
@@ -109,12 +106,14 @@ async function init() {
       if (app.bindGinkgoSearch) app.bindGinkgoSearch();
     } catch (e) {
       delete document.documentElement.dataset.ui;
+      app.ginkgoFailed = true;
       app.buildControls();
-      app.showLayout(app.layoutMode, false);
+      app.filter.view = 'grid';
     }
   }
   await new Promise(r => setTimeout(r, 0));
-  app.refreshAll(); app.setView(app.filter.view);
+  app.refreshAll();
+  app.setView(app.filter.view, app.ginkgoFailed ? { persist: false } : undefined);
   app.goHome(false);
   if (keepLoading) loading.remove();
   app.openSkillFromUrl();
@@ -156,46 +155,34 @@ async function init() {
   const scopeClose = app.$('treeScopeClose');
   if (scopeClose) scopeClose.addEventListener('click', () => app.closeTreeScope());
   if (app.bindSettings) app.bindSettings();
-  window.addEventListener('resize', () => { app.syncViewport(); if (app.panelOpen()) app.placePanel(); app.refreshEdgeHi(); app.scheduleTreeCull(); if (app.calcState.open) app.drawCalc(); });
+  window.addEventListener('resize', () => { app.syncViewport(); if (app.panelOpen()) app.placePanel(); if (app.calcState.open) app.drawCalc(); });
   app.watchWorldCamera();
   
   window.__skillgrove = {
-    version: app.APP_VERSION, storageOK: () => app.storageOK, layout: () => app.layout, mode: () => app.layoutMode,
+    version: app.APP_VERSION, storageOK: () => app.storageOK,
     rows: () => app.rowMode,
     dom: () => ({
-      tiles: document.querySelectorAll('#world .tile').length,
-      edges: document.querySelectorAll('#edges *').length,
-      places: ((app.curL() && app.curL().places) || []).length,
+      tiles: document.querySelectorAll('#gridView .tile').length,
+      leaves: (window.GinkgoLive && window.GinkgoLive.stats) ? window.GinkgoLive.stats().leaves : 0,
       parked: !!(app.tv && !app.tv.isConnected),
       scope: document.querySelectorAll('#treeScopeBack *').length
     }),
-    setRows: mode => { app.setRowMode(mode, false); return app.rowMode; },
-    layoutSource: () => app.layoutSource,
-    layoutKey: (ids, edges, mode) => app.layoutCacheKey(ids, edges, app.knownRowMode(mode) || 'methodical'),
-    layoutPositions: (ids, edges, mode) => app.layoutPositionsFor(ids, edges, mode),
-    layoutPick: (ids, edges, mode) => app.layoutPickFor(ids, edges, mode),
-    installLayoutCache: (mode, key, layout) => app.installLayoutCache(mode, key, layout),
+    setRows: mode => { const next = app.knownRowMode(mode) || 'methodical'; app.rowMode = next; app.writeUi({ rows: next }); return app.rowMode; },
     readyOrder: () => app.readySkillsOrdered().map(s => s.id),
     planLayers: scope => {
       const g = app.planGraph(scope === undefined ? null : scope);
       return app.assignRowLayers(g.ids, app.planEdges(g), app.rowMode);
     },
-    frame: ids => app.frameOn(ids),
+    frame: ids => app.focusScope(),
     timing: () => app.timing,
     plan: (scratch, scope) => app.runPlan(!!scratch, scope), planState: () => app.planState,
     ready: () => app.skills.filter(s => app.isReady(s.id)).map(s => s.id), playableIds: () => app.playable.map(s => s.id),
     retired: () => (app.DATA && app.DATA.retired) || {},
     qa: { bankMeta: () => app.bankMeta, bankCache: () => app.bankCache, fetchBank: app.fetchBank, prepareQ: app.prepareQ, renderQuiz: app.renderQuiz, setQuiz: q => { app.quiz = q }, startQuiz: app.startQuiz, closeQuizUI: app.closeQuizUI, openQuiz: () => app.quizEl.classList.add('open'), figureNode: app.figureNode, katexErrors: () => window.__katexErrors },
     explainers: { meta: () => app.explainerMeta, cache: () => app.explainerCache, fetch: app.fetchExplainer, has: app.hasExplainer, open: app.openExplainer, fill: app.fillExplainerBody },
-    lights: { mode: () => app.lightsMode, threshold: app.LIGHTS_THRESHOLD, minZoom: app.MINS, dotFactor: app.lightDotFactor, setScale: s => { app.view.s = s; app.applyView(); } },
     camera: () => ({ x: app.view.x, y: app.view.y, s: app.view.s }),
+    zoomAt: (f, cx, cy) => app.zoomAt(f, cx, cy),
     focus: id => { app.focusTile(id); return id; },
-    canvas: {
-      stats: () => app.treeCanvasStats,
-      twinkle: () => ({ on: !!(app.lightsMode && app.canvasMotionOn()), lower: false }),
-      bench: app.benchCanvas,
-      benchZoomed: app.benchZoomed
-    },
     collections: { 
       data: () => app.COLLECTIONS, boxById: () => app.boxById, skillToBoxes: () => app.skillToBoxes, getSkillBox: app.getSkillBox, getSkillColorIndex: app.getSkillColorIndex,
       selected: () => app.selectedInOrder(), setSelected: (ids, opts) => app.setScope(ids, opts),
@@ -287,7 +274,7 @@ async function init() {
         app.renderExam();
       }
     },
-    openModal: app.openModal, toast: app.toast, reloadProgress: app.reloadProgress, reloadTiming: app.loadTiming, refreshAll: app.refreshAll, toggleGroup: app.toggleGroup,
+    openModal: app.openModal, toast: app.toast, reloadProgress: app.reloadProgress, reloadTiming: app.loadTiming, refreshAll: app.refreshAll,
     onAuthChange: () => {
       app.syncProfileLink();
       app.refreshAccountNudge();
