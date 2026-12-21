@@ -31,12 +31,18 @@ function appendExplainerHtml(node, html) {
   if (last < html.length) node.append(document.createTextNode(decode(html.slice(last))));
 }
 
+/**
+ * Fill `node` with explainer prose. Math parts go through the shared KaTeX
+ * cache. Text and math are assembled on a fragment and inserted once.
+ * Result: `node`.
+ */
 function fillExplainerBody(node, text) {
-  node.textContent = '';
+  const frag = document.createDocumentFragment();
   for (const part of window.SkilltreeExplainer.pieces(text)) {
-    if (part.type === 'math') app.appendMathSpan(node, part.tex, part.display);
-    else if (part.html) appendExplainerHtml(node, part.html);
+    if (part.type === 'math') app.appendMathSpan(frag, part.tex, part.display);
+    else if (part.html) appendExplainerHtml(frag, part.html);
   }
+  node.replaceChildren(frag);
   return node;
 }
 

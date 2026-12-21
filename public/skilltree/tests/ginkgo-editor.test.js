@@ -755,6 +755,91 @@ async function editor(ctx) {
     await p._ctx.close();
   });
 
+  await test('ginkgo editor coalesces slider and wheel paints without changing the export', async () => {
+    const p = await openGinkgoEditor();
+    const burst = await p.evaluate(() => {
+      const editor = window.__ginkgoEditor;
+      const input = document.getElementById('leafScale');
+      const beforePaint = editor.paintCount;
+      const beforeJson = JSON.stringify(editor.shape());
+      for (let i = 0; i < 25; i++) {
+        input.value = String(200 + i * 20);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      const midPaint = editor.paintCount;
+      const midJson = JSON.stringify(editor.shape());
+      editor.flushFrame();
+      const flushed = editor.paintCount;
+      const flushedJson = JSON.stringify(editor.shape());
+      return { beforePaint: beforePaint, midPaint: midPaint, flushed: flushed, same: midJson === flushedJson, changed: midJson !== beforeJson, scale: editor.shape().leaf_scale };
+    });
+    assert.strictEqual(burst.midPaint, burst.beforePaint + 1, 'slider input painted every event');
+    assert.strictEqual(burst.flushed, burst.beforePaint + 2);
+    assert.strictEqual(burst.same, true);
+    assert.strictEqual(burst.changed, true);
+    await p.evaluate(() => new Promise(resolve => setTimeout(resolve, 20)));
+    const second = await p.evaluate(() => {
+      const editor = window.__ginkgoEditor;
+      const input = document.getElementById('leafScale');
+      const before = editor.paintCount;
+      const scale = editor.shape().leaf_scale;
+      for (let i = 0; i < 10; i++) {
+        input.value = String(100 + i * 15);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      const mid = editor.paintCount;
+      editor.flushFrame();
+      return { mid: mid - before, flushed: editor.paintCount - before, scale: editor.shape().leaf_scale, same: editor.shape().leaf_scale !== scale };
+    });
+    assert.strictEqual(second.mid, 1, 'a second slider burst did not coalesce');
+    assert.strictEqual(second.flushed, 2);
+    assert.strictEqual(second.same, true);
+    const hidden = await p.evaluate(() => {
+      const editor = window.__ginkgoEditor;
+      const input = document.getElementById('leafScale');
+      Object.defineProperty(document, 'hidden', { configurable: true, get: function () { return true; } });
+      const before = editor.paintCount;
+      try {
+        for (let i = 0; i < 8; i++) {
+          input.value = String(50 + i);
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        return { paints: editor.paintCount - before };
+      } finally {
+        delete document.hidden;
+      }
+    });
+    assert.strictEqual(hidden.paints, 8, 'a hidden document deferred slider paints');
+    const wheel = await p.evaluate(() => {
+      const editor = window.__ginkgoEditor;
+      const svg = document.getElementById('tree');
+      const before = editor.paintCount;
+      const view = editor.view();
+      const rect = svg.getBoundingClientRect();
+      for (let i = 0; i < 20; i++) {
+        svg.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: rect.left + 40, clientY: rect.top + 40, deltaY: -20 }));
+      }
+      const mid = editor.paintCount;
+      const midView = editor.view();
+      editor.flushFrame();
+      const cam = document.getElementById('camera').getAttribute('transform');
+      const after = editor.view();
+      return {
+        paints: mid - before,
+        moved: Math.abs(midView.k - view.k) > 0.001,
+        cam: cam,
+        want: 'translate(' + after.x + ' ' + after.y + ') scale(' + after.k + ')',
+        json: JSON.stringify(editor.shape())
+      };
+    });
+    assert.ok(wheel.paints <= 1, 'wheel events repainted the tree each time: ' + wheel.paints);
+    assert.strictEqual(wheel.moved, true);
+    assert.strictEqual(wheel.cam, wheel.want);
+    const again = await p.evaluate(() => JSON.stringify(window.__ginkgoEditor.shape()));
+    assert.strictEqual(again, wheel.json);
+    await p._ctx.close();
+  });
+
 }
 
 module.exports = { editor };

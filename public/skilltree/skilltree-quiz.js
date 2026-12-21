@@ -642,7 +642,9 @@ function renderQuiz() {
   const s = app.byId[Q.id]; quizEl.style.cssText = app.colorOf(s.id);
   const surface = app.quizSurface();
   surface.replaceChildren();
-  const wrap = app.el('div', { class: 'qwrap' }); surface.append(wrap);
+  // Build the question detached and insert it once, so KaTeX and options
+  // do not reflow the open quiz on every append.
+  const wrap = app.el('div', { class: 'qwrap' });
   const label = Q.round === 1 ? 'Round 1 · Practice quiz' : `Round ${Q.round} · Mastery challenge → ${app.TIERS[Q.round]}`;
   const qtop = app.el('div', { class: 'qtop' },
     app.el('button', { class: 'btn small', type: 'button', onclick: leaveQuiz, id: 'qLeave' }, Q.mode === 'diagnostic' ? "I'm done" : '← Leave'),
@@ -658,7 +660,7 @@ function renderQuiz() {
     onclick: () => { if (app.openSettings) app.openSettings(); }
   }, 'Settings'));
   wrap.append(qtop);
-  if (Q.result) { wrap.append(app.mountQuestionTools(null)); renderResult(wrap); quizEl.scrollTop = 0; return }
+  if (Q.result) { wrap.append(app.mountQuestionTools(null)); renderResult(wrap); surface.append(wrap); quizEl.scrollTop = 0; return }
   const n = Q.items.length;
   wrap.append(app.el('div', { class: 'prog', role: 'img', 'aria-label': `Question ${Q.i + 1} of ${n}` }, Q.items.map((it, i) => app.el('i', { class: it.done ? (it.correct ? 'ok' : 'no') : (i === Q.i ? 'cur' : '') }))));
   if (Q.mode === 'challenge') wrap.append(app.el('div', { class: 'kv', id: 'rule', style: 'margin:-6px 0 10px', text: `Mastery challenge: get at least ${app.need(n)} of ${n} right to reach ${app.TIERS[Q.round]}. Missing it never costs you a tier.` }));
@@ -705,6 +707,7 @@ function renderQuiz() {
     wrap.append(diagnosticInfo());
     wrap.append(diagnosticActions());
   }
+  surface.append(wrap);
   if (it.done) {
     const nb = app.$('nextBtn');
     if (nb) {

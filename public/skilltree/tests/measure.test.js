@@ -148,10 +148,11 @@ async function flags(ctx) {
     await p.click('#usageMeasure');
     await sleep(80);
     assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.privacy.v1')).usage), false);
-    await Promise.all([
-      p.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 30000 }),
-      p.click('#profileClose')
-    ]);
+    await p.click('#profileClose');
+    await p.waitForFunction(() => {
+      const page = document.getElementById('profilePage');
+      return location.pathname.indexOf('/profile') < 0 && (!page || page.hidden);
+    }, { timeout: 30000 });
     await waitForAppReady(p);
     await sleep(300);
     await openSkill(p, 'bode');
@@ -186,10 +187,11 @@ async function flags(ctx) {
     assert.strictEqual(state.checked, false);
     assert.strictEqual(state.disabled, true);
     assert(/not to be tracked/i.test(state.note));
-    await Promise.all([
-      dnt.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 30000 }),
-      dnt.click('#profileClose')
-    ]);
+    await dnt.click('#profileClose');
+    await dnt.waitForFunction(() => {
+      const page = document.getElementById('profilePage');
+      return location.pathname.indexOf('/profile') < 0 && (!page || page.hidden);
+    }, { timeout: 30000 });
     await waitForAppReady(dnt);
     await sleep(300);
     await openSkill(dnt, 'bode');

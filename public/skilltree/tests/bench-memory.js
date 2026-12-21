@@ -259,11 +259,12 @@ async function openSurface(page, name) {
     return;
   }
   if (name === 'profile') {
-    await Promise.all([
-      page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: TREE_READY_TIMEOUT_MS }),
-      clickId(page, 'btnProfile')
-    ]);
-    await waitSel(page, '#profilePage:not([hidden]) #profileEditor:not([hidden])', SURFACE_TIMEOUT_MS);
+    await clickId(page, 'btnProfile');
+    await page.waitForFunction(() => {
+      const profile = document.getElementById('profilePage');
+      const editor = document.getElementById('profileEditor');
+      return !!(profile && profile.hidden === false && editor && editor.hidden === false);
+    }, { timeout: TREE_READY_TIMEOUT_MS });
     return;
   }
   if (name === 'settings') {
@@ -317,13 +318,12 @@ async function closeSurface(page, name) {
     return;
   }
   if (name === 'profile') {
-    await Promise.all([
-      page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: TREE_READY_TIMEOUT_MS }),
-      clickId(page, 'profileClose')
-    ]);
-    await waitTreeReady(page);
+    await clickId(page, 'profileClose');
     await page.waitForFunction(() => {
-      return !!(window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
+      const profile = document.getElementById('profilePage');
+      const hidden = !profile || profile.hidden === true;
+      const leaves = window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves;
+      return hidden && leaves > 8;
     }, { timeout: TREE_READY_TIMEOUT_MS });
     return;
   }
