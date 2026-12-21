@@ -874,9 +874,13 @@
   function livePendingId(node) {
     if (!node) return null;
     const current = state.tree.nodes.filter(item => item.id === node.id)[0];
-    if (current && current.role === node.role && current.text === node.text) return current.id;
-    const moved = state.tree.nodes.filter(item => item.role === node.role && item.text === node.text);
-    return moved.length ? moved[moved.length - 1].id : null;
+    if (current && current.role === node.role && current.text === node.text && current.created === node.created) {
+      return current.id;
+    }
+    const moved = state.tree.nodes.filter(item => {
+      return item.role === node.role && item.text === node.text && item.created === node.created;
+    });
+    return moved.length === 1 ? moved[0].id : null;
   }
 
   function landReply(text, replyParent, pendingId, epoch) {
