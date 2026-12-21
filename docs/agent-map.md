@@ -29,6 +29,9 @@ App/UI-only change: targeted SKILLTREE_GREP test; no content batch.
 | Path | What it is |
 | --- | --- |
 | `public/skilltree/index.html` | Served page. Sidebar markup: `#todoBook`, `#panel`. Edit in place. |
+| `public/skilltree/admin.html` | Owner admin console. Loads `admin-chart.js` then `admin.js`. |
+| `public/skilltree/admin.js` | Admin dashboard, including tutor spend and active-tutor charts (`chartPlot`, `chartSvg`). |
+| `public/skilltree/admin-chart.js` | Nice y-axis scales and tick labels (`chartScale`, `formatChartTick`) for the admin charts. Dual export for the node unit test. |
 | `public/skilltree/skilltree.js` | Bootstrap, loaded last: `BASE_URL` and `init()`. Feature code lives in the `skilltree-*.js` modules below. |
 | `public/skilltree/skilltree.css` | Served layout for the sidebar, tree, and panel. Edit in place. |
 | `skilltree/app/template.html` | Offline demo page, including the `#panel` sidebar. Not what the site serves. |
@@ -83,6 +86,7 @@ bash tools/skilltree-content/show.sh public/skilltree/skilltree-quiz.js renderQu
 | `public/skilltree/tests/focus.test.js` | Focus URL and collapsed chapters. |
 | `public/skilltree/tests/measure.test.js` | Question flags and usage batches. |
 | `public/skilltree/tests/dashboard.test.js` | Admin analytics and the tutor-usage dashboard. |
+| `public/skilltree/tests/test-admin-chart.js` | Node unit tests for admin chart tick scaling (`chartScale`). |
 | `public/skilltree/tests/profile.test.js` | Profile page, usernames, leaderboard fixtures. |
 | `public/skilltree/tests/grid.test.js` | Grid focus and lazy grid build. |
 | `public/skilltree/tests/calculator.test.js` | Graphing calculator. |

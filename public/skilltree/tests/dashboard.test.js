@@ -432,6 +432,181 @@ async function tutorUsage(ctx) {
     assert.deepStrictEqual(tutorRanges(p), [30, 90, 7]);
     await p._ctx.close();
   });
+
+  function axisSnapshot(page) {
+    return page.evaluate(() => {
+      function box(node) {
+        const r = node.getBoundingClientRect();
+        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
+      }
+      function overlap(a, b) {
+        return a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5;
+      }
+      function chartInfo(frameSel, svgSel) {
+        const frame = document.querySelector(frameSel);
+        const svg = document.querySelector(svgSel);
+        const titles = Array.from(frame.querySelectorAll('.chart-y-title')).map(node => node.textContent);
+        const axisTicks = Array.from(frame.querySelectorAll('.chart-y-ticks')).map(axis =>
+          Array.from(axis.querySelectorAll('.chart-y-tick')).map(node => ({
+            text: node.textContent,
+            value: node.getAttribute('data-tick'),
+            box: box(node)
+          }))
+        );
+        const ticks = axisTicks.reduce((all, list) => all.concat(list), []);
+        const labels = Array.from(frame.querySelectorAll('.chart-y-title, .chart-y-tick')).map(node => ({
+          text: node.textContent,
+          box: box(node)
+        }));
+        const bars = Array.from(svg.querySelectorAll('rect')).map(box);
+        const line = svg.querySelector('polyline');
+        const lineBox = line ? box(line) : null;
+        const svgBox = box(svg);
+        let labelOverlap = 0;
+        let plotOverlap = 0;
+        let tickOverlap = 0;
+        labels.forEach((label, i) => {
+          bars.forEach(bar => { if (bar.width > 0 && bar.height > 0 && overlap(label.box, bar)) plotOverlap += 1; });
+          if (label.box.right > svgBox.left + 1 && label.box.left < svgBox.right - 1
+            && label.box.bottom > svgBox.top + 1 && label.box.top < svgBox.bottom - 1) {
+            plotOverlap += 1;
+          }
+          labels.forEach((other, j) => { if (j > i && overlap(label.box, other.box)) labelOverlap += 1; });
+        });
+        ticks.forEach((tick, i) => {
+          ticks.forEach((other, j) => { if (j > i && overlap(tick.box, other.box)) tickOverlap += 1; });
+        });
+        const leftTicks = Array.from(frame.querySelectorAll('.chart-y-ticks-left .chart-y-tick'));
+        const grids = Array.from(svg.querySelectorAll('.chart-grid'));
+        let tickMiss = 0;
+        leftTicks.forEach((tick, i) => {
+          if (!grids[i]) { tickMiss += 1; return; }
+          const tickMid = (box(tick).top + box(tick).bottom) / 2;
+          const gridMid = (box(grids[i]).top + box(grids[i]).bottom) / 2;
+          if (Math.abs(tickMid - gridMid) > 3) tickMiss += 1;
+        });
+        const rightTicks = frame.querySelector('.chart-y-ticks-right');
+        const rightTitle = frame.querySelector('.chart-y-title-right');
+        let rightOrderOk = true;
+        if (rightTicks && rightTitle) {
+          const tickBox = box(rightTicks);
+          const titleBox = box(rightTitle);
+          const phone = window.innerWidth <= 600;
+          rightOrderOk = phone
+            ? titleBox.bottom <= tickBox.top + 2
+            : titleBox.left >= tickBox.right - 1;
+        }
+        return {
+          titles: titles,
+          ticks: ticks.map(tick => tick.text),
+          values: ticks.map(tick => tick.value),
+          nan: ticks.some(tick => /NaN/i.test(tick.text) || /NaN/i.test(tick.value)),
+          unique: axisTicks.every(list => new Set(list.map(tick => tick.text)).size === list.length),
+          labelOverlap: labelOverlap,
+          plotOverlap: plotOverlap,
+          tickOverlap: tickOverlap,
+          tickMiss: tickMiss,
+          rightOrderOk: rightOrderOk,
+          lineBox: lineBox,
+          svgWidth: svgBox.width
+        };
+      }
+      return {
+        spend: chartInfo('.chart-frame[data-chart="spend"]', '#sgTutorSpend'),
+        users: chartInfo('.chart-frame[data-chart="users"]', '#sgTutorUsers'),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+      };
+    });
+  }
+
+  function assertAxes(snap, label) {
+    assert.deepStrictEqual(snap.spend.titles, ['Spend (USD)', 'Cumulative (USD)'], label + ' spend titles');
+    assert.deepStrictEqual(snap.users.titles, ['Active learners'], label + ' users titles');
+    assert.ok(snap.spend.ticks.length >= 2, label + ' spend ticks');
+    assert.ok(snap.users.ticks.length >= 2, label + ' users ticks');
+    assert.strictEqual(snap.spend.nan, false, label + ' spend NaN');
+    assert.strictEqual(snap.users.nan, false, label + ' users NaN');
+    assert.strictEqual(snap.spend.unique, true, label + ' spend duplicate ticks');
+    assert.strictEqual(snap.users.unique, true, label + ' users duplicate ticks');
+    assert.strictEqual(snap.spend.plotOverlap, 0, label + ' spend labels overlap plot');
+    assert.strictEqual(snap.users.plotOverlap, 0, label + ' users labels overlap plot');
+    assert.strictEqual(snap.spend.labelOverlap, 0, label + ' spend labels overlap each other');
+    assert.strictEqual(snap.users.labelOverlap, 0, label + ' users labels overlap each other');
+    assert.strictEqual(snap.spend.tickOverlap, 0, label + ' spend ticks overlap');
+    assert.strictEqual(snap.users.tickOverlap, 0, label + ' users ticks overlap');
+    assert.strictEqual(snap.spend.tickMiss, 0, label + ' spend ticks miss gridlines');
+    assert.strictEqual(snap.users.tickMiss, 0, label + ' users ticks miss gridlines');
+    assert.strictEqual(snap.spend.rightOrderOk, true, label + ' cumulative title order');
+    snap.spend.ticks.forEach(text => assert.ok(text.charAt(0) === '$', label + ' spend tick ' + text));
+    snap.users.ticks.forEach(text => assert.ok(/^\d+$/.test(text), label + ' users tick ' + text));
+    assert.ok(snap.overflow <= 1, label + ' overflow ' + snap.overflow);
+  }
+
+  await test('admin chart y-axis labels and ticks scale without overlap', async () => {
+    const tutorZero = {
+      ok: true,
+      totals: { cost_usd: 0, month_cost_usd: 0, input_tokens: 0, output_tokens: 0, users: 0 },
+      start_day: '2026-12-01',
+      end_day: '2026-12-03',
+      days: [],
+      top_users: []
+    };
+    const tutorLarge = {
+      ok: true,
+      totals: { cost_usd: 2500, month_cost_usd: 2500, input_tokens: 9, output_tokens: 9, users: 2500 },
+      start_day: '2026-12-01',
+      end_day: '2026-12-02',
+      days: [
+        { usage_day: '2026-12-01', cost_usd: 1234.5, users: 2500 },
+        { usage_day: '2026-12-02', cost_usd: 10, users: 3 }
+      ],
+      top_users: []
+    };
+    const p = await newPage(null, { session: tutorSession, viewport: { width: 1280, height: 800 } });
+    p._dashboardBody = dashFixture;
+    p._tutorBody = () => tutorRich;
+    await p.goto(ADMIN_URL, { waitUntil: 'networkidle0' });
+    await p.waitForSelector('#sgTutorSpend');
+    assertAxes(await axisSnapshot(p), 'desktop rich');
+
+    await p.setViewport({ width: 390, height: 600 });
+    await sleep(50);
+    assertAxes(await axisSnapshot(p), 'phone rich');
+
+    p._tutorBody = () => tutorZero;
+    await p.click('#sgRange7');
+    await p.waitForFunction(() => {
+      const bars = Array.from(document.querySelectorAll('#sgTutorSpend rect'));
+      return bars.length > 0 && bars.every(node => node.getAttribute('data-cost') === '0');
+    });
+    const zeroPhone = await axisSnapshot(p);
+    assertAxes(zeroPhone, 'phone zero');
+    assert.ok(zeroPhone.spend.ticks.includes('$0.00'));
+    assert.ok(zeroPhone.users.ticks.includes('0'));
+    const zeroHeights = await p.$$eval('#sgTutorSpend rect', nodes => nodes.map(node => Number(node.getAttribute('height'))));
+    assert.ok(zeroHeights.length > 0 && zeroHeights.every(height => height === 0), 'zero range bars stay flat');
+
+    await p.setViewport({ width: 1280, height: 800 });
+    await sleep(50);
+    assertAxes(await axisSnapshot(p), 'desktop zero');
+
+    p._tutorBody = () => tutorLarge;
+    await p.click('#sgRange90');
+    await p.waitForFunction(() => document.querySelector('#sgTutorSpend [data-cost="1234.5"]'));
+    assertAxes(await axisSnapshot(p), 'desktop large');
+    await p.setViewport({ width: 390, height: 600 });
+    await sleep(50);
+    assertAxes(await axisSnapshot(p), 'phone large');
+
+    await p.reload({ waitUntil: 'networkidle0' });
+    await p.waitForSelector('#sgTutorSpend');
+    assertAxes(await axisSnapshot(p), 'phone reload');
+    const frames = await p.$$eval('.chart-frame', nodes => nodes.length);
+    await p.evaluate(() => { window.SkillgroveAdmin.init(); window.SkillgroveAdmin.init(); });
+    assert.strictEqual(await p.$$eval('.chart-frame', nodes => nodes.length), frames);
+    assert.strictEqual(await p.$$eval('.chart-y-title', nodes => nodes.length), 3);
+    await p._ctx.close();
+  });
 }
 
 module.exports = { admin, tutorUsage };

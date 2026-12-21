@@ -88,6 +88,33 @@ main, .card, .split, .qstats, .chart-block, .tutor-users { min-width: 0; }
 .tutor-sub { margin: 12px 0 6px; font-size: 15px; }
 .tutor-need { font-weight: 750; margin: 8px 0 0; }
 .chart-block svg { width: 100%; height: auto; max-width: 100%; display: block; }
+.chart-frame {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto auto;
+  column-gap: 4px; min-width: 0; max-width: 100%;
+}
+.chart-y-title-left { grid-column: 1; grid-row: 1; }
+.chart-y-ticks-left { grid-column: 2; grid-row: 1; }
+.chart-frame svg { grid-column: 3; grid-row: 1; width: 100%; min-width: 0; }
+.chart-y-ticks-right { grid-column: 4; grid-row: 1; }
+.chart-y-title-right { grid-column: 5; grid-row: 1; }
+.chart-frame .axis { grid-column: 3; grid-row: 2; }
+.chart-y-title {
+  writing-mode: vertical-rl; transform: rotate(180deg);
+  align-self: center; color: var(--ink2); font-size: 11px; font-weight: 750;
+  letter-spacing: .02em; line-height: 1.1; white-space: nowrap;
+}
+.chart-y-title-right { transform: none; }
+.chart-y-ticks {
+  position: relative; align-self: stretch; min-width: 2.4em;
+  color: var(--ink2); font-size: 11px; font-weight: 700; line-height: 1;
+}
+.chart-y-tick {
+  position: absolute; right: 0; transform: translateY(-50%);
+  white-space: nowrap;
+}
+.chart-y-ticks-right .chart-y-tick { right: auto; left: 0; }
 .axis { display: flex; justify-content: space-between; gap: 8px; color: var(--ink2); font-size: 12px; font-weight: 700; }
 .legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 4px 0 0; color: var(--ink2); font-size: 12px; font-weight: 700; }
 .legend span { display: inline-flex; align-items: center; }
@@ -107,4 +134,21 @@ main, .card, .split, .qstats, .chart-block, .tutor-users { min-width: 0; }
   main { padding: 12px 12px 48px; }
   .card { padding: 12px; }
   .stat b { font-size: 18px; }
+  .chart-frame {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto;
+    column-gap: 2px;
+    row-gap: 6px;
+  }
+  .chart-y-title-left { grid-column: 1; grid-row: 1; }
+  .chart-y-title-right { grid-column: 3; grid-row: 1; }
+  .chart-y-ticks-left { grid-column: 1; grid-row: 2; }
+  .chart-frame svg { grid-column: 2; grid-row: 2; }
+  .chart-y-ticks-right { grid-column: 3; grid-row: 2; }
+  .chart-frame .axis { grid-column: 2; grid-row: 3; }
+  .chart-y-title {
+    writing-mode: horizontal-tb; transform: none;
+    font-size: 10px; text-align: center; max-width: 4.8em; white-space: normal;
+  }
+  .chart-y-ticks { font-size: 10px; }
 }
