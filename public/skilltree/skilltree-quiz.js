@@ -440,6 +440,10 @@ function noteQuizTools() {
 }
 function fillQuestionBody(card, it, hooks) {
   hooks = hooks || {};
+  if (fillQuestionBody.field && typeof fillQuestionBody.field.revert === 'function') {
+    try { fillQuestionBody.field.revert(); } catch (e) { /* previous field already left the document */ }
+  }
+  fillQuestionBody.field = null;
   const q = it.q;
   const reveal = !!hooks.reveal;
   const showCheck = !!hooks.showCheck;
@@ -505,17 +509,36 @@ function fillQuestionBody(card, it, hooks) {
       if (showCheck) card.append(app.el('div', { class: 'numrow', style: 'margin-top:12px' }, app.el('button', { class: 'btn primary', id: 'checkBtn', onclick: () => call('onErrorCheck') }, 'Check')));
     }
   } else if (q.type === 'symbolic') {
-    const inp = app.el('input', { type: 'text', id: 'exprIn', autocomplete: 'off', spellcheck: 'false', placeholder: 'Type an expression', disabled: reveal, 'aria-label': 'Your expression' });
-    inp.value = it.text;
-    inp.addEventListener('input', () => call('onText', inp.value));
-    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (showCheck) call('onExprCheck'); } });
+    const host = app.el('span', { id: 'exprIn', class: 'formula-field', 'aria-label': 'Your expression' });
+    const initial = it.formulaLatex || it.text || '';
+    const field = app.mountFormulaField(host, {
+      value: initial,
+      disabled: reveal,
+      ariaLabel: 'Your expression',
+      fallbackClass: 'formula-fallback',
+      autoCommands: app.FORMULA_QUIZ_AUTO_COMMANDS,
+      onEdit: function () {
+        app.syncFormulaAnswer(it);
+        call('onText', it.text);
+      }
+    });
+    fillQuestionBody.field = field;
+    if (!reveal) {
+      host.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
+        // MathQuill commits a backslash command on Enter. Submitting here would drop it.
+        if (host.querySelector('.mq-latex-command-input')) return;
+        e.preventDefault();
+        if (showCheck) call('onExprCheck');
+      }, true);
+    }
     const check = (showCheck || reveal) ? app.el('button', { class: 'btn primary', id: 'checkBtn', disabled: reveal, onclick: () => call('onExprCheck') }, 'Check') : null;
-    card.append(app.el('div', { class: 'numrow exprrow' }, inp, check));
+    card.append(app.el('div', { class: 'numrow exprrow' }, host, check));
     if (!reveal) {
       const names = q.variables.map(v => v.name).join(', ');
       const ranges = q.variables.map(v => `${v.name} from ${v.min} to ${v.max}`).join('; ');
       card.append(app.el('div', { class: 'kv', style: 'margin-top:8px', text: `Use ${names}. + − * / ^ and parentheses. Functions: sqrt, abs, exp, ln, log, sin, cos, tan. pi and e are constants, log is the natural log, and 2e-3 is a number. Checked at random points (${ranges}).` }));
-      if (hooks.focusInput) setTimeout(() => inp.focus(), 0);
+      if (hooks.focusInput) setTimeout(() => { if (field && typeof field.focus === 'function') field.focus(); }, 0);
     }
   } else if (q.type === 'numeric') {
     const inp = app.el('input', { type: 'text', id: 'numIn', autocomplete: 'off', spellcheck: 'false', placeholder: 'Type a number', disabled: reveal, 'aria-label': 'Your answer' + (hasUnit(q.unit) ? ' in ' + app.mathPlain(q.unit) : '') });
@@ -806,6 +829,8 @@ function gradePrepared(it) {
   if (q.type === 'symbolic') {
     if (typeof SkillExpr === 'undefined') return false;
     try {
+      // it.text is the SkillExpr string written on each edit. Do not reread
+      // #exprIn here: an exam grades every item, and only the open one is mounted.
       const r = SkillExpr.grade(q, it.text || '');
       return !!(r && r.ok && !r.invalid);
     } catch (e) { return false; }
@@ -883,10 +908,22 @@ function answerExpr() {
   const it = quiz.items[quiz.i];
   if (it.done) return;
   if (typeof SkillExpr === 'undefined') { app.toast('Expression grader failed to load.'); return; }
-  const r = SkillExpr.grade(it.q, it.text);
+  const synced = app.syncFormulaAnswer ? app.syncFormulaAnswer(it) : { invalid: false, text: it.text };
+  const host = app.$('exprIn');
+  const field = host && host._formulaField;
+  if (synced && synced.invalid) {
+    if (app.markFormulaInvalid) app.markFormulaInvalid(host, true);
+    else if (host) host.setAttribute('aria-invalid', 'true');
+    if (field && typeof field.focus === 'function') field.focus();
+    app.toast(synced.message || 'Could not read that expression.');
+    return;
+  }
+  const r = SkillExpr.grade(it.q, (synced && synced.text) || it.text);
   if (r.invalid) {
-    const inp = app.$('exprIn');
-    if (inp) { inp.setAttribute('aria-invalid', 'true'); inp.focus(); }
+    if (app.markFormulaInvalid) app.markFormulaInvalid(host, true);
+    else if (host) host.setAttribute('aria-invalid', 'true');
+    if (field && typeof field.focus === 'function') field.focus();
+    else if (host) host.focus();
     app.toast(r.message || 'Could not read that expression.');
     return;
   }

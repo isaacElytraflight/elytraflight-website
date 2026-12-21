@@ -1016,7 +1016,12 @@ function renderExamQuestion(wrap, session) {
       },
       onErrorStep: i => { session.answer(index, { chosen: i }); renderExam(); },
       onReason: i => { session.answer(index, { reason: i }); renderExam(); },
-      onText: value => { session.answer(index, { text: value }); syncExamCell(index); }
+      onText: value => {
+        session.answer(index, { text: value });
+        // formulaLatex is session-only display state. The persisted answer is it.text.
+        if (it.formulaLatex) session.items[index].formulaLatex = it.formulaLatex;
+        syncExamCell(index);
+      }
     });
   } catch (e) {
     card.append(app.el('div', { class: 'note warn', text: 'This question could not be shown.' }));

@@ -121,29 +121,30 @@ Cross-module state that does not sit next to its feature: `progress` and the lea
 | 2 | `skilltree-const.js` | 109 | Constants, colors, bank probes. `KEY`, `UIKEY`, `ginkgoFlag`, `ginkgoOwnsTree`, `PLAN_SCOPE_KEY`, `OUTSIDE_KEY`, `FOCUS_SHORT_TO_ID`, `TIERS`, `FILL`, `PALETTE`, `initData`, `linkStartHere`, `chColor`, `hex2rgb`, `rgba`, `textOn`, `hasBank`, `hasRound`, `roundQsCount`, `isPlayable`, `hasExplainer` |
 | 3 | `skilltree-progress.js` | 180 | Progress load/save. `probeStorage`, `normalizeSkill`, `normalizeProgress`, `knownSkillIds`, `applyRetirement`, `loadProgress`, `saveProgress`, `showWarn`, `flashSaved`, `sk`, `tierOf`, `lastOf` |
 | 4 | `skilltree-helpers.js` | 167 | DOM, math, readiness. `el`, `MATH_RE`, `appendMathSpan`, `setMath`, `mathPlain`, `shortMath`, `SVG_BAD`, `figureNode`, `$`, `ago`, `fmtDate`, `toast`, `colorVars`, `colorOf`, `READY_TIER`, `prereqGaps`, `isReady`, `examDueSkillIds`, `readySkillsOrdered`, `queue` |
-| 5 | `skilltree-layout.js` | 843 | Layout engines. `layeredLayout` calls `app.Sim.assignRowLayers` (`Sim` is `window.SkillSim`, declared in the plan module). `assignRowLayers`, `computeGroupedLayout`, `computeLayouts`, plus the box and lane helpers |
-| 6 | `skilltree-tree.js` | 1333 | Classic tree DOM: tiles, edges, regions, legend, layout-mode controls. `buildTree`, `showLayout`, `setRowMode`, `syncRowButtons`, `rowMode` |
-| 7 | `skilltree-canvas.js` | 775 | Lights canvas, night sky, music controls, camera picture. `paintCanvas`, `musicControls`, `setNightPref`, `parseCamera`. Live sun and moon use `SkillgroveSky.observer()`. |
-| 8 | `skilltree-nav.js` | 1009 | Virtualization, culling, pan/zoom. `setupPanZoom`, `virtualizeTree`, `commitLightsMode`, `goHome`, `goFit` |
-| 9 | `skilltree-grid.js` | 97 | Grid view. `buildGrid`, `ensureGrid`, `applyGridFilter` |
-| 10 | `skilltree-scope.js` | 630 | Scope picker, university, refresh. `setScope`, `refreshAll`, `universityOf`, `buildControls`, `ensureScopeCourseRows`, `releaseScopePickerRows`, `readUi`, `writeUi` |
-| 11 | `skilltree-panel.js` | 201 | Skill panel. `renderPanel`, `selectSkill`, `recommendedVideoCard` |
-| 12 | `skilltree-quiz.js` | 1055 | Quiz, placement, sounds. Calculator lets live here. `renderQuiz`, `startQuiz`, `ensureAudio`, `primeQuizSound` |
-| 13 | `skilltree-calc.js` | 1474 | Graphing calculator. `mountCalcPanel`, `drawCalc`, `calcPalette`, `mountCalcMath`, `calcReorder` |
-| 14 | `skilltree-modal.js` | 80 | Shared modal. `openModal`, `closeModal`, `openTreeScope`, `closeTreeScope` |
-| 15 | `skilltree-explainer.js` | 172 | Explainer modal. `openExplainer`, `openQueue`, `openHelp` |
-| 16 | `skilltree-plan.js` | 914 | Learning plan. Declares `Sim`. `runPlan`, `openPlan`, `calculateAndSavePlan`, `bootFocus` |
-| 17 | `skilltree-io.js` | 172 | Export, import, reset. `exportProgress`, `importFile`, `resetProgress` |
-| 18 | `skilltree-todo.js` | 650 | To-do list and plan exam dates. `todoList`, `addTodo`, `queueNextSession`, `renderTodo` |
-| 19 | `skilltree-profile.js` | 925 | Profile, public page, leaderboard. `openProfileEditor`, `loadLeaderboard`, `saveProfile` |
-| 20 | `skilltree-feedback.js` | 167 | Feedback. `openFeedback`, `submitFeedback`, `openContribute` |
-| 21 | `skilltree-tour.js` | 431 | First-visit tour. `startTour`, `maybeAutoTour`, `finishTour` |
-| 22 | `skilltree-exam.js` | 1291 | Timed exam and practice-exam host. `startCourseExam`, `renderExam`, `bindExamRemote` |
-| 23 | `skilltree-keys.js` | 54 | Global shortcuts. `setupKeyboard` |
-| 24 | `skilltree-settings.js` | 224 | Settings popup. `openSettings`, `closeSettings`, `settingsOpen`, `bindSettings`. Sound controls and the local-only sky location live here; the body is built on open and released on close. |
-| 25 | `skilltree-ginkgo.js` | 245 | Ginkgo loader, hooks, and compact course panel. `loadGinkgoAssets`, `ginkgoHooks`, `openGinkgoCourse`, `closeGinkgoCourse`, `courseHasExam` (`learner` seeds decorative leaves). Live `?ui=ginkgo` then loads `ginkgo-icons.js`, `ginkgo-render.js`, `ginkgo-scale.js` (`GinkgoScale`: spatial grid, LOD, sprite atlas, stress catalog), and `ginkgo-live.js`. |
-| 26 | `skilltree-search.js` | 637 | Ginkgo search box. `openGinkgoSearch`, `closeGinkgoSearch`, `ginkgoSearchShortcut`, `bindGinkgoSearch`. Selecting a skill writes `?skill=` then calls `selectSkill`; `selectSkill` itself does not write the URL. Course, chapter, and discipline rows call `GinkgoLive.fitSearchTarget`, which holds the target with `showTarget` and flies the camera. `searchSurfaceBlocked` also treats an open Settings popup as a blocking surface. |
-| 27 | `skilltree.js` | 341 | Bootstrap, loaded last. `BASE_URL`, `init`. `window.__skillgrove` is still assigned at the end of `init` |
+| 5 | `skilltree-formula.js` | 278 | Shared MathQuill formula field. `formulaMathQuill`, `latexToSkill`, `formulaExprFromLatex`, `mountFormulaField`, `syncFormulaAnswer`. Calculator, tutor, quiz, and exam all mount this field. |
+| 6 | `skilltree-layout.js` | 843 | Layout engines. `layeredLayout` calls `app.Sim.assignRowLayers` (`Sim` is `window.SkillSim`, declared in the plan module). `assignRowLayers`, `computeGroupedLayout`, `computeLayouts`, plus the box and lane helpers |
+| 7 | `skilltree-tree.js` | 1333 | Classic tree DOM: tiles, edges, regions, legend, layout-mode controls. `buildTree`, `showLayout`, `setRowMode`, `syncRowButtons`, `rowMode` |
+| 8 | `skilltree-canvas.js` | 775 | Lights canvas, night sky, music controls, camera picture. `paintCanvas`, `musicControls`, `setNightPref`, `parseCamera`. Live sun and moon use `SkillgroveSky.observer()`. |
+| 9 | `skilltree-nav.js` | 1009 | Virtualization, culling, pan/zoom. `setupPanZoom`, `virtualizeTree`, `commitLightsMode`, `goHome`, `goFit` |
+| 10 | `skilltree-grid.js` | 97 | Grid view. `buildGrid`, `ensureGrid`, `applyGridFilter` |
+| 11 | `skilltree-scope.js` | 630 | Scope picker, university, refresh. `setScope`, `refreshAll`, `universityOf`, `buildControls`, `ensureScopeCourseRows`, `releaseScopePickerRows`, `readUi`, `writeUi` |
+| 12 | `skilltree-panel.js` | 201 | Skill panel. `renderPanel`, `selectSkill`, `recommendedVideoCard` |
+| 13 | `skilltree-quiz.js` | 1099 | Quiz, placement, sounds. Calculator lets live here. `renderQuiz`, `startQuiz`, `ensureAudio`, `primeQuizSound`. Symbolic answers use `mountFormulaField`. |
+| 14 | `skilltree-calc.js` | 1355 | Graphing calculator. `mountCalcPanel`, `drawCalc`, `calcPalette`, `mountCalcMath`, `calcReorder`. `mountCalcMath` calls `mountFormulaField`; `latexToSkill` lives in `skilltree-formula.js`. |
+| 15 | `skilltree-modal.js` | 80 | Shared modal. `openModal`, `closeModal`, `openTreeScope`, `closeTreeScope` |
+| 16 | `skilltree-explainer.js` | 172 | Explainer modal. `openExplainer`, `openQueue`, `openHelp` |
+| 17 | `skilltree-plan.js` | 914 | Learning plan. Declares `Sim`. `runPlan`, `openPlan`, `calculateAndSavePlan`, `bootFocus` |
+| 18 | `skilltree-io.js` | 172 | Export, import, reset. `exportProgress`, `importFile`, `resetProgress` |
+| 19 | `skilltree-todo.js` | 650 | To-do list and plan exam dates. `todoList`, `addTodo`, `queueNextSession`, `renderTodo` |
+| 20 | `skilltree-profile.js` | 925 | Profile, public page, leaderboard. `openProfileEditor`, `loadLeaderboard`, `saveProfile` |
+| 21 | `skilltree-feedback.js` | 167 | Feedback. `openFeedback`, `submitFeedback`, `openContribute` |
+| 22 | `skilltree-tour.js` | 431 | First-visit tour. `startTour`, `maybeAutoTour`, `finishTour` |
+| 23 | `skilltree-exam.js` | 1296 | Timed exam and practice-exam host. `startCourseExam`, `renderExam`, `bindExamRemote`. Formula questions reuse `fillQuestionBody`. |
+| 24 | `skilltree-keys.js` | 54 | Global shortcuts. `setupKeyboard` |
+| 25 | `skilltree-settings.js` | 224 | Settings popup. `openSettings`, `closeSettings`, `settingsOpen`, `bindSettings`. Sound controls and the local-only sky location live here; the body is built on open and released on close. |
+| 26 | `skilltree-ginkgo.js` | 245 | Ginkgo loader, hooks, and compact course panel. `loadGinkgoAssets`, `ginkgoHooks`, `openGinkgoCourse`, `closeGinkgoCourse`, `courseHasExam` (`learner` seeds decorative leaves). Live `?ui=ginkgo` then loads `ginkgo-icons.js`, `ginkgo-render.js`, `ginkgo-scale.js` (`GinkgoScale`: spatial grid, LOD, sprite atlas, stress catalog), and `ginkgo-live.js`. |
+| 27 | `skilltree-search.js` | 637 | Ginkgo search box. `openGinkgoSearch`, `closeGinkgoSearch`, `ginkgoSearchShortcut`, `bindGinkgoSearch`. Selecting a skill writes `?skill=` then calls `selectSkill`; `selectSkill` itself does not write the URL. Course, chapter, and discipline rows call `GinkgoLive.fitSearchTarget`, which holds the target with `showTarget` and flies the camera. `searchSurfaceBlocked` also treats an open Settings popup as a blocking surface. |
+| 28 | `skilltree.js` | 341 | Bootstrap, loaded last. `BASE_URL`, `init`. `window.__skillgrove` is still assigned at the end of `init` |
 
 **Tutor.** `tutor-core.js` owns the discussion tree: `discussionNormalize` (including legacy pair-shaped migration), `discussionShown`, `discussionMerge`, `pruneDiscussion`, `discussionAdd`, `discussionLayout`. `tutor.js` renders one message per node, alternating learner white and tutor green, and merges a second tab before save.
 

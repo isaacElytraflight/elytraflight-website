@@ -726,6 +726,239 @@ async function openState(ctx) {
       await p._ctx.close();
     }
   });
+
+  const symbolicQuestion = (id, answer) => ({
+    id,
+    type: 'symbolic',
+    prompt: 'Write the expression.',
+    answer,
+    variables: [{ name: 'x', min: 1, max: 3 }],
+    explanation: answer,
+    round: 1
+  });
+
+  async function startSymbolicQuiz(p, questions) {
+    await openSkill(p, 'bode');
+    await p.evaluate((qs) => window.__skillgrove.qa.startQuiz('bode', 1, 'practice', qs), questions);
+    await p.waitForSelector('#exprIn', { timeout: 10000 });
+  }
+
+  await test('formula quiz question renders the shared MathQuill input', async () => {
+    const p = await newPage();
+    await startSymbolicQuiz(p, [symbolicQuestion('sym-mq', 'x^2')]);
+    const snap = await p.evaluate(() => {
+      const host = document.getElementById('exprIn');
+      return {
+        tag: host && host.tagName,
+        mq: !!(host && host.classList.contains('mq-editable-field')),
+        fallback: !!(host && host.querySelector('input.formula-fallback')),
+        focused: !!(document.activeElement && host && host.contains(document.activeElement)),
+        running: document.getAnimations().filter(a => a.playState === 'running').length
+      };
+    });
+    assert.strictEqual(snap.tag, 'SPAN', JSON.stringify(snap));
+    assert.strictEqual(snap.mq, true, JSON.stringify(snap));
+    assert.strictEqual(snap.fallback, false, JSON.stringify(snap));
+    assert.strictEqual(snap.focused, true, 'focus lands on the formula field on load');
+    assert.strictEqual(snap.running, 0, 'formula quiz stays still');
+    await p._ctx.close();
+  });
+
+  await test('typed formula renders live math and grades like the old input', async () => {
+    const p = await newPage();
+    await startSymbolicQuiz(p, [
+      symbolicQuestion('sym-frac', 'x/2'),
+      symbolicQuestion('sym-pow', 'x^2'),
+      symbolicQuestion('sym-root', 'sqrt(x)+sin(x)+pi')
+    ]);
+    const conversions = await p.evaluate(() => ({
+      frac: window.SkillgroveApp.latexToSkill('\\frac{x}{2}'),
+      pow: window.SkillgroveApp.latexToSkill('x^{2}'),
+      root: window.SkillgroveApp.latexToSkill('\\sqrt{x}+\\sin\\left(x\\right)+\\pi'),
+      greek: window.SkillgroveApp.latexToSkill('\\theta+e'),
+      oldFrac: SkillExpr.grade({ answer: 'x/2', variables: [{ name: 'x', min: 1, max: 3 }] }, 'x/2').ok,
+      newFrac: SkillExpr.grade({ answer: 'x/2', variables: [{ name: 'x', min: 1, max: 3 }] }, window.SkillgroveApp.latexToSkill('\\frac{x}{2}')).ok
+    }));
+    assert.strictEqual(conversions.frac, '(x)/(2)');
+    assert.strictEqual(conversions.pow, 'x^(2)');
+    assert.ok(/sqrt\(x\)/.test(conversions.root) && /sin\(x\)/.test(conversions.root) && /pi/.test(conversions.root), JSON.stringify(conversions));
+    assert.strictEqual(conversions.greek, 'theta+e');
+    assert.strictEqual(conversions.oldFrac, true);
+    assert.strictEqual(conversions.newFrac, true);
+
+    await p.evaluate(() => document.getElementById('exprIn')._formulaField.latex('\\frac{x}{2}'));
+    assert.ok(await p.$('#exprIn .mq-fraction, #exprIn .mq-numerator'), 'a fraction renders as live math');
+    await p.click('#checkBtn');
+    await p.waitForSelector('#feedback.ok');
+    await p.click('#nextBtn');
+    await p.waitForSelector('#exprIn.mq-editable-field');
+    await p.waitForFunction(() => {
+      const host = document.getElementById('exprIn');
+      return !!(document.activeElement && host && host.contains(document.activeElement));
+    });
+    const afterNext = await p.evaluate(() => {
+      const host = document.getElementById('exprIn');
+      return !!(document.activeElement && host && host.contains(document.activeElement));
+    });
+    assert.strictEqual(afterNext, true, 'focus lands on the formula field after Next');
+    await p.evaluate(() => document.getElementById('exprIn')._formulaField.latex('x^{2}'));
+    assert.ok(await p.$('#exprIn .mq-sup'), 'a power renders as live math');
+    await p.keyboard.press('Enter');
+    await p.waitForSelector('#feedback.ok');
+    await p.click('#nextBtn');
+    await p.waitForSelector('#exprIn.mq-editable-field');
+    await p.evaluate(() => document.getElementById('exprIn')._formulaField.latex('\\sqrt{x}+\\sin\\left(x\\right)+\\pi'));
+    await p.click('#checkBtn');
+    await p.waitForSelector('#feedback.ok');
+    await p._ctx.close();
+
+    const typed = await newPage();
+    await startSymbolicQuiz(typed, [symbolicQuestion('sym-typed-sqrt', 'sqrt(x)+1')]);
+    await typed.click('#exprIn');
+    await typed.keyboard.type('sqrt(x)+1');
+    const typedSnap = await typed.evaluate(() => ({
+      latex: document.getElementById('exprIn')._formulaField.latex(),
+      expr: window.SkillgroveApp.syncFormulaAnswer({ text: '', formulaLatex: '' }).text
+    }));
+    assert.strictEqual(typedSnap.expr, 'sqrt(x)+1', JSON.stringify(typedSnap));
+    await typed.click('#checkBtn');
+    await typed.waitForSelector('#feedback.ok');
+    await typed._ctx.close();
+  });
+
+  await test('formula field locks after submit and empty or unreadable entries stay open', async () => {
+    const p = await newPage();
+    await startSymbolicQuiz(p, [symbolicQuestion('sym-lock', 'x+1')]);
+    await p.click('#checkBtn');
+    await p.waitForFunction(() => {
+      const host = document.getElementById('exprIn');
+      const control = host && host.querySelector('textarea, input');
+      return host && host.getAttribute('aria-invalid') === 'true' && control && control.getAttribute('aria-invalid') === 'true';
+    });
+    const emptyBorder = await p.$eval('#exprIn', el => getComputedStyle(el).borderColor);
+    assert.notStrictEqual(emptyBorder, 'rgb(255, 255, 255)', 'an invalid MathQuill field shows a border ' + emptyBorder);
+    assert.strictEqual(await p.$('#feedback'), null, 'an empty entry does not lock the question');
+    await p.evaluate(() => document.getElementById('exprIn')._formulaField.latex('\\unknown{x}'));
+    await p.click('#checkBtn');
+    await p.waitForFunction(() => document.getElementById('exprIn') && document.getElementById('exprIn').getAttribute('aria-invalid') === 'true');
+    assert.strictEqual(await p.$('#feedback'), null, 'an unreadable entry does not lock the question');
+    await p.evaluate(() => document.getElementById('exprIn')._formulaField.latex('x+1'));
+    await p.click('#checkBtn');
+    await p.waitForSelector('#feedback');
+    const locked = await p.evaluate(() => {
+      const host = document.getElementById('exprIn');
+      const textarea = host && host.querySelector('textarea');
+      return {
+        disabled: !!(host && host.classList.contains('formula-locked')),
+        aria: host && host.getAttribute('aria-disabled'),
+        textarea: !!(textarea && textarea.disabled),
+        check: document.getElementById('checkBtn') && document.getElementById('checkBtn').disabled
+      };
+    });
+    assert.strictEqual(locked.disabled, true, JSON.stringify(locked));
+    assert.strictEqual(locked.aria, 'true', JSON.stringify(locked));
+    assert.strictEqual(locked.textarea, true, JSON.stringify(locked));
+    assert.strictEqual(locked.check, true, JSON.stringify(locked));
+    const lockedLook = await p.$eval('#exprIn', el => ({
+      opacity: getComputedStyle(el).opacity,
+      background: getComputedStyle(el).backgroundColor
+    }));
+    assert.ok(Number(lockedLook.opacity) < 1, 'a locked MathQuill field looks disabled ' + JSON.stringify(lockedLook));
+    await p.evaluate(() => window.__skillgrove.qa.closeQuizUI());
+    await startSymbolicQuiz(p, [symbolicQuestion('sym-lock-2', 'x+1')]);
+    assert.strictEqual(await p.$$eval('#exprIn', nodes => nodes.length), 1, 'a second start mounts one formula field');
+    await p._ctx.close();
+  });
+
+  await test('formula field keeps day and night contrast and fits 390x600', async () => {
+    const contrast = (p, sel) => p.evaluate((sel) => {
+      const node = document.querySelector(sel);
+      const lum = (raw, fallback) => {
+        const m = String(raw || '').match(/[\d.]+/g);
+        if (!m) return fallback;
+        const s = m.slice(0, 3).map(v => {
+          const x = Number(v) / 255;
+          return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * s[0] + 0.7152 * s[1] + 0.0722 * s[2];
+      };
+      const style = getComputedStyle(node);
+      const hi = Math.max(lum(style.color, 0), lum(style.backgroundColor, 1));
+      const lo = Math.min(lum(style.color, 0), lum(style.backgroundColor, 1));
+      const box = node.getBoundingClientRect();
+      return { ratio: (hi + 0.05) / (lo + 0.05), width: box.width, right: box.right, night: document.documentElement.classList.contains('night-ui') };
+    }, sel);
+
+    const day = await newPage();
+    await day.evaluate(() => window.SkillgroveSky.setPref('light'));
+    await startSymbolicQuiz(day, [symbolicQuestion('sym-day', 'x')]);
+    const daySnap = await contrast(day, '#exprIn.mq-editable-field');
+    assert.ok(daySnap.ratio >= 4.5, 'day formula field contrast ' + JSON.stringify(daySnap));
+    await day._ctx.close();
+
+    const night = await newPage();
+    await night.evaluate(() => window.SkillgroveSky.setPref('dark'));
+    await night.waitForFunction(() => document.documentElement.classList.contains('night-ui'));
+    await startSymbolicQuiz(night, [symbolicQuestion('sym-night', 'x')]);
+    const nightSnap = await contrast(night, '#exprIn.mq-editable-field');
+    assert.strictEqual(nightSnap.night, true);
+    assert.ok(nightSnap.ratio >= 4.5, 'night formula field contrast ' + JSON.stringify(nightSnap));
+    await night.click('#checkBtn');
+    await night.waitForFunction(() => document.getElementById('exprIn') && document.getElementById('exprIn').getAttribute('aria-invalid') === 'true');
+    const nightInvalid = await night.evaluate(() => {
+      const host = document.getElementById('exprIn');
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--bad)';
+      document.body.append(probe);
+      const bad = getComputedStyle(probe).color;
+      probe.remove();
+      return { border: getComputedStyle(host).borderColor, bad };
+    });
+    assert.strictEqual(nightInvalid.border, nightInvalid.bad, 'night invalid formula border uses the error color ' + JSON.stringify(nightInvalid));
+    await night._ctx.close();
+
+    const phone = await newPage({}, { viewport: { width: 390, height: 600 } });
+    await startSymbolicQuiz(phone, [symbolicQuestion('sym-phone', 'x')]);
+    const phoneSnap = await phone.evaluate(() => {
+      const host = document.getElementById('exprIn');
+      const box = host.getBoundingClientRect();
+      const quiz = document.getElementById('quiz');
+      return {
+        width: box.width,
+        right: box.right,
+        fits: box.right <= window.innerWidth + 1 && box.left >= -1,
+        scroll: quiz.scrollWidth,
+        client: quiz.clientWidth,
+        running: document.getAnimations().filter(a => a.playState === 'running').length
+      };
+    });
+    assert.strictEqual(phoneSnap.fits, true, JSON.stringify(phoneSnap));
+    assert.ok(phoneSnap.scroll <= phoneSnap.client + 1, JSON.stringify(phoneSnap));
+    assert.strictEqual(phoneSnap.running, 0, JSON.stringify(phoneSnap));
+    await phone._ctx.close();
+  });
+
+  await test('formula question falls back to a plain input when MathQuill is unavailable', async () => {
+    const p = await newPage();
+    await p.evaluate(() => { window.MathQuill = undefined; });
+    await startSymbolicQuiz(p, [symbolicQuestion('sym-fallback', 'x^2')]);
+    const snap = await p.evaluate(() => {
+      const host = document.getElementById('exprIn');
+      const input = host && host.querySelector('input.formula-fallback');
+      return {
+        mq: !!(host && host.classList.contains('mq-editable-field')),
+        fallback: !!input,
+        focused: document.activeElement === input
+      };
+    });
+    assert.strictEqual(snap.mq, false, JSON.stringify(snap));
+    assert.strictEqual(snap.fallback, true, JSON.stringify(snap));
+    assert.strictEqual(snap.focused, true, JSON.stringify(snap));
+    await p.type('#exprIn input.formula-fallback', 'x^2');
+    await p.keyboard.press('Enter');
+    await p.waitForSelector('#feedback.ok');
+    await p._ctx.close();
+  });
 }
 
 module.exports = { core, figures, openState };

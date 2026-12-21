@@ -357,6 +357,11 @@ body.static-view #chromeBar *{transition:none !important}
 .numrow input:focus{border-color:var(--c)}
 .numrow .u{font-weight:700;font-size:16px}
 .exprrow input{width:min(100%,440px);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.exprrow .formula-field{display:block;flex:1 1 220px;min-width:0;max-width:min(100%,440px)}
+.exprrow .mq-editable-field,.exprrow .formula-fallback{display:block;width:100%;min-height:42px;font:inherit;font-size:18px;border:2.5px solid var(--line);border-radius:12px;padding:6px 10px;background:#fff;color:var(--ink);box-shadow:none}
+.exprrow .mq-editable-field.mq-focused,.exprrow .formula-fallback:focus{border-color:var(--c);box-shadow:none;outline:none}
+.exprrow .formula-field.formula-locked.mq-editable-field,.exprrow .formula-fallback:disabled{opacity:.7;background:#f4f6fb}
+.exprrow .formula-field.mq-editable-field[aria-invalid="true"],.exprrow .formula-fallback[aria-invalid="true"],.exprrow .formula-field[aria-invalid="true"] .formula-fallback{border-color:var(--bad)}
 .ord{display:grid;gap:8px}
 .ordrow{display:flex;gap:8px;align-items:flex-start;background:#fff;border:2.5px solid var(--line);border-radius:14px;padding:8px 10px}
 .ordrow .n{flex:none;width:26px;height:26px;border-radius:8px;background:#eef1f7;font-weight:800;display:grid;place-items:center;font-size:13px}
@@ -1037,9 +1042,22 @@ html.night-ui #quiz .btn:disabled{opacity:.55}
 html.night-ui #quiz .numrow input,
 html.night-ui #quiz .exprrow input,
 html.night-ui #quiz .mq-editable-field,
-html.night-ui #quiz .calc-fn{background:var(--night-field);color:var(--night-field-ink);border-color:var(--night-border)}
+html.night-ui #quiz .calc-fn,
+html.night-ui #quiz .formula-fallback,
+html.night-ui #exam .numrow input,
+html.night-ui #exam .exprrow input,
+html.night-ui #exam .mq-editable-field,
+html.night-ui #exam .formula-fallback{background:var(--night-field);color:var(--night-field-ink);border-color:var(--night-border)}
 html.night-ui #quiz .numrow input:disabled,
-html.night-ui #quiz .exprrow input:disabled{background:var(--night-field);color:var(--night-field-ink);opacity:.7}
+html.night-ui #quiz .exprrow input:disabled,
+html.night-ui #quiz .formula-field.formula-locked.mq-editable-field,
+html.night-ui #quiz .formula-fallback:disabled,
+html.night-ui #exam .formula-field.formula-locked.mq-editable-field,
+html.night-ui #exam .formula-fallback:disabled{background:var(--night-field);color:var(--night-field-ink);opacity:.7}
+html.night-ui #quiz .exprrow .formula-field.mq-editable-field[aria-invalid="true"],
+html.night-ui #quiz .exprrow .formula-fallback[aria-invalid="true"],
+html.night-ui #exam .exprrow .formula-field.mq-editable-field[aria-invalid="true"],
+html.night-ui #exam .exprrow .formula-fallback[aria-invalid="true"]{border-color:var(--bad)}
 html.night-ui #quiz figure.qfig{background:var(--night-field);color:var(--night-field-ink);border-color:var(--night-border)}
 html.night-ui #quiz .qflag-form{background:var(--night-surface);border-color:var(--night-border);color:var(--night-ink)}
 html.night-ui #quiz .qflag-form textarea{background:var(--night-field);color:var(--night-field-ink);border-color:var(--night-border)}
@@ -1185,6 +1203,7 @@ body.exam-on #tutorDashBtn,body.exam-on #tutorPanel,body.exam-on #tutorBtn,body.
   #exam .qcard{padding:14px 12px}
   .exam-grid{grid-template-columns:repeat(auto-fill,minmax(34px,1fr))}
   #exam .numrow input{width:min(210px,100%)}
+  #quiz .exprrow .formula-field,#exam .exprrow .formula-field{max-width:100%;flex-basis:100%}
 }
 html[data-ui="ginkgo"] #world,
 html[data-ui="ginkgo"] #edgeHi,

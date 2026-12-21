@@ -421,39 +421,17 @@
     }
   }
 
-  function mathQuillApi() {
-    try { return window.MathQuill && window.MathQuill.getInterface && window.MathQuill.getInterface(2); }
-    catch (e) { return null; }
-  }
-
   function mountEqField() {
     const span = $('tutorEqField');
     if (!span) return null;
-    span.replaceChildren();
-    const MQ = mathQuillApi();
-    if (!MQ) {
-      const input = document.createElement('input');
-      input.type = 'text';
-      input.className = 'calc-fn';
-      input.autocomplete = 'off';
-      input.spellcheck = false;
-      input.setAttribute('aria-label', 'Equation');
-      input.addEventListener('keydown', event => {
+    const mount = window.SkillgroveApp && window.SkillgroveApp.mountFormulaField;
+    if (typeof mount !== 'function') return null;
+    return mount(span, {
+      ariaLabel: 'Equation',
+      fallbackClass: 'calc-fn',
+      onFallbackKeydown: function (event) {
         if (event.key === 'Enter') event.preventDefault();
-      });
-      span.append(input);
-      return {
-        latex: function (v) {
-          if (arguments.length) { input.value = v; return this; }
-          return input.value;
-        },
-        focus: function () { input.focus(); return this; },
-        revert: function () { input.remove(); }
-      };
-    }
-    return MQ.MathField(span, {
-      spaceBehavesLikeTab: true,
-      autoCommands: 'pi theta sqrt alpha beta gamma delta epsilon lambda mu nu sigma phi omega'
+      }
     });
   }
 

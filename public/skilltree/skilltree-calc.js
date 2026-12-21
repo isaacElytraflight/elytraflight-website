@@ -16,8 +16,9 @@
 
 /* In-house graphing calculator for every quiz question.
    Expressions go through SkillExpr (expr.js), the same language as symbolic
-   answers. Graph functions and expression rows are edited with MathQuill
-   (MPL-2.0). LaTeX is converted to SkillExpr and evaluated live.
+   answers. Graph functions and expression rows are edited with the shared
+   MathQuill field in skilltree-formula.js (MPL-2.0). LaTeX is converted to
+   SkillExpr and evaluated live.
    No Desmos embed, no network call, no API key. SkillExpr and this
    panel are project code under Apache-2.0 (see NOTICE). */
 function mountQuestionTools(flagNode) {
@@ -1030,100 +1031,9 @@ function bindCalcResize() {
   handle.addEventListener('lostpointercapture', endCalcResize);
   handle.addEventListener('keydown', calcResizeKey);
 }
+/** Convert MathQuill LaTeX with the shared formula helper. */
 function latexToSkill(src) {
-  const s = String(src || '');
-  let i = 0;
-  let bad = false;
-  let incomplete = false;
-  const names = {
-    pi: 'pi', theta: 'theta', alpha: 'alpha', beta: 'beta', gamma: 'gamma',
-    delta: 'delta', epsilon: 'epsilon', varepsilon: 'epsilon', lambda: 'lambda',
-    mu: 'mu', nu: 'nu', xi: 'xi', rho: 'rho', sigma: 'sigma', tau: 'tau',
-    phi: 'phi', varphi: 'phi', chi: 'chi', psi: 'psi', omega: 'omega',
-    Gamma: 'Gamma', Delta: 'Delta', Theta: 'Theta', Lambda: 'Lambda',
-    Xi: 'Xi', Pi: 'Pi', Sigma: 'Sigma', Phi: 'Phi', Psi: 'Psi', Omega: 'Omega',
-    sin: 'sin', cos: 'cos', tan: 'tan', ln: 'ln', log: 'log', exp: 'exp', abs: 'abs',
-    cdot: '*', times: '*', div: '/'
-  };
-  function skip() { while (s[i] === ' ' || s[i] === '\t') i++; }
-  function parseSeq(stop) {
-    let out = '';
-    while (i < s.length && s[i] !== stop) {
-      const from = i;
-      skip();
-      const spaced = i > from;
-      if (i >= s.length || s[i] === stop) break;
-      // MathQuill writes a space after a command. That space separates tokens
-      // (\pi r is pi times r), so keep it as multiplication instead of gluing names.
-      if (spaced && out && /[A-Za-z0-9_)]$/.test(out) && /[A-Za-z0-9({\\]/.test(s[i])) out += '*';
-      if (s[i] === '^') {
-        i++;
-        const exp = parseGroup();
-        if (!exp) { incomplete = true; continue; }
-        out += '^(' + exp + ')';
-        continue;
-      }
-      if (s[i] === '_') {
-        i++;
-        const sub = parseGroup();
-        if (!sub) { incomplete = true; continue; }
-        if (/^[A-Za-z0-9]+$/.test(sub)) out += '_' + sub;
-        else bad = true;
-        continue;
-      }
-      const before = i;
-      out += parseAtom();
-      if (i === before) { bad = true; i++; }
-    }
-    return out;
-  }
-  function parseGroup() {
-    skip();
-    if (s[i] === '{') { i++; const inner = parseSeq('}'); if (s[i] === '}') i++; return inner; }
-    return parseAtom();
-  }
-  function parseAtom() {
-    skip();
-    if (i >= s.length) return '';
-    if (s[i] === '{') return parseGroup();
-    if (s[i] === '\\') return parseCommand();
-    if (s[i] === '^' || s[i] === '_') return '';
-    if (s[i] === '}') { bad = true; i++; return ''; }
-    return s[i++];
-  }
-  function parseCommand() {
-    i++;
-    if (s[i] === ' ' || s[i] === ',' || s[i] === ';' || s[i] === '!' || s[i] === ':') { i++; return ''; }
-    if (s[i] === '\\') { i++; return ''; }
-    if (s[i] && '\\{}()[]|%&'.includes(s[i])) return s[i++];
-    let name = '';
-    while (i < s.length && /[A-Za-z]/.test(s[i])) name += s[i++];
-    if (!name) { bad = true; return ''; }
-    if (name === 'left' || name === 'right') return '';
-    if (name === 'frac' || name === 'dfrac' || name === 'cfrac' || name === 'tfrac') {
-      const num = parseGroup();
-      const den = parseGroup();
-      if (!num || !den) { incomplete = true; return ''; }
-      return '(' + num + ')/(' + den + ')';
-    }
-    if (name === 'sqrt') {
-      let n = '';
-      skip();
-      if (s[i] === '[') { i++; n = parseSeq(']'); if (s[i] === ']') i++; }
-      const body = parseGroup();
-      if (!body) { incomplete = true; return ''; }
-      if (String(n).trim()) return '(' + body + ')^(1/(' + n + '))';
-      return 'sqrt(' + body + ')';
-    }
-    if (name === 'operatorname') return parseGroup();
-    if (Object.prototype.hasOwnProperty.call(names, name)) return names[name];
-    bad = true;
-    return '';
-  }
-  const text = parseSeq('');
-  if (bad) return null;
-  if (incomplete) return { incomplete: true };
-  return text.trim();
+  return app.latexToSkill(src);
 }
 function splitCalcDef(text) {
   let depth = 0;
@@ -1183,10 +1093,6 @@ function refreshExprResults() {
     if (field) field.setAttribute('aria-invalid', row.kind === 'bad' ? 'true' : 'false');
   });
 }
-function calcMathQuill() {
-  try { return window.MathQuill && window.MathQuill.getInterface && window.MathQuill.getInterface(2); }
-  catch (e) { return null; }
-}
 /* KaTeX faces load after the first MathQuill layout. Delimiter and radical
    scales are measured once, so a field keeps fallback metrics until something
    reflows it. A hidden panel reports 0 height, including the mount that
@@ -1243,60 +1149,35 @@ function mountCalcMath(span, index, bucket) {
   bucket = bucket === 'rows' ? 'rows' : 'exprs';
   const list = () => app.calcState[bucket];
   const liveIndex = () => calcMathLiveIndex(span, bucket, index);
-  const MQ = calcMathQuill();
-  if (!MQ) {
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.className = 'calc-fn';
-    input.autocomplete = 'off';
-    input.spellcheck = false;
-    input.value = list()[index] || '';
-    input.setAttribute('aria-label', span.getAttribute('aria-label') || 'Expression');
-    input.addEventListener('input', () => {
+  const field = app.mountFormulaField(span, {
+    value: list()[index] || '',
+    ariaLabel: span.getAttribute('aria-label') || 'Expression',
+    fallbackClass: 'calc-fn',
+    onEdit: function (latex) {
       const at = liveIndex();
       if (bucket === 'rows') {
-        if (app.calcState.rows[at] === input.value) return;
-        app.calcState.rows[at] = input.value;
+        if (app.calcState.rows[at] === latex) return;
+        app.calcState.rows[at] = latex;
         drawCalc();
-      } else noteExprLatex(at, input.value);
-    });
-    span.append(input);
-    return {
-      latex: function (v) {
-        const at = liveIndex();
-        if (arguments.length) { input.value = v; list()[at] = v; return this; }
-        return input.value;
-      },
-      focus: function () { input.focus(); return this; },
-      revert: function () { input.remove(); }
-    };
-  }
-  let mute = true;
-  const field = MQ.MathField(span, {
-    spaceBehavesLikeTab: true,
-    autoCommands: 'pi theta sqrt alpha beta gamma delta epsilon lambda mu nu sigma phi omega',
-    handlers: {
-      edit: function (mf) {
-        if (mute || !mf || typeof mf.latex !== 'function') return;
-        const latex = mf.latex();
-        const at = liveIndex();
-        if (bucket === 'rows') {
-          if (app.calcState.rows[at] === latex) return;
-          app.calcState.rows[at] = latex;
-          drawCalc();
-          return;
-        }
-        noteExprLatex(at, latex);
+        return;
       }
+      noteExprLatex(at, latex);
     }
   });
-  const saved = list()[index];
-  if (saved) {
-    try { field.latex(saved); } catch (e) { list()[index] = ''; }
+  if (field && field.fallback) {
+    const rawLatex = field.latex.bind(field);
+    field.latex = function (v) {
+      const at = liveIndex();
+      if (arguments.length) {
+        rawLatex(v);
+        list()[at] = v;
+        return this;
+      }
+      return rawLatex();
+    };
   }
-  mute = false;
   const panel = app.$('calcPanel');
-  if (!calcMathFontsDone || !app.calcState.open || !panel || panel.hidden) {
+  if (field && field._isMathQuill && (!calcMathFontsDone || !app.calcState.open || !panel || panel.hidden)) {
     field._katexReflow = true;
     if (!calcMathFontsDone) watchCalcMathFonts();
   }
