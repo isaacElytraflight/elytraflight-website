@@ -158,6 +158,7 @@ function markExamResultsSeen() {
 
 function closeExamSurface() {
   const showingResults = examOpen && examSession && examSession.status === 'finished' && !!app.$('examScore');
+  if (typeof app.disposeCodeRunner === 'function') app.disposeCodeRunner();
   examOpen = false;
   const root = app.$('exam');
   if (root) root.classList.remove('open');
@@ -935,20 +936,32 @@ function confirmSubmitExam() {
   });
 }
 
+function finishExamNow(reason) {
+  const why = reason === 'timeout' ? 'timeout' : 'submit';
+  if (examSession && examSession.status === 'running' && typeof examSession.finish === 'function') {
+    examSession.finish(why);
+  }
+  if (app.$('examConfirm') && app.mb && app.mb.classList.contains('open')) app.closeModal();
+  if (why === 'timeout' && !examOpen) return;
+  if (examOpen && examSession) renderExam();
+}
+
 function finishExam(reason) {
   if (app.$('examLoading') || finishExam.running) return;
-  finishExam.running = true;
-  try {
-    const why = reason === 'timeout' ? 'timeout' : 'submit';
-    if (examSession && examSession.status === 'running' && typeof examSession.finish === 'function') {
-      examSession.finish(why);
-    }
-    if (app.$('examConfirm') && app.mb && app.mb.classList.contains('open')) app.closeModal();
-    if (why === 'timeout' && !examOpen) return;
-    if (examOpen && examSession) renderExam();
-  } finally {
-    finishExam.running = false;
+  const items = examSession && examSession.items;
+  const hasCode = !!(items && items.some(it => it && it.q && it.q.type === 'code'));
+  // Existing exams have no code items. Keep that path synchronous so submit
+  // and timeout still finish in the same turn the tests already expect.
+  if (!hasCode || typeof app.gradeCodeItems !== 'function') {
+    finishExamNow(reason);
+    return;
   }
+  finishExam.running = true;
+  return Promise.resolve()
+    .then(() => app.gradeCodeItems(items))
+    .catch(() => { /* a failed code run grades as incorrect */ })
+    .then(() => { finishExamNow(reason); })
+    .finally(() => { finishExam.running = false; });
 }
 
 function renderExamQuestion(wrap, session) {

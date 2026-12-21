@@ -65,6 +65,10 @@ function prepareQ(q) {
   } else if (q.type === 'error' && q.reasons && q.reasons.length) {
     p.reasonPerm = shuffle(q.reasons.map((_, i) => i));
     p.reason = null;
+  } else if (q.type === 'code') {
+    p.text = q.starter_code == null ? '' : String(q.starter_code);
+    p.codeRun = null;
+    p.codeRunSource = '';
   }
   return p;
 }
@@ -419,6 +423,9 @@ function answerLine(it) {
     const texts = q.correct_indices.slice().sort((a, b) => a - b).map(i => q.options[i]);
     return 'Answer: ' + texts.join('; ');
   }
+  if (q.type === 'code') {
+    return q.solution_code ? 'Answer: see the reference solution.' : 'Answer: every test must pass.';
+  }
   return 'Answer recorded.';
 }
 
@@ -551,6 +558,18 @@ function fillQuestionBody(card, it, hooks) {
       card.append(app.el('div', { class: 'kv', style: 'margin-top:8px', text: `Plain numbers or scientific notation (like 2.5e-3) work. Accepted within ±${((q.tolerance != null ? q.tolerance : .02) * 100).toFixed(0)}%.` }));
       if (hooks.focusInput) setTimeout(() => inp.focus(), 0);
     }
+  } else if (q.type === 'code') {
+    if (typeof app.mountCodeQuestion === 'function') {
+      app.mountCodeQuestion(card, it, {
+        reveal: reveal,
+        showCheck: showCheck,
+        focusInput: !!hooks.focusInput,
+        onText: value => call('onText', value),
+        onCodeCheck: result => call('onCodeCheck', result)
+      });
+    } else {
+      card.append(app.el('div', { class: 'note warn', text: 'The code runner failed to load.' }));
+    }
   } else {
     card.append(app.el('div', { class: 'note warn', text: 'This question type cannot be graded in this build.' }));
   }
@@ -607,7 +626,8 @@ function renderQuiz() {
     onReason: i => { if (!it.done) { it.reason = i; renderQuiz(); } },
     onText: value => { it.text = value; },
     onNumCheck: answerNum,
-    onExprCheck: answerExpr
+    onExprCheck: answerExpr,
+    onCodeCheck: answerCode
   });
   if (it.done) {
     const ok = it.correct;
@@ -835,6 +855,9 @@ function gradePrepared(it) {
       return !!(r && r.ok && !r.invalid);
     } catch (e) { return false; }
   }
+  if (q.type === 'code') {
+    return !!(it.codeRun && it.codeRun.ok && it.codeRunSource === (it.text || ''));
+  }
   return false;
 }
 
@@ -901,6 +924,22 @@ function answerError() {
   if (it.done) return;
   if (it.chosen == null) { app.toast('Pick the flawed step.'); return; }
   if (it.reason == null) { app.toast('Pick a reason.'); return; }
+  lockAnswer(gradePrepared(it));
+}
+
+/**
+ * Grade a code question from the latest run. Check always re-runs the tests
+ * against the editor text so a stale pass cannot lock a later edit.
+ */
+function answerCode(result) {
+  const it = quiz.items[quiz.i];
+  if (!it || it.done) return;
+  if (result && result.retryable && !result.ok) {
+    app.toast(result.error || 'The code runner failed. Try again.');
+    return;
+  }
+  it.codeRun = result || it.codeRun;
+  it.codeRunSource = it.text || '';
   lockAnswer(gradePrepared(it));
 }
 
@@ -974,6 +1013,9 @@ function questionExplanation(it, i, label) {
     app.figureNode(it.q, 'small'), app.el('p', { class: 'qp', style: 'font-size:14px;margin:8px 0', math: it.q.prompt }),
     app.el('div', { style: 'font-weight:700', math: answerLine(it) }),
     app.el('div', { class: 'ex', style: 'white-space:pre-wrap;font-size:13.5px', math: it.q.explanation || '' }));
+  if (it.q && it.q.type === 'code' && it.q.solution_code) {
+    block.append(app.el('pre', { class: 'code-solution', text: it.q.solution_code }));
+  }
   return block;
 }
 
@@ -1019,6 +1061,7 @@ function renderResult(wrap) {
 function closeQuizUI() {
   resetDiagInfo();
   stopQuizSounds();
+  if (typeof app.disposeCodeRunner === 'function') app.disposeCodeRunner();
   app.setCalcOpen(false, { restoreFocus: false });
   app.dropCalcFields();
   app.dropCalcFnFields();
@@ -1077,6 +1120,7 @@ app.doStartQuiz = doStartQuiz;
 app.ensureAudio = ensureAudio;
 app.fillQuestionBody = fillQuestionBody;
 app.gradePrepared = gradePrepared;
+app.answerCode = answerCode;
 app.leaveQuiz = leaveQuiz;
 app.prepareQ = prepareQ;
 app.questionExplanation = questionExplanation;

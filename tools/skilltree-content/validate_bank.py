@@ -140,6 +140,14 @@ for sid in BATCH:
             if isinstance(a, (int, float)) and a == 0: err(qid, "answer 0 with relative tolerance is ungradable")
             for bad in ("options", "correct_index"):
                 if bad in q: err(qid, f"numeric has mc field '{bad}'")
+        elif t == "code":
+            if q.get("language") != "python":
+                err(qid, "code language must be python")
+            if not isinstance(q.get("starter_code"), str):
+                err(qid, "code needs a starter_code string")
+            tests = q.get("tests")
+            if not (isinstance(tests, list) and tests):
+                err(qid, "code needs a non-empty tests list")
         else:
             err(qid, f"bad type {t}")
         if r == 4:

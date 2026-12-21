@@ -53,14 +53,15 @@ def stamp_ui_assets() -> int:
     index_path.write_text(text, encoding="utf-8")
     return 0
 
-QUESTION_TYPES = ("mc", "numeric", "symbolic", "order", "error", "multi")
+QUESTION_TYPES = ("mc", "numeric", "symbolic", "order", "error", "multi", "code")
 
 def normalize_bank_question(q: dict) -> dict:
     """Keep only the fields needed for the app."""
     keep = ("id", "version", "round", "type", "prompt", "options", "correct_index",
             "answer", "unit", "tolerance", "explanation", "preview", "figure", "figure_alt",
             "variables", "alternates", "steps", "flaw_index", "reasons", "correct_reason",
-            "correct_indices")
+            "correct_indices", "language", "starter_code", "tests", "timeout_ms",
+            "solution_code")
     return {k: q[k] for k in keep if k in q}
 
 def assert_question(q: dict):
@@ -87,6 +88,10 @@ def assert_question(q: dict):
         idxs = q.get("correct_indices")
         assert len(options) >= 2, f"{q['id']}: multi needs options"
         assert isinstance(idxs, list) and idxs, f"{q['id']}: multi needs correct_indices"
+    elif kind == "code":
+        assert q.get("language") == "python", f"{q['id']}: code language must be python"
+        assert isinstance(q.get("starter_code"), str), f"{q['id']}: code needs starter_code"
+        assert isinstance(q.get("tests"), list) and q["tests"], f"{q['id']}: code needs tests"
 
 def clear_stale_outputs():
     """Drop previously hashed content so retired banks are not still served."""

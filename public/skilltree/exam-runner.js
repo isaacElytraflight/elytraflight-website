@@ -224,6 +224,7 @@
     }
     if (type === 'multi') return !!(item.picks && item.picks.length);
     if (type === 'numeric' || type === 'symbolic') return String(item.text || '').trim() !== '';
+    if (type === 'code') return String(item.text || '').trim() !== '';
     if (type === 'order') return !!item.touched;
     return false;
   }
@@ -236,7 +237,7 @@
     }
     if (type === 'order') return Array.isArray(item.q.steps) && Array.isArray(item.perm);
     if (type === 'error') return Array.isArray(item.q.steps);
-    if (type === 'numeric' || type === 'symbolic') return true;
+    if (type === 'numeric' || type === 'symbolic' || type === 'code') return true;
     return false;
   }
 
