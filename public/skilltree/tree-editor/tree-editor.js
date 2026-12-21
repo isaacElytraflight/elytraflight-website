@@ -1937,7 +1937,11 @@
     writeSavedUniversity();
     fillUniversityPicker();
     syncDownloadLabel();
-    if (!seedShape) return;
+    if (!seedShape) {
+      finishStageBoot();
+      markReady();
+      return;
+    }
     var override = null;
     if (editorUniversity) {
       var savedText = readSaved();
@@ -2052,7 +2056,13 @@
         var published = await fetchUniversityOverride(editorUniversity);
         if (!override) override = published;
         if (gen !== applyGen) return;
-        if (bootSwitchGen !== universitySwitchGen) return;
+        if (bootSwitchGen !== universitySwitchGen) {
+          if (!seedShape || shape) {
+            finishStageBoot();
+            markReady();
+          }
+          return;
+        }
         if (seedShape) {
           if (looksLikeFullShape(override)) {
             var savedFull = validateShape(override, catalog);
@@ -2090,7 +2100,13 @@
         if (!note) note = seedNote;
       }
       if (gen !== applyGen) return;
-      if (typeof bootSwitchGen === 'number' && bootSwitchGen !== universitySwitchGen) return;
+      if (typeof bootSwitchGen === 'number' && bootSwitchGen !== universitySwitchGen) {
+        if (!seedShape || shape) {
+          finishStageBoot();
+          markReady();
+        }
+        return;
+      }
       finishStageBoot();
       shape = loaded;
       undo = [];
