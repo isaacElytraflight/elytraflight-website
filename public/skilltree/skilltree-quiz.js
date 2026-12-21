@@ -25,6 +25,7 @@ const CALC_COLORS = ['#6c5ce7', '#ff7a59', '#1fb26b', '#22b8e6', '#e5484d', '#f5
 const calcState = {
   open: false,
   rows: [''],
+  rowColors: [0],
   exprs: [''],
   view: null,
   viewPinned: false,
@@ -32,6 +33,7 @@ const calcState = {
 };
 function resetQuizCalculator() {
   calcState.rows = [''];
+  calcState.rowColors = [0];
   calcState.exprs = [''];
   calcState.view = null;
   calcState.viewPinned = false;
