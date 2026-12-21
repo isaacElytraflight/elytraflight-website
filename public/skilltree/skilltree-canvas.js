@@ -225,8 +225,11 @@ function musicSkyAmount() {
   const Sky = window.SkillgroveSky;
   if (!Sky || typeof Sky.skyAt !== 'function' || typeof Sky.skyDecor !== 'function') return 0;
   const date = new Date();
-  const lon = typeof Sky.longitudeFromOffset === 'function' ? Sky.longitudeFromOffset(date.getTimezoneOffset()) : 0;
-  const sky = Sky.skyAt(date, Sky.LAT, lon);
+  const place = typeof Sky.observer === 'function' ? Sky.observer(date) : {
+    lat: Sky.LAT,
+    lon: typeof Sky.longitudeFromOffset === 'function' ? Sky.longitudeFromOffset(date.getTimezoneOffset()) : 0
+  };
+  const sky = Sky.skyAt(date, place.lat, place.lon);
   const decor = Sky.skyDecor(sky.phase, sky.alt);
   const full = Sky.skyDecor('night', -90);
   const top = full && full.starOpacity > 0 ? full.starOpacity : 1;

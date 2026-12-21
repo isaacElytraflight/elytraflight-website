@@ -315,6 +315,7 @@
     const profile = document.getElementById('profilePage');
     if (profile && !profile.hidden) return true;
     if (app.mb && app.mb.classList.contains('open')) return true;
+    if (app.settingsOpen && app.settingsOpen()) return true;
     if (app.treeScopeOpen && app.treeScopeOpen()) return true;
     if (app.calcState && app.calcState.open) return true;
     return false;

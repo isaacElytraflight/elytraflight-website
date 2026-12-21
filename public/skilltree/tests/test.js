@@ -86,6 +86,7 @@ const perf = require('./perf.test.js');
   await tree.legend(harness.ctx);
   await tutor.composer(harness.ctx);
   await chrome.header(harness.ctx);
+  await chrome.settings(harness.ctx);
   await calculator.graph(harness.ctx);
   await tour.guided(harness.ctx);
   await tree.courseSort(harness.ctx);

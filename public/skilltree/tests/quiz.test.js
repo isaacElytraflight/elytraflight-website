@@ -202,13 +202,16 @@ async function core(ctx) {
     await installAudioMock(p);
     await openSkill(p, 'bode');
     await p.click('#startBtn');
-    await p.waitForSelector('#soundToggle', { timeout: 10000 });
+    await p.waitForSelector('#quizSettingsBtn', { timeout: 10000 });
     const primed = await takeSoundNotes(p);
     assert(primed.some(n => n.kind === 'context'), 'the start click preloads the audio context');
     assertSilent(primed, 'preload');
+    await p.click('#quizSettingsBtn');
+    await p.waitForSelector('#soundToggle', { timeout: 10000 });
     assert.strictEqual(await p.$eval('#soundToggle', e => e.getAttribute('aria-pressed')), 'true');
     assert.strictEqual(await p.$eval('#soundToggle', e => e.getAttribute('aria-label')), null);
     assert.strictEqual(await p.$eval('#soundToggle', e => e.textContent), 'Sound on');
+    await p.click('#settingsClose');
     await p.evaluate(() => { window.__audioMock.state = 'interrupted'; });
 
     const grades = [];
@@ -265,6 +268,8 @@ async function core(ctx) {
     await p.evaluate(() => localStorage.setItem('skilltree.ui.v1', JSON.stringify({ view: 'tree', sound: true })));
     await openSkill(p, 'bode');
     await p.click('#startBtn');
+    await p.waitForSelector('#quizSettingsBtn', { timeout: 10000 });
+    await p.click('#quizSettingsBtn');
     await p.waitForSelector('#soundToggle', { timeout: 10000 });
     await p.click('#soundToggle');
     const muted = await p.evaluate(() => ({
@@ -278,6 +283,7 @@ async function core(ctx) {
     assert.strictEqual(muted.name, null, 'the accessible name is the visible Sound off text');
     assert.strictEqual(muted.ui.sound, false);
     assert.strictEqual(muted.ui.view, 'tree', 'the mute flag keeps the other UI preferences');
+    await p.click('#settingsClose');
     await takeSoundNotes(p);
     const mutedGrades = [];
     const mutedNext = [];
@@ -294,10 +300,13 @@ async function core(ctx) {
     await installAudioMock(p);
     await openSkill(p, 'bode');
     await p.click('#startBtn');
+    await p.waitForSelector('#quizSettingsBtn', { timeout: 10000 });
+    await p.click('#quizSettingsBtn');
     await p.waitForSelector('#soundToggle', { timeout: 10000 });
     assert.strictEqual(await p.$eval('#soundToggle', e => e.textContent), 'Sound off');
     await p.click('#soundToggle');
     assert.strictEqual(await p.$eval('#soundToggle', e => e.getAttribute('aria-pressed')), 'true');
+    await p.click('#settingsClose');
     await takeSoundNotes(p);
     const restored = [];
     const restoredNext = [];
@@ -316,7 +325,7 @@ async function core(ctx) {
     await installAudioMock(hidden);
     await openSkill(hidden, 'bode');
     await hidden.click('#startBtn');
-    await hidden.waitForSelector('#soundToggle', { timeout: 10000 });
+    await hidden.waitForSelector('#quizSettingsBtn', { timeout: 10000 });
     await hidden.evaluate(() => {
       Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get: () => true });
     });
