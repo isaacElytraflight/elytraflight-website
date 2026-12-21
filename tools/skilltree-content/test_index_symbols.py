@@ -328,6 +328,22 @@ class IndexFixtureTests(unittest.TestCase):
             self.assertIn("skilltree.css no indexed symbols", live_css.stdout)
             self.assertNotIn("no symbol for skilltree.css", live_css.stderr)
 
+            missing = subprocess.run(
+                [
+                    "bash",
+                    os.path.join(HERE, "context_pack.sh"),
+                    "--root",
+                    tmp,
+                    "missing/skilltree.css",
+                ],
+                check=False,
+                text=True,
+                capture_output=True,
+            )
+            self.assertNotEqual(missing.returncode, 0)
+            self.assertIn("no symbol for missing/skilltree.css", missing.stderr)
+            self.assertNotIn("no indexed symbols", missing.stdout)
+
 
 class LiveTreeTests(unittest.TestCase):
     def test_known_symbols_and_nested_helpers_stay_out(self):

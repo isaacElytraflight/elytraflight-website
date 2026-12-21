@@ -5,7 +5,8 @@
 # clean no-op when every hash already matches. Tokens in <script>/<link>
 # tags and in #ginkgoAssets / #lazyAssets are all rewritten. A scratch
 # index.html path (optional argument) uses the same hash rule. Prints each
-# asset as bumped or unchanged.
+# asset as bumped or unchanged. Quoted `file?v=` tokens are rewritten too,
+# including the boot `fetchJson('tree-shape.json?v=...')` call.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
@@ -26,8 +27,11 @@ directory = os.path.dirname(os.path.abspath(html_path))
 with open(html_path, encoding="utf-8") as handle:
     text = handle.read()
 
+# Quoted file?v=token covers href/src attributes and boot fetches such as
+# fetchJson('tree-shape.json?v=...'). A comment that mentions ?v= with no
+# filename is left alone.
 pattern = re.compile(
-    r'(?P<prefix>(?:href|src)=["\'])(?P<file>[^"\'?\s]+)\?v=(?P<token>[^"\'&\s]+)'
+    r'(?P<quote>["\'])(?P<file>[^"\'?\s]+)\?v=(?P<token>[^"\'&\s]+)(?P=quote)'
 )
 
 order = []
@@ -57,7 +61,8 @@ def token_for(rel):
 def repl(match):
     rel = match.group("file")
     digest = token_for(rel)
-    return f"{match.group('prefix')}{rel}?v={digest}"
+    quote = match.group("quote")
+    return f"{quote}{rel}?v={digest}{quote}"
 
 
 new = pattern.sub(repl, text)

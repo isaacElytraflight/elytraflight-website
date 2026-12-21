@@ -17,7 +17,7 @@ import sys
 root, scratch = sys.argv[1], sys.argv[2]
 html = os.path.join(scratch, "index.html")
 text = open(html, encoding="utf-8").read()
-files = re.findall(r'(?:href|src)="([^"?]+)\?v=', text)
+files = re.findall(r'["\']([^"\'?\s]+)\?v=', text)
 if not files:
     raise SystemExit("no ?v= tokens in the scratch copy")
 src_dir = os.path.join(root, "public", "skilltree")
@@ -28,7 +28,7 @@ for rel in files:
     dest = os.path.join(scratch, rel)
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     shutil.copyfile(src, dest)
-corrupted = re.sub(r'(\?v=)[^"&\s]+', r'\g<1>00000000', text)
+corrupted = re.sub(r'(\?v=)[^"\'&\s]+', r'\g<1>00000000', text)
 if corrupted == text:
     raise SystemExit("failed to corrupt tokens")
 open(html, "w", encoding="utf-8").write(corrupted)
@@ -45,9 +45,11 @@ import sys
 scratch = sys.argv[1]
 html = os.path.join(scratch, "index.html")
 text = open(html, encoding="utf-8").read()
-pairs = re.findall(r'(?:href|src)="([^"?]+)\?v=([^"&\s]+)', text)
+pairs = re.findall(r'["\']([^"\'?\s]+)\?v=([^"\'&\s]+)["\']', text)
 if not pairs:
     raise SystemExit("no tokens after bump")
+if "fetchJson('tree-shape.json?v=" not in text and 'fetchJson("tree-shape.json?v=' not in text:
+    raise SystemExit("boot fetchJson token missing")
 for rel, token in pairs:
     data = open(os.path.join(scratch, rel), "rb").read()
     expect = hashlib.sha256(data).hexdigest()[:8]
@@ -94,8 +96,8 @@ script_or_link = re.findall(
 if not script_or_link:
     raise SystemExit("no <script>/<link> ?v= tokens")
 
-# One file from each surface named in the regression.
-edits = [ginkgo[0], lazy[0], script_or_link[0]]
+# One file from each surface named in the regression, plus the boot fetch.
+edits = [ginkgo[0], lazy[0], script_or_link[0], "tree-shape.json"]
 for rel in edits:
     path = os.path.join(scratch, rel)
     with open(path, "ab") as handle:
@@ -118,7 +120,7 @@ import sys
 scratch = sys.argv[1]
 html = os.path.join(scratch, "index.html")
 text = open(html, encoding="utf-8").read()
-pairs = re.findall(r'(?:href|src)="([^"?]+)\?v=([^"&\s]+)', text)
+pairs = re.findall(r'["\']([^"\'?\s]+)\?v=([^"\'&\s]+)["\']', text)
 edited = set(open(os.path.join(scratch, "second-edit-files.txt"), encoding="utf-8").read().split())
 seen_edited = set()
 for rel, token in pairs:
@@ -147,6 +149,13 @@ for template_id in ("ginkgoAssets", "lazyAssets"):
         expect = hashlib.sha256(data).hexdigest()[:8]
         if token != expect:
             raise SystemExit(f"#{template_id} {rel}: {token} != {expect}")
+fetch = re.search(r"fetchJson\('tree-shape\.json\?v=([^']+)'\)", text)
+if not fetch:
+    raise SystemExit("boot fetchJson token missing after second edit")
+shape = open(os.path.join(scratch, "tree-shape.json"), "rb").read()
+expect = hashlib.sha256(shape).hexdigest()[:8]
+if fetch.group(1) != expect:
+    raise SystemExit(f"fetchJson tree-shape.json: {fetch.group(1)} != {expect}")
 print("second edit updated every token")
 PY
 
@@ -171,7 +180,7 @@ src_html = os.path.join(scratch, "index.html")
 dest_dir = os.path.join(fake, "public", "skilltree")
 shutil.copyfile(src_html, os.path.join(dest_dir, "index.html"))
 text = open(src_html, encoding="utf-8").read()
-for rel in re.findall(r'(?:href|src)="([^"?]+)\?v=', text):
+for rel in re.findall(r'["\']([^"\'?\s]+)\?v=', text):
     src = os.path.join(scratch, rel)
     dest = os.path.join(dest_dir, rel)
     os.makedirs(os.path.dirname(dest), exist_ok=True)

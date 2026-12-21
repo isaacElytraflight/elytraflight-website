@@ -1028,10 +1028,14 @@ def resolve_root_file(root, file_part):
     candidates = []
     if os.path.isabs(file_part):
         candidates.append(file_part)
-    candidates.append(os.path.join(root, os.path.basename(file_part)))
-    candidates.append(os.path.join(root, file_part))
-    if file_part.startswith("public/skilltree/"):
-        candidates.append(os.path.join(root, file_part[len("public/skilltree/"):]))
+    # A bare filename may live directly under root. A path with a directory
+    # must resolve as written; falling back to the basename would hide a miss.
+    if "/" not in file_part:
+        candidates.append(os.path.join(root, file_part))
+    else:
+        candidates.append(os.path.join(root, file_part))
+        if file_part.startswith("public/skilltree/"):
+            candidates.append(os.path.join(root, file_part[len("public/skilltree/"):]))
     seen = set()
     for candidate in candidates:
         real = os.path.abspath(candidate)
