@@ -50,6 +50,7 @@ function closeTreeScope() {
 }
 
 function openModal({ title, body, actions, wide }) {
+  if (app.tearDownExplainerVideo) app.tearDownExplainerVideo();
   modalFocusBack = document.activeElement;
   mEl.innerHTML = ''; mEl.classList.toggle('wide', !!wide); mEl.removeAttribute('aria-labelledby'); mEl.append(app.el('h2', { text: title }), body);
   const acts = app.el('div', { class: 'acts' });

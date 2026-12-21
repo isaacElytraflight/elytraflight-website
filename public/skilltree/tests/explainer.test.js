@@ -96,6 +96,7 @@ async function open(ctx) {
     const played = await p.$eval('#explainerVideoFrame', frame => frame.getAttribute('src'));
     assert.ok(played.includes('/embed/dQw4w9WgXcQ'), played);
     assert.ok(played.includes('start=0'), played);
+    assert.ok(played.includes('playsinline=1'), played);
 
     await p.click('.exp-video-chapter[data-chapter="2"]');
     await p.waitForSelector('#explainerVideoFrame');
@@ -114,9 +115,11 @@ async function open(ctx) {
     await p.click('#explainerBtn');
     await p.waitForSelector('#explainerVideoPlay');
     assert.strictEqual(await p.$$eval('#explainerContent iframe', els => els.length), 0, 'reopening stays unplayed');
+    await p.click('#explainerVideoPlay');
+    await p.waitForSelector('#explainerVideoFrame');
     await p.evaluate(() => window.__skillgrove.explainers.open('bode'));
     await p.waitForSelector('#explainerVideoPlay');
-    assert.strictEqual(await p.$$eval('#explainerContent iframe', els => els.length), 0, 'a second open call stays unplayed');
+    assert.strictEqual(await p.$$eval('iframe', els => els.length), 0, 'replacing the modal tears the player down');
     await p._ctx.close();
   });
 

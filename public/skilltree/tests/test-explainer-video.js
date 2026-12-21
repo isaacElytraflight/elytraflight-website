@@ -87,7 +87,7 @@ test('parseExplainerVideo ignores malformed fixture data', () => {
 test('embedSrc includes start and end only when given', () => {
   assert.strictEqual(
     embedSrc('dQw4w9WgXcQ', 12, 40),
-    'https://www.youtube.com/embed/dQw4w9WgXcQ?rel=0&autoplay=1&start=12&end=40'
+    'https://www.youtube.com/embed/dQw4w9WgXcQ?rel=0&autoplay=1&playsinline=1&start=12&end=40'
   );
   assert.ok(!embedSrc('dQw4w9WgXcQ', 0, null).includes('end='));
 });

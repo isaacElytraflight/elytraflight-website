@@ -62,7 +62,7 @@
   /* Build a privacy-minded embed URL. start and end are seconds; omit either
      to leave that bound open. autoplay is set only after a learner click. */
   function embedSrc(id, start, end) {
-    const params = ['rel=0', 'autoplay=1'];
+    const params = ['rel=0', 'autoplay=1', 'playsinline=1'];
     if (start != null) params.push('start=' + start);
     if (end != null) params.push('end=' + end);
     return 'https://www.youtube.com/embed/' + id + '?' + params.join('&');
