@@ -196,6 +196,13 @@ async function box(ctx) {
     assert.strictEqual(result.live, false, 'timed-out worker was not terminated');
     const ping = await p.evaluate(async () => window.SkillgroveCodeRunner.runWorkerOp({ op: 'ping' }, 2000));
     assert.strictEqual(ping.ok, true, JSON.stringify(ping));
+    const queued = await p.evaluate(async () => {
+      const first = window.SkillgroveCodeRunner.runWorkerOp({ op: 'loop' }, 300);
+      const second = window.SkillgroveCodeRunner.runWorkerOp({ op: 'ping' }, 3000);
+      return { first: await first, second: await second };
+    });
+    assert.strictEqual(queued.first.timedOut, true, JSON.stringify(queued));
+    assert.strictEqual(queued.second.ok, true, JSON.stringify(queued));
     await p._ctx.close();
   });
 

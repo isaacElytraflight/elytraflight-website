@@ -85,6 +85,16 @@
   function dispose() {
     runGeneration += 1;
     pythonSeq += 1;
+    stopWorker();
+  }
+
+  /**
+   * Terminate the Python worker without dropping the UI generation. A
+   * timeout uses this so a queued later run can still finish and unlock
+   * the editor.
+   */
+  function stopWorker() {
+    pythonSeq += 1;
     if (pythonWorker) {
       try { pythonWorker.terminate(); } catch (e) { /* already gone */ }
       pythonWorker = null;
@@ -151,7 +161,7 @@
         if (settled) return;
         settled = true;
         if (timer) clearTimeout(timer);
-        dispose();
+        stopWorker();
         resolve({
           ok: false,
           retryable: true,
@@ -201,8 +211,8 @@
       function onError() {
         if (settled) return;
         settled = true;
-        clearTimeout(timer);
-        dispose();
+        if (timer) clearTimeout(timer);
+        stopWorker();
         resolve({
           ok: false,
           retryable: true,
@@ -219,8 +229,8 @@
       } catch (err) {
         if (settled) return;
         settled = true;
-        clearTimeout(timer);
-        dispose();
+        if (timer) clearTimeout(timer);
+        stopWorker();
         resolve({
           ok: false,
           retryable: true,
