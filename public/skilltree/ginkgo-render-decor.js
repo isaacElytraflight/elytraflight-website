@@ -59,12 +59,14 @@
   var BADGE_NUDGE = C.BADGE_NUDGE;
   var sparkle = C.sparkle;
 
-  /* Background foliage is faint enough that it never reads as a skill. */
-  var DECOR_OPACITY = 0.36;
-  var DECOR_OPACITY_NIGHT = 0.44;
+  /* Background foliage stays translucent so it never reads as a skill,
+     but strong enough to read as a crown behind the real leaves. */
+  var DECOR_OPACITY = 0.55;
+  var DECOR_OPACITY_NIGHT = 0.64;
   var DECOR_CACHE_MAX = 3;
   var DECOR_STATES = ['soon', 'unpracticed', 'practiced', 'level1', 'level2', 'mastered'];
-  /* Symbol-space reach used to keep decorative fans off real leaves. */
+  /* Symbol-space radius of the disk on a real fan centroid. Label clearance
+     is much larger than the drawn leaf and must not be used as this reach. */
   var DECOR_REAL_REACH = 48;
   var DECOR_SELF_REACH = 46;
   var decorStates = typeof WeakMap === 'function' ? new WeakMap() : null;
@@ -260,20 +262,20 @@
       if (shootPad) index.addPad(shootPad);
       for (var i = 0; i < leaves.length; i++) {
         var leaf = leaves[i];
-        var reach = leaf.clearRadius > 0 ? leaf.clearRadius * 0.72 : Math.abs(C.leafDrawScale(leaf)) * DECOR_REAL_REACH;
-        if (!(reach > 1)) reach = 4;
+        var scale = Math.abs(C.leafDrawScale(leaf));
+        if (!(scale > 0)) scale = 0.044;
+        /* clearRadius includes label padding and is several times the drawn
+           fan. A disk that size, repeated out to the badge, paves the crown.
+           Block the fan body and the badge anchor instead, so the gaps
+           between twigs stay open. */
+        var fan = C.leafFanPoint(leaf);
+        var fanReach = scale * DECOR_REAL_REACH;
+        if (!(fanReach > 1)) fanReach = 4;
+        index.addDisk({ x: fan.x, y: fan.y, r: fanReach });
+        index.addDisk({ x: leaf.x, y: leaf.y, r: Math.max(3, scale * 16) });
         var outward = leaf.outward || { x: 1, y: 0 };
         var skillClear = C.labelClearPoint({ x: leaf.x, y: leaf.y }, outward, [leaf]);
-        /* A corridor from the petiole through the fan to the badge anchor.
-           Lateral gaps between twigs stay open. */
-        for (var step = 0; step <= 4; step++) {
-          var u = step / 4;
-          index.addDisk({
-            x: leaf.x + (skillClear.x - leaf.x) * u,
-            y: leaf.y + (skillClear.y - leaf.y) * u,
-            r: reach
-          });
-        }
+        index.addDisk({ x: skillClear.x, y: skillClear.y, r: Math.max(12, scale * 18) });
       }
       var twigs = shoot.twigs || [];
       for (var t = 0; t < twigs.length; t++) {
@@ -405,6 +407,22 @@
   }
 
   /**
+   * Outward distances for one background twig, nearest first.
+   * The first two sit in a gap between twigs. The last two step past a full
+   * twig plus its fan, which is where a dense crown still has open sky inside
+   * the crown box. `rand` is the placement stream. Returns world distances.
+   */
+  function decorHaloRadii(baseTwig, leafScale, rand) {
+    var fan = Math.hypot(53, 42) * (leafScale > 0 ? Math.abs(leafScale) : 0.044);
+    return [
+      baseTwig * (0.36 + rand() * 0.08),
+      baseTwig * (0.72 + rand() * 0.1),
+      baseTwig + fan + baseTwig * (0.12 + rand() * 0.1),
+      baseTwig + fan * 1.85 + baseTwig * (0.2 + rand() * 0.1)
+    ];
+  }
+
+  /**
    * Place decorative twigs in the open parts of the crown.
    * `rand` is the position stream, so a later state shuffle cannot move them.
    * The crown is `decorCrownBox`, not `model.bounds`, so stage radii cannot
@@ -461,12 +479,14 @@
         } else if (rand() < 0.5) sign = -1;
         var outward = { x: side.x * sign, y: side.y * sign };
         var twigLen = baseTwig * (0.32 + rand() * 0.12);
-        var near = baseTwig * (0.36 + rand() * 0.08);
-        var origin = { x: along.x + outward.x * near, y: along.y + outward.y * near };
-        if (decorTryCluster(index, bounds, leaves, twigs, origin, outward, twigLen, leafScale, rand, cap)) continue;
-        var far = baseTwig * (0.72 + rand() * 0.1);
-        var fallback = { x: along.x + outward.x * far, y: along.y + outward.y * far };
-        decorTryCluster(index, bounds, leaves, twigs, fallback, outward, twigLen, leafScale, rand, cap);
+        var radii = decorHaloRadii(baseTwig, leafScale, rand);
+        for (var ri = 0; ri < radii.length; ri++) {
+          var origin = {
+            x: along.x + outward.x * radii[ri],
+            y: along.y + outward.y * radii[ri]
+          };
+          if (decorTryCluster(index, bounds, leaves, twigs, origin, outward, twigLen, leafScale, rand, cap)) break;
+        }
       }
     }
     var limbs = model.limbs || [];
@@ -488,9 +508,16 @@
         var point = C.pointOnCurve(limb.curve, at);
         var tangent = C.tangentOnCurve(limb.curve, at);
         var perp = C.upwardPerp(tangent);
+        var fan = Math.hypot(53, 42) * (leafScale > 0 ? Math.abs(leafScale) : 0.044);
         var len = baseTwig * (0.34 + rand() * 0.12);
-        var origin = { x: point.x + perp.x * len, y: point.y + perp.y * len };
-        decorTryCluster(index, bounds, leaves, twigs, origin, perp, len, leafScale, rand, cap);
+        var limbRadii = [len, len + fan, len + fan * 1.8];
+        for (var lr = 0; lr < limbRadii.length; lr++) {
+          var origin = {
+            x: point.x + perp.x * limbRadii[lr],
+            y: point.y + perp.y * limbRadii[lr]
+          };
+          if (decorTryCluster(index, bounds, leaves, twigs, origin, perp, len, leafScale, rand, cap)) break;
+        }
       }
     }
     for (var w = 0; w < twigs.length; w++) twigs[w].width = Math.max(1.1, 2.4 * thickness);

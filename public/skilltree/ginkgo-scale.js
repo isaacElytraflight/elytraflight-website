@@ -6,8 +6,14 @@
 
   var LEAF_CELL = 120;
   var ATLAS_MAX = 192;
-  var ATLAS_SIZE = 64;
-  var ANGLE_BUCKETS = 16;
+  /* Symbol viewBox of the near-LOD `<use>` leaf. Petiole is the origin. */
+  var SPRITE_W = 128;
+  var SPRITE_H = 76;
+  var SPRITE_OX = 64;
+  var SPRITE_OY = 66;
+  /* Drawn fan extent in symbol units (level-2 blade bounds). */
+  var FAN_HALF_W = 53;
+  var FAN_LEN = 54;
   var FAR_PX = 5;
   var NEAR_PX = 14;
   var VIEW_PAD = 48;
@@ -42,9 +48,83 @@
     return STATE_FILL[state] || STATE_FILL.level2;
   }
 
-  function leafPx(leaf, zoom) {
+  function leafWorldScale(leaf) {
     var scale = leaf && isFinite(leaf.scale) ? Math.abs(leaf.scale) : 0.044;
-    return scale * 128 * (zoom || 1);
+    return scale > 0 ? scale : 0.044;
+  }
+
+  function leafPx(leaf, zoom) {
+    return leafWorldScale(leaf) * SPRITE_W * (zoom || 1);
+  }
+
+  /**
+   * World radius of one far-LOD twig cluster.
+   * The circle covers the petioles plus the drawn fan. `k` is the camera
+   * zoom and is not a size input: dividing a screen radius by a small `k`
+   * turns each twig into a blob larger than the crown.
+   * `leaves` is the twig's leaf list. Returns a world-unit radius.
+   */
+  function farClusterRadius(leaves, k) {
+    var list = leaves || [];
+    var n = list.length;
+    if (!n) return 0;
+    if (k < 0) return 0;
+    var sx = 0;
+    var sy = 0;
+    var i;
+    for (i = 0; i < n; i++) {
+      sx += list[i].x;
+      sy += list[i].y;
+    }
+    var cx = sx / n;
+    var cy = sy / n;
+    var fan = Math.hypot(FAN_HALF_W, FAN_LEN);
+    var radius = 0;
+    for (i = 0; i < n; i++) {
+      var leaf = list[i];
+      var reach = fan * leafWorldScale(leaf) * 0.92;
+      var dist = Math.hypot(leaf.x - cx, leaf.y - cy) + reach;
+      if (dist > radius) radius = dist;
+    }
+    var floor = fan * leafWorldScale(list[0]) * 0.55;
+    if (radius < floor) radius = floor;
+    return radius;
+  }
+
+  /**
+   * Where a symbol-space point lands under the mid-LOD sprite.
+   * Same translate / rotate / scale as the near-LOD leaf: petiole at the
+   * leaf, one symbol unit equals `leaf.scale` world units, rotation clockwise
+   * about the petiole. `sx` and `sy` are symbol units. Returns a world point.
+   */
+  function midSymbolPoint(leaf, sx, sy) {
+    var s = leafWorldScale(leaf);
+    var lx = sx * s;
+    var ly = sy * s;
+    var rad = ((leaf && leaf.rot) || 0) * Math.PI / 180;
+    var c = Math.cos(rad);
+    var sn = Math.sin(rad);
+    return {
+      x: leaf.x + lx * c - ly * sn,
+      y: leaf.y + lx * sn + ly * c
+    };
+  }
+
+  /**
+   * World placement of the mid-LOD sprite for `leaf`.
+   * `width` and `height` are the symbol box in world units, matching the
+   * near-LOD `<use>`. Returns the petiole, rotation, and sprite box.
+   */
+  function midLeafPlacement(leaf) {
+    var s = leafWorldScale(leaf);
+    return {
+      x: leaf.x,
+      y: leaf.y,
+      rot: (leaf && leaf.rot) || 0,
+      scale: s,
+      width: SPRITE_W * s,
+      height: SPRITE_H * s
+    };
   }
 
   /**
@@ -199,13 +279,69 @@
     return queryLeaves(index, { minX: x, minY: y, maxX: x, maxY: y }, reach);
   }
 
-  function angleBucket(rot) {
-    var deg = ((rot % 360) + 360) % 360;
-    return Math.floor(deg / (360 / ANGLE_BUCKETS)) % ANGLE_BUCKETS;
+  function atlasKey(state) {
+    return state || 'level2';
   }
 
-  function atlasKey(state, bucket) {
-    return (state || 'level2') + '|' + bucket;
+  function spritePaths() {
+    var render = root.GinkgoRender;
+    if (!render || typeof render.leafPaths !== 'function' || typeof Path2D !== 'function') return null;
+    return render.leafPaths();
+  }
+
+  /** Fill one unrotated leaf in symbol space. The petiole sits at the origin. */
+  function paintSpriteLeaf(ctx, state) {
+    var paths = spritePaths();
+    var fill = fillOf(state);
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = '#4a3018';
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 3.2;
+    if (paths && (state === 'soon' || state === 'pending') && paths.bud) {
+      ctx.fill(paths.bud);
+      if (paths.budPetiole) ctx.stroke(paths.budPetiole);
+      return;
+    }
+    if (paths && (state === 'unpracticed' || state === 'ready') && paths.closed) {
+      ctx.fill(paths.closed);
+      if (paths.closedPetiole) ctx.stroke(paths.closedPetiole);
+      return;
+    }
+    if (paths && state === 'practiced' && paths.burst) {
+      ctx.fill(paths.burst);
+      return;
+    }
+    if (paths && state === 'level1' && paths.half) {
+      ctx.fill(paths.half);
+      if (paths.petiole) ctx.stroke(paths.petiole);
+      return;
+    }
+    if (paths && paths.blade && state !== 'soon' && state !== 'pending' && state !== 'unpracticed' && state !== 'ready' && state !== 'practiced' && state !== 'level1') {
+      ctx.fill(paths.blade);
+      if (paths.petiole) ctx.stroke(paths.petiole);
+      return;
+    }
+    ctx.beginPath();
+    if (state === 'soon' || state === 'pending') {
+      ctx.ellipse(0, -32, 8, 28, 0, 0, Math.PI * 2);
+    } else if (state === 'unpracticed' || state === 'ready') {
+      ctx.ellipse(0, -32, 12, 24, 0, 0, Math.PI * 2);
+    } else if (state === 'practiced') {
+      ctx.ellipse(0, -30, 16, 22, 0, 0, Math.PI * 2);
+    } else if (state === 'level1') {
+      ctx.moveTo(0, -16);
+      ctx.quadraticCurveTo(-26, -24, -20, -46);
+      ctx.quadraticCurveTo(0, -36, 20, -46);
+      ctx.quadraticCurveTo(26, -24, 0, -16);
+    } else {
+      ctx.moveTo(0, -16);
+      ctx.quadraticCurveTo(-48, -22, -53, -34);
+      ctx.quadraticCurveTo(-30, -54, 0, -44);
+      ctx.quadraticCurveTo(30, -54, 53, -34);
+      ctx.quadraticCurveTo(48, -22, 0, -16);
+    }
+    ctx.fill();
   }
 
   function dropAtlasOldest() {
@@ -216,39 +352,22 @@
   }
 
   /**
-   * One offscreen sprite for (state, angleBucket). The atlas never grows past
-   * ATLAS_MAX entries; the oldest sprite is dropped first.
+   * One offscreen sprite for a leaf state, drawn unrotated in symbol space.
+   * Rotation is applied when the sprite is painted so it matches the near-LOD
+   * leaf instead of a 22.5° bucket. The atlas never grows past ATLAS_MAX
+   * entries; the oldest sprite is dropped first.
    */
-  function spriteFor(state, bucket) {
-    var key = atlasKey(state, bucket);
+  function spriteFor(state) {
+    var key = atlasKey(state);
     if (atlas[key]) return atlas[key];
     if (typeof document === 'undefined') return null;
     var canvas = document.createElement('canvas');
-    canvas.width = ATLAS_SIZE;
-    canvas.height = ATLAS_SIZE;
+    canvas.width = SPRITE_W;
+    canvas.height = SPRITE_H;
     var ctx = canvas.getContext('2d');
     if (!ctx) return null;
-    var fill = fillOf(state);
-    ctx.translate(ATLAS_SIZE / 2, ATLAS_SIZE - 8);
-    ctx.rotate((bucket + 0.5) * (Math.PI * 2 / ANGLE_BUCKETS) - Math.PI / 2);
-    ctx.fillStyle = fill;
-    ctx.beginPath();
-    if (state === 'soon' || state === 'pending') {
-      ctx.ellipse(0, -18, 5, 16, 0, 0, Math.PI * 2);
-    } else if (state === 'unpracticed' || state === 'ready' || state === 'practiced') {
-      ctx.ellipse(0, -14, 8, 12, 0, 0, Math.PI * 2);
-    } else if (state === 'level1') {
-      ctx.moveTo(0, 0);
-      ctx.quadraticCurveTo(-16, -18, -10, -32);
-      ctx.quadraticCurveTo(0, -24, 4, -34);
-      ctx.quadraticCurveTo(10, -18, 0, 0);
-    } else {
-      ctx.moveTo(0, 0);
-      ctx.quadraticCurveTo(-22, -16, -18, -34);
-      ctx.quadraticCurveTo(0, -28, 18, -34);
-      ctx.quadraticCurveTo(22, -16, 0, 0);
-    }
-    ctx.fill();
+    ctx.setTransform(1, 0, 0, 1, SPRITE_OX, SPRITE_OY);
+    paintSpriteLeaf(ctx, key);
     atlas[key] = canvas;
     atlasOrder.push(key);
     atlasBuilds += 1;
@@ -409,7 +528,7 @@
         if (!n) continue;
         var px = sx / n;
         var py = sy / n;
-        var radius = Math.max(2.2, Math.min(9, 1.6 + Math.sqrt(n) * 1.4)) / k;
+        var radius = farClusterRadius(leaves, k);
         ctx.beginPath();
         ctx.fillStyle = fillOf(best);
         ctx.arc(px, py, radius, 0, Math.PI * 2);
@@ -423,17 +542,34 @@
       for (var v = 0; v < visible.length; v++) {
         var mid = visible[v];
         var state = stateOfLeaf(mid, options);
-        var sprite = spriteFor(state, angleBucket(mid.rot || 0));
-        var size = Math.max(6, leafPx(mid, zoom) * 0.55) / k;
-        if (sprite) ctx.drawImage(sprite, mid.x - size / 2, mid.y - size, size, size);
-        else {
+        var sprite = spriteFor(state);
+        var place = midLeafPlacement(mid);
+        if (sprite) {
+          var rad = place.rot * Math.PI / 180;
+          var cos = Math.cos(rad);
+          var sin = Math.sin(rad);
+          ctx.setTransform(
+            dpr * k * cos, dpr * k * sin,
+            -dpr * k * sin, dpr * k * cos,
+            dpr * (cam.x + k * place.x), dpr * (cam.y + k * place.y)
+          );
+          ctx.drawImage(
+            sprite,
+            -SPRITE_OX * place.scale,
+            -SPRITE_OY * place.scale,
+            place.width,
+            place.height
+          );
+        } else {
+          ctx.setTransform(dpr * k, 0, 0, dpr * k, dpr * cam.x, dpr * cam.y);
           ctx.fillStyle = fillOf(state);
           ctx.beginPath();
-          ctx.arc(mid.x, mid.y, Math.max(2 / k, size / 3), 0, Math.PI * 2);
+          ctx.arc(mid.x, mid.y, place.scale * 28, 0, Math.PI * 2);
           ctx.fill();
         }
         painted += 1;
       }
+      ctx.setTransform(dpr * k, 0, 0, dpr * k, dpr * cam.x, dpr * cam.y);
     }
     lastPaint = {
       lod: lod,
@@ -527,6 +663,12 @@
     VIEW_PAD: VIEW_PAD,
     fillOf: fillOf,
     leafPx: leafPx,
+    leafWorldScale: leafWorldScale,
+    farClusterRadius: farClusterRadius,
+    midSymbolPoint: midSymbolPoint,
+    midLeafPlacement: midLeafPlacement,
+    SPRITE_W: SPRITE_W,
+    SPRITE_H: SPRITE_H,
     lodTier: lodTier,
     lodForModel: lodForModel,
     buildIndex: buildIndex,
