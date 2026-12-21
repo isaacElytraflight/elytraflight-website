@@ -112,14 +112,16 @@ function skillListedOnBox(skillId, boxId) {
   return !!(set && set.has(boxId));
 }
 
-/**
- * Skill ids under `boxId`, including nested chapters. Cached until the
- * catalog is rebuilt.
- */
+/** Drop the cached descendant skill lists after the catalog is rebuilt. */
 function invalidateDescendantSkills() {
   descendantSkillsCache = {};
 }
 
+/**
+ * Skill ids under `boxId`, including nested chapters. The list is cached
+ * until `invalidateDescendantSkills` runs. A missing box or catalog
+ * returns an empty list.
+ */
 function cachedDescendantSkills(boxId) {
   if (descendantSkillsCache[boxId]) return descendantSkillsCache[boxId];
   const box = boxById[boxId];

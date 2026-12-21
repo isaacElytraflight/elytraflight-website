@@ -21,6 +21,7 @@
   let settingsFocusBack = null;
   let bound = false;
 
+  /** True when the Settings popup is mounted and visible. */
   function settingsOpen() {
     const back = app.$('settingsBack');
     return !!(back && !back.hidden);
@@ -177,6 +178,10 @@
     if (body) body.replaceChildren();
   }
 
+  /**
+   * Open the Settings popup. Builds the body on open, moves focus to Close,
+   * and does nothing when the popup is already open or the shell is missing.
+   */
   function openSettings() {
     const back = app.$('settingsBack');
     if (!back || !back.hidden) return;
@@ -189,6 +194,10 @@
     if (closeBtn) closeBtn.focus();
   }
 
+  /**
+   * Close the Settings popup, release its body, and restore the previous
+   * focus when that node is still in the document. A second close is a no-op.
+   */
   function closeSettings() {
     const back = app.$('settingsBack');
     if (!back || back.hidden) return;
@@ -201,7 +210,10 @@
     try { if (backTo && backTo.focus && document.contains(backTo)) backTo.focus(); } catch (e) { }
   }
 
-  /* Bind the header button, close control, and backdrop once. */
+  /**
+   * Bind the header button, close control, and backdrop once. A second call
+   * adds no duplicate listeners.
+   */
   function bindSettings() {
     if (bound) return;
     bound = true;
