@@ -39,6 +39,7 @@
   var zoomSettleTimer = 0;
   var zoomGen = 0;
   var paintedLod = '';
+  var settledCam = null;
   var zoomBitmapTimer = 0;
   var zoomBitmapGen = 0;
   var overviewWatch = false;
@@ -419,6 +420,9 @@
     var size = clientSize();
     return {
       camera: { x: view.x, y: view.y, k: view.k },
+      /* The settled camera is the only crop a new snapshot show may use.
+         The live camera has already moved by the first zoom frame. */
+      anchor: settledCam || { x: view.x, y: view.y, k: view.k },
       lod: currentLodBand(),
       viewW: size.w,
       viewH: size.h
@@ -454,10 +458,11 @@
       zoomBitmapTimer = 0;
       if (gen !== zoomBitmapGen || covered || flying || zoomSettleTimer || !svg || !model) return;
       if (root.GinkgoRender.zoomBitmapVisible && root.GinkgoRender.zoomBitmapVisible(svg)) return;
-      /* A ready snapshot can scale across the next fit or zoom. Recapturing
-         immediately would decode SVG on the first zoom frames. */
-      if (root.GinkgoRender.zoomBitmapReady && root.GinkgoRender.zoomBitmapReady(svg)) return;
-      root.GinkgoRender.ensureZoomBitmap(svg, zoomBitmapOptions());
+      /* Recapture when the settled camera, tree, or progress no longer matches.
+         A sweep still scales the snapshot captured for this same tree. */
+      var opts = zoomBitmapOptions();
+      if (root.GinkgoRender.zoomBitmapMatches && root.GinkgoRender.zoomBitmapMatches(svg, opts)) return;
+      root.GinkgoRender.ensureZoomBitmap(svg, opts);
     }, 0);
   }
 
@@ -512,6 +517,7 @@
     refreshHoverKey();
     drawLinks();
     paintedLod = currentLodBand();
+    settledCam = { x: view.x, y: view.y, k: view.k };
     if (!root.GinkgoScale && !flying && !crispHold) scheduleBitmap();
     if (!flying) scheduleZoomBitmap();
   }
@@ -1445,10 +1451,14 @@
     if (!svg) return [];
     var size = clientSize();
     var nodes = svg.querySelectorAll('#treeWorld .leaf[data-skill]');
+    var worldNode = svg.querySelector('#treeWorld');
+    var band = worldNode && worldNode.dataset.lod;
     var out = [];
     for (var i = 0; i < nodes.length; i++) {
       var node = nodes[i];
       if (node.closest && node.closest('#decorLayer')) continue;
+      if (band && band !== 'near' && node.getAttribute('data-keep') !== '1') continue;
+      if (node.style.display === 'none') continue;
       var leaf = leafByKey[node.getAttribute('data-leaf')];
       if (!leaf) continue;
       var sx = view.x + leaf.x * view.k;

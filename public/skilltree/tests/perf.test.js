@@ -608,6 +608,131 @@ async function virtual(ctx) {
     assert.ok(report.restoredLod === 'near' ? report.restoredLeaves > 0 : report.restoredCanvas, JSON.stringify(report));
     await p._ctx.close();
   });
+
+  await test('zoom snapshot recaptures after the camera settles elsewhere', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
+    const ready = await p.evaluate(async () => {
+      const svg = document.getElementById('ginkgoTree');
+      const size = { w: svg.clientWidth, h: svg.clientHeight };
+      const cam = window.GinkgoLive.camera();
+      const opts = { camera: cam, lod: window.GinkgoLive.stats().lod, viewW: size.w, viewH: size.h };
+      const started = performance.now();
+      while (!window.GinkgoRender.zoomBitmapMatches(svg, opts) && performance.now() - started < 4000) {
+        await new Promise((resolve) => setTimeout(resolve, 40));
+      }
+      return window.GinkgoRender.zoomBitmapMatches(svg, opts);
+    });
+    assert.strictEqual(ready, true, 'the settled camera gets a matching snapshot');
+    await p.evaluate(async () => {
+      const svg = document.getElementById('ginkgoTree');
+      window.GinkgoLive.zoomAt(1.35, svg.clientWidth / 2, svg.clientHeight / 2);
+      await new Promise((resolve) => setTimeout(resolve, 160));
+      window.GinkgoLive.flushPaint();
+    });
+    const stale = await p.evaluate(() => {
+      const svg = document.getElementById('ginkgoTree');
+      window.GinkgoLive.fit();
+      const svgBox = document.getElementById('ginkgoTree');
+      window.GinkgoLive.zoomAt(1.2, svgBox.clientWidth / 2, svgBox.clientHeight / 2);
+      const cam = window.GinkgoLive.camera();
+      return {
+        visible: window.GinkgoRender.zoomBitmapVisible(svg),
+        matches: window.GinkgoRender.zoomBitmapMatches(svg, {
+          camera: cam,
+          lod: window.GinkgoLive.stats().lod,
+          viewW: svg.clientWidth,
+          viewH: svg.clientHeight
+        })
+      };
+    });
+    assert.strictEqual(stale.visible, false, 'a zoom right after fit does not show the previous crop: ' + JSON.stringify(stale));
+    const again = await p.evaluate(async () => {
+      const svg = document.getElementById('ginkgoTree');
+      await new Promise((resolve) => setTimeout(resolve, 160));
+      window.GinkgoLive.flushPaint();
+      const cam = window.GinkgoLive.camera();
+      const opts = { camera: cam, anchor: cam, lod: window.GinkgoLive.stats().lod, viewW: svg.clientWidth, viewH: svg.clientHeight };
+      const started = performance.now();
+      while (!window.GinkgoRender.zoomBitmapMatches(svg, opts) && performance.now() - started < 4000) {
+        await new Promise((resolve) => setTimeout(resolve, 40));
+      }
+      const matched = window.GinkgoRender.zoomBitmapMatches(svg, opts);
+      window.GinkgoLive.zoomAt(1.08, svg.clientWidth / 2, svg.clientHeight / 2);
+      return { matched: matched, visible: window.GinkgoRender.zoomBitmapVisible(svg) };
+    });
+    assert.strictEqual(again.matched, true, 'settle recaptures the new camera');
+    assert.strictEqual(again.visible, true, 'a later zoom scales the recaptured snapshot');
+    await p._ctx.close();
+  });
+
+  await test('a newer zoom capture wins over an older raster', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoRender && window.GinkgoRender.ensureZoomBitmap);
+    const report = await p.evaluate(async () => {
+      const svg = document.getElementById('ginkgoTree');
+      const cam = window.GinkgoLive.camera();
+      const base = { lod: 'near', viewW: svg.clientWidth, viewH: svg.clientHeight };
+      const first = window.GinkgoRender.ensureZoomBitmap(svg, Object.assign({ camera: cam }, base));
+      const moved = { x: cam.x + 40, y: cam.y + 12, k: cam.k };
+      const second = window.GinkgoRender.ensureZoomBitmap(svg, Object.assign({ camera: moved }, base));
+      await first;
+      await second;
+      return {
+        oldMatch: window.GinkgoRender.zoomBitmapMatches(svg, Object.assign({ camera: cam }, base)),
+        newMatch: window.GinkgoRender.zoomBitmapMatches(svg, Object.assign({ camera: moved }, base))
+      };
+    });
+    assert.strictEqual(report.newMatch, true, JSON.stringify(report));
+    await p._ctx.close();
+  });
+
+  await test('mid zoom leaves stay out of keyboard order and focus returns after settle', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
+    const focused = await p.evaluate(async () => {
+      const leaf = document.querySelector('#treeWorld .leaf[data-skill]');
+      leaf.setAttribute('tabindex', '0');
+      leaf.focus({ preventScroll: true });
+      const key = leaf.getAttribute('data-leaf');
+      const svg = document.getElementById('ginkgoTree');
+      window.GinkgoLive.zoomAt(1.08, svg.clientWidth / 2, svg.clientHeight / 2);
+      await new Promise((resolve) => setTimeout(resolve, 160));
+      window.GinkgoLive.flushPaint();
+      const active = document.activeElement;
+      return {
+        key: key,
+        active: active && active.getAttribute && active.getAttribute('data-leaf'),
+        visibility: document.getElementById('treeWorld').style.visibility
+      };
+    });
+    assert.strictEqual(focused.active, focused.key, 'zoom settle restores the focused leaf: ' + JSON.stringify(focused));
+    assert.notStrictEqual(focused.visibility, 'hidden', 'zoom settle shows the vector tree again');
+    const mid = await p.evaluate(async () => {
+      const svg = document.getElementById('ginkgoTree');
+      for (let i = 0; i < 12 && window.GinkgoLive.stats().lod === 'near'; i++) {
+        window.GinkgoLive.zoomAt(0.82, svg.clientWidth / 2, svg.clientHeight / 2);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 160));
+      window.GinkgoLive.flushPaint();
+      svg.setAttribute('tabindex', '0');
+      svg.focus();
+      svg.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      const active = document.activeElement;
+      const hidden = document.querySelector('#treeWorld .leaf[data-skill]:not([data-keep="1"])');
+      return {
+        lod: window.GinkgoLive.stats().lod,
+        activeKeep: active && active.getAttribute && active.getAttribute('data-keep'),
+        activeSkill: active && active.getAttribute && active.getAttribute('data-skill'),
+        hiddenDisplay: hidden ? getComputedStyle(hidden).display : '',
+        activeHidden: !!(hidden && active === hidden)
+      };
+    });
+    assert.ok(mid.lod === 'mid' || mid.lod === 'far', JSON.stringify(mid));
+    assert.strictEqual(mid.activeHidden, false, 'keyboard order skips leaves hidden at mid or far: ' + JSON.stringify(mid));
+    if (mid.activeSkill) assert.strictEqual(mid.activeKeep, '1', JSON.stringify(mid));
+    await p._ctx.close();
+  });
 }
 
 module.exports = { motion, virtual };
