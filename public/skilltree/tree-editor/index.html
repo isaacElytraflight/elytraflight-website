@@ -90,7 +90,7 @@
     border-radius: 8px;
     padding: 6px 10px;
   }
-  select.leaf-stage { padding: 6px 8px; }
+  select.leaf-stage, select.editor-university { padding: 6px 8px; }
   button { cursor: pointer; }
   button:hover { background: #243656; }
   .check { display: flex; gap: 6px; align-items: center; }
@@ -236,6 +236,11 @@
     <button type="button" id="btnDownload">Download tree-shape.json</button>
     <button type="button" id="btnLoad">Load JSON</button>
     <button type="button" id="btnReset">Reset to seed</button>
+    <label class="check">University
+      <select id="editorUniversity" class="editor-university" aria-label="University" autocomplete="off">
+        <option value="">Base (generic)</option>
+      </select>
+    </label>
     <a href="../">Back to the tree</a>
   </div>
 </header>
@@ -259,6 +264,7 @@
 </div>
 <p id="status" role="status" aria-live="polite"></p>
 <input id="fileJson" class="sr" type="file" accept="application/json,.json" aria-label="Load tree-shape.json">
+<script src="../ginkgo-override.js"></script>
 <script src="../ginkgo-icons.js"></script>
 <script src="../ginkgo-render.js"></script>
 <script src="tree-editor.js"></script>

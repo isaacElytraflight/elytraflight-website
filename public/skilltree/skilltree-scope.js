@@ -326,11 +326,14 @@ function setUniversityPref(value) {
     if (kept.length !== app.selectedBoxes.size) {
       if (app.invalidateSearchIndex) app.invalidateSearchIndex();
       setScope(kept);
+      if (app.refreshGinkgoUniversity) app.refreshGinkgoUniversity();
       return;
     }
   }
   if (app.invalidateSearchIndex) app.invalidateSearchIndex();
   syncScopePicker();
+  refreshAll();
+  if (app.refreshGinkgoUniversity) app.refreshGinkgoUniversity();
 }
 function universityControl() {
   const sel = app.el('select', { id: 'universitySelect', 'aria-label': 'Select university' });

@@ -596,6 +596,104 @@ async function editor(ctx) {
     await p._ctx.close();
   });
 
+  await test('ginkgo editor university picker autosaves a sparse override', async () => {
+    const ctx = await browser.createBrowserContext();
+    const p = await ctx.newPage();
+    p._ctx = ctx;
+    await p.setViewport({ width: 1280, height: 800 });
+    p.on('console', m => { if (['error', 'warning'].includes(m.type())) errs.push(m.type() + ': ' + m.text()); });
+    p.on('pageerror', e => errs.push('PAGEERR ' + e.message));
+    const shape = smallGinkgoShape();
+    const override = {
+      version: 1,
+      shoots: { s: { t: 0.55, length: 110 } }
+    };
+    await p.evaluateOnNewDocument((base, over) => {
+      const orig = window.fetch.bind(window);
+      window.fetch = function (url, init) {
+        const name = String(url);
+        if (name.indexOf('tree-shape.berkeley.json') !== -1) {
+          return Promise.resolve(new Response(JSON.stringify(over), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+          }));
+        }
+        if (/tree-shape\.json(?:\?|$)/.test(name) && name.indexOf('tree-shape.') === name.lastIndexOf('tree-shape.')) {
+          return Promise.resolve(new Response(JSON.stringify(base), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+          }));
+        }
+        return orig(url, init);
+      };
+    }, shape, override);
+    await p.goto(BASE_URL + 'tree-editor/', { waitUntil: 'networkidle0', timeout: 30000 });
+    await p.waitForFunction(() => document.documentElement.dataset.ginkgoReady === '1', { timeout: 15000 });
+    const picker = await p.evaluate(() => {
+      const sel = document.getElementById('editorUniversity');
+      return {
+        value: sel && sel.value,
+        options: sel ? [...sel.options].map(opt => opt.textContent) : []
+      };
+    });
+    assert.strictEqual(picker.value, '');
+    assert.ok(picker.options.includes('Base (generic)'), JSON.stringify(picker));
+    assert.ok(picker.options.includes('Berkeley'), JSON.stringify(picker));
+
+    await loadEditorShape(p, shape);
+    await p.select('#editorUniversity', 'Berkeley');
+    await p.waitForFunction(() => window.__ginkgoEditor.university() === 'Berkeley' && window.__ginkgoEditor.shape().shoots[0].t === 0.55);
+    const universityShape = await p.evaluate(() => window.__ginkgoEditor.shape());
+    assert.strictEqual(universityShape.shoots[0].length, 110);
+    const keys = await p.evaluate(() => ({
+      base: localStorage.getItem('skilltree.ginkgo-editor.v1'),
+      uni: localStorage.getItem('skilltree.ginkgo-editor.v1.berkeley'),
+      key: window.__ginkgoEditor.storageKey()
+    }));
+    assert.ok(keys.base, 'base autosave stays in the original key');
+    assert.ok(keys.uni, 'university autosave uses the slug key');
+    assert.strictEqual(keys.key, 'skilltree.ginkgo-editor.v1.berkeley');
+    const savedUni = JSON.parse(keys.uni);
+    assert.ok(!savedUni.trunk, 'university autosave stores a sparse override');
+
+    await p.evaluate(() => {
+      const editor = window.__ginkgoEditor;
+      const next = editor.shape();
+      next.shoots[0].angle = 22;
+      editor.finishLoad(editor.beginLoad(), JSON.stringify(next));
+    });
+    await p.click('#btnDownload');
+    const exported = JSON.parse(await p.evaluate(() => window.__ginkgoEditor.lastExport));
+    assert.ok(!exported.trunk, 'university download is a sparse diff');
+    assert.ok(exported.shoots && exported.shoots.s, JSON.stringify(exported));
+
+    const round = {
+      version: 1,
+      shoots: { s: { t: 0.33, length: 95, angle: 12 } },
+      addShoots: [{ id: 's2', limb: 'limb', t: 0.4, angle: 8, length: 60, course: 'ee105-ucb' }]
+    };
+    const ok = await p.evaluate(data => {
+      const editor = window.__ginkgoEditor;
+      return editor.finishLoad(editor.beginLoad(), JSON.stringify(data));
+    }, round);
+    assert.strictEqual(ok, true);
+    const loaded = await p.evaluate(() => window.__ginkgoEditor.shape());
+    assert.strictEqual(loaded.shoots.find(shoot => shoot.id === 's').t, 0.33);
+    assert.ok(loaded.shoots.find(shoot => shoot.id === 's2'));
+
+    await p.select('#editorUniversity', '');
+    await p.waitForFunction(() => window.__ginkgoEditor.university() === '');
+    const baseAgain = await p.evaluate(() => window.__ginkgoEditor.shape());
+    assert.strictEqual(baseAgain.shoots[0].t, 0.9, 'switching back restores the base tree');
+
+    await p.select('#editorUniversity', 'Berkeley');
+    await p.waitForFunction(() => window.__ginkgoEditor.university() === 'Berkeley');
+    await p.reload({ waitUntil: 'networkidle0' });
+    await p.waitForFunction(() => document.documentElement.dataset.ginkgoReady === '1');
+    assert.strictEqual(await p.evaluate(() => window.__ginkgoEditor.university()), 'Berkeley');
+    await p._ctx.close();
+  });
+
 }
 
 module.exports = { editor };

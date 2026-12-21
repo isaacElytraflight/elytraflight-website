@@ -1237,7 +1237,7 @@
     showTarget(kind, badge.id, true);
     if (badge.kind === 'course' && api && api.openCourse) {
       var shoot = shootById(badge.id);
-      if (shoot && shoot.course) api.openCourse(shoot.course, badge.id);
+      if (shoot && shoot.course) api.openCourse(resolvedShootCourse(shoot) || shoot.course, badge.id);
     }
   }
 
@@ -1463,6 +1463,13 @@
    * ids is a list of box ids, or null/empty to fit the whole tree.
    * Other limbs and leaves stay fully painted.
    */
+  function resolvedShootCourse(shoot) {
+    var raw = shoot && shoot.course ? shoot.course : '';
+    if (!raw) return '';
+    if (api && api.resolveCourse) return api.resolveCourse(raw) || raw;
+    return raw;
+  }
+
   function frameScope(ids) {
     if (!model || !svg || covered) return;
     if (!ids || !ids.length) {
@@ -1475,7 +1482,8 @@
     var shoots = model.shoots || [];
     for (var s = 0; s < shoots.length; s++) {
       var shoot = shoots[s];
-      if (want[shoot.course]) {
+      var course = resolvedShootCourse(shoot);
+      if (want[shoot.course] || want[course]) {
         addShootBox(box, shoot);
         continue;
       }
@@ -1492,10 +1500,9 @@
     if (cam) flyTo(cam);
   }
 
-  /** Course box id for a shoot id, or '' when the shoot is missing. */
+  /** Course box id for a shoot id, resolved to the active university version. */
   function courseForShoot(shootId) {
-    var shoot = shootById(shootId);
-    return shoot && shoot.course ? shoot.course : '';
+    return resolvedShootCourse(shootById(shootId));
   }
 
   /** Limbs from the laid-out shape, for search: id plus discipline label. */
@@ -1803,8 +1810,33 @@
     if (!restore()) home(false);
   }
 
+  /**
+   * Replace the laid-out shape and redraw.
+   * Used when a university override changes shoot placement. Camera stays put.
+   */
+  function setShape(nextShape) {
+    if (!nextShape || !api || !root.GinkgoRender) return;
+    shape = nextShape;
+    relayout();
+    if (svg) root.GinkgoRender.invalidatePanBitmap(svg);
+    if (!covered && model) paint();
+  }
+
+  /**
+   * Rebuild leaves from the current shape and the current university's chapters.
+   * Camera stays put. Used as soon as the university changes, before an override file returns.
+   */
+  function rebuildLayout() {
+    if (!shape || !api || !root.GinkgoRender) return;
+    relayout();
+    if (svg) root.GinkgoRender.invalidatePanBitmap(svg);
+    if (!covered && model) paint();
+  }
+
   root.GinkgoLive = {
     start: start,
+    setShape: setShape,
+    rebuildLayout: rebuildLayout,
     highlight: highlight,
     setLinksOn: setLinksOn,
     linksOn: function () { return linksOn; },
