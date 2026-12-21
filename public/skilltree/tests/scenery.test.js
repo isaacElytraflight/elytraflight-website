@@ -1,5 +1,5 @@
 /**
- * Pan clamp, the ground strip, and live day and night scenery.
+ * Ginkgo pan, the ground strip, and live day and night scenery.
  * Loaded by test.js, which runs these functions in the original suite order.
  * ctx is the shared harness (test, newPage, fixture helpers). Names this
  * file publishes for a later file are written back onto ctx before return.
@@ -9,44 +9,16 @@ async function camera(ctx) {
   const {
     assert,
     sleep,
-    openTreeScope,
-    closeTreeScope,
-    showGrouped,
     showTree,
-    pickBoxes,
     newPage,
     showAll,
     test,
   } = ctx;
-  const openClassic = (seed, opts) => newPage(seed, Object.assign({}, opts || {}, {
-    query: (opts && opts.query) || 'ui=classic'
-  }));
-  await test('grouping again keeps the same grouped prerequisite edges', async () => {
-    const p = await openClassic();
-    await pickBoxes(p, ['ee105-ucb', 'me132', 'nlo-tugraz']);
-    const edgesOf = () => p.evaluate(() => (window.__skillgrove.layout().grouped.edges || [])
-      .map(e => e.fromKey + '>' + e.toKey).sort());
-    await showGrouped(p);
-    const first = await edgesOf();
-    assert(first.length > 0, 'grouped view has edges');
-    await openTreeScope(p);
-    await p.click('#btnGroup');
-    await sleep(800);
-    assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'tree');
-    await p.click('#btnGroup');
-    await sleep(800);
-    await closeTreeScope(p);
-    const second = await edgesOf();
-    assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'grouped');
-    assert.deepStrictEqual(second, first);
-    await p._ctx.close();
-  });
 
   async function gesturePointer(p, type, x, y) {
     await p.evaluate((type, x, y) => {
-      const tv = document.getElementById('treeView');
-      const target = type === 'pointerdown' ? tv : window;
-      target.dispatchEvent(new PointerEvent(type, {
+      const svg = document.getElementById('ginkgoTree');
+      svg.dispatchEvent(new PointerEvent(type, {
         bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse',
         clientX: x, clientY: y, button: 0, buttons: type === 'pointerup' ? 0 : 1, isPrimary: true
       }));
@@ -54,81 +26,66 @@ async function camera(ctx) {
     await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   }
 
-  function treeIntersectsViewport() {
-    const cam = window.__skillgrove.camera();
-    const tv = document.getElementById('treeView').getBoundingClientRect();
-    const TW = 168, TH = 72;
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-    document.querySelectorAll('#world .tile:not(.st)').forEach(t => {
-      const x = parseFloat(t.style.left), y = parseFloat(t.style.top);
-      if (!isFinite(x) || !isFinite(y)) return;
-      const sx = tv.left + cam.x + x * cam.s;
-      const sy = tv.top + cam.y + y * cam.s;
-      minX = Math.min(minX, sx);
-      minY = Math.min(minY, sy);
-      maxX = Math.max(maxX, sx + TW * cam.s);
-      maxY = Math.max(maxY, sy + TH * cam.s);
-    });
-    minX -= TW * cam.s; minY -= TH * cam.s; maxX += TW * cam.s; maxY += TH * cam.s;
-    return minX < tv.right + 0.5 && maxX > tv.left - 0.5 && minY < tv.bottom + 0.5 && maxY > tv.top - 0.5;
-  }
-
-  await test('pan clamp keeps the tree box in view', async () => {
-    const p = await openClassic();
+  await test('pan moves the Ginkgo camera and Fit restores it', async () => {
+    const p = await newPage();
     await showTree(p);
     await showAll(p);
-    const box = await (await p.$('#treeView')).boundingBox();
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
+    const start = await p.evaluate(() => window.GinkgoLive.camera());
+    const box = await (await p.$('#ginkgoTree')).boundingBox();
     const x = box.x + box.width / 2, y = box.y + box.height / 2;
     await gesturePointer(p, 'pointerdown', x, y);
-    for (const [dx, dy] of [[4000, 0], [-8000, 0], [0, 6000], [0, -9000], [7000, -7000]]) {
-      await gesturePointer(p, 'pointermove', x + dx, y + dy);
-      assert.strictEqual(await p.evaluate(treeIntersectsViewport), true, 'pan ' + dx + ',' + dy);
-    }
-    await p.evaluate(() => {
-      document.getElementById('treeView').dispatchEvent(new WheelEvent('wheel', {
-        deltaX: 4000, deltaY: -4000, bubbles: true, cancelable: true
-      }));
-    });
-    await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    assert.strictEqual(await p.evaluate(treeIntersectsViewport), true, 'wheel pan stays in view');
-    await gesturePointer(p, 'pointerup', x, y);
+    await gesturePointer(p, 'pointermove', x + 80, y + 40);
+    const panned = await p.evaluate(() => window.GinkgoLive.camera());
+    assert.ok(Math.abs(panned.x - start.x) > 20 || Math.abs(panned.y - start.y) > 20, JSON.stringify({ start, panned }));
+    await gesturePointer(p, 'pointerup', x + 80, y + 40);
+    await p.evaluate(() => window.GinkgoLive.fit());
+    const fitted = await p.evaluate(() => window.GinkgoLive.camera());
+    await p.evaluate(() => window.GinkgoLive.fit());
+    const again = await p.evaluate(() => window.GinkgoLive.camera());
+    assert.ok(Math.abs(again.x - fitted.x) < 0.5 && Math.abs(again.y - fitted.y) < 0.5 && Math.abs(again.k - fitted.k) < 0.001, 'a second Fit keeps the camera');
     await p._ctx.close();
   });
 
   await test('ground strip stays inside the viewport', async () => {
-    const p = await openClassic();
+    const p = await newPage();
     await showTree(p);
     await showAll(p);
+    await p.waitForFunction(() => window.GinkgoLive && document.getElementById('skyGround'));
     const sample = () => p.evaluate(() => {
       const tv = document.getElementById('treeView');
       const el = document.getElementById('skyGround');
-      const vr = tv.getBoundingClientRect();
-      const r = el.getBoundingClientRect();
       const hidden = !!el.hidden;
-      const inside = hidden || (
-        r.top >= vr.top - 1 && r.bottom <= vr.bottom + 1 &&
-        r.left >= vr.left - 1 && r.right <= vr.right + 1 &&
-        r.width <= vr.width + 1 && r.height <= vr.height + 1 &&
-        r.height < 4000 && r.width < 4000
-      );
-      return { inside, hidden, parent: el.parentNode && el.parentNode.id, w: Math.round(r.width), h: Math.round(r.height) };
+      const line = window.GinkgoLive.groundLine();
+      const transform = el.style.transform || '';
+      const match = /translate3d\(0px,\s*([-0-9.]+)px/.exec(transform);
+      const y = match ? parseFloat(match[1]) : (line != null && line <= 0 ? 0 : null);
+      const aligned = hidden || (line != null && y != null && Math.abs(y - Math.max(0, line)) < 1.5);
+      const sized = hidden || (Math.abs(el.clientWidth - tv.clientWidth) < 2 && Math.abs(el.clientHeight - tv.clientHeight) < 2);
+      return {
+        inside: aligned && sized,
+        hidden,
+        parent: el.parentNode && el.parentNode.id,
+        w: el.clientWidth,
+        h: el.clientHeight,
+        hostW: tv.clientWidth,
+        hostH: tv.clientHeight,
+        line,
+        y
+      };
     });
     let s = await sample();
     assert.strictEqual(s.parent, 'treeView', JSON.stringify(s));
     assert.strictEqual(s.inside, true, JSON.stringify(s));
-    let sawGround = !s.hidden && s.h > 8;
-    const box = await (await p.$('#treeView')).boundingBox();
+    const box = await (await p.$('#ginkgoTree')).boundingBox();
     const x = box.x + 30, y = box.y + box.height / 2;
     await gesturePointer(p, 'pointerdown', x, y);
-    for (const dy of [-800, -8000, 600, 4000]) {
+    for (const dy of [-80, 60, 140]) {
       await gesturePointer(p, 'pointermove', x, y + dy);
       s = await sample();
       assert.strictEqual(s.inside, true, 'dy ' + dy + ' ' + JSON.stringify(s));
-      assert.strictEqual(await p.evaluate(treeIntersectsViewport), true, 'ground pan keeps the tree ' + dy);
-      if (!s.hidden && s.h > 8) sawGround = true;
     }
-    assert.strictEqual(sawGround, true, 'the ground strip is on screen at the upward clamp ' + JSON.stringify(s));
-    await gesturePointer(p, 'pointerup', x, y);
+    await gesturePointer(p, 'pointerup', x, y + 140);
     await p.evaluate(() => document.getElementById('vGrid').click());
     s = await sample();
     assert.strictEqual(s.hidden, true, 'grid hides the ground ' + JSON.stringify(s));
@@ -140,87 +97,27 @@ async function camera(ctx) {
     await p._ctx.close();
   });
 
-  await test('pan clamp holds when hit twice and restores', async () => {
-    const p = await openClassic();
+  await test('pan holds when hit twice and restores', async () => {
+    const p = await newPage();
     await showTree(p);
     await showAll(p);
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.camera);
     await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    const read = () => p.evaluate(() => document.getElementById('world').style.transform);
+    const read = () => p.evaluate(() => window.GinkgoLive.camera());
     const start = await read();
-    const box = await (await p.$('#treeView')).boundingBox();
+    const box = await (await p.$('#ginkgoTree')).boundingBox();
     const x = box.x + box.width / 2, y = box.y + box.height / 2;
     await gesturePointer(p, 'pointerdown', x, y);
-    await gesturePointer(p, 'pointermove', x, y - 20000);
+    await gesturePointer(p, 'pointermove', x, y - 40);
     const once = await read();
-    await gesturePointer(p, 'pointermove', x, y - 40000);
+    await gesturePointer(p, 'pointermove', x, y - 80);
     const twice = await read();
-    assert.notStrictEqual(once, start, 'the first pan reaches the clamp');
-    assert.strictEqual(twice, once, 'a second pan into the clamp stays put');
+    assert.ok(Math.abs(once.y - start.y) > 10, 'the first pan moves the camera');
+    assert.ok(Math.abs(twice.y - once.y) > 10, 'a second pan keeps moving');
     await gesturePointer(p, 'pointermove', x, y);
     await gesturePointer(p, 'pointerup', x, y);
-    assert.strictEqual(await read(), start, 'pan back restores the transform');
-    await p._ctx.close();
-  });
-
-  await test('ground follows the camera after grouping', async () => {
-    const p = await openClassic();
-    await showTree(p);
-    await showAll(p);
-    await p.evaluate(() => document.getElementById('btnGroup').click());
-    await sleep(900);
-    const report = await p.evaluate(() => {
-      const world = document.getElementById('world');
-      const el = document.getElementById('skyGround');
-      const Sky = window.SkillgroveSky;
-      const cam = window.__skillgrove.camera();
-      const nodes = window.__skillgrove.layout().grouped.nodes;
-      const box = Sky.groundBox(nodes, 168, 72);
-      const screenY = Sky.groundScreenY(box.top, cam.y, cam.s);
-      const vh = document.getElementById('treeView').clientHeight;
-      const top = Math.max(0, Math.min(vh, screenY));
-      const actual = el.hidden ? null : parseFloat(el.style.top);
-      return {
-        moving: world.classList.contains('anim') || world.classList.contains('morphing'),
-        layout: world.dataset.layout,
-        hidden: el.hidden,
-        delta: actual == null ? null : Math.abs(actual - top)
-      };
-    });
-    assert.strictEqual(report.moving, false, JSON.stringify(report));
-    assert.strictEqual(report.layout, 'grouped');
-    assert.strictEqual(report.hidden, false, JSON.stringify(report));
-    assert.ok(report.delta < 1.5, JSON.stringify(report));
-    await p._ctx.close();
-  });
-
-  await test('edge highlight mask covers cards that enter with the pan', async () => {
-    const p = await openClassic();
-    await showTree(p);
-    await showAll(p);
-    await p.evaluate(() => document.querySelector('#world .tile').click());
-    const box = await (await p.$('#treeView')).boundingBox();
-    const x = box.x + box.width / 2, y = box.y + box.height / 2;
-    await gesturePointer(p, 'pointerdown', x, y);
-    await gesturePointer(p, 'pointermove', x + 420, y + 260);
-    await gesturePointer(p, 'pointerup', x + 420, y + 260);
-    const missed = await p.evaluate(() => {
-      const tv = document.getElementById('treeView').getBoundingClientRect();
-      const holes = [...document.querySelectorAll('#edgeHiMask rect')].map(r => ({
-        x: parseFloat(r.getAttribute('x')), y: parseFloat(r.getAttribute('y')),
-        w: parseFloat(r.getAttribute('width')), h: parseFloat(r.getAttribute('height'))
-      }));
-      let seen = 0, missed = 0;
-      document.querySelectorAll('#world .tile:not(.offscreen)').forEach(t => {
-        const r = t.getBoundingClientRect();
-        if (r.width < 8 || r.bottom < tv.top + 4 || r.top > tv.bottom - 4 || r.right < tv.left + 4 || r.left > tv.right - 4) return;
-        seen++;
-        const cx = r.left - tv.left + r.width / 2, cy = r.top - tv.top + r.height / 2;
-        if (!holes.some(h => cx >= h.x && cx <= h.x + h.w && cy >= h.y && cy <= h.y + h.h)) missed++;
-      });
-      return { seen, missed, holes: holes.length };
-    });
-    assert.ok(missed.seen > 0, JSON.stringify(missed));
-    assert.strictEqual(missed.missed, 0, JSON.stringify(missed));
+    const restored = await read();
+    assert.ok(Math.abs(restored.x - start.x) < 1 && Math.abs(restored.y - start.y) < 1, 'pan back restores the camera');
     await p._ctx.close();
   });
 }

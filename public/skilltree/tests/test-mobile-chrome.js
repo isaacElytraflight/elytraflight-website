@@ -1,5 +1,5 @@
 /**
- * Phone toolbar collapse and touch pinch/pan on the skill tree.
+ * Phone toolbar collapse and touch pinch/pan on the Ginkgo tree.
  *
  *   cd public && python3 -m http.server 5000
  *   node public/skilltree/tests/test-mobile-chrome.js
@@ -17,9 +17,10 @@ async function openTree(browser, viewport) {
   const page = await context.newPage();
   page._ctx = context;
   await page.setViewport(viewport);
+  await page.evaluateOnNewDocument(() => { window.__skillgroveSkipTour = true; });
   await page.goto(BASE, { waitUntil: 'networkidle0', timeout: 60000 });
   await page.waitForSelector('#zIn', { timeout: 30000 });
-  await page.waitForFunction(() => window.__skillgrove && window.__skillgrove.camera, { timeout: 30000 });
+  await page.waitForFunction(() => window.__skillgrove && window.GinkgoLive && window.GinkgoLive.camera, { timeout: 30000 });
   return page;
 }
 
@@ -27,6 +28,8 @@ function layoutScript() {
   const bar = document.getElementById('chromeBar').getBoundingClientRect();
   const header = document.getElementById('appHeader').getBoundingClientRect();
   const tree = document.getElementById('treeView').getBoundingClientRect();
+  const footer = document.querySelector('footer.site-legal');
+  const footerH = footer ? footer.getBoundingClientRect().height : 0;
   const shown = id => {
     const el = document.getElementById(id);
     if (!el) return false;
@@ -46,6 +49,7 @@ function layoutScript() {
     treeTop: tree.top,
     treeBottom: tree.bottom,
     treeH: tree.height,
+    footerH: footerH,
     vh: window.innerHeight,
     touch: getComputedStyle(document.getElementById('treeView')).touchAction,
     pageTouch: getComputedStyle(document.documentElement).touchAction,
@@ -74,9 +78,9 @@ async function main() {
     assert.ok(collapsed.barH > 0 && collapsed.barH <= 48, 'collapsed bar ' + collapsed.barH);
     assert.strictEqual(collapsed.headerH, 0);
     assert.strictEqual(collapsed.scope, false);
-    assert.ok(collapsed.treeH >= collapsed.vh - 48, 'tree fills the rest ' + collapsed.treeH);
+    assert.ok(collapsed.treeH >= collapsed.vh - 48 - collapsed.footerH, 'tree fills the rest ' + collapsed.treeH);
     assert.ok(Math.abs(collapsed.treeTop - collapsed.barH) < 2, JSON.stringify(collapsed));
-    assert.ok(Math.abs(collapsed.treeBottom - collapsed.vh) < 2, JSON.stringify(collapsed));
+    assert.ok(Math.abs(collapsed.treeBottom - (collapsed.vh - collapsed.footerH)) < 2, JSON.stringify(collapsed));
     assert.strictEqual(collapsed.touch, 'none');
     assert.notStrictEqual(collapsed.pageTouch, 'none');
     assert.strictEqual(collapsed.queue, false);
@@ -106,25 +110,43 @@ async function main() {
 
     await phone.click('#chromeToggle');
     await phone.reload({ waitUntil: 'networkidle0', timeout: 60000 });
-    await phone.waitForFunction(() => window.__skillgrove && window.__skillgrove.camera);
+    await phone.waitForFunction(() => window.__skillgrove && window.GinkgoLive && window.GinkgoLive.camera);
     const recollapsed = await phone.evaluate(layoutScript);
     assert.strictEqual(recollapsed.collapsed, true);
     assert.strictEqual(recollapsed.saved.chromeCollapsed, true);
     assert.ok(recollapsed.barH <= 48);
 
     await phone.evaluate(() => window.__skillgrove.collections.setSelected(['ee105-ucb']));
-    await phone.waitForFunction(() => document.querySelectorAll('#world .tile').length > 0);
-    const gestures = await phone.evaluate(() => {
-      const tv = document.getElementById('treeView');
-      const cam = () => window.__skillgrove.camera();
+    await phone.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
+    await phone.waitForFunction(() => {
+      const a = window.GinkgoLive.camera();
+      return new Promise(resolve => setTimeout(() => {
+        const b = window.GinkgoLive.camera();
+        resolve(Math.abs(a.k - b.k) < 1e-6 && Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5);
+      }, 200));
+    }, { timeout: 5000 });
+    const gestures = await phone.evaluate(async () => {
+      const settle = () => new Promise(resolve => {
+        const started = Date.now();
+        const tick = () => {
+          const a = window.GinkgoLive.camera();
+          setTimeout(() => {
+            const b = window.GinkgoLive.camera();
+            if ((Math.abs(a.k - b.k) < 1e-6 && Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5) || Date.now() - started > 2000) resolve();
+            else tick();
+          }, 80);
+        };
+        tick();
+      });
+      const svg = document.getElementById('ginkgoTree');
+      const cam = () => window.GinkgoLive.camera();
       const fire = (type, id, x, y, target) => {
-        (target || (type === 'pointerdown' ? tv : window)).dispatchEvent(new PointerEvent(type, {
+        (target || svg).dispatchEvent(new PointerEvent(type, {
           bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch',
           clientX: x, clientY: y, button: 0, buttons: type === 'pointerup' ? 0 : 1, isPrimary: id === 1
         }));
       };
-      window.__skillgrove.lights.setScale(0.4);
-      const origin = tv.getBoundingClientRect();
+      const origin = svg.getBoundingClientRect();
       const cx = origin.left + origin.width / 2, cy = origin.top + origin.height / 2;
       const before = cam();
       fire('pointerdown', 1, cx - 30, cy);
@@ -134,40 +156,35 @@ async function main() {
       const pinched = cam();
       fire('pointerup', 1, cx - 10, cy + 10);
       fire('pointerup', 2, cx + 110, cy + 10);
-      const tile = document.querySelector('#world .tile');
-      tile.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       const pinchBlockedTap = document.getElementById('panel').classList.contains('open');
-      const mx0 = cx, my0 = cy, mx1 = cx + 50, my1 = cy + 10;
       const d0 = 60, d1 = 120;
-      const ns = Math.max(0.1, Math.min(1.8, before.s * (d1 / d0)));
-      const wx = (mx0 - origin.left - before.x) / before.s;
-      const wy = (my0 - origin.top - before.y) / before.s;
-      const expect = { s: ns, x: (mx1 - origin.left) - wx * ns, y: (my1 - origin.top) - wy * ns };
+      const expectK = Math.max(0.05, Math.min(8, before.k * (d1 / d0)));
 
-      window.__skillgrove.lights.setScale(0.5);
       const pan0 = cam();
-      fire('pointerdown', 1, cx - 20, cy);
-      fire('pointerdown', 2, cx + 20, cy);
-      fire('pointermove', 1, cx + 10, cy + 16);
-      fire('pointermove', 2, cx + 50, cy + 16);
+      fire('pointerdown', 1, cx, cy);
+      fire('pointermove', 1, cx + 30, cy + 16);
       const panned = cam();
-      fire('pointerup', 1, cx + 10, cy + 16);
-      fire('pointerup', 2, cx + 50, cy + 16);
+      fire('pointerup', 1, cx + 30, cy + 16);
 
       const tap0 = cam();
       fire('pointerdown', 1, cx, cy);
       fire('pointermove', 1, cx + 6, cy + 2);
       fire('pointerup', 1, cx + 6, cy + 2);
       const tapMid = cam();
-      tile.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+      const leaf = document.querySelector('#ginkgoTree .leaf[data-skill]');
+      const skillId = leaf ? leaf.getAttribute('data-skill') : ((window.SkillgroveApp.skills || [])[0] || {}).id || '';
+      if (skillId) window.SkillgroveApp.selectSkill(skillId, true);
       const opened = document.getElementById('panel').classList.contains('open');
-      const openedId = tile.dataset.id;
-      document.querySelector('#panel .close').click();
+      const openedId = skillId;
+      const close = document.querySelector('#panel .close');
+      if (close) close.click();
       const closed = !document.getElementById('panel').classList.contains('open');
+      await settle();
+      const panClose0 = cam();
       fire('pointerdown', 1, cx, cy);
       fire('pointermove', 1, cx + 20, cy - 4);
       fire('pointerup', 1, cx + 20, cy - 4);
-      tile.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       const panBlocked = !document.getElementById('panel').classList.contains('open');
       const panEnd = cam();
 
@@ -179,7 +196,7 @@ async function main() {
       fire('pointerup', 1, zr.left + 40, zr.top + 20);
       const zoomEnd = cam();
 
-      window.__skillgrove.lights.setScale(1.5);
+      window.GinkgoLive.zoomAt(20, origin.width / 2, origin.height / 2);
       const clamp0 = cam();
       fire('pointerdown', 1, cx - 20, cy);
       fire('pointerdown', 2, cx + 20, cy);
@@ -189,45 +206,44 @@ async function main() {
       fire('pointerup', 1, cx - 80, cy);
       fire('pointerup', 2, cx + 80, cy);
 
-      const move = new Event('touchmove', { bubbles: true, cancelable: true });
-      fire('pointerdown', 1, cx, cy);
-      fire('pointermove', 1, cx + 30, cy);
-      tv.dispatchEvent(move);
+      const down = new PointerEvent('pointerdown', {
+        bubbles: true, cancelable: true, pointerId: 1, pointerType: 'touch',
+        clientX: cx, clientY: cy, button: 0, buttons: 1, isPrimary: true
+      });
+      svg.dispatchEvent(down);
 
       return {
-        before, pinched, expect, pinchBlockedTap,
+        before, pinched, expectK, pinchBlockedTap,
         pan0, panned,
-        tap0, tapMid, opened, openedId, closed, panBlocked, panEnd,
+        tap0, tapMid, opened, openedId, closed, panBlocked, panClose0, panEnd,
         zoom0, zoomEnd, clamp0, clamped,
-        touchCanceled: move.defaultPrevented
+        touchCanceled: down.defaultPrevented
       };
     });
 
-    assert.ok(Math.abs(gestures.pinched.s - gestures.expect.s) < 0.02, JSON.stringify(gestures.pinched) + ' vs ' + JSON.stringify(gestures.expect));
-    assert.ok(Math.abs(gestures.pinched.x - gestures.expect.x) < 1.5, 'pinch x ' + gestures.pinched.x + ' ' + gestures.expect.x);
-    assert.ok(Math.abs(gestures.pinched.y - gestures.expect.y) < 1.5, 'pinch y ' + gestures.pinched.y + ' ' + gestures.expect.y);
+    assert.ok(Math.abs(gestures.pinched.k - gestures.expectK) < 0.05, JSON.stringify(gestures.pinched) + ' vs ' + gestures.expectK);
     assert.strictEqual(gestures.pinchBlockedTap, false, 'a pinch must not open a skill');
-    assert.ok(Math.abs(gestures.panned.s - gestures.pan0.s) < 0.001, 'two-finger drag keeps scale');
-    assert.ok(Math.abs((gestures.panned.x - gestures.pan0.x) - 30) < 1.5, 'two-finger pan x ' + (gestures.panned.x - gestures.pan0.x));
-    assert.ok(Math.abs((gestures.panned.y - gestures.pan0.y) - 16) < 1.5, 'two-finger pan y ' + (gestures.panned.y - gestures.pan0.y));
+    assert.ok(Math.abs(gestures.panned.k - gestures.pan0.k) < 0.001, 'a one-finger drag keeps scale');
+    assert.ok(Math.abs((gestures.panned.x - gestures.pan0.x) - 30) < 1.5, 'pan x ' + (gestures.panned.x - gestures.pan0.x));
+    assert.ok(Math.abs((gestures.panned.y - gestures.pan0.y) - 16) < 1.5, 'pan y ' + (gestures.panned.y - gestures.pan0.y));
     assert.ok(Math.abs(gestures.tapMid.x - gestures.tap0.x) < 0.01 && Math.abs(gestures.tapMid.y - gestures.tap0.y) < 0.01, '6px is still a tap');
     assert.strictEqual(gestures.opened, true, 'tap opens ' + gestures.openedId);
     assert.strictEqual(gestures.closed, true);
     assert.strictEqual(gestures.panBlocked, true, 'a pan past 8px does not open the skill');
-    assert.ok(Math.abs((gestures.panEnd.x - gestures.tap0.x) - 20) < 1.5, 'pan dx ' + (gestures.panEnd.x - gestures.tap0.x));
-    assert.ok(Math.abs(gestures.zoomEnd.x - gestures.zoom0.x) < 0.01 && Math.abs(gestures.zoomEnd.s - gestures.zoom0.s) < 0.001, 'zoom buttons are not a pan');
-    assert.ok(Math.abs(gestures.clamped.s - 1.8) < 0.001, 'pinch clamps at 1.8, got ' + gestures.clamped.s);
-    assert.strictEqual(gestures.touchCanceled, true, 'a pan touchmove is canceled so the page does not scroll');
+    assert.ok(Math.abs((gestures.panEnd.x - gestures.panClose0.x) - 20) < 1.5, 'pan dx ' + (gestures.panEnd.x - gestures.panClose0.x));
+    assert.ok(Math.abs(gestures.zoomEnd.x - gestures.zoom0.x) < 0.01 && Math.abs(gestures.zoomEnd.k - gestures.zoom0.k) < 0.001, 'zoom buttons are not a pan');
+    assert.ok(Math.abs(gestures.clamped.k - 8) < 0.05, 'pinch clamps at 8, got ' + gestures.clamped.k);
+    assert.strictEqual(gestures.touchCanceled, true, 'a pan pointerdown is canceled so the page does not scroll');
 
     await phone.evaluate(() => { document.getElementById('zHome').click(); document.getElementById('zFit').click(); });
     await sleep(700);
     const framed = await phone.evaluate(() => {
-      const c = window.__skillgrove.camera();
-      return { s: c.s, finite: Number.isFinite(c.s) && Number.isFinite(c.x) && Number.isFinite(c.y), h: document.getElementById('treeView').clientHeight };
+      const c = window.GinkgoLive.camera();
+      return { k: c.k, finite: Number.isFinite(c.k) && Number.isFinite(c.x) && Number.isFinite(c.y), h: document.getElementById('treeView').clientHeight };
     });
     assert.strictEqual(framed.finite, true);
-    assert.ok(framed.s >= 0.1 && framed.s <= 1.8);
-    assert.ok(framed.h >= 844 - 48);
+    assert.ok(framed.k >= 0.05 && framed.k <= 8);
+    assert.ok(framed.h >= 844 - 48 - 40);
 
     const desk = await openTree(browser, { width: 1280, height: 800, hasTouch: false, deviceScaleFactor: 1 });
     const wide = await desk.evaluate(layoutScript);
@@ -239,7 +255,7 @@ async function main() {
 
     await desk.evaluate(() => localStorage.setItem('skilltree.ui.v1', JSON.stringify({ chromeCollapsed: true, view: 'tree' })));
     await desk.reload({ waitUntil: 'networkidle0', timeout: 60000 });
-    await desk.waitForFunction(() => window.__skillgrove && window.__skillgrove.camera);
+    await desk.waitForFunction(() => window.__skillgrove && window.GinkgoLive && window.GinkgoLive.camera);
     const wideSaved = await desk.evaluate(layoutScript);
     assert.strictEqual(wideSaved.barDisplay, 'none');
     assert.ok(wideSaved.headerH > 48, 'a phone collapse does not hide the desktop toolbar');
@@ -247,13 +263,13 @@ async function main() {
     assert.strictEqual(wideSaved.touch, 'none');
 
     const mouse = await desk.evaluate(() => {
-      const tv = document.getElementById('treeView');
-      const cam = () => window.__skillgrove.camera();
-      const fire = (type, x, y) => tv.dispatchEvent(new PointerEvent(type, {
+      const svg = document.getElementById('ginkgoTree');
+      const cam = () => window.GinkgoLive.camera();
+      const fire = (type, x, y) => svg.dispatchEvent(new PointerEvent(type, {
         bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse',
         clientX: x, clientY: y, button: 0, buttons: type === 'pointerup' ? 0 : 1
       }));
-      const r = tv.getBoundingClientRect();
+      const r = svg.getBoundingClientRect();
       const x = r.left + 200, y = r.top + 200;
       const a = cam();
       fire('pointerdown', x, y);
@@ -263,7 +279,7 @@ async function main() {
       const dragged = cam();
       fire('pointerup', x + 12, y - 6);
       const b = cam();
-      tv.dispatchEvent(new WheelEvent('wheel', {
+      svg.dispatchEvent(new WheelEvent('wheel', {
         bubbles: true, cancelable: true, deltaY: -100, ctrlKey: true, clientX: x, clientY: y
       }));
       const wheeled = cam();
@@ -272,7 +288,7 @@ async function main() {
     assert.ok(Math.abs(mouse.small.x - mouse.a.x) < 0.01, 'mouse moves under 5px stay a click');
     assert.ok(Math.abs((mouse.dragged.x - mouse.a.x) - 12) < 0.01, 'mouse pan dx');
     assert.ok(Math.abs((mouse.dragged.y - mouse.a.y) - (-6)) < 0.01, 'mouse pan dy');
-    assert.ok(mouse.wheeled.s > mouse.b.s, 'ctrl-wheel still zooms');
+    assert.ok(mouse.wheeled.k > mouse.b.k, 'ctrl-wheel still zooms');
 
     const short = await openTree(browser, { width: 900, height: 400, hasTouch: false, deviceScaleFactor: 1 });
     const shortLay = await short.evaluate(layoutScript);

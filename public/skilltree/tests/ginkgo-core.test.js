@@ -1,5 +1,5 @@
 /**
- * Ginkgo live tree: default flag, classic escape hatch, progress, overview bitmap, decorative leaves, hover, and highlight links.
+ * Ginkgo live tree: default flag, Grid fallback, progress, overview bitmap, decorative leaves, hover, and highlight links.
  * Loaded by test.js, which runs these functions in the original suite order.
  * ctx is the shared harness (test, newPage, fixture helpers). Names this
  * file publishes for a later file are written back onto ctx before return.
@@ -19,33 +19,6 @@ async function live(ctx) {
     pickBoxes,
   } = ctx;
 
-  await test('ginkgo flag off leaves the classic tree unchanged', async () => {
-    const p = await newPage(null, { virtual: true, viewport: { width: 390, height: 600 }, query: 'ui=classic' });
-    await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.dom().places > 0);
-    const gate = await p.evaluate(() => {
-      const names = performance.getEntriesByType('resource').map(entry => entry.name);
-      return {
-        ui: document.documentElement.dataset.ui || '',
-        render: typeof window.GinkgoRender,
-        live: typeof window.GinkgoLive,
-        stage: !!document.getElementById('ginkgoTree'),
-        tiles: document.querySelectorAll('#world .tile').length,
-        hint: (document.querySelector('#treeView .hint') || {}).textContent || '',
-        requested: names.filter(name => /ginkgo-|tree-shape\.json/.test(name))
-      };
-    });
-    assert.strictEqual(gate.ui, '');
-    assert.strictEqual(gate.render, 'undefined');
-    assert.strictEqual(gate.live, 'undefined');
-    assert.strictEqual(await p.evaluate(() => typeof window.GinkgoScale), 'undefined');
-    assert.strictEqual(gate.stage, false);
-    assert.ok(gate.tiles >= 0);
-    assert.ok(await p.evaluate(() => window.__skillgrove.dom().places > 0), 'the classic layout is still built');
-    assert.ok(gate.hint.includes('click a tile'), gate.hint);
-    assert.deepStrictEqual(gate.requested, []);
-    await p._ctx.close();
-  });
-
   await test('plain URL boots Ginkgo on desktop and a 390x600 phone', async () => {
     for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 600 }]) {
       const p = await newPage(null, { virtual: true, viewport });
@@ -53,65 +26,16 @@ async function live(ctx) {
       const boot = await p.evaluate(() => ({
         ui: document.documentElement.dataset.ui || '',
         stage: !!document.getElementById('ginkgoTree'),
-        tiles: document.querySelectorAll('#world .tile').length,
+        world: !!document.getElementById('world'),
         search: location.search
       }));
       assert.strictEqual(boot.ui, 'ginkgo', JSON.stringify(viewport));
       assert.strictEqual(boot.stage, true, 'the live Ginkgo stage is mounted');
-      assert.strictEqual(boot.tiles, 0, 'the classic tree stays unmounted');
+      assert.strictEqual(boot.world, false, 'the classic tree stays unmounted');
       await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
       await p.waitForFunction(() => document.documentElement.dataset.ui === 'ginkgo' && window.GinkgoLive && document.getElementById('ginkgoTree'), { timeout: 20000 });
       await p._ctx.close();
     }
-  });
-
-  await test('ui=classic skips Ginkgo assets and survives focus and skill URL updates', async () => {
-    const p = await newPage(null, { virtual: true, viewport: { width: 1280, height: 800 }, query: 'ui=classic' });
-    await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.dom().places > 0);
-    const gate = await p.evaluate(() => {
-      const names = performance.getEntriesByType('resource').map(entry => entry.name);
-      return {
-        ui: document.documentElement.dataset.ui || '',
-        live: typeof window.GinkgoLive,
-        requested: names.filter(name => /ginkgo-|tree-shape\.json/.test(name)),
-        search: location.search
-      };
-    });
-    assert.strictEqual(gate.ui, '');
-    assert.strictEqual(gate.live, 'undefined');
-    assert.deepStrictEqual(gate.requested, []);
-    assert.ok(/(?:^|[?&])ui=classic(?:&|$)/.test(gate.search), gate.search);
-
-    await p.evaluate(() => window.__skillgrove.collections.setSelected(['ee105-ucb']));
-    await p.waitForFunction(() => new URLSearchParams(location.search).get('focus') === 'ee105');
-    const focused = await p.evaluate(() => location.search);
-    assert.strictEqual(new URLSearchParams(focused).get('ui'), 'classic', focused);
-    assert.strictEqual(new URLSearchParams(focused).get('focus'), 'ee105', focused);
-
-    await p.goto(BASE_URL + '?ui=classic&skill=bode', { waitUntil: 'networkidle0', timeout: 30000 });
-    await p.waitForSelector('#panel.open #panelTitle');
-    const skilled = await p.evaluate(() => ({
-      ui: new URLSearchParams(location.search).get('ui'),
-      skill: new URLSearchParams(location.search).get('skill'),
-      flag: document.documentElement.dataset.ui || '',
-      live: typeof window.GinkgoLive
-    }));
-    assert.strictEqual(skilled.ui, 'classic');
-    assert.strictEqual(skilled.skill, 'bode');
-    assert.strictEqual(skilled.flag, '');
-    assert.strictEqual(skilled.live, 'undefined');
-
-    await p.goto(BASE_URL + '?ui=classic&focus=me132', { waitUntil: 'networkidle0', timeout: 30000 });
-    await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.dom().places > 0);
-    const linked = await p.evaluate(() => ({
-      ui: new URLSearchParams(location.search).get('ui'),
-      focus: new URLSearchParams(location.search).get('focus'),
-      flag: document.documentElement.dataset.ui || ''
-    }));
-    assert.strictEqual(linked.ui, 'classic');
-    assert.strictEqual(linked.focus, 'me132');
-    assert.strictEqual(linked.flag, '');
-    await p._ctx.close();
   });
 
   await test('ui=ginkgo still boots Ginkgo', async () => {
@@ -165,23 +89,25 @@ async function live(ctx) {
     await p._ctx.close();
   });
 
-  await test('plain URL falls back to classic when Ginkgo assets fail', async () => {
+  await test('plain URL falls back to Grid when Ginkgo assets fail', async () => {
     const p = await newPage(null, { virtual: true, viewport: { width: 1280, height: 800 }, failGinkgo: true });
-    await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.dom().places > 0, { timeout: 20000 });
+    await p.waitForFunction(() => window.__skillgrove && document.getElementById('gridView') && !document.getElementById('gridView').hidden, { timeout: 20000 });
     const fallback = await p.evaluate(() => ({
       ui: document.documentElement.dataset.ui || '',
       live: typeof window.GinkgoLive,
       stage: !!document.getElementById('ginkgoTree'),
-      tiles: document.querySelectorAll('#world .tile').length,
-      hint: (document.querySelector('#treeView .hint') || {}).textContent || ''
+      gridOn: document.getElementById('gridView').hidden === false,
+      tiles: document.querySelectorAll('#gridView .tile').length,
+      world: !!document.getElementById('world')
     }));
     assert.strictEqual(fallback.ui, '');
     assert.strictEqual(fallback.live, 'undefined');
     assert.strictEqual(fallback.stage, false);
-    assert.ok(fallback.tiles > 0, 'classic tiles mount after the Ginkgo asset failure');
-    assert.ok(fallback.hint.includes('click a tile'), fallback.hint);
+    assert.strictEqual(fallback.gridOn, true, 'Grid mounts after the Ginkgo asset failure');
+    assert.ok(fallback.tiles > 0, 'Grid tiles mount after the Ginkgo asset failure');
+    assert.strictEqual(fallback.world, false);
     await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
-    await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.dom().places > 0, { timeout: 20000 });
+    await p.waitForFunction(() => window.__skillgrove && document.getElementById('gridView') && !document.getElementById('gridView').hidden, { timeout: 20000 });
     assert.strictEqual(await p.evaluate(() => document.documentElement.dataset.ui || ''), '');
     await p._ctx.close();
   });
@@ -232,7 +158,7 @@ async function live(ctx) {
       const skills = JSON.parse(localStorage.getItem('skilltree.progress.v1')).skills;
       return {
         bad,
-        tiles: document.querySelectorAll('#world .tile').length,
+        world: !!document.getElementById('world'),
         lti: states('lti-def'),
         sinusoid: states('sinusoid-resp'),
         rc: states('rc-lpf'),
@@ -263,7 +189,7 @@ async function live(ctx) {
       };
     });
     assert.strictEqual(drawn.bad, 0, 'every leaf uses a real state');
-    assert.strictEqual(drawn.tiles, 0, 'the classic tree stays unmounted');
+    assert.strictEqual(drawn.world, false, 'the classic tree stays unmounted');
     assert.ok(drawn.copies >= 2, 'shared skills are placed on more than one course');
     assert.strictEqual(drawn.lti.length, drawn.copies, 'each course copy is its own leaf');
     assert.ok(drawn.lti.every(s => s === 'mastered:fan'), drawn.lti.join(','));

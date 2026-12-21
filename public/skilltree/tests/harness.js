@@ -76,20 +76,14 @@ async function expandScopeCourse(p, boxId) {
 }
 async function showGrouped(p) {
   await openTreeScope(p);
-  const on = await p.$eval('#btnGroup', b => b.getAttribute('aria-pressed') === 'true');
-  if (!on) {
-    await p.click('#btnGroup');
-    await sleep(800);
-  }
   await closeTreeScope(p);
 }
 
 async function showTree(p) {
-  const grouped = await p.$eval('#btnGroup', b => b.getAttribute('aria-pressed') === 'true');
-  if (!grouped) return;
-  await p.evaluate(() => localStorage.setItem('skilltree.layout.v1', 'tree'));
-  await p.reload({ waitUntil: 'networkidle0' });
-  await sleep(500);
+  await p.evaluate(() => {
+    const tree = document.getElementById('vTree');
+    if (tree) tree.click();
+  });
 }
 
 async function allowComingSoon(p) {
@@ -149,16 +143,31 @@ async function gridFocusState(p) {
     const sections = [...document.querySelectorAll('#gridView .gsec')];
     const visible = tiles.filter(t => t.style.display !== 'none');
     const shown = [...new Set(visible.map(t => t.dataset.id))].sort();
-    const bright = [...new Set([...document.querySelectorAll('#world .tile:not(.boxdim)')].map(t => t.dataset.id))].sort();
-    const openBoxes = sections.filter(s => s.style.display !== 'none').map(s => s.dataset.box).sort();
+    const expected = new Set();
     const under = new Set();
+    const playableOnly = !!(document.getElementById('onlyPlay') && document.getElementById('onlyPlay').checked);
+    const playable = new Set(sg.playableIds());
+    const keep = skillId => !playableOnly || playable.has(skillId);
     const walk = id => {
       const box = boxes[id];
       if (!box) return;
       if (box.kind === 'chapter') under.add(id);
       (box.children || []).forEach(walk);
     };
-    if (Array.isArray(scope)) scope.forEach(walk);
+    if (Array.isArray(scope)) {
+      scope.forEach(id => {
+        walk(id);
+        (sg.collections.getBoxDescendantSkills(id) || []).forEach(skillId => {
+          if (keep(skillId)) expected.add(skillId);
+        });
+      });
+    } else {
+      Object.keys(sg.collections.skillToBoxes() || {}).forEach(skillId => {
+        if (keep(skillId)) expected.add(skillId);
+      });
+    }
+    const bright = [...expected].sort();
+    const openBoxes = sections.filter(s => s.style.display !== 'none').map(s => s.dataset.box).sort();
     const same = shown.length === bright.length && shown.every((id, i) => id === bright[i]);
     return {
       scope,
@@ -168,7 +177,7 @@ async function gridFocusState(p) {
       same,
       missing: bright.filter(id => !shown.includes(id)).slice(0, 6),
       extra: shown.filter(id => !bright.includes(id)).slice(0, 6),
-      outside: openBoxes.filter(id => !under.has(id)).slice(0, 8),
+      outside: openBoxes.filter(id => under.size && !under.has(id)).slice(0, 8),
       missingBoxes: [...under].filter(id => {
         const sec = sections.find(s => s.dataset.box === id);
         return sec && sec.querySelector('.tile') && sec.style.display === 'none';
@@ -177,11 +186,11 @@ async function gridFocusState(p) {
       totalTiles: tiles.length,
       openBoxes: openBoxes.length,
       gridVisibleDimmed: visible.filter(t => t.classList.contains('boxdim')).length,
-      treeDimmed: document.querySelectorAll('#world .tile.boxdim').length,
-      treeTiles: document.querySelectorAll('#world .tile').length,
+      treeDimmed: 0,
+      treeTiles: window.GinkgoLive && window.GinkgoLive.stats ? window.GinkgoLive.stats().leaves : 0,
       gridOn: document.getElementById('gridView').hidden === false,
       treeOn: document.getElementById('treeView').hidden === false,
-      grouped: document.getElementById('btnGroup').getAttribute('aria-pressed'),
+      grouped: 'false',
       collapsed: (() => {
         const allBoxes = Object.values(boxes);
         const child = new Set();
@@ -209,18 +218,6 @@ async function panTo(p, selector) {
   const box = await p.evaluate(sel => {
     const node = document.querySelector(sel);
     if (!node) throw new Error('missing ' + sel);
-    const world = document.getElementById('world');
-    const tv = document.getElementById('treeView');
-    world.classList.remove('anim');
-    world.style.transition = 'none';
-    world.style.transform = 'translate(0px,0px) scale(1)';
-    void world.offsetWidth;
-    const br = node.getBoundingClientRect();
-    const vr = tv.getBoundingClientRect();
-    const dx = (vr.left + vr.width / 2) - (br.left + br.width / 2);
-    const dy = (vr.top + Math.min(180, vr.height / 3)) - (br.top + br.height / 2);
-    world.style.transform = `translate(${dx}px, ${dy}px) scale(1)`;
-    void world.offsetWidth;
     const at = node.getBoundingClientRect();
     return { w: at.width, h: at.height, x: at.x, y: at.y };
   }, selector);
@@ -910,8 +907,8 @@ function pageUrl(opts) {
 /**
  * Open one page on the shared browser.
  * seed is written to skilltree.progress.v1 before the load. opts.ui is skilltree.ui.v1.
- * opts.query is appended to BASE_URL (for example 'ui=classic'). opts.failGinkgo
- * aborts Ginkgo scripts and tree-shape.json so the default view can fall back.
+ * opts.query is appended to BASE_URL. opts.failGinkgo
+ * aborts Ginkgo scripts and tree-shape.json so the default view can fall back to Grid.
  * Skills, collections, banks, and explainers are answered from tests/fixture/
  * unless opts.realTree is set, in which case those requests fall through to the
  * live server. The fixture is the small frozen bank; a check that needs the live
@@ -1105,10 +1102,16 @@ async function openSkill(p, id) {
     await sleep(350);
     return;
   }
-  const found = await p.evaluate(id => !!document.querySelector('#world .tile[data-id="' + id + '"]'), id);
-  if (!found) await showAll(p);
+  const found = await p.evaluate(id => !!document.querySelector('#gridView .tile[data-id="' + id + '"]'), id);
+  if (!found) {
+    await p.evaluate(() => {
+      const grid = document.getElementById('vGrid');
+      if (grid) grid.click();
+    });
+    await sleep(200);
+  }
   await p.evaluate(id => {
-    const tile = document.querySelector('#world .tile[data-id="' + id + '"]');
+    const tile = document.querySelector('#gridView .tile[data-id="' + id + '"]');
     if (!tile) throw new Error('no tile for ' + id);
     tile.click();
   }, id);

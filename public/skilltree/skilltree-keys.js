@@ -23,7 +23,6 @@ function setupKeyboard() {
       return;
     }
     if (e.key === 'Escape') {
-      if (app.cloneLayer && app.cloneLayer.querySelector('.clone-menu')) { app.closeCloneMenu(); return; }
       const openFlag = document.querySelector('.qflag-form:not([hidden])');
       if (app.mb.classList.contains('open')) app.closeModal();
       else if (app.settingsOpen && app.settingsOpen()) app.closeSettings();

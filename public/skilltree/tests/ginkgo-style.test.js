@@ -30,6 +30,7 @@ async function style(ctx) {
 
   await test('ginkgo badge fit click and fly', async () => {
     const p = await openGinkgoEditor();
+    await p.addScriptTag({ url: BASE_URL + 'ginkgo-scale.js' });
     await p.addScriptTag({ url: BASE_URL + 'ginkgo-live.js' });
     const report = await p.evaluate(async () => {
       await document.fonts.ready;
@@ -520,9 +521,9 @@ async function style(ctx) {
     assert.ok(Math.abs(report.homed.x - report.size.w / 2) < 1, JSON.stringify(report.homed));
     assert.ok(report.zoomed > report.homed.k, report.zoomed + ' vs ' + report.homed.k);
     assert.notStrictEqual(report.fittedK, report.zoomed);
-    assert.strictEqual(report.bitmapOn, true, 'overview bitmap did not show');
-    assert.strictEqual(report.hiddenWorld, 'none');
-    assert.strictEqual(report.syncClick.world, '');
+    assert.strictEqual(report.bitmapOn, false, 'scale LOD keeps the vector tree instead of the overview bitmap');
+    assert.notStrictEqual(report.hiddenWorld, 'none');
+    assert.notStrictEqual(report.syncClick.world, 'none');
     assert.strictEqual(report.syncClick.bitmap, false);
     assert.strictEqual(report.syncClick.stroke, '#f0d78c');
     assert.strictEqual(report.syncClick.other, 'none');
@@ -561,7 +562,7 @@ async function style(ctx) {
     assert.strictEqual(report.staleBitmap.world, '', JSON.stringify(report.staleBitmap));
     assert.strictEqual(report.staleBitmap.bitmap, false, JSON.stringify(report.staleBitmap));
     assert.ok(report.staleBitmap.ring > 0, JSON.stringify(report.staleBitmap));
-    assert.strictEqual(report.clearedHold.bitmap, true, JSON.stringify(report.clearedHold));
+    assert.strictEqual(report.clearedHold.bitmap, false, JSON.stringify(report.clearedHold));
     assert.strictEqual(report.clearedHold.ring, 0);
     assert.strictEqual(report.night, '#10182a');
     assert.strictEqual(report.day, '#fffaf2');
@@ -1134,7 +1135,8 @@ async function style(ctx) {
         const R = window.GinkgoRender;
         const model = R.layout(editor.shape(), editor.chapters());
         const shoot = model.shoots.find(row => row.id === id);
-        const along = Math.min(shoot.length * 0.04, 12);
+        // Stay far enough from the limb joint that a max-size tree still hits the shoot.
+        const along = Math.min(Math.max(shoot.length * 0.2, 24), shoot.length * 0.45);
         const x = shoot.base.x + shoot.dir.x * along;
         const y = shoot.base.y + shoot.dir.y * along;
         const rect = document.getElementById('tree').getBoundingClientRect();

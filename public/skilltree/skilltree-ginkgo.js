@@ -1,4 +1,4 @@
-/* Skill Tree — Ginkgo view loader and the hooks the classic tree hands it.
+/* Skill Tree — Ginkgo view loader and the hooks the live tree uses.
    Shares live state through the non-enumerable globalThis.SkillgroveApp object.
    Other modules reach its bindings through the factory parameter. */
 (function (root, factory) {
@@ -14,7 +14,7 @@
   'use strict';
 
 
-/* ====================== ginkgo (default; ?ui=classic opts out) ====================== */
+/* ====================== ginkgo (default live tree) ====================== */
 let ginkgoReady = null;
 
 function ginkgoAsset(file) {
@@ -222,7 +222,10 @@ function ginkgoHooks() {
     select: id => app.selectSkill(id, id === 'start-here'),
     openCourse: courseId => openGinkgoCourse(courseId),
     closeCourse: closeGinkgoCourse,
-    writeCamera: cam => app.writeUi({ ginkgo: cam }),
+    writeCamera: cam => {
+      app.writeUi({ ginkgo: cam });
+      if (app.tourActive && app.tourLayout) app.tourLayout();
+    },
     readCamera: ginkgoCamera,
     readLinksOn: () => app.readUi().ginkgoLinks !== false,
     writeLinksOn: on => app.writeUi({ ginkgoLinks: !!on }),

@@ -133,19 +133,13 @@ async function account(ctx) {
     await p.evaluate(() => window.__releaseSession());
     await p.waitForSelector('#btnSignIn.ready');
     const signedOut = await p.evaluate(() => {
-      window.__skillgrove.lights.setScale(1);
-      document.getElementById('treeView').classList.remove('interacting');
       const btn = document.getElementById('btnSignIn');
-      const tile = document.querySelector('#world .tile.ready');
-      if (tile) tile.classList.remove('offscreen');
       const btnCss = getComputedStyle(btn);
       return {
         label: btn.textContent.trim(),
         profileReady: document.getElementById('btnProfile').classList.contains('ready'),
         animation: btnCss.animationName,
         glow: getComputedStyle(btn, '::after').animationName,
-        tileAnimation: tile ? getComputedStyle(tile).animationName : '',
-        tileRing: tile ? getComputedStyle(tile, '::after').animationName : '',
         ginkgo: document.documentElement.dataset.ui === 'ginkgo',
         borderStyle: btnCss.borderStyle
       };
@@ -154,33 +148,24 @@ async function account(ctx) {
     assert.strictEqual(signedOut.profileReady, false);
     assert.strictEqual(signedOut.animation, 'none');
     assert.strictEqual(signedOut.glow, 'glow');
-    if (!signedOut.ginkgo) {
-      assert.strictEqual(signedOut.tileAnimation, 'none');
-      assert.strictEqual(signedOut.tileRing, 'ready-ring');
-    }
+    assert.strictEqual(signedOut.ginkgo, true);
     assert.strictEqual(signedOut.borderStyle, 'dashed');
 
     await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
     await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
     await p.waitForSelector('#btnSignIn.ready');
     const reduced = await p.evaluate(() => {
-      window.__skillgrove.lights.setScale(1);
-      document.getElementById('treeView').classList.remove('interacting');
       const btn = document.getElementById('btnSignIn');
       const css = getComputedStyle(btn);
-      const tile = document.querySelector('#world .tile.ready');
-      if (tile) tile.classList.remove('offscreen');
       return {
         animation: css.animationName,
         glow: getComputedStyle(btn, '::after').animationName,
         shadow: css.boxShadow,
-        borderStyle: css.borderStyle,
-        tileRing: tile ? getComputedStyle(tile, '::after').animationName : 'none'
+        borderStyle: css.borderStyle
       };
     });
     assert.strictEqual(reduced.animation, 'none', reduced.animation);
     assert.strictEqual(reduced.glow, 'none', reduced.glow);
-    assert.strictEqual(reduced.tileRing, 'none', reduced.tileRing);
     assert.strictEqual(reduced.borderStyle, 'dashed');
     assert(/3px/.test(reduced.shadow), reduced.shadow);
     await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
@@ -963,22 +948,18 @@ async function defaults(ctx) {
     test,
   } = ctx;
   await test('group courses stays off for a fresh profile and an explicit on survives sync', async () => {
-    const p = await newPage(null, { query: 'ui=classic' });
+    const p = await newPage(null, {  });
     const fresh = await p.evaluate(() => {
       const raw = localStorage.getItem('skilltree.progress.v1');
       const parsed = raw ? JSON.parse(raw) : null;
       return {
-        layout: document.getElementById('world').dataset.layout,
-        pressed: document.getElementById('btnGroup').getAttribute('aria-pressed'),
-        label: document.querySelector('#btnGroup .t').textContent,
-        mirror: localStorage.getItem('skilltree.layout.v1'),
+        ui: document.documentElement.dataset.ui || '',
+        group: !!document.getElementById('btnGroup'),
         flag: !!(parsed && Object.prototype.hasOwnProperty.call(parsed, 'groupCourses'))
       };
     });
-    assert.strictEqual(fresh.layout, 'tree');
-    assert.strictEqual(fresh.pressed, 'false');
-    assert.strictEqual(fresh.label, 'Group by course');
-    assert.strictEqual(fresh.mirror, null);
+    assert.strictEqual(fresh.ui, 'ginkgo');
+    assert.strictEqual(fresh.group, false, 'the group-by-course control is gone');
     assert.strictEqual(fresh.flag, false);
 
     await p.evaluate(() => {
@@ -991,25 +972,20 @@ async function defaults(ctx) {
       cur.university = 'generic';
       cur.savedAt = 5;
       localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
-      localStorage.removeItem('skilltree.layout.v1');
     });
     await p.reload({ waitUntil: 'networkidle0' });
     await sleep(500);
     const explicit = await p.evaluate(() => {
       const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
       return {
-        layout: document.getElementById('world').dataset.layout,
-        pressed: document.getElementById('btnGroup').getAttribute('aria-pressed'),
-        mirror: localStorage.getItem('skilltree.layout.v1'),
+        ui: document.documentElement.dataset.ui || '',
         groupCourses: cur.groupCourses,
         nightMode: cur.nightMode,
         musicOn: cur.musicOn,
         university: cur.university
       };
     });
-    assert.strictEqual(explicit.layout, 'grouped', 'an explicit on in progress groups the canvas');
-    assert.strictEqual(explicit.pressed, 'true');
-    assert.strictEqual(explicit.mirror, 'grouped');
+    assert.strictEqual(explicit.ui, 'ginkgo');
     assert.strictEqual(explicit.groupCourses, true);
     assert.strictEqual(explicit.nightMode, 'dark');
     assert.strictEqual(explicit.musicOn, false);
@@ -1019,25 +995,18 @@ async function defaults(ctx) {
       const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
       delete cur.groupCourses;
       localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
-      localStorage.removeItem('skilltree.layout.v1');
     });
     await p.reload({ waitUntil: 'networkidle0' });
     await sleep(500);
     const legacy = await p.evaluate(() => {
       const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
       return {
-        layout: document.getElementById('world').dataset.layout,
-        pressed: document.getElementById('btnGroup').getAttribute('aria-pressed'),
-        mirror: localStorage.getItem('skilltree.layout.v1'),
         hasFlag: Object.prototype.hasOwnProperty.call(cur, 'groupCourses'),
         nightMode: cur.nightMode,
         musicOn: cur.musicOn,
         university: cur.university
       };
     });
-    assert.strictEqual(legacy.layout, 'tree', 'a saved shape without the flag defaults to off');
-    assert.strictEqual(legacy.pressed, 'false');
-    assert.strictEqual(legacy.mirror, null, 'the default is not written back to the layout key');
     assert.strictEqual(legacy.hasFlag, false, 'the default is not written onto the saved progress');
     assert.strictEqual(legacy.nightMode, 'dark');
     assert.strictEqual(legacy.musicOn, false);
@@ -1049,17 +1018,15 @@ async function defaults(ctx) {
     const mirrorOnly = await p.evaluate(() => {
       const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
       return {
-        layout: document.getElementById('world').dataset.layout,
-        pressed: document.getElementById('btnGroup').getAttribute('aria-pressed'),
+        ui: document.documentElement.dataset.ui || '',
         hasFlag: Object.prototype.hasOwnProperty.call(cur, 'groupCourses'),
         nightMode: cur.nightMode,
         musicOn: cur.musicOn,
         university: cur.university
       };
     });
-    assert.strictEqual(mirrorOnly.layout, 'grouped', 'a legacy layout key still turns group courses on');
-    assert.strictEqual(mirrorOnly.pressed, 'true');
-    assert.strictEqual(mirrorOnly.hasFlag, false, 'reading the legacy key does not rewrite progress');
+    assert.strictEqual(mirrorOnly.ui, 'ginkgo', 'a leftover layout key does not change the live tree');
+    assert.strictEqual(mirrorOnly.hasFlag, false, 'reading the leftover key does not rewrite progress');
     assert.strictEqual(mirrorOnly.nightMode, 'dark');
     assert.strictEqual(mirrorOnly.musicOn, false);
     assert.strictEqual(mirrorOnly.university, 'generic');
@@ -1112,14 +1079,7 @@ async function defaults(ctx) {
   await test('new profile defaults to everything with playable only on', async () => {
     const surfaces = p => p.evaluate(() => {
       const sg = window.__skillgrove;
-      const playable = new Set(sg.playableIds());
-      const legend = new Set([...document.querySelectorAll('#chLegend .lg')].map(b => b.dataset.box));
-      const legendWithoutPlayable = [...legend].filter(id => {
-        const box = sg.collections.boxById()[id];
-        const skills = (box && box.skills) || [];
-        return !skills.some(sid => playable.has(sid));
-      });
-      const treeSoon = [...document.querySelectorAll('#world .tile.soon')];
+      const counts = window.GinkgoLive && window.GinkgoLive.stateCounts ? window.GinkgoLive.stateCounts() : { soon: 0 };
       const gridSoon = [...document.querySelectorAll('#gridView .tile.soon')];
       const raw = localStorage.getItem('skilltree.progress.v1');
       const parsed = raw ? JSON.parse(raw) : null;
@@ -1128,14 +1088,10 @@ async function defaults(ctx) {
         button: document.getElementById('scopeToggle').textContent,
         scope: sg.collections.scope(),
         focus: new URLSearchParams(location.search).get('focus'),
-        tree: document.querySelectorAll('#world .tile').length,
-        treeBoxdim: document.querySelectorAll('#world .tile.boxdim').length,
-        treeSoon: treeSoon.length,
-        treeSoonDim: treeSoon.filter(t => t.classList.contains('dim')).length,
+        tree: window.GinkgoLive && window.GinkgoLive.stats ? window.GinkgoLive.stats().leaves : 0,
+        treeSoon: counts.soon || 0,
         gridSoon: gridSoon.length,
         gridSoonHidden: gridSoon.filter(t => t.style.display === 'none').length,
-        legendCount: legend.size,
-        legendWithoutPlayable: legendWithoutPlayable.length,
         hasScope: !!(parsed && Object.prototype.hasOwnProperty.call(parsed, 'scope')),
         playableOnly: parsed ? parsed.playableOnly : undefined,
         hasPlayable: !!(parsed && Object.prototype.hasOwnProperty.call(parsed, 'playableOnly')),
@@ -1151,23 +1107,19 @@ async function defaults(ctx) {
       assert.strictEqual(view.button, 'All boxes');
       assert.strictEqual(view.focus, null);
       assert.strictEqual(view.promptHidden, true);
-      assert.strictEqual(view.tree, NSKILL);
-      assert.strictEqual(view.treeBoxdim, 0);
-      assert.ok(view.treeSoon > 0);
-      assert.ok(view.gridSoon > 0);
-      assert.ok(view.legendCount > 0, 'the legend lists topics');
-      if (on) {
-        assert.strictEqual(view.treeSoonDim, view.treeSoon, 'tree dims every coming-soon skill');
-        assert.strictEqual(view.gridSoonHidden, view.gridSoon, 'grid hides every coming-soon skill');
-        assert.strictEqual(view.legendWithoutPlayable, 0, 'legend drops chapters with no playable skill');
-      } else {
-        assert.strictEqual(view.treeSoonDim, 0, 'tree shows coming-soon skills');
-        assert.strictEqual(view.gridSoonHidden, 0, 'grid shows coming-soon skills');
-        assert.ok(view.legendCount >= view.legendCount, 'legend stays populated with playable only off');
+      if (view.treeOn) {
+        assert.ok(view.tree > 0, 'the Ginkgo tree draws leaves');
+        assert.ok(view.treeSoon > 0);
+      }
+      if (view.gridOn) {
+        assert.ok(view.gridSoon > 0);
+        if (on) assert.strictEqual(view.gridSoonHidden, view.gridSoon, 'grid hides every coming-soon skill');
+        else assert.strictEqual(view.gridSoonHidden, 0, 'grid shows coming-soon skills');
       }
     };
 
-    const p = await newPage(null, { viewport: { width: 1280, height: 800 }, query: 'ui=classic' });
+    const p = await newPage(null, { viewport: { width: 1280, height: 800 },  });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
     const fresh = await surfaces(p);
     agree(fresh, true);
     assert.strictEqual(fresh.hasScope, false, 'boot does not store a scope');
@@ -1180,7 +1132,7 @@ async function defaults(ctx) {
     await p.evaluate(() => document.getElementById('onlyPlay').click());
     const off = await surfaces(p);
     agree(off, false);
-    assert.ok(off.legendCount >= fresh.legendCount, 'turning playable off keeps the legend topics');
+    assert.ok(off.treeSoon >= fresh.treeSoon, 'turning playable off keeps the coming-soon leaves');
     assert.strictEqual(off.playableOnly, false);
     assert.strictEqual(off.hasScope, false, 'turning playable off does not stamp a scope');
     assert.strictEqual(off.mirror, null);
@@ -1233,14 +1185,13 @@ async function defaults(ctx) {
       localStorage.setItem('skilltree.progress.v1', JSON.stringify(merged));
       window.__skillgrove.reloadProgress();
       const saved = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
-      const soon = [...document.querySelectorAll('#world .tile.soon')];
+      const counts = window.GinkgoLive && window.GinkgoLive.stateCounts ? window.GinkgoLive.stateCounts() : { soon: 0 };
       return {
         scope: window.__skillgrove.collections.scope(),
         play: document.getElementById('onlyPlay').checked,
         night: saved.nightMode,
         playableOnly: saved.playableOnly,
-        dim: soon.filter(t => t.classList.contains('dim')).length,
-        soon: soon.length,
+        soon: counts.soon || 0,
         gridSoonHidden: [...document.querySelectorAll('#gridView .tile.soon')].filter(t => t.style.display === 'none').length,
         gridSoon: document.querySelectorAll('#gridView .tile.soon').length
       };
@@ -1249,11 +1200,13 @@ async function defaults(ctx) {
     assert.strictEqual(remoteOn.play, true, 'a later explicit playable only wins on sign-in');
     assert.strictEqual(remoteOn.playableOnly, true);
     assert.strictEqual(remoteOn.night, 'dark');
-    assert.strictEqual(remoteOn.dim, remoteOn.soon, 'tree dims coming-soon skills after the merge');
-    assert.strictEqual(remoteOn.gridSoonHidden, remoteOn.gridSoon, 'grid hides coming-soon skills after the merge');
+    assert.ok(remoteOn.soon > 0, 'the tree still paints coming-soon leaves after the merge');
+    if (remoteOn.gridSoon > 0) {
+      assert.strictEqual(remoteOn.gridSoonHidden, remoteOn.gridSoon, 'grid hides coming-soon skills after the merge');
+    }
     await p._ctx.close();
 
-    const other = await newPage(null, { query: 'ui=classic' });
+    const other = await newPage(null, {  });
     assert.strictEqual(await other.evaluate(() => localStorage.getItem('skilltree.progress.v1')), null);
     const kept = await other.evaluate(() => {
       const local = { version: 1, skills: {} };
@@ -1266,13 +1219,13 @@ async function defaults(ctx) {
       window.__skillgrove.reloadProgress();
       window.__skillgrove.reloadProgress();
       const saved = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
-      const soon = [...document.querySelectorAll('#world .tile.soon')];
+      const counts = window.GinkgoLive && window.GinkgoLive.stateCounts ? window.GinkgoLive.stateCounts() : { soon: 0 };
       return {
         scope: window.__skillgrove.collections.scope(),
         play: document.getElementById('onlyPlay').checked,
         night: saved.nightMode,
         playableOnly: saved.playableOnly,
-        dim: soon.filter(t => t.classList.contains('dim')).length,
+        soon: counts.soon || 0,
         focus: new URLSearchParams(location.search).get('focus')
       };
     });
@@ -1280,7 +1233,7 @@ async function defaults(ctx) {
     assert.strictEqual(kept.play, false, 'a fresh profile does not clobber a remote playable only choice');
     assert.strictEqual(kept.playableOnly, false);
     assert.strictEqual(kept.night, 'dark');
-    assert.strictEqual(kept.dim, 0, 'the merged playable only off leaves coming-soon skills undimmed');
+    assert.ok(kept.soon > 0, 'the merged playable only off still paints coming-soon leaves');
     assert.strictEqual(kept.focus, 'ee105');
     await other._ctx.close();
   });

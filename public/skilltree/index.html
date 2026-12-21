@@ -29,7 +29,7 @@
 })();
 </script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="skilltree.css?v=0e15906d">
+<link rel="stylesheet" href="skilltree.css?v=037a9ac2">
 <link rel="stylesheet" href="vendor/mathquill/mathquill.css?v=0b3fed53">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
@@ -74,11 +74,9 @@
 </header>
 <main>
   <aside id="todoBook" aria-label="To-do list"></aside>
-  <div id="treeView" aria-label="Skill tree"><div id="world"><svg id="edges" aria-hidden="true"></svg></div>
-    <svg id="edgeHi" aria-hidden="true"></svg>
-    <details id="chLegend" aria-label="Topic colors"></details>
+  <div id="treeView" aria-label="Skill tree">
     <div class="zoomctl"><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button><button id="zFit" aria-label="Show whole tree" title="Whole tree">⤢</button><button id="zHome" aria-label="Back to the start" title="Back to the foundations (bottom of the tree)">⌂</button></div>
-    <div class="hint">Foundations at the bottom, growing upward · drag or scroll to pan · Ctrl/⌘ + scroll or +/− to zoom · click a tile · arrows point from a prerequisite up to the skill it unlocks</div>
+    <div class="hint">Foundations at the roots, growing along the branches · drag or scroll to pan · Ctrl/⌘ + scroll or +/− to zoom · tap a leaf</div>
   </div>
   <div id="gridView" hidden></div>
 </main>
@@ -88,7 +86,6 @@
   <div class="modal wide" id="treeScope" role="dialog" aria-modal="true" aria-labelledby="treeScopeTitle">
     <h2 id="treeScopeTitle">Tree scope</h2>
     <div id="treeScopeBody">
-      <button class="btn primary grp" id="btnGroup" type="button" aria-pressed="false"><span class="gi" aria-hidden="true">▦</span><span class="t">Group by course</span></button>
       <div class="hctl" id="hctl"></div>
     </div>
     <div class="acts"><button type="button" class="btn primary" id="treeScopeClose">Close</button></div>
@@ -177,7 +174,7 @@
 <script src="explainer-md.js?v=ffaa352a"></script>
 <script src="explainer-video.js?v=5ce97367"></script>
 <script src="tutor-core.js?v=06f6c9a5"></script>
-<script src="sky.js?v=37920881"></script>
+<script src="sky.js?v=8f8ed017"></script>
 <script src="music.js?v=bbb430c4"></script>
 <script src="vendor/jquery.min.js?v=fc9a93dd"></script>
 <script src="vendor/mathquill/mathquill.min.js?v=7712953d"></script>
@@ -186,38 +183,37 @@
 <template id="ginkgoAssets">
   <script src="ginkgo-icons.js?v=0f683924"></script>
   <script src="ginkgo-render.js?v=64b8fdb5"></script>
-  <script src="ginkgo-scale.js?v=a861f5f0"></script>
-  <script src="ginkgo-live.js?v=bc7c14c7"></script>
+  <script src="ginkgo-scale.js?v=d90768a5"></script>
+  <script src="ginkgo-live.js?v=216d57d8"></script>
   <a href="tree-shape.json?v=a1fbad1d"></a>
 </template>
 <script src="skilltree-data.js?v=55c97746"></script>
-<script src="skilltree-const.js?v=3346f271"></script>
+<script src="skilltree-const.js?v=8ff3c03a"></script>
 <script src="skilltree-progress.js?v=52c4a30a"></script>
 <script src="skilltree-helpers.js?v=7f51ee44"></script>
 <script src="skilltree-formula.js?v=b3aff5f3"></script>
-<script src="skilltree-layout.js?v=166bb103"></script>
-<script src="skilltree-tree.js?v=a29a5094"></script>
-<script src="skilltree-canvas.js?v=d73bf2b9"></script>
-<script src="skilltree-nav.js?v=901d3f13"></script>
-<script src="skilltree-grid.js?v=18314518"></script>
-<script src="skilltree-scope.js?v=4acb78e5"></script>
-<script src="skilltree-panel.js?v=b9e985f2"></script>
-<script src="skilltree-quiz.js?v=00f44626"></script>
+<script src="skilltree-layout.js?v=ffe11ba0"></script>
+<script src="skilltree-canvas.js?v=7e2fbf3b"></script>
+<script src="skilltree-nav.js?v=43629e66"></script>
+<script src="skilltree-grid.js?v=a0b49b1a"></script>
+<script src="skilltree-scope.js?v=fd47ca67"></script>
+<script src="skilltree-panel.js?v=2abbe2ec"></script>
+<script src="skilltree-quiz.js?v=084fd8fc"></script>
 <script src="skilltree-calc.js?v=78105223"></script>
 <script src="skilltree-modal.js?v=c3d3fa72"></script>
-<script src="skilltree-explainer.js?v=086a0cc4"></script>
-<script src="skilltree-plan.js?v=50b71cdf"></script>
-<script src="skilltree-io.js?v=2fdf47f0"></script>
+<script src="skilltree-explainer.js?v=05fd1486"></script>
+<script src="skilltree-plan.js?v=04104330"></script>
+<script src="skilltree-io.js?v=efb5455c"></script>
 <script src="skilltree-todo.js?v=f5934c0e"></script>
 <script src="skilltree-profile.js?v=0798e38a"></script>
-<script src="skilltree-feedback.js?v=480531fd"></script>
-<script src="skilltree-tour.js?v=ac8466db"></script>
+<script src="skilltree-feedback.js?v=9d69e667"></script>
+<script src="skilltree-tour.js?v=f1110fcf"></script>
 <script src="skilltree-exam.js?v=02a0564d"></script>
-<script src="skilltree-keys.js?v=b65c8491"></script>
+<script src="skilltree-keys.js?v=d47374c2"></script>
 <script src="skilltree-settings.js?v=8855e745"></script>
-<script src="skilltree-ginkgo.js?v=cc98c904"></script>
-<script src="skilltree-search.js?v=2b0a0a04"></script>
-<script src="skilltree.js?v=0be019b3"></script>
+<script src="skilltree-ginkgo.js?v=2f1b2cf1"></script>
+<script src="skilltree-search.js?v=35ff71c6"></script>
+<script src="skilltree.js?v=a171b81a"></script>
 <script src="telemetry.js"></script>
 <script src="tutor.js?v=7766b7c2"></script>
 </body>

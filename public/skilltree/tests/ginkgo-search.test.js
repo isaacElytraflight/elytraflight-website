@@ -220,7 +220,7 @@ async function search(ctx) {
     await p._ctx.close();
   });
 
-  await test('ginkgo phase 6 lazy DOM, 390x600 layout, and classic UI stay unchanged', async () => {
+  await test('ginkgo phase 6 lazy DOM and 390x600 layout', async () => {
     const p = await openGinkgoLive({ viewport: { width: 390, height: 600 } });
     assert.strictEqual(await searchRowCount(p), 0);
     const collapsed = await p.evaluate(() => document.documentElement.classList.contains('chrome-collapsed'));
@@ -259,26 +259,6 @@ async function search(ctx) {
     await p.waitForFunction(() => document.getElementById('ginkgoSearchBack').hidden);
     assert.strictEqual(await searchRowCount(p), 0, 'rows released after close');
     await p._ctx.close();
-
-    const classic = await newPage(null, { virtual: true, viewport: { width: 390, height: 600 }, query: 'ui=classic' });
-    await classic.waitForFunction(() => window.__skillgrove && window.__skillgrove.dom().places > 0);
-    const gate = await classic.evaluate(() => ({
-      ui: document.documentElement.dataset.ui || '',
-      btn: !!document.getElementById('ginkgoSearchBtn'),
-      back: !!document.getElementById('ginkgoSearchBack'),
-      rows: document.querySelectorAll('.ginkgo-search-row').length
-    }));
-    assert.strictEqual(gate.ui, '');
-    assert.strictEqual(gate.btn, false);
-    assert.strictEqual(gate.back, false);
-    assert.strictEqual(gate.rows, 0);
-    await classic.keyboard.press('/');
-    await classic.keyboard.down('Control');
-    await classic.keyboard.press('k');
-    await classic.keyboard.up('Control');
-    const after = await classic.evaluate(() => !!document.getElementById('ginkgoSearchBack'));
-    assert.strictEqual(after, false, 'classic UI does not open Ginkgo search');
-    await classic._ctx.close();
   });
 
   await test('ginkgo phase 6 search resets the active row, blocks dialogs, and returns from grid', async () => {

@@ -58,11 +58,11 @@ async function boot(ctx) {
     const boot = await p.evaluate(() => ({
       ui: document.documentElement.dataset.ui || '',
       leaves: window.GinkgoLive.stats().leaves,
-      tiles: document.querySelectorAll('#world .tile').length
+      world: !!document.getElementById('world')
     }));
     assert.strictEqual(boot.ui, 'ginkgo', 'plain / boots Ginkgo');
     assert.ok(boot.leaves > 0, 'a new profile draws Ginkgo leaves');
-    assert.strictEqual(boot.tiles, 0, 'the classic tree stays unmounted');
+    assert.strictEqual(boot.world, false, 'the classic tree stays unmounted');
     
     const title = await p.$eval('h1', e => e.textContent);
     assert.strictEqual(title, "Elytraflight's Skill Tree");

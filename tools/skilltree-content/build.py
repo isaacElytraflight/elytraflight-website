@@ -19,7 +19,6 @@ import json
 import hashlib
 import os
 import re
-import subprocess
 import sys
 import shutil
 from pathlib import Path
@@ -32,16 +31,6 @@ SRC = REPO / "skilltree"
 OUT = REPO / "public" / "skilltree"
 BANKS_OUT = OUT / "banks"
 EXPLAINERS_OUT = OUT / "explainers"
-
-def sync_layout_precompute() -> int:
-    """Write layout-precompute.json, then fail if its stored hash is stale."""
-    script = REPO / "tools" / "skilltree-content" / "write_layout_precompute.mjs"
-    subprocess.check_call(["node", str(script), "--write"])
-    check = subprocess.run(["node", str(script), "--check"], capture_output=True, text=True)
-    if check.returncode != 0:
-        sys.stderr.write(check.stderr or check.stdout or "layout-precompute.json stored hash is stale\n")
-        return 1
-    return 0
 
 def sha256_short(data: bytes, length: int = 8) -> str:
     return hashlib.sha256(data).hexdigest()[:length]
@@ -336,7 +325,6 @@ def main():
         print(f"Error: {msg}", file=sys.stderr)
     errors += len(video_errors)
     errors += stamp_ui_assets()
-    errors += sync_layout_precompute()
     if errors:
         print(f"Error: {errors} content problem(s)", file=sys.stderr)
         return 1

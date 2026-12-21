@@ -614,8 +614,8 @@
     return lowestBottom + GROUND_GAP;
   }
 
-  /* #world is transform-origin 0 0 and translate(pan) scale(s), which applies
-     scale first. A world y lands on screen at panY + worldY * scale. */
+  /* The live camera is translate(pan) then scale, so a world y lands on
+     screen at panY + worldY * scale. */
   function groundScreenY(worldY, panY, scale) {
     return panY + worldY * scale;
   }
