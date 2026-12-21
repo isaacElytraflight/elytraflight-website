@@ -58,6 +58,8 @@
   var docHoverBound = false;
   var svgRect = null;
   var sizeCache = null;
+  var panelOpenSeen = null;
+  var hostHeightCache = 0;
   var paintSize = null;
   var paintRaf = 0;
   var interacting = false;
@@ -138,6 +140,8 @@
   function invalidateSvgRect() {
     svgRect = null;
     sizeCache = null;
+    hostHeightCache = 0;
+    panelOpenSeen = null;
   }
 
   /** SVG client box, cached until the next layout invalidation. */
@@ -264,7 +268,9 @@
       el.setAttribute('aria-hidden', 'true');
     }
     if (el.parentNode !== host) host.insertBefore(el, host.firstChild);
-    var vh = host.clientHeight;
+    /* The cached height was read with the SVG box, before a snapshot hide
+       dirtied the tree. Reading clientHeight here would lay the SVG out again. */
+    var vh = hostHeightCache > 1 ? hostHeightCache : host.clientHeight;
     var screenY = groundLine();
     if (covered || !host.isConnected || host.hidden || vh < 2 || screenY == null || screenY >= vh) {
       el.hidden = true;
@@ -411,16 +417,32 @@
   }
 
   function clientSize() {
-    /* A zoom sweep already knows the box. Re-reading clientWidth there flushes
-       layout of the whole tree. Fit and home read the live box so a resize
-       cannot leave a stale camera. The paint that follows reuses that read. */
+    /* Re-reading clientWidth flushes layout of the whole tree. The cached box
+       stays valid until a resize, park, or cover clears it. Fit and home set
+       readLiveSize so a resize cannot leave a stale camera. */
     if (paintSize) return paintSize;
-    if (!readLiveSize && interacting && sizeCache) return sizeCache;
+    /* Opening the skill panel can shrink the SVG in the same turn. The
+       resize observer has not fired yet, so a cached box would center the
+       leaf on the old width. */
+    var dock = document.getElementById('panel');
+    var panelOpen = !!(dock && dock.classList.contains('open'));
+    if (panelOpenSeen !== null && panelOpenSeen !== panelOpen) {
+      sizeCache = null;
+      hostHeightCache = 0;
+      svgRect = null;
+    }
+    panelOpenSeen = panelOpen;
+    if (!readLiveSize && sizeCache) return sizeCache;
     var next = {
       w: Math.max(1, svg && svg.clientWidth || 1),
       h: Math.max(1, svg && svg.clientHeight || 1)
     };
     if (next.w > 1 && next.h > 1) sizeCache = next;
+    /* Record the host height in the same clean layout pass. placeGround
+       reuses it so a later camera paint does not flush the tree again. */
+    var host = api && api.host && api.host();
+    if (!host) host = document.getElementById('treeView');
+    if (host && host.clientHeight > 1) hostHeightCache = host.clientHeight;
     return next;
   }
 
@@ -461,13 +483,18 @@
   function scheduleZoomBitmap() {
     if (!svg || !model || covered || !root.GinkgoRender || !root.GinkgoRender.ensureZoomBitmap) return;
     /* A pan paint runs every frame. Capturing then would serialize the tree
-       on the gesture and the snapshot would be stale as soon as the camera moved. */
-    if ((drag && drag.moved) || wheelPanTimer) return;
+       on the gesture and the snapshot would be stale as soon as the camera moved.
+       An active pointer press holds capture too, so a queued timeout cannot
+       snapshot while the pointer is down. */
+    if (drag || wheelPanTimer) return;
     cancelZoomBitmap();
     var gen = zoomBitmapGen;
     zoomBitmapTimer = setTimeout(function () {
       zoomBitmapTimer = 0;
       if (gen !== zoomBitmapGen || covered || flying || zoomSettleTimer || !svg || !model) return;
+      /* A pan can start after this capture was queued. Serializing then would
+         snapshot a camera the gesture has already left. */
+      if (drag || wheelPanTimer) return;
       if (root.GinkgoRender.zoomBitmapVisible && root.GinkgoRender.zoomBitmapVisible(svg)) return;
       /* Recapture when the settled camera, tree, or progress no longer matches.
          A sweep still scales the snapshot captured for this same tree. */
@@ -640,15 +667,20 @@
 
   function fit() {
     cancelZoomSettle();
-    stopFly();
     crispHold = false;
     pressHit = null;
-    if (!model || !svg || covered) return;
+    if (!model || !svg || covered) {
+      stopFly();
+      return;
+    }
     var b = model.bounds;
     var pad = 48;
+    /* Measure before stopFly hides the zoom snapshot. That hide dirties the
+       tree, and the size read would otherwise lay the whole SVG out. */
     readLiveSize = true;
     var size = clientSize();
     readLiveSize = false;
+    stopFly();
     var bw = Math.max(1, b.maxX - b.minX);
     var bh = Math.max(1, b.maxY - b.minY);
     view.k = clamp(Math.min((size.w - pad * 2) / bw, (size.h - pad * 2) / bh), 0.05, 8);
@@ -663,14 +695,21 @@
 
   function home(preferSaved) {
     cancelZoomSettle();
-    stopFly();
     crispHold = false;
     pressHit = null;
-    if (preferSaved && restore()) return;
-    if (!model || !svg || covered) return;
+    if (preferSaved) {
+      stopFly();
+      if (restore()) return;
+    }
+    if (!model || !svg || covered) {
+      if (!preferSaved) stopFly();
+      return;
+    }
+    /* Same order as fit: measure before the snapshot hide dirties layout. */
     readLiveSize = true;
     var size = clientSize();
     readLiveSize = false;
+    if (!preferSaved) stopFly();
     var trunkH = model.trunk && model.trunk.height || 800;
     view.k = clamp(size.h * 0.62 / trunkH, 0.05, 8);
     view.x = size.w / 2;
@@ -782,6 +821,9 @@
 
   function cameraForBox(box) {
     if (!box || !svg) return null;
+    /* Scope flights use this path directly. Measure the live SVG so a stale
+       cache cannot frame the course against the previous viewport. */
+    invalidateSvgRect();
     var size = clientSize();
     var panel = panelOffset();
     var pad = 56;
@@ -798,6 +840,10 @@
   }
 
   function cameraFor(kind, id) {
+    /* A fly centers on the viewport the user sees now. Drop the cached box
+       so a resize or panel open in the previous turn cannot aim the camera
+       at the old width. */
+    invalidateSvgRect();
     if (kind === 'leaf') return leafCamera(anchorLeaf() || firstLeaf(id));
     return cameraForBox(clusterBox(kind, id));
   }
@@ -1307,6 +1353,9 @@
       drag = { x: view.x, y: view.y, k: view.k, cx: e.clientX, cy: e.clientY, moved: false };
       pinch = null;
       pressHit = hitAt(e.clientX, e.clientY);
+      /* A press can become a pan. Drop any capture already queued so the
+         timeout cannot serialize the tree after the camera starts moving. */
+      cancelZoomBitmap();
     } else if (pointerCount() === 2) {
       pinch = { dist: Math.max(1, pinchSpan()), k: view.k };
       drag = null;
@@ -1347,6 +1396,7 @@
     var dy = e.clientY - drag.cy;
     if (!drag.moved && Math.hypot(dx, dy) > TAP) {
       drag.moved = true;
+      cancelZoomBitmap();
       /* Take over at the camera the user has now. A finished fly, wheel, zoom,
          Fit, or Home may have moved it since the press. */
       if (flying || view.x !== drag.x || view.y !== drag.y || view.k !== drag.k) {
@@ -1394,6 +1444,8 @@
         paint();
       } else if (wasDrag || wasPinch) {
         flushInteractionPaint();
+      } else if (!flying) {
+        scheduleZoomBitmap();
       }
       setInteracting(false);
     } else if (pointerCount() === 1) {
@@ -1434,6 +1486,8 @@
         paint();
       } else if (moved) {
         flushInteractionPaint();
+      } else if (!flying) {
+        scheduleZoomBitmap();
       }
       setInteracting(false);
       noteHover(e);
@@ -1563,9 +1617,15 @@
     if (tryOverviewPan()) {
       if (wheelPanTimer) clearTimeout(wheelPanTimer);
       wheelPanTimer = setTimeout(endWheelPan, 160);
+      cancelZoomBitmap();
       rememberSoon();
       return;
     }
+    /* Scale LOD pans still paint every frame. Hold snapshot capture until the
+       wheel gesture ends, the same way a pointer pan does. */
+    if (wheelPanTimer) clearTimeout(wheelPanTimer);
+    wheelPanTimer = setTimeout(endWheelPan, 160);
+    cancelZoomBitmap();
     applyCamera();
     scheduleInteractionPaint();
     rememberSoon();
@@ -1597,6 +1657,12 @@
       }
       if (!covered && model) paint();
     };
+    /* Window resize must drop the size cache before the next camera read.
+       ResizeObserver is async, so a highlight in the same turn as a viewport
+       change would otherwise center on the previous box. */
+    window.addEventListener('resize', function () {
+      invalidateSvgRect();
+    });
     if (window.ResizeObserver) {
       var lastW = -1, lastH = -1;
       new ResizeObserver(function () {

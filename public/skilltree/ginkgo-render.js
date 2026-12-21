@@ -5488,7 +5488,17 @@
       state.hidWorld = false;
     }
     if (state && state.focusLeaf && state.focusLeaf.isConnected && document.activeElement !== state.focusLeaf) {
-      if (state.focusLeaf.focus) state.focusLeaf.focus({ preventScroll: true });
+      var active = document.activeElement;
+      var worldNow = svg && svg.querySelector('#treeWorld');
+      var band = worldNow && worldNow.dataset.lod;
+      var hiddenLeaf = state.focusLeaf.style.display === 'none'
+        || (band && band !== 'near' && state.focusLeaf.classList && state.focusLeaf.classList.contains('leaf')
+          && state.focusLeaf.getAttribute('data-keep') !== '1');
+      /* Restore focus only when the snapshot hid it. A Tab or click that moved
+         focus while the snapshot was up keeps the new target. A leaf that LOD
+         hid is no longer a keyboard stop. */
+      var focusLost = !active || active === document.body || active === document.documentElement;
+      if (!hiddenLeaf && focusLost && state.focusLeaf.focus) state.focusLeaf.focus({ preventScroll: true });
     }
     if (state) state.focusLeaf = null;
   }
@@ -5561,23 +5571,15 @@
       if (sparks[i].parentNode) sparks[i].parentNode.removeChild(sparks[i]);
     }
     /* The standalone SVG image does not get page CSS. Mid and far hide leaves
-       with a stylesheet rule, so bake that hide into the markup. */
-    var hiddenLeaves = [];
+       with a stylesheet rule, so bake that hide into the serialized markup
+       instead of writing display on every leaf. */
     var worldNode = svg.querySelector('#treeWorld');
     var band = worldNode && worldNode.dataset.lod;
-    if (band === 'mid' || band === 'far') {
-      var leafNodes = worldNode.querySelectorAll('.leaf');
-      for (var li = 0; li < leafNodes.length; li++) {
-        if (leafNodes[li].getAttribute('data-keep') === '1') continue;
-        hiddenLeaves.push({ node: leafNodes[li], display: leafNodes[li].style.display });
-        leafNodes[li].style.display = 'none';
-      }
-    }
+    var hideLeaves = (band === 'mid' || band === 'far')
+      ? '<style>.leaf:not([data-keep="1"]){display:none}</style>'
+      : '';
     var markup = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h
-      + '" viewBox="0 0 ' + w + ' ' + h + '">' + svg.innerHTML + '</svg>';
-    for (var hi = 0; hi < hiddenLeaves.length; hi++) {
-      hiddenLeaves[hi].node.style.display = hiddenLeaves[hi].display;
-    }
+      + '" viewBox="0 0 ' + w + ' ' + h + '">' + hideLeaves + svg.innerHTML + '</svg>';
     for (var r = 0; r < parked.length; r++) {
       var spot = parked[r];
       if (!spot.parent) continue;
@@ -5587,17 +5589,47 @@
     var token = state.token;
     var leafCanvas = svg.querySelector('#ginkgoLeafCanvas')
       || (svg.parentNode && svg.parentNode.querySelector('#ginkgoLeafCanvas'));
+    /* Copy leaf pixels now. The canvas can be repainted for a later camera
+       before the SVG raster finishes. */
+    var leafCopy = null;
+    if (leafCanvas && leafCanvas.style.display !== 'none' && leafCanvas.width > 0) {
+      leafCopy = document.createElement('canvas');
+      leafCopy.width = leafCanvas.width;
+      leafCopy.height = leafCanvas.height;
+      var leafCtx = leafCopy.getContext('2d');
+      if (leafCtx) leafCtx.drawImage(leafCanvas, 0, 0);
+      else leafCopy = null;
+    }
     var promise = rasterizeMarkup(markup, w, h, false).then(function (canvas) {
       if (state.token !== token) {
         canvas.width = 0;
         canvas.height = 0;
         return false;
       }
-      /* Overview leaves are painted on the viewport canvas, which SVG markup
-         does not contain. Copy those pixels onto the snapshot. */
-      if (leafCanvas && leafCanvas.style.display !== 'none' && leafCanvas.width > 0) {
-        var ctx = canvas.getContext('2d');
-        if (ctx) ctx.drawImage(leafCanvas, 0, 0, w, h);
+      /* Leaves sit under labels. Draw the captured leaf pixels first, then
+         the SVG raster, so wood and labels stay above the leaf canvas. */
+      if (!leafCopy) return canvas;
+      var stacked = document.createElement('canvas');
+      stacked.width = canvas.width;
+      stacked.height = canvas.height;
+      var stackCtx = stacked.getContext('2d');
+      if (!stackCtx) return canvas;
+      stackCtx.drawImage(leafCopy, 0, 0, stacked.width, stacked.height);
+      stackCtx.drawImage(canvas, 0, 0);
+      canvas.width = 0;
+      canvas.height = 0;
+      return stacked;
+    }).then(function (canvas) {
+      if (!canvas) return false;
+      if (state.token !== token) {
+        canvas.width = 0;
+        canvas.height = 0;
+        return false;
+      }
+      if (leafCopy) {
+        leafCopy.width = 0;
+        leafCopy.height = 0;
+        leafCopy = null;
       }
       if (slot.image && slot.image !== canvas) dropZoomCanvas(slot);
       slot.image = canvas;
