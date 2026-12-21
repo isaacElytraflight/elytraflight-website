@@ -545,8 +545,14 @@ function renderQuiz() {
     app.el('h2', { text: s.name }),
     app.el('span', { class: 'rbadge', id: 'rbadge', text: Q.mode === 'review' ? 'Review · no tier change' : (Q.mode === 'diagnostic' ? 'Placement' : label) }));
   if (Q.mode === 'challenge') qtop.append(app.todoAddButton('challenge', Q.id, { id: 'addTodoQuiz', compact: true }));
-  if (Q.mode === 'practice' || Q.mode === 'challenge') qtop.append(soundToggleButton());
-  qtop.append(app.musicControls(true));
+  qtop.append(app.el('button', {
+    type: 'button',
+    class: 'btn small',
+    id: 'quizSettingsBtn',
+    'aria-haspopup': 'dialog',
+    'aria-controls': 'settingsPanel',
+    onclick: () => { if (app.openSettings) app.openSettings(); }
+  }, 'Settings'));
   wrap.append(qtop);
   if (Q.result) { wrap.append(app.mountQuestionTools(null)); renderResult(wrap); quizEl.scrollTop = 0; return }
   const n = Q.items.length;
@@ -1049,6 +1055,8 @@ Object.defineProperty(app, "quizEl", {
 app.renderQuiz = renderQuiz;
 app.resetQuizCalculator = resetQuizCalculator;
 app.soundPrefOn = soundPrefOn;
+app.soundToggleButton = soundToggleButton;
+app.setSoundPref = setSoundPref;
 app.startDiagnostic = startDiagnostic;
 app.startQuiz = startQuiz;
 app.syncPlaceButton = syncPlaceButton;

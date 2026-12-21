@@ -141,9 +141,9 @@ function tourStepDefs() {
     },
     {
       id: 'prefs',
-      title: 'Night, music, and help',
-      body: 'Customize visuals and sound, open Tutorial to replay this tour, or report an issue.',
-      els() { return tourEls(['#nightMode', '#musicToggle', '#btnHelp', '#btnFeedback']); }
+      title: 'Night, settings, and help',
+      body: 'Customize visuals, open Settings for sound and sky location, replay this tour from Tutorial, or report an issue.',
+      els() { return tourEls(['#nightMode', '#settingsBtn', '#btnHelp', '#btnFeedback']); }
     }
   ];
 }

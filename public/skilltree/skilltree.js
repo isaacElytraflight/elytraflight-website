@@ -155,6 +155,7 @@ async function init() {
   if (scopeBtn) scopeBtn.addEventListener('click', e => { e.stopPropagation(); if (app.treeScopeOpen()) app.closeTreeScope(); else app.openTreeScope(); });
   const scopeClose = app.$('treeScopeClose');
   if (scopeClose) scopeClose.addEventListener('click', () => app.closeTreeScope());
+  if (app.bindSettings) app.bindSettings();
   window.addEventListener('resize', () => { app.syncViewport(); if (app.panelOpen()) app.placePanel(); app.refreshEdgeHi(); app.scheduleTreeCull(); if (app.calcState.open) app.drawCalc(); });
   app.watchWorldCamera();
   

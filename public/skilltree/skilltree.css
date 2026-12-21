@@ -399,6 +399,16 @@ body.static-view #chromeBar *{transition:none !important}
 /* Tree scope uses the same dialog as Study Plan, and stays mounted while hidden.
    The body scrolls; Close stays on screen. The course list is in that scroll,
    not a flyout, so a phone can reach the bottom and still dismiss the dialog. */
+#settingsBack{position:fixed;inset:0;background:rgba(29,36,51,.45);z-index:85;display:grid;place-items:center;padding:20px}
+#settingsPanel.modal{display:flex;flex-direction:column;max-height:min(88vh,100%);overflow:hidden;max-width:min(520px,100%)}
+#settingsBody{overflow:auto;min-height:0;display:flex;flex-direction:column;gap:14px}
+.settings-section h3{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.settings-sound{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.settings-privacy{margin:0 0 8px;color:var(--ink2);font-size:13px}
+#settingsMap{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;cursor:crosshair;background:#c5e4f5;touch-action:manipulation}
+.settings-coords{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
+.settings-coords input{width:96px;padding:4px 6px}
+#settingsPanel .acts{flex:none}
 #treeScopeBack{position:fixed;inset:0;background:rgba(29,36,51,.45);z-index:80;display:grid;place-items:center;padding:20px}
 #quiz.open ~ #treeScopeBack{z-index:40}
 #treeScope.modal{display:flex;flex-direction:column;max-height:min(88vh,100%);overflow:hidden}
@@ -411,6 +421,8 @@ body.static-view #chromeBar *{transition:none !important}
 @media (max-width:768px){
   #treeScopeBack{padding:10px;align-items:start}
   #treeScope.modal{max-height:calc(100dvh - 20px)}
+  #settingsBack{padding:10px;align-items:start}
+  #settingsPanel.modal{max-height:calc(100dvh - 20px)}
 }
 .modal .pintro{margin:0 0 8px;color:var(--ink2);font-size:13.5px}
 .modal .prow2{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0}

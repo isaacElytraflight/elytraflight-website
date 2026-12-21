@@ -157,7 +157,7 @@ async function guided(ctx) {
       progress: JSON.parse(localStorage.getItem('skilltree.progress.v1')),
       ui: JSON.parse(localStorage.getItem('skilltree.ui.v1')),
       night: document.getElementById('nightMode').value,
-      music: document.getElementById('musicToggle').getAttribute('aria-pressed')
+      music: String((JSON.parse(localStorage.getItem('skilltree.progress.v1') || 'null') || {}).musicOn !== false)
     }));
     assert.strictEqual(stored.progress.legacyKeep, true);
     assert.strictEqual(stored.progress.nightMode, 'dark');
@@ -270,11 +270,11 @@ async function guided(ctx) {
   });
 
   const phoneTour = { width: 390, height: 600 };
-  const tourTitles = ['Skill tree', 'Tree scope', 'Find my current skill level', 'Profile and to-do', 'Night, music, and help'];
+  const tourTitles = ['Skill tree', 'Tree scope', 'Find my current skill level', 'Profile and to-do', 'Night, settings, and help'];
   const tourTargets = {
     'Tree scope': ['#treeScopeBtn'],
     'Find my current skill level': ['#btnPlace'],
-    'Night, music, and help': ['#nightMode', '#musicToggle', '#btnHelp', '#btnFeedback']
+    'Night, settings, and help': ['#nightMode', '#settingsBtn', '#btnHelp', '#btnFeedback']
   };
 
   async function assertPhoneTourStep(p, title) {
@@ -328,7 +328,7 @@ async function guided(ctx) {
     assert.strictEqual(opened.expanded, 'true');
     assert.strictEqual(opened.label, 'Hide toolbar');
     assert.strictEqual(opened.pref, true, 'opening the tour does not write chromeCollapsed');
-    const visible = await done.evaluate(() => ['#treeScopeBtn', '#btnPlace', '#nightMode', '#musicToggle', '#btnHelp', '#btnFeedback'].every(sel => {
+    const visible = await done.evaluate(() => ['#treeScopeBtn', '#btnPlace', '#nightMode', '#settingsBtn', '#btnHelp', '#btnFeedback'].every(sel => {
       const r = document.querySelector(sel).getBoundingClientRect();
       return r.width > 2 && r.height > 2 && r.top >= 0 && r.bottom <= window.innerHeight;
     }));
@@ -484,7 +484,7 @@ async function guided(ctx) {
     await p.waitForSelector('#tourCard');
     assert.strictEqual((await chromeSnap(p)).collapsed, false);
     assert.strictEqual((await chromeSnap(p)).pref, true);
-    const titles = ['Skill tree', 'Tree scope', 'Find my current skill level', 'Profile and to-do', 'Night, music, and help'];
+    const titles = ['Skill tree', 'Tree scope', 'Find my current skill level', 'Profile and to-do', 'Night, settings, and help'];
     for (let i = 0; i < titles.length; i++) {
       const frame = await tourFrame(p);
       assert.strictEqual(frame.title, titles[i], frame.step);
@@ -505,7 +505,7 @@ async function guided(ctx) {
       assert.strictEqual(clipped, true, titles[i] + ' card clips its buttons');
       if (i < titles.length - 1) await p.click('#tourNext');
     }
-    const visible = await p.evaluate(() => ['#treeScopeBtn', '#btnPlace', '#nightMode', '#musicToggle', '#btnHelp', '#btnFeedback'].every(sel => {
+    const visible = await p.evaluate(() => ['#treeScopeBtn', '#btnPlace', '#nightMode', '#settingsBtn', '#btnHelp', '#btnFeedback'].every(sel => {
       const r = document.querySelector(sel).getBoundingClientRect();
       return r.width > 2 && r.height > 2 && r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth;
     }));

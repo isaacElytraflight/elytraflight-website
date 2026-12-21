@@ -26,6 +26,7 @@ function setupKeyboard() {
       if (app.cloneLayer && app.cloneLayer.querySelector('.clone-menu')) { app.closeCloneMenu(); return; }
       const openFlag = document.querySelector('.qflag-form:not([hidden])');
       if (app.mb.classList.contains('open')) app.closeModal();
+      else if (app.settingsOpen && app.settingsOpen()) app.closeSettings();
       else if (app.ginkgoSearchOpen && app.ginkgoSearchOpen()) app.closeGinkgoSearch();
       else if (app.treeScopeOpen()) app.closeTreeScope();
       else if (app.ginkgoCourseOpen && app.ginkgoCourseOpen()) app.closeGinkgoCourse();

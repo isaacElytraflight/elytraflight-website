@@ -252,7 +252,9 @@ function moonCanvas(ops) {
         fill() { ops.push({ op: 'fill', fillStyle: this.fillStyle }); },
         clip() {},
         save() {},
-        restore() {}
+        restore() {},
+        translate() {},
+        rotate() { ops.push({ op: 'rotate' }); }
       };
     }
   };
@@ -344,7 +346,9 @@ function skyNode(tag) {
         arc() { node.ops.push('arc'); },
         ellipse() {},
         fill() { node.ops.push('fill'); },
-        clip() {}
+        clip() {},
+        translate() {},
+        rotate() { node.ops.push('rotate'); }
       };
     };
   }
@@ -386,6 +390,98 @@ test('ground y tracks the lowest skill and follows pan and zoom', () => {
   near(Sky.groundScreenY(box.top, panY + 40, 1), panY + 40 + box.top, 0.001, 'pan');
   near(Sky.groundScreenY(box.top, panY, 0.5), panY + box.top * 0.5, 0.001, 'zoom');
   near(Sky.groundScreenY(box.top, panY, 0.25) - Sky.groundScreenY(box.top, panY + 10, 0.25), -10, 0.001, 'pan is in screen pixels');
+});
+
+function angleDelta(a, b) {
+  const d = Math.abs(a - b) % 360;
+  return Math.min(d, 360 - d);
+}
+
+function installMemoryStorage() {
+  if (typeof localStorage !== 'undefined') return;
+  const store = Object.create(null);
+  global.localStorage = {
+    getItem(key) { return Object.prototype.hasOwnProperty.call(store, key) ? store[key] : null; },
+    setItem(key, value) { store[key] = String(value); },
+    removeItem(key) { delete store[key]; }
+  };
+}
+
+test('observer location clamps, defaults, and stays in localStorage', () => {
+  installMemoryStorage();
+  localStorage.removeItem(Sky.LOCATION_KEY);
+  const fallback = Sky.observer(new Date('2024-06-21T12:00:00Z'));
+  near(fallback.lat, Sky.LAT, 0.001, 'default lat');
+  assert.strictEqual(fallback.source, 'default');
+  near(Sky.clampLat(120), 90, 0.001, 'lat clamp high');
+  near(Sky.clampLat(-120), -90, 0.001, 'lat clamp low');
+  near(Sky.clampLon(190), -170, 0.001, 'lon wrap');
+  const stored = Sky.setObserver(37.87, -122.27);
+  near(stored.lat, 37.87, 0.001, 'berkeley lat');
+  near(stored.lon, -122.27, 0.001, 'berkeley lon');
+  const again = Sky.observer();
+  near(again.lat, 37.87, 0.001, 'stored lat');
+  assert.strictEqual(again.source, 'stored');
+  const raw = JSON.parse(localStorage.getItem(Sky.LOCATION_KEY));
+  near(raw.lat, 37.87, 0.001, 'localStorage lat');
+  assert.ok(!('progress' in raw), 'location record is not a progress blob');
+  localStorage.removeItem(Sky.LOCATION_KEY);
+});
+
+test('sunrise and sunset follow the observer coordinates', () => {
+  const tropic = Sky.sunTimes(2024, 6, 21, 23.44, 0);
+  const berkeley = Sky.sunTimes(2024, 6, 21, 37.87, -122.27);
+  const sydney = Sky.sunTimes(2024, 6, 21, -33.87, 151.21);
+  nearTime(berkeley.sunrise, '2024-06-21T12:48:00Z', 8);
+  nearTime(berkeley.sunset, '2024-06-22T03:35:00Z', 8);
+  assert.ok(berkeley.sunset - berkeley.sunrise > tropic.sunset - tropic.sunrise, 'Berkeley June day is longer than the tropic');
+  assert.ok(sydney.sunset - sydney.sunrise < tropic.sunset - tropic.sunrise, 'Sydney June day is shorter than the tropic');
+  const noonUtc = new Date('2024-06-21T20:00:00Z');
+  const berkeleySky = Sky.skyAt(noonUtc, 37.87, -122.27);
+  const sydneySky = Sky.skyAt(noonUtc, -33.87, 151.21);
+  assert.strictEqual(berkeleySky.phase, 'day');
+  assert.ok(sydneySky.phase === 'night' || sydneySky.phase === 'sunset' || sydneySky.alt < 0, 'Sydney is past sunset at 20:00 UTC in June');
+  const moved = Sky.sunAltAz(noonUtc, 37.87, -122.27);
+  const tropicNoon = Sky.sunAltAz(noonUtc, 23.44, 0);
+  assert.ok(Math.abs(moved.az - tropicNoon.az) > 20, 'longitude changes solar azimuth');
+});
+
+test('moon bright limb faces the sun across phases and latitudes', () => {
+  const sites = [
+    { lat: 37.87, lon: -122.27, name: 'Berkeley' },
+    { lat: -33.87, lon: 151.21, name: 'Sydney' },
+    { lat: 0, lon: 0, name: 'equator' },
+    { lat: 51.5, lon: -0.12, name: 'London' }
+  ];
+  const dates = [
+    '2024-01-18T06:00:00Z',
+    '2024-03-17T12:00:00Z',
+    '2024-06-22T01:08:00Z',
+    '2024-09-24T18:00:00Z',
+    '2024-12-08T22:00:00Z'
+  ];
+  sites.forEach(site => {
+    dates.forEach(iso => {
+      const date = new Date(iso);
+      const limb = Sky.moonBrightLimb(date, site.lat, site.lon);
+      const moon = Sky.moonAltAz(date, site.lat, site.lon);
+      if (!Sky.moonShown(moon.elongation)) return;
+      const towardSun = Sky.moonSunZenithAngle(limb.sunAlt, limb.sunAz, limb.moonAlt, limb.moonAz);
+      assert.ok(angleDelta(limb.zenithAngle, towardSun) < 12, site.name + ' ' + iso + ' limb ' + limb.zenithAngle.toFixed(1) + ' vs sun ' + towardSun.toFixed(1));
+      assert.ok(angleDelta(limb.skyZenithAngle, towardSun) < 0.01, 'sky zenith matches moon-to-sun');
+      const northish = Sky.moonBrightLimb(date, 37.87, site.lon);
+      const southish = Sky.moonBrightLimb(date, -33.87, site.lon);
+      if (Sky.moonShown(moon.elongation) && Math.abs(northish.parallacticAngle - southish.parallacticAngle) > 5) {
+        assert.ok(angleDelta(northish.zenithAngle, southish.zenithAngle) > 2, 'parallactic angle changes the local limb with latitude');
+      }
+    });
+  });
+  const waxing = Sky.moonBrightLimb(new Date('2024-03-17T12:00:00Z'), 37.87, -122.27);
+  assert.ok(Number.isFinite(waxing.positionAngle), 'bright-limb position angle');
+  assert.ok(Number.isFinite(waxing.parallacticAngle), 'parallactic angle');
+  const ops = [];
+  Sky.renderMoon(moonCanvas(ops), 0.2, false, waxing.rotation);
+  assert.ok(ops.some(op => op.op === 'rotate'), 'rendered moon applies the bright-limb rotation');
 });
 
 test('night mode merge keeps the later save', () => {

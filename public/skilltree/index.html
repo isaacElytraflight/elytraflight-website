@@ -66,6 +66,7 @@
       <a class="btn" id="btnProfile" href="/profile/me">Profile</a>
       <button type="button" class="btn primary" id="treeScopeBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="treeScope">Tree scope</button>
       <button class="btn" id="btnHelp" type="button" aria-label="Tutorial">Tutorial</button>
+      <button type="button" class="btn" id="settingsBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="settingsPanel">Settings</button>
       <input type="file" id="fileIn" accept=".json,application/json" class="sr" tabindex="-1" aria-label="Import progress file">
     </div>
   </div>
@@ -94,6 +95,13 @@
   </div>
 </div>
 <div id="modalBack"><div class="modal" role="dialog" aria-modal="true" id="modal"></div></div>
+<div id="settingsBack" hidden>
+  <div class="modal" id="settingsPanel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <h2 id="settingsTitle">Settings</h2>
+    <div id="settingsBody"></div>
+    <div class="acts"><button type="button" class="btn primary" id="settingsClose">Close</button></div>
+  </div>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="profilePage" hidden>
   <div class="profile-card" id="profileCard">
@@ -204,6 +212,7 @@
 <script src="skilltree-tour.js?v=61a04f78"></script>
 <script src="skilltree-exam.js?v=f96e320d"></script>
 <script src="skilltree-keys.js?v=1fe70b08"></script>
+<script src="skilltree-settings.js?v=00000000"></script>
 <script src="skilltree-ginkgo.js?v=16451275"></script>
 <script src="skilltree-search.js?v=7d3e7a4b"></script>
 <script src="skilltree.js?v=650f02da"></script>

@@ -724,4 +724,250 @@ async function banner(ctx) {
   });
 }
 
-module.exports = { header, toolbar, banner };
+async function settings(ctx) {
+  const {
+    assert,
+    sleep,
+    newPage,
+    test,
+    BASE_URL,
+  } = ctx;
+
+  async function openSettings(p) {
+    await p.click('#settingsBtn');
+    await p.waitForSelector('#settingsPanel', { timeout: 10000 });
+    await p.waitForSelector('#settingsMap', { timeout: 10000 });
+  }
+
+  await test('settings popup opens, closes, and Escape dismisses it', async () => {
+    const p = await newPage();
+    assert.strictEqual(await p.$('#settingsMap'), null, 'settings DOM stays unbuilt until open');
+    await openSettings(p);
+    const opened = await p.evaluate(() => ({
+      hidden: document.getElementById('settingsBack').hidden,
+      expanded: document.getElementById('settingsBtn').getAttribute('aria-expanded'),
+      title: document.getElementById('settingsTitle').textContent,
+      bodyKids: document.getElementById('settingsBody').children.length,
+      music: !!document.getElementById('musicToggle'),
+      sound: !!document.getElementById('soundToggle')
+    }));
+    assert.strictEqual(opened.hidden, false);
+    assert.strictEqual(opened.expanded, 'true');
+    assert.strictEqual(opened.title, 'Settings');
+    assert.ok(opened.bodyKids >= 2, JSON.stringify(opened));
+    assert.strictEqual(opened.music, true);
+    assert.strictEqual(opened.sound, true);
+    await p.keyboard.press('Escape');
+    const closed = await p.evaluate(() => ({
+      hidden: document.getElementById('settingsBack').hidden,
+      expanded: document.getElementById('settingsBtn').getAttribute('aria-expanded'),
+      bodyKids: document.getElementById('settingsBody').children.length,
+      map: !!document.getElementById('settingsMap')
+    }));
+    assert.strictEqual(closed.hidden, true);
+    assert.strictEqual(closed.expanded, 'false');
+    assert.strictEqual(closed.bodyKids, 0);
+    assert.strictEqual(closed.map, false);
+    await openSettings(p);
+    await p.click('#settingsClose');
+    assert.strictEqual(await p.$eval('#settingsBack', el => el.hidden), true);
+    await openSettings(p);
+    await p.keyboard.press('Escape');
+    assert.strictEqual(await p.$eval('#settingsBack', el => el.hidden), true, 'a second Escape close still works');
+    await p._ctx.close();
+  });
+
+  await test('settings sound controls keep music and mute behavior', async () => {
+    const p = await newPage();
+    await openSettings(p);
+    const initial = await p.evaluate(() => ({
+      music: document.getElementById('musicToggle').textContent,
+      volume: document.getElementById('musicVolume').value,
+      sound: document.getElementById('soundToggle').textContent,
+      musicOn: (JSON.parse(localStorage.getItem('skilltree.progress.v1') || 'null') || {}).musicOn
+    }));
+    assert.strictEqual(initial.music, 'Music on');
+    assert.strictEqual(initial.volume, '70');
+    assert.strictEqual(initial.sound, 'Sound on');
+    assert.ok(initial.musicOn == null);
+    await p.click('#musicToggle');
+    await p.$eval('#musicVolume', el => {
+      el.value = '40';
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await p.click('#soundToggle');
+    const changed = await p.evaluate(() => ({
+      musicOn: JSON.parse(localStorage.getItem('skilltree.progress.v1')).musicOn,
+      volume: JSON.parse(localStorage.getItem('skilltree.progress.v1')).musicVolume,
+      sound: JSON.parse(localStorage.getItem('skilltree.ui.v1')).sound
+    }));
+    assert.strictEqual(changed.musicOn, false);
+    assert.strictEqual(changed.volume, 0.4);
+    assert.strictEqual(changed.sound, false);
+    await p._ctx.close();
+  });
+
+  await test('settings map pin syncs with latitude and longitude', async () => {
+    const p = await newPage();
+    await openSettings(p);
+    await p.$eval('#settingsLat', el => {
+      el.value = '37.87';
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await p.$eval('#settingsLon', el => {
+      el.value = '-122.27';
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    const typed = await p.evaluate(() => {
+      const pin = document.getElementById('settingsMapPin');
+      return {
+        lat: document.getElementById('settingsLat').value,
+        lon: document.getElementById('settingsLon').value,
+        cx: Number(pin.getAttribute('cx')),
+        cy: Number(pin.getAttribute('cy')),
+        observer: window.SkillgroveSky.observer()
+      };
+    });
+    assert.strictEqual(typed.lat, '37.87');
+    assert.strictEqual(typed.lon, '-122.27');
+    assert.ok(Math.abs(typed.cx - ((-122.27 + 180) / 360) * 360) < 0.2, JSON.stringify(typed));
+    assert.ok(Math.abs(typed.cy - ((90 - 37.87) / 180) * 180) < 0.2, JSON.stringify(typed));
+    assert.ok(Math.abs(typed.observer.lat - 37.87) < 0.01);
+    const map = await p.$('#settingsMap');
+    const box = await map.boundingBox();
+    await p.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.5);
+    const clicked = await p.evaluate(() => ({
+      lat: Number(document.getElementById('settingsLat').value),
+      lon: Number(document.getElementById('settingsLon').value),
+      observer: window.SkillgroveSky.observer()
+    }));
+    assert.ok(Math.abs(clicked.lat) < 3, JSON.stringify(clicked));
+    assert.ok(Math.abs(clicked.lon) < 3, JSON.stringify(clicked));
+    assert.ok(Math.abs(clicked.observer.lat - clicked.lat) < 0.05);
+    await p._ctx.close();
+  });
+
+  await test('settings location stays local across reload and out of progress', async () => {
+    const p = await newPage();
+    await openSettings(p);
+    await p.$eval('#settingsLat', el => {
+      el.value = '51.50';
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await p.$eval('#settingsLon', el => {
+      el.value = '-0.12';
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    const stored = await p.evaluate(() => {
+      const progress = JSON.parse(localStorage.getItem('skilltree.progress.v1') || 'null') || {};
+      const location = JSON.parse(localStorage.getItem('skilltree.sky.location.v1') || 'null');
+      return {
+        location: location,
+        progressKeys: Object.keys(progress),
+        progressText: JSON.stringify(progress)
+      };
+    });
+    assert.ok(Math.abs(stored.location.lat - 51.5) < 0.01, JSON.stringify(stored.location));
+    assert.ok(Math.abs(stored.location.lon + 0.12) < 0.01, JSON.stringify(stored.location));
+    assert.ok(!stored.progressKeys.includes('lat') && !stored.progressKeys.includes('lon') && !stored.progressKeys.includes('location'));
+    assert.ok(stored.progressText.indexOf('51.5') < 0, 'progress does not carry the observer latitude');
+    await p.reload({ waitUntil: 'networkidle0' });
+    await p.waitForSelector('#settingsBtn', { timeout: 10000 });
+    const reloaded = await p.evaluate(() => window.SkillgroveSky.observer());
+    assert.ok(Math.abs(reloaded.lat - 51.5) < 0.01);
+    assert.strictEqual(reloaded.source, 'stored');
+    await p._ctx.close();
+  });
+
+  await test('settings location immediately updates classic and ginkgo sky', async () => {
+    async function skySnap(p) {
+      return p.evaluate(() => {
+        const Sky = window.SkillgroveSky;
+        const date = new Date('2024-06-21T20:00:00Z');
+        Sky.setClock(date);
+        const place = Sky.observer(date);
+        const sky = Sky.skyAt(date, place.lat, place.lon);
+        const limb = Sky.moonBrightLimb(date, place.lat, place.lon);
+        return {
+          lat: place.lat,
+          lon: place.lon,
+          phase: sky.phase,
+          alt: sky.alt,
+          az: sky.az,
+          limb: limb.zenithAngle,
+          htmlPhase: document.documentElement.classList.contains('sky-day') ? 'day'
+            : document.documentElement.classList.contains('sky-night') ? 'night'
+            : document.documentElement.classList.contains('sky-sunrise') ? 'sunrise' : 'sunset',
+          moonLimb: (document.getElementById('skyMoon') || {}).dataset
+            ? document.getElementById('skyMoon').dataset.limbZenith
+            : ''
+        };
+      });
+    }
+
+    const classic = await newPage();
+    await classic.evaluate(() => window.SkillgroveSky.setClock('2024-06-21T20:00:00Z'));
+    const before = await skySnap(classic);
+    await openSettings(classic);
+    await classic.$eval('#settingsLat', el => {
+      el.value = '-33.87';
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await classic.$eval('#settingsLon', el => {
+      el.value = '151.21';
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    const after = await skySnap(classic);
+    assert.ok(Math.abs(after.lat + 33.87) < 0.01, JSON.stringify(after));
+    assert.ok(Math.abs(after.az - before.az) > 20 || after.phase !== before.phase, 'classic sky follows the new coordinates ' + JSON.stringify({ before: before, after: after }));
+    assert.strictEqual(after.htmlPhase, after.phase);
+    await classic._ctx.close();
+
+    const ginkgo = await newPage(null, { viewport: { width: 1280, height: 800 } });
+    await ginkgo.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'networkidle0', timeout: 30000 });
+    await ginkgo.waitForFunction(() => window.GinkgoLive && window.SkillgroveSky && document.getElementById('skySun'), { timeout: 20000 });
+    await ginkgo.evaluate(() => window.SkillgroveSky.setClock('2024-06-21T20:00:00Z'));
+    const gBefore = await skySnap(ginkgo);
+    await openSettings(ginkgo);
+    await ginkgo.$eval('#settingsLat', el => {
+      el.value = '37.87';
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await ginkgo.$eval('#settingsLon', el => {
+      el.value = '-122.27';
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    const gAfter = await skySnap(ginkgo);
+    assert.ok(Math.abs(gAfter.lat - 37.87) < 0.01, JSON.stringify(gAfter));
+    assert.ok(Math.abs(gAfter.az - gBefore.az) > 20 || gAfter.phase !== gBefore.phase, 'ginkgo sky follows the new coordinates');
+    assert.strictEqual(gAfter.htmlPhase, gAfter.phase);
+    await ginkgo._ctx.close();
+  });
+
+  await test('settings popup fits a 390 by 600 phone', async () => {
+    const p = await newPage(null, { viewport: { width: 390, height: 600, isMobile: true, hasTouch: true } });
+    if (await p.evaluate(() => document.documentElement.classList.contains('chrome-collapsed'))) await p.click('#chromeToggle');
+    await openSettings(p);
+    const fit = await p.evaluate(() => {
+      const panel = document.getElementById('settingsPanel').getBoundingClientRect();
+      const map = document.getElementById('settingsMap').getBoundingClientRect();
+      const privacy = document.getElementById('settingsPrivacy').textContent;
+      return {
+        panel: { l: panel.left, r: panel.right, t: panel.top, b: panel.bottom, w: panel.width, h: panel.height },
+        mapW: map.width,
+        privacy: privacy,
+        doc: document.documentElement.scrollWidth <= window.innerWidth + 2,
+        vw: innerWidth,
+        vh: innerHeight
+      };
+    });
+    assert.ok(fit.panel.l >= -1 && fit.panel.r <= fit.vw + 1, JSON.stringify(fit));
+    assert.ok(fit.panel.t >= -1 && fit.panel.b <= fit.vh + 1, JSON.stringify(fit));
+    assert.ok(fit.mapW > 200, JSON.stringify(fit));
+    assert.ok(fit.privacy.indexOf('only stored locally') >= 0);
+    assert.strictEqual(fit.doc, true);
+    await p._ctx.close();
+  });
+}
+
+module.exports = { header, toolbar, banner, settings };

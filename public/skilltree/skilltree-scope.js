@@ -444,7 +444,7 @@ function buildControls() {
   }
   const row = document.querySelector('#appHeader .hright') || document.querySelector('#appHeader .hrow');
   document.querySelectorAll('#appHeader .pref-cluster').forEach(n => n.remove());
-  if (row) row.append(app.el('span', { class: 'pref-cluster' }, nightModeControl(), app.musicControls(false)));
+  if (row) row.append(app.el('span', { class: 'pref-cluster' }, nightModeControl()));
   if (app.treeScopeOpen && app.treeScopeOpen()) ensureScopeCourseRows();
   syncScopePicker();
   syncFocusPrompt();

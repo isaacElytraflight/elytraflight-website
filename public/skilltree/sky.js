@@ -1,6 +1,8 @@
 /* Live sky: NOAA solar position (low precision, about a minute) and a compact
-   lunar theory. The observer is on the Tropic of Cancer; longitude comes from
-   the device time zone. No network. Works in the browser and in Node. */
+   lunar theory. The default observer is on the Tropic of Cancer; longitude
+   comes from the device time zone. A stored latitude/longitude overrides that
+   default and stays in localStorage only. No network. Works in the browser
+   and in Node. */
 (function (root, factory) {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -12,6 +14,7 @@
   const RAD = Math.PI / 180;
   const DEG = 180 / Math.PI;
   const LAT = 23.44;
+  const LOCATION_KEY = 'skilltree.sky.location.v1';
   const HORIZON = 50;
   /* Grass sits this far, in world pixels, under the bottom of the lowest skill.
      It is not the screen horizon above: that line stays HORIZON px from the
@@ -33,6 +36,26 @@
     return ((deg % 360) + 360) % 360;
   }
 
+  function wrap180(deg) {
+    const w = wrap(deg);
+    return w > 180 ? w - 360 : w;
+  }
+
+  function clampLat(lat) {
+    if (lat == null || lat === '') return null;
+    const n = Number(lat);
+    if (!Number.isFinite(n)) return null;
+    return Math.max(-90, Math.min(90, n));
+  }
+
+  function clampLon(lon) {
+    if (lon == null || lon === '') return null;
+    const n = Number(lon);
+    if (!Number.isFinite(n)) return null;
+    const wrapped = wrap(n + 180) - 180;
+    return wrapped === -180 ? 180 : wrapped;
+  }
+
   function julianDay(date) {
     return date.getTime() / 86400000 + 2440587.5;
   }
@@ -44,6 +67,49 @@
   /* Longitude east of Greenwich, from a JS timezone offset (minutes). */
   function longitudeFromOffset(offsetMinutes) {
     return -offsetMinutes / 4;
+  }
+
+  /* Default observer: Tropic of Cancer, longitude from the device time zone. */
+  function defaultObserver(date) {
+    const when = date || new Date();
+    return {
+      lat: LAT,
+      lon: longitudeFromOffset(when.getTimezoneOffset()),
+      source: 'default'
+    };
+  }
+
+  /* Stored coordinates, or null when unset or unreadable. Never reads progress. */
+  function readStoredObserver() {
+    try {
+      if (typeof localStorage === 'undefined') return null;
+      const raw = JSON.parse(localStorage.getItem(LOCATION_KEY) || 'null');
+      const lat = clampLat(raw && raw.lat);
+      const lon = clampLon(raw && raw.lon);
+      if (lat == null || lon == null) return null;
+      return { lat: lat, lon: lon, source: 'stored' };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /* Active observer for sky calculations. Stored coordinates win over the default. */
+  function observer(date) {
+    return readStoredObserver() || defaultObserver(date);
+  }
+
+  /* Persist a clamped observer in localStorage and refresh the live sky. */
+  function setObserver(lat, lon) {
+    const nextLat = clampLat(lat);
+    const nextLon = clampLon(lon);
+    if (nextLat == null || nextLon == null) return observer();
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(LOCATION_KEY, JSON.stringify({ lat: nextLat, lon: nextLon }));
+      }
+    } catch (e) { /* private mode can throw */ }
+    if (mounted) tick();
+    return { lat: nextLat, lon: nextLon, source: 'stored' };
   }
 
   function geomMeanLong(t) {
@@ -199,6 +265,110 @@
     const ra = Math.atan2(Math.sin(lon) * Math.cos(eps) - Math.tan(lat) * Math.sin(eps), Math.cos(lon));
     const dec = Math.asin(Math.sin(lat) * Math.cos(eps) + Math.cos(lat) * Math.sin(eps) * Math.sin(lon));
     return { ra: wrap(ra * DEG), dec: dec * DEG };
+  }
+
+  /* Sun on the ecliptic, converted to right ascension and declination. */
+  function sunEquatorial(date) {
+    const t = julianCentury(julianDay(date));
+    const lam = sunAppLong(t) * RAD;
+    const eps = obliquityCorr(t) * RAD;
+    const ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam));
+    const dec = Math.asin(Math.sin(eps) * Math.sin(lam));
+    return { ra: wrap(ra * DEG), dec: dec * DEG };
+  }
+
+  function hourAngleDeg(jd, lon, ra) {
+    let hour = wrap(gmst(jd) + lon - ra);
+    if (hour > 180) hour -= 360;
+    return hour;
+  }
+
+  /* Position angle of the bright limb, from celestial north toward east. */
+  function brightLimbPositionAngle(sunRa, sunDec, moonRa, moonDec) {
+    const as = sunRa * RAD;
+    const ds = sunDec * RAD;
+    const am = moonRa * RAD;
+    const dm = moonDec * RAD;
+    const y = Math.cos(ds) * Math.sin(as - am);
+    const x = Math.sin(ds) * Math.cos(dm) - Math.cos(ds) * Math.sin(dm) * Math.cos(as - am);
+    return wrap(Math.atan2(y, x) * DEG);
+  }
+
+  /* Angle at the body between celestial north and the local zenith. */
+  function parallacticAngle(hourAngle, lat, dec) {
+    const hour = hourAngle * RAD;
+    const phi = lat * RAD;
+    const decR = dec * RAD;
+    return Math.atan2(Math.sin(hour), Math.tan(phi) * Math.cos(decR) - Math.sin(decR) * Math.cos(hour)) * DEG;
+  }
+
+  function horizUnit(alt, az) {
+    const al = alt * RAD;
+    const azr = az * RAD;
+    return {
+      east: Math.cos(al) * Math.sin(azr),
+      north: Math.cos(al) * Math.cos(azr),
+      up: Math.sin(al)
+    };
+  }
+
+  /* Local direction from the moon toward the sun, 0° at the zenith and +90° toward east.
+     Uses the moon's tangent plane so a wide Sun-Moon separation stays accurate. */
+  function moonSunZenithAngle(sunAlt, sunAz, moonAlt, moonAz) {
+    const moon = horizUnit(moonAlt, moonAz);
+    const sun = horizUnit(sunAlt, sunAz);
+    const upDot = moon.up;
+    let skyUp = { east: -upDot * moon.east, north: -upDot * moon.north, up: 1 - upDot * moon.up };
+    const skyUpLen = Math.hypot(skyUp.east, skyUp.north, skyUp.up) || 1;
+    skyUp = { east: skyUp.east / skyUpLen, north: skyUp.north / skyUpLen, up: skyUp.up / skyUpLen };
+    const skyEast = {
+      east: moon.north * skyUp.up - moon.up * skyUp.north,
+      north: moon.up * skyUp.east - moon.east * skyUp.up,
+      up: moon.east * skyUp.north - moon.north * skyUp.east
+    };
+    const vx = sun.east - moon.east;
+    const vy = sun.north - moon.north;
+    const vz = sun.up - moon.up;
+    const towardUp = vx * skyUp.east + vy * skyUp.north + vz * skyUp.up;
+    const towardEast = vx * skyEast.east + vy * skyEast.north + vz * skyEast.up;
+    return Math.atan2(towardEast, towardUp) * DEG;
+  }
+
+  /* South-facing canvas: +x is west, +y is down. 0 rad points right. */
+  function canvasAngleFromZenith(zenithAngleDeg) {
+    const psi = zenithAngleDeg * RAD;
+    return Math.atan2(-Math.cos(psi), -Math.sin(psi));
+  }
+
+  /* Bright-limb geometry for the observer's local sky, plus the canvas rotation
+     that turns the unrotated waxing-right / waning-left disc toward the Sun. */
+  function moonBrightLimb(date, lat, lon) {
+    const jd = julianDay(date);
+    const sunEq = sunEquatorial(date);
+    const moonEq = moonEquatorial(jd);
+    const sun = sunAltAz(date, lat, lon);
+    const moonPos = altAzFromEquatorial(moonEq.ra, moonEq.dec, jd, lat, lon);
+    const phase = moonPhase(date);
+    const positionAngle = brightLimbPositionAngle(sunEq.ra, sunEq.dec, moonEq.ra, moonEq.dec);
+    const parallactic = parallacticAngle(hourAngleDeg(jd, lon, moonEq.ra), lat, moonEq.dec);
+    /* Local bright-limb angle: 0° toward the zenith, +90° toward east. */
+    const zenithAngle = wrap180(parallactic - positionAngle);
+    const skyZenithAngle = moonSunZenithAngle(sun.alt, sun.az, moonPos.alt, moonPos.az);
+    const canvasAngle = canvasAngleFromZenith(zenithAngle);
+    const canonical = phase.phase < 0.5 ? 0 : Math.PI;
+    return {
+      positionAngle: positionAngle,
+      parallacticAngle: parallactic,
+      zenithAngle: zenithAngle,
+      skyZenithAngle: skyZenithAngle,
+      canvasAngle: canvasAngle,
+      rotation: canvasAngle - canonical,
+      phase: phase.phase,
+      sunAlt: sun.alt,
+      sunAz: sun.az,
+      moonAlt: moonPos.alt,
+      moonAz: moonPos.az
+    };
   }
 
   function altAzFromEquatorial(ra, dec, jd, lat, lon) {
@@ -361,7 +531,7 @@
     return daytime ? 'clear' : 'earthshine';
   }
 
-  function renderMoon(canvas, phase, daytime) {
+  function renderMoon(canvas, phase, daytime, rotation) {
     if (!canvas || !canvas.getContext) return;
     const s = 64;
     if (canvas.width !== s) {
@@ -373,9 +543,13 @@
     const cx = s / 2;
     const cy = s / 2;
     const r = s / 2 - 1;
+    const turn = typeof rotation === 'number' && isFinite(rotation) ? rotation : 0;
     ctx.clearRect(0, 0, s, s);
     if (!moonShown(phase * 360)) return;
     ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(turn);
+    ctx.translate(-cx, -cy);
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.clip();
@@ -556,9 +730,10 @@
   function tick() {
     if (!mounted || (typeof document !== 'undefined' && document.hidden)) return;
     const date = nowDate();
-    const lon = longitudeFromOffset(date.getTimezoneOffset());
-    const sky = skyAt(date, LAT, lon);
-    const moon = moonAltAz(date, LAT, lon);
+    const place = observer(date);
+    const sky = skyAt(date, place.lat, place.lon);
+    const moon = moonAltAz(date, place.lat, place.lon);
+    const limb = moonBrightLimb(date, place.lat, place.lon);
     const html = document.documentElement;
     html.classList.toggle('sky-day', sky.phase === 'day');
     html.classList.toggle('sky-sunrise', sky.phase === 'sunrise');
@@ -576,10 +751,14 @@
     const showMoon = moonShown(moon.elongation) && moonPos.visible;
     if (showMoon) {
       placeOne(moonEl, moonPos, 46);
+      moonEl.dataset.limbRotation = limb.rotation.toFixed(4);
+      moonEl.dataset.limbZenith = limb.zenithAngle.toFixed(2);
       /* Twilight still has a bright sky, so the unlit limb stays clear until night. */
-      renderMoon(moonCanvas, moon.phase, sky.phase !== 'night');
+      renderMoon(moonCanvas, moon.phase, sky.phase !== 'night', limb.rotation);
     } else {
       placeOne(moonEl, { visible: false }, 46);
+      moonEl.dataset.limbRotation = '';
+      moonEl.dataset.limbZenith = '';
       if (moonCanvas && moonCanvas.getContext) {
         const ctx = moonCanvas.getContext('2d');
         if (ctx) ctx.clearRect(0, 0, moonCanvas.width || 0, moonCanvas.height || 0);
@@ -680,16 +859,27 @@
 
   return {
     LAT: LAT,
+    LOCATION_KEY: LOCATION_KEY,
     HORIZON: HORIZON,
     GROUND_GAP: GROUND_GAP,
     RISE_ALT: RISE_ALT,
     MOON_MIN_ELONGATION: MOON_MIN_ELONGATION,
     julianDay: julianDay,
     longitudeFromOffset: longitudeFromOffset,
+    clampLat: clampLat,
+    clampLon: clampLon,
+    defaultObserver: defaultObserver,
+    observer: observer,
+    setObserver: setObserver,
     sunTimes: sunTimes,
     sunAltAz: sunAltAz,
+    sunEquatorial: sunEquatorial,
     moonAltAz: moonAltAz,
     moonPhase: moonPhase,
+    moonBrightLimb: moonBrightLimb,
+    brightLimbPositionAngle: brightLimbPositionAngle,
+    parallacticAngle: parallacticAngle,
+    moonSunZenithAngle: moonSunZenithAngle,
     moonSeparation: moonSeparation,
     moonShown: moonShown,
     moonPixel: moonPixel,
