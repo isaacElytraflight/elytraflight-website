@@ -12,6 +12,7 @@ async function search(ctx) {
     path,
     assert,
     BASE_URL,
+    clickReady,
     newPage,
     T,
     test,
@@ -86,7 +87,7 @@ async function search(ctx) {
 
     await p.evaluate(() => globalThis.SkillgroveApp.selectSkill('sinusoid-resp', false));
     await p.waitForSelector('#startBtn');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForFunction(() => document.body.classList.contains('quiz-open'));
     await p.keyboard.press('/');
     await p.keyboard.down('Control');

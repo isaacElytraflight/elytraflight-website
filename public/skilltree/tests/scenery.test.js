@@ -10,6 +10,7 @@ async function camera(ctx) {
     assert,
     sleep,
     showTree,
+    waitForAppReady,
     newPage,
     showAll,
     test,
@@ -128,12 +129,14 @@ async function dayNight(ctx) {
     assert,
     BASE_URL,
     sleep,
+    waitForAppReady,
     newPage,
     test,
   } = ctx;
   await test('ginkgo scenery follows the trunk in day and night', async () => {
     const p = await newPage(null, { virtual: true, viewport: { width: 1280, height: 800 } });
-    await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'networkidle0', timeout: 30000 });
+    await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.waitForFunction(() => {
       return window.GinkgoLive && window.GinkgoRender && window.SkillgroveSky
         && document.getElementById('ginkgoTree')
@@ -385,6 +388,7 @@ async function horizon(ctx) {
   const {
     assert,
     sleep,
+    waitForAppReady,
     newPage,
     test,
     BASE_URL,
@@ -392,7 +396,8 @@ async function horizon(ctx) {
 
   await test('distant background horizon stays behind the grass and in front of the sky', async () => {
     const p = await newPage(null, { virtual: true, viewport: { width: 1280, height: 800 } });
-    await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'networkidle0', timeout: 30000 });
+    await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.waitForFunction(() => {
       return window.GinkgoLive && window.SkillgroveSky
         && document.getElementById('ginkgoTree')
@@ -618,7 +623,8 @@ async function horizon(ctx) {
     assert.strictEqual(s.copies, 1, JSON.stringify(s));
     assert.strictEqual(s.pointer, 'none', JSON.stringify(s));
 
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await p.waitForFunction(() => document.getElementById('skyBgHorizon') && window.GinkgoLive);
     s = await readHorizon();
     assert.strictEqual(s.copies, 1, JSON.stringify(s));

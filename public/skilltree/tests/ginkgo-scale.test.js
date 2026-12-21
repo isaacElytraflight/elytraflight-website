@@ -10,6 +10,7 @@ async function overview(ctx) {
     path,
     assert,
     BASE_URL,
+    clickReady,
     newPage,
     test,
     sleep,
@@ -607,7 +608,7 @@ async function overview(ctx) {
     assert.strictEqual(opened.startProgress, null);
     await p.mouse.click(point.x, point.y);
     await p.waitForSelector('#panel.open #panelTitle');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#quiz.open, #qPrompt');
     const quiz = await p.evaluate(() => ({
       open: document.getElementById('quiz').classList.contains('open'),

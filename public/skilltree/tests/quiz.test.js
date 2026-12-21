@@ -17,6 +17,8 @@ async function core(ctx) {
     GRID,
     sleep,
     showTree,
+    waitForAppReady,
+    clickReady,
     newPage,
     store,
     T,
@@ -84,7 +86,7 @@ async function core(ctx) {
     const p = await newPage();
     await openSkill(p, 'bode');
     await p.screenshot({ path: path.join(SHOTS_DIR, '03_panel_bode.png') });
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await sleep(1000);
     
     await p.waitForSelector('.prog', { timeout: 10000 });
@@ -100,7 +102,8 @@ async function core(ctx) {
     assert(s.skills.bode.lastPracticed > now - 60000);
     assert.strictEqual(s.skills.bode.history.length, 1);
     
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.leafCopies('bode').length > 0, { timeout: 20000 });
     s = await store(p);
     assert.strictEqual(s.skills.bode.tier, 1);
@@ -118,7 +121,7 @@ async function core(ctx) {
     const p = await newPage(T({ bode: { tier: 1, lastPracticed: now - 3 * DAY, history: [] } }));
     await openSkill(p, 'bode');
     assert(/Start mastery challenge → Level 1/.test(await p.$eval('#startBtn', e => e.textContent)));
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await sleep(1000);
     
     await p.waitForSelector('.prog', { timeout: 10000 });
@@ -148,7 +151,7 @@ async function core(ctx) {
   await test('full climb: Level 2 -> Mastered, review mode changes nothing', async () => {
     const p = await newPage(T({ bode: { tier: 3, lastPracticed: now - DAY, history: [] } }));
     await openSkill(p, 'bode');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await sleep(1000);
     await p.waitForSelector('.prog', { timeout: 10000 });
     await answerQuiz(p, 'bode', [true, true, true]);
@@ -160,7 +163,7 @@ async function core(ctx) {
     await p.screenshot({ path: path.join(SHOTS_DIR, '05_panel_mastered.png') });
     
     const hl = (await store(p)).skills.bode.history.length;
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await sleep(1000);
     await p.waitForSelector('.prog', { timeout: 10000 });
     await answerQuiz(p, 'bode', [false, false, false]);
@@ -196,7 +199,7 @@ async function core(ctx) {
     const p = await newPage();
     await installAudioMock(p);
     await openSkill(p, 'bode');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#quizSettingsBtn', { timeout: 10000 });
     const primed = await takeSoundNotes(p);
     assert(primed.some(n => n.kind === 'context'), 'the start click preloads the audio context');
@@ -226,7 +229,7 @@ async function core(ctx) {
 
     await p.click('#resBack');
     await sleep(300);
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('.prog', { timeout: 10000 });
     await takeSoundNotes(p);
     const miss = [];
@@ -262,7 +265,7 @@ async function core(ctx) {
     await installAudioMock(p);
     await p.evaluate(() => localStorage.setItem('skilltree.ui.v1', JSON.stringify({ view: 'tree', sound: true })));
     await openSkill(p, 'bode');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#quizSettingsBtn', { timeout: 10000 });
     await p.click('#quizSettingsBtn');
     await p.waitForSelector('#soundToggle', { timeout: 10000 });
@@ -290,11 +293,12 @@ async function core(ctx) {
     mutedNext.forEach(notes => assertSilent(notes, 'muted round'));
     assert.strictEqual(await p.$eval('#score', e => e.textContent), '3 / 3');
 
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await sleep(400);
     await installAudioMock(p);
     await openSkill(p, 'bode');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#quizSettingsBtn', { timeout: 10000 });
     await p.click('#quizSettingsBtn');
     await p.waitForSelector('#soundToggle', { timeout: 10000 });
@@ -319,7 +323,7 @@ async function core(ctx) {
     const hidden = await newPage();
     await installAudioMock(hidden);
     await openSkill(hidden, 'bode');
-    await hidden.click('#startBtn');
+    await clickReady(hidden, '#startBtn');
     await hidden.waitForSelector('#quizSettingsBtn', { timeout: 10000 });
     await hidden.evaluate(() => {
       Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get: () => true });
@@ -336,7 +340,7 @@ async function core(ctx) {
     const review = await newPage(T({ bode: { tier: 4, lastPracticed: now - DAY, history: [] } }));
     await installAudioMock(review);
     await openSkill(review, 'bode');
-    await review.click('#startBtn');
+    await clickReady(review, '#startBtn');
     await review.waitForSelector('.prog', { timeout: 10000 });
     assert.strictEqual(await review.$('#soundToggle'), null);
     await takeSoundNotes(review);
@@ -374,6 +378,7 @@ async function figures(ctx) {
     path,
     assert,
     SHOTS_DIR,
+    clickReady,
     newPage,
     openSkill,
     test,
@@ -381,7 +386,7 @@ async function figures(ctx) {
   await test('quiz prompt renders LaTeX and the question diagram', async () => {
     const p = await newPage();
     await openSkill(p, 'square-law');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#qPrompt .katex', { timeout: 10000 });
     const fig = await p.$('#quiz .qfig svg');
     assert(fig, 'question diagram should render as SVG');
@@ -396,7 +401,7 @@ async function figures(ctx) {
   await test('quiz without figure does not render literal null text or empty container', async () => {
     const p = await newPage();
     await openSkill(p, 'bode');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('.qcard', { timeout: 10000 });
     const cardResult = await p.evaluate(() => {
       const card = document.querySelector('.qcard');
@@ -413,7 +418,7 @@ async function figures(ctx) {
   await test('quiz with figure renders SVG with accessibility', async () => {
     const p = await newPage();
     await openSkill(p, 'square-law');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('.qcard .qfig svg', { timeout: 10000 });
     const figAttrs = await p.$eval('.qcard .qfig svg', svg => ({
       role: svg.getAttribute('role'),
@@ -431,6 +436,8 @@ async function openState(ctx) {
   const {
     assert,
     results,
+    waitForAppReady,
+    clickReady,
     newPage,
     openSkill,
     sleep,
@@ -440,7 +447,7 @@ async function openState(ctx) {
   await test('quiz-open class tracks start, finish, close, reload, and a second open', async () => {
     const p = await newPage();
     await openSkill(p, 'bode');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#quiz.open');
     const paused = await p.evaluate(() => {
       window.__skillgrove.reloadProgress();
@@ -494,14 +501,15 @@ async function openState(ctx) {
     assert.strictEqual(twice.before, twice.after, 'a second close does not refresh again');
 
     await openSkill(p, 'bode');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#quiz.open');
     assert.strictEqual(await p.evaluate(() => document.body.classList.contains('quiz-open')), true, 'a second open sets the cover');
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     assert.strictEqual(await p.evaluate(() => document.body.classList.contains('quiz-open')), false, 'reload mid-quiz restores the tree without the cover');
 
     await openSkill(p, 'bode');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#quiz.open .opt');
     for (let i = 0; i < 3; i++) {
       await p.waitForSelector('#quiz .opt:not([disabled])');
@@ -532,7 +540,7 @@ async function openState(ctx) {
     const p = await newPage();
     await openSkill(p, 'bode');
     await p.evaluate(() => window.SkillgroveSky.setPref('light'));
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#quiz.open .opt', { timeout: 10000 });
     const contrast = (fgSel, bgSel) => p.evaluate((fgSel, bgSel) => {
       const lum = sel => {
@@ -640,7 +648,7 @@ async function openState(ctx) {
 
     await p.evaluate(() => window.__skillgrove.qa.closeQuizUI());
     await openSkill(p, 'bode');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#quiz.open .qcard', { timeout: 10000 });
     const n = await p.evaluate(() => document.querySelectorAll('.prog i').length);
     await answerQuiz(p, 'bode', Array(n).fill(true));
@@ -652,7 +660,7 @@ async function openState(ctx) {
     const phonePage = await newPage(null, { viewport: { width: 390, height: 600, isMobile: true, hasTouch: true } });
     await openSkill(phonePage, 'bode');
     await phonePage.evaluate(() => window.SkillgroveSky.setPref('dark'));
-    await phonePage.click('#startBtn');
+    await clickReady(phonePage, '#startBtn');
     await phonePage.waitForSelector('#quiz.open .qcard', { timeout: 10000 });
     await phonePage.waitForFunction(() => document.getAnimations().filter(a => a.playState === 'running').length === 0);
     const phone = await phonePage.evaluate(() => {

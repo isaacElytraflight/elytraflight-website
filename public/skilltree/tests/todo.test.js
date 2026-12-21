@@ -14,6 +14,8 @@ async function notebook(ctx) {
     NSOON,
     sleep,
     pickBoxes,
+    waitForAppReady,
+    clickReady,
     newPage,
     store,
     T,
@@ -130,8 +132,8 @@ async function notebook(ctx) {
     ]);
     await p.click('#todoEdit');
 
-    await p.reload({ waitUntil: 'networkidle0' });
-    await sleep(500);
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     assert.deepStrictEqual(await p.evaluate(() => window.__skillgrove.todo.list()), [
       { type: 'challenge', id: 'bode', from: 1 }
     ]);
@@ -261,8 +263,8 @@ async function notebook(ctx) {
     assert.strictEqual(await p.$eval('#addTodoSkill', e => e.textContent), 'Already on your to-do list');
     assert.strictEqual(await p.$eval('#addTodoSkill', e => e.disabled), true);
 
-    await p.reload({ waitUntil: 'networkidle0' });
-    await sleep(500);
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     const kept = await p.evaluate(() => window.__skillgrove.todo.list());
     assert.deepStrictEqual(kept, [
       { type: 'skill', id: 'bode', from: 0 },
@@ -290,7 +292,7 @@ async function notebook(ctx) {
     });
     await sleep(150);
     await openSkill(p, 'bode');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await sleep(400);
     await p.waitForSelector('.prog', { timeout: 10000 });
     await answerQuiz(p, 'bode', [true, false, true]);
@@ -300,8 +302,8 @@ async function notebook(ctx) {
       { type: 'challenge', id: 'tf', from: 1 }
     ], 'finishing practice drops the unpracticed line and leaves the other skill');
 
-    await p.reload({ waitUntil: 'networkidle0' });
-    await sleep(500);
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     assert.deepStrictEqual(await p.evaluate(() => window.__skillgrove.todo.list()), [
       { type: 'skill', id: 'tf', from: 1 },
       { type: 'challenge', id: 'tf', from: 1 }
@@ -313,7 +315,7 @@ async function notebook(ctx) {
       type: 'challenge', id: 'bode', from: 1
     });
     await openSkill(p, 'bode');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await sleep(400);
     await p.waitForSelector('.prog', { timeout: 10000 });
     await answerQuiz(p, 'bode', [false, true, false]);
@@ -332,8 +334,8 @@ async function notebook(ctx) {
       { type: 'challenge', id: 'tf', from: 1 }
     ]);
 
-    await p.reload({ waitUntil: 'networkidle0' });
-    await sleep(500);
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     assert.strictEqual((await p.evaluate(() => window.__skillgrove.todo.list())).some(it => it.id === 'bode'), false);
 
     await p.evaluate(() => window.__skillgrove.todo.add('challenge', 'bode'));
@@ -385,8 +387,8 @@ async function notebook(ctx) {
     assert.ok(stored.scope && stored.scope.boxes.includes('ee105-ch2') && stored.scope.boxes.includes('me132'));
     assert.strictEqual(stored.scope.boxes.includes('ee105-ucb'), false);
     await p.evaluate(() => localStorage.setItem('skilltree.planscope.v1', JSON.stringify({ v: 2, boxes: ['ee105-ucb'] })));
-    await p.reload({ waitUntil: 'networkidle0' });
-    await sleep(500);
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     const scope = await p.evaluate(() => window.__skillgrove.collections.scope());
     assert.deepStrictEqual(scope, (await store(p)).scope.boxes);
     assert.ok(scope.includes('ee105-ch2') && scope.includes('me132'));

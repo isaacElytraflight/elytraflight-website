@@ -279,7 +279,7 @@ async function editor(ctx) {
     }, {}, want.x);
     assert.strictEqual((await editorLabel(p, 'limb', 'limb')).y, want.y);
 
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
     await p.waitForFunction(() => document.documentElement.dataset.ginkgoReady === '1');
     const reloaded = await editorLabel(p, 'limb', 'limb');
     assert.strictEqual(reloaded.x, want.x);
@@ -627,7 +627,7 @@ async function editor(ctx) {
         return orig(url, init);
       };
     }, shape, override);
-    await p.goto(BASE_URL + 'tree-editor/', { waitUntil: 'networkidle0', timeout: 30000 });
+    await p.goto(BASE_URL + 'tree-editor/', { waitUntil: 'domcontentloaded', timeout: 30000 });
     await p.waitForFunction(() => document.documentElement.dataset.ginkgoReady === '1', { timeout: 15000 });
     const picker = await p.evaluate(() => {
       const sel = document.getElementById('editorUniversity');
@@ -688,7 +688,7 @@ async function editor(ctx) {
 
     await p.select('#editorUniversity', 'Berkeley');
     await p.waitForFunction(() => window.__ginkgoEditor.university() === 'Berkeley');
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
     await p.waitForFunction(() => document.documentElement.dataset.ginkgoReady === '1');
     assert.strictEqual(await p.evaluate(() => window.__ginkgoEditor.university()), 'Berkeley');
     await p._ctx.close();
@@ -721,7 +721,7 @@ async function editor(ctx) {
         return orig(url, init);
       };
     }, shape);
-    await p.goto(BASE_URL + 'tree-editor/', { waitUntil: 'networkidle0', timeout: 30000 });
+    await p.goto(BASE_URL + 'tree-editor/', { waitUntil: 'domcontentloaded', timeout: 30000 });
     await p.waitForFunction(() => document.documentElement.dataset.ginkgoReady === '1', { timeout: 15000 });
     await p.select('#editorUniversity', 'Berkeley');
     await p.select('#editorUniversity', '');

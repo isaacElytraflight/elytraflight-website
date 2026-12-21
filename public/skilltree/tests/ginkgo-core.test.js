@@ -10,6 +10,8 @@ async function live(ctx) {
     path,
     assert,
     BASE_URL,
+    waitForAppReady,
+    clickReady,
     newPage,
     T,
     test,
@@ -32,7 +34,8 @@ async function live(ctx) {
       assert.strictEqual(boot.ui, 'ginkgo', JSON.stringify(viewport));
       assert.strictEqual(boot.stage, true, 'the live Ginkgo stage is mounted');
       assert.strictEqual(boot.world, false, 'the classic tree stays unmounted');
-      await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+      await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+      await waitForAppReady(p);
       await p.waitForFunction(() => document.documentElement.dataset.ui === 'ginkgo' && window.GinkgoLive && document.getElementById('ginkgoTree'), { timeout: 20000 });
       await p._ctx.close();
     }
@@ -54,7 +57,8 @@ async function live(ctx) {
 
   await test('skill deep link on the default URL opens Ginkgo', async () => {
     const p = await newPage(null, { virtual: true, viewport: { width: 1280, height: 800 } });
-    await p.goto(BASE_URL + '?skill=bode', { waitUntil: 'networkidle0', timeout: 30000 });
+    await p.goto(BASE_URL + '?skill=bode', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.waitForFunction(() => window.GinkgoLive && document.getElementById('ginkgoTree'), { timeout: 20000 });
     await p.waitForSelector('#panel.open #panelTitle');
     const linked = await p.evaluate(() => ({
@@ -71,7 +75,8 @@ async function live(ctx) {
   await test('standalone profile does not boot Ginkgo', async () => {
     const p = await newPage(null, { virtual: true, viewport: { width: 1280, height: 800 } });
     const origin = new URL(BASE_URL).origin;
-    await p.goto(origin + '/profile/me', { waitUntil: 'networkidle0', timeout: 30000 });
+    await p.goto(origin + '/profile/me', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.waitForFunction(() => window.__skillgrove);
     const stand = await p.evaluate(() => {
       const names = performance.getEntriesByType('resource').map(entry => entry.name);
@@ -126,7 +131,8 @@ async function live(ctx) {
     assert.strictEqual(afterTreeClick.gridOn, true);
     assert.strictEqual(afterTreeClick.treeHidden, true);
     assert.strictEqual(afterTreeClick.savedView, 'tree');
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.waitForFunction(() => window.__skillgrove && document.getElementById('gridView') && !document.getElementById('gridView').hidden, { timeout: 20000 });
     assert.strictEqual(await p.evaluate(() => document.documentElement.dataset.ui || ''), '');
     assert.strictEqual(await p.evaluate(() => (JSON.parse(localStorage.getItem('skilltree.ui.v1') || '{}') || {}).view), 'tree');
@@ -304,7 +310,7 @@ async function live(ctx) {
     assert.ok(opened.strokes.includes('#2f7bff'), 'prerequisite lines are blue');
     assert.ok(opened.strokes.includes('#ff7a59'), 'follow-up lines are orange');
     const beforeQuiz = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.progress.v1')).skills);
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#quiz.open');
     const parked = await p.evaluate(() => ({
       connected: !!(document.getElementById('ginkgoTree') && document.getElementById('ginkgoTree').isConnected),
@@ -335,7 +341,8 @@ async function live(ctx) {
     assert.strictEqual(reduced.reason, 'reduced-motion');
     await p.evaluate(() => window.GinkgoLive.zoomAt(1.2, 200, 200));
     const cam = await p.evaluate(() => window.GinkgoLive.camera());
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 20, { timeout: 20000 });
     const restored = await p.evaluate(() => {
       const ui = JSON.parse(localStorage.getItem('skilltree.ui.v1') || '{}');
@@ -350,7 +357,8 @@ async function live(ctx) {
     assert.strictEqual(restored.ui, true);
     assert.strictEqual(restored.extra, null);
     assert.ok(Math.abs(restored.cam.k - cam.k) < 0.02, restored.cam.k + ' vs ' + cam.k);
-    await p.goto(BASE_URL + '?ui=ginkgo&skill=sinusoid-resp', { waitUntil: 'networkidle0', timeout: 30000 });
+    await p.goto(BASE_URL + '?ui=ginkgo&skill=sinusoid-resp', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.waitForSelector('#panel.open #panelTitle');
     const linked = await p.evaluate(() => document.getElementById('panelTitle').textContent);
     assert.ok(linked.includes('Sinusoidal steady state'), linked);
@@ -359,7 +367,8 @@ async function live(ctx) {
 
   await test('ginkgo overview pan blits a bounded bitmap and zoom returns to vectors', async () => {
     const p = await newPage(null, { virtual: true, viewport: { width: 1440, height: 900 } });
-    await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'networkidle0', timeout: 30000 });
+    await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.waitForFunction(() => window.GinkgoRender && window.GinkgoLive && document.getElementById('ginkgoTree'), { timeout: 20000 });
     const fixture = await p.evaluate(async () => {
       const R = window.GinkgoRender;
@@ -1484,7 +1493,7 @@ async function live(ctx) {
         return orig(url, init);
       };
     }, fixtureUniversityShape(), fixtureBerkeleyOverride(), (opts && opts.overrideMode) || 'ok', (opts && opts.delay) || 0);
-    await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'networkidle0', timeout: 30000 });
+    await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'domcontentloaded', timeout: 30000 });
     await p.waitForFunction(() => window.GinkgoLive && document.getElementById('ginkgoTree'), { timeout: 20000 });
     return p;
   }
@@ -1550,7 +1559,8 @@ async function live(ctx) {
     await p.select('#universitySelect', 'Berkeley');
     await sleep(150);
     assert.strictEqual(await p.evaluate(() => window.GinkgoLive.courseForShoot('shoot-nlo')), 'nlo-tugraz');
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.courseForShoot('shoot-nlo') === 'nlo-tugraz', { timeout: 20000 });
     await p._ctx.close();
   });

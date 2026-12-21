@@ -18,7 +18,7 @@ async function openTree(browser, viewport) {
   page._ctx = context;
   await page.setViewport(viewport);
   await page.evaluateOnNewDocument(() => { window.__skillgroveSkipTour = true; });
-  await page.goto(BASE, { waitUntil: 'networkidle0', timeout: 60000 });
+  await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForSelector('#zIn', { timeout: 30000 });
   await page.waitForFunction(() => window.__skillgrove && window.GinkgoLive && window.GinkgoLive.camera, { timeout: 30000 });
   return page;
@@ -102,14 +102,14 @@ async function main() {
     assert.ok(open.treeH < collapsed.treeH, 'expanding gives the rows their height back');
     assert.strictEqual(open.saved.chromeCollapsed, false);
 
-    await phone.reload({ waitUntil: 'networkidle0', timeout: 60000 });
+    await phone.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
     await phone.waitForSelector('#chromeToggle');
     const kept = await phone.evaluate(layoutScript);
     assert.strictEqual(kept.collapsed, false, 'expanded choice survives reload');
     assert.strictEqual(kept.saved.chromeCollapsed, false);
 
     await phone.click('#chromeToggle');
-    await phone.reload({ waitUntil: 'networkidle0', timeout: 60000 });
+    await phone.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
     await phone.waitForFunction(() => window.__skillgrove && window.GinkgoLive && window.GinkgoLive.camera);
     const recollapsed = await phone.evaluate(layoutScript);
     assert.strictEqual(recollapsed.collapsed, true);
@@ -254,7 +254,7 @@ async function main() {
     assert.strictEqual(wide.toggle, false);
 
     await desk.evaluate(() => localStorage.setItem('skilltree.ui.v1', JSON.stringify({ chromeCollapsed: true, view: 'tree' })));
-    await desk.reload({ waitUntil: 'networkidle0', timeout: 60000 });
+    await desk.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
     await desk.waitForFunction(() => window.__skillgrove && window.GinkgoLive && window.GinkgoLive.camera);
     const wideSaved = await desk.evaluate(layoutScript);
     assert.strictEqual(wideSaved.barDisplay, 'none');

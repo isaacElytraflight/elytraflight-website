@@ -12,6 +12,7 @@ async function url(ctx) {
     NSKILL,
     sleep,
     openTreeScope,
+    waitForAppReady,
     newPage,
     store,
     T,
@@ -102,7 +103,8 @@ async function url(ctx) {
 
   await test('unknown focus ids are dropped and an explicit focus link wins', async () => {
     const p = await newPage();
-    await p.goto(BASE_URL + '?focus=me132,not-a-course,ee105-ucb', { waitUntil: 'networkidle0' });
+    await p.goto(BASE_URL + '?focus=me132,not-a-course,ee105-ucb', { waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await sleep(400);
     const cleaned = await p.evaluate(() => ({
       focus: new URLSearchParams(location.search).get('focus'),
@@ -113,7 +115,8 @@ async function url(ctx) {
     assert.deepStrictEqual(cleaned.scope, ['ee105-ucb', 'me132']);
     assert.deepStrictEqual(cleaned.stored.boxes, ['ee105-ucb', 'me132']);
 
-    await p.goto(BASE_URL + '?focus=', { waitUntil: 'networkidle0' });
+    await p.goto(BASE_URL + '?focus=', { waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await sleep(400);
     const blank = await p.evaluate(() => ({
       focus: new URLSearchParams(location.search).get('focus'),
@@ -124,7 +127,8 @@ async function url(ctx) {
     assert.deepStrictEqual(blank.scope, []);
     assert.deepStrictEqual(blank.stored, { v: 2, boxes: [] });
 
-    await p.goto(BASE_URL + '?focus=nlo,ee105-ch2,me132/m1', { waitUntil: 'networkidle0' });
+    await p.goto(BASE_URL + '?focus=nlo,ee105-ch2,me132/m1', { waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await sleep(400);
     const chapters = await p.evaluate(() => ({
       focus: new URLSearchParams(location.search).get('focus'),
@@ -227,7 +231,8 @@ async function url(ctx) {
     await sleep(50);
     assert.strictEqual(await p.$eval('#scopeChapters-ee105-ucb', e => e.hidden), true);
     p._eventPosts.length = 0;
-    await p.goto(BASE_URL + '?skill=bode&focus=ee105', { waitUntil: 'networkidle0' });
+    await p.goto(BASE_URL + '?skill=bode&focus=ee105', { waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await sleep(400);
     const deep = await p.evaluate(() => ({
       open: document.getElementById('panel').classList.contains('open'),
@@ -242,7 +247,8 @@ async function url(ctx) {
     await flushMeasure(p);
     const linked = eventRows(p).filter(r => r.kind === 'skill_open' && r.skill_id === 'bode');
     assert(linked.length >= 1, 'a ?skill= link is counted after measurement starts');
-    await p.goto(BASE_URL + '?skill=not-a-skill', { waitUntil: 'networkidle0' });
+    await p.goto(BASE_URL + '?skill=not-a-skill', { waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await sleep(400);
     const dropped = await p.evaluate(() => ({
       skill: new URLSearchParams(location.search).has('skill'),

@@ -23,6 +23,7 @@ async function picker(ctx) {
     showGrouped,
     showTree,
     pickBoxes,
+    waitForAppReady,
     newPage,
     T,
     now,
@@ -117,7 +118,8 @@ async function picker(ctx) {
         delete cur.savedPlan.outsideLevel2;
         localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
       });
-      await p.reload({ waitUntil: 'networkidle0' });
+      await p.reload({ waitUntil: 'domcontentloaded' });
+      await waitForAppReady(p);
       await sleep(500);
       await p.click('#todoPlan');
       await sleep(300);
@@ -178,7 +180,8 @@ async function picker(ctx) {
       assert.deepStrictEqual(ignored.outside, []);
       assert.strictEqual(ignored.extras, false);
       assert(/already known/.test(ignored.note), ignored.note);
-      await p.reload({ waitUntil: 'networkidle0' });
+      await p.reload({ waitUntil: 'domcontentloaded' });
+      await waitForAppReady(p);
       await sleep(500);
       await p.click('#todoPlan');
       await sleep(300);
@@ -190,7 +193,8 @@ async function picker(ctx) {
         localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
         localStorage.setItem('skilltree.outsideprereqs.v1', 'master');
       });
-      await p.reload({ waitUntil: 'networkidle0' });
+      await p.reload({ waitUntil: 'domcontentloaded' });
+      await waitForAppReady(p);
       await sleep(500);
       await p.click('#todoPlan');
       await sleep(300);
@@ -413,7 +417,8 @@ async function picker(ctx) {
     await sleep(150);
     const saved = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.progress.v1')));
     assert.strictEqual(saved.university, 'Berkeley');
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await sleep(400);
     await openUniversityPanel(p);
     const again = await universityPicker(p);
@@ -638,6 +643,12 @@ async function picker(ctx) {
 
   await test('multi-select drives the drawn regions and the plan union', async () => {
     const p = await newPage();
+    // Generic view hides Berkeley-only ME 132 skills, so the union paint check
+    // runs on Berkeley where both selected courses are on the live tree.
+    await openTreeScope(p);
+    await p.waitForSelector('#universitySelect', { timeout: 10000 });
+    await p.select('#universitySelect', 'Berkeley');
+    await p.waitForFunction(() => window.__skillgrove.university.choice() === 'Berkeley');
     await pickBoxes(p, ['ee105-ucb', 'me132']);
     const drawn = await p.evaluate(() => {
       const sg = window.__skillgrove;
@@ -726,7 +737,8 @@ async function picker(ctx) {
   await test('scope selection persists across reloads and migrates a saved single scope', async () => {
     const p = await newPage();
     await p.evaluate(() => localStorage.setItem('skilltree.planscope.v1', 'ee105-ch2'));
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await sleep(500);
     await openTreeScope(p);
     await expandScopeCourse(p, 'ee105-ucb');
@@ -744,7 +756,8 @@ async function picker(ctx) {
     assert.deepStrictEqual(JSON.parse(migrated.stored), { v: 2, boxes: ['ee105-ch2'] }, 'an old single-scope value migrates into last focus');
     assert.strictEqual(await p.evaluate(() => new URLSearchParams(location.search).get('focus')), 'ee105-ch2');
 
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await sleep(400);
     const still = await p.evaluate(() => window.__skillgrove.collections.scope());
     assert.deepStrictEqual(still, ['ee105-ch2']);
@@ -752,7 +765,8 @@ async function picker(ctx) {
     await pickBoxes(p, ['ee105-ucb', 'me132']);
     const saved = await p.evaluate(() => localStorage.getItem('skilltree.planscope.v1'));
     assert.deepStrictEqual(JSON.parse(saved), { v: 2, boxes: ['ee105-ucb', 'me132'] });
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await sleep(500);
     await openTreeScope(p);
     const kept = await p.evaluate(() => ({

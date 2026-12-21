@@ -9,6 +9,8 @@ async function open(ctx) {
   const {
     assert,
     sleep,
+    waitForAppReady,
+    clickReady,
     newPage,
     openSkill,
     test,
@@ -16,7 +18,7 @@ async function open(ctx) {
   await test('graphing calculator opens, plots, evaluates, and closes', async () => {
     const p = await newPage();
     await openSkill(p, 'cs-intro');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#numIn', { timeout: 10000 });
     const before = await p.$eval('#qPrompt', e => e.dataset.qid + '\n' + e.textContent);
     await p.type('#numIn', '1.2');
@@ -158,6 +160,8 @@ async function rows(ctx) {
   const {
     assert,
     sleep,
+    waitForAppReady,
+    clickReady,
     newPage,
     openSkill,
     test,
@@ -165,7 +169,7 @@ async function rows(ctx) {
   await test('calculator button sits beside flag and toggles across a re-render', async () => {
     const p = await newPage();
     await openSkill(p, 'cs-intro');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#flagBtn', { timeout: 10000 });
 
     const place = () => p.evaluate(() => {
@@ -313,7 +317,7 @@ async function rows(ctx) {
     });
     await p.evaluate(() => { window.__alerted = false; window.alert = () => { window.__alerted = true; }; });
     await openSkill(p, 'cs-intro');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#numIn', { timeout: 10000 });
     await p.click('#calcBtn');
     await p.waitForSelector('#calcExpr0.mq-editable-field');
@@ -635,10 +639,11 @@ async function rows(ctx) {
     assert.deepStrictEqual(await rowTexts(), savedRows, 'rows survive a hide beside the tutor');
     assert.ok(Math.abs(await gapOf()) < 3, 'reopening restores the side-by-side gap');
 
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await sleep(500);
     await openSkill(p, 'cs-intro');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#numIn', { timeout: 10000 });
     await p.click('#calcBtn');
     await p.waitForSelector('#calcPanel:not([hidden]) #calcExpr0');
@@ -718,7 +723,7 @@ async function rows(ctx) {
   await test('calculator rows reorder by drag handle and keyboard', async () => {
     const p = await newPage();
     await openSkill(p, 'cs-intro');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#numIn', { timeout: 10000 });
     await p.click('#calcBtn');
     await p.waitForSelector('#calcPanel:not([hidden]) #calcFn0');
@@ -890,10 +895,11 @@ async function rows(ctx) {
     assert.deepStrictEqual(reopened.exprs, saved.exprs, 'close then open keeps evaluation row order');
     assert.strictEqual(await p.$eval('#calcRes2', el => el.textContent.trim()), '12');
 
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await sleep(500);
     await openSkill(p, 'cs-intro');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#numIn', { timeout: 10000 });
     await p.click('#calcBtn');
     await p.waitForSelector('#calcPanel:not([hidden]) #calcFn0');
@@ -904,7 +910,7 @@ async function rows(ctx) {
     const phone = await newPage(null, { viewport: { width: 390, height: 600, isMobile: true, hasTouch: true } });
     await openSkill(phone, 'cs-intro');
     await phone.evaluate(() => window.SkillgroveSky.setPref('dark'));
-    await phone.click('#startBtn');
+    await clickReady(phone, '#startBtn');
     await phone.waitForSelector('#numIn', { timeout: 10000 });
     await phone.click('#calcBtn');
     await phone.waitForSelector('#calcPanel:not([hidden]) #calcFn0');
@@ -988,6 +994,7 @@ async function graph(ctx) {
   const {
     assert,
     sleep,
+    clickReady,
     newPage,
     openSkill,
     test,
@@ -996,7 +1003,7 @@ async function graph(ctx) {
     const p = await newPage();
     await openSkill(p, 'cs-intro');
     await p.evaluate(() => window.SkillgroveSky.setPref('light'));
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#numIn', { timeout: 10000 });
     await p.click('#calcBtn');
     await p.waitForSelector('#calcPanel:not([hidden]) #calcFn0');
@@ -1095,7 +1102,7 @@ async function graph(ctx) {
     const phonePage = await newPage(null, { viewport: { width: 390, height: 600, isMobile: true, hasTouch: true } });
     await openSkill(phonePage, 'cs-intro');
     await phonePage.evaluate(() => window.SkillgroveSky.setPref('dark'));
-    await phonePage.click('#startBtn');
+    await clickReady(phonePage, '#startBtn');
     await phonePage.waitForSelector('#numIn', { timeout: 10000 });
     await phonePage.click('#calcBtn');
     await phonePage.waitForSelector('#calcPanel:not([hidden]) #calcFn0');
@@ -1124,7 +1131,7 @@ async function graph(ctx) {
   await test('calculator graph functions render math and reflow after reopen', async () => {
     const p = await newPage();
     await openSkill(p, 'cs-intro');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#numIn', { timeout: 10000 });
     await p.click('#calcBtn');
     await p.waitForSelector('#calcFn0.mq-editable-field');
@@ -1192,7 +1199,7 @@ async function graph(ctx) {
   await test('calculator keeps one clickable trailing evaluation row', async () => {
     const p = await newPage();
     await openSkill(p, 'cs-intro');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#numIn', { timeout: 10000 });
     await p.click('#calcBtn');
     await p.waitForSelector('#calcExpr0.mq-editable-field');

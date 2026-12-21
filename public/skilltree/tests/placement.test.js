@@ -13,6 +13,8 @@ async function walk(ctx) {
     BANK,
     KEY,
     sleep,
+    waitForAppReady,
+    clickReady,
     newPage,
     showAll,
     openSkill,
@@ -66,7 +68,8 @@ async function walk(ctx) {
     assert.strictEqual(saved.current, 'fix-c01');
     assert.ok(saved.visited.includes('fix-c02'));
     assert.strictEqual(saved.visited.includes('fix-c01'), false);
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await p.waitForFunction(() => !document.getElementById('loadingOverlay') && document.getElementById('btnPlace') && document.getElementById('btnPlace').textContent === 'Continue placement');
     await p.click('#btnPlace');
     await p.waitForFunction(() => document.querySelector('#quiz h2') && document.querySelector('#quiz h2').textContent === 'Chain step 0');
@@ -92,7 +95,8 @@ async function walk(ctx) {
     assert(/come back later/i.test(summary.note));
     assert.strictEqual(summary.claimed, false);
     await p.screenshot({ path: '/opt/cursor/artifacts/placement-summary.png' });
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await p.waitForFunction(() => !document.getElementById('loadingOverlay') && document.getElementById('btnPlace') && document.getElementById('btnPlace').textContent === 'Continue placement');
     assert.strictEqual(await p.$eval('#btnPlace', el => el.textContent), 'Continue placement');
     await p.click('#btnPlace');
@@ -117,7 +121,7 @@ async function walk(ctx) {
     const p = await newPage();
     await showAll(p);
     await openSkill(p, 'fix-c01');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#qPrompt');
     const n = await p.evaluate(() => document.querySelectorAll('.prog i').length);
     for (let i = 0; i < n; i++) {

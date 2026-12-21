@@ -87,7 +87,7 @@ async function labels(ctx) {
     const zoomed = await placed();
     assert.deepStrictEqual(zoomed.hits, [], 'zoomed in ' + JSON.stringify(zoomed.hits) + ' k=' + zoomed.k);
     await p.setViewport({ width: 720, height: 600 });
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
     await p.waitForFunction(() => document.documentElement.dataset.ginkgoReady === '1', { timeout: 15000 });
     await p.evaluate(() => {
       const select = document.getElementById('leafStage');

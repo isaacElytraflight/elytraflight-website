@@ -20,7 +20,7 @@ function sleep(ms) {
 }
 
 async function prepare(page) {
-  await page.goto(BASE, { waitUntil: 'networkidle0', timeout: 60000 });
+  await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForSelector('#zIn', { timeout: 30000 });
   await page.waitForSelector('#lbToggle', { timeout: 30000 });
   await page.waitForFunction(() => window.__skillgrove && window.__skillgrove.exams, { timeout: 30000 });

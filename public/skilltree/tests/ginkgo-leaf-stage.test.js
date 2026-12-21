@@ -380,7 +380,7 @@ async function leafStage(ctx) {
     }, key);
     const future = JSON.stringify({ stage: 'future-leaf' });
     await p.evaluate((storageKey, value) => localStorage.setItem(storageKey, value), key, future);
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
     await p.waitForFunction(() => document.documentElement.dataset.ginkgoReady === '1');
     const legacy = await p.evaluate(storageKey => ({
       stored: localStorage.getItem(storageKey),
@@ -392,7 +392,7 @@ async function leafStage(ctx) {
     assert.deepStrictEqual(legacy.writes, []);
 
     await p.evaluate(storageKey => localStorage.removeItem(storageKey), key);
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
     await p.waitForFunction(() => document.documentElement.dataset.ginkgoReady === '1');
     const missing = await p.evaluate(storageKey => ({
       stored: localStorage.getItem(storageKey),
@@ -407,7 +407,7 @@ async function leafStage(ctx) {
       return { sample, stored: localStorage.getItem(window.__ginkgoEditor.stageKey()) };
     });
     assert.strictEqual(beforeMix.stored, JSON.stringify({ stage: 'demo' }));
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
     await p.waitForFunction(() => document.documentElement.dataset.ginkgoReady === '1' && document.getElementById('leafStage').value === 'demo');
     const afterMix = await p.evaluate(() => [...document.querySelectorAll('.leaf')].slice(0, 12).map(leaf => leaf.getAttribute('data-skill') + '=' + leaf.getAttribute('data-state')));
     assert.deepStrictEqual(afterMix, beforeMix.sample);
@@ -478,7 +478,7 @@ async function leafStage(ctx) {
 
     const other = await p._ctx.newPage();
     await other.setViewport({ width: 1280, height: 800 });
-    await other.goto(p.url(), { waitUntil: 'networkidle0', timeout: 30000 });
+    await other.goto(p.url(), { waitUntil: 'domcontentloaded', timeout: 30000 });
     await other.waitForFunction(() => document.documentElement.dataset.ginkgoReady === '1');
     await p.select('#leafStage', 'level2');
     await other.waitForFunction(() => document.getElementById('leafStage').value === 'level2');

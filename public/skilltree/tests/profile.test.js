@@ -9,6 +9,7 @@ async function page(ctx) {
   const {
     assert,
     sleep,
+    waitForAppReady,
     newPage,
     store,
     T,
@@ -56,6 +57,7 @@ async function account(ctx) {
     sleep,
     openTreeScope,
     closeTreeScope,
+    waitForAppReady,
     newPage,
     store,
     T,
@@ -120,7 +122,8 @@ async function account(ctx) {
       window.name = 'auth-held';
       window.__holdSession = new Promise(resolve => { window.__releaseSession = resolve; });
     });
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.waitForFunction(() => window.__sessionHeld === true);
     const before = await p.evaluate(() => ({
       resolved: !!(window.SkillgroveAuth && window.SkillgroveAuth.authResolved()),
@@ -152,7 +155,8 @@ async function account(ctx) {
     assert.strictEqual(signedOut.borderStyle, 'dashed');
 
     await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.waitForSelector('#btnSignIn.ready');
     const reduced = await p.evaluate(() => {
       const btn = document.getElementById('btnSignIn');
@@ -232,7 +236,8 @@ async function account(ctx) {
       else arm();
     });
     const callsBeforeReload = owned._profileCalls.length;
-    await owned.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await owned.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(owned);
     const ownProfileFetched = () => owned._profileCalls.slice(callsBeforeReload).some(c => c.method === 'GET' && c.url.includes('/rest/v1/profiles'));
     const ownUntil = Date.now() + 10000;
     while (Date.now() < ownUntil && !ownProfileFetched()) await sleep(20);
@@ -261,7 +266,8 @@ async function account(ctx) {
       const auth = window.__supabaseMock && window.__supabaseMock.auth;
       if (auth) auth.getSession = async () => ({ data: { session: next } });
     }, session);
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.waitForFunction(() => document.getElementById('btnSignOut'));
     await openOwnProfile(p);
     await p.waitForFunction(() => {
@@ -541,9 +547,10 @@ async function account(ctx) {
     fs.mkdirSync('/opt/cursor/artifacts', { recursive: true });
     await p.screenshot({ path: '/opt/cursor/artifacts/profile-leaderboard.png', clip });
     await Promise.all([
-      p.waitForNavigation({ waitUntil: 'networkidle0', timeout: 30000 }),
+      p.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 30000 }),
       p.click('#todoBoard a')
     ]);
+    await waitForAppReady(p);
     await sleep(300);
     const pub = await p.evaluate(() => ({
       name: document.getElementById('profilePublicName').textContent,
@@ -575,7 +582,8 @@ async function account(ctx) {
     assert.strictEqual(pub.skills, '10');
     assert.strictEqual(pub.joined, 'January 1, 2020');
     assert.strictEqual(pub.editorHidden, true);
-    await p.goto(new URL('/profile/bea?focus=ee105,me132,am08&skill=bode', BASE_URL).href, { waitUntil: 'networkidle0', timeout: 30000 });
+    await p.goto(new URL('/profile/bea?focus=ee105,me132,am08&skill=bode', BASE_URL).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await sleep(300);
     const bea = await p.evaluate(() => ({
       name: document.getElementById('profilePublicName').textContent,
@@ -593,12 +601,14 @@ async function account(ctx) {
     });
     await p.screenshot({ path: '/opt/cursor/artifacts/profile-public.png' });
 
-    await p.goto(BASE_URL + 'profile/?u=ada', { waitUntil: 'networkidle0', timeout: 30000 });
+    await p.goto(BASE_URL + 'profile/?u=ada', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await sleep(300);
     assert.strictEqual(await p.$eval('#profilePublicName', e => e.textContent), 'ada');
     assert.strictEqual(await p.$eval('#profilePublicSkills', e => e.textContent), '10');
 
-    await p.goto(new URL('/profile/gio', BASE_URL).href, { waitUntil: 'networkidle0', timeout: 30000 });
+    await p.goto(new URL('/profile/gio', BASE_URL).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await sleep(300);
     const priv = await p.evaluate(() => ({
       text: document.getElementById('profilePrivateOnly').textContent,
@@ -614,13 +624,15 @@ async function account(ctx) {
     assert.strictEqual(priv.page.includes('secret'), false);
     assert.strictEqual(priv.page.includes('100'), false);
 
-    await p.goto(new URL('/profile/nobody', BASE_URL).href, { waitUntil: 'networkidle0', timeout: 30000 });
+    await p.goto(new URL('/profile/nobody', BASE_URL).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await sleep(300);
     assert.strictEqual(await p.$eval('#profileMissing', e => e.textContent), 'No profile with that username.');
     await p._ctx.close();
 
     const missing = await newPage();
-    await missing.goto(new URL('/profile/ada', BASE_URL).href, { waitUntil: 'networkidle0', timeout: 30000 });
+    await missing.goto(new URL('/profile/ada', BASE_URL).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(missing);
     await sleep(300);
     assert.strictEqual(await missing.$eval('#profileMissing', e => e.textContent), "Profiles aren't available yet.");
     assert.strictEqual(await missing.$('#todoBoard'), null);
@@ -652,7 +664,8 @@ async function account(ctx) {
     await guest.evaluate(() => localStorage.setItem('skilltree.profile.v1', JSON.stringify({
       v: 1, username: 'ada', bio: 'local draft', isPublic: true
     })));
-    await guest.goto(new URL('/profile/ada?focus=ee105', BASE_URL).href, { waitUntil: 'networkidle0', timeout: 30000 });
+    await guest.goto(new URL('/profile/ada?focus=ee105', BASE_URL).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(guest);
     await sleep(300);
     const hijack = await guest.evaluate(() => ({
       editor: document.getElementById('profileEditor').hidden,
@@ -664,15 +677,18 @@ async function account(ctx) {
     assert.strictEqual(hijack.name, 'ada');
     assert.strictEqual(hijack.path, '/profile/ada');
     assert.strictEqual(hijack.search, '');
-    await guest.goto(new URL('/profile/gio', BASE_URL).href, { waitUntil: 'networkidle0', timeout: 30000 });
+    await guest.goto(new URL('/profile/gio', BASE_URL).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(guest);
     await guest.evaluate(() => localStorage.setItem('skilltree.profile.v1', JSON.stringify({
       v: 1, username: 'gio', bio: 'local draft', isPublic: true
     })));
-    await guest.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await guest.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(guest);
     await sleep(300);
     assert.strictEqual(await guest.$eval('#profileEditor', e => e.hidden), true);
     assert.strictEqual(await guest.$eval('#profilePrivateOnly', e => e.hidden), false);
-    await guest.goto(BASE_URL, { waitUntil: 'networkidle0', timeout: 30000 });
+    await guest.goto(BASE_URL, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(guest);
     await openOwnProfile(guest);
     await guest.waitForFunction(() => location.pathname === '/profile/me' && document.getElementById('profileEditor') && !document.getElementById('profileEditor').hidden);
     assert.strictEqual(await guest.$eval('#profileUsername', e => e.value), 'gio');
@@ -688,11 +704,13 @@ async function account(ctx) {
         v: 1, username: 'ada', bio: 'stale draft', isPublic: true
       }));
     }, owner.user.id);
-    await signedIn.goto(new URL('/profile/ada', BASE_URL).href, { waitUntil: 'networkidle0', timeout: 30000 });
+    await signedIn.goto(new URL('/profile/ada', BASE_URL).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(signedIn);
     await sleep(300);
     assert.strictEqual(await signedIn.$eval('#profileEditor', e => e.hidden), true);
     assert.strictEqual(await signedIn.$eval('#profilePublicName', e => e.textContent), 'ada');
-    await signedIn.goto(new URL('/profile/ada_1', BASE_URL).href, { waitUntil: 'networkidle0', timeout: 30000 });
+    await signedIn.goto(new URL('/profile/ada_1', BASE_URL).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(signedIn);
     await signedIn.waitForFunction(() => {
       const editor = document.getElementById('profileEditor');
       const box = document.getElementById('profileUsername');
@@ -703,7 +721,8 @@ async function account(ctx) {
       if (!auth) return;
       auth.getSession = async () => ({ data: { session: null } });
     });
-    await signedIn.goto(new URL('/profile/ada_1', BASE_URL).href, { waitUntil: 'networkidle0', timeout: 30000 });
+    await signedIn.goto(new URL('/profile/ada_1', BASE_URL).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(signedIn);
     await sleep(300);
     assert.strictEqual(await signedIn.$eval('#profileEditor', e => e.hidden), true, 'no session yet, so the public profile shows');
     assert.strictEqual(await signedIn.$eval('#profilePublicName', e => e.textContent), 'ada_1');
@@ -876,6 +895,7 @@ async function standalone(ctx) {
     path,
     assert,
     sleep,
+    waitForAppReady,
     newPage,
     openOwnProfile,
     test,
@@ -914,9 +934,10 @@ async function standalone(ctx) {
     assert.strictEqual(landed.name, 'isaac');
     assert.strictEqual(landed.editor, false);
     await Promise.all([
-      p.waitForNavigation({ waitUntil: 'networkidle0', timeout: 30000 }),
+      p.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 30000 }),
       p.click('#profileBack')
     ]);
+    await waitForAppReady(p);
     await sleep(300);
     const back = await p.evaluate(() => ({
       path: location.pathname,
@@ -942,6 +963,7 @@ async function defaults(ctx) {
     NSKILL,
     sleep,
     openTreeScope,
+    waitForAppReady,
     newPage,
     store,
     openOwnProfile,
@@ -973,7 +995,8 @@ async function defaults(ctx) {
       cur.savedAt = 5;
       localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
     });
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await sleep(500);
     const explicit = await p.evaluate(() => {
       const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
@@ -996,7 +1019,8 @@ async function defaults(ctx) {
       delete cur.groupCourses;
       localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
     });
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await sleep(500);
     const legacy = await p.evaluate(() => {
       const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
@@ -1013,7 +1037,8 @@ async function defaults(ctx) {
     assert.strictEqual(legacy.university, 'generic');
 
     await p.evaluate(() => localStorage.setItem('skilltree.layout.v1', 'grouped'));
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await sleep(500);
     const mirrorOnly = await p.evaluate(() => {
       const cur = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
@@ -1144,7 +1169,8 @@ async function defaults(ctx) {
     agree(toggled, false);
     assert.strictEqual(toggled.playableOnly, false, 'a second toggle back to off stays off');
 
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await sleep(400);
     const reloaded = await surfaces(p);
     agree(reloaded, false);
