@@ -16,8 +16,8 @@ stays the list an agent would jump to.
   python3 tools/skilltree-content/index_symbols.py --root DIR --pack fixture.js:escapeHtml
 
 Every non-minified `*.js` file directly under `public/skilltree/` is indexed,
-including the Ginkgo modules `ginkgo-live.js`, `ginkgo-render.js`, and
-`ginkgo-scale.js`. Rows are deterministic: file, name, kind, start line, end
+including the Ginkgo modules `ginkgo-live.js`, `ginkgo-render.js`, the
+split `ginkgo-render-*.js` modules, and `ginkgo-scale.js`. Rows are deterministic: file, name, kind, start line, end
 line, sorted by file then start. kind is function, class, or constant. A
 constant is a top-level binding whose name is SCREAMING_SNAKE (BASE_URL,
 MAX_LEN). *.min.js is skipped; it is generated and has no useful ranges.
@@ -939,7 +939,7 @@ def module_role(disk):
     """Short role from the file's opening comment, or empty when none is present.
 
     Lookup prints this beside the path so an agent can tell ginkgo-live.js from
-    ginkgo-render.js without opening the module.
+    the split ginkgo-render modules without opening them.
     """
     try:
         with open(disk, encoding="utf-8") as handle:

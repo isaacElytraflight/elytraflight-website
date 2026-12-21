@@ -46,6 +46,11 @@ function loadGinkgoAssets() {
   const shapeUrl = ginkgoAsset('tree-shape.json');
   const scripts = loadGinkgoScript(ginkgoAsset('ginkgo-override.js'))
     .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-icons.js')))
+    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-render-layout.js')))
+    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-render-draw.js')))
+    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-render-labels.js')))
+    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-render-decor.js')))
+    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-render-snap.js')))
     .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-render.js')))
     .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-scale.js')))
     .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-live.js')));

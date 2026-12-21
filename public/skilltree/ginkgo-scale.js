@@ -1,4 +1,4 @@
-/* Ginkgo Phase 7 scale helpers. Loaded on the default view after ginkgo-render.js.
+/* Ginkgo Phase 7 scale helpers. Loaded on the default view after the split ginkgo-render modules.
    Spatial grid, three-tier LOD, a bounded sprite atlas, and a viewport canvas.
    The editor never loads this file, so its full SVG leaf DOM stays unchanged. */
 (function (root) {
