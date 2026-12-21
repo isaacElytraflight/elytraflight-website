@@ -582,6 +582,9 @@ function setView(v, opts) {
     v = 'grid';
     persist = false;
   }
+  // A failed Ginkgo load leaves Grid as the only view. Clicks on that
+  // control must not rewrite a saved Tree preference.
+  if (app.ginkgoFailed) persist = false;
   app.filter.view = v;
   const tree = app.tv || app.nodeById('treeView');
   const grid = app.nodeById('gridView');

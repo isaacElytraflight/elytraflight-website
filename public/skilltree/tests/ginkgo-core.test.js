@@ -113,8 +113,10 @@ async function live(ctx) {
     assert.strictEqual(fallback.treeBtnHidden, true, 'Tree control hides after the Ginkgo asset failure');
     assert.strictEqual(fallback.savedView, 'tree', 'asset failure does not overwrite the saved Tree preference');
     await p.evaluate(() => {
-      const btn = document.getElementById('vTree');
-      if (btn) { btn.click(); btn.click(); }
+      const treeBtn = document.getElementById('vTree');
+      const gridBtn = document.getElementById('vGrid');
+      if (treeBtn) { treeBtn.click(); treeBtn.click(); }
+      if (gridBtn) { gridBtn.click(); gridBtn.click(); }
     });
     const afterTreeClick = await p.evaluate(() => ({
       gridOn: document.getElementById('gridView').hidden === false,

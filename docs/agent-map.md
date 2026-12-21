@@ -132,7 +132,7 @@ Cross-module state that does not sit next to its feature: `progress` and the lea
 | 7 | `skilltree-canvas.js` | 178 | Night sky preference and music controls. `setNightPref`, `musicControls`. Live sun and moon use `SkillgroveSky.observer()`. |
 | 8 | `skilltree-nav.js` | 294 | Shared tree-view state, park/unpark, chrome, and Ginkgo zoom. `syncTreeMount`, `goHome`, `goFit`, `focusTile`, `focusScope` |
 | 9 | `skilltree-grid.js` | 218 | Grid view and Grid tiles. `buildGrid`, `ensureGrid`, `applyGridFilter`, `buildTile`, `refreshTile` |
-| 10 | `skilltree-scope.js` | 628 | Scope picker, university, refresh. `setScope`, `setView`, `refreshAll`, `universityOf`, `buildControls`, `ensureScopeCourseRows`, `releaseScopePickerRows`, `readUi`, `writeUi`. `setView('tree')` stays on Grid when Ginkgo did not start. |
+| 10 | `skilltree-scope.js` | 631 | Scope picker, university, refresh. `setScope`, `setView`, `refreshAll`, `universityOf`, `buildControls`, `ensureScopeCourseRows`, `releaseScopePickerRows`, `readUi`, `writeUi`. `setView('tree')` stays on Grid when Ginkgo did not start, and a failed load does not persist Grid over a saved Tree preference. |
 | 11 | `skilltree-panel.js` | 182 | Skill panel. `renderPanel`, `selectSkill`, `recommendedVideoCard` |
 | 12 | `skilltree-quiz.js` | 1103 | Quiz, placement, sounds. Calculator lets live here. `renderQuiz`, `startQuiz`, `ensureAudio`, `primeQuizSound`. Symbolic answers use `mountFormulaField`. |
 | 13 | `skilltree-calc.js` | 1355 | Graphing calculator. `mountCalcPanel`, `drawCalc`, `calcPalette`, `mountCalcMath`, `calcReorder`. `mountCalcMath` calls `mountFormulaField`; `latexToSkill` lives in `skilltree-formula.js`. |
