@@ -1038,7 +1038,7 @@
     const data = res ? await readJson(res) : null;
     if (treeEpoch !== epoch) return;
     const liveId = student ? livePendingId(student) : pendingId;
-    const replyParent = liveId || (student ? null : parentId);
+    const replyParent = liveId || parentId;
     if (data && data.error === 'cap') {
       landReply("Today's free tutor allowance is used. It resets tomorrow.", replyParent, liveId, epoch);
       return;
