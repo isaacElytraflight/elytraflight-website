@@ -260,7 +260,6 @@
       if (shootPad) index.addPad(shootPad);
       for (var i = 0; i < leaves.length; i++) {
         var leaf = leaves[i];
-        var fan = C.leafFanPoint(leaf);
         var reach = leaf.clearRadius > 0 ? leaf.clearRadius * 0.72 : Math.abs(C.leafDrawScale(leaf)) * DECOR_REAL_REACH;
         if (!(reach > 1)) reach = 4;
         var outward = leaf.outward || { x: 1, y: 0 };

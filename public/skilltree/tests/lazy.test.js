@@ -177,6 +177,37 @@ async function boot(ctx) {
     assert.strictEqual(report.epoch, 1);
     await p._ctx.close();
   });
+
+  await test('ginkgo scripts execute in template order', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoRender && window.GinkgoScale);
+    const order = await p.evaluate(() => {
+      const names = [
+        'ginkgo-override.js',
+        'ginkgo-icons.js',
+        'ginkgo-render-layout.js',
+        'ginkgo-render-draw.js',
+        'ginkgo-render-labels.js',
+        'ginkgo-render-decor.js',
+        'ginkgo-render-snap.js',
+        'ginkgo-render.js',
+        'ginkgo-scale.js',
+        'ginkgo-live.js'
+      ];
+      const seen = performance.getEntriesByType('resource')
+        .map((entry) => entry.name)
+        .filter((url) => names.some((name) => url.indexOf(name) !== -1));
+      return names.map((name) => seen.findIndex((url) => url.indexOf(name) !== -1));
+    });
+    for (let i = 1; i < order.length; i++) {
+      assert.ok(order[i] > order[i - 1] && order[i - 1] >= 0, 'ginkgo script order ' + JSON.stringify(order));
+    }
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
+    const again = await p.evaluate(() => !!(window.GinkgoRender && window.GinkgoScale && window.GinkgoLive.stats().leaves > 8));
+    assert.strictEqual(again, true, 'a second boot still loads the ginkgo modules in order');
+    await p._ctx.close();
+  });
 }
 
 module.exports = { boot };

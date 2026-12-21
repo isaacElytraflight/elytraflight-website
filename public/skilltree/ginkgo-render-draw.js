@@ -674,9 +674,17 @@
     node.setAttribute('data-wy', wy);
     node.setAttribute('data-wr', wr);
     node.setAttribute('data-scale', scale);
-    var art = node.querySelector('.leaf-art');
+    var art = node._leafArt;
+    if (!art || art.parentNode !== node) {
+      art = node.querySelector('.leaf-art');
+      node._leafArt = art;
+    }
     if (art) art.setAttribute('transform', 'scale(' + leaf.scale + ')');
-    var sparks = node.querySelector('.bud-sparkles');
+    var sparks = node._leafSparks;
+    if (sparks === undefined || (sparks && sparks.parentNode !== node && sparks.parentNode !== art)) {
+      sparks = node.querySelector('.bud-sparkles');
+      node._leafSparks = sparks;
+    }
     if (sparks) sparks.setAttribute('transform', 'scale(' + leaf.scale + ')');
   }
 
@@ -829,9 +837,13 @@
         existing.setAttribute('data-state', state);
         existing.setAttribute('class', 'leaf leaf-' + state);
         fillLeafArt(existing, state, C.leafDrawScale(leaf), true);
+        existing._leafArt = null;
+        existing._leafSparks = undefined;
+        writeLeafPose(existing, leaf);
+      } else {
+        writeLeafPose(existing, leaf);
       }
-      writeLeafPose(existing, leaf);
-      existing.setAttribute('tabindex', '-1');
+      if (existing.getAttribute('tabindex') !== '-1') existing.setAttribute('tabindex', '-1');
       count += 1;
     }
     /* One append per twig keeps a near-zoom mount off a per-leaf layout pass. */
@@ -905,6 +917,7 @@
       camera: camera,
       states: options && options.states,
       stateGen: options && options.stateGen,
+      pinCache: !!(options && options.pinCanvas),
       stateOfLeaf: function (leaf) {
         return C.leafState(options, leafShoot(model, leaf), leaf.index);
       }

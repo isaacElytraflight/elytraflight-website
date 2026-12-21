@@ -351,9 +351,14 @@ async function init() {
   await new Promise(r => setTimeout(r, 0));
   await startGinkgoTree(wantGinkgo);
   await new Promise(r => setTimeout(r, 0));
-  app.refreshAll();
+  /* start() already laid out and painted the live tree with current progress.
+     Refresh the chrome, then keep that first camera. setView must not paint
+     again while the tree is already uncovered, and goHome would paint home
+     over a restored camera. */
+  const ginkgoPainted = !!(wantGinkgo && window.GinkgoLive && !app.ginkgoFailed);
+  app.refreshAll(ginkgoPainted ? { skipTree: true } : undefined);
   app.setView(app.filter.view, app.ginkgoFailed ? { persist: false } : undefined);
-  app.goHome(false);
+  if (!ginkgoPainted) app.goHome(false);
   if (keepLoading) loading.remove();
   app.openSkillFromUrl();
 

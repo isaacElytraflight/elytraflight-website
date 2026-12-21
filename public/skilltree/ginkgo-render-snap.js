@@ -893,9 +893,12 @@
     slot.image.style.display = '';
     slot.image.style.transform = 'translate3d(' + tx + 'px,' + ty + 'px,0) scale(' + scale + ')';
     state.shown = shownLod;
-    var world = svg.querySelector('#treeWorld');
-    var active = document.activeElement;
-    if (active && world && world.contains(active)) state.focusLeaf = active;
+    var world = state.world && state.world.isConnected ? state.world : svg.querySelector('#treeWorld');
+    state.world = world;
+    if (!continuing) {
+      var active = document.activeElement;
+      if (active && world && world.contains(active)) state.focusLeaf = active;
+    }
     if (world && world.style.visibility !== 'hidden') {
       world.style.visibility = 'hidden';
       state.hidWorld = true;
