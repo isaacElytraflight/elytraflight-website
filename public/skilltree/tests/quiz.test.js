@@ -903,6 +903,18 @@ async function openState(ctx) {
     const nightSnap = await contrast(night, '#exprIn.mq-editable-field');
     assert.strictEqual(nightSnap.night, true);
     assert.ok(nightSnap.ratio >= 4.5, 'night formula field contrast ' + JSON.stringify(nightSnap));
+    await night.click('#checkBtn');
+    await night.waitForFunction(() => document.getElementById('exprIn') && document.getElementById('exprIn').getAttribute('aria-invalid') === 'true');
+    const nightInvalid = await night.evaluate(() => {
+      const host = document.getElementById('exprIn');
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--bad)';
+      document.body.append(probe);
+      const bad = getComputedStyle(probe).color;
+      probe.remove();
+      return { border: getComputedStyle(host).borderColor, bad };
+    });
+    assert.strictEqual(nightInvalid.border, nightInvalid.bad, 'night invalid formula border uses the error color ' + JSON.stringify(nightInvalid));
     await night._ctx.close();
 
     const phone = await newPage({}, { viewport: { width: 390, height: 600 } });

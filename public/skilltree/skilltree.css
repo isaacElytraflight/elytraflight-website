@@ -1054,6 +1054,10 @@ html.night-ui #quiz .formula-field.formula-locked.mq-editable-field,
 html.night-ui #quiz .formula-fallback:disabled,
 html.night-ui #exam .formula-field.formula-locked.mq-editable-field,
 html.night-ui #exam .formula-fallback:disabled{background:var(--night-field);color:var(--night-field-ink);opacity:.7}
+html.night-ui #quiz .exprrow .formula-field.mq-editable-field[aria-invalid="true"],
+html.night-ui #quiz .exprrow .formula-fallback[aria-invalid="true"],
+html.night-ui #exam .exprrow .formula-field.mq-editable-field[aria-invalid="true"],
+html.night-ui #exam .exprrow .formula-fallback[aria-invalid="true"]{border-color:var(--bad)}
 html.night-ui #quiz figure.qfig{background:var(--night-field);color:var(--night-field-ink);border-color:var(--night-border)}
 html.night-ui #quiz .qflag-form{background:var(--night-surface);border-color:var(--night-border);color:var(--night-ink)}
 html.night-ui #quiz .qflag-form textarea{background:var(--night-field);color:var(--night-field-ink);border-color:var(--night-border)}
