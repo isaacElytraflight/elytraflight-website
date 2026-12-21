@@ -516,6 +516,7 @@ function fillQuestionBody(card, it, hooks) {
       disabled: reveal,
       ariaLabel: 'Your expression',
       fallbackClass: 'formula-fallback',
+      autoCommands: app.FORMULA_QUIZ_AUTO_COMMANDS,
       onEdit: function () {
         app.syncFormulaAnswer(it);
         call('onText', it.text);
@@ -911,14 +912,16 @@ function answerExpr() {
   const host = app.$('exprIn');
   const field = host && host._formulaField;
   if (synced && synced.invalid) {
-    if (host) host.setAttribute('aria-invalid', 'true');
+    if (app.markFormulaInvalid) app.markFormulaInvalid(host, true);
+    else if (host) host.setAttribute('aria-invalid', 'true');
     if (field && typeof field.focus === 'function') field.focus();
     app.toast(synced.message || 'Could not read that expression.');
     return;
   }
   const r = SkillExpr.grade(it.q, (synced && synced.text) || it.text);
   if (r.invalid) {
-    if (host) host.setAttribute('aria-invalid', 'true');
+    if (app.markFormulaInvalid) app.markFormulaInvalid(host, true);
+    else if (host) host.setAttribute('aria-invalid', 'true');
     if (field && typeof field.focus === 'function') field.focus();
     else if (host) host.focus();
     app.toast(r.message || 'Could not read that expression.');

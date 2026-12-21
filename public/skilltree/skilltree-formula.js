@@ -14,6 +14,9 @@
   'use strict';
 
 const FORMULA_AUTO_COMMANDS = 'pi theta sqrt alpha beta gamma delta epsilon lambda mu nu sigma phi omega';
+// Quiz answers are SkillExpr strings. Auto-converting `sqrt` puts the cursor
+// inside a radical, so a typed `sqrt(x)+1` would grade as `sqrt(x+1)`.
+const FORMULA_QUIZ_AUTO_COMMANDS = 'pi theta alpha beta gamma delta epsilon lambda mu nu sigma phi omega';
 
 /** Return the MathQuill v2 interface, or null when the library is missing. */
 function formulaMathQuill() {
@@ -137,6 +140,15 @@ function formulaExprFromLatex(latex) {
   return { invalid: false, text: String(skill) };
 }
 
+/** Mark the formula host and the control that receives focus as invalid, or clear that mark. */
+function markFormulaInvalid(host, invalid) {
+  if (!host) return;
+  const flag = invalid ? 'true' : 'false';
+  host.setAttribute('aria-invalid', flag);
+  const control = host.querySelector('textarea, input');
+  if (control) control.setAttribute('aria-invalid', flag);
+}
+
 function lockFormulaHost(host, locked) {
   if (!host) return;
   host.classList.toggle('formula-locked', !!locked);
@@ -180,6 +192,7 @@ function mountFormulaField(host, opts) {
     input.disabled = !!opts.disabled;
     input.setAttribute('aria-label', label);
     input.addEventListener('input', () => {
+      markFormulaInvalid(host, false);
       if (typeof opts.onEdit === 'function') opts.onEdit(input.value);
     });
     if (typeof opts.onFallbackKeydown === 'function') {
@@ -207,11 +220,12 @@ function mountFormulaField(host, opts) {
   let mute = true;
   const mqField = MQ.MathField(host, {
     spaceBehavesLikeTab: true,
-    autoCommands: FORMULA_AUTO_COMMANDS,
+    autoCommands: opts.autoCommands != null ? opts.autoCommands : FORMULA_AUTO_COMMANDS,
     handlers: {
       edit: function (mf) {
         if (mute || !mf || typeof mf.latex !== 'function') return;
         if (opts.disabled) return;
+        markFormulaInvalid(host, false);
         if (typeof opts.onEdit === 'function') opts.onEdit(mf.latex());
       }
     }
@@ -275,4 +289,6 @@ app.latexToSkill = latexToSkill;
 app.formulaExprFromLatex = formulaExprFromLatex;
 app.mountFormulaField = mountFormulaField;
 app.syncFormulaAnswer = syncFormulaAnswer;
+app.markFormulaInvalid = markFormulaInvalid;
+app.FORMULA_QUIZ_AUTO_COMMANDS = FORMULA_QUIZ_AUTO_COMMANDS;
 });

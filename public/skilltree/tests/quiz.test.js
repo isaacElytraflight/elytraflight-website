@@ -811,13 +811,32 @@ async function openState(ctx) {
     await p.click('#checkBtn');
     await p.waitForSelector('#feedback.ok');
     await p._ctx.close();
+
+    const typed = await newPage();
+    await startSymbolicQuiz(typed, [symbolicQuestion('sym-typed-sqrt', 'sqrt(x)+1')]);
+    await typed.click('#exprIn');
+    await typed.keyboard.type('sqrt(x)+1');
+    const typedSnap = await typed.evaluate(() => ({
+      latex: document.getElementById('exprIn')._formulaField.latex(),
+      expr: window.SkillgroveApp.syncFormulaAnswer({ text: '', formulaLatex: '' }).text
+    }));
+    assert.strictEqual(typedSnap.expr, 'sqrt(x)+1', JSON.stringify(typedSnap));
+    await typed.click('#checkBtn');
+    await typed.waitForSelector('#feedback.ok');
+    await typed._ctx.close();
   });
 
   await test('formula field locks after submit and empty or unreadable entries stay open', async () => {
     const p = await newPage();
     await startSymbolicQuiz(p, [symbolicQuestion('sym-lock', 'x+1')]);
     await p.click('#checkBtn');
-    await p.waitForFunction(() => document.getElementById('exprIn') && document.getElementById('exprIn').getAttribute('aria-invalid') === 'true');
+    await p.waitForFunction(() => {
+      const host = document.getElementById('exprIn');
+      const control = host && host.querySelector('textarea, input');
+      return host && host.getAttribute('aria-invalid') === 'true' && control && control.getAttribute('aria-invalid') === 'true';
+    });
+    const emptyBorder = await p.$eval('#exprIn', el => getComputedStyle(el).borderColor);
+    assert.notStrictEqual(emptyBorder, 'rgb(255, 255, 255)', 'an invalid MathQuill field shows a border ' + emptyBorder);
     assert.strictEqual(await p.$('#feedback'), null, 'an empty entry does not lock the question');
     await p.evaluate(() => document.getElementById('exprIn')._formulaField.latex('\\unknown{x}'));
     await p.click('#checkBtn');
@@ -840,6 +859,11 @@ async function openState(ctx) {
     assert.strictEqual(locked.aria, 'true', JSON.stringify(locked));
     assert.strictEqual(locked.textarea, true, JSON.stringify(locked));
     assert.strictEqual(locked.check, true, JSON.stringify(locked));
+    const lockedLook = await p.$eval('#exprIn', el => ({
+      opacity: getComputedStyle(el).opacity,
+      background: getComputedStyle(el).backgroundColor
+    }));
+    assert.ok(Number(lockedLook.opacity) < 1, 'a locked MathQuill field looks disabled ' + JSON.stringify(lockedLook));
     await p.evaluate(() => window.__skillgrove.qa.closeQuizUI());
     await startSymbolicQuiz(p, [symbolicQuestion('sym-lock-2', 'x+1')]);
     assert.strictEqual(await p.$$eval('#exprIn', nodes => nodes.length), 1, 'a second start mounts one formula field');
