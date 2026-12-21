@@ -108,9 +108,10 @@ bash tools/skilltree-content/show.sh public/skilltree/skilltree-quiz.js renderQu
 | `public/skilltree/tests/ginkgo-search.test.js` | Ginkgo Phase 6 search: open, filter, select, keyboard, and lazy DOM. |
 | `public/skilltree/tests/ginkgo-scale.test.js` | Ginkgo overview labels, zoom, Phase 7 scale LOD and 10k/100k stress, Phase 5 start-here at the trunk base. |
 | `public/skilltree/tests/exam.test.js` | Timed exam, tab locks, load speed, review page. |
-| `public/skilltree/tests/perf.test.js` | Reduced motion, static views with no running animation, decorative bitmap cache, and tree park/unpark. |
+| `public/skilltree/tests/perf.test.js` | Reduced motion, static views with no running animation, decorative bitmap cache, tree park/unpark, pan redraw coalescing, and university-switch lookup maps. |
 | `public/skilltree/tests/lazy.test.js` | Lazy boot: vendor and feature modules stay off the first tree paint, then load from the real trigger. |
 | `public/skilltree/tests/bench-boot.js` | Cold-boot benchmark. Median of five cache-disabled runs: DCL, FCP, tree-ready, requests, JS+CSS bytes, heap. |
+| `public/skilltree/tests/bench-render.js` | Ginkgo render benchmark. Median of five cache-disabled runs: SVG draw, pan/zoom frame times, hover/filter latency, heap and DOM leak check. |
 
 - `newPage(seed, opts)` lives in `harness.js`. `seed` is the progress object stored under `skilltree.progress.v1` (UI prefs live under `skilltree.ui.v1`). `opts`: `viewport`, `noStorage`, `dnt`, `session`, `realTree` (use the live catalog instead of the fixture), `videoPatch`, `explainerPatch`, `feedbackMode`, `eventsMode`, `eventsFail`, `flagsMode`, `dashboardBody`, `profileMode`, `profiles`, `showTour`.
 - `newPage` serves the ME 132 fixture bank (`tests/fixture/`, including course `me132`), not the live bank. A check that needs live skill ids, start-here, or the full catalog passes `{ realTree: true }`.
@@ -167,9 +168,9 @@ Cross-module state that does not sit next to its feature: `progress` and the lea
 | --- | --- | --- |
 | `ginkgo-override.js` | 330 | Sparse university tree-shape overrides. `universitySlug`, `applyShapeOverride`, `diffShapeOverride`. Shared by the live tree and the editor. |
 | `ginkgo-icons.js` | 14 | Badge icon paths. |
-| `ginkgo-render.js` | 5356 | Shared renderer. `requiredLength`, `decorativePlan` (learner-seeded crown leaves, click-through), `ensurePanBitmap` (overview pan blit; zoomed-in views return to vectors). |
+| `ginkgo-render.js` | 5356 | Shared renderer. `requiredLength`, `decorativePlan` (learner-seeded crown leaves, click-through), `ensurePanBitmap` (overview pan blit; zoomed-in views return to vectors). Node maps (`worldIndex`) are cached per draw and dropped on rebuild. |
 | `ginkgo-scale.js` | 479 | Phase 7 spatial grid, LOD, sprite atlas, stress catalog. |
-| `ginkgo-live.js` | 1860 | Live tree. `hitAt` uses world geometry, not `document.elementFromPoint`. Hover uses `elementFromPoint` on `#ginkgoTree` (`pointerOnTree`) so a parked stage or overlay is not a hit. `frameScope` flies the camera to the selected courses and leaves other leaves painted. `setShape` and `rebuildLayout` apply a university override or a course-key rematch. `openGinkgoCourse` is the compact course panel in `skilltree-ginkgo.js`. |
+| `ginkgo-live.js` | 1860 | Live tree. `hitAt` uses world geometry, not `document.elementFromPoint`. Hover uses `elementFromPoint` on `#ginkgoTree` (`pointerOnTree`) so a parked stage or overlay is not a hit. Pan and zoom coalesce redraws to `requestAnimationFrame`; `flushPaint` applies a pending frame immediately. `frameScope` flies the camera to the selected courses and leaves other leaves painted. `setShape` and `rebuildLayout` apply a university override or a course-key rematch. `openGinkgoCourse` is the compact course panel in `skilltree-ginkgo.js`. |
 
 **Ginkgo and UI test gotchas.**
 

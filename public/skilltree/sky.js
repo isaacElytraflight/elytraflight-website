@@ -472,6 +472,7 @@
   let bgHorizonFill = null;
   let bgHorizonStroke = null;
   let bgHorizonSize = '';
+  let lastMoonKey = '';
 
   function nowDate() {
     return new Date(clockMs == null ? Date.now() : clockMs);
@@ -769,11 +770,12 @@
   function placeOne(el, pos, size) {
     const on = !!(pos && pos.visible);
     const was = el.classList.contains('on');
-    el.classList.toggle('on', on);
+    if (was !== on) el.classList.toggle('on', on);
     if (!on) return;
     const x = (pos.x - size / 2).toFixed(1);
     const y = (pos.y - size / 2).toFixed(1);
     const next = 'translate3d(' + x + 'px,' + y + 'px,0)';
+    if (el.style.transform === next) return;
     let snap = !was;
     const prev = /translate3d\(([-\d.]+)px,\s*([-\d.]+)px/.exec(el.style.transform || '');
     if (!snap && prev) {
@@ -821,7 +823,8 @@
     const h = window.innerHeight;
     if (!(w > 0) || !(h > 0)) return;
     const key = w + 'x' + h;
-    bgHorizonEl.dataset.horizonY = String(h - HORIZON);
+    const horizonY = String(h - HORIZON);
+    if (bgHorizonEl.dataset.horizonY !== horizonY) bgHorizonEl.dataset.horizonY = horizonY;
     if (key === bgHorizonSize) return;
     bgHorizonSize = key;
     bgHorizonSvg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
@@ -839,13 +842,13 @@
     const moon = moonAltAz(date, place.lat, place.lon);
     const limb = moonBrightLimb(date, place.lat, place.lon);
     const html = document.documentElement;
-    html.classList.toggle('sky-day', sky.phase === 'day');
-    html.classList.toggle('sky-sunrise', sky.phase === 'sunrise');
-    html.classList.toggle('sky-sunset', sky.phase === 'sunset');
-    html.classList.toggle('sky-night', sky.phase === 'night');
+    if (html.classList.contains('sky-day') !== (sky.phase === 'day')) html.classList.toggle('sky-day', sky.phase === 'day');
+    if (html.classList.contains('sky-sunrise') !== (sky.phase === 'sunrise')) html.classList.toggle('sky-sunrise', sky.phase === 'sunrise');
+    if (html.classList.contains('sky-sunset') !== (sky.phase === 'sunset')) html.classList.toggle('sky-sunset', sky.phase === 'sunset');
+    if (html.classList.contains('sky-night') !== (sky.phase === 'night')) html.classList.toggle('sky-night', sky.phase === 'night');
     const nightUI = pref === 'dark' || (pref !== 'light' && sky.phase === 'night');
     const was = html.classList.contains('night-ui');
-    html.classList.toggle('night-ui', nightUI);
+    if (was !== nightUI) html.classList.toggle('night-ui', nightUI);
     const w = window.innerWidth;
     const h = window.innerHeight;
     const view = document.getElementById('treeView');
@@ -855,31 +858,40 @@
     const showMoon = moonShown(moon.elongation) && moonPos.visible;
     if (showMoon) {
       placeOne(moonEl, moonPos, 46);
-      moonEl.dataset.limbRotation = limb.rotation.toFixed(4);
-      moonEl.dataset.limbZenith = limb.zenithAngle.toFixed(2);
+      const rotation = limb.rotation.toFixed(4);
+      const zenith = limb.zenithAngle.toFixed(2);
+      if (moonEl.dataset.limbRotation !== rotation) moonEl.dataset.limbRotation = rotation;
+      if (moonEl.dataset.limbZenith !== zenith) moonEl.dataset.limbZenith = zenith;
       /* Twilight still has a bright sky, so the unlit limb stays clear until night. */
-      renderMoon(moonCanvas, moon.phase, sky.phase !== 'night', limb.rotation);
+      const moonKey = moon.phase.toFixed(4) + '|' + (sky.phase !== 'night' ? '1' : '0') + '|' + rotation;
+      if (moonKey !== lastMoonKey) {
+        renderMoon(moonCanvas, moon.phase, sky.phase !== 'night', limb.rotation);
+        lastMoonKey = moonKey;
+      }
     } else {
       placeOne(moonEl, { visible: false }, 46);
-      moonEl.dataset.limbRotation = '';
-      moonEl.dataset.limbZenith = '';
-      if (moonCanvas && moonCanvas.getContext) {
+      if (moonEl.dataset.limbRotation) moonEl.dataset.limbRotation = '';
+      if (moonEl.dataset.limbZenith) moonEl.dataset.limbZenith = '';
+      if (lastMoonKey && moonCanvas && moonCanvas.getContext) {
         const ctx = moonCanvas.getContext('2d');
         if (ctx) ctx.clearRect(0, 0, moonCanvas.width || 0, moonCanvas.height || 0);
       }
+      lastMoonKey = '';
     }
     const decor = skyDecor(sky.phase, sky.alt);
     const tint = groundTint(sky.phase);
     const distant = bgHorizonTint(nightUI ? 'night' : sky.phase);
     if (html.style && typeof html.style.setProperty === 'function') {
-      html.style.setProperty('--ground-line', tint.line);
-      html.style.setProperty('--ground', tint.fill);
-      html.style.setProperty('--bg-horizon', distant.fill);
-      html.style.setProperty('--bg-horizon-edge', distant.edge);
+      if (html.style.getPropertyValue('--ground-line') !== tint.line) html.style.setProperty('--ground-line', tint.line);
+      if (html.style.getPropertyValue('--ground') !== tint.fill) html.style.setProperty('--ground', tint.fill);
+      if (html.style.getPropertyValue('--bg-horizon') !== distant.fill) html.style.setProperty('--bg-horizon', distant.fill);
+      if (html.style.getPropertyValue('--bg-horizon-edge') !== distant.edge) html.style.setProperty('--bg-horizon-edge', distant.edge);
     }
     placeBgHorizon();
-    if (cloudsEl) cloudsEl.style.opacity = decor.cloudOpacity.toFixed(3);
-    if (starsEl) starsEl.style.opacity = decor.starOpacity.toFixed(3);
+    const cloudOpacity = decor.cloudOpacity.toFixed(3);
+    const starOpacity = decor.starOpacity.toFixed(3);
+    if (cloudsEl && cloudsEl.style.opacity !== cloudOpacity) cloudsEl.style.opacity = cloudOpacity;
+    if (starsEl && starsEl.style.opacity !== starOpacity) starsEl.style.opacity = starOpacity;
     if (!starsDrawn && starsCanvas) {
       paintStars(starsCanvas);
       starsDrawn = true;
