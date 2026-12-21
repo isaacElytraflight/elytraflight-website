@@ -11,6 +11,7 @@ async function modal(ctx) {
     assert,
     SHOTS_DIR,
     sleep,
+    waitForAppReady,
     newPage,
     T,
     now,
@@ -51,6 +52,7 @@ async function schedule(ctx) {
     assert,
     results,
     sleep,
+    waitForAppReady,
     newPage,
     T,
     now,
@@ -188,7 +190,8 @@ async function schedule(ctx) {
     assert.strictEqual(await p.$$eval('#todoExams .todo-exam', els => els.length), 1);
     assert.strictEqual(await p.$$eval('#planExamList .todo-exam', els => els.length), 1);
     assert.deepStrictEqual((await p.evaluate(() => window.__skillgrove.exams.list())).map(e => e.skills), [['bode', 'tf']]);
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await sleep(500);
     assert.deepStrictEqual(await p.evaluate(() => window.__skillgrove.exams.list().map(e => e.skills)), [['bode', 'tf']]);
     await p.click('#todoExams .todo-exam-open');
@@ -519,7 +522,8 @@ async function schedule(ctx) {
       localStorage.setItem('skilltree.timing.v1', JSON.stringify(savedTiming));
       localStorage.setItem('skilltree.planscope.v1', JSON.stringify(scope));
     }, timing, seed.scope);
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await sleep(500);
     const loaded = await p.evaluate(() => ({
       exam: window.__skillgrove.exams.list()[0],
@@ -856,6 +860,7 @@ async function parts(ctx) {
     assert,
     BANK,
     sleep,
+    waitForAppReady,
     newPage,
     test,
   } = ctx;
@@ -992,7 +997,8 @@ async function parts(ctx) {
       }));
       localStorage.setItem('skilltree.progress.v1', JSON.stringify(cur));
     });
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.savedPlan());
     const kept = await p.evaluate(() => {
       window.__skillgrove.reloadTiming();
@@ -1054,7 +1060,8 @@ async function parts(ctx) {
     assert.strictEqual(seeded.parts, null);
     assert.strictEqual(seeded.minutes, 300);
     assert.deepStrictEqual(seeded.items, ids);
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.savedPlan());
     await p.click('#todoPlan');
     await p.waitForSelector('#planTable tr.prow');
@@ -1143,7 +1150,8 @@ async function parts(ctx) {
     const counted = await p.evaluate(() => window.__skillgrove.savedPlan().dailyDone.ids.length);
     assert.strictEqual(counted, 2);
 
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await p.waitForFunction(() => window.__skillgrove && document.querySelector('#todoDailyGoal .todo-daily-v'));
     assert.strictEqual(await goal(), MORE, 'the daily goal survives reload');
     await p.click('#todoToggle');
@@ -1336,7 +1344,8 @@ async function parts(ctx) {
     assert.strictEqual(box.hidden, false);
     assert.strictEqual(box.panels, 1);
 
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await p.waitForFunction(() => !document.getElementById('loadingOverlay') && document.getElementById('btnPlace') && document.getElementById('btnPlace').textContent === 'Continue placement');
     await p.click('#btnPlace');
     await p.waitForSelector('#diagInfoToggle', { timeout: 10000 });
@@ -1477,7 +1486,8 @@ async function parts(ctx) {
     assert.deepStrictEqual(await idsOf(), [ids[0], ids[1]]);
     assert.strictEqual(await p.evaluate(() => window.__skillgrove.todo.queueSession()), 0);
 
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await p.waitForFunction(() => window.__skillgrove && document.querySelector('#todoDailyGoal .todo-daily-v'));
     assert.deepStrictEqual(await idsOf(), [ids[0], ids[1]], 'the queued part survives reload');
     assert.strictEqual(await p.evaluate(() => window.__skillgrove.todo.queueSession()), 0, 'a queue call after reload adds nothing');

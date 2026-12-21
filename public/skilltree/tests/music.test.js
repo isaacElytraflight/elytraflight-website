@@ -9,6 +9,8 @@ async function play(ctx) {
   const {
     assert,
     sleep,
+    waitForAppReady,
+    clickReady,
     newPage,
     openSkill,
     test,
@@ -27,7 +29,8 @@ async function play(ctx) {
       window.AudioContext = CountingContext;
       window.webkitAudioContext = CountingContext;
     });
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await p.waitForSelector('#settingsBtn', { timeout: 10000 });
     assert.strictEqual(await p.$('#musicToggle'), null, 'music controls stay unbuilt until Settings opens');
     const beforeOpen = await p.evaluate(() => {
@@ -111,7 +114,8 @@ async function play(ctx) {
     await p.click('#musicToggle');
     assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.progress.v1')).musicOn), false);
     assert.strictEqual(await p.evaluate(() => window.SkillgroveMusic.playing()), false);
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await p.waitForSelector('#settingsBtn', { timeout: 10000 });
     await p.click('#settingsBtn');
     await p.waitForSelector('#musicToggle', { timeout: 10000 });
@@ -148,7 +152,7 @@ async function play(ctx) {
     assert.ok(sync.untouched == null, 'sync does not invent an explicit on');
 
     await openSkill(p, 'bode');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#quizSettingsBtn', { timeout: 10000 });
     await p.click('#quizSettingsBtn');
     await p.waitForSelector('#soundToggle', { timeout: 10000 });

@@ -13,6 +13,7 @@ async function boot(ctx) {
     SHOTS_DIR,
     errs,
     sleep,
+    waitForAppReady,
     routeRequest,
     test,
     browser,
@@ -48,8 +49,8 @@ async function boot(ctx) {
       };
     });
     
-    await p.goto(noSlashUrl, { waitUntil: 'networkidle0', timeout: 30000 });
-    await sleep(800);
+    await p.goto(noSlashUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     
     const loadingGone = await p.evaluate(() => !document.getElementById('loadingOverlay'));
     assert(loadingGone, 'loading overlay should be removed after data loads');
@@ -102,8 +103,8 @@ async function boot(ctx) {
       };
     });
     
-    await p.goto(BASE_URL, { waitUntil: 'networkidle0', timeout: 30000 });
-    await sleep(500);
+    await p.goto(BASE_URL, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     
     await p.click('#btnSignIn');
     await sleep(300);

@@ -9,6 +9,7 @@ async function motion(ctx) {
   const {
     assert,
     sleep,
+    waitForAppReady,
     newPage,
     store,
     showAll,
@@ -18,7 +19,8 @@ async function motion(ctx) {
     await test('reduced motion disables decorative tree animations', async () => {
     const p = await newPage();
     await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
     const reduced = await p.evaluate(() => {
       const cloud = document.querySelector('#skyClouds .cloud');

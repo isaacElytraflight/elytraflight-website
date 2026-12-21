@@ -12,6 +12,8 @@ async function flags(ctx) {
     assert,
     sleep,
     MEASURE_CORS,
+    waitForAppReady,
+    clickReady,
     newPage,
     openSkill,
     flushMeasure,
@@ -49,7 +51,7 @@ async function flags(ctx) {
     assert.strictEqual(rows.find(r => r.kind === 'focus').box_id, 'ee105-ucb');
     assert.strictEqual(rows.find(r => r.kind === 'course_open').box_id, 'ee105-ucb');
 
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#flagBtn', { timeout: 10000 });
     await p.click('#flagBtn');
     await p.waitForSelector('.qflag-form:not([hidden])');
@@ -147,12 +149,13 @@ async function flags(ctx) {
     await sleep(80);
     assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.privacy.v1')).usage), false);
     await Promise.all([
-      p.waitForNavigation({ waitUntil: 'networkidle0', timeout: 30000 }),
+      p.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 30000 }),
       p.click('#profileClose')
     ]);
+    await waitForAppReady(p);
     await sleep(300);
     await openSkill(p, 'bode');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#quiz .opt', { timeout: 10000 });
     await p.evaluate(() => document.querySelector('#quiz .opt').click());
     await p.waitForSelector('#feedback');
@@ -164,7 +167,8 @@ async function flags(ctx) {
     await sleep(250);
     assert.strictEqual(p._flagPosts.length, 1);
     assert.strictEqual(JSON.parse(p._flagPosts[0].body)[0].reason, 'figure');
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await sleep(300);
     await openOwnProfile(p);
     await p.waitForSelector('#usageMeasure');
@@ -183,9 +187,10 @@ async function flags(ctx) {
     assert.strictEqual(state.disabled, true);
     assert(/not to be tracked/i.test(state.note));
     await Promise.all([
-      dnt.waitForNavigation({ waitUntil: 'networkidle0', timeout: 30000 }),
+      dnt.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 30000 }),
       dnt.click('#profileClose')
     ]);
+    await waitForAppReady(dnt);
     await sleep(300);
     await openSkill(dnt, 'bode');
     await flushMeasure(dnt);
@@ -202,7 +207,8 @@ async function flags(ctx) {
     });
     dnt._flagPosts.length = 0;
     dnt._eventPosts.length = 0;
-    await dnt.reload({ waitUntil: 'networkidle0' });
+    await dnt.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(dnt);
     for (let i = 0; i < 20 && dnt._flagPosts.length === 0; i++) await sleep(50);
     assert.strictEqual(dnt._flagPosts.length, 1, 'a queued flag is retried with measurement off');
     assert.strictEqual(JSON.parse(dnt._flagPosts[0].body)[0].question_id, 'bode-r1-q1');
@@ -213,7 +219,7 @@ async function flags(ctx) {
   await test('flags and events stay quiet when the tables are missing', async () => {
     const p = await newPage(null, { eventsMode: 'missing', flagsMode: 'missing' });
     await openSkill(p, 'bode');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#flagBtn', { timeout: 10000 });
     await p.click('#flagBtn');
     await p.click('.qflag-form input[value="wrong"]');
@@ -241,7 +247,7 @@ async function flags(ctx) {
   await test('flag rate limit keeps form open and shows not-saved message', async () => {
     const p = await newPage(null, { flagsMode: 'rate' });
     await openSkill(p, 'bode');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#flagBtn', { timeout: 10000 });
     await p.click('#flagBtn');
     await p.click('.qflag-form input[value="typo"]');
@@ -261,7 +267,7 @@ async function flags(ctx) {
   await test('flag not-saved message persists after quiz redraw', async () => {
     const p = await newPage(null, { flagsMode: 'rate' });
     await openSkill(p, 'bode');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#flagBtn', { timeout: 10000 });
     await p.click('#flagBtn');
     await p.click('.qflag-form input[value="wrong"]');
@@ -286,7 +292,7 @@ async function flags(ctx) {
   await test('editing or closing a queued flag keeps the not-saved message', async () => {
     const p = await newPage(null, { flagsMode: 'rate' });
     await openSkill(p, 'bode');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#flagBtn', { timeout: 10000 });
     await p.click('#flagBtn');
     await p.click('.qflag-form input[value="wrong"]');
@@ -337,7 +343,7 @@ async function flags(ctx) {
     };
     try {
       await openSkill(p, 'bode');
-      await p.click('#startBtn');
+      await clickReady(p, '#startBtn');
       await p.waitForSelector('#flagBtn', { timeout: 10000 });
       await p.click('#flagBtn');
       await p.click('.qflag-form input[value="figure"]');
@@ -401,7 +407,8 @@ async function flags(ctx) {
         { skill_id: 'bode', question_id: 'bode-r1-q3', reason: 'other', comment: '   ' }
       ]));
     }, install);
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await sleep(400);
     for (let i = 0; i < 20 && p._flagPosts.length === 0; i++) await sleep(50);
     await flushMeasure(p);
@@ -449,7 +456,8 @@ async function flags(ctx) {
     }, install);
     p._eventsMode = 'split';
     p._eventPosts.length = 0;
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await sleep(400);
     await flushMeasure(p);
     const splitBodies = p._eventPosts.map(post => JSON.parse(post.body));
@@ -500,7 +508,7 @@ async function flags(ctx) {
     assert.strictEqual(posted.headers.authorization, 'Bearer user-access-token');
     const anon = await p.evaluate(() => window.SKILLTREE_CONFIG.supabase.anonKey);
     assert.strictEqual(posted.headers.apikey, anon);
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#flagBtn', { timeout: 10000 });
     await p.click('#flagBtn');
     await p.click('.qflag-form input[value="unclear"]');
@@ -516,7 +524,7 @@ async function flags(ctx) {
   await test('flag form fits a phone width', async () => {
     const p = await newPage(null, { viewport: { width: 390, height: 844, isMobile: true, hasTouch: true } });
     await openSkill(p, 'bode');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#flagBtn', { timeout: 10000 });
     await p.click('#flagBtn');
     await p.waitForSelector('.qflag-form:not([hidden])');
@@ -534,6 +542,8 @@ async function batches(ctx) {
   const {
     assert,
     sleep,
+    waitForAppReady,
+    clickReady,
     newPage,
     openSkill,
     flushMeasure,
@@ -543,7 +553,7 @@ async function batches(ctx) {
   await test('a frozen pagehide does not count a quiz leave', async () => {
     const p = await newPage();
     await openSkill(p, 'bode');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#quiz .opt', { timeout: 10000 });
     await flushMeasure(p);
     p._eventPosts.length = 0;
@@ -572,7 +582,8 @@ async function batches(ctx) {
       ]));
     });
     p._flagPosts.length = 0;
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     for (let i = 0; i < 40 && p._flagPosts.length < 3; i++) await sleep(50);
     const bodies = p._flagPosts.map(post => JSON.parse(post.body));
     assert(bodies.some(rows => Array.isArray(rows) && rows.length === 2), 'the queued flags are tried together');

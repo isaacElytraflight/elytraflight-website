@@ -9,6 +9,7 @@ async function transfer(ctx) {
   const {
     assert,
     sleep,
+    waitForAppReady,
     newPage,
     store,
     T,
@@ -104,6 +105,7 @@ async function retired(ctx) {
   const {
     assert,
     sleep,
+    waitForAppReady,
     newPage,
     store,
     T,
@@ -133,7 +135,8 @@ async function retired(ctx) {
     assert.strictEqual(s.skills['lti-circuits'], undefined, 'a new application skill starts at zero');
     assert.strictEqual(s.skills['not-a-skill'].tier, 1, 'unrelated ids are preserved');
 
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await sleep(500);
     const again = await store(p);
     assert.strictEqual(again.skills.saturation, undefined);

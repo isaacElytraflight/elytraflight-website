@@ -10,6 +10,7 @@ async function guided(ctx) {
     assert,
     sleep,
     openTreeScope,
+    waitForAppReady,
     newPage,
     now,
     openSkill,
@@ -131,7 +132,8 @@ async function guided(ctx) {
     assert.ok(!saved.progress || saved.progress.tour == null, 'tour state stays out of progress');
     assert.strictEqual(await p.evaluate(() => document.body.style.pointerEvents), '');
     assert.strictEqual(await p.evaluate(() => document.documentElement.style.pointerEvents), '');
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await tourReady(p);
     assert.strictEqual(await p.$('#tourRoot'), null, 'reload does not auto-show a finished tour');
     await p.click('#btnHelp');
@@ -185,7 +187,8 @@ async function guided(ctx) {
     await skipped.waitForFunction(() => !document.getElementById('treeScopeBack').hidden);
     await skipped.keyboard.press('Escape');
     await skipped.waitForFunction(() => document.getElementById('treeScopeBack').hidden);
-    await skipped.reload({ waitUntil: 'networkidle0' });
+    await skipped.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(skipped);
     await tourReady(skipped);
     assert.strictEqual(await skipped.$('#tourRoot'), null, 'skip stays dismissed across reload');
     await skipped._ctx.close();
@@ -567,7 +570,8 @@ async function guided(ctx) {
     await again.evaluate(() => {
       localStorage.setItem('skilltree.progress.v1', JSON.stringify({ version: 1, skills: {}, scope: { v: 2, boxes: ['me132'] } }));
     });
-    await again.reload({ waitUntil: 'networkidle0' });
+    await again.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(again);
     await tourReady(again);
     await again.waitForSelector('#tourRoot', { timeout: 10000 });
     assert.strictEqual(await again.evaluate(() => (JSON.parse(localStorage.getItem('skilltree.ui.v1') || 'null') || {}).tour), 'started');

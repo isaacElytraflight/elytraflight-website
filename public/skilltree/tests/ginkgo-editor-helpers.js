@@ -18,7 +18,7 @@ function editorHelpers(ctx) {
         downloadPath: '/tmp/ginkgo-downloads'
       });
     } catch (e) {}
-    await p.goto(BASE_URL + 'tree-editor/', { waitUntil: 'networkidle0', timeout: 30000 });
+    await p.goto(BASE_URL + 'tree-editor/', { waitUntil: 'domcontentloaded', timeout: 30000 });
     await p.waitForFunction(() => document.documentElement.dataset.ginkgoReady === '1', { timeout: 15000 });
     p._ctx = ctx;
     return p;

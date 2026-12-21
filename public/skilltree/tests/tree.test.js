@@ -18,6 +18,7 @@ async function collections(ctx) {
     closeTreeScope,
     expandScopeCourse,
     pickBoxes,
+    waitForAppReady,
     newPage,
     test,
   } = ctx;
@@ -182,7 +183,8 @@ async function collections(ctx) {
     await p.keyboard.press('Escape');
     await sleep(200);
 
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await sleep(500);
     await openTreeScope(p);
     await expandScopeCourse(p, 'ee105-ucb');

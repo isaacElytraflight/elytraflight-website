@@ -6,7 +6,7 @@ function liveHelpers(ctx) {
   const { newPage, BASE_URL } = ctx;
   async function openGinkgoLive(opts) {
     const p = await newPage(null, Object.assign({ virtual: true, viewport: { width: 1280, height: 800 } }, opts || {}));
-    await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'networkidle0', timeout: 30000 });
+    await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'domcontentloaded', timeout: 30000 });
     await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8, { timeout: 20000 });
     return p;
   }

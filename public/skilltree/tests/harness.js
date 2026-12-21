@@ -58,6 +58,84 @@ const NBLOB = NBOX;
 let browser, results = [], errs = [];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+/**
+ * Wait until the Skill Tree page has finished booting.
+ * Resolves when the catalog boot has published window.__skillgrove and the
+ * loading overlay is gone, or when the overlay reports a failed catalog load.
+ * tourReady is required on a normal boot: init assigns __skillgrove before it
+ * awaits auth, then resumes a saved exam and only afterwards sets tourReady.
+ * A held session never reaches tourReady, so that case returns once the tree
+ * is painted. On the default Ginkgo view this also waits until leaves are
+ * painted, unless the tree is parked or Ginkgo fell back to Grid.
+ * Inputs: a Puppeteer page and optional flags { failGinkgo, timeout }.
+ * Result: undefined; throws if the page never becomes ready.
+ */
+async function waitForAppReady(p, opts = {}) {
+  const timeout = opts.timeout || 30000;
+  await p.waitForFunction((failGinkgo) => {
+    const overlay = document.getElementById('loadingOverlay');
+    if (overlay && /Failed to load/.test(overlay.textContent || '')) return true;
+    const app = window.__skillgrove;
+    if (!app) return false;
+    if (overlay && overlay.isConnected) return false;
+    const profile = document.getElementById('profilePage');
+    const profileOpen = !!(profile && profile.hidden === false);
+    let painted = false;
+    if (profileOpen) painted = true;
+    else if (failGinkgo) {
+      const grid = document.getElementById('gridView');
+      painted = !!(grid && grid.hidden === false);
+    } else if (document.documentElement.dataset.ui === 'ginkgo') {
+      painted = !!((app.dom && app.dom().parked) || (window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 0));
+    } else {
+      const grid = document.getElementById('gridView');
+      painted = !grid || grid.hidden === false || document.documentElement.dataset.ui !== 'ginkgo';
+    }
+    if (!painted) return false;
+    if (window.__sessionHeld) return true;
+    return !!app.tourReady;
+  }, { timeout }, !!opts.failGinkgo);
+}
+
+/**
+ * Wait until selector is visible and is the top element at its center, then click it.
+ * Inputs: page and CSS selector. Result: undefined.
+ */
+async function clickReady(p, selector) {
+  await p.waitForFunction((sel) => {
+    const el = document.querySelector(sel);
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return false;
+    const cx = r.x + r.width / 2;
+    const cy = r.y + r.height / 2;
+    if (cx < 0 || cy < 0 || cx > window.innerWidth || cy > window.innerHeight) return false;
+    const top = document.elementFromPoint(cx, cy);
+    return !!(top && (top === el || el.contains(top)));
+  }, { timeout: 10000 }, selector);
+  await p.click(selector);
+}
+
+/**
+ * Navigate to url and wait for the Skill Tree boot ready-state.
+ * Uses domcontentloaded plus waitForAppReady instead of networkidle0, which
+ * adds a 500 ms idle stall on every load. Inputs: page, url, optional ready opts.
+ * Result: undefined.
+ */
+async function gotoReady(p, url, opts = {}) {
+  await p.goto(url, { waitUntil: 'domcontentloaded', timeout: opts.timeout || 30000 });
+  await waitForAppReady(p, opts);
+}
+
+/**
+ * Reload the current page and wait for the Skill Tree boot ready-state.
+ * Inputs: page and optional ready opts. Result: undefined.
+ */
+async function reloadReady(p, opts = {}) {
+  await p.reload({ waitUntil: 'domcontentloaded', timeout: opts.timeout || 30000 });
+  await waitForAppReady(p, opts);
+}
+
 async function openTreeScope(p) {
   if (!await p.$eval('#treeScopeBack', el => el.hidden)) return;
   await p.click('#treeScopeBtn');
@@ -120,7 +198,11 @@ async function pickBoxes(p, ids) {
       if (want.has(inp.value)) inp.click();
     });
   }, ids);
-  await sleep(250);
+  await p.waitForFunction((want) => {
+    const scope = window.__skillgrove && window.__skillgrove.collections.scope();
+    if (!Array.isArray(scope) || scope.length !== want.length) return false;
+    return want.every(id => scope.includes(id));
+  }, { timeout: 10000 }, ids);
 }
 
 async function openGrid(p, query) {
@@ -130,8 +212,11 @@ async function openGrid(p, query) {
     const ui = new URL(p.url()).searchParams.get('ui');
     if (ui && !next.searchParams.has('ui')) next.searchParams.set('ui', ui);
   } catch (e) { }
-  await p.goto(next.toString(), { waitUntil: 'networkidle0' });
-  await sleep(400);
+  await gotoReady(p, next.toString());
+  await p.waitForFunction(() => {
+    const grid = document.getElementById('gridView');
+    return !!(grid && grid.hidden === false);
+  }, { timeout: 10000 });
 }
 
 async function gridFocusState(p) {
@@ -998,15 +1083,22 @@ async function newPage(seed, opts = {}) {
   }
   
   const startUrl = pageUrl(opts);
-  if (seed || opts.ui) {
-    await p.goto(startUrl);
-    await p.waitForSelector('body');
-    if (seed) await p.evaluate((k, s) => localStorage.setItem(k, JSON.stringify(s)), KEY, seed);
-    if (opts.ui) await p.evaluate(ui => localStorage.setItem('skilltree.ui.v1', JSON.stringify(ui)), opts.ui);
+  // Seed before the first document so a progress or UI fixture does not need a
+  // second navigation. evaluateOnNewDocument runs before page scripts.
+  if ((seed || opts.ui) && !opts.noStorage) {
+    await p.evaluateOnNewDocument((key, seedVal, uiVal) => {
+      try {
+        // Write only when the key is empty so a later reload keeps mutations
+        // the test saved, matching the old two-navigation seed path.
+        if (seedVal && localStorage.getItem(key) == null) localStorage.setItem(key, JSON.stringify(seedVal));
+        if (uiVal && localStorage.getItem('skilltree.ui.v1') == null) {
+          localStorage.setItem('skilltree.ui.v1', JSON.stringify(uiVal));
+        }
+      } catch (e) { }
+    }, KEY, seed || null, opts.ui || null);
   }
-  
-  await p.goto(startUrl, { waitUntil: 'networkidle0', timeout: 30000 });
-  await sleep(500);
+
+  await gotoReady(p, startUrl, opts);
   p._ctx = ctx;
   return p;
 }
@@ -1088,10 +1180,11 @@ function videoGate(sample) {
 
 async function showAll(p) {
   await p.evaluate(() => document.getElementById('scopeAll').click());
-  await sleep(200);
+  await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.collections.scope() == null, { timeout: 10000 });
 }
 
 async function openSkill(p, id) {
+  await closeTreeScope(p);
   const ginkgo = await p.evaluate(() => document.documentElement.dataset.ui === 'ginkgo');
   if (ginkgo) {
     await p.evaluate(skillId => {
@@ -1099,7 +1192,7 @@ async function openSkill(p, id) {
       if (!app || typeof app.selectSkill !== 'function') throw new Error('no selectSkill for ' + skillId);
       app.selectSkill(skillId, true);
     }, id);
-    await sleep(350);
+    await waitForSkillPanel(p, id);
     return;
   }
   const found = await p.evaluate(id => !!document.querySelector('#gridView .tile[data-id="' + id + '"]'), id);
@@ -1108,14 +1201,52 @@ async function openSkill(p, id) {
       const grid = document.getElementById('vGrid');
       if (grid) grid.click();
     });
-    await sleep(200);
+    await p.waitForFunction(() => {
+      const grid = document.getElementById('gridView');
+      return !!(grid && grid.hidden === false);
+    }, { timeout: 10000 });
   }
   await p.evaluate(id => {
     const tile = document.querySelector('#gridView .tile[data-id="' + id + '"]');
     if (!tile) throw new Error('no tile for ' + id);
     tile.click();
   }, id);
-  await sleep(350);
+  await waitForSkillPanel(p, id);
+}
+
+/**
+ * Wait until the skill panel is open for skillId.
+ * Inputs: page and skill id. Result: undefined.
+ */
+async function waitForSkillPanel(p, id) {
+  const skill = SKJ.find(row => row.id === id);
+  const title = skill ? skill.name : '';
+  await p.waitForFunction((skillId, skillTitle) => {
+    const panel = document.getElementById('panel');
+    const heading = document.getElementById('panelTitle');
+    if (!panel || !panel.classList.contains('open') || !heading) return false;
+    if (skillTitle && heading.textContent !== skillTitle) return false;
+    if (!skillTitle && !heading.textContent) return false;
+    // The panel slides in from off-screen. Wait until it is painted in the
+    // viewport so a following click is not rejected as unclickable.
+    const box = panel.getBoundingClientRect();
+    if (box.width < 2 || box.height < 2) return false;
+    if (box.right <= 8 || box.left >= window.innerWidth - 8) return false;
+    return true;
+  }, { timeout: 10000 }, id, title);
+  const start = await p.$('#startBtn');
+  if (!start) return;
+  await p.waitForFunction(() => {
+    const el = document.getElementById('startBtn');
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return false;
+    const cx = r.x + r.width / 2;
+    const cy = r.y + r.height / 2;
+    if (cx < 0 || cy < 0 || cx > window.innerWidth || cy > window.innerHeight) return false;
+    const top = document.elementFromPoint(cx, cy);
+    return !!(top && (top === el || el.contains(top)));
+  }, { timeout: 10000 });
 }
 
 async function installAudioMock(p) {
@@ -1276,14 +1407,18 @@ async function answerQuiz(p, skill, pattern, hooks) {
     assert.strictEqual(fbOk, ok, 'feedback mismatch ' + q.id);
     if (hooks && hooks.afterGrade) await hooks.afterGrade(i);
     await p.click('#nextBtn');
-    await sleep(60);
+    const last = i === n - 1;
+    await p.waitForFunction((prev, done) => {
+      if (done) return !!(document.getElementById('score') || document.getElementById('newTier'));
+      const promptEl = document.getElementById('qPrompt');
+      return !!(promptEl && promptEl.dataset.qid && promptEl.dataset.qid !== prev);
+    }, { timeout: 10000 }, prompt, last);
     if (hooks && hooks.afterNext) await hooks.afterNext(i);
   }
 }
 
 async function flushMeasure(p) {
   await p.evaluate(() => window.SkillgroveTelemetry && window.SkillgroveTelemetry.flush());
-  await sleep(80);
 }
 function eventRows(p) {
   const rows = [];
@@ -1298,10 +1433,10 @@ function eventRows(p) {
 
 async function openOwnProfile(p) {
   await Promise.all([
-    p.waitForNavigation({ waitUntil: 'networkidle0', timeout: 30000 }),
+    p.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 30000 }),
     p.click('#btnProfile')
   ]);
-  await sleep(250);
+  await waitForAppReady(p);
   await p.waitForSelector('#profilePage:not([hidden]) #profileEditor:not([hidden])');
 }
 
@@ -1439,6 +1574,10 @@ const ctx = {
   results,
   errs,
   sleep,
+  waitForAppReady,
+  gotoReady,
+  reloadReady,
+  clickReady,
   openTreeScope,
   closeTreeScope,
   expandScopeCourse,

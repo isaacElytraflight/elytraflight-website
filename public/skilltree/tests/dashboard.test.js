@@ -70,7 +70,7 @@ async function admin(ctx) {
   await test('admin page shows analytics only to the owner', async () => {
     const guest = await newPage();
     guest._dashboardBody = dashFixture;
-    await guest.goto(ADMIN_URL, { waitUntil: 'networkidle0' });
+    await guest.goto(ADMIN_URL, { waitUntil: 'domcontentloaded' });
     await guest.waitForSelector('#sgSign');
     assert.strictEqual(await guest.$('#sgDash'), null);
     assert(!/bode-r1-q1|Question alerts/.test(await guest.evaluate(() => document.body.innerText)));
@@ -83,7 +83,7 @@ async function admin(ctx) {
     };
     const stranger = await newPage(null, { session });
     stranger._dashboardBody = { ok: false };
-    await stranger.goto(ADMIN_URL, { waitUntil: 'networkidle0' });
+    await stranger.goto(ADMIN_URL, { waitUntil: 'domcontentloaded' });
     await stranger.waitForSelector('#sgDenied');
     const strangerText = await stranger.evaluate(() => document.body.innerText);
     assert(/Admins only/.test(strangerText));
@@ -95,7 +95,7 @@ async function admin(ctx) {
 
     const owner = await newPage(null, { session });
     owner._dashboardBody = dashFixture;
-    await owner.goto(ADMIN_URL, { waitUntil: 'networkidle0' });
+    await owner.goto(ADMIN_URL, { waitUntil: 'domcontentloaded' });
     await owner.waitForSelector('#sgDash');
     await owner.waitForSelector('#sgAlerts');
     const text = await owner.evaluate(() => document.body.innerText);
@@ -117,7 +117,7 @@ async function admin(ctx) {
   await test('admin page follows a magic-link or Google session without a reload', async () => {
     const p = await newPage();
     p._dashboardBody = dashFixture;
-    await p.goto(ADMIN_URL, { waitUntil: 'networkidle0' });
+    await p.goto(ADMIN_URL, { waitUntil: 'domcontentloaded' });
     await p.waitForSelector('#sgSign');
     assert.strictEqual(await p.$('#sgDash'), null);
     const session = {
@@ -318,7 +318,7 @@ async function tutorUsage(ctx) {
     const stranger = await newPage(null, { session: tutorSession });
     stranger._dashboardBody = { ok: false };
     stranger._tutorBody = tutorRich;
-    await stranger.goto(ADMIN_URL, { waitUntil: 'networkidle0' });
+    await stranger.goto(ADMIN_URL, { waitUntil: 'domcontentloaded' });
     await stranger.waitForSelector('#sgDenied');
     const strangerText = await stranger.evaluate(() => document.body.innerText);
     assert(/Admins only/.test(strangerText));
@@ -331,7 +331,7 @@ async function tutorUsage(ctx) {
     const raised = await newPage(null, { session: tutorSession });
     raised._dashboardBody = dashFixture;
     raised._tutorMode = 'admin';
-    await raised.goto(ADMIN_URL, { waitUntil: 'networkidle0' });
+    await raised.goto(ADMIN_URL, { waitUntil: 'domcontentloaded' });
     await raised.waitForSelector('#sgDenied');
     const raisedText = await raised.evaluate(() => document.body.innerText);
     assert(/Admins only/.test(raisedText));
@@ -346,7 +346,7 @@ async function tutorUsage(ctx) {
     const missing = await newPage(null, { session: tutorSession });
     missing._dashboardBody = dashFixture;
     missing._tutorMode = 'missing';
-    await missing.goto(ADMIN_URL, { waitUntil: 'networkidle0' });
+    await missing.goto(ADMIN_URL, { waitUntil: 'domcontentloaded' });
     await missing.waitForSelector('#sgTutorNeed');
     await missing.waitForSelector('#sgAlerts');
     const missingText = await missing.evaluate(() => document.body.innerText);
@@ -362,7 +362,7 @@ async function tutorUsage(ctx) {
     const down = await newPage(null, { session: tutorSession });
     down._dashboardBody = dashFixture;
     down._tutorMode = 'error';
-    await down.goto(ADMIN_URL, { waitUntil: 'networkidle0' });
+    await down.goto(ADMIN_URL, { waitUntil: 'domcontentloaded' });
     await down.waitForSelector('#sgTutorError');
     const downText = await down.$eval('#sgTutor', el => el.innerText);
     assert(/Usage could not be loaded/.test(downText));
@@ -410,7 +410,7 @@ async function tutorUsage(ctx) {
     const p = await newPage(null, { session: tutorSession });
     p._dashboardBody = dashFixture;
     p._tutorBody = range => range === 7 ? seven : range === 90 ? ninety : thirty;
-    await p.goto(ADMIN_URL, { waitUntil: 'networkidle0' });
+    await p.goto(ADMIN_URL, { waitUntil: 'domcontentloaded' });
     await p.waitForSelector('#sgTutorSpend');
     assert(/thirty@example.com/.test(await p.evaluate(() => document.body.innerText)));
     p._tutorHold = { '90': true };
@@ -565,7 +565,7 @@ async function tutorUsage(ctx) {
     const p = await newPage(null, { session: tutorSession, viewport: { width: 1280, height: 800 } });
     p._dashboardBody = dashFixture;
     p._tutorBody = () => tutorRich;
-    await p.goto(ADMIN_URL, { waitUntil: 'networkidle0' });
+    await p.goto(ADMIN_URL, { waitUntil: 'domcontentloaded' });
     await p.waitForSelector('#sgTutorSpend');
     assertAxes(await axisSnapshot(p), 'desktop rich');
 
@@ -598,7 +598,7 @@ async function tutorUsage(ctx) {
     await sleep(50);
     assertAxes(await axisSnapshot(p), 'phone large');
 
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
     await p.waitForSelector('#sgTutorSpend');
     assertAxes(await axisSnapshot(p), 'phone reload');
     const frames = await p.$$eval('.chart-frame', nodes => nodes.length);

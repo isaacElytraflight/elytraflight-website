@@ -16,6 +16,7 @@ async function focus(ctx) {
     openGrid,
     gridFocusState,
     assertPartialGrid,
+    waitForAppReady,
     newPage,
     test,
   } = ctx;
@@ -66,7 +67,8 @@ async function focus(ctx) {
       localStorage.clear();
       localStorage.setItem('skilltree.ui.v1', JSON.stringify({ view: 'grid' }));
     });
-    await p.goto(BASE_URL, { waitUntil: 'networkidle0' });
+    await p.goto(BASE_URL, { waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await sleep(400);
     const none = await gridFocusState(p);
     assert.strictEqual(none.focus, null, 'a new profile does not invent a focus parameter');

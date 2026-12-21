@@ -13,6 +13,7 @@ async function session(ctx) {
     errs,
     sleep,
     routeRequest,
+    waitForAppReady,
     newPage,
     now,
     test,
@@ -40,7 +41,8 @@ async function session(ctx) {
     });
     await p2.setRequestInterception(true);
     p2.on('request', req => routeRequest(req, p2, {}));
-    await p2.goto(BASE_URL, { waitUntil: 'networkidle0', timeout: 30000 });
+    await p2.goto(BASE_URL, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p2);
     await sleep(500);
     return p2;
   }
@@ -588,7 +590,8 @@ async function session(ctx) {
     });
     assert.strictEqual(before.index, 4);
     assert.notStrictEqual(before.chosen, null);
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.waitForSelector('#exam.open #examGrid');
     const after = await p.evaluate(() => {
       const snap = window.__skillgrove.timedExam.snapshot();
@@ -612,7 +615,8 @@ async function session(ctx) {
       data.endsAt = data.config.startedAt;
       localStorage.setItem('skilltree.exam.v1', JSON.stringify(data));
     });
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     const expired = await p.evaluate(() => ({
       open: document.getElementById('exam') && document.getElementById('exam').classList.contains('open'),
       saved: JSON.parse(localStorage.getItem('skilltree.exam.v1') || 'null'),
@@ -624,7 +628,8 @@ async function session(ctx) {
     assert.strictEqual(typeof (expired.saved && expired.saved.sessionId), 'string');
     assert.strictEqual(expired.legacy, null);
     await p.evaluate(() => localStorage.setItem('skilltree.exam.v1', '{not json'));
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.waitForSelector('#examNotice');
     const discarded = await p.evaluate(() => ({
       notice: document.getElementById('examNoticeText').textContent,
@@ -805,7 +810,8 @@ async function session(ctx) {
   await test('finished exam results stay closed after dismiss', async () => {
     const p = await newPage();
     const reloadSettled = async () => {
-      await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+      await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+      await waitForAppReady(p);
       await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.tourReady);
     };
     const readExam = () => p.evaluate(() => {
@@ -870,7 +876,8 @@ async function session(ctx) {
       delete data.resultsSeen;
       localStorage.setItem('skilltree.exam.v1', JSON.stringify(data));
     });
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.waitForSelector('#exam.open #examScore');
     const legacyShown = await readExam();
     assert.strictEqual(legacyShown.open, true);
@@ -892,7 +899,8 @@ async function session(ctx) {
     assert.strictEqual(away.status, 'finished');
     assert.strictEqual(away.reason, 'timeout');
     assert.strictEqual(away.seen, false);
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.waitForSelector('#exam.open #examScore');
     const awayShown = await readExam();
     assert.strictEqual(awayShown.open, true);
@@ -1047,7 +1055,8 @@ async function session(ctx) {
         return orig(key, value);
       };
     });
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.waitForSelector('#exam.open #examScore');
     const failedShow = await readExam();
     assert.strictEqual(failedShow.open, true);
@@ -1062,7 +1071,8 @@ async function session(ctx) {
     assert.strictEqual(failedClose.seen, undefined);
     assert.strictEqual(failedClose.id, kept.id);
     assert.strictEqual(failedClose.correct, kept.correct);
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.waitForSelector('#exam.open #examScore');
     const failedAgain = await readExam();
     assert.strictEqual(failedAgain.open, true);
@@ -1110,7 +1120,8 @@ async function session(ctx) {
     await p.click('#examSubmit');
     await p.click('#examConfirmSubmit');
     await p.waitForSelector('#exam.open #examScore');
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.tourReady);
     const reloaded = await p.evaluate(() => ({
       open: document.getElementById('exam').classList.contains('open'),
@@ -1273,7 +1284,8 @@ async function session(ctx) {
         return orig(key, value);
       };
     });
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.waitForSelector('#exam.open #examGrid');
     const resumed = await p.evaluate(() => {
       const snap = window.__skillgrove.timedExam.snapshot();
@@ -1288,7 +1300,8 @@ async function session(ctx) {
   await test('exam corrupt save stays discarded after reload', async () => {
     const p = await newPage();
     await p.evaluate(() => localStorage.setItem('skilltree.exam.v1', '{not json'));
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.waitForSelector('#examNotice');
     const first = await p.evaluate(() => ({
       notice: document.getElementById('examNoticeText').textContent,
@@ -1296,7 +1309,8 @@ async function session(ctx) {
     }));
     assert.ok(first.notice.includes('discarded'), first.notice);
     assert.strictEqual(first.saved, null);
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     const second = await p.evaluate(() => localStorage.getItem('skilltree.exam.v1'));
     assert.strictEqual(second, null);
     await p._ctx.close();
@@ -1319,7 +1333,8 @@ async function session(ctx) {
     assert.strictEqual(cleared.lock, null);
     assert.strictEqual(cleared.def, 'default-stays');
     await p.evaluate(() => localStorage.removeItem('skilltree.exam.v1'));
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     const after = await p.evaluate(() => ({
       custom: localStorage.getItem('skilltree.exam.custom'),
       lock: localStorage.getItem('skilltree.exam.custom.lock')
@@ -1336,6 +1351,7 @@ async function graded(ctx) {
     path,
     assert,
     FIXTURE,
+    waitForAppReady,
     newPage,
     test,
   } = ctx;
@@ -1688,7 +1704,8 @@ async function graded(ctx) {
     await p.click('#examClose');
     const dismissed = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.exam.v1')).resultsSeen);
     assert.strictEqual(dismissed, false);
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.waitForSelector('#exam.open #examScore');
     const shown = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.exam.v1')));
     assert.strictEqual(shown.resultsSeen, true);

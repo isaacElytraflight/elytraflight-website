@@ -9,6 +9,8 @@ async function header(ctx) {
   const {
     assert,
     sleep,
+    waitForAppReady,
+    clickReady,
     newPage,
     openSkill,
     test,
@@ -138,7 +140,7 @@ async function header(ctx) {
     await p.setViewport({ width: 1280, height: 800 });
     await sleep(150);
     await openSkill(p, 'cs-intro');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#quiz.open', { timeout: 10000 });
     await p.evaluate(() => document.getElementById('treeScopeBtn').click());
     const layered = await p.evaluate(() => {
@@ -165,6 +167,7 @@ async function toolbar(ctx) {
   const {
     assert,
     sleep,
+    clickReady,
     newPage,
     openSkill,
     test,
@@ -343,7 +346,7 @@ async function toolbar(ctx) {
     assert.strictEqual(s.noH, true, JSON.stringify(s));
     const collapsedStart = s.startTop;
 
-    await p.click('#panelDetailsToggle');
+    await clickReady(p, '#panelDetailsToggle');
     s = await p.evaluate(panelDetailSnap);
     assert.strictEqual(s.expanded, 'true');
     assert.strictEqual(s.label, 'Hide skill details');
@@ -351,13 +354,13 @@ async function toolbar(ctx) {
     assert.strictEqual(s.hidden, false);
     assert.ok(s.startTop >= collapsedStart - 1, JSON.stringify(s));
 
-    await p.click('#panelDetailsToggle');
+    await clickReady(p, '#panelDetailsToggle');
     s = await p.evaluate(panelDetailSnap);
     assert.strictEqual(s.expanded, 'false');
     assert.strictEqual(s.mark, '▸');
     assert.strictEqual(s.label, 'Show skill details');
 
-    await p.click('#panelDetailsToggle');
+    await clickReady(p, '#panelDetailsToggle');
     await openSkill(p, 'tf');
     s = await p.evaluate(panelDetailSnap);
     assert(/id: tf/.test(s.idText), s.idText);
@@ -367,7 +370,7 @@ async function toolbar(ctx) {
     assert.strictEqual(s.hidden, true);
     assert.strictEqual(s.idInside, true);
 
-    await p.click('#panelDetailsToggle');
+    await clickReady(p, '#panelDetailsToggle');
     await p.evaluate(() => globalThis.SkillgroveApp.selectSkill('tf', true));
     await sleep(350);
     s = await p.evaluate(panelDetailSnap);
@@ -418,7 +421,7 @@ async function toolbar(ctx) {
     assert.strictEqual(collapsed.readVisible, true, JSON.stringify(collapsed));
     assert.strictEqual(collapsed.beside, true, JSON.stringify(collapsed));
     assert.strictEqual(collapsed.noH, true, JSON.stringify(collapsed));
-    await p.click('#panelDetailsToggle');
+    await clickReady(p, '#panelDetailsToggle');
     const openDetails = await p.evaluate(panelDetailSnap);
     assert.strictEqual(openDetails.expanded, 'true');
     assert.strictEqual(openDetails.noH, true, JSON.stringify(openDetails));
@@ -728,6 +731,8 @@ async function settings(ctx) {
   const {
     assert,
     sleep,
+    waitForAppReady,
+    clickReady,
     newPage,
     openSkill,
     test,
@@ -893,7 +898,8 @@ async function settings(ctx) {
     assert.ok(Math.abs(stored.location.lon + 0.12) < 0.01, JSON.stringify(stored.location));
     assert.ok(!stored.progressKeys.includes('lat') && !stored.progressKeys.includes('lon') && !stored.progressKeys.includes('location'));
     assert.ok(stored.progressText.indexOf('51.5') < 0, 'progress does not carry the observer latitude');
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await p.waitForSelector('#settingsBtn', { timeout: 10000 });
     const reloaded = await p.evaluate(() => window.SkillgroveSky.observer());
     assert.ok(Math.abs(reloaded.lat - 51.5) < 0.01);
@@ -946,7 +952,8 @@ async function settings(ctx) {
     await classic._ctx.close();
 
     const ginkgo = await newPage(null, { viewport: { width: 1280, height: 800 } });
-    await ginkgo.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'networkidle0', timeout: 30000 });
+    await ginkgo.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(ginkgo);
     await ginkgo.waitForFunction(() => window.GinkgoLive && window.SkillgroveSky && document.getElementById('skySun'), { timeout: 20000 });
     await ginkgo.evaluate(() => window.SkillgroveSky.setClock('2024-06-21T20:00:00Z'));
     const gBefore = await skySnap(ginkgo);
@@ -994,7 +1001,7 @@ async function settings(ctx) {
   await test('settings blocks quiz answers and ginkgo search while open', async () => {
     const quiz = await newPage();
     await openSkill(quiz, 'bode');
-    await quiz.click('#startBtn');
+    await clickReady(quiz, '#startBtn');
     await quiz.waitForSelector('#quizSettingsBtn', { timeout: 10000 });
     await quiz.click('#quizSettingsBtn');
     await quiz.waitForSelector('#settingsPanel', { timeout: 10000 });
@@ -1014,7 +1021,8 @@ async function settings(ctx) {
     await quiz._ctx.close();
 
     const ginkgo = await newPage(null, { viewport: { width: 1280, height: 800 } });
-    await ginkgo.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'networkidle0', timeout: 30000 });
+    await ginkgo.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(ginkgo);
     await ginkgo.waitForFunction(() => window.GinkgoLive && document.getElementById('settingsBtn'), { timeout: 20000 });
     await openSettings(ginkgo);
     await ginkgo.keyboard.press('/');

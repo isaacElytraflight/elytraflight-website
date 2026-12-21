@@ -11,6 +11,8 @@ async function discussion(ctx) {
     path,
     assert,
     sleep,
+    waitForAppReady,
+    clickReady,
     newPage,
     T,
     now,
@@ -25,7 +27,7 @@ async function discussion(ctx) {
     };
     const p = await newPage(null, { session });
     await openSkill(p, 'cs-intro');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#numIn', { timeout: 10000 });
     const layout = await p.evaluate(() => {
       const tools = document.getElementById('qTools');
@@ -186,7 +188,7 @@ async function discussion(ctx) {
     };
     const p = await newPage(T({ 'cs-intro': { tier: 1, lastPracticed: now, history: [{ t: now, round: 1, correct: 3, total: 3, passed: true }] } }), { session });
     await openSkill(p, 'cs-intro');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#qPrompt');
     await p.click('#tutorBtn');
     await p.waitForSelector('#tutorHintMode');
@@ -411,14 +413,15 @@ async function discussion(ctx) {
     });
     assert.strictEqual(stored.includes('sk-or-v1-test-key'), false);
     assert.ok(stored.includes('Follow the branch.'));
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.click('#tutorDashBtn');
     await p.waitForSelector('#tutorPanel:not([hidden])');
     await p.waitForFunction(() => document.querySelectorAll('#tutorTree .disc-node').length >= 4);
     assert.ok((await p.$eval('#tutorLog', el => el.textContent)).includes('keep going') || (await p.$eval('#tutorLog', el => el.textContent)).includes('Follow the branch.'));
     await p.click('#tutorClose');
     await openSkill(p, 'cs-intro');
-    await p.click('#startBtn');
+    await clickReady(p, '#startBtn');
     await p.waitForSelector('#tutorBtn');
     await p.click('#tutorBtn');
     await p.waitForSelector('#tutorPanel:not([hidden])');
@@ -444,7 +447,8 @@ async function discussion(ctx) {
       }
       localStorage.setItem('skilltree.tutor.tree.v1', JSON.stringify({ seq: 14, nodes: nodes, selectedId: 'n14', branchTipId: 'n14' }));
     });
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.click('#tutorDashBtn');
     await p.waitForSelector('#tutorTree .disc-node.sel');
     const vis = await p.evaluate(() => {
@@ -476,7 +480,8 @@ async function discussion(ctx) {
         branchTipId: 'n2'
       }));
     });
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.click('#tutorDashBtn');
     await p.waitForSelector('#tutorTree .disc-node.tutor');
     const orient = await p.evaluate(() => {
@@ -527,7 +532,8 @@ async function discussion(ctx) {
         branchTipId: 'n6'
       }));
     });
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.click('#tutorDashBtn');
     await p.waitForSelector('#tutorTree .disc-node.sel');
 
@@ -707,7 +713,8 @@ async function discussion(ctx) {
     assert.strictEqual(landed.selected, 'n4');
     assert.ok(!landed.log.includes('late ask') && !landed.log.includes('late reply') && !landed.log.includes('new ask'), landed.log);
 
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.click('#tutorDashBtn');
     await p.waitForSelector('#tutorTree .disc-node.sel');
     const reloaded = await shown(p);
@@ -737,7 +744,8 @@ async function discussion(ctx) {
         branchTipId: 'n4'
       }));
     });
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.click('#tutorDashBtn');
     await p.waitForSelector('#tutorTree .disc-node.tutor.sel');
     const colors = await p.evaluate(() => {
@@ -780,7 +788,8 @@ async function discussion(ctx) {
         branchTipId: 'n4'
       }));
     });
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.evaluate(() => {
       window.__tutorCalls = [];
       window.__skillgroveTutorFetch = async (url, opts) => {
@@ -853,7 +862,8 @@ async function discussion(ctx) {
         branchTipId: 'n3'
       }));
     });
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.evaluate(() => {
       window.__skillgroveTutorFetch = async (url, opts) => {
         if (!String(url).includes('/functions/v1/tutor-proxy')) return window.fetch(url, opts);
@@ -906,7 +916,8 @@ async function discussion(ctx) {
         branchTipId: 'n2'
       }));
     });
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.click('#tutorDashBtn');
     await p.waitForSelector('#tutorTree .disc-node');
     const migrated = await p.evaluate(() => {
@@ -946,7 +957,8 @@ async function discussion(ctx) {
     assert.strictEqual(migrated.selected, migrated.branchReplyId);
     assert.strictEqual(migrated.nodes, 6);
     assert.ok(migrated.log.includes('legacy branch reply') && !migrated.log.includes('legacy branch ask'), migrated.log);
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.click('#tutorDashBtn');
     await p.waitForSelector('#tutorTree .disc-node');
     const again = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.tutor.tree.v1')).nodes.length);
@@ -972,7 +984,8 @@ async function discussion(ctx) {
         savedAt: 10
       }));
     });
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.click('#tutorDashBtn');
     await p.waitForSelector('#tutorTree .disc-node[data-id="n2"].sel');
     assert.ok((await p.$eval('#tutorLog', el => el.textContent)).includes('reload reply'));
@@ -1021,7 +1034,8 @@ async function discussion(ctx) {
     assert.strictEqual(merged.mine, true);
     assert.strictEqual(merged.reply, true);
     assert.strictEqual(merged.reloadAsk, true);
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.click('#tutorDashBtn');
     await p.waitForSelector('#tutorTree .disc-node');
     const afterReload = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.tutor.tree.v1')).nodes.map(node => node.text));
@@ -1047,7 +1061,8 @@ async function discussion(ctx) {
         savedAt: 50
       }));
     });
-    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await waitForAppReady(p);
     await p.click('#tutorDashBtn');
     await p.waitForSelector('#tutorTree .disc-node[data-id="n2"]');
     await p.evaluate(() => {
@@ -1172,6 +1187,7 @@ async function composer(ctx) {
     assert,
     results,
     sleep,
+    waitForAppReady,
     newPage,
     openSkill,
     test,
@@ -1348,7 +1364,8 @@ async function composer(ctx) {
         branchTipId: 'n2'
       }));
     });
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await p.evaluate(() => {
       window.__skillgroveTutorFetch = async (url, opts) => {
         if (!String(url).includes('/functions/v1/tutor-proxy')) return window.fetch(url, opts);
@@ -1554,6 +1571,7 @@ async function latex(ctx) {
     path,
     assert,
     sleep,
+    waitForAppReady,
     newPage,
     test,
   } = ctx;
@@ -1576,7 +1594,8 @@ async function latex(ctx) {
         branchTipId: 'n2'
       }));
     });
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await p.evaluate(() => {
       window.__tutorCalls = [];
       window.__skillgroveTutorFetch = async (url, opts) => {
@@ -1852,7 +1871,8 @@ async function latex(ctx) {
     });
     await p.screenshot({ path: '/opt/cursor/artifacts/tutor-mobile-390.png', clip: phoneClip });
 
-    await p.reload({ waitUntil: 'networkidle0' });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForAppReady(p);
     await p.setViewport({ width: 1280, height: 800 });
     await p.click('#tutorDashBtn');
     await p.waitForSelector('#tutorLog .katex');
