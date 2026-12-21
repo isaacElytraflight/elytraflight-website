@@ -584,7 +584,7 @@ test('history sent to the model is only the path to the selected node', () => {
   assert.equal(JSON.stringify(sent).includes('Follow the branch.'), false);
 });
 
-test('the tutor prompt keeps the full ancestor path while the pane shows one pair', () => {
+test('the tutor prompt keeps the full ancestor path while the pane shows one message', () => {
   let tree = core.emptyDiscussion();
   let parent = null;
   const texts = [];
@@ -604,14 +604,14 @@ test('the tutor prompt keeps the full ancestor path while the pane shows one pai
   const history = JSON.parse(JSON.stringify(core.pathMessages(tree, parent)));
   assert.deepEqual(history.map(row => row.content), texts);
   assert.deepEqual(history.map(row => row.role), ['user', 'assistant', 'user', 'assistant', 'user', 'assistant']);
-  const leafPair = JSON.parse(JSON.stringify(core.discussionPair(tree, parent))).map(node => node.text);
-  assert.deepEqual(leafPair, ['ancestor 4', 'ancestor 5']);
-  const rootPair = JSON.parse(JSON.stringify(core.discussionPair(tree, ids[0]))).map(node => node.text);
-  assert.deepEqual(rootPair, ['ancestor 0', 'ancestor 1']);
-  const midPair = JSON.parse(JSON.stringify(core.discussionPair(tree, ids[2]))).map(node => node.text);
-  assert.deepEqual(midPair, ['ancestor 2', 'ancestor 3']);
+  const leafShown = JSON.parse(JSON.stringify(core.discussionShown(tree, parent))).map(node => node.text);
+  assert.deepEqual(leafShown, ['ancestor 5']);
+  const rootShown = JSON.parse(JSON.stringify(core.discussionShown(tree, ids[0]))).map(node => node.text);
+  assert.deepEqual(rootShown, ['ancestor 0']);
+  const midShown = JSON.parse(JSON.stringify(core.discussionShown(tree, ids[2]))).map(node => node.text);
+  assert.deepEqual(midShown, ['ancestor 2']);
   const waiting = core.discussionAdd(tree, { role: 'student', text: 'ancestor 6', parentId: parent });
-  assert.deepEqual(JSON.parse(JSON.stringify(core.discussionPair(waiting.tree, waiting.node.id))).map(node => node.text), ['ancestor 6']);
+  assert.deepEqual(JSON.parse(JSON.stringify(core.discussionShown(waiting.tree, waiting.node.id))).map(node => node.text), ['ancestor 6']);
   const prompt = JSON.parse(JSON.stringify(core.pathMessages(waiting.tree, waiting.node.parentId))).map(row => row.content);
   assert.deepEqual(prompt, texts);
 });
@@ -649,7 +649,7 @@ test('pruning a late reply keeps the node the student is viewing', () => {
   assert.equal(extra.tree.nodes.some(node => node.text === 'late reply'), true);
 });
 
-test('a full tree keeps the reply shown beside the selected student message', () => {
+test('a full tree keeps the selected message and its ancestry', () => {
   let tree = core.emptyDiscussion();
   const root = core.discussionAdd(tree, { role: 'student', text: 'old ask', parentId: null });
   tree = root.tree;
@@ -678,21 +678,84 @@ test('a full tree keeps the reply shown beside the selected student message', ()
     parent = added.node.id;
   }
   assert.equal(tree.nodes.length, 80);
-  const viewing = core.discussionSelect(tree, root.node.id);
+  const viewing = core.discussionSelect(tree, shown.node.id);
   const extra = core.discussionAdd(viewing, {
     role: 'tutor',
     text: 'late reply',
     parentId: parent,
     select: false
   });
-  const pair = JSON.parse(JSON.stringify(core.discussionPair(extra.tree, extra.tree.selectedId))).map(node => node.text);
+  const shownNodes = JSON.parse(JSON.stringify(core.discussionShown(extra.tree, extra.tree.selectedId))).map(node => node.text);
   const reply = extra.tree.nodes.filter(node => node.text === 'old reply')[0];
   assert.equal(extra.tree.nodes.length, 80);
-  assert.equal(extra.tree.selectedId, root.node.id);
-  assert.deepEqual(pair, ['old ask', 'old reply']);
+  assert.equal(extra.tree.selectedId, shown.node.id);
+  assert.deepEqual(shownNodes, ['old reply']);
   assert.equal(reply.parentId, root.node.id);
+  assert.equal(extra.tree.nodes.some(node => node.text === 'old ask'), true);
   assert.equal(extra.tree.nodes.some(node => node.text === 'spare leaf'), false);
   assert.equal(extra.tree.nodes.some(node => node.text === 'late reply'), true);
+});
+
+test('legacy pair-shaped discussions split into one message per node', () => {
+  const migrated = core.discussionNormalize({
+    seq: 3,
+    nodes: [
+      { id: 'n1', ask: 'root ask', reply: 'root reply', parentId: null, created: 1 },
+      { id: 'n2', ask: 'branch ask', reply: 'branch reply', parentId: 'n1', created: 2 },
+      { id: 'n3', student: 'other ask', tutor: 'other reply', parentId: 'n1', created: 3 }
+    ],
+    selectedId: 'n2',
+    branchTipId: 'n2'
+  });
+  const texts = migrated.nodes.map(node => node.role + ':' + node.text);
+  assert.equal(migrated.nodes.length, 6);
+  assert.equal(texts.slice().sort().join('|'), [
+    'student:branch ask',
+    'student:other ask',
+    'student:root ask',
+    'tutor:branch reply',
+    'tutor:other reply',
+    'tutor:root reply'
+  ].sort().join('|'));
+  const root = migrated.nodes.filter(node => node.text === 'root ask')[0];
+  const rootReply = migrated.nodes.filter(node => node.text === 'root reply')[0];
+  const branch = migrated.nodes.filter(node => node.text === 'branch ask')[0];
+  const branchReply = migrated.nodes.filter(node => node.text === 'branch reply')[0];
+  const other = migrated.nodes.filter(node => node.text === 'other ask')[0];
+  assert.equal(root.parentId, null);
+  assert.equal(rootReply.parentId, root.id);
+  assert.equal(branch.parentId, rootReply.id);
+  assert.equal(branchReply.parentId, branch.id);
+  assert.equal(other.parentId, rootReply.id);
+  assert.equal(migrated.selectedId, branchReply.id);
+  assert.equal(migrated.nodes.some(node => node.text === 'root ask' && node.role === 'student'), true);
+});
+
+test('merging two discussion trees keeps both tabs of messages', () => {
+  const left = core.discussionAdd(core.emptyDiscussion(), { role: 'student', text: 'left ask', parentId: null }).tree;
+  const rightStart = core.discussionAdd(core.emptyDiscussion(), { role: 'student', text: 'right ask', parentId: null }).tree;
+  const merged = core.discussionMerge(left, rightStart);
+  assert.equal(merged.nodes.some(node => node.text === 'left ask'), true);
+  assert.equal(merged.nodes.some(node => node.text === 'right ask'), true);
+  assert.equal(merged.nodes.length, 2);
+});
+
+test('merge keeps the same wording when the two tabs used different parents', () => {
+  let left = core.discussionAdd(core.emptyDiscussion(), { role: 'student', text: 'root', parentId: null }).tree;
+  left = core.discussionAdd(left, { role: 'tutor', text: 'reply', parentId: 'n1' }).tree;
+  left = core.discussionAdd(left, { role: 'student', text: 'same ask', parentId: 'n2' }).tree;
+  let right = core.discussionAdd(core.emptyDiscussion(), { role: 'student', text: 'root', parentId: null }).tree;
+  right = core.discussionAdd(right, { role: 'student', text: 'same ask', parentId: 'n1' }).tree;
+  const merged = core.discussionMergeResult(left, right);
+  const asks = merged.tree.nodes.filter(node => node.text === 'same ask');
+  const reply = merged.tree.nodes.filter(node => node.text === 'reply')[0];
+  assert.equal(asks.length, 2);
+  assert.equal(asks.some(node => node.parentId === 'n1'), true);
+  assert.equal(asks.some(node => node.parentId === reply.id), true);
+  const again = core.discussionNormalize(merged.tree);
+  const keptAsk = again.nodes.filter(node => node.text === 'same ask' && node.parentId === reply.id)[0];
+  assert.equal(!!keptAsk, true);
+  assert.equal(again.nodes.filter(node => node.parentId == null).length, 1);
 });
 
 test('the proxy migration records usage, keeps RLS on, and does not edit questions', () => {

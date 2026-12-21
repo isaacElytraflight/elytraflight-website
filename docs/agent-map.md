@@ -145,6 +145,8 @@ Cross-module state that does not sit next to its feature: `progress` and the lea
 | 26 | `skilltree-search.js` | 637 | Ginkgo search box. `openGinkgoSearch`, `closeGinkgoSearch`, `ginkgoSearchShortcut`, `bindGinkgoSearch`. Selecting a skill writes `?skill=` then calls `selectSkill`; `selectSkill` itself does not write the URL. Course, chapter, and discipline rows call `GinkgoLive.fitSearchTarget`, which holds the target with `showTarget` and flies the camera. `searchSurfaceBlocked` also treats an open Settings popup as a blocking surface. |
 | 27 | `skilltree.js` | 341 | Bootstrap, loaded last. `BASE_URL`, `init`. `window.__skillgrove` is still assigned at the end of `init` |
 
+**Tutor.** `tutor-core.js` owns the discussion tree: `discussionNormalize` (including legacy pair-shaped migration), `discussionShown`, `discussionMerge`, `pruneDiscussion`, `discussionAdd`, `discussionLayout`. `tutor.js` renders one message per node, alternating learner white and tutor green, and merges a second tab before save.
+
 **Ginkgo modules** (indexed with the other `public/skilltree/*.js` files; look up with `index_symbols.py --lookup` or `context_pack.sh ginkgo-live.js:hitAt frameScope`):
 
 | File | Lines | Role |

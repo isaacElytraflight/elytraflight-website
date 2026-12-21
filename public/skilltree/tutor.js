@@ -1,7 +1,7 @@
 /* Tutor sidebar. A signed-in student types; the site sends that message to the
    tutor-proxy Edge Function. The OpenRouter key stays on the function.
-   The discussion tree is stored on this device. Clear tree removes it.
-   An outside agent uses a login code from the profile page. */
+   The discussion tree is stored on this device, one message per node.
+   Clear tree removes it. An outside agent uses a login code from the profile page. */
 (function () {
   'use strict';
 
@@ -66,12 +66,66 @@
     return node;
   }
 
-  function loadTree() {
-    try { state.tree = core.discussionNormalize(JSON.parse(storageGet(TREE_KEY) || 'null')); }
-    catch (e) { state.tree = core.emptyDiscussion(); }
+  let treeSavedAt = 0;
+  let lastWrittenTree = '';
+  let treeEpoch = 0;
+
+  function readStoredTree() {
+    try { return JSON.parse(storageGet(TREE_KEY) || 'null'); }
+    catch (e) { return null; }
   }
-  function saveTree() {
-    storageSet(TREE_KEY, JSON.stringify(state.tree));
+
+  function storedSavedAt(raw) {
+    const n = raw && Number(raw.savedAt);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }
+
+  function treeNeedsRewrite(raw, tree) {
+    if (!raw || typeof raw !== 'object') return false;
+    const incoming = Array.isArray(raw.nodes) ? raw.nodes : [];
+    if (incoming.length !== tree.nodes.length) return true;
+    return incoming.some(item => item && (item.ask != null || item.reply != null || item.student != null || item.tutor != null || item.user != null || item.assistant != null));
+  }
+
+  function loadTree() {
+    const raw = readStoredTree();
+    const hadNodes = !!(state.tree && state.tree.nodes && state.tree.nodes.length);
+    try { state.tree = core.discussionNormalize(raw); }
+    catch (e) { state.tree = core.emptyDiscussion(); }
+    treeSavedAt = storedSavedAt(raw);
+    lastWrittenTree = storageGet(TREE_KEY) || '';
+    if (hadNodes && !state.tree.nodes.length) treeEpoch += 1;
+    if (treeNeedsRewrite(raw, state.tree)) saveTree();
+  }
+
+  // Merge when storage changed since this tab last wrote, even if savedAt matches.
+  // A replace write is a local clear. A newer empty store is a clear from another tab.
+  function saveTree(opts) {
+    const replace = !!(opts && opts.replace);
+    const storedRaw = storageGet(TREE_KEY) || '';
+    const stored = readStoredTree();
+    const remap = Object.create(null);
+    if (!replace && stored && storedRaw !== lastWrittenTree) {
+      if (!Array.isArray(stored.nodes) || stored.nodes.length === 0) {
+        state.tree = core.emptyDiscussion();
+        treeEpoch += 1;
+      } else {
+        const merged = core.discussionMergeResult(state.tree, stored);
+        Object.keys(merged.remap).forEach(id => { remap[id] = merged.remap[id]; });
+        state.tree = core.pruneDiscussion(merged.tree, merged.tree.selectedId || merged.tree.branchTipId);
+      }
+    }
+    treeSavedAt = Math.max(Date.now(), treeSavedAt + 1);
+    const payload = {
+      seq: state.tree.seq,
+      nodes: state.tree.nodes,
+      selectedId: state.tree.selectedId,
+      branchTipId: state.tree.branchTipId,
+      savedAt: treeSavedAt
+    };
+    const written = JSON.stringify(payload);
+    if (storageSet(TREE_KEY, written)) lastWrittenTree = written;
+    return remap;
   }
 
   function loadReports() {
@@ -728,7 +782,7 @@
       return;
     }
     log.classList.remove('empty');
-    const list = core.discussionPair(state.tree, node.id);
+    const list = core.discussionShown(state.tree, node.id);
     log.replaceChildren();
     list.forEach(item => {
       const bubble = el('div', { class: 'tutor-bubble' + (item.id === node.id ? ' is-selected' : '') });
@@ -779,7 +833,8 @@
   function emptyTreeNow() {
     state.tree = core.emptyDiscussion();
     state.treeClearArmed = false;
-    saveTree();
+    treeEpoch += 1;
+    saveTree({ replace: true });
     renderPanel();
   }
 
@@ -809,16 +864,31 @@
     if (opts && opts.select === false) spec.select = false;
     const added = core.discussionAdd(state.tree, spec);
     state.tree = added.tree;
-    saveTree();
+    const remap = saveTree();
     renderTree();
     renderSelected();
-    return added.node;
+    const liveId = added.node && remap[added.node.id] ? remap[added.node.id] : (added.node && added.node.id);
+    return state.tree.nodes.filter(node => node.id === liveId)[0] || added.node;
   }
 
-  function landReply(text, replyParent, pendingId) {
+  function livePendingId(node) {
+    if (!node) return null;
+    const current = state.tree.nodes.filter(item => item.id === node.id)[0];
+    if (current && current.role === node.role && current.text === node.text && current.created === node.created) {
+      return current.id;
+    }
+    const moved = state.tree.nodes.filter(item => {
+      return item.role === node.role && item.text === node.text && item.created === node.created;
+    });
+    return moved.length === 1 ? moved[0].id : null;
+  }
+
+  function landReply(text, replyParent, pendingId, epoch) {
+    if (epoch != null && epoch !== treeEpoch) return;
+    const parentId = replyParent && state.tree.nodes.some(node => node.id === replyParent) ? replyParent : null;
     const selected = state.tree.selectedId;
     const leftForAnother = !!(pendingId && selected && selected !== pendingId);
-    addTreeNode('tutor', text, replyParent, leftForAnother ? { select: false } : null);
+    addTreeNode('tutor', text, parentId, leftForAnother ? { select: false } : null);
   }
 
   async function refreshAuth() {
@@ -939,7 +1009,9 @@
   }
 
   async function sendProxy(text, snap) {
+    const epoch = treeEpoch;
     const parentId = core.discussionAttachId(state.tree);
+    const parentNode = parentId ? state.tree.nodes.filter(node => node.id === parentId)[0] : null;
     const prior = priorMessages(parentId);
     const note = currentNote(snap);
     const student = addTreeNode('student', text, parentId);
@@ -969,21 +1041,24 @@
       } catch (e) { res = null; }
     }
     const data = res ? await readJson(res) : null;
-    const replyParent = student ? student.id : parentId;
+    if (treeEpoch !== epoch) return;
+    const liveId = student ? livePendingId(student) : pendingId;
+    const liveParent = parentNode ? livePendingId(parentNode) : null;
+    const replyParent = liveId || liveParent;
     if (data && data.error === 'cap') {
-      landReply("Today's free tutor allowance is used. It resets tomorrow.", replyParent, pendingId);
+      landReply("Today's free tutor allowance is used. It resets tomorrow.", replyParent, liveId, epoch);
       return;
     }
     if (data && data.error === 'ip_cap') {
       const note = data.message || "This network's free tutor allowance for today is used. It resets tomorrow.";
-      landReply(note, replyParent, pendingId);
+      landReply(note, replyParent, liveId, epoch);
       return;
     }
     if (!res || !res.ok || !data || !data.ok || !data.reply) {
-      landReply('The tutor could not reply.', replyParent, pendingId);
+      landReply('The tutor could not reply.', replyParent, liveId, epoch);
       return;
     }
-    landReply(data.reply, replyParent, pendingId);
+    landReply(data.reply, replyParent, liveId, epoch);
     if (data.report && snap.question && snap.question.id) {
       await fileReport({
         question_id: snap.question.id,
@@ -1005,6 +1080,7 @@
     state.sending = true;
     const sendBtn = $('tutorSend');
     if (sendBtn) sendBtn.disabled = true;
+    const epoch = treeEpoch;
     try {
       await refreshAuth();
       if (!state.signedIn) {
@@ -1019,7 +1095,7 @@
       const snap = quizSnapshot() || blankSnapshot();
       await sendProxy(text, snap);
     } catch (e) {
-      addTreeNode('tutor', 'The tutor could not reply.', core.discussionAttachId(state.tree));
+      if (treeEpoch === epoch) addTreeNode('tutor', 'The tutor could not reply.', core.discussionAttachId(state.tree));
     } finally {
       state.sending = false;
       if (state.clearAfterSend) {
@@ -1058,6 +1134,11 @@
   loadReports();
   wireDash();
   watchQuiz();
+  window.addEventListener('storage', event => {
+    if (!event || event.key !== TREE_KEY) return;
+    loadTree();
+    if (state.open) renderPanel();
+  });
   const rememberedFlag = readFlagSession();
   if (flagSessionFresh(rememberedFlag)) state.flagSession = rememberedFlag;
 
