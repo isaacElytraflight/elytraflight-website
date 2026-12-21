@@ -381,4 +381,250 @@ async function dayNight(ctx) {
   });
 }
 
-module.exports = { camera, dayNight };
+async function horizon(ctx) {
+  const {
+    assert,
+    sleep,
+    newPage,
+    test,
+    BASE_URL,
+  } = ctx;
+
+  await test('distant background horizon stays behind the grass and in front of the sky', async () => {
+    const p = await newPage(null, { virtual: true, viewport: { width: 1280, height: 800 } });
+    await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'networkidle0', timeout: 30000 });
+    await p.waitForFunction(() => {
+      return window.GinkgoLive && window.SkillgroveSky
+        && document.getElementById('ginkgoTree')
+        && document.querySelectorAll('#ginkgoTree .leaf').length > 20
+        && document.getElementById('skyBgHorizon')
+        && document.getElementById('skyGround');
+    }, { timeout: 20000 });
+    await p.evaluate(() => window.GinkgoLive.fit());
+
+    const clocks = await p.evaluate(() => {
+      const Sky = window.SkillgroveSky;
+      const start = Date.UTC(2026, 5, 21, 0, 0, 0);
+      let day = '';
+      let sunrise = '';
+      let sunset = '';
+      let night = '';
+      for (let h = 0; h < 36; h++) {
+        const date = new Date(start + h * 3600000);
+        const lon = Sky.longitudeFromOffset(date.getTimezoneOffset());
+        const sky = Sky.skyAt(date, Sky.LAT, lon);
+        if (!day && sky.phase === 'day' && sky.alt > 15) day = date.toISOString();
+        if (!sunrise && sky.phase === 'sunrise') sunrise = date.toISOString();
+        if (!sunset && sky.phase === 'sunset') sunset = date.toISOString();
+        if (!night && sky.phase === 'night') night = date.toISOString();
+      }
+      return { day: day, sunrise: sunrise, sunset: sunset, night: night };
+    });
+    assert.ok(clocks.day && clocks.sunrise && clocks.sunset && clocks.night, JSON.stringify(clocks));
+
+    const readHorizon = () => p.evaluate(() => {
+      const sky = document.getElementById('sky');
+      const layer = document.getElementById('skyBgHorizon');
+      const ground = document.getElementById('skyGround');
+      const sun = document.getElementById('skySun');
+      const moon = document.getElementById('skyMoon');
+      const stage = document.getElementById('ginkgoStage');
+      const fill = layer && layer.querySelector('.sky-bg-ridge');
+      const details = layer && layer.querySelector('.sky-bg-details');
+      const skyBox = sky.getBoundingClientRect();
+      const layerBox = layer.getBoundingClientRect();
+      const horizonY = Number(layer.dataset.horizonY);
+      const sunZ = parseInt(getComputedStyle(sun).zIndex, 10);
+      const moonZ = parseInt(getComputedStyle(moon).zIndex, 10);
+      const layerZ = parseInt(getComputedStyle(layer).zIndex, 10);
+      const skyZ = parseInt(getComputedStyle(sky).zIndex, 10);
+      const groundZ = ground ? parseInt(getComputedStyle(ground).zIndex, 10) : 0;
+      const stageZ = stage ? parseInt(getComputedStyle(stage).zIndex, 10) : 0;
+      return {
+        parent: layer.parentNode && layer.parentNode.id,
+        copies: document.querySelectorAll('#skyBgHorizon').length,
+        pointer: getComputedStyle(layer).pointerEvents,
+        fill: fill ? getComputedStyle(fill).fill : '',
+        details: !!details,
+        horizonY: horizonY,
+        skyHorizon: skyBox.bottom - window.SkillgroveSky.HORIZON,
+        layerTop: layerBox.top,
+        layerBottom: layerBox.bottom,
+        skyBottom: skyBox.bottom,
+        inFrontOfBodies: layerZ > sunZ && layerZ > moonZ,
+        skyBehindTree: skyZ < groundZ && skyZ < stageZ,
+        groundParent: ground && ground.parentNode ? ground.parentNode.id : '',
+        groundTransform: ground ? (ground.style.transform || '') : '',
+        bg: getComputedStyle(document.documentElement).getPropertyValue('--bg-horizon').trim(),
+        ground: getComputedStyle(document.documentElement).getPropertyValue('--ground').trim(),
+        nightUi: document.documentElement.classList.contains('night-ui'),
+        phase: ['sky-day', 'sky-sunrise', 'sky-sunset', 'sky-night'].find(name => document.documentElement.classList.contains(name)) || '',
+        running: document.getAnimations().filter(a => a.playState === 'running').map(a => a.animationName || 'transition')
+      };
+    });
+
+    await p.evaluate(iso => {
+      window.SkillgroveSky.setPref('light');
+      window.SkillgroveSky.setClock(iso);
+    }, clocks.day);
+    let s = await readHorizon();
+    assert.strictEqual(s.parent, 'sky', JSON.stringify(s));
+    assert.strictEqual(s.copies, 1, JSON.stringify(s));
+    assert.strictEqual(s.pointer, 'none', JSON.stringify(s));
+    assert.strictEqual(s.details, true, JSON.stringify(s));
+    assert.strictEqual(s.inFrontOfBodies, true, JSON.stringify(s));
+    assert.strictEqual(s.skyBehindTree, true, JSON.stringify(s));
+    assert.strictEqual(s.groundParent, 'treeView', JSON.stringify(s));
+    assert.ok(Math.abs(s.horizonY - s.skyHorizon) < 1.5, JSON.stringify(s));
+    assert.ok(Math.abs(s.layerBottom - s.skyBottom) < 1.5, JSON.stringify(s));
+    assert.strictEqual(s.bg, '#1c5c32', JSON.stringify(s));
+    assert.strictEqual(s.phase, 'sky-day', JSON.stringify(s));
+    await p.evaluate(() => window.GinkgoLive.fit());
+    await p.screenshot({ path: '/opt/cursor/artifacts/sky-bg-horizon-day.png' });
+
+    const beforePan = s;
+    const panned = await p.evaluate(() => {
+      const before = window.GinkgoLive.groundLine();
+      const svg = document.getElementById('ginkgoTree');
+      svg.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 4, button: 0, buttons: 1, clientX: 240, clientY: 280 }));
+      svg.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 4, button: 0, buttons: 1, clientX: 240, clientY: 420 }));
+      svg.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 4, button: 0, buttons: 0, clientX: 240, clientY: 420 }));
+      return { before: before, after: window.GinkgoLive.groundLine() };
+    });
+    assert.ok(Math.abs(panned.after - panned.before) > 20, JSON.stringify(panned));
+    s = await readHorizon();
+    assert.ok(Math.abs(s.horizonY - beforePan.horizonY) < 0.5, JSON.stringify(s));
+    assert.ok(Math.abs(s.layerTop - beforePan.layerTop) < 0.5, JSON.stringify(s));
+    assert.ok(Math.abs(s.layerBottom - beforePan.layerBottom) < 0.5, JSON.stringify(s));
+    await p.evaluate(() => {
+      const size = document.getElementById('ginkgoTree');
+      window.GinkgoLive.zoomAt(1.35, size.clientWidth / 2, size.clientHeight / 2);
+    });
+    s = await readHorizon();
+    assert.ok(Math.abs(s.horizonY - beforePan.horizonY) < 0.5, JSON.stringify(s));
+    assert.ok(Math.abs(s.layerTop - beforePan.layerTop) < 0.5, JSON.stringify(s));
+
+    const twice = await p.evaluate(() => {
+      window.SkillgroveSky.refresh();
+      window.SkillgroveSky.refresh();
+      return document.querySelectorAll('#skyBgHorizon').length === 1
+        && document.querySelectorAll('#skyBgHorizon .sky-bg-ridge').length === 1;
+    });
+    assert.strictEqual(twice, true, 'a second sky refresh keeps one distant horizon');
+
+    const occlude = await p.evaluate(iso => {
+      const Sky = window.SkillgroveSky;
+      const date = new Date(iso);
+      const lon = Sky.longitudeFromOffset(date.getTimezoneOffset());
+      let found = null;
+      for (let m = 0; m < 24 * 60; m++) {
+        const t = new Date(date.getTime() + m * 60000);
+        const at = Sky.skyAt(t, Sky.LAT, lon);
+        if (at.phase === 'sunrise' && at.alt >= Sky.RISE_ALT && at.alt < 1.2) {
+          const pos = Sky.project(at.alt, at.az, window.innerWidth, window.innerHeight, document.getElementById('treeView').getBoundingClientRect().top);
+          found = { iso: t.toISOString(), alt: at.alt, y: pos.y, visible: pos.visible, horizon: window.innerHeight - Sky.HORIZON };
+          break;
+        }
+      }
+      return found;
+    }, clocks.sunrise);
+    assert.ok(occlude && occlude.visible, JSON.stringify(occlude));
+    assert.ok(occlude.y > occlude.horizon - 28, JSON.stringify(occlude));
+    await p.evaluate(iso => {
+      window.SkillgroveSky.setPref('light');
+      window.SkillgroveSky.setClock(iso);
+      window.GinkgoLive.fit();
+    }, occlude.iso);
+    s = await readHorizon();
+    assert.strictEqual(s.phase, 'sky-sunrise', JSON.stringify(s));
+    assert.strictEqual(s.bg, '#1e3d24', JSON.stringify(s));
+    await p.evaluate(() => {
+      const svg = document.getElementById('ginkgoTree');
+      svg.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 5, button: 0, buttons: 1, clientX: 240, clientY: 220 }));
+      svg.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 5, button: 0, buttons: 1, clientX: 240, clientY: 520 }));
+      svg.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 5, button: 0, buttons: 0, clientX: 240, clientY: 520 }));
+    });
+    s = await readHorizon();
+    assert.ok(Math.abs(s.horizonY - s.skyHorizon) < 1.5, JSON.stringify(s));
+    await p.screenshot({ path: '/opt/cursor/artifacts/sky-bg-horizon-sunrise.png' });
+
+    await p.evaluate(iso => {
+      window.SkillgroveSky.setPref('light');
+      window.SkillgroveSky.setClock(iso);
+    }, clocks.sunset);
+    s = await readHorizon();
+    assert.strictEqual(s.phase, 'sky-sunset', JSON.stringify(s));
+    assert.strictEqual(s.bg, '#2a3318', JSON.stringify(s));
+
+    await p.evaluate(iso => {
+      window.SkillgroveSky.setPref('dark');
+      window.SkillgroveSky.setClock(iso);
+    }, clocks.night);
+    s = await readHorizon();
+    assert.strictEqual(s.phase, 'sky-night', JSON.stringify(s));
+    assert.strictEqual(s.nightUi, true, JSON.stringify(s));
+    assert.strictEqual(s.bg, '#07140e', JSON.stringify(s));
+
+    await p.evaluate(iso => {
+      window.SkillgroveSky.setPref('dark');
+      window.SkillgroveSky.setClock(iso);
+    }, clocks.day);
+    s = await readHorizon();
+    assert.strictEqual(s.nightUi, true, JSON.stringify(s));
+    assert.strictEqual(s.bg, '#07140e', JSON.stringify(s));
+
+    await p.evaluate(() => document.getElementById('vGrid').click());
+    await p.waitForFunction(() => document.getElementById('gridView') && !document.getElementById('gridView').hidden);
+    s = await readHorizon();
+    assert.strictEqual(s.copies, 1, JSON.stringify(s));
+    assert.strictEqual(s.pointer, 'none', JSON.stringify(s));
+    assert.ok(Math.abs(s.horizonY - s.skyHorizon) < 1.5, JSON.stringify(s));
+    await p.evaluate(() => document.getElementById('vTree').click());
+    await p.waitForFunction(() => document.getElementById('ginkgoTree') && document.getElementById('ginkgoTree').isConnected);
+
+    await p.evaluate(() => { document.getElementById('quiz').classList.add('open'); });
+    await p.waitForFunction(() => document.getElementById('sky') && document.getElementById('sky').hidden);
+    await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const quizRunning = await p.evaluate(() => document.getAnimations().filter(a => a.playState === 'running').map(a => a.animationName || 'transition'));
+    assert.deepStrictEqual(quizRunning, [], quizRunning.join(','));
+    await p.evaluate(() => document.getElementById('quiz').classList.remove('open'));
+    await p.waitForFunction(() => document.getElementById('sky') && !document.getElementById('sky').hidden && document.getElementById('skyBgHorizon'));
+
+    await p.evaluate(() => { document.getElementById('profilePage').hidden = false; });
+    await p.waitForFunction(() => document.getElementById('sky') && document.getElementById('sky').hidden);
+    await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const profileRunning = await p.evaluate(() => document.getAnimations().filter(a => a.playState === 'running').map(a => a.animationName || 'transition'));
+    assert.deepStrictEqual(profileRunning, [], profileRunning.join(','));
+    await p.evaluate(() => { document.getElementById('profilePage').hidden = true; });
+    await p.waitForFunction(() => document.getElementById('ginkgoTree') && document.getElementById('skyBgHorizon'));
+
+    await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+    const reduced = await p.evaluate(() => {
+      const layer = document.getElementById('skyBgHorizon');
+      return {
+        anim: getComputedStyle(layer).animationName,
+        running: layer.getAnimations().filter(a => a.playState === 'running').length
+      };
+    });
+    assert.strictEqual(reduced.running, 0, JSON.stringify(reduced));
+
+    await p.setViewport({ width: 390, height: 600 });
+    await p.waitForFunction(() => window.innerWidth === 390 && document.getElementById('skyBgHorizon'));
+    await sleep(300);
+    await p.evaluate(() => window.SkillgroveSky.refresh());
+    s = await readHorizon();
+    assert.ok(Math.abs(s.horizonY - s.skyHorizon) < 1.5, JSON.stringify(s));
+    assert.ok(Math.abs(s.horizonY - 550) < 1.5, JSON.stringify(s));
+    assert.strictEqual(s.copies, 1, JSON.stringify(s));
+    assert.strictEqual(s.pointer, 'none', JSON.stringify(s));
+
+    await p.reload({ waitUntil: 'networkidle0' });
+    await p.waitForFunction(() => document.getElementById('skyBgHorizon') && window.GinkgoLive);
+    s = await readHorizon();
+    assert.strictEqual(s.copies, 1, JSON.stringify(s));
+    assert.strictEqual(s.parent, 'sky', JSON.stringify(s));
+    await p._ctx.close();
+  });
+}
+
+module.exports = { camera, dayNight, horizon };

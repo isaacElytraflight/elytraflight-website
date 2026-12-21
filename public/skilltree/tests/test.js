@@ -105,6 +105,7 @@ const perf = require('./perf.test.js');
   await ginkgoControls.controls(harness.ctx);
   await ginkgoSearch.search(harness.ctx);
   await scenery.dayNight(harness.ctx);
+  await scenery.horizon(harness.ctx);
   await ginkgoScale.overview(harness.ctx);
   await harness.finish();
 })();

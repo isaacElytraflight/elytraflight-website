@@ -467,6 +467,11 @@
   let starsEl = null;
   let starsCanvas = null;
   let starsDrawn = false;
+  let bgHorizonEl = null;
+  let bgHorizonSvg = null;
+  let bgHorizonFill = null;
+  let bgHorizonStroke = null;
+  let bgHorizonSize = '';
 
   function nowDate() {
     return new Date(clockMs == null ? Date.now() : clockMs);
@@ -592,6 +597,55 @@
     if (phase === 'sunset') return { line: '#e0a05a', fill: '#a67c32' };
     if (phase === 'sunrise') return { line: '#e6c36a', fill: '#7ea044' };
     return { line: '#2f8a42', fill: '#3eae58' };
+  }
+
+  /* Distant land stays darker than the draggable foreground grass so the two
+     bands read as separate depths. Night and lights-off share the darkest fill. */
+  function bgHorizonTint(phase) {
+    if (phase === 'night') return { fill: '#07140e', edge: '#0d2418' };
+    if (phase === 'sunset') return { fill: '#2a3318', edge: '#1c2410' };
+    if (phase === 'sunrise') return { fill: '#1e3d24', edge: '#16301c' };
+    return { fill: '#1c5c32', edge: '#143f24' };
+  }
+
+  /* Ridge samples across the sky, left to right. Valleys sit on HORIZON so the
+     sun and moon still rise and set at that line. Peaks rise a few pixels so
+     the band reads as far hills. Future trees or extra ridges can sit on these
+     points without moving the occlusion line. */
+  function bgHorizonProfile(width, height) {
+    const w = Math.max(1, Number(width) || 0);
+    const h = Math.max(1, Number(height) || 0);
+    const base = h - HORIZON;
+    const samples = [
+      [0, 0], [0.08, 5], [0.16, 1], [0.27, 8], [0.39, 2],
+      [0.50, 6], [0.62, 1], [0.74, 9], [0.85, 3], [0.93, 6], [1, 0]
+    ];
+    return samples.map(function (sample) {
+      return { x: sample[0] * w, y: base - sample[1] };
+    });
+  }
+
+  /* Closed fill from the ridge down to the bottom of the sky. */
+  function bgHorizonRidge(width, height) {
+    const pts = bgHorizonProfile(width, height);
+    const h = Math.max(1, Number(height) || 0);
+    let d = 'M' + pts[0].x.toFixed(1) + ' ' + pts[0].y.toFixed(1);
+    for (let i = 1; i < pts.length; i++) {
+      d += ' L' + pts[i].x.toFixed(1) + ' ' + pts[i].y.toFixed(1);
+    }
+    d += ' L' + pts[pts.length - 1].x.toFixed(1) + ' ' + h.toFixed(1);
+    d += ' L' + pts[0].x.toFixed(1) + ' ' + h.toFixed(1) + ' Z';
+    return d;
+  }
+
+  /* Open stroke along the ridge only, so the distant skyline stays readable. */
+  function bgHorizonEdge(width, height) {
+    const pts = bgHorizonProfile(width, height);
+    let d = 'M' + pts[0].x.toFixed(1) + ' ' + pts[0].y.toFixed(1);
+    for (let i = 1; i < pts.length; i++) {
+      d += ' L' + pts[i].x.toFixed(1) + ' ' + pts[i].y.toFixed(1);
+    }
+    return d;
   }
 
   /* Bottom edge of the lowest skill. Tile height is the fallback when a node
@@ -736,6 +790,47 @@
     } else el.style.transform = next;
   }
 
+  /* Dedicated SVG host for the distant horizon. The empty details group is
+     the hook for later silhouettes such as trees; this pass only draws the ridge. */
+  function buildBgHorizon() {
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    bgHorizonEl = document.createElement('div');
+    bgHorizonEl.id = 'skyBgHorizon';
+    bgHorizonEl.setAttribute('aria-hidden', 'true');
+    bgHorizonSvg = document.createElementNS(SVG_NS, 'svg');
+    bgHorizonSvg.setAttribute('preserveAspectRatio', 'none');
+    bgHorizonSvg.setAttribute('focusable', 'false');
+    bgHorizonFill = document.createElementNS(SVG_NS, 'path');
+    bgHorizonFill.setAttribute('class', 'sky-bg-ridge');
+    bgHorizonStroke = document.createElementNS(SVG_NS, 'path');
+    bgHorizonStroke.setAttribute('class', 'sky-bg-ridge-edge');
+    const details = document.createElementNS(SVG_NS, 'g');
+    details.setAttribute('class', 'sky-bg-details');
+    bgHorizonSvg.appendChild(bgHorizonFill);
+    bgHorizonSvg.appendChild(bgHorizonStroke);
+    bgHorizonSvg.appendChild(details);
+    bgHorizonEl.appendChild(bgHorizonSvg);
+    return bgHorizonEl;
+  }
+
+  /* Keep the distant ridge locked to the viewport sky horizon. A second call
+     with the same size leaves the path alone. Pan and zoom never move it. */
+  function placeBgHorizon() {
+    if (!bgHorizonEl || !bgHorizonSvg || !bgHorizonFill || !bgHorizonStroke) return;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    if (!(w > 0) || !(h > 0)) return;
+    const key = w + 'x' + h;
+    bgHorizonEl.dataset.horizonY = String(h - HORIZON);
+    if (key === bgHorizonSize) return;
+    bgHorizonSize = key;
+    bgHorizonSvg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    bgHorizonSvg.setAttribute('width', String(w));
+    bgHorizonSvg.setAttribute('height', String(h));
+    bgHorizonFill.setAttribute('d', bgHorizonRidge(w, h));
+    bgHorizonStroke.setAttribute('d', bgHorizonEdge(w, h));
+  }
+
   function tick() {
     if (!mounted || (typeof document !== 'undefined' && document.hidden)) return;
     const date = nowDate();
@@ -775,10 +870,14 @@
     }
     const decor = skyDecor(sky.phase, sky.alt);
     const tint = groundTint(sky.phase);
+    const distant = bgHorizonTint(nightUI ? 'night' : sky.phase);
     if (html.style && typeof html.style.setProperty === 'function') {
       html.style.setProperty('--ground-line', tint.line);
       html.style.setProperty('--ground', tint.fill);
+      html.style.setProperty('--bg-horizon', distant.fill);
+      html.style.setProperty('--bg-horizon-edge', distant.edge);
     }
+    placeBgHorizon();
     if (cloudsEl) cloudsEl.style.opacity = decor.cloudOpacity.toFixed(3);
     if (starsEl) starsEl.style.opacity = decor.starOpacity.toFixed(3);
     if (!starsDrawn && starsCanvas) {
@@ -824,6 +923,7 @@
     sky.appendChild(cloudsEl);
     sky.appendChild(sunEl);
     sky.appendChild(moonEl);
+    sky.appendChild(buildBgHorizon());
     document.body.insertBefore(sky, document.body.firstChild);
     paintStars(starsCanvas);
     starsDrawn = true;
@@ -896,6 +996,10 @@
     renderMoon: renderMoon,
     skyDecor: skyDecor,
     groundTint: groundTint,
+    bgHorizonTint: bgHorizonTint,
+    bgHorizonProfile: bgHorizonProfile,
+    bgHorizonRidge: bgHorizonRidge,
+    bgHorizonEdge: bgHorizonEdge,
     lowestSkillBottom: lowestSkillBottom,
     groundWorldY: groundWorldY,
     groundScreenY: groundScreenY,
