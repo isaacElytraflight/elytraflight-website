@@ -209,7 +209,61 @@ function svgEl(tag, attrs) {
   return node;
 }
 
-function chartSvg(rows, mode) {
+function chartApi() {
+  return window.SkillgroveAdminChart;
+}
+
+/**
+ * Largest finite value in `values`, or 0 when the list is empty or invalid.
+ */
+function seriesMax(values) {
+  let max = 0;
+  (values || []).forEach(value => {
+    const n = Number(value);
+    if (Number.isFinite(n) && n > max) max = n;
+  });
+  return max;
+}
+
+/**
+ * Map a data value onto the SVG plot, using the nice scale max as the top.
+ */
+function plotY(value, scaleMax, height, padY, plotH) {
+  const n = Number(value);
+  const top = scaleMax > 0 && Number.isFinite(n) ? (Math.max(0, n) / scaleMax) * plotH : 0;
+  return height - padY - top;
+}
+
+/**
+ * Build one HTML y-axis: a rotated title with units and tick labels from
+ * top to bottom. Labels sit outside the SVG so they stay readable when the
+ * chart viewBox shrinks on a phone.
+ */
+function chartAxis(scale, title, kind, side) {
+  const api = chartApi();
+  const ticks = scale.ticks.slice().reverse();
+  const col = el('div', { class: 'chart-y-ticks' });
+  ticks.forEach(tick => {
+    col.append(el('span', {
+      class: 'chart-y-tick',
+      'data-tick': String(tick),
+      text: api.formatChartTick(tick, kind, scale)
+    }));
+  });
+  return el('div', {
+    class: 'chart-y chart-y-' + side,
+    'data-axis': side,
+    'data-kind': kind
+  },
+    el('div', { class: 'chart-y-title', text: title }),
+    col);
+}
+
+/**
+ * Draw the bar (and spend-line) plot. Bars use `primary.max`; the cumulative
+ * line uses `secondary.max` so each series lines up with its own axis.
+ */
+function chartSvg(rows, mode, primary, secondary) {
   const w = 640;
   const h = 180;
   const padX = 8;
@@ -230,20 +284,25 @@ function chartSvg(rows, mode) {
     'aria-label': label
   });
   svg.append(svgEl('title', null, label));
-  svg.append(svgEl('line', {
-    x1: padX, x2: w - padX, y1: h - padY, y2: h - padY,
-    stroke: '#e3e7ef', 'stroke-width': '2'
-  }));
+  primary.ticks.forEach(tick => {
+    const y = plotY(tick, primary.max, h, padY, plotH);
+    svg.append(svgEl('line', {
+      class: 'chart-grid',
+      x1: padX, x2: w - padX, y1: y.toFixed(2), y2: y.toFixed(2),
+      stroke: tick === 0 ? '#e3e7ef' : '#eef1f6',
+      'stroke-width': tick === 0 ? '2' : '1'
+    }));
+  });
   const slot = plotW / n;
-  const barMax = Math.max.apply(null, rows.map(row => spend ? row.cost : row.users).concat([0]));
   rows.forEach((row, i) => {
     const value = spend ? row.cost : row.users;
-    const barH = barMax > 0 ? (value / barMax) * plotH : 0;
+    const y = plotY(value, primary.max, h, padY, plotH);
+    const barH = Math.max(0, h - padY - y);
     const rect = svgEl('rect', {
       x: (padX + i * slot + slot * 0.19).toFixed(2),
-      y: (h - padY - barH).toFixed(2),
+      y: y.toFixed(2),
       width: Math.max(slot * 0.62, 0.5).toFixed(2),
-      height: Math.max(barH, 0).toFixed(2),
+      height: barH.toFixed(2),
       rx: '2',
       fill: spend ? '#6c5ce7' : '#1fb26b'
     });
@@ -252,17 +311,20 @@ function chartSvg(rows, mode) {
       rect.setAttribute('data-cost', String(row.cost));
       rect.setAttribute('data-cumulative', String(row.cumulative));
       rect.setAttribute('data-users', String(row.users));
+    } else {
+      rect.setAttribute('data-day', row.day);
+      rect.setAttribute('data-users', String(row.users));
     }
     svg.append(rect);
   });
-  if (spend && rows.length) {
-    const maxCum = Math.max.apply(null, rows.map(row => row.cumulative).concat([0]));
+  if (spend && rows.length && secondary) {
     const points = rows.map((row, i) => {
       const cx = padX + i * slot + slot / 2;
-      const cy = h - padY - (maxCum > 0 ? (row.cumulative / maxCum) * plotH : 0);
+      const cy = plotY(row.cumulative, secondary.max, h, padY, plotH);
       return cx.toFixed(2) + ',' + cy.toFixed(2);
     }).join(' ');
     svg.append(svgEl('polyline', {
+      class: 'chart-cum',
       points: points,
       fill: 'none',
       stroke: '#ff7a59',
@@ -272,7 +334,7 @@ function chartSvg(rows, mode) {
     }));
     const last = rows.length - 1;
     const cx = padX + last * slot + slot / 2;
-    const cy = h - padY - (maxCum > 0 ? (rows[last].cumulative / maxCum) * plotH : 0);
+    const cy = plotY(rows[last].cumulative, secondary.max, h, padY, plotH);
     svg.append(svgEl('circle', {
       cx: cx.toFixed(2),
       cy: cy.toFixed(2),
@@ -281,6 +343,34 @@ function chartSvg(rows, mode) {
     }));
   }
   return svg;
+}
+
+/**
+ * Wrap a chart SVG with its y-axis titles and tick labels.
+ * Spend charts get a left daily-spend axis and a right cumulative axis
+ * because those two series use independent scales.
+ */
+function chartPlot(rows, mode) {
+  const api = chartApi();
+  const spend = mode === 'spend';
+  const primary = api.chartScale(
+    seriesMax(rows.map(row => spend ? row.cost : row.users)),
+    spend ? 'usd' : 'count'
+  );
+  const secondary = spend
+    ? api.chartScale(seriesMax(rows.map(row => row.cumulative)), 'usd')
+    : null;
+  const first = rows.length ? shortDay(rows[0].day) : '';
+  const last = rows.length ? shortDay(rows[rows.length - 1].day) : '';
+  const frame = el('div', {
+    class: 'chart-frame',
+    'data-chart': spend ? 'spend' : 'users'
+  });
+  frame.append(chartAxis(primary, spend ? 'Spend (USD)' : 'Active learners', spend ? 'usd' : 'count', 'left'));
+  frame.append(chartSvg(rows, mode, primary, secondary));
+  if (secondary) frame.append(chartAxis(secondary, 'Cumulative (USD)', 'usd', 'right'));
+  frame.append(el('div', { class: 'axis' }, el('span', { text: first }), el('span', { text: rows.length > 1 ? last : '' })));
+  return frame;
 }
 
 function rangeButtons(active) {
@@ -298,13 +388,10 @@ function rangeButtons(active) {
   return bar;
 }
 
-function chartBlock(title, svg, legend, rows) {
-  const first = rows.length ? shortDay(rows[0].day) : '';
-  const last = rows.length ? shortDay(rows[rows.length - 1].day) : '';
+function chartBlock(title, plot, legend) {
   return el('div', { class: 'chart-block' },
     el('h3', { class: 'tutor-sub', text: title }),
-    svg,
-    el('div', { class: 'axis' }, el('span', { text: first }), el('span', { text: rows.length > 1 ? last : '' })),
+    plot,
     legend);
 }
 
@@ -356,8 +443,8 @@ function tutorPanel(data, range) {
       textStat('In this range', money(rangeSpend))));
   if (!rows.length) card.append(el('p', { class: 'meta', text: 'No tutor usage in this range.' }));
   else {
-    card.append(chartBlock('Daily spend', chartSvg(rows, 'spend'), spendLegend(), rows));
-    card.append(chartBlock('Daily active tutors', chartSvg(rows, 'users'), usersLegend(), rows));
+    card.append(chartBlock('Daily spend', chartPlot(rows, 'spend'), spendLegend()));
+    card.append(chartBlock('Daily active tutors', chartPlot(rows, 'users'), usersLegend()));
   }
   const people = Array.isArray(data.top_users) ? data.top_users.slice(0, 20) : [];
   const tableRows = people.map(user => [
