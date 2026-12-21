@@ -60,10 +60,11 @@ description: >-
 Open course work is one GitHub issue per roadmap id, titled `[SG-xxx] <title>`. The current list, and the rule for keeping the spreadsheet in sync while both exist, is in `docs/roadmap.md`.
 
 ## 5. Question banks
-- Fixed structure, e.g. 4 rounds × 3 questions:
-  - round 1 is practice
-  - middle rounds are spaced mastery challenges (pass at 2 of 3; failing never lowers a level)
-  - the final round asks application questions with preview links to other live skills. The id does not have to be a descendant, and there is no per-leaf allowlist.
+- Fixed structure, e.g. 4 rounds × 3 questions (pass at 2 of 3; failing never lowers a level):
+  - **Round 1 (Practiced):** simple intro to the core idea and basic mechanics.
+  - **Round 2 (Level 1):** solid, representative examples.
+  - **Round 3 (Level 2):** harder/deeper problems or items that directly target common misconceptions.
+  - **Round 4 (Level 3):** real applications (with preview links to other live skills) that still provide all background needed for the learner to finish the question even if they have not completed the follow-up skill yet.
 - Explanations work the answer and say why tempting wrong answers fail. No option letters.
 - Types, all auto-graded. Each one is simply correct or incorrect. Mastery thresholds do not change.
   - **Multiple choice:** 4 options, balanced positions, real-mistake distractors.
@@ -192,6 +193,19 @@ Optional per-skill field `video: { url, title?, start?, endorsed? }` on the skil
 ## 15. Pedagogy
 
 Be extra careful to follow good standard pedagogical practice. This section is the source. Briefs point here and stay short.
+
+### Outcome-first curriculum narrative
+
+- Design courses for continuity at three levels: **between problems, between skills, and between courses**.
+- Before writing any explainers or question banks for a course, first list **specific learning outcomes in order** for each skill—enough outcomes that a student who meets them fully masters the material, with any gaps obvious at a glance.
+- Combine every skill's learning outcomes into one **master learning-outcomes list for the course** and audit it against the syllabus and adjacent courses for gaps or broken handoffs.
+- Only once that thorough, gapless narrative is in place, write the explainers and tailor each skill's 12 questions so they explicitly cover the skill's ordered learning outcomes.
+
+### "Aha!" moments, puzzles, and clean numbers
+
+- Focus on **"aha!" moments** first and foremost while staying anchored to the skill's learning outcomes.
+- A great question feels like a **puzzle** (especially in Rounds 3 and 4): it sparks deep thinking and insight while still teaching the student how to perform real calculations.
+- Avoid ugly arithmetic, and avoid dead-obvious trivial numbers. Use **clean, easily calculable numbers with reasonable physical/domain units** so the student spends their brainpower on the concept rather than messy decimals.
 
 ### Clear wording and continuity
 

@@ -45,7 +45,8 @@ Run only `python3 tools/skilltree-content/build.py`, `python3 tools/skilltree-co
 
 - Gap-free coverage comes first (AGENTS.md, Mission). If the batch's skills miss a topic the course's syllabus or lecture schedule teaches, say so in the PR body instead of skipping it.
 - Content batches always run on the best Grok model available, never a cheaper one (AGENTS.md, Model).
-- Each bank has 12 questions in 4 rounds (3 questions in each of rounds 1–4).
+- Outcome-first narrative & pedagogy (SOP section 15): list each skill's ordered learning outcomes first, check the combined course master list for gaps and continuity (problem-to-problem, skill-to-skill, course-to-course), then tailor the explainer and all 12 questions directly to those outcomes. Prioritize puzzle-like "aha!" moments with clean, easily calculable (non-obvious) numbers and reasonable units.
+- Each bank has 12 questions in 4 rounds (3 per round): Round 1 (Practiced) = simple intro; Round 2 (Level 1) = solid example; Round 3 (Level 2) = harder problems or common misconceptions; Round 4 (Level 3) = applications that give the student enough background to finish even without the follow-up skill.
 - Deep quota: at least 25% of the bank (`deep_quota(n)`, `ceil(3n/12)`) is symbolic, ordering, find-the-error, or multi-select. A 12-question bank needs 3. Do not add ids to `skilltree/deep_quota_grandfather.json`.
 - Find-the-error questions vary where the wrong step sits. Across a batch, put the flaw in an early or middle step at least as often as in the last step, and never always last. The wrong step is a subtle, plausible slip a real student makes (a sign, a dropped factor, a wrong formula or condition, a units or index error), not a step that openly contradicts the problem statement. Steps after an early flaw follow from it consistently, so the error carries forward and the learner has to trace it back (Isaac, Dec 16).
 - Each explainer has five sections (The idea, Key equations, Worked example, Pitfalls, Where this leads), at least one figure, and a `video` link on the skill. Never set `endorsed`.
@@ -53,7 +54,6 @@ Run only `python3 tools/skilltree-content/build.py`, `python3 tools/skilltree-co
 - Prerequisites are listed on the skill and are enough for the bank. Each question stem is self-contained: it states the values it needs and does not refer to another question.
 - The verifier is independent: `skilltree/verify_<batch-id>.py` does not import the generator, and it prints `0 mismatches`.
 - Before the final push, walk the pre-push checklist in `docs/agent-map.md` (FIG, stem parentheses, summary sync, and the Bugbot rows for the files you touched).
-- Before every push, put a states × disruptions table in the pull request. States are the modes and data shapes you touched. Disruptions are reload, a second tab, timeout, a failed save, a late async reply, and a second call. Each cell is the outcome. Add a test for any surprising cell. For each new toggle, mode, or lifecycle path, note what it tears down and what a second call, a reload, or a hidden document does, and add one second-call test.
 - Read a symbol once with `bash tools/skilltree-content/show.sh`. Do not re-read a range, a file you just edited, or `skilltree.js`. Name functions, not line numbers.
 - Orientation is capped: the brief names the exact files and symbols to read. Read those with `show.sh` and start editing within about 15 tool calls. Do not survey the repo first (Dec 15 audit, #344).
 - Never start a dev server or static server by hand. `ui_test.sh` starts and stops its own (#344).
@@ -61,8 +61,6 @@ Run only `python3 tools/skilltree-content/build.py`, `python3 tools/skilltree-co
 - Read each file at most once per symbol. Do not re-open the same test or source file to re-check something you already read (#344).
 - Search with `bash tools/skilltree-content/find.sh <pattern> public/skilltree` (or `skilltree/` and `docs/` by explicit path). Never glob the repo root.
 - Review with `git diff --stat` or `git diff -U0 | head -60`. Do not print a whole diff or a process list.
-- UI tests go through `bash tools/skilltree-content/ui_test.sh`, one targeted name, never the full gate or browser suite. Do not rerun a timed-out suite by hand. No debug logging. At most 3 screenshots.
-- Reproduce an audio bug only with `node public/skilltree/tests/test-music-render.js` or `node tools/space-music/render.mjs`.
 
 ## Deliverables
 
