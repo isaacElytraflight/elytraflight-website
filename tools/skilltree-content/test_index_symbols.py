@@ -197,6 +197,65 @@ class IndexFixtureTests(unittest.TestCase):
                 code = ix.main(["--root", tmp, "--pack", "--all", "escapeHtml"])
             self.assertEqual(code, 0)
 
+            comma = subprocess.run(
+                ["bash", os.path.join(HERE, "context_pack.sh"), "--root", tmp, "fixture.js:outside,escapeHtml"],
+                check=False,
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(comma.returncode, 0, comma.stderr)
+            self.assertIn("function outside", comma.stdout)
+            self.assertIn("function escapeHtml", comma.stdout)
+
+            spaced = subprocess.run(
+                ["bash", os.path.join(HERE, "context_pack.sh"), "--root", tmp, "fixture.js:outside", "escapeHtml"],
+                check=False,
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(spaced.returncode, 0, spaced.stderr)
+            self.assertIn("## fixture.js:outside", spaced.stdout)
+            self.assertIn("## fixture.js:escapeHtml", spaced.stdout)
+            self.assertNotIn("## other.js:escapeHtml", spaced.stdout)
+
+            repeated = subprocess.run(
+                [
+                    "bash",
+                    os.path.join(HERE, "context_pack.sh"),
+                    "--root",
+                    tmp,
+                    "fixture.js:outside",
+                    "other.js:escapeHtml",
+                ],
+                check=False,
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(repeated.returncode, 0, repeated.stderr)
+            self.assertIn("## fixture.js:outside", repeated.stdout)
+            self.assertIn("## other.js:escapeHtml", repeated.stdout)
+
+            lookup = subprocess.run(
+                [
+                    "python3",
+                    os.path.join(HERE, "index_symbols.py"),
+                    "--root",
+                    tmp,
+                    "--lookup",
+                    "outside",
+                    "#ginkgoTree",
+                    "noSuchSymbol",
+                ],
+                check=False,
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(lookup.returncode, 0, lookup.stderr)
+            self.assertIn("fixture.js\toutside\tfunction\t", lookup.stdout)
+            self.assertIn("index_symbols: no symbol for #ginkgoTree", lookup.stderr)
+            self.assertIn("index_symbols: no symbol for noSuchSymbol", lookup.stderr)
+            self.assertNotIn("no symbol for outside", lookup.stderr)
+
 
 class LiveTreeTests(unittest.TestCase):
     def test_known_symbols_and_nested_helpers_stay_out(self):
@@ -217,6 +276,11 @@ class LiveTreeTests(unittest.TestCase):
         self.assertNotIn("counts", by_file["public/skilltree/simcore.js"])
         self.assertNotIn("finished", by_file["public/skilltree/simcore.js"])
         self.assertIn("requiredLength", by_file["public/skilltree/ginkgo-render.js"])
+        self.assertIn("hitAt", by_file["public/skilltree/ginkgo-live.js"])
+        self.assertIn("frameScope", by_file["public/skilltree/ginkgo-live.js"])
+        self.assertIn("decorativePlan", by_file["public/skilltree/ginkgo-render.js"])
+        self.assertIn("ensurePanBitmap", by_file["public/skilltree/ginkgo-render.js"])
+        self.assertTrue(by_file["public/skilltree/ginkgo-scale.js"])
         skilltree = [item for item in symbols if item.path.endswith("/skilltree.js")]
         self.assertGreaterEqual(len(skilltree), 2)
         self.assertLess(len(skilltree), 3000)
@@ -242,6 +306,44 @@ class LiveTreeTests(unittest.TestCase):
         self.assertEqual(pack.returncode, 0, pack.stderr)
         self.assertIn("function getSupabase", pack.stdout)
         self.assertIn(f"{supabase.start}|", pack.stdout)
+
+        ginkgo = subprocess.run(
+            [
+                "bash",
+                os.path.join(HERE, "context_pack.sh"),
+                "public/skilltree/ginkgo-live.js:hitAt",
+                "frameScope",
+                "fitSearchTarget",
+            ],
+            check=False,
+            cwd=REPO,
+            text=True,
+            capture_output=True,
+        )
+        self.assertEqual(ginkgo.returncode, 0, ginkgo.stderr)
+        self.assertIn("function hitAt", ginkgo.stdout)
+        self.assertIn("function frameScope", ginkgo.stdout)
+        self.assertIn("function fitSearchTarget", ginkgo.stdout)
+
+        lookup = subprocess.run(
+            [
+                "python3",
+                os.path.join(HERE, "index_symbols.py"),
+                "--lookup",
+                "hitAt",
+                "#ginkgoTree",
+                "decorativePlan",
+            ],
+            check=False,
+            cwd=REPO,
+            text=True,
+            capture_output=True,
+        )
+        self.assertEqual(lookup.returncode, 0, lookup.stderr)
+        self.assertIn("public/skilltree/ginkgo-live.js\thitAt\t", lookup.stdout)
+        self.assertIn("public/skilltree/ginkgo-render.js\tdecorativePlan\t", lookup.stdout)
+        self.assertRegex(lookup.stdout, r"ginkgo-live\.js\thitAt\tfunction\t\d+\t\d+\t.+")
+        self.assertIn("index_symbols: no symbol for #ginkgoTree", lookup.stderr)
 
 
 if __name__ == "__main__":

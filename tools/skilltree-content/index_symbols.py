@@ -11,12 +11,24 @@ stays the list an agent would jump to.
   python3 tools/skilltree-content/index_symbols.py --out /tmp/symbols.tsv
   python3 tools/skilltree-content/index_symbols.py --lookup getSupabase
   python3 tools/skilltree-content/index_symbols.py --pack auth.js:getSupabase
+  python3 tools/skilltree-content/index_symbols.py --pack ginkgo-live.js:hitAt frameScope
+  python3 tools/skilltree-content/index_symbols.py --pack ginkgo-live.js:hitAt,frameScope
   python3 tools/skilltree-content/index_symbols.py --root DIR --pack fixture.js:escapeHtml
 
-Rows are deterministic: file, name, kind, start line, end line, sorted by
-file then start. kind is function, class, or constant. A constant is a
-top-level binding whose name is SCREAMING_SNAKE (BASE_URL, MAX_LEN).
-*.min.js is skipped; it is generated and has no useful ranges.
+Every non-minified `*.js` file directly under `public/skilltree/` is indexed,
+including the Ginkgo modules `ginkgo-live.js`, `ginkgo-render.js`, and
+`ginkgo-scale.js`. Rows are deterministic: file, name, kind, start line, end
+line, sorted by file then start. kind is function, class, or constant. A
+constant is a top-level binding whose name is SCREAMING_SNAKE (BASE_URL,
+MAX_LEN). *.min.js is skipped; it is generated and has no useful ranges.
+
+`--lookup` prints one row per hit: file, name, kind, start, end, and a short
+module role from the file's opening comment. Unknown names, including CSS ids
+such as `#ginkgoTree`, are reported one per line. A lookup that found at least
+one hit exits 0 even when other names missed.
+
+`--pack` accepts `file:sym`, `file:sym1,sym2`, repeated `file:sym`, and bare
+symbols after a `file:sym` (those bare names stay in that same file).
 """
 import os
 import sys
@@ -31,9 +43,11 @@ usage:
   index_symbols.py [--root DIR] [--lookup] NAME [NAME ...]
   index_symbols.py [--root DIR] --pack [--all] QUERY [QUERY ...]
 
-QUERY is file:symbol or a bare symbol. A bare symbol that matches more than
-one file exits 2 unless --all is set. With the default root, paths are
-public/skilltree/<file>. --root points at a fixture directory in tests.
+QUERY is file:symbol, file:sym1,sym2, or a bare symbol. After a file:symbol,
+a later bare name is resolved in that same file. A bare symbol with no file
+context that matches more than one file exits 2 unless --all is set. With
+the default root, paths are public/skilltree/<file>. --root points at a
+fixture directory in tests.
 """
 
 Symbol = namedtuple("Symbol", "path name kind start end")
@@ -918,6 +932,70 @@ def format_row(item):
     return f"{item.path}\t{item.name}\t{item.kind}\t{item.start}\t{item.end}\n"
 
 
+def module_role(disk):
+    """Short role from the file's opening comment, or empty when none is present.
+
+    Lookup prints this beside the path so an agent can tell ginkgo-live.js from
+    ginkgo-render.js without opening the module.
+    """
+    try:
+        with open(disk, encoding="utf-8") as handle:
+            lines = handle.read().splitlines()[:12]
+    except OSError:
+        return ""
+    for raw in lines:
+        text = raw.strip()
+        if not text:
+            continue
+        if text.startswith("#!"):
+            continue
+        if text.startswith("/*"):
+            text = text[2:]
+        elif text.startswith("//"):
+            text = text[2:]
+        elif text.startswith("*"):
+            text = text[1:]
+        else:
+            return ""
+        text = text.replace("*/", "").strip()
+        if text:
+            return text[:96]
+    return ""
+
+
+def format_lookup_row(item, root):
+    """One lookup hit: the index columns plus a concise module role."""
+    role = module_role(disk_path(root, item.path))
+    return format_row(item).rstrip("\n") + "\t" + role + "\n"
+
+
+def expand_queries(queries):
+    """Expand pack/lookup queries.
+
+    `file:sym1,sym2` becomes two file-qualified names. A bare name after a
+    `file:symbol` is resolved in that same file. A bare name with no file
+    context stays bare so --pack can still report an ambiguous match.
+    """
+    expanded = []
+    current_file = None
+    for query in queries:
+        if ":" in query:
+            file_part, rest = query.split(":", 1)
+            current_file = file_part
+            names = [part.strip() for part in rest.split(",") if part.strip()]
+            if not names:
+                expanded.append(query)
+                continue
+            for name in names:
+                expanded.append(file_part + ":" + name)
+            continue
+        if current_file:
+            expanded.append(current_file + ":" + query)
+        else:
+            expanded.append(query)
+    return expanded
+
+
 def format_index(symbols):
     """Full index, with a one-line column header."""
     return "# file\tname\tkind\tstart\tend\n" + "".join(format_row(item) for item in symbols)
@@ -953,6 +1031,7 @@ def pack_symbols(symbols, queries, root, include_all):
     """Excerpts for each query. Ambiguous bare names raise PackError(2)."""
     if not queries:
         raise PackError(2, "context pack: pass at least one file:symbol or symbol name")
+    queries = expand_queries(queries)
     chunks = []
     for query in queries:
         matches = resolve_query(symbols, query)
@@ -1047,17 +1126,18 @@ def main(argv=None):
             return 2
         rows = []
         missing = []
-        for name in names:
+        for name in expand_queries(names):
             matches = resolve_query(symbols, name)
             if not matches:
                 missing.append(name)
             rows.extend(matches)
-        if missing:
-            print("index_symbols: no symbol for " + ", ".join(missing), file=sys.stderr)
+        for name in missing:
+            print("index_symbols: no symbol for " + name, file=sys.stderr)
         if not rows:
             return 1
-        emit("".join(format_row(item) for item in rows), out_path)
-        return 1 if missing else 0
+        emit("".join(format_lookup_row(item, root) for item in rows), out_path)
+        # Partial hits succeed: unknown CSS ids must not hide the symbols that matched.
+        return 0
     try:
         text = pack_symbols(symbols, names, root, include_all)
     except PackError as exc:

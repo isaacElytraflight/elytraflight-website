@@ -31,7 +31,7 @@ if ! grep -q SECRET_FULL_LOG "$tmp/ui.log"; then
   exit 1
 fi
 
-export SKILLTREE_UI_TEST_CMD='printf "%s\n" "=== Test Results ===" "beta" "0 passed, 1 failed" "=== Per-test timing ===" "SECRET_FAIL_LOG"; exit 1'
+export SKILLTREE_UI_TEST_CMD='printf "%s\n" "AssertionError: expected 1 to equal 2" "    at Context.<anonymous> (ginkgo-core.test.js:12:5)" "=== Test Results ===" "✗ beta :: expected 1 to equal 2" "0 passed, 1 failed" "=== Per-test timing ===" "SECRET_FAIL_LOG"; exit 1'
 set +e
 out=$(bash "$ui")
 code=$?
@@ -45,12 +45,35 @@ if [[ $first != "FAIL 0 passed, 1 failed" ]]; then
   echo "unexpected fail line: $first" >&2
   exit 1
 fi
+if ! grep -q '✗ beta :: expected 1 to equal 2' <<<"$out"; then
+  echo "failure summary missing the failing test name" >&2
+  printf '%s\n' "$out" >&2
+  exit 1
+fi
+if ! grep -q 'AssertionError: expected 1 to equal 2' <<<"$out"; then
+  echo "failure summary missing the assertion tail" >&2
+  printf '%s\n' "$out" >&2
+  exit 1
+fi
 if grep -q SECRET_FAIL_LOG <<<"$out"; then
   echo "failure raw log leaked into stdout" >&2
   exit 1
 fi
 if ! grep -q SECRET_FAIL_LOG "$tmp/ui.log"; then
   echo "failure log missing" >&2
+  exit 1
+fi
+
+listed=$(bash "$ui" --list 'ginkgo editor loads the seed tree')
+if ! grep -q $'ginkgo-editor.test.js\tginkgo editor loads the seed tree' <<<"$listed"; then
+  echo "--list missing filename or full test name" >&2
+  printf '%s\n' "$listed" >&2
+  exit 1
+fi
+long=$(bash "$ui" --list 'phase 6 empty query lists courses with exam buttons and university filter')
+if ! grep -q $'ginkgo-search.test.js\tginkgo phase 6 empty query lists courses with exam buttons and university filter' <<<"$long"; then
+  echo "--list truncated a long test name" >&2
+  printf '%s\n' "$long" >&2
   exit 1
 fi
 
