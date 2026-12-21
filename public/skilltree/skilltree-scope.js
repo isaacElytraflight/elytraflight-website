@@ -417,7 +417,7 @@ function buildControls() {
   hc.append(
     ...head,
     app.el('div', { class: 'seg', role: 'group', 'aria-label': 'View' },
-      app.el('button', { id: 'vTree', 'aria-pressed': String(app.filter.view === 'tree'), onclick: () => setView('tree') }, 'Tree'),
+      app.el('button', { id: 'vTree', 'aria-pressed': String(app.filter.view === 'tree'), hidden: !!app.ginkgoFailed, onclick: () => setView('tree') }, 'Tree'),
       app.el('button', { id: 'vGrid', 'aria-pressed': String(app.filter.view === 'grid'), onclick: () => setView('grid') }, 'Grid')),
     playableLabel,
     app.el('span', { class: 'scope-label', id: 'scopeLabel', text: 'Courses' }),
@@ -569,15 +569,30 @@ function readUi() {
 function writeUi(patch) {
   try { localStorage.setItem(app.UIKEY, JSON.stringify(Object.assign({}, readUi(), patch))); } catch (e) { }
 }
-function setView(v) {
+/**
+ * Switch Tree or Grid. Tree stays blocked when Ginkgo failed to start, so the
+ * learner cannot open an empty canvas. `opts.persist === false` leaves
+ * `skilltree.ui.v1` unchanged, which keeps a saved Tree preference across a
+ * temporary asset failure.
+ */
+function setView(v, opts) {
+  let persist = !opts || opts.persist !== false;
+  const standalone = app.profileStandalone && app.profileStandalone();
+  if (v === 'tree' && !standalone && !(app.ginkgoOwnsTree() && window.GinkgoLive)) {
+    v = 'grid';
+    persist = false;
+  }
   app.filter.view = v;
   const tree = app.tv || app.nodeById('treeView');
   const grid = app.nodeById('gridView');
   if (tree) tree.hidden = v !== 'tree';
   if (grid) grid.hidden = v !== 'grid';
   app.placeGround();
-  app.$('vTree').setAttribute('aria-pressed', String(v === 'tree')); app.$('vGrid').setAttribute('aria-pressed', String(v === 'grid'));
-  writeUi({ view: v });
+  const treeBtn = app.$('vTree');
+  const gridBtn = app.$('vGrid');
+  if (treeBtn) treeBtn.setAttribute('aria-pressed', String(v === 'tree'));
+  if (gridBtn) gridBtn.setAttribute('aria-pressed', String(v === 'grid'));
+  if (persist) writeUi({ view: v });
   if (app.closeGinkgoCourse) app.closeGinkgoCourse();
   if (app.ginkgoOwnsTree() && window.GinkgoLive) window.GinkgoLive.setCovered(v !== 'tree' || app.treeCovered());
   if (v === 'grid') app.ensureGrid();

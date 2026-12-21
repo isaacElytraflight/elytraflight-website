@@ -38,6 +38,9 @@ async function init() {
   if (wantGinkgo) {
     document.documentElement.dataset.ui = 'ginkgo';
     app.ginkgoReady = app.loadGinkgoAssets();
+    // A fast 404 can reject before init awaits this promise. Mark it handled
+    // here so the later catch can fall back to Grid without a page error.
+    app.ginkgoReady.catch(() => {});
   }
   app.syncCalcWidthFromStore();
   document.addEventListener('skillgrove-sky', ev => {
@@ -103,12 +106,14 @@ async function init() {
       if (app.bindGinkgoSearch) app.bindGinkgoSearch();
     } catch (e) {
       delete document.documentElement.dataset.ui;
+      app.ginkgoFailed = true;
       app.buildControls();
       app.filter.view = 'grid';
     }
   }
   await new Promise(r => setTimeout(r, 0));
-  app.refreshAll(); app.setView(app.filter.view);
+  app.refreshAll();
+  app.setView(app.filter.view, app.ginkgoFailed ? { persist: false } : undefined);
   app.goHome(false);
   if (keepLoading) loading.remove();
   app.openSkillFromUrl();

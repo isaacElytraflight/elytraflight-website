@@ -90,26 +90,59 @@ async function live(ctx) {
   });
 
   await test('plain URL falls back to Grid when Ginkgo assets fail', async () => {
-    const p = await newPage(null, { virtual: true, viewport: { width: 1280, height: 800 }, failGinkgo: true });
+    const p = await newPage(null, { virtual: true, viewport: { width: 1280, height: 800 }, failGinkgo: true, ui: { view: 'tree' } });
     await p.waitForFunction(() => window.__skillgrove && document.getElementById('gridView') && !document.getElementById('gridView').hidden, { timeout: 20000 });
     const fallback = await p.evaluate(() => ({
       ui: document.documentElement.dataset.ui || '',
       live: typeof window.GinkgoLive,
       stage: !!document.getElementById('ginkgoTree'),
       gridOn: document.getElementById('gridView').hidden === false,
+      treeHidden: document.getElementById('treeView').hidden,
       tiles: document.querySelectorAll('#gridView .tile').length,
-      world: !!document.getElementById('world')
+      world: !!document.getElementById('world'),
+      treeBtnHidden: !!(document.getElementById('vTree') && document.getElementById('vTree').hidden),
+      savedView: (JSON.parse(localStorage.getItem('skilltree.ui.v1') || '{}') || {}).view
     }));
     assert.strictEqual(fallback.ui, '');
     assert.strictEqual(fallback.live, 'undefined');
     assert.strictEqual(fallback.stage, false);
     assert.strictEqual(fallback.gridOn, true, 'Grid mounts after the Ginkgo asset failure');
+    assert.strictEqual(fallback.treeHidden, true, 'Tree stays hidden after the Ginkgo asset failure');
     assert.ok(fallback.tiles > 0, 'Grid tiles mount after the Ginkgo asset failure');
     assert.strictEqual(fallback.world, false);
+    assert.strictEqual(fallback.treeBtnHidden, true, 'Tree control hides after the Ginkgo asset failure');
+    assert.strictEqual(fallback.savedView, 'tree', 'asset failure does not overwrite the saved Tree preference');
+    await p.evaluate(() => {
+      const btn = document.getElementById('vTree');
+      if (btn) { btn.click(); btn.click(); }
+    });
+    const afterTreeClick = await p.evaluate(() => ({
+      gridOn: document.getElementById('gridView').hidden === false,
+      treeHidden: document.getElementById('treeView').hidden,
+      savedView: (JSON.parse(localStorage.getItem('skilltree.ui.v1') || '{}') || {}).view
+    }));
+    assert.strictEqual(afterTreeClick.gridOn, true);
+    assert.strictEqual(afterTreeClick.treeHidden, true);
+    assert.strictEqual(afterTreeClick.savedView, 'tree');
     await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
     await p.waitForFunction(() => window.__skillgrove && document.getElementById('gridView') && !document.getElementById('gridView').hidden, { timeout: 20000 });
     assert.strictEqual(await p.evaluate(() => document.documentElement.dataset.ui || ''), '');
+    assert.strictEqual(await p.evaluate(() => (JSON.parse(localStorage.getItem('skilltree.ui.v1') || '{}') || {}).view), 'tree');
     await p._ctx.close();
+
+    const restored = await newPage(null, { virtual: true, viewport: { width: 1280, height: 800 }, ui: { view: 'tree' } });
+    await restored.waitForFunction(() => window.__skillgrove && document.documentElement.dataset.ui === 'ginkgo' && window.GinkgoLive, { timeout: 20000 });
+    const live = await restored.evaluate(() => ({
+      ui: document.documentElement.dataset.ui || '',
+      treeHidden: document.getElementById('treeView').hidden,
+      gridHidden: document.getElementById('gridView').hidden,
+      savedView: (JSON.parse(localStorage.getItem('skilltree.ui.v1') || '{}') || {}).view
+    }));
+    assert.strictEqual(live.ui, 'ginkgo');
+    assert.strictEqual(live.treeHidden, false, 'a later load that gets Ginkgo restores the saved Tree view');
+    assert.strictEqual(live.gridHidden, true);
+    assert.strictEqual(live.savedView, 'tree');
+    await restored._ctx.close();
   });
 
   await test('ginkgo live tree draws saved progress and parks for a quiz', async () => {
