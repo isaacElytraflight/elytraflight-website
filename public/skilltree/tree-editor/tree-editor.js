@@ -1666,9 +1666,13 @@
     }
     /* Cancel an older boot or file load that resolves after this replacement. */
     applyGen++;
+    var gen = applyGen;
+    var switchGen = universitySwitchGen;
+    var uni = editorUniversity;
     pushUndo();
     var published = null;
-    if (editorUniversity) published = await fetchUniversityOverride(editorUniversity);
+    if (uni) published = await fetchUniversityOverride(uni);
+    if (gen !== applyGen || switchGen !== universitySwitchGen || uni !== editorUniversity) return;
     shape = universityWorkingShape(published);
     selected = null;
     arm = null;
@@ -1928,6 +1932,7 @@
 
   async function switchEditorUniversity(nextName) {
     var gen = ++universitySwitchGen;
+    applyGen++;
     autosave();
     editorUniversity = nextName || '';
     writeSavedUniversity();
@@ -2038,9 +2043,10 @@
         if (savedText) {
           try { override = JSON.parse(savedText); } catch (err) { override = null; }
         }
+        var bootSwitchGen = universitySwitchGen;
         var published = await fetchUniversityOverride(editorUniversity);
         if (!override) override = published;
-        if (gen !== applyGen) return;
+        if (gen !== applyGen || bootSwitchGen !== universitySwitchGen) return;
         if (seedShape) {
           if (looksLikeFullShape(override)) {
             var savedFull = validateShape(override, catalog);

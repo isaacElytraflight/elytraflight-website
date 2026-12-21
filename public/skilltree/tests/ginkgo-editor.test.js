@@ -694,6 +694,50 @@ async function editor(ctx) {
     await p._ctx.close();
   });
 
+  await test('ginkgo editor university switch wins over a late override fetch', async () => {
+    const ctx = await browser.createBrowserContext();
+    const p = await ctx.newPage();
+    p._ctx = ctx;
+    await p.setViewport({ width: 1280, height: 800 });
+    p.on('console', m => { if (['error', 'warning'].includes(m.type())) errs.push(m.type() + ': ' + m.text()); });
+    p.on('pageerror', e => errs.push('PAGEERR ' + e.message));
+    const shape = smallGinkgoShape();
+    await p.evaluateOnNewDocument(base => {
+      const orig = window.fetch.bind(window);
+      window.fetch = function (url, init) {
+        const name = String(url);
+        if (name.indexOf('tree-shape.berkeley.json') !== -1) {
+          return new Promise(resolve => setTimeout(resolve, 700)).then(() => Promise.resolve(new Response(JSON.stringify({
+            version: 1,
+            shoots: { s: { t: 0.55, length: 110 } }
+          }), { status: 200, headers: { 'Content-Type': 'application/json' } })));
+        }
+        if (/tree-shape\.json(?:\?|$)/.test(name) && name.indexOf('tree-shape.') === name.lastIndexOf('tree-shape.')) {
+          return Promise.resolve(new Response(JSON.stringify(base), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+          }));
+        }
+        return orig(url, init);
+      };
+    }, shape);
+    await p.goto(BASE_URL + 'tree-editor/', { waitUntil: 'networkidle0', timeout: 30000 });
+    await p.waitForFunction(() => document.documentElement.dataset.ginkgoReady === '1', { timeout: 15000 });
+    await p.select('#editorUniversity', 'Berkeley');
+    await p.select('#editorUniversity', '');
+    await p.waitForFunction(() => window.__ginkgoEditor.university() === '');
+    await new Promise(resolve => setTimeout(resolve, 900));
+    const latest = await p.evaluate(() => ({
+      university: window.__ginkgoEditor.university(),
+      t: window.__ginkgoEditor.shape().shoots[0].t,
+      key: window.__ginkgoEditor.storageKey()
+    }));
+    assert.strictEqual(latest.university, '');
+    assert.strictEqual(latest.t, 0.9);
+    assert.strictEqual(latest.key, 'skilltree.ginkgo-editor.v1');
+    await p._ctx.close();
+  });
+
 }
 
 module.exports = { editor };
