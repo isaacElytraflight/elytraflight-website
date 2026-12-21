@@ -120,6 +120,47 @@ test('gibbous moons are more than half lit on the correct side', () => {
   assert.ok(wane.right < 0.45, 'waning gibbous light is on the left ' + wane.right);
 });
 
+function hexLum(hex) {
+  const n = parseInt(String(hex).replace('#', ''), 16);
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+test('distant horizon tint stays darker than the foreground grass', () => {
+  ['day', 'sunrise', 'sunset', 'night'].forEach(phase => {
+    const near = Sky.groundTint(phase);
+    const far = Sky.bgHorizonTint(phase);
+    assert.ok(hexLum(far.fill) < hexLum(near.fill), phase + ' fill ' + far.fill + ' vs ' + near.fill);
+    assert.ok(/^#[0-9a-f]{6}$/i.test(far.edge), phase + ' edge');
+  });
+});
+
+test('distant horizon ridge valleys sit on HORIZON and peaks stay above it', () => {
+  const width = 1000;
+  const height = 800;
+  const horizonY = height - Sky.HORIZON;
+  const profile = Sky.bgHorizonProfile(width, height);
+  assert.ok(profile.length >= 4, 'ridge has samples');
+  assert.strictEqual(profile[0].x, 0);
+  assert.strictEqual(profile[profile.length - 1].x, width);
+  let peak = false;
+  profile.forEach(pt => {
+    assert.ok(pt.y <= horizonY + 0.01, 'valley or peak stays at or above the horizon ' + pt.y);
+    assert.ok(pt.y >= horizonY - 12, 'peaks stay a distant few pixels ' + pt.y);
+    if (pt.y < horizonY - 0.5) peak = true;
+  });
+  assert.ok(peak, 'ridge has at least one peak');
+  const fill = Sky.bgHorizonRidge(width, height);
+  const edge = Sky.bgHorizonEdge(width, height);
+  assert.ok(fill.indexOf('Z') > 0, fill);
+  assert.ok(fill.indexOf(' ' + height.toFixed(1)) > 0, 'fill reaches the bottom');
+  assert.ok(edge.indexOf('Z') < 0, 'edge stays an open skyline');
+  const again = Sky.bgHorizonRidge(width, height);
+  assert.strictEqual(again, fill, 'a second ridge build is identical');
+});
+
 test('sun and moon sit on a south-facing sky', () => {
   const east = Sky.project(0, 90, 1000, 800);
   const west = Sky.project(0, 270, 1000, 800);
@@ -220,8 +261,14 @@ test('stars at night and clouds by day', () => {
   assert.strictEqual(root.id, 'sky');
   const clouds = findId(root, 'skyClouds');
   const starLayer = findId(root, 'skyStars');
+  const horizon = findId(root, 'skyBgHorizon');
   assert.ok(clouds && clouds.children.length >= 3, 'cloud layer has a few clouds');
   assert.ok(starLayer && starLayer.children.some(child => child.tagName === 'canvas'), 'star layer has its canvas');
+  assert.ok(horizon, 'distant horizon is mounted on the sky');
+  assert.strictEqual(root.children[root.children.length - 1].id, 'skyBgHorizon', 'horizon paints after the sun and moon');
+  assert.ok(horizon.children.length === 1 && horizon.children[0].tagName === 'svg', 'horizon hosts its ridge svg');
+  Sky.mount();
+  assert.strictEqual(root.children.filter(child => child.id === 'skyBgHorizon').length, 1, 'a second mount adds no second horizon');
   const day = new Date(2024, 5, 21, 12, 0, 0);
   const midnight = new Date(2024, 5, 21, 0, 0, 0);
   Sky.setClock(day);
@@ -363,6 +410,7 @@ function installSkyDom() {
     documentElement: root,
     hidden: false,
     createElement(tag) { return skyNode(tag); },
+    createElementNS(ns, tag) { return skyNode(tag); },
     getElementById() { return null; },
     addEventListener() {},
     dispatchEvent() {}

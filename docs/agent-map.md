@@ -94,7 +94,7 @@ bash tools/skilltree-content/show.sh public/skilltree/skilltree-quiz.js renderQu
 | `public/skilltree/tests/tutor.test.js` | Tutor chat and the discussion tree. |
 | `public/skilltree/tests/tour.test.js` | Guided tour, phone chrome, and the tour on a culled Ginkgo tree. |
 | `public/skilltree/tests/chrome.test.js` | Header, toolbar, contribute, panel, banner, and the Settings popup. |
-| `public/skilltree/tests/scenery.test.js` | Ginkgo pan, ground strip, live day and night scenery. |
+| `public/skilltree/tests/scenery.test.js` | Ginkgo pan, ground strip, live day and night scenery, and the distant background horizon. |
 | `public/skilltree/tests/ginkgo-editor.test.js` | Ginkgo editor seed tree, shoots, JSON, leaf geometry, slider, handles, and the university picker. Helpers: `ginkgo-editor-helpers.js`. |
 | `public/skilltree/tests/test-ginkgo-override.js` | Node unit tests for sparse university tree-shape overrides (`universitySlug`, `applyShapeOverride`, `diffShapeOverride`). |
 | `public/skilltree/tests/ginkgo-labels.test.js` | Ginkgo editor labels: automatic placement, saved anchors, zoom fade, and drag. |
@@ -114,7 +114,7 @@ bash tools/skilltree-content/show.sh public/skilltree/skilltree-quiz.js renderQu
 - In-page debug API: `window.__skillgrove` (defined near the end of `init()` in `skilltree.js`). Members used by tests: `collections` (`selected`, `setSelected`, `scope`, `boxById`, `data`), `university` (`choice`, `visibleIds`, `migrate`), `rows` and `setRows`, `readyOrder`, `plan`, `savedPlan`, `currentSession`, `calculatePlan`, `todo` (`list`, `add`, `remove`, `move`, `queueSession`), `exams`, `qa`, `camera`, `dom`, `telemetry`, `profile`. Live Ginkgo camera and leaf copies are on `window.GinkgoLive`.
 - Screenshots: take at most 3, with a small script run from `public/skilltree/tests` against `http://localhost:5000/skilltree/`. Launch with `puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox'] })`. Never run Chrome from the command line (`--dump-dom`, `--virtual-time-budget`); it can hang for 10 minutes.
 
-**`public/skilltree/sky.js` (912 lines).** Live sun and moon. `SkillgroveSky.observer`, `setObserver`, `clampLat`, `clampLon`, `defaultObserver`, `moonBrightLimb`, `sunTimes`. Observer coordinates live in `localStorage` key `skilltree.sky.location.v1`, never in progress. A failed save keeps the chosen place for the current session, ahead of an older stored record, so the sky still follows Settings.
+**`public/skilltree/sky.js`.** Live sun and moon. `SkillgroveSky.observer`, `setObserver`, `clampLat`, `clampLon`, `defaultObserver`, `moonBrightLimb`, `sunTimes`. Distant land: `bgHorizonTint`, `bgHorizonProfile`, `bgHorizonRidge`, `bgHorizonEdge` draw `#skyBgHorizon` on the viewport `HORIZON`, in front of the sun and moon and behind `#skyGround`. Observer coordinates live in `localStorage` key `skilltree.sky.location.v1`, never in progress. A failed save keeps the chosen place for the current session, ahead of an older stored record, so the sky still follows Settings.
 
 **`public/skilltree/explainer-video.js`.** Shared YouTube URL parse and explainer-video shape. `parseYouTubeUrl`, `parseExplainerVideo`, `embedSrc`, `watchHref`, `thumbSrc`. Loaded before the panel and explainer modules. Node tests `require()` the same file.
 

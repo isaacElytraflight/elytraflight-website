@@ -4,14 +4,15 @@
   --bg1:#fffaf1; --bg2:#eef5ff;
   --calc-w:min(400px,42vw);
   --sky-top:#6eb6ef; --sky-mid:#b9e2fa; --sky-horizon:#e7f5ff;
+  --bg-horizon:#1c5c32; --bg-horizon-edge:#143f24;
   --r:16px; --shadow:0 6px 24px rgba(40,50,90,.10);
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 html{background:linear-gradient(180deg,var(--sky-top) 0%,var(--sky-mid) 46%,var(--sky-horizon) 100%)}
-html.sky-sunrise{--sky-top:#ff8d66;--sky-mid:#ffc48a;--sky-horizon:#ffe3c4}
-html.sky-sunset{--sky-top:#e15a48;--sky-mid:#f79a55;--sky-horizon:#ffd0a4}
-html.sky-night{--sky-top:#070b16;--sky-mid:#101a33;--sky-horizon:#243456}
+html.sky-sunrise{--sky-top:#ff8d66;--sky-mid:#ffc48a;--sky-horizon:#ffe3c4;--bg-horizon:#1e3d24;--bg-horizon-edge:#16301c}
+html.sky-sunset{--sky-top:#e15a48;--sky-mid:#f79a55;--sky-horizon:#ffd0a4;--bg-horizon:#2a3318;--bg-horizon-edge:#1c2410}
+html.sky-night{--sky-top:#070b16;--sky-mid:#101a33;--sky-horizon:#243456;--bg-horizon:#07140e;--bg-horizon-edge:#0d2418}
 body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--ink);
   background:transparent;display:flex;flex-direction:column;overflow:hidden;font-size:14px}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -809,6 +810,8 @@ body:has(#quiz.calc-open.tutor-open) #tutorPanel{right:var(--calc-w)}
 .tutor-eq-actions{display:flex;flex-wrap:wrap;gap:8px}
 /* Night palette shared by the tutor, quiz window, and calculator. Values match the tutor rules that used to hard-code them. */
 html.night-ui{
+  --bg-horizon:#07140e;
+  --bg-horizon-edge:#0d2418;
   --night-panel:#141a26;
   --night-ink:#f4f7fb;
   --night-line:#3a465c;
@@ -929,6 +932,12 @@ html.night-ui .calc-grab{background:var(--night-border)}
 html.sky-ready #skyStars,html.sky-ready #skyClouds{transition:opacity 8s linear}
 html.sky-paused #skyClouds .cloud{animation-play-state:paused}
 .sky-body{position:absolute;left:0;top:0;z-index:2;opacity:0;pointer-events:none}
+/* Distant land sits in front of stars, clouds, sun, and moon, and behind
+   #skyGround and the Ginkgo tree because #sky itself is z-index -1. */
+#skyBgHorizon{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+#skyBgHorizon svg{display:block;width:100%;height:100%}
+#skyBgHorizon .sky-bg-ridge{fill:var(--bg-horizon,#1c5c32)}
+#skyBgHorizon .sky-bg-ridge-edge{fill:none;stroke:var(--bg-horizon-edge,#143f24);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
 html.sky-ready .sky-body{transition:transform 55s linear,opacity 1.2s linear}
 html.sky-bodies .sky-body.on{opacity:1}
 #skySun{width:54px;height:54px;border-radius:50%;background:radial-gradient(circle,#fff 0 18%,rgba(255,255,255,.95) 34%,rgba(255,252,236,0) 70%);box-shadow:0 0 10px 3px rgba(255,255,255,.95),0 0 26px 10px rgba(255,255,255,.72),0 0 56px 18px rgba(255,244,214,.42)}
