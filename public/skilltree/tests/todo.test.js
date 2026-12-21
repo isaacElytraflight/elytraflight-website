@@ -144,8 +144,14 @@ async function notebook(ctx) {
   await test('queue next session appends skills then challenges, skips dupes and coming-soon', async () => {
     const p = await newPage(T({ bode: { tier: 1, lastPracticed: now - DAY, history: [] } }));
     await p.evaluate(() => document.getElementById('scopeAll').click());
-    const soonTiles = await p.$$eval('#world .tile.soon', els => els.map(e => e.dataset.id));
-    const soonId = soonTiles[0] || 'power-method-eigenvector';
+    const soonId = await p.evaluate(() => {
+      const playable = new Set(window.__skillgrove.playableIds());
+      const ids = new Set();
+      (window.__skillgrove.collections.data().boxes || []).forEach(box => {
+        (box.skills || []).forEach(id => { if (!playable.has(id)) ids.add(id); });
+      });
+      return [...ids][0] || 'power-method-eigenvector';
+    });
     await openSkill(p, soonId);
     await p.$eval('#addTodoSkill', e => e.scrollIntoView({ block: 'center' }));
     await p.click('#addTodoSkill');

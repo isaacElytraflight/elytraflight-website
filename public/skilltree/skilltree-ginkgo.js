@@ -14,7 +14,7 @@
   'use strict';
 
 
-/* ====================== ginkgo (?ui=ginkgo) ====================== */
+/* ====================== ginkgo (default; ?ui=classic opts out) ====================== */
 let ginkgoReady = null;
 
 function ginkgoAsset(file) {

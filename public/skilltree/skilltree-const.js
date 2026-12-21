@@ -16,9 +16,12 @@
 
 /* ====================== constants & helpers ====================== */
 const KEY='skilltree.progress.v1', UIKEY='skilltree.ui.v1';
+/** True unless the page asked for the classic tree with ?ui=classic.
+ *  ?ui=ginkgo remains an alias for the default Ginkgo view.
+ *  Callers still skip Ginkgo on a standalone profile page. */
 function ginkgoFlag() {
-  try { return new URLSearchParams(location.search).get('ui') === 'ginkgo'; }
-  catch (e) { return false; }
+  try { return new URLSearchParams(location.search).get('ui') !== 'classic'; }
+  catch (e) { return true; }
 }
 function ginkgoOwnsTree() {
   return document.documentElement.dataset.ui === 'ginkgo';

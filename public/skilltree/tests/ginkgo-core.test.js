@@ -1,5 +1,5 @@
 /**
- * Ginkgo live tree: flag, progress, overview bitmap, decorative leaves, hover, and highlight links.
+ * Ginkgo live tree: default flag, classic escape hatch, progress, overview bitmap, decorative leaves, hover, and highlight links.
  * Loaded by test.js, which runs these functions in the original suite order.
  * ctx is the shared harness (test, newPage, fixture helpers). Names this
  * file publishes for a later file are written back onto ctx before return.
@@ -20,7 +20,7 @@ async function live(ctx) {
   } = ctx;
 
   await test('ginkgo flag off leaves the classic tree unchanged', async () => {
-    const p = await newPage(null, { virtual: true, viewport: { width: 390, height: 600 } });
+    const p = await newPage(null, { virtual: true, viewport: { width: 390, height: 600 }, query: 'ui=classic' });
     await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.dom().places > 0);
     const gate = await p.evaluate(() => {
       const names = performance.getEntriesByType('resource').map(entry => entry.name);
@@ -43,6 +43,146 @@ async function live(ctx) {
     assert.ok(await p.evaluate(() => window.__skillgrove.dom().places > 0), 'the classic layout is still built');
     assert.ok(gate.hint.includes('click a tile'), gate.hint);
     assert.deepStrictEqual(gate.requested, []);
+    await p._ctx.close();
+  });
+
+  await test('plain URL boots Ginkgo on desktop and a 390x600 phone', async () => {
+    for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 600 }]) {
+      const p = await newPage(null, { virtual: true, viewport });
+      await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8, { timeout: 20000 });
+      const boot = await p.evaluate(() => ({
+        ui: document.documentElement.dataset.ui || '',
+        stage: !!document.getElementById('ginkgoTree'),
+        tiles: document.querySelectorAll('#world .tile').length,
+        search: location.search
+      }));
+      assert.strictEqual(boot.ui, 'ginkgo', JSON.stringify(viewport));
+      assert.strictEqual(boot.stage, true, 'the live Ginkgo stage is mounted');
+      assert.strictEqual(boot.tiles, 0, 'the classic tree stays unmounted');
+      await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+      await p.waitForFunction(() => document.documentElement.dataset.ui === 'ginkgo' && window.GinkgoLive && document.getElementById('ginkgoTree'), { timeout: 20000 });
+      await p._ctx.close();
+    }
+  });
+
+  await test('ui=classic skips Ginkgo assets and survives focus and skill URL updates', async () => {
+    const p = await newPage(null, { virtual: true, viewport: { width: 1280, height: 800 }, query: 'ui=classic' });
+    await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.dom().places > 0);
+    const gate = await p.evaluate(() => {
+      const names = performance.getEntriesByType('resource').map(entry => entry.name);
+      return {
+        ui: document.documentElement.dataset.ui || '',
+        live: typeof window.GinkgoLive,
+        requested: names.filter(name => /ginkgo-|tree-shape\.json/.test(name)),
+        search: location.search
+      };
+    });
+    assert.strictEqual(gate.ui, '');
+    assert.strictEqual(gate.live, 'undefined');
+    assert.deepStrictEqual(gate.requested, []);
+    assert.ok(/(?:^|[?&])ui=classic(?:&|$)/.test(gate.search), gate.search);
+
+    await p.evaluate(() => window.__skillgrove.collections.setSelected(['ee105-ucb']));
+    await p.waitForFunction(() => new URLSearchParams(location.search).get('focus') === 'ee105');
+    const focused = await p.evaluate(() => location.search);
+    assert.strictEqual(new URLSearchParams(focused).get('ui'), 'classic', focused);
+    assert.strictEqual(new URLSearchParams(focused).get('focus'), 'ee105', focused);
+
+    await p.goto(BASE_URL + '?ui=classic&skill=bode', { waitUntil: 'networkidle0', timeout: 30000 });
+    await p.waitForSelector('#panel.open #panelTitle');
+    const skilled = await p.evaluate(() => ({
+      ui: new URLSearchParams(location.search).get('ui'),
+      skill: new URLSearchParams(location.search).get('skill'),
+      flag: document.documentElement.dataset.ui || '',
+      live: typeof window.GinkgoLive
+    }));
+    assert.strictEqual(skilled.ui, 'classic');
+    assert.strictEqual(skilled.skill, 'bode');
+    assert.strictEqual(skilled.flag, '');
+    assert.strictEqual(skilled.live, 'undefined');
+
+    await p.goto(BASE_URL + '?ui=classic&focus=me132', { waitUntil: 'networkidle0', timeout: 30000 });
+    await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.dom().places > 0);
+    const linked = await p.evaluate(() => ({
+      ui: new URLSearchParams(location.search).get('ui'),
+      focus: new URLSearchParams(location.search).get('focus'),
+      flag: document.documentElement.dataset.ui || ''
+    }));
+    assert.strictEqual(linked.ui, 'classic');
+    assert.strictEqual(linked.focus, 'me132');
+    assert.strictEqual(linked.flag, '');
+    await p._ctx.close();
+  });
+
+  await test('ui=ginkgo still boots Ginkgo', async () => {
+    const p = await newPage(null, { virtual: true, viewport: { width: 1280, height: 800 }, query: 'ui=ginkgo' });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8, { timeout: 20000 });
+    const boot = await p.evaluate(() => ({
+      ui: document.documentElement.dataset.ui || '',
+      stage: !!document.getElementById('ginkgoTree'),
+      alias: new URLSearchParams(location.search).get('ui')
+    }));
+    assert.strictEqual(boot.ui, 'ginkgo');
+    assert.strictEqual(boot.stage, true);
+    assert.strictEqual(boot.alias, 'ginkgo');
+    await p._ctx.close();
+  });
+
+  await test('skill deep link on the default URL opens Ginkgo', async () => {
+    const p = await newPage(null, { virtual: true, viewport: { width: 1280, height: 800 } });
+    await p.goto(BASE_URL + '?skill=bode', { waitUntil: 'networkidle0', timeout: 30000 });
+    await p.waitForFunction(() => window.GinkgoLive && document.getElementById('ginkgoTree'), { timeout: 20000 });
+    await p.waitForSelector('#panel.open #panelTitle');
+    const linked = await p.evaluate(() => ({
+      ui: document.documentElement.dataset.ui || '',
+      skill: new URLSearchParams(location.search).get('skill'),
+      title: document.getElementById('panelTitle').textContent
+    }));
+    assert.strictEqual(linked.ui, 'ginkgo');
+    assert.strictEqual(linked.skill, 'bode');
+    assert.ok(linked.title, linked.title);
+    await p._ctx.close();
+  });
+
+  await test('standalone profile does not boot Ginkgo', async () => {
+    const p = await newPage(null, { virtual: true, viewport: { width: 1280, height: 800 } });
+    const origin = new URL(BASE_URL).origin;
+    await p.goto(origin + '/profile/me', { waitUntil: 'networkidle0', timeout: 30000 });
+    await p.waitForFunction(() => window.__skillgrove);
+    const stand = await p.evaluate(() => {
+      const names = performance.getEntriesByType('resource').map(entry => entry.name);
+      return {
+        path: location.pathname,
+        ui: document.documentElement.dataset.ui || '',
+        live: typeof window.GinkgoLive,
+        requested: names.filter(name => /ginkgo-|tree-shape\.json/.test(name))
+      };
+    });
+    assert.strictEqual(stand.path, '/profile/me');
+    assert.strictEqual(stand.ui, '');
+    assert.strictEqual(stand.live, 'undefined');
+    assert.deepStrictEqual(stand.requested, []);
+    await p._ctx.close();
+  });
+
+  await test('plain URL falls back to classic when Ginkgo assets fail', async () => {
+    const p = await newPage(null, { virtual: true, viewport: { width: 1280, height: 800 }, failGinkgo: true });
+    await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.dom().places > 0, { timeout: 20000 });
+    const fallback = await p.evaluate(() => ({
+      ui: document.documentElement.dataset.ui || '',
+      live: typeof window.GinkgoLive,
+      stage: !!document.getElementById('ginkgoTree'),
+      tiles: document.querySelectorAll('#world .tile').length,
+      hint: (document.querySelector('#treeView .hint') || {}).textContent || ''
+    }));
+    assert.strictEqual(fallback.ui, '');
+    assert.strictEqual(fallback.live, 'undefined');
+    assert.strictEqual(fallback.stage, false);
+    assert.ok(fallback.tiles > 0, 'classic tiles mount after the Ginkgo asset failure');
+    assert.ok(fallback.hint.includes('click a tile'), fallback.hint);
+    await p.reload({ waitUntil: 'networkidle0', timeout: 30000 });
+    await p.waitForFunction(() => window.__skillgrove && window.__skillgrove.dom().places > 0, { timeout: 20000 });
+    assert.strictEqual(await p.evaluate(() => document.documentElement.dataset.ui || ''), '');
     await p._ctx.close();
   });
 

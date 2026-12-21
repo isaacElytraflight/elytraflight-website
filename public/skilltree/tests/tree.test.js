@@ -18,8 +18,11 @@ async function rows(ctx) {
     showAll,
     test,
   } = ctx;
+  const openClassic = (seed, opts) => newPage(seed, Object.assign({}, opts || {}, {
+    query: (opts && opts.query) || 'ui=classic'
+  }));
   await test('group by course is off by default and a saved layout choice sticks', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     assert.strictEqual(await p.$eval('#btnGroup', e => e.getAttribute('aria-pressed')), 'false');
     assert.strictEqual(await p.$eval('#btnGroup .t', e => e.textContent), 'Group by course');
     assert.strictEqual(await p.evaluate(() => document.getElementById('world').dataset.layout), 'tree');
@@ -69,7 +72,7 @@ async function rows(ctx) {
   });
 
   await test('every row mode keeps prerequisite order', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     assert.strictEqual(await p.$('#rowStructured'), null);
     assert.strictEqual(await p.$eval('#rowBalanced', e => e.textContent), 'Balanced');
     assert.strictEqual(await p.$eval('#rowMethodical', e => e.textContent), 'Methodical');
@@ -238,7 +241,7 @@ async function rows(ctx) {
   });
 
   await test('saved structured rows migrate to balanced', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await p.evaluate(() => localStorage.setItem('skilltree.ui.v1', JSON.stringify({ rows: 'structured', view: 'tree' })));
     await p.reload({ waitUntil: 'networkidle0' });
     await sleep(400);
@@ -253,7 +256,7 @@ async function rows(ctx) {
   });
 
   await test('methodical rows are the default and saved row choices persist', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     assert.strictEqual(await p.evaluate(() => window.__skillgrove.rows()), 'methodical');
     assert.strictEqual(await p.$eval('#rowMethodical', e => e.getAttribute('aria-pressed')), 'true');
     assert.strictEqual(await p.$eval('#rowBalanced', e => e.getAttribute('aria-pressed')), 'false');
@@ -324,8 +327,11 @@ async function collections(ctx) {
     showAll,
     test,
   } = ctx;
+  const openClassic = (seed, opts) => newPage(seed, Object.assign({}, opts || {}, {
+    query: (opts && opts.query) || 'ui=classic'
+  }));
   await test('collections: the EE105 course box loads with its chapters', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     
     const collections = await p.evaluate(() => {
       const sg = window.__skillgrove;
@@ -357,7 +363,7 @@ async function collections(ctx) {
   });
 
   await test('collections: getSkillColorIndex returns box color_index', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     
     const colorTests = await p.evaluate(() => {
       const sg = window.__skillgrove;
@@ -383,7 +389,7 @@ async function collections(ctx) {
   });
 
   await test("rebranded header shows Elytraflight's Skill Tree and the STEM tagline", async () => {
-    const p = await newPage();
+    const p = await openClassic();
     
     const header = await p.evaluate(() => ({
       h1: document.querySelector('h1').textContent,
@@ -405,7 +411,7 @@ async function collections(ctx) {
   });
 
   await test('grouped view nests chapters in their course', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await p.evaluate(() => document.getElementById('scopeAll').click());
     await showGrouped(p);
 
@@ -522,7 +528,7 @@ async function collections(ctx) {
   });
 
   await test('scope selector filters the tree and the learning plan', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await openTreeScope(p);
 
     const controls = await p.evaluate(() => ({
@@ -658,7 +664,7 @@ async function collections(ctx) {
   });
 
   await test('multi-box skills: skill in multiple boxes handled correctly', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     
     const multiBoxTest = await p.evaluate(() => {
       const sg = window.__skillgrove;
@@ -689,7 +695,7 @@ async function collections(ctx) {
   });
 
   await test('lights mode works with nested boxes', async () => {
-    const p = await newPage(T({
+    const p = await openClassic(T({
       'bode': { tier: 4, lastPracticed: now - DAY, history: [] },
       'phasors': { tier: 4, lastPracticed: now - 2 * DAY, history: [] }
     }));
@@ -735,8 +741,11 @@ async function edges(ctx) {
     openSkill,
     test,
   } = ctx;
+  const openClassic = (seed, opts) => newPage(seed, Object.assign({}, opts || {}, {
+    query: (opts && opts.query) || 'ui=classic'
+  }));
   await test('each clone draws edges to the copy in its own box', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await pickBoxes(p, ['ee105-ucb', 'me132']);
     const report = await p.evaluate(() => {
       const L = window.__skillgrove.layout().grouped;
@@ -832,7 +841,7 @@ async function edges(ctx) {
   });
 
   await test('unselected skills are omitted in both layouts', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await pickBoxes(p, ['ee105-ch2']);
     const grouped = await p.evaluate(() => {
       const sg = window.__skillgrove;
@@ -909,7 +918,7 @@ async function edges(ctx) {
   });
 
   await test('a hidden prerequisite is a small needs stub', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await pickBoxes(p, ['ee105-ch2']);
     const ch2 = await p.evaluate(() => {
       const stub = document.querySelector('.need-stub[data-id="phasors"]');
@@ -962,7 +971,7 @@ async function edges(ctx) {
   });
 
   await test('three selected courses stay in separate boxes', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await pickBoxes(p, ['ee105-ucb', 'me132', 'nlo-tugraz']);
     const report = await p.evaluate(() => {
       const L = window.__skillgrove.layout().grouped;
@@ -1013,7 +1022,7 @@ async function edges(ctx) {
   });
 
   await test('grouping keeps the open skill in view without a clone outline', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await showAll(p);
     await showTree(p);
     await openSkill(p, 'bode');
@@ -1047,7 +1056,7 @@ async function edges(ctx) {
   });
 
   await test('group toggle animates tiles from the old skill position and keeps focus', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await p.setViewport({ width: 1440, height: 900 });
     await showAll(p);
     await showTree(p);
@@ -1120,7 +1129,7 @@ async function edges(ctx) {
   });
 
   await test('canvas lights view culls a pan at 2x and 10x skill count', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await showAll(p);
     await showGrouped(p);
     await p.evaluate(() => window.__skillgrove.lights.setScale(0.1));
@@ -1162,8 +1171,11 @@ async function published(ctx) {
     showAll,
     test,
   } = ctx;
+  const openClassic = (seed, opts) => newPage(seed, Object.assign({}, opts || {}, {
+    query: (opts && opts.query) || 'ui=classic'
+  }));
   await test('the published tree loads and renders', async () => {
-    const p = await newPage(null, { realTree: true });
+    const p = await openClassic(null, { realTree: true });
     await showAll(p);
     const report = await p.evaluate(() => ({
       tiles: document.querySelectorAll('#world .tile').length,
@@ -1185,8 +1197,11 @@ async function groupedEdges(ctx) {
     newPage,
     test,
   } = ctx;
+  const openClassic = (seed, opts) => newPage(seed, Object.assign({}, opts || {}, {
+    query: (opts && opts.query) || 'ui=classic'
+  }));
   await test('tree scope popup restores a saved layout after a second group toggle', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await p.evaluate(() => localStorage.setItem('skilltree.layout.v1', 'grouped'));
     await p.reload({ waitUntil: 'networkidle0' });
     await sleep(400);
@@ -1319,7 +1334,7 @@ async function groupedEdges(ctx) {
   });
 
   await test('grouped prerequisite edges prefer the in-course copy', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await pickBoxes(p, ['ee105-ucb', 'me132', 'nlo-tugraz']);
     await showGrouped(p);
     const report = await p.evaluate(() => {
@@ -1355,6 +1370,9 @@ async function legend(ctx) {
     newPage,
     test,
   } = ctx;
+  const openClassic = (seed, opts) => newPage(seed, Object.assign({}, opts || {}, {
+    query: (opts && opts.query) || 'ui=classic'
+  }));
   await test('topic colors legend filters visible skills and keeps the collapse button in view', async () => {
     const installProbe = () => {
       window.__legendProbe = () => {
@@ -1418,7 +1436,7 @@ async function legend(ctx) {
       map[skillId] = (map[skillId] || []).concat(id);
     };
 
-    const p = await newPage(null, { viewport: { width: 1280, height: 800 } });
+    const p = await openClassic(null, { viewport: { width: 1280, height: 800 } });
     await showTree(p);
     await p.evaluate(installProbe);
     await p.evaluate(() => window.__skillgrove.collections.setSelected(['ee105-ucb']));
@@ -1698,8 +1716,11 @@ async function courseSort(ctx) {
     newPage,
     test,
   } = ctx;
+  const openClassic = (seed, opts) => newPage(seed, Object.assign({}, opts || {}, {
+    query: (opts && opts.query) || 'ui=classic'
+  }));
   await test('completed courses sort above incomplete courses in tree scope', async () => {
-    const p = await newPage(null, { unplayable: ['fix-c01'] });
+    const p = await openClassic(null, { unplayable: ['fix-c01'] });
     const courseOrder = () => p.evaluate(() => {
       const sg = window.__skillgrove;
       const boxes = sg.collections.data().boxes || [];

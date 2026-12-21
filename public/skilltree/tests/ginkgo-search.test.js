@@ -260,7 +260,7 @@ async function search(ctx) {
     assert.strictEqual(await searchRowCount(p), 0, 'rows released after close');
     await p._ctx.close();
 
-    const classic = await newPage(null, { virtual: true, viewport: { width: 390, height: 600 } });
+    const classic = await newPage(null, { virtual: true, viewport: { width: 390, height: 600 }, query: 'ui=classic' });
     await classic.waitForFunction(() => window.__skillgrove && window.__skillgrove.dom().places > 0);
     const gate = await classic.evaluate(() => ({
       ui: document.documentElement.dataset.ui || '',

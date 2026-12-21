@@ -131,7 +131,12 @@ async function pickBoxes(p, ids) {
 
 async function openGrid(p, query) {
   await p.evaluate(() => localStorage.setItem('skilltree.ui.v1', JSON.stringify({ view: 'grid' })));
-  await p.goto(BASE_URL + (query || ''), { waitUntil: 'networkidle0' });
+  const next = new URL(BASE_URL + (query || ''), BASE_URL);
+  try {
+    const ui = new URL(p.url()).searchParams.get('ui');
+    if (ui && !next.searchParams.has('ui')) next.searchParams.set('ui', ui);
+  } catch (e) { }
+  await p.goto(next.toString(), { waitUntil: 'networkidle0' });
   await sleep(400);
 }
 
@@ -801,6 +806,10 @@ function routeRequest(req, p, opts) {
   if (!p._feedbackMode) p._feedbackMode = 'ok';
   try {
     const url = req.url();
+    if (opts && opts.failGinkgo && /(?:ginkgo-[^/?#]+\.js|tree-shape\.json)/.test(url)) {
+      req.respond({ status: 404, contentType: 'text/plain', body: 'missing' });
+      return;
+    }
     if (!(opts && opts.realTree)) {
       const served = serveFixture(req, p);
       if (served !== false) return;
@@ -892,8 +901,17 @@ function routeRequest(req, p, opts) {
 }
 
 /**
+/** Build the Skill Tree URL for newPage. opts.query is the raw query, with or without '?'. */
+function pageUrl(opts) {
+  const raw = opts && opts.query ? String(opts.query).replace(/^\?/, '') : '';
+  return raw ? BASE_URL + '?' + raw : BASE_URL;
+}
+
+/**
  * Open one page on the shared browser.
  * seed is written to skilltree.progress.v1 before the load. opts.ui is skilltree.ui.v1.
+ * opts.query is appended to BASE_URL (for example 'ui=classic'). opts.failGinkgo
+ * aborts Ginkgo scripts and tree-shape.json so the default view can fall back.
  * Skills, collections, banks, and explainers are answered from tests/fixture/
  * unless opts.realTree is set, in which case those requests fall through to the
  * live server. The fixture is the small frozen bank; a check that needs the live
@@ -982,14 +1000,15 @@ async function newPage(seed, opts = {}) {
     });
   }
   
+  const startUrl = pageUrl(opts);
   if (seed || opts.ui) {
-    await p.goto(BASE_URL);
+    await p.goto(startUrl);
     await p.waitForSelector('body');
     if (seed) await p.evaluate((k, s) => localStorage.setItem(k, JSON.stringify(s)), KEY, seed);
     if (opts.ui) await p.evaluate(ui => localStorage.setItem('skilltree.ui.v1', JSON.stringify(ui)), opts.ui);
   }
   
-  await p.goto(BASE_URL, { waitUntil: 'networkidle0', timeout: 30000 });
+  await p.goto(startUrl, { waitUntil: 'networkidle0', timeout: 30000 });
   await sleep(500);
   p._ctx = ctx;
   return p;
@@ -1076,6 +1095,16 @@ async function showAll(p) {
 }
 
 async function openSkill(p, id) {
+  const ginkgo = await p.evaluate(() => document.documentElement.dataset.ui === 'ginkgo');
+  if (ginkgo) {
+    await p.evaluate(skillId => {
+      const app = globalThis.SkillgroveApp;
+      if (!app || typeof app.selectSkill !== 'function') throw new Error('no selectSkill for ' + skillId);
+      app.selectSkill(skillId, true);
+    }, id);
+    await sleep(350);
+    return;
+  }
   const found = await p.evaluate(id => !!document.querySelector('#world .tile[data-id="' + id + '"]'), id);
   if (!found) await showAll(p);
   await p.evaluate(id => {

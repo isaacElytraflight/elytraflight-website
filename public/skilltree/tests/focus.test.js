@@ -21,10 +21,13 @@ async function url(ctx) {
     eventRows,
     test,
   } = ctx;
+  const openClassic = (seed, opts) => newPage(seed, Object.assign({}, opts || {}, {
+    query: (opts && opts.query) || 'ui=classic'
+  }));
   await test('bare URL restores saved focus, and a new profile asks you to pick courses', async () => {
     const saved = T({ bode: { tier: 1, lastPracticed: now - DAY, history: [] } });
     saved.scope = { v: 2, boxes: ['me132', 'nlo-tugraz'] };
-    const p = await newPage(saved);
+    const p = await openClassic(saved);
     await openTreeScope(p);
     const restored = await p.evaluate(() => ({
       focus: new URLSearchParams(location.search).get('focus'),
@@ -37,7 +40,7 @@ async function url(ctx) {
     assert.deepStrictEqual(restored.checked, ['me132', 'nlo-tugraz']);
     assert.deepStrictEqual(restored.stored, { v: 2, boxes: ['me132', 'nlo-tugraz'] });
 
-    const fresh = await newPage();
+    const fresh = await openClassic();
     await openTreeScope(fresh);
     const empty = await fresh.evaluate(() => {
       const prompt = document.getElementById('focusPrompt');
@@ -76,7 +79,7 @@ async function url(ctx) {
   });
 
   await test('checklist updates the focus URL in place and saves last focus', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     const before = await p.evaluate(() => {
       window.__navStamp = 'stay';
       return history.length;
@@ -103,8 +106,8 @@ async function url(ctx) {
   });
 
   await test('unknown focus ids are dropped and an explicit focus link wins', async () => {
-    const p = await newPage();
-    await p.goto(BASE_URL + '?focus=me132,not-a-course,ee105-ucb', { waitUntil: 'networkidle0' });
+    const p = await openClassic();
+    await p.goto(BASE_URL + '?ui=classic&focus=me132,not-a-course,ee105-ucb', { waitUntil: 'networkidle0' });
     await sleep(400);
     const cleaned = await p.evaluate(() => ({
       focus: new URLSearchParams(location.search).get('focus'),
@@ -115,7 +118,7 @@ async function url(ctx) {
     assert.deepStrictEqual(cleaned.scope, ['ee105-ucb', 'me132']);
     assert.deepStrictEqual(cleaned.stored.boxes, ['ee105-ucb', 'me132']);
 
-    await p.goto(BASE_URL + '?focus=', { waitUntil: 'networkidle0' });
+    await p.goto(BASE_URL + '?ui=classic&focus=', { waitUntil: 'networkidle0' });
     await sleep(400);
     const blank = await p.evaluate(() => ({
       focus: new URLSearchParams(location.search).get('focus'),
@@ -130,7 +133,7 @@ async function url(ctx) {
     assert.strictEqual(blank.tiles, 0, 'an explicit empty focus does not fall back to everything');
     assert.strictEqual(blank.dimmed, 0);
 
-    await p.goto(BASE_URL + '?focus=nlo,ee105-ch2,me132/m1', { waitUntil: 'networkidle0' });
+    await p.goto(BASE_URL + '?ui=classic&focus=nlo,ee105-ch2,me132/m1', { waitUntil: 'networkidle0' });
     await sleep(400);
     const chapters = await p.evaluate(() => ({
       focus: new URLSearchParams(location.search).get('focus'),
@@ -141,7 +144,7 @@ async function url(ctx) {
 
     const oldAll = T({ bode: { tier: 1, lastPracticed: now - DAY, history: [] } });
     oldAll.scope = { v: 2, all: true };
-    const legacy = await newPage(oldAll);
+    const legacy = await openClassic(oldAll);
     assert.strictEqual(await legacy.evaluate(() => new URLSearchParams(location.search).get('focus')), 'all');
     assert.strictEqual(await legacy.evaluate(() => window.__skillgrove.collections.scope()), null);
     assert.deepStrictEqual((await store(legacy)).scope, { v: 2, all: true });
@@ -150,7 +153,7 @@ async function url(ctx) {
   });
 
   await test('to-do items survive a focus change and queueing follows the URL focus', async () => {
-    const p = await newPage(T({ bode: { tier: 1, lastPracticed: now - DAY, history: [] } }));
+    const p = await openClassic(T({ bode: { tier: 1, lastPracticed: now - DAY, history: [] } }));
     await p.evaluate(() => {
       window.__skillgrove.todo.add('skill', 'lti-def');
       window.__skillgrove.collections.setSelected(['me132']);
@@ -167,7 +170,7 @@ async function url(ctx) {
   });
 
   await test('course chapters start collapsed and the course checkbox still selects the course', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await openTreeScope(p);
     const closed = await p.evaluate(() => {
       const ids = (() => {
@@ -233,7 +236,7 @@ async function url(ctx) {
     await sleep(50);
     assert.strictEqual(await p.$eval('#scopeChapters-ee105-ucb', e => e.hidden), true);
     p._eventPosts.length = 0;
-    await p.goto(BASE_URL + '?skill=bode&focus=ee105', { waitUntil: 'networkidle0' });
+    await p.goto(BASE_URL + '?ui=classic&skill=bode&focus=ee105', { waitUntil: 'networkidle0' });
     await sleep(400);
     const deep = await p.evaluate(() => ({
       open: document.getElementById('panel').classList.contains('open'),
@@ -248,7 +251,7 @@ async function url(ctx) {
     await flushMeasure(p);
     const linked = eventRows(p).filter(r => r.kind === 'skill_open' && r.skill_id === 'bode');
     assert(linked.length >= 1, 'a ?skill= link is counted after measurement starts');
-    await p.goto(BASE_URL + '?skill=not-a-skill', { waitUntil: 'networkidle0' });
+    await p.goto(BASE_URL + '?ui=classic&skill=not-a-skill', { waitUntil: 'networkidle0' });
     await sleep(400);
     const dropped = await p.evaluate(() => ({
       skill: new URLSearchParams(location.search).has('skill'),

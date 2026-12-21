@@ -18,8 +18,11 @@ async function camera(ctx) {
     showAll,
     test,
   } = ctx;
+  const openClassic = (seed, opts) => newPage(seed, Object.assign({}, opts || {}, {
+    query: (opts && opts.query) || 'ui=classic'
+  }));
   await test('grouping again keeps the same grouped prerequisite edges', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await pickBoxes(p, ['ee105-ucb', 'me132', 'nlo-tugraz']);
     const edgesOf = () => p.evaluate(() => (window.__skillgrove.layout().grouped.edges || [])
       .map(e => e.fromKey + '>' + e.toKey).sort());
@@ -71,7 +74,7 @@ async function camera(ctx) {
   }
 
   await test('pan clamp keeps the tree box in view', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await showTree(p);
     await showAll(p);
     const box = await (await p.$('#treeView')).boundingBox();
@@ -93,7 +96,7 @@ async function camera(ctx) {
   });
 
   await test('ground strip stays inside the viewport', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await showTree(p);
     await showAll(p);
     const sample = () => p.evaluate(() => {
@@ -138,7 +141,7 @@ async function camera(ctx) {
   });
 
   await test('pan clamp holds when hit twice and restores', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await showTree(p);
     await showAll(p);
     await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -160,7 +163,7 @@ async function camera(ctx) {
   });
 
   await test('ground follows the camera after grouping', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await showTree(p);
     await showAll(p);
     await p.evaluate(() => document.getElementById('btnGroup').click());
@@ -191,7 +194,7 @@ async function camera(ctx) {
   });
 
   await test('edge highlight mask covers cards that enter with the pan', async () => {
-    const p = await newPage();
+    const p = await openClassic();
     await showTree(p);
     await showAll(p);
     await p.evaluate(() => document.querySelector('#world .tile').click());
