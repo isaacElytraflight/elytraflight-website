@@ -1,7 +1,7 @@
 /* Tutor sidebar. A signed-in student types; the site sends that message to the
    tutor-proxy Edge Function. The OpenRouter key stays on the function.
-   The discussion tree is stored on this device. Clear tree removes it.
-   An outside agent uses a login code from the profile page. */
+   The discussion tree is stored on this device, one message per node.
+   Clear tree removes it. An outside agent uses a login code from the profile page. */
 (function () {
   'use strict';
 
@@ -66,12 +66,56 @@
     return node;
   }
 
-  function loadTree() {
-    try { state.tree = core.discussionNormalize(JSON.parse(storageGet(TREE_KEY) || 'null')); }
-    catch (e) { state.tree = core.emptyDiscussion(); }
+  let treeSavedAt = 0;
+
+  function readStoredTree() {
+    try { return JSON.parse(storageGet(TREE_KEY) || 'null'); }
+    catch (e) { return null; }
   }
-  function saveTree() {
-    storageSet(TREE_KEY, JSON.stringify(state.tree));
+
+  function storedSavedAt(raw) {
+    const n = raw && Number(raw.savedAt);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }
+
+  function treeNeedsRewrite(raw, tree) {
+    if (!raw || typeof raw !== 'object') return false;
+    const incoming = Array.isArray(raw.nodes) ? raw.nodes : [];
+    if (incoming.length !== tree.nodes.length) return true;
+    return incoming.some(item => item && (item.ask != null || item.reply != null || item.student != null || item.tutor != null || item.user != null || item.assistant != null));
+  }
+
+  function loadTree() {
+    const raw = readStoredTree();
+    try { state.tree = core.discussionNormalize(raw); }
+    catch (e) { state.tree = core.emptyDiscussion(); }
+    treeSavedAt = storedSavedAt(raw);
+    if (treeNeedsRewrite(raw, state.tree)) saveTree();
+  }
+
+  // Merge the other tab's stored tree before writing, unless this tab is
+  // replacing the record (clear) or the other tab already cleared a newer copy.
+  function saveTree(opts) {
+    const replace = !!(opts && opts.replace);
+    const stored = readStoredTree();
+    const storedAt = storedSavedAt(stored);
+    if (!replace && stored && storedAt > treeSavedAt) {
+      if (!Array.isArray(stored.nodes) || stored.nodes.length === 0) {
+        state.tree = core.emptyDiscussion();
+      } else {
+        state.tree = core.discussionMerge(state.tree, stored);
+        state.tree = core.pruneDiscussion(state.tree, state.tree.selectedId || state.tree.branchTipId);
+      }
+    }
+    treeSavedAt = Math.max(Date.now(), treeSavedAt + 1);
+    const payload = {
+      seq: state.tree.seq,
+      nodes: state.tree.nodes,
+      selectedId: state.tree.selectedId,
+      branchTipId: state.tree.branchTipId,
+      savedAt: treeSavedAt
+    };
+    storageSet(TREE_KEY, JSON.stringify(payload));
   }
 
   function loadReports() {
@@ -728,7 +772,7 @@
       return;
     }
     log.classList.remove('empty');
-    const list = core.discussionPair(state.tree, node.id);
+    const list = core.discussionShown(state.tree, node.id);
     log.replaceChildren();
     list.forEach(item => {
       const bubble = el('div', { class: 'tutor-bubble' + (item.id === node.id ? ' is-selected' : '') });
@@ -779,7 +823,7 @@
   function emptyTreeNow() {
     state.tree = core.emptyDiscussion();
     state.treeClearArmed = false;
-    saveTree();
+    saveTree({ replace: true });
     renderPanel();
   }
 
@@ -1058,6 +1102,11 @@
   loadReports();
   wireDash();
   watchQuiz();
+  window.addEventListener('storage', event => {
+    if (!event || event.key !== TREE_KEY) return;
+    loadTree();
+    if (state.open) renderPanel();
+  });
   const rememberedFlag = readFlagSession();
   if (flagSessionFresh(rememberedFlag)) state.flagSession = rememberedFlag;
 

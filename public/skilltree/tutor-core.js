@@ -442,15 +442,123 @@
     return null;
   }
 
+  function discussionIdOk(id) {
+    return typeof id === 'string' && /^n[1-9][0-9]{0,8}$/.test(id);
+  }
+
+  function pairFieldText(value) {
+    if (typeof value === 'string') return value;
+    if (value && typeof value === 'object' && typeof value.text === 'string') return value.text;
+    return '';
+  }
+
+  // Pair-shaped saves stored one turn on a node: the learner ask plus the tutor reply.
+  function legacyPairAsk(item) {
+    const named = pairFieldText(item.ask) || pairFieldText(item.student) || pairFieldText(item.user);
+    if (named) return named;
+    if (item.role === 'tutor') return '';
+    return pairFieldText(item.text);
+  }
+
+  function legacyPairReply(item) {
+    return pairFieldText(item.reply) || pairFieldText(item.tutor) || pairFieldText(item.assistant);
+  }
+
+  function isLegacyPairNode(item) {
+    if (!item || typeof item !== 'object') return false;
+    const reply = legacyPairReply(item);
+    if (item.role === 'student' || item.role === 'tutor') return !!reply;
+    return !!(legacyPairAsk(item) || reply);
+  }
+
+  function nextDiscussionSeq(seq, used) {
+    let next = seq;
+    do {
+      next += 1;
+    } while (used['n' + next]);
+    used['n' + next] = 1;
+    return next;
+  }
+
+  // Split each legacy pair into a learner node and a tutor child. Children that
+  // pointed at the pair now point at the reply, so later turns stay above it.
+  function expandLegacyDiscussion(raw) {
+    const incoming = Array.isArray(raw.nodes) ? raw.nodes : [];
+    const used = Object.create(null);
+    let seq = Number(raw.seq);
+    if (!Number.isInteger(seq) || seq < 0 || seq > 100000000) seq = 0;
+    incoming.forEach(item => {
+      if (!item || !discussionIdOk(item.id) || used[item.id]) return;
+      used[item.id] = 1;
+      const n = Number(item.id.slice(1));
+      if (n > seq) seq = n;
+    });
+    const replyOf = Object.create(null);
+    const expanded = [];
+    incoming.forEach(item => {
+      if (!item || typeof item !== 'object') return;
+      if (!isLegacyPairNode(item)) {
+        expanded.push(item);
+        return;
+      }
+      const ask = clipMessage(legacyPairAsk(item), 8000);
+      const reply = clipMessage(legacyPairReply(item), 8000);
+      if (!ask && !reply) return;
+      let id = discussionIdOk(item.id) ? item.id : '';
+      if (!id) {
+        seq = nextDiscussionSeq(seq, used);
+        id = 'n' + seq;
+      }
+      const createdNum = Number(item.created);
+      const created = Number.isInteger(createdNum) && createdNum >= 1 && createdNum <= 100000000 ? createdNum : Math.max(1, seq);
+      const parentId = typeof item.parentId === 'string' ? item.parentId : null;
+      if (ask) {
+        expanded.push({ id: id, role: 'student', text: ask, parentId: parentId, created: created });
+      }
+      if (reply) {
+        let replyId = id;
+        let replyParent = parentId;
+        if (ask) {
+          seq = nextDiscussionSeq(seq, used);
+          replyId = 'n' + seq;
+          replyParent = id;
+          replyOf[id] = replyId;
+        }
+        expanded.push({
+          id: replyId,
+          role: 'tutor',
+          text: reply,
+          parentId: replyParent,
+          created: created
+        });
+      }
+    });
+    expanded.forEach(node => {
+      if (!node || typeof node !== 'object') return;
+      const mapped = node.parentId && replyOf[node.parentId];
+      if (mapped && mapped !== node.id) node.parentId = mapped;
+    });
+    function remap(id) {
+      return typeof id === 'string' && replyOf[id] ? replyOf[id] : id;
+    }
+    return {
+      seq: seq,
+      nodes: expanded,
+      selectedId: remap(raw.selectedId),
+      branchTipId: remap(raw.branchTipId)
+    };
+  }
+
   function discussionNormalize(raw) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return emptyDiscussion();
-    const incoming = Array.isArray(raw.nodes) ? raw.nodes : [];
+    const expanded = expandLegacyDiscussion(raw);
+    const incoming = expanded.nodes;
     const nodes = [];
     const seen = Object.create(null);
     incoming.forEach(item => {
       if (!item || typeof item !== 'object') return;
       const id = typeof item.id === 'string' ? item.id : '';
-      if (!/^n[1-9][0-9]{0,8}$/.test(id) || seen[id]) return;
+      if (!discussionIdOk(id) || seen[id]) return;
       const role = item.role === 'tutor' ? 'tutor' : (item.role === 'student' ? 'student' : '');
       if (!role) return;
       const created = Number(item.created);
@@ -468,20 +576,21 @@
     const map = discussionMap(nodes);
     nodes.forEach(node => {
       const parent = node.parentId && map[node.parentId];
-      if (!parent || parent.created >= node.created) node.parentId = null;
+      if (!parent || parent.created > node.created) node.parentId = null;
     });
     const maxCreated = nodes.reduce((max, node) => Math.max(max, node.created), 0);
-    let seq = Number(raw.seq);
-    if (!Number.isInteger(seq) || seq < maxCreated || seq > 100000000) seq = maxCreated;
+    let seq = Number(expanded.seq);
+    const maxId = nodes.reduce((max, node) => Math.max(max, Number(node.id.slice(1))), 0);
+    if (!Number.isInteger(seq) || seq < maxCreated || seq < maxId || seq > 100000000) seq = Math.max(maxCreated, maxId);
     function live(id) {
       return typeof id === 'string' && map[id] ? id : null;
     }
-    let branchTipId = live(raw.branchTipId);
+    let branchTipId = live(expanded.branchTipId);
     if (!branchTipId && nodes.length) branchTipId = nodes[nodes.length - 1].id;
     return {
       seq: seq,
       nodes: nodes,
-      selectedId: live(raw.selectedId),
+      selectedId: live(expanded.selectedId),
       branchTipId: branchTipId
     };
   }
@@ -521,9 +630,9 @@
       }
       shield(keepId);
       shield(tree.selectedId);
-      // The pane shows this reply beside a selected student message. Keep it
-      // even when it is not an ancestor of the node just added.
-      discussionPair({ nodes: nodes }, tree.selectedId).forEach(node => shield(node.id));
+      // The pane shows the selected node's one message. Keep that node and
+      // its ancestry even when they are not ancestors of the node just added.
+      discussionShown({ nodes: nodes }, tree.selectedId).forEach(node => shield(node.id));
       const victim = nodes.slice().sort((a, b) => a.created - b.created).find(node => !protect[node.id]);
       if (!victim) break;
       nodes = nodes.filter(node => node.id !== victim.id).map(node => {
@@ -605,21 +714,79 @@
     return path;
   }
 
-  // The pane shows one turn: a student message and the tutor reply for that
-  // node. Ancestors stay in the tree and in the prompt, not in this list.
-  function discussionPair(tree, id) {
+  // The pane shows one message: the selected node. Ancestors stay in the tree
+  // and in the prompt, not in this list.
+  function discussionShown(tree, id) {
     const base = tree && Array.isArray(tree.nodes) ? tree : emptyDiscussion();
     const map = discussionMap(base.nodes);
     const node = map[id];
-    if (!node) return [];
-    if (node.role === 'tutor') {
-      const parent = node.parentId ? map[node.parentId] : null;
-      if (parent && parent.role === 'student') return [parent, node];
-      return [node];
+    return node ? [node] : [];
+  }
+
+  // Kept so older callers still resolve. The pane now shows one message.
+  function discussionPair(tree, id) {
+    return discussionShown(tree, id);
+  }
+
+  function copyDiscussionNode(node) {
+    return {
+      id: node.id,
+      role: node.role,
+      text: node.text,
+      parentId: node.parentId,
+      created: node.created
+    };
+  }
+
+  // Union two trees so a second tab cannot drop the other tab's messages.
+  // Same id with different text keeps both nodes; the local copy gets a new id.
+  function discussionMerge(localRaw, remoteRaw) {
+    const local = discussionNormalize(localRaw);
+    const remote = discussionNormalize(remoteRaw);
+    const nodes = remote.nodes.map(copyDiscussionNode);
+    const map = discussionMap(nodes);
+    const fromLocal = Object.create(null);
+    let seq = Math.max(local.seq, remote.seq);
+    const remap = Object.create(null);
+    local.nodes.forEach(node => {
+      const other = map[node.id];
+      if (!other) {
+        const kept = copyDiscussionNode(node);
+        nodes.push(kept);
+        map[kept.id] = kept;
+        fromLocal[kept.id] = 1;
+        return;
+      }
+      if (other.role === node.role && other.text === node.text) return;
+      seq += 1;
+      const id = 'n' + seq;
+      remap[node.id] = id;
+      const kept = copyDiscussionNode(node);
+      kept.id = id;
+      kept.created = seq;
+      nodes.push(kept);
+      map[id] = kept;
+      fromLocal[id] = 1;
+    });
+    nodes.forEach(node => {
+      if (fromLocal[node.id] && remap[node.parentId]) node.parentId = remap[node.parentId];
+    });
+    nodes.sort((a, b) => a.created - b.created || (a.id < b.id ? -1 : 1));
+    const mergedMap = discussionMap(nodes);
+    function live(id) {
+      if (typeof id !== 'string') return null;
+      if (mergedMap[id]) return id;
+      return remap[id] && mergedMap[remap[id]] ? remap[id] : null;
     }
-    const reply = discussionChildren(base.nodes, node.id).find(child => child.role === 'tutor');
-    if (reply) return [node, reply];
-    return [node];
+    const selectedId = live(local.selectedId);
+    let branchTipId = live(local.branchTipId) || live(remote.branchTipId);
+    if (!branchTipId && nodes.length) branchTipId = nodes[nodes.length - 1].id;
+    return {
+      seq: Math.max(seq, nodes.reduce((max, node) => Math.max(max, Number(node.id.slice(1))), 0)),
+      nodes: nodes,
+      selectedId: selectedId,
+      branchTipId: branchTipId
+    };
   }
 
   function discussionLayout(tree) {
@@ -1050,7 +1217,10 @@
     discussionAdd: discussionAdd,
     discussionUpdate: discussionUpdate,
     discussionPath: discussionPath,
+    discussionShown: discussionShown,
     discussionPair: discussionPair,
+    discussionMerge: discussionMerge,
+    pruneDiscussion: pruneDiscussion,
     discussionLayout: discussionLayout,
     compactNote: compactNote,
     noteFromQuiz: noteFromQuiz,
