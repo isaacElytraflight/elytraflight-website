@@ -5620,18 +5620,37 @@
       : '';
     var svgOpen = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h
       + '" viewBox="0 0 ' + w + ' ' + h + '">';
-    /* Live order is wood, then the leaf canvas, then labels. One raster keeps
-       the wood and the labels. The capture-time leaves go on top of that
-       raster, then the recorded label boxes are painted again. */
+    /* Live order is wood, then the leaf canvas, then selection rings, then
+       labels. One raster keeps that order. Capture-time leaves go on top,
+       then the ring boxes and the settled label boxes are painted again. */
+    /* A fade leaves the outgoing layer in the tree and the incoming layer at
+       opacity 0. The snapshot keeps the settled labels, matching the pan blit. */
+    var labelRestore = [];
+    var labelHost = svg.querySelector('#labelLayers');
+    if (labelHost) {
+      var layers = labelHost.querySelectorAll('.label-layer');
+      for (var ln = 0; ln < layers.length; ln++) {
+        var layer = layers[ln];
+        if (layer.getAttribute('data-fading') === '1') {
+          labelRestore.push({ node: layer, parent: layer.parentNode, next: layer.nextSibling, hidden: true });
+          if (layer.parentNode) layer.parentNode.removeChild(layer);
+        } else {
+          labelRestore.push({ node: layer, opacity: layer.style.opacity, hidden: false });
+          layer.style.opacity = '1';
+        }
+      }
+    }
     var markup = svgOpen + hideLeaves + svg.innerHTML + '</svg>';
-    /* Record label boxes now, in viewport pixels. The camera can move before
-       the raster finishes, and those boxes put labels back above the leaves.
-       Badge attributes are already world boxes, so this skips a layout read. */
+    /* Record label and selection-ring boxes now, in viewport pixels. The camera
+       can move before the raster finishes. Live order is leaves, then rings,
+       then labels. Badge and ring attributes are already world boxes. */
     var labelRects = [];
+    var ringRects = [];
     var camK = cam.k;
     var badges = svg.querySelectorAll('#labelLayers .label-badge');
     for (var li = 0; li < badges.length; li++) {
       var badge = badges[li];
+      if (badge.getAttribute('display') === 'none') continue;
       var x0 = parseFloat(badge.getAttribute('data-x0'));
       var y0 = parseFloat(badge.getAttribute('data-y0'));
       var x1 = parseFloat(badge.getAttribute('data-x1'));
@@ -5663,6 +5682,32 @@
         h: font * camK * 1.4 + 4
       });
     }
+    var rings = svg.querySelectorAll('#ginkgoTargets .leaf-target');
+    for (var gi = 0; gi < rings.length; gi++) {
+      var ring = rings[gi];
+      var rcx = parseFloat(ring.getAttribute('cx'));
+      var rcy = parseFloat(ring.getAttribute('cy'));
+      var rr = parseFloat(ring.getAttribute('r'));
+      var stroke = parseFloat(ring.getAttribute('stroke-width')) || 0;
+      if (!isFinite(rcx) || !isFinite(rcy) || !(rr > 0)) continue;
+      var reach = (rr + stroke / 2) * camK + 2;
+      ringRects.push({
+        x: cam.x + rcx * camK - reach,
+        y: cam.y + rcy * camK - reach,
+        w: reach * 2,
+        h: reach * 2
+      });
+    }
+    for (var lr = 0; lr < labelRestore.length; lr++) {
+      var labelItem = labelRestore[lr];
+      if (labelItem.hidden) {
+        if (!labelItem.parent) continue;
+        if (labelItem.next && labelItem.next.parentNode === labelItem.parent) labelItem.parent.insertBefore(labelItem.node, labelItem.next);
+        else labelItem.parent.appendChild(labelItem.node);
+      } else {
+        labelItem.node.style.opacity = labelItem.opacity;
+      }
+    }
     for (var r = 0; r < parked.length; r++) {
       var spot = parked[r];
       if (!spot.parent) continue;
@@ -5689,34 +5734,43 @@
         canvas.height = 0;
         return false;
       }
-      /* Wood and labels first, then capture-time leaves, then the label boxes
-         again so leaves stay above the wood and under the labels. */
+      /* Wood, rings, and labels first, then capture-time leaves, then the
+         ring boxes and the label boxes so rings and labels stay above leaves. */
       if (!leafCopy) return canvas;
       var stackCtx = canvas.getContext('2d');
       if (!stackCtx) return canvas;
       var sx = canvas.width / Math.max(1, w);
       var sy = canvas.height / Math.max(1, h);
-      var patches = [];
-      for (var ri = 0; ri < labelRects.length; ri++) {
-        var rect = labelRects[ri];
-        var px = rect.x * sx;
-        var py = rect.y * sy;
-        var pw = Math.max(1, rect.w * sx);
-        var ph = Math.max(1, rect.h * sy);
-        var patch = document.createElement('canvas');
-        patch.width = Math.ceil(pw);
-        patch.height = Math.ceil(ph);
-        var patchCtx = patch.getContext('2d');
-        if (!patchCtx) continue;
-        patchCtx.drawImage(canvas, px, py, pw, ph, 0, 0, patch.width, patch.height);
-        patches.push({ canvas: patch, x: px, y: py });
+      function copyPatches(rects) {
+        var patches = [];
+        for (var ri = 0; ri < rects.length; ri++) {
+          var rect = rects[ri];
+          var px = rect.x * sx;
+          var py = rect.y * sy;
+          var pw = Math.max(1, rect.w * sx);
+          var ph = Math.max(1, rect.h * sy);
+          var patch = document.createElement('canvas');
+          patch.width = Math.ceil(pw);
+          patch.height = Math.ceil(ph);
+          var patchCtx = patch.getContext('2d');
+          if (!patchCtx) continue;
+          patchCtx.drawImage(canvas, px, py, pw, ph, 0, 0, patch.width, patch.height);
+          patches.push({ canvas: patch, x: px, y: py });
+        }
+        return patches;
       }
+      function paintPatches(patches) {
+        for (var pi = 0; pi < patches.length; pi++) {
+          stackCtx.drawImage(patches[pi].canvas, patches[pi].x, patches[pi].y);
+          patches[pi].canvas.width = 0;
+          patches[pi].canvas.height = 0;
+        }
+      }
+      var ringPatches = copyPatches(ringRects);
+      var labelPatches = copyPatches(labelRects);
       stackCtx.drawImage(leafCopy, 0, 0, canvas.width, canvas.height);
-      for (var pi = 0; pi < patches.length; pi++) {
-        stackCtx.drawImage(patches[pi].canvas, patches[pi].x, patches[pi].y);
-        patches[pi].canvas.width = 0;
-        patches[pi].canvas.height = 0;
-      }
+      paintPatches(ringPatches);
+      paintPatches(labelPatches);
       return canvas;
     }).then(function (canvas) {
       if (!canvas) return false;

@@ -1258,6 +1258,105 @@ async function virtual(ctx) {
     assert.ok(report.ok === false || report.stackedFromStartCopy, 'a finished capture stacks the capture-time leaf copy: ' + JSON.stringify(report));
     await p._ctx.close();
   });
+
+  await test('mid snapshot redraws selection rings above the leaves', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoRender && window.GinkgoLive.stats().leaves > 8);
+    const report = await p.evaluate(async () => {
+      window.GinkgoLive.fit();
+      const svg = document.getElementById('ginkgoTree');
+      const seed = document.querySelector('#treeWorld .leaf[data-skill]');
+      if (seed) window.GinkgoLive.highlight(seed.getAttribute('data-skill'), false);
+      window.GinkgoLive.flushPaint();
+      const rings = document.querySelectorAll('#ginkgoTargets .leaf-target').length;
+      const badges = document.querySelectorAll('#labelLayers .label-layer:not([data-fading="1"]) .label-badge').length;
+      const proto = CanvasRenderingContext2D.prototype;
+      const orig = proto.drawImage;
+      let patchCopies = 0;
+      let stacked = false;
+      proto.drawImage = function (src) {
+        if (src && src.__leafCopy) stacked = true;
+        if (!stacked && src && src.tagName === 'CANVAS' && this.canvas && this.canvas !== src && this.canvas.width < src.width) {
+          patchCopies += 1;
+        }
+        return orig.apply(this, arguments);
+      };
+      try {
+        const cam = window.GinkgoLive.camera();
+        const opts = {
+          camera: cam,
+          lod: window.GinkgoLive.stats().lod,
+          viewW: svg.clientWidth,
+          viewH: svg.clientHeight
+        };
+        await window.GinkgoRender.ensureZoomBitmap(svg, opts);
+        return {
+          lod: opts.lod,
+          rings: rings,
+          badges: badges,
+          patchCopies: patchCopies,
+          matched: window.GinkgoRender.zoomBitmapMatches(svg, opts)
+        };
+      } finally {
+        proto.drawImage = orig;
+      }
+    });
+    assert.strictEqual(report.lod, 'mid', JSON.stringify(report));
+    assert.ok(report.rings > 0, 'the selected skill keeps a selection ring: ' + JSON.stringify(report));
+    assert.ok(report.patchCopies >= report.rings + report.badges, 'mid snapshot copies rings and labels before leaves cover them: ' + JSON.stringify(report));
+    assert.strictEqual(report.matched, true, JSON.stringify(report));
+    await p._ctx.close();
+  });
+
+  await test('mid snapshot ignores fading label layers', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoRender && window.GinkgoLive.stats().leaves > 8);
+    const report = await p.evaluate(async () => {
+      const svg = document.getElementById('ginkgoTree');
+      window.GinkgoLive.fit();
+      window.GinkgoLive.flushPaint();
+      const layer = document.querySelector('#labelLayers .label-layer');
+      if (layer && layer.parentNode) {
+        const settled = layer.cloneNode(true);
+        layer.setAttribute('data-fading', '1');
+        layer.parentNode.appendChild(settled);
+      }
+      const fading = document.querySelectorAll('#labelLayers .label-layer[data-fading="1"] .label-badge').length;
+      const visible = document.querySelectorAll('#labelLayers .label-layer:not([data-fading="1"]) .label-badge').length;
+      const rings = document.querySelectorAll('#ginkgoTargets .leaf-target').length;
+      const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      const layers = document.querySelectorAll('#labelLayers .label-layer').length;
+      const proto = CanvasRenderingContext2D.prototype;
+      const orig = proto.drawImage;
+      let patchCopies = 0;
+      let stacked = false;
+      proto.drawImage = function (src) {
+        if (src && src.__leafCopy) stacked = true;
+        if (!stacked && src && src.tagName === 'CANVAS' && this.canvas && this.canvas !== src && this.canvas.width < src.width) {
+          patchCopies += 1;
+        }
+        return orig.apply(this, arguments);
+      };
+      try {
+        const cam = window.GinkgoLive.camera();
+        const opts = {
+          camera: cam,
+          lod: window.GinkgoLive.stats().lod,
+          viewW: svg.clientWidth,
+          viewH: svg.clientHeight
+        };
+        await window.GinkgoRender.ensureZoomBitmap(svg, opts);
+        return { fading: fading, visible: visible, rings: rings, patchCopies: patchCopies, lod: opts.lod, reduced: reduced, layers: layers };
+      } finally {
+        proto.drawImage = orig;
+      }
+    });
+    assert.ok(report.fading > 0, 'the capture starts while a label layer is fading: ' + JSON.stringify(report));
+    assert.ok(report.patchCopies <= report.visible + report.rings, 'fading labels are not pasted over the leaves: ' + JSON.stringify(report));
+    assert.ok(report.patchCopies >= report.visible, 'settled labels are still redrawn: ' + JSON.stringify(report));
+    await p._ctx.close();
+  });
 }
 
 module.exports = { motion, virtual };
