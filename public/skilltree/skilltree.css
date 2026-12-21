@@ -1015,6 +1015,8 @@ html.night-ui #quiz .opt.sel{background:var(--night-inset);border-color:var(--c)
 html.night-ui #quiz .opt .tick{border-color:var(--night-border)}
 html.night-ui #quiz .opt.right{background:var(--night-inset);border-color:var(--good);color:var(--night-ink)}
 html.night-ui #quiz .opt.wrong{background:var(--night-inset);border-color:var(--bad);color:var(--night-ink)}
+html.night-ui #quiz .opt.right .k{background:var(--good);color:#fff}
+html.night-ui #quiz .opt.wrong .k{background:var(--bad);color:#fff}
 html.night-ui #quiz .opt:disabled{opacity:1}
 html.night-ui #quiz .fb.ok{background:var(--night-inset);border-color:var(--good);color:var(--night-ink)}
 html.night-ui #quiz .fb.no{background:var(--night-inset);border-color:var(--bad);color:var(--night-ink)}
@@ -1036,13 +1038,15 @@ html.night-ui #quiz figure.qfig{background:var(--night-field);color:var(--night-
 html.night-ui #quiz .qflag-form{background:var(--night-surface);border-color:var(--night-border);color:var(--night-ink)}
 html.night-ui #quiz .qflag-form textarea{background:var(--night-field);color:var(--night-field-ink);border-color:var(--night-border)}
 html.night-ui #quiz .diag-info-toggle[aria-expanded="true"]{background:var(--night-inset)}
+html.night-ui #quiz .diag-info-panel{background:var(--night-surface);color:var(--night-ink);border-color:var(--night-border)}
 html.night-ui #calcPanel{background:var(--night-panel);color:var(--night-ink);border-color:var(--night-line)}
-html.night-ui #calcPanel .calc-hint,
-html.night-ui #calcPanel .calc-ph{color:var(--night-mute)}
+html.night-ui #calcPanel .calc-hint{color:var(--night-mute)}
+html.night-ui #calcPanel .calc-ph{color:#4b566b}
 html.night-ui #calcPanel .calc-graph,
 html.night-ui #calcCanvas{background:var(--night-inset);border-color:var(--night-border)}
 html.night-ui #calcPanel .calc-result{color:var(--night-ink)}
 html.night-ui #calcPanel .calc-result.quiet{color:var(--night-mute)}
+html.night-ui #calcPanel .calc-result.bad{color:var(--bad)}
 html.night-ui .calc-grab{background:var(--night-border)}
 #tutorConnect .tutor-note{flex-basis:100%}
 @media (max-width:720px){

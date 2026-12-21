@@ -604,6 +604,26 @@ async function openState(ctx) {
     await sleep(300);
     assert.ok(await contrast('#feedback', '#feedback') >= 4.5, 'night feedback');
     assert.ok(await contrast('#feedback .ex', '#feedback') >= 4.5, 'night explanation');
+    const badge = await p.evaluate(() => {
+      const key = document.querySelector('#quiz .opt.right .k, #quiz .opt.wrong .k');
+      if (!key) return null;
+      const style = getComputedStyle(key);
+      return { bg: style.backgroundColor, color: style.color };
+    });
+    assert.ok(badge, 'revealed choice keeps a correctness badge');
+    assert.strictEqual(badge.color, 'rgb(255, 255, 255)', JSON.stringify(badge));
+    assert.ok(badge.bg === 'rgb(31, 178, 107)' || badge.bg === 'rgb(229, 72, 77)', JSON.stringify(badge));
+    const diag = await p.evaluate(() => {
+      const panel = document.createElement('div');
+      panel.className = 'diag-info-panel';
+      panel.id = 'nightDiagProbe';
+      panel.textContent = 'Placement help';
+      document.getElementById('quiz').append(panel);
+      const style = getComputedStyle(panel);
+      return { bg: style.backgroundColor, color: style.color };
+    });
+    assert.strictEqual(diag.bg, 'rgb(28, 36, 51)', JSON.stringify(diag));
+    assert.ok(await contrast('#nightDiagProbe', '#nightDiagProbe') >= 4.5, 'night diagnostic help');
     const afterAnswer = await snap();
     assert.strictEqual(afterAnswer.running, 0, 'night feedback leaves no running animation');
 
@@ -621,6 +641,16 @@ async function openState(ctx) {
     assert.strictEqual(restored.cardBg, day.cardBg, JSON.stringify({ day, restored }));
     assert.strictEqual(restored.btnBg, day.btnBg, JSON.stringify({ day, restored }));
     assert.strictEqual(restored.quizColor, day.quizColor, JSON.stringify({ day, restored }));
+
+    for (let i = 0; i < 8; i++) {
+      if (await p.$('#score')) break;
+      if (await p.$('#nextBtn')) await p.click('#nextBtn');
+      else if (await p.$('#quiz .opt:not([disabled])')) await p.click('#quiz .opt');
+      await sleep(80);
+    }
+    await p.waitForSelector('.qexplain summary');
+    const review = await p.$eval('.qexplain summary', el => el.textContent);
+    assert.ok(/Q1/.test(review) && /[✓✗]/.test(review), review);
     await p._ctx.close();
 
     const phonePage = await newPage(null, { viewport: { width: 390, height: 600, isMobile: true, hasTouch: true } });

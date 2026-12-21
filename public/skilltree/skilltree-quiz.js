@@ -930,7 +930,7 @@ function finishQuiz() {
 
 function questionExplanation(it, i, label) {
   const block = app.el('details', { class: 'qexplain', open: it.correct ? null : true },
-    app.el('summary', `${it.correct ? '✓' : '✗'} Q${i + 1}` + (label ? ' · ' + label : '')),
+    app.el('summary', {}, `${it.correct ? '✓' : '✗'} Q${i + 1}` + (label ? ' · ' + label : '')),
     app.figureNode(it.q, 'small'), app.el('p', { class: 'qp', style: 'font-size:14px;margin:8px 0', math: it.q.prompt }),
     app.el('div', { style: 'font-weight:700', math: answerLine(it) }),
     app.el('div', { class: 'ex', style: 'white-space:pre-wrap;font-size:13.5px', math: it.q.explanation || '' }));

@@ -798,6 +798,16 @@ async function graph(ctx) {
     assert.ok(await contrast('#calcFn0', '#calcFn0') >= 4.5, 'night math field');
     assert.ok(await contrast('#calcPanel h2', '#calcPanel') >= 4.5, 'night calculator title');
     assert.ok(await contrast('#numIn', '#numIn') >= 4.5, 'night quiz number field');
+    await p.click('#calcAdd');
+    await p.waitForSelector('#calcFn1');
+    assert.ok(await contrast('#calcRows .calc-row:nth-child(2) .calc-ph', '#calcFn1') >= 4.5, 'night function placeholder');
+    await p.click('#calcExpr0');
+    await p.keyboard.type('1/0', { delay: 15 });
+    await p.waitForFunction(() => {
+      const node = document.getElementById('calcRes0');
+      return node && node.classList.contains('bad');
+    });
+    assert.strictEqual(await p.$eval('#calcRes0', el => getComputedStyle(el).color), 'rgb(229, 72, 77)');
 
     await p.evaluate(() => window.SkillgroveSky.setPref('dark'));
     const second = await sample();
