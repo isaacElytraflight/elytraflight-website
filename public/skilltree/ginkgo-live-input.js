@@ -307,12 +307,15 @@
   }
 
   /* Record whether this pointer event landed on the live SVG. Overlay chrome
-     such as the to-do book, panel, and zoom controls is not a tree hit. */
+     such as the to-do book, panel, and zoom controls is not a tree hit.
+     Pointer capture retargets events to the SVG, so a captured sample does
+     not update the flag. */
   function noteHoverTarget(e) {
     if (!e || !C.svg) {
       C.hoverOnTree = false;
       return;
     }
+    if (e.pointerId != null && C.svg.hasPointerCapture && C.svg.hasPointerCapture(e.pointerId)) return;
     var target = e.target;
     if (!target) return;
     if (target === C.svg || (C.svg.contains && C.svg.contains(target))) {
@@ -326,11 +329,23 @@
     C.hoverOnTree = false;
   }
 
+  /* One clean-layout hit test for a stationary pointer or a released capture.
+     Pan frames never call this. */
+  function sampleHoverOnTree() {
+    if (!C.svg || !C.svg.isConnected) {
+      C.hoverOnTree = false;
+      return;
+    }
+    var top = document.elementFromPoint(C.hoverX, C.hoverY);
+    C.hoverOnTree = !!(top && (top === C.svg || C.svg.contains(top)));
+  }
+
   /* After a settle paint, refresh the cursor on the next frame. Calling it
      in the same turn as the draw would hit-test a dirty tree. */
   function scheduleHoverSync() {
     if (C.hoverRaf) return;
     if (typeof requestAnimationFrame !== 'function') {
+      C.sampleHoverOnTree();
       C.applyHoverCursor();
       C.syncHoverHighlight();
       return;
@@ -338,6 +353,7 @@
     C.hoverRaf = requestAnimationFrame(function () {
       C.hoverRaf = 0;
       if (C.covered || C.draggingNow()) return;
+      C.sampleHoverOnTree();
       C.applyHoverCursor();
       C.syncHoverHighlight();
     });
@@ -598,6 +614,7 @@
     }
     var hit = C.pressHit;
     C.pressHit = null;
+    C.sampleHoverOnTree();
     C.noteHover(e);
     if (wasDrag || wasPinch || C.covered) return;
     if (Math.hypot(e.clientX - pt.sx, e.clientY - pt.sy) > C.TAP) return;
@@ -635,6 +652,7 @@
         C.scheduleZoomBitmap();
       }
       C.setInteracting(false);
+      C.sampleHoverOnTree();
       C.noteHover(e);
       return;
     }
@@ -879,6 +897,7 @@
   C.setTreeCursor = setTreeCursor;
   C.pointerOnTree = pointerOnTree;
   C.noteHoverTarget = noteHoverTarget;
+  C.sampleHoverOnTree = sampleHoverOnTree;
   C.scheduleHoverSync = scheduleHoverSync;
   C.applyHoverCursor = applyHoverCursor;
   C.noteHover = noteHover;

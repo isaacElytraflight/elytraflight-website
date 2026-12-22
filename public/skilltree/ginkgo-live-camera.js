@@ -378,8 +378,11 @@
       size = C.clientSize();
     } else {
       C.sizeCache = size;
-      /* Reuse the caller's box, and fill the host-height cache in the same
-         clean layout pass so placeGround does not read clientHeight later. */
+      /* clientSize returns the cache immediately, so refresh the host height
+         here. Filter chrome can change the stage height in the same turn. */
+      var host = C.api && C.api.host && C.api.host();
+      if (!host) host = document.getElementById('treeView');
+      if (host && host.clientHeight > 1) C.hostHeightCache = host.clientHeight;
       size = C.clientSize();
     }
     var panel = C.panelOffset();

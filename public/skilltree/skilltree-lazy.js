@@ -276,6 +276,10 @@
       document.removeEventListener('pointerdown', go, true);
       document.removeEventListener('keydown', go, true);
       musicArmed = false;
+      /* Mouse pointerdown grants transient activation. pointerup does not
+         renew it, so unlock the context on the gesture itself and keep the
+         music.js download plus graph build off the first pan frames. */
+      if (typeof app.ensureAudio === 'function') app.ensureAudio();
       const startMusic = function () {
         load('music').then(function () {
           if (root.SkillgroveMusic && typeof root.SkillgroveMusic.noteGesture === 'function') {
@@ -284,10 +288,6 @@
           if (typeof app.installMusic === 'function') app.installMusic();
         }).catch(function () { armMusicGesture(); });
       };
-      /* Creating the audio graph on the first pan frame costs ~100 ms. Keep
-         the download off that frame: a pointer gesture starts music after
-         pointerup, and a key gesture starts it on the next frame. Transient
-         user activation still covers AudioContext unlock. */
       if (ev && ev.type === 'pointerdown') {
         let finished = false;
         const afterPointer = function () {

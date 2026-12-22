@@ -1491,7 +1491,9 @@
     if (typeof document === 'undefined' || document.getElementById('ginkgoSparkleStyle')) return;
     var style = document.createElement('style');
     style.id = 'ginkgoSparkleStyle';
-    style.textContent = '.bud-sparkle{transform-box:fill-box;transform-origin:center;animation:ginkgo-bud-sparkle 1.7s linear infinite;animation-delay:calc(var(--sparkle-phase,0) * -1.7s)}.sparkle-held .bud-sparkle,.sparkle-paused .bud-sparkle{animation-play-state:paused}@keyframes ginkgo-bud-sparkle{0%{opacity:0;transform:translate(-3.5px,-20px)}50%{opacity:1;transform:translate(1.5px,-33px)}100%{opacity:0;transform:translate(-3.5px,-46px)}}@media (prefers-reduced-motion:reduce){.bud-sparkle{animation:none;opacity:.85;transform:translate(-3.5px,-28px)}}';
+    /* Deltas are relative to the image origin x=0,y=-16. The old rAF loop
+       wrote absolute x/y, so the CSS path has to subtract that origin. */
+    style.textContent = '.bud-sparkle{transform-box:fill-box;transform-origin:center;animation:ginkgo-bud-sparkle 1.7s linear infinite;animation-delay:calc(var(--sparkle-phase,0) * -1.7s)}.sparkle-held .bud-sparkle,.sparkle-paused .bud-sparkle{animation-play-state:paused}@keyframes ginkgo-bud-sparkle{0%{opacity:0;transform:translate(-3.5px,-4px)}50%{opacity:1;transform:translate(1.5px,-17px)}100%{opacity:0;transform:translate(-3.5px,-30px)}}@media (prefers-reduced-motion:reduce){.bud-sparkle{animation:none}}';
     (document.head || document.documentElement).appendChild(style);
   }
 

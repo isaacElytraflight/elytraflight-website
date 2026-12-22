@@ -920,8 +920,8 @@
       gestureArmed = false;
       gesture = true;
       if (!(wanted && !mutedFlag)) return;
-      /* Unlock still happens on this gesture, but the graph build waits until
-         the first pan frame has painted. */
+      /* The lazy loader already unlocked AudioContext on pointerdown. The
+         graph build still waits until the first pan frame has painted. */
       const run = function () { if (wanted && !mutedFlag) reallyStart(); };
       if (ev && ev.type === 'pointerdown') {
         const afterPointer = function () {
