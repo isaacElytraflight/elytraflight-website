@@ -12,6 +12,9 @@
  * test.js loads this module, calls preflight, launches Chrome once, then
  * runs each feature file in the original order. Feature files call
  * ctx.test(name, fn) and the helpers on ctx. They do not launch Chrome.
+ * Each named test times out after SKILLTREE_TEST_TIMEOUT_MS (default 60000)
+ * and records that name, so a hung test fails itself instead of leaving a
+ * trail of Connection closed errors.
  */
 const puppeteer = require('puppeteer-core');
 const fs = require('fs');
@@ -1456,22 +1459,57 @@ async function openOwnProfile(p) {
   await waitForAppReady(p);
 }
 
+const TEST_TIMEOUT_MS = (function () {
+  const raw = Number(process.env.SKILLTREE_TEST_TIMEOUT_MS);
+  return raw > 0 ? raw : 60000;
+})();
+
+/**
+ * Close every Puppeteer context except the default one. A timed-out test
+ * may still hold a page; closing the contexts lets the next test open a
+ * fresh page instead of inheriting Connection closed failures.
+ */
+async function closeExtraContexts() {
+  if (!browser || typeof browser.browserContexts !== 'function') return;
+  const contexts = browser.browserContexts();
+  for (const context of contexts) {
+    if (context === browser.defaultBrowserContext()) continue;
+    try { await context.close(); } catch (e) { /* the hung page may already be gone */ }
+  }
+}
+
 /**
  * Run one named test. SKILLTREE_GREP is a case-insensitive regex; a name that
- * does not match is skipped and does not change the pass count. A throw, or a
- * new console or page error, records a failure under the same name.
+ * does not match is skipped and does not change the pass count. A throw, a
+ * timeout, or a new console or page error records a failure under the same
+ * name. A timeout also closes leftover browser contexts.
  */
 async function test(name, fn) {
   const only = process.env.SKILLTREE_GREP;
   if (only && !new RegExp(only, 'i').test(name)) return;
   const before = errs.length;
   const started = Date.now();
+  let timer = 0;
   try {
-    await fn();
+    await Promise.race([
+      Promise.resolve().then(fn),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error('timed out after ' + TEST_TIMEOUT_MS + ' ms'));
+        }, TEST_TIMEOUT_MS);
+      })
+    ]);
     results.push(['PASS', name, Date.now() - started]);
   } catch (e) {
-    results.push(['FAIL', name + ' :: ' + (e.message || e).toString().split('\n')[0], Date.now() - started]);
-    console.error(e.stack);
+    const detail = (e.message || e).toString().split('\n')[0];
+    results.push(['FAIL', name + ' :: ' + detail, Date.now() - started]);
+    console.error(e.stack || detail);
+    if (detail.indexOf('timed out after ') === 0) {
+      console.error(name + ' :: ' + detail);
+      await closeExtraContexts();
+    }
+  } finally {
+    if (timer) clearTimeout(timer);
   }
   const newErrs = errs.slice(before).filter(e => 
     !e.includes('favicon') && 

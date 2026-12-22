@@ -31,6 +31,10 @@ async function style(ctx) {
   await test('ginkgo badge fit click and fly', async () => {
     const p = await openGinkgoEditor();
     await p.addScriptTag({ url: BASE_URL + 'ginkgo-scale.js' });
+    await p.addScriptTag({ url: BASE_URL + 'ginkgo-live-core.js' });
+    await p.addScriptTag({ url: BASE_URL + 'ginkgo-live-camera.js' });
+    await p.addScriptTag({ url: BASE_URL + 'ginkgo-live-snap.js' });
+    await p.addScriptTag({ url: BASE_URL + 'ginkgo-live-input.js' });
     await p.addScriptTag({ url: BASE_URL + 'ginkgo-live.js' });
     const report = await p.evaluate(async () => {
       await document.fonts.ready;

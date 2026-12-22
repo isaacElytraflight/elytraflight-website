@@ -11,13 +11,14 @@ stays the list an agent would jump to.
   python3 tools/skilltree-content/index_symbols.py --out /tmp/symbols.tsv
   python3 tools/skilltree-content/index_symbols.py --lookup getSupabase
   python3 tools/skilltree-content/index_symbols.py --pack auth.js:getSupabase
-  python3 tools/skilltree-content/index_symbols.py --pack ginkgo-live.js:hitAt frameScope
-  python3 tools/skilltree-content/index_symbols.py --pack ginkgo-live.js:hitAt,frameScope
+  python3 tools/skilltree-content/index_symbols.py --pack ginkgo-live-input.js:hitAt frameScope
+  python3 tools/skilltree-content/index_symbols.py --pack ginkgo-live-input.js:hitAt,frameScope
   python3 tools/skilltree-content/index_symbols.py --root DIR --pack fixture.js:escapeHtml
 
 Every non-minified `*.js` file directly under `public/skilltree/` is indexed,
-including the Ginkgo modules `ginkgo-live.js`, `ginkgo-render.js`, the
-split `ginkgo-render-*.js` modules, and `ginkgo-scale.js`. Rows are deterministic: file, name, kind, start line, end
+including the Ginkgo modules `ginkgo-live.js`, the split `ginkgo-live-*.js`
+modules, `ginkgo-render.js`, the split `ginkgo-render-*.js` modules, and
+`ginkgo-scale.js`. Rows are deterministic: file, name, kind, start line, end
 line, sorted by file then start. kind is function, class, or constant. A
 constant is a top-level binding whose name is SCREAMING_SNAKE (BASE_URL,
 MAX_LEN). *.min.js is skipped; it is generated and has no useful ranges.
@@ -938,8 +939,8 @@ def format_row(item):
 def module_role(disk):
     """Short role from the file's opening comment, or empty when none is present.
 
-    Lookup prints this beside the path so an agent can tell ginkgo-live.js from
-    the split ginkgo-render modules without opening them.
+    Lookup prints this beside the path so an agent can tell the split
+    ginkgo-live and ginkgo-render modules apart without opening them.
     """
     try:
         with open(disk, encoding="utf-8") as handle:

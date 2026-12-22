@@ -7,25 +7,25 @@
  *   HTTP requests before tree-ready, JS+CSS bytes before tree-ready,
  *   JSHeapUsedSize at tree-ready.
  *
- * Starts its own static server when :5000 is not already serving the tree,
- * and stops that server before exit. Does not share Chrome with test.js.
+ * Binds an ephemeral port by default (bench-serve.js). Reuses SKILLTREE_URL
+ * when set. Does not inspect or kill port 5000. Pass --median to print only
+ * the median line. Does not share Chrome with test.js.
  *
  *   node public/skilltree/tests/bench-boot.js
+ *   node public/skilltree/tests/bench-boot.js --median
  */
 'use strict';
 
-const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { spawn } = require('child_process');
 const puppeteer = require(path.join(__dirname, 'node_modules', 'puppeteer-core'));
+const benchServe = require('./bench-serve');
 
 const RUNS = 5;
-const PORT = Number(process.env.SKILLTREE_PORT || 5000);
-const PAGE_URL = process.env.SKILLTREE_URL || ('http://127.0.0.1:' + PORT + '/skilltree/');
-const PUBLIC_DIR = path.join(__dirname, '..', '..');
+let PAGE_URL = process.env.SKILLTREE_URL || '';
 const CHROME = process.env.SKILLTREE_CHROME || '/usr/bin/google-chrome';
 const TREE_READY_TIMEOUT_MS = 30000;
+const MEDIAN_ONLY = benchServe.medianOnly();
 
 function median(values) {
   const sorted = values.slice().sort((a, b) => a - b);
@@ -36,40 +36,6 @@ function median(values) {
 
 function round1(n) {
   return Math.round(n * 10) / 10;
-}
-
-function urlReachable(url) {
-  return new Promise((resolve) => {
-    const req = http.get(url, (res) => {
-      res.resume();
-      resolve(res.statusCode >= 200 && res.statusCode < 400);
-    });
-    req.on('error', () => resolve(false));
-    req.setTimeout(1500, () => {
-      req.destroy();
-      resolve(false);
-    });
-  });
-}
-
-async function ensureServer() {
-  if (await urlReachable(PAGE_URL)) return null;
-  const child = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1', '--directory', PUBLIC_DIR], {
-    stdio: 'ignore',
-    detached: false
-  });
-  const deadline = Date.now() + 8000;
-  while (Date.now() < deadline) {
-    if (await urlReachable(PAGE_URL)) return child;
-    await new Promise((r) => setTimeout(r, 150));
-  }
-  child.kill('SIGTERM');
-  throw new Error('bench-boot: static server did not come up on :' + PORT);
-}
-
-function stopServer(child) {
-  if (!child || child.killed) return;
-  try { child.kill('SIGTERM'); } catch (e) { /* already gone */ }
 }
 
 function isJsOrCss(url, resourceType) {
@@ -173,7 +139,8 @@ function summarize(runs) {
   let server = null;
   let browser = null;
   try {
-    server = await ensureServer();
+    server = await benchServe.ensureBenchServer();
+    PAGE_URL = server.url;
     browser = await puppeteer.launch({
       executablePath: CHROME,
       headless: 'new',
@@ -193,16 +160,16 @@ function summarize(runs) {
     for (let i = 0; i < RUNS; i++) {
       const sample = await measureOnce(browser);
       runs.push(sample);
-      console.log('run ' + (i + 1) + ': ' + JSON.stringify(sample));
+      if (!MEDIAN_ONLY) console.log('run ' + (i + 1) + ': ' + JSON.stringify(sample));
     }
     const med = summarize(runs);
     console.log('median: ' + JSON.stringify(med));
-    console.log('reproduce: node public/skilltree/tests/bench-boot.js');
+    if (!MEDIAN_ONLY) console.log('reproduce: node public/skilltree/tests/bench-boot.js');
   } catch (err) {
     console.error(err && err.stack ? err.stack : err);
     process.exitCode = 1;
   } finally {
     if (browser) await browser.close();
-    stopServer(server);
+    if (server) server.stop();
   }
 })();
