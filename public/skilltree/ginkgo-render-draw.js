@@ -1474,6 +1474,7 @@
 
   var sparkle = {
     raf: 0,
+    active: false,
     starts: 0,
     svg: null,
     paused: false,
@@ -1482,6 +1483,22 @@
     mq: null,
     reason: ''
   };
+
+  /* CSS owns the float so an idle tree does not schedule a rAF every frame.
+     The editor page does not load skilltree.css, so the renderer injects the
+     same rules once. Phase is a custom property set on each spark. */
+  function ensureSparkleStyle() {
+    if (typeof document === 'undefined' || document.getElementById('ginkgoSparkleStyle')) return;
+    var style = document.createElement('style');
+    style.id = 'ginkgoSparkleStyle';
+    style.textContent = '.bud-sparkle{transform-box:fill-box;transform-origin:center;animation:ginkgo-bud-sparkle 1.7s linear infinite;animation-delay:calc(var(--sparkle-phase,0) * -1.7s)}.sparkle-held .bud-sparkle,.sparkle-paused .bud-sparkle{animation-play-state:paused}@keyframes ginkgo-bud-sparkle{0%{opacity:0;transform:translate(-3.5px,-20px)}50%{opacity:1;transform:translate(1.5px,-33px)}100%{opacity:0;transform:translate(-3.5px,-46px)}}@media (prefers-reduced-motion:reduce){.bud-sparkle{animation:none;opacity:.85;transform:translate(-3.5px,-28px)}}';
+    (document.head || document.documentElement).appendChild(style);
+  }
+
+  function setSparkleClass(name, on) {
+    if (!sparkle.svg || !sparkle.svg.classList) return;
+    sparkle.svg.classList.toggle(name, !!on);
+  }
 
   function motionReduced() {
     return !!(sparkle.mq && sparkle.mq.matches);
@@ -1492,8 +1509,11 @@
       cancelAnimationFrame(sparkle.raf);
       sparkle.raf = 0;
     }
+    sparkle.active = false;
     sparkle.paused = false;
     sparkle.reason = reason || '';
+    setSparkleClass('sparkle-held', false);
+    setSparkleClass('sparkle-paused', false);
     if (typeof document === 'undefined') return;
     var groups = document.querySelectorAll('#tree .bud-sparkles');
     for (var i = 0; i < groups.length; i++) {
@@ -1504,6 +1524,7 @@
   function ensureSparkleListeners() {
     if (sparkle.listening || typeof document === 'undefined' || typeof window === 'undefined') return;
     sparkle.listening = true;
+    ensureSparkleStyle();
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) tearDownSparkles('hidden');
       else syncSparkles(sparkle.svg);
@@ -1516,14 +1537,17 @@
     var onMotion = function () {
       if (mq.matches) {
         sparkle.paused = true;
+        sparkle.active = false;
         if (sparkle.raf) {
           cancelAnimationFrame(sparkle.raf);
           sparkle.raf = 0;
         }
         sparkle.reason = 'reduced-motion';
+        setSparkleClass('sparkle-paused', true);
         if (sparkle.svg && !document.hidden) freezeSparkles();
       } else {
         sparkle.paused = false;
+        setSparkleClass('sparkle-paused', false);
         syncSparkles(sparkle.svg);
       }
     };
@@ -1616,6 +1640,7 @@
         opacity: '0',
         'pointer-events': 'none'
       });
+      if (dot.style) dot.style.setProperty('--sparkle-phase', phase.toFixed(4));
       group.appendChild(dot);
     }
     leaf.appendChild(group);
@@ -1643,35 +1668,20 @@
   }
 
   function startSparkleLoop() {
-    if (sparkle.raf) return;
+    if (sparkle.active && !sparkle.held) {
+      sparkle.reason = 'running';
+      return;
+    }
     if (sparkle.held) return;
     if (motionReduced()) return;
     if (typeof document !== 'undefined' && document.hidden) return;
+    ensureSparkleStyle();
     sparkle.starts += 1;
+    sparkle.active = true;
+    sparkle.raf = 0;
     sparkle.reason = 'running';
-    sparkle.raf = requestAnimationFrame(sparkleFrame);
-  }
-
-  function sparkleFrame(now) {
-    if (sparkle.held) {
-      sparkle.raf = 0;
-      sparkle.reason = 'pan';
-      return;
-    }
-    if (!sparkle.svg || (typeof document !== 'undefined' && document.hidden) || motionReduced()) {
-      sparkle.raf = 0;
-      if (typeof document !== 'undefined' && document.hidden) tearDownSparkles('hidden');
-      else sparkle.paused = motionReduced();
-      return;
-    }
-    var buds = visibleFloatBuds(sparkle.svg);
-    if (!buds.length) {
-      sparkle.raf = 0;
-      sparkle.reason = 'offscreen';
-      return;
-    }
-    stepSparkles(now);
-    sparkle.raf = requestAnimationFrame(sparkleFrame);
+    setSparkleClass('sparkle-paused', false);
+    setSparkleClass('sparkle-held', false);
   }
 
   function syncSparkles(svg) {
@@ -1689,6 +1699,7 @@
         cancelAnimationFrame(sparkle.raf);
         sparkle.raf = 0;
       }
+      sparkle.active = false;
       /* Reduced motion stays paused even when no float bud is on screen.
          Clearing the flag made a zoom into an empty patch look unpaused. */
       sparkle.paused = motionReduced();
@@ -1704,15 +1715,18 @@
     }
     if (motionReduced()) {
       sparkle.paused = true;
+      sparkle.active = false;
       if (sparkle.raf) {
         cancelAnimationFrame(sparkle.raf);
         sparkle.raf = 0;
       }
       sparkle.reason = 'reduced-motion';
+      setSparkleClass('sparkle-paused', true);
       freezeSparkles();
       return;
     }
     sparkle.paused = false;
+    setSparkleClass('sparkle-paused', false);
     startSparkleLoop();
   }
 
@@ -1763,7 +1777,6 @@
   C.scaleLabels = scaleLabels;
   C.setCulled = setCulled;
   C.shootRibbon = shootRibbon;
-  C.sparkleFrame = sparkleFrame;
   C.sparkleSprite = sparkleSprite;
   C.startSparkleLoop = startSparkleLoop;
   C.stepSparkles = stepSparkles;

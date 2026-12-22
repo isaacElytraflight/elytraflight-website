@@ -217,9 +217,17 @@ async function leafStage(ctx) {
 
     await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
     await p.waitForFunction(() => window.GinkgoRender.sparkleRunning());
-    const moving = await p.evaluate(() => document.querySelector('.bud-sparkle').getAttribute('y'));
+    const moving = await p.evaluate(() => {
+      const node = document.querySelector('.bud-sparkle');
+      const box = node.getBoundingClientRect();
+      return box.top + ',' + box.left + ',' + getComputedStyle(node).opacity;
+    });
     await new Promise(resolve => setTimeout(resolve, 280));
-    const moved = await p.evaluate(() => document.querySelector('.bud-sparkle').getAttribute('y'));
+    const moved = await p.evaluate(() => {
+      const node = document.querySelector('.bud-sparkle');
+      const box = node.getBoundingClientRect();
+      return box.top + ',' + box.left + ',' + getComputedStyle(node).opacity;
+    });
     assert.notStrictEqual(moved, moving);
 
     const stopped = await p.evaluate(() => {

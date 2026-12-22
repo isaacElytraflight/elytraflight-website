@@ -919,7 +919,27 @@
       document.removeEventListener('keydown', go, true);
       gestureArmed = false;
       gesture = true;
-      if (wanted && !mutedFlag) reallyStart();
+      if (!(wanted && !mutedFlag)) return;
+      /* Unlock still happens on this gesture, but the graph build waits until
+         the first pan frame has painted. */
+      const run = function () { if (wanted && !mutedFlag) reallyStart(); };
+      if (ev && ev.type === 'pointerdown') {
+        const afterPointer = function () {
+          document.removeEventListener('pointerup', afterPointer, true);
+          document.removeEventListener('pointercancel', afterPointer, true);
+          if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(function () { requestAnimationFrame(run); });
+          } else {
+            run();
+          }
+        };
+        document.addEventListener('pointerup', afterPointer, true);
+        document.addEventListener('pointercancel', afterPointer, true);
+      } else if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(run);
+      } else {
+        run();
+      }
     };
     document.addEventListener('pointerdown', go, true);
     document.addEventListener('keydown', go, true);

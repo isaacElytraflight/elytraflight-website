@@ -367,12 +367,21 @@
     return box;
   }
 
-  function cameraForBox(box) {
+  function cameraForBox(box, size) {
     if (!box || !C.svg) return null;
     /* Scope flights use this path directly. Measure the live SVG so a stale
-       cache cannot frame the course against the previous viewport. */
-    C.invalidateSvgRect();
-    var size = C.clientSize();
+       cache cannot frame the course against the previous viewport. A caller
+       that already measured after its DOM writes can pass that box and skip
+       a second layout read. */
+    if (!size) {
+      C.invalidateSvgRect();
+      size = C.clientSize();
+    } else {
+      C.sizeCache = size;
+      /* Reuse the caller's box, and fill the host-height cache in the same
+         clean layout pass so placeGround does not read clientHeight later. */
+      size = C.clientSize();
+    }
     var panel = C.panelOffset();
     var pad = 56;
     var bw = Math.max(1, box.maxX - box.minX);
@@ -481,7 +490,7 @@
     return raw;
   }
 
-  function frameScope(ids) {
+  function frameScope(ids, size) {
     if (!C.model || !C.svg || C.covered) return;
     if (!ids || !ids.length) {
       C.fit();
@@ -507,7 +516,7 @@
       C.fit();
       return;
     }
-    var cam = C.cameraForBox(box);
+    var cam = C.cameraForBox(box, size);
     if (cam) C.flyTo(cam);
   }
 

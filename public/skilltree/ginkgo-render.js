@@ -147,12 +147,18 @@
   }
 
   /**
-   * Pause or resume bud sparkles. `on` true cancels the animation frame so a
-   * pan does not dirty the tree. Returns nothing.
+   * Pause or resume bud sparkles. `on` true pauses the CSS float so a pan
+   * does not dirty the tree. Returns nothing.
    */
   function holdSparkles(on) {
     C.sparkle.held = !!on;
-    if (!C.sparkle.held) return;
+    if (C.sparkle.svg && C.sparkle.svg.classList) {
+      C.sparkle.svg.classList.toggle('sparkle-held', !!on);
+    }
+    if (!C.sparkle.held) {
+      if (C.sparkle.active && !C.sparkle.paused) C.sparkle.reason = 'running';
+      return;
+    }
     if (C.sparkle.raf) {
       cancelAnimationFrame(C.sparkle.raf);
       C.sparkle.raf = 0;
@@ -295,7 +301,7 @@
     demoStage: C.demoStage,
     scaleBucket: C.scaleBucket,
     syncSparkles: C.syncSparkles,
-    sparkleRunning: function () { return C.sparkle.raf !== 0; },
+    sparkleRunning: function () { return !!C.sparkle.active && !C.sparkle.held && !C.sparkle.paused; },
     sparkleStarts: function () { return C.sparkle.starts; },
     sparklePaused: function () { return !!C.sparkle.paused; },
     sparkleReason: function () { return C.sparkle.reason; },

@@ -203,8 +203,14 @@
     /* The settle draw marks the keyboard leaf kept. Restore focus after that,
        and only when the leaf is still a visible stop. */
     if (root.GinkgoRender.restoreZoomFocus) root.GinkgoRender.restoreZoomFocus(C.svg);
-    C.applyHoverCursor();
-    C.refreshHoverKey();
+    /* Cursor and hover links catch up on the next frame, after this paint's
+       style writes have been laid out. Pointer events still update hover
+       immediately from the event target. */
+    if (C.scheduleHoverSync) C.scheduleHoverSync();
+    else {
+      C.applyHoverCursor();
+      C.refreshHoverKey();
+    }
     C.drawLinks();
     C.paintedLod = C.currentLodBand();
     C.settledCam = { x: C.view.x, y: C.view.y, k: C.view.k };

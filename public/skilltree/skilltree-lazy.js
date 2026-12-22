@@ -276,12 +276,39 @@
       document.removeEventListener('pointerdown', go, true);
       document.removeEventListener('keydown', go, true);
       musicArmed = false;
-      load('music').then(function () {
-        if (root.SkillgroveMusic && typeof root.SkillgroveMusic.noteGesture === 'function') {
-          root.SkillgroveMusic.noteGesture();
-        }
-        if (typeof app.installMusic === 'function') app.installMusic();
-      }).catch(function () { armMusicGesture(); });
+      const startMusic = function () {
+        load('music').then(function () {
+          if (root.SkillgroveMusic && typeof root.SkillgroveMusic.noteGesture === 'function') {
+            root.SkillgroveMusic.noteGesture();
+          }
+          if (typeof app.installMusic === 'function') app.installMusic();
+        }).catch(function () { armMusicGesture(); });
+      };
+      /* Creating the audio graph on the first pan frame costs ~100 ms. Keep
+         the download off that frame: a pointer gesture starts music after
+         pointerup, and a key gesture starts it on the next frame. Transient
+         user activation still covers AudioContext unlock. */
+      if (ev && ev.type === 'pointerdown') {
+        let finished = false;
+        const afterPointer = function () {
+          if (finished) return;
+          finished = true;
+          document.removeEventListener('pointerup', afterPointer, true);
+          document.removeEventListener('pointercancel', afterPointer, true);
+          if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(function () { requestAnimationFrame(startMusic); });
+          } else {
+            startMusic();
+          }
+        };
+        document.addEventListener('pointerup', afterPointer, true);
+        document.addEventListener('pointercancel', afterPointer, true);
+        setTimeout(afterPointer, 8000);
+      } else if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(startMusic);
+      } else {
+        startMusic();
+      }
     };
     document.addEventListener('pointerdown', go, true);
     document.addEventListener('keydown', go, true);
