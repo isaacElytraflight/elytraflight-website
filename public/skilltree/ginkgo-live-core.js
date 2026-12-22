@@ -55,6 +55,8 @@
   C.hoverY = 0;
   C.hoverPointerType = '';
   C.hoverKey = '';
+  C.hoverOnTree = false;
+  C.hoverRaf = 0;
   C.linksOn = true;
   C.linksToggle = null;
   C.treeCursor = '';
@@ -218,8 +220,13 @@
       var opts = C.drawOptions();
       opts.onlySkill = skillId;
       root.GinkgoRender.draw(C.svg, C.model, opts);
-      C.applyHoverCursor();
-      C.refreshHoverKey();
+      /* Hover hit-testing after a draw waits a frame so it does not flush
+         layout of the tree that paint just dirtied. */
+      if (C.scheduleHoverSync) C.scheduleHoverSync();
+      else {
+        C.applyHoverCursor();
+        C.refreshHoverKey();
+      }
       C.drawLinks();
       return;
     }

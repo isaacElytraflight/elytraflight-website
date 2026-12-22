@@ -276,12 +276,43 @@
       document.removeEventListener('pointerdown', go, true);
       document.removeEventListener('keydown', go, true);
       musicArmed = false;
-      load('music').then(function () {
-        if (root.SkillgroveMusic && typeof root.SkillgroveMusic.noteGesture === 'function') {
-          root.SkillgroveMusic.noteGesture();
-        }
-        if (typeof app.installMusic === 'function') app.installMusic();
-      }).catch(function () { armMusicGesture(); });
+      /* Mouse pointerdown grants transient activation. pointerup does not
+         renew it, so unlock the shared context on the gesture itself when
+         sound is on. Quiz prime runs after the runtime await, and a later
+         music start also resumes this context. Keep the music.js download
+         plus graph build off the first pan frames. Muted sound skips the
+         unlock so a first click does not open an unused AudioContext. */
+      const soundOn = typeof app.soundPrefOn !== 'function' || app.soundPrefOn();
+      if (soundOn && typeof app.ensureAudio === 'function') app.ensureAudio();
+      const startMusic = function () {
+        load('music').then(function () {
+          if (root.SkillgroveMusic && typeof root.SkillgroveMusic.noteGesture === 'function') {
+            root.SkillgroveMusic.noteGesture();
+          }
+          if (typeof app.installMusic === 'function') app.installMusic();
+        }).catch(function () { armMusicGesture(); });
+      };
+      if (ev && ev.type === 'pointerdown') {
+        let finished = false;
+        const afterPointer = function () {
+          if (finished) return;
+          finished = true;
+          document.removeEventListener('pointerup', afterPointer, true);
+          document.removeEventListener('pointercancel', afterPointer, true);
+          if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(function () { requestAnimationFrame(startMusic); });
+          } else {
+            startMusic();
+          }
+        };
+        document.addEventListener('pointerup', afterPointer, true);
+        document.addEventListener('pointercancel', afterPointer, true);
+        setTimeout(afterPointer, 8000);
+      } else if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(startMusic);
+      } else {
+        startMusic();
+      }
     };
     document.addEventListener('pointerdown', go, true);
     document.addEventListener('keydown', go, true);

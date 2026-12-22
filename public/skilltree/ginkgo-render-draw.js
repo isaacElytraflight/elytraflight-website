@@ -1474,6 +1474,7 @@
 
   var sparkle = {
     raf: 0,
+    active: false,
     starts: 0,
     svg: null,
     paused: false,
@@ -1482,6 +1483,66 @@
     mq: null,
     reason: ''
   };
+
+  /* CSS owns the float so an idle tree does not schedule a rAF every frame.
+     The editor page does not load skilltree.css, so the renderer injects the
+     same rules once. Phase is a custom property set on each spark. */
+  /* Rise and fade follow the old 1.7s life. Sway keeps the old 420ms sine,
+     whose period is 2π·420ms, so the two motions stay independent. */
+  var SPARKLE_LIFE_MS = 1700;
+  var SPARKLE_SWAY_MS = 420 * Math.PI * 2;
+
+  function sparkleRiseStops() {
+    var stops = [];
+    for (var i = 0; i <= 16; i++) {
+      var life = i / 16;
+      var alpha = Math.sin(life * Math.PI);
+      var dy = -4 - life * 26;
+      stops.push((life * 100).toFixed(2) + '%{opacity:' + alpha.toFixed(3) +
+        ';transform:translate(-3.5px,' + dy.toFixed(2) + 'px)}');
+    }
+    return stops.join('');
+  }
+
+  function sparkleWaveStops() {
+    var stops = [];
+    for (var i = 0; i <= 16; i++) {
+      var turn = i / 16;
+      stops.push((turn * 100).toFixed(2) + '%{--sparkle-wave:' + Math.sin(turn * Math.PI * 2).toFixed(4) + '}');
+    }
+    return stops.join('');
+  }
+
+  function ensureSparkleStyle() {
+    if (typeof document === 'undefined' || document.getElementById('ginkgoSparkleStyle')) return;
+    var style = document.createElement('style');
+    style.id = 'ginkgoSparkleStyle';
+    var life = (SPARKLE_LIFE_MS / 1000) + 's';
+    var sway = (SPARKLE_SWAY_MS / 1000) + 's';
+    /* Deltas are relative to the image origin x=0,y=-16. The old rAF loop
+       wrote absolute x/y, so the CSS path has to subtract that origin.
+       Sway lives on a wrapper so it can keep its own period while the
+       image rises and fades. Amplitude grows from 2px to 6px across life. */
+    style.textContent =
+      '@property --sparkle-amp{syntax:"<number>";inherits:true;initial-value:2}' +
+      '@property --sparkle-wave{syntax:"<number>";inherits:false;initial-value:0}' +
+      '.bud-sparkle-sway{animation:ginkgo-bud-amp ' + life + ' linear infinite,ginkgo-bud-wave ' + sway + ' linear infinite;' +
+      'animation-delay:calc(var(--sparkle-phase,0) * -' + life + '),calc(var(--sparkle-phase,0) * -' + sway + ');' +
+      'transform:translateX(calc(var(--sparkle-amp) * var(--sparkle-wave) * 1px))}' +
+      '.bud-sparkle{transform-box:fill-box;transform-origin:center;animation:ginkgo-bud-sparkle ' + life + ' linear infinite;' +
+      'animation-delay:calc(var(--sparkle-phase,0) * -' + life + ')}' +
+      '.sparkle-held .bud-sparkle,.sparkle-held .bud-sparkle-sway,.sparkle-paused .bud-sparkle,.sparkle-paused .bud-sparkle-sway{animation-play-state:paused}' +
+      '@keyframes ginkgo-bud-sparkle{' + sparkleRiseStops() + '}' +
+      '@keyframes ginkgo-bud-amp{0%{--sparkle-amp:2}100%{--sparkle-amp:6}}' +
+      '@keyframes ginkgo-bud-wave{' + sparkleWaveStops() + '}' +
+      '@media (prefers-reduced-motion:reduce){.bud-sparkle,.bud-sparkle-sway{animation:none}}';
+    (document.head || document.documentElement).appendChild(style);
+  }
+
+  function setSparkleClass(name, on) {
+    if (!sparkle.svg || !sparkle.svg.classList) return;
+    sparkle.svg.classList.toggle(name, !!on);
+  }
 
   function motionReduced() {
     return !!(sparkle.mq && sparkle.mq.matches);
@@ -1492,18 +1553,35 @@
       cancelAnimationFrame(sparkle.raf);
       sparkle.raf = 0;
     }
+    sparkle.active = false;
     sparkle.paused = false;
     sparkle.reason = reason || '';
+    setSparkleClass('sparkle-held', false);
+    setSparkleClass('sparkle-paused', false);
     if (typeof document === 'undefined') return;
-    var groups = document.querySelectorAll('#tree .bud-sparkles');
-    for (var i = 0; i < groups.length; i++) {
-      if (groups[i].parentNode) groups[i].parentNode.removeChild(groups[i]);
+    /* The live page mounts #ginkgoTree. The editor still mounts #tree.
+       Prefer the SVG syncSparkles already stored so a hidden tab drops
+       the sparkle nodes instead of leaving the CSS animations running. */
+    var roots = [];
+    if (sparkle.svg) roots.push(sparkle.svg);
+    else {
+      var live = document.getElementById('ginkgoTree');
+      var editor = document.getElementById('tree');
+      if (live) roots.push(live);
+      if (editor && editor !== live) roots.push(editor);
+    }
+    for (var r = 0; r < roots.length; r++) {
+      var groups = roots[r].querySelectorAll('.bud-sparkles');
+      for (var i = 0; i < groups.length; i++) {
+        if (groups[i].parentNode) groups[i].parentNode.removeChild(groups[i]);
+      }
     }
   }
 
   function ensureSparkleListeners() {
     if (sparkle.listening || typeof document === 'undefined' || typeof window === 'undefined') return;
     sparkle.listening = true;
+    ensureSparkleStyle();
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) tearDownSparkles('hidden');
       else syncSparkles(sparkle.svg);
@@ -1516,14 +1594,17 @@
     var onMotion = function () {
       if (mq.matches) {
         sparkle.paused = true;
+        sparkle.active = false;
         if (sparkle.raf) {
           cancelAnimationFrame(sparkle.raf);
           sparkle.raf = 0;
         }
         sparkle.reason = 'reduced-motion';
+        setSparkleClass('sparkle-paused', true);
         if (sparkle.svg && !document.hidden) freezeSparkles();
       } else {
         sparkle.paused = false;
+        setSparkleClass('sparkle-paused', false);
         syncSparkles(sparkle.svg);
       }
     };
@@ -1605,6 +1686,10 @@
     var seed = C.hashString(key) / 4294967296;
     for (var i = 0; i < 4; i++) {
       var phase = (seed + i * 0.23) % 1;
+      var sway = C.svgEl('g', {
+        class: 'bud-sparkle-sway',
+        'pointer-events': 'none'
+      });
       var dot = C.svgEl('image', {
         class: 'bud-sparkle',
         'data-phase': phase.toFixed(4),
@@ -1616,7 +1701,10 @@
         opacity: '0',
         'pointer-events': 'none'
       });
-      group.appendChild(dot);
+      if (sway.style) sway.style.setProperty('--sparkle-phase', phase.toFixed(4));
+      if (dot.style) dot.style.setProperty('--sparkle-phase', phase.toFixed(4));
+      sway.appendChild(dot);
+      group.appendChild(sway);
     }
     leaf.appendChild(group);
     return group;
@@ -1643,35 +1731,20 @@
   }
 
   function startSparkleLoop() {
-    if (sparkle.raf) return;
+    if (sparkle.active && !sparkle.held) {
+      sparkle.reason = 'running';
+      return;
+    }
     if (sparkle.held) return;
     if (motionReduced()) return;
     if (typeof document !== 'undefined' && document.hidden) return;
+    ensureSparkleStyle();
     sparkle.starts += 1;
+    sparkle.active = true;
+    sparkle.raf = 0;
     sparkle.reason = 'running';
-    sparkle.raf = requestAnimationFrame(sparkleFrame);
-  }
-
-  function sparkleFrame(now) {
-    if (sparkle.held) {
-      sparkle.raf = 0;
-      sparkle.reason = 'pan';
-      return;
-    }
-    if (!sparkle.svg || (typeof document !== 'undefined' && document.hidden) || motionReduced()) {
-      sparkle.raf = 0;
-      if (typeof document !== 'undefined' && document.hidden) tearDownSparkles('hidden');
-      else sparkle.paused = motionReduced();
-      return;
-    }
-    var buds = visibleFloatBuds(sparkle.svg);
-    if (!buds.length) {
-      sparkle.raf = 0;
-      sparkle.reason = 'offscreen';
-      return;
-    }
-    stepSparkles(now);
-    sparkle.raf = requestAnimationFrame(sparkleFrame);
+    setSparkleClass('sparkle-paused', false);
+    setSparkleClass('sparkle-held', false);
   }
 
   function syncSparkles(svg) {
@@ -1689,6 +1762,7 @@
         cancelAnimationFrame(sparkle.raf);
         sparkle.raf = 0;
       }
+      sparkle.active = false;
       /* Reduced motion stays paused even when no float bud is on screen.
          Clearing the flag made a zoom into an empty patch look unpaused. */
       sparkle.paused = motionReduced();
@@ -1704,15 +1778,18 @@
     }
     if (motionReduced()) {
       sparkle.paused = true;
+      sparkle.active = false;
       if (sparkle.raf) {
         cancelAnimationFrame(sparkle.raf);
         sparkle.raf = 0;
       }
       sparkle.reason = 'reduced-motion';
+      setSparkleClass('sparkle-paused', true);
       freezeSparkles();
       return;
     }
     sparkle.paused = false;
+    setSparkleClass('sparkle-paused', false);
     startSparkleLoop();
   }
 
@@ -1763,7 +1840,6 @@
   C.scaleLabels = scaleLabels;
   C.setCulled = setCulled;
   C.shootRibbon = shootRibbon;
-  C.sparkleFrame = sparkleFrame;
   C.sparkleSprite = sparkleSprite;
   C.startSparkleLoop = startSparkleLoop;
   C.stepSparkles = stepSparkles;

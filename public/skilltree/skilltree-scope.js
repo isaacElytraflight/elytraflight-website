@@ -502,7 +502,14 @@ function setScope(ids, opts) {
   if (app.filter.view === 'tree') {
     if (app.ginkgoOwnsTree() && window.GinkgoLive && window.GinkgoLive.frameScope) {
       const ids = app.selectionIsAll() || app.selectedBoxes.size === 0 ? null : app.selectedInOrder();
-      window.GinkgoLive.frameScope(ids);
+      /* Read the SVG box once, after the chrome writes above, then hand it
+         to the flight so cameraForBox does not invalidate and measure again. */
+      const svg = document.getElementById('ginkgoTree');
+      const size = svg ? {
+        w: Math.max(1, svg.clientWidth || 1),
+        h: Math.max(1, svg.clientHeight || 1)
+      } : null;
+      window.GinkgoLive.frameScope(ids, size);
     } else if (opts && opts.focus) app.focusScope();
   }
   app.sgEmit('focus', { all: app.selectionIsAll(), boxes: app.selectionIsAll() ? [] : app.selectedInOrder() });
@@ -546,6 +553,7 @@ function refreshAll(opts) {
   if (!(opts && opts.skipTree) && app.ginkgoOwnsTree() && window.GinkgoLive) window.GinkgoLive.refresh();
 }
 
+let statsStamp = '';
 function renderStats() {
   const counts = [0, 0, 0, 0, 0];
   app.skills.forEach(s => {
@@ -556,9 +564,15 @@ function renderStats() {
   const pct = app.skills.reduce((a, s) => a + app.tierOf(s.id), 0) / (4 * app.skills.length) * 100;
   const pp = app.playable.length ? app.playable.reduce((a, s) => a + app.tierOf(s.id), 0) / (4 * app.playable.length) * 100 : 0;
   const f = v => v < 10 ? v.toFixed(1) : String(Math.round(v));
-  const st = app.$('stats'); st.innerHTML = '';
   const nReady = app.skills.filter(s => app.isReady(s.id)).length;
   const nSoon = app.skills.length - app.playable.length;
+  const stamp = counts.join(',') + '|' + f(pct) + '|' + f(pp) + '|' + nReady + '|' + nSoon;
+  const st = app.$('stats');
+  /* A course filter does not change tier counts. Rewriting the meter would
+     dirty layout and force the camera measure that follows to flush it. */
+  if (stamp === statsStamp && st && st.childNodes.length) return;
+  statsStamp = stamp;
+  st.innerHTML = '';
   st.append(app.el('div', { class: 'meter', title: 'Weighted by tier: Practiced = ¼, Level 1 = ½, Level 2 = ¾, Mastered = 1 per skill' },
     app.el('span', { text: 'Colored in' }), app.el('b', { id: 'pctTxt', text: f(pct) + '%' }),
     app.el('span', { class: 'bar' }, app.el('i', { style: `width:${pct}%` })), app.el('span', { style: 'font-size:12px;color:var(--ink2);white-space:nowrap', text: `${f(pp)}% of playable` })));

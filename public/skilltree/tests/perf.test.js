@@ -1558,6 +1558,384 @@ async function virtual(ctx) {
     assert.ok(report.patchCopies >= report.visible, 'settled labels are still redrawn: ' + JSON.stringify(report));
     await p._ctx.close();
   });
+
+  await test('idle tree does not schedule a sparkle rAF loop', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoRender && window.GinkgoLive.stats().leaves > 8);
+    await p.waitForFunction(() => window.GinkgoRender.sparkleRunning());
+    const report = await p.evaluate(async () => {
+      let rafCount = 0;
+      const orig = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = function (cb) {
+        rafCount += 1;
+        return orig(cb);
+      };
+      const sparkleBefore = document.querySelectorAll('.bud-sparkle').length;
+      const running = window.GinkgoRender.sparkleRunning();
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      window.requestAnimationFrame = orig;
+      return {
+        rafCount: rafCount,
+        sparkleBefore: sparkleBefore,
+        sparkleAfter: document.querySelectorAll('.bud-sparkle').length,
+        running: running,
+        stillRunning: window.GinkgoRender.sparkleRunning()
+      };
+    });
+    assert.ok(report.sparkleBefore > 0, JSON.stringify(report));
+    assert.strictEqual(report.running, true, JSON.stringify(report));
+    assert.strictEqual(report.stillRunning, true, JSON.stringify(report));
+    assert.ok(report.rafCount < 8, 'idle tree scheduled rAF frames: ' + JSON.stringify(report));
+    await p._ctx.close();
+  });
+
+  await test('hidden tab tears down live sparkles and visible tab restores them', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoRender && window.GinkgoRender.sparkleRunning());
+    const report = await p.evaluate(() => {
+      const proto = Document.prototype;
+      const previous = Object.getOwnPropertyDescriptor(proto, 'hidden');
+      let forced = true;
+      Object.defineProperty(proto, 'hidden', { configurable: true, get() { return forced; } });
+      const before = document.querySelectorAll('#ginkgoTree .bud-sparkle').length;
+      document.dispatchEvent(new Event('visibilitychange'));
+      const sparkleAnims = document.getAnimations().filter((anim) => {
+        const target = anim.effect && anim.effect.target;
+        return target && target.classList && (target.classList.contains('bud-sparkle') || target.classList.contains('bud-sparkle-sway'));
+      });
+      const torn = {
+        hidden: document.hidden,
+        running: window.GinkgoRender.sparkleRunning(),
+        reason: window.GinkgoRender.sparkleReason(),
+        dots: document.querySelectorAll('#ginkgoTree .bud-sparkle').length,
+        runningAnims: sparkleAnims.filter((anim) => anim.playState === 'running').length
+      };
+      forced = false;
+      document.dispatchEvent(new Event('visibilitychange'));
+      const back = {
+        hidden: document.hidden,
+        running: window.GinkgoRender.sparkleRunning(),
+        dots: document.querySelectorAll('#ginkgoTree .bud-sparkle').length
+      };
+      if (previous) Object.defineProperty(proto, 'hidden', previous);
+      else delete proto.hidden;
+      return { before, torn, back };
+    });
+    assert.ok(report.before > 0, JSON.stringify(report));
+    assert.strictEqual(report.torn.hidden, true, JSON.stringify(report));
+    assert.strictEqual(report.torn.running, false, JSON.stringify(report));
+    assert.strictEqual(report.torn.reason, 'hidden', JSON.stringify(report));
+    assert.strictEqual(report.torn.dots, 0, JSON.stringify(report));
+    assert.strictEqual(report.torn.runningAnims, 0, JSON.stringify(report));
+    assert.strictEqual(report.back.hidden, false, JSON.stringify(report));
+    assert.strictEqual(report.back.running, true, JSON.stringify(report));
+    assert.ok(report.back.dots > 0, JSON.stringify(report));
+    await p._ctx.close();
+  });
+
+  await test('sparkle CSS keeps side sway and a sine fade', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.GinkgoRender && window.GinkgoRender.sparkleRunning());
+    const report = await p.evaluate(async () => {
+      const style = document.getElementById('ginkgoSparkleStyle');
+      const css = style ? style.textContent : '';
+      const fade = css.match(/@keyframes ginkgo-bud-sparkle\{([^@]+)\}/);
+      const wave = css.match(/@keyframes ginkgo-bud-wave\{([^@]+)\}/);
+      const fadeText = fade ? fade[1] : '';
+      const waveText = wave ? wave[1] : '';
+      const quarter = fadeText.match(/25\.00%\{opacity:([0-9.]+)/);
+      const mid = fadeText.match(/50\.00%\{opacity:([0-9.]+)/);
+      const node = document.querySelector('#ginkgoTree .bud-sparkle');
+      const sway = node && node.parentNode;
+      const left0 = sway ? sway.getBoundingClientRect().left : 0;
+      await new Promise((resolve) => setTimeout(resolve, 320));
+      const left1 = sway ? sway.getBoundingClientRect().left : 0;
+      return {
+        css: !!style,
+        quarter: quarter ? Number(quarter[1]) : null,
+        mid: mid ? Number(mid[1]) : null,
+        fadeStops: (fadeText.match(/%\{opacity:/g) || []).length,
+        waveHasNeg: /--sparkle-wave:-/.test(waveText),
+        waveHasPos: /--sparkle-wave:0\.[1-9]/.test(waveText),
+        swayClass: !!(sway && sway.classList && sway.classList.contains('bud-sparkle-sway')),
+        leftDelta: Math.abs(left1 - left0),
+        running: window.GinkgoRender.sparkleRunning()
+      };
+    });
+    assert.strictEqual(report.css, true, JSON.stringify(report));
+    assert.ok(report.fadeStops >= 9, JSON.stringify(report));
+    assert.ok(Math.abs(report.quarter - Math.sin(Math.PI / 4)) < 0.02, JSON.stringify(report));
+    assert.ok(Math.abs(report.mid - 1) < 0.02, JSON.stringify(report));
+    assert.strictEqual(report.waveHasNeg, true, JSON.stringify(report));
+    assert.strictEqual(report.waveHasPos, true, JSON.stringify(report));
+    assert.strictEqual(report.swayClass, true, JSON.stringify(report));
+    assert.ok(report.leftDelta > 0.2, 'sparkle sway did not move sideways: ' + JSON.stringify(report));
+    assert.strictEqual(report.running, true, JSON.stringify(report));
+    await p._ctx.close();
+  });
+
+  await test('pan and hover skip elementFromPoint and keep the leaf cursor', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats().leaves > 8);
+    const report = await p.evaluate(async () => {
+      let efp = 0;
+      const orig = Document.prototype.elementFromPoint;
+      Document.prototype.elementFromPoint = function () {
+        efp += 1;
+        return orig.apply(this, arguments);
+      };
+      const svg = document.getElementById('ginkgoTree');
+      const rect = svg.getBoundingClientRect();
+      const x0 = rect.left + rect.width * 0.45;
+      const y0 = rect.top + rect.height * 0.5;
+      svg.dispatchEvent(new PointerEvent('pointerdown', {
+        bubbles: true, cancelable: true, pointerId: 31, pointerType: 'mouse',
+        button: 0, buttons: 1, clientX: x0, clientY: y0
+      }));
+      for (let i = 1; i <= 10; i++) {
+        svg.dispatchEvent(new PointerEvent('pointermove', {
+          bubbles: true, cancelable: true, pointerId: 31, pointerType: 'mouse',
+          button: 0, buttons: 1, clientX: x0 + i * 6, clientY: y0 + i * 2
+        }));
+      }
+      const panEfp = efp;
+      const panCursor = svg.classList.contains('drag');
+      svg.dispatchEvent(new PointerEvent('pointerup', {
+        bubbles: true, cancelable: true, pointerId: 31, pointerType: 'mouse',
+        button: 0, buttons: 0, clientX: x0 + 60, clientY: y0 + 20
+      }));
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      window.GinkgoLive.fit();
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const mounted = document.querySelector('#treeWorld .leaf[data-skill]');
+      const skillId = mounted ? mounted.getAttribute('data-skill') : '';
+      const point = skillId && window.GinkgoLive.clientPoint ? window.GinkgoLive.clientPoint(skillId) : null;
+      efp = 0;
+      if (point) {
+        svg.dispatchEvent(new PointerEvent('pointermove', {
+          bubbles: true, cancelable: true, pointerId: 32, pointerType: 'mouse',
+          button: 0, buttons: 0, clientX: point.x, clientY: point.y
+        }));
+      }
+      const hoverEfp = efp;
+      Document.prototype.elementFromPoint = orig;
+      return {
+        panEfp: panEfp,
+        panCursor: panCursor,
+        hoverEfp: hoverEfp,
+        hoverCursor: svg.classList.contains('hit'),
+        skillId: skillId,
+        point: point
+      };
+    });
+    assert.strictEqual(report.panEfp, 0, JSON.stringify(report));
+    assert.strictEqual(report.panCursor, true, JSON.stringify(report));
+    assert.strictEqual(report.hoverEfp, 0, JSON.stringify(report));
+    assert.ok(report.skillId && report.point, JSON.stringify(report));
+    assert.strictEqual(report.hoverCursor, true, 'hovering a leaf still shows the pointer cursor: ' + JSON.stringify(report));
+    const again = await p.evaluate(() => {
+      const svg = document.getElementById('ginkgoTree');
+      const mounted = document.querySelector('#treeWorld .leaf[data-skill]');
+      const skillId = mounted ? mounted.getAttribute('data-skill') : '';
+      const point = skillId && window.GinkgoLive.clientPoint ? window.GinkgoLive.clientPoint(skillId) : null;
+      if (point) {
+        svg.dispatchEvent(new PointerEvent('pointermove', {
+          bubbles: true, cancelable: true, pointerId: 33, pointerType: 'mouse',
+          button: 0, buttons: 0, clientX: point.x, clientY: point.y
+        }));
+      }
+      return svg.classList.contains('hit');
+    });
+    assert.strictEqual(again, true, 'a second hover sample still hits the leaf');
+    await p._ctx.close();
+  });
+
+  await test('first pan does not open audio until the gesture ends', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.evaluateOnNewDocument(() => {
+      const Orig = window.AudioContext || window.webkitAudioContext;
+      if (!Orig || Orig.__counting) return;
+      function CountingContext(...args) {
+        window.__audioStarts = (window.__audioStarts || 0) + 1;
+        return new Orig(...args);
+      }
+      CountingContext.prototype = Orig.prototype;
+      CountingContext.__counting = true;
+      window.AudioContext = CountingContext;
+      window.webkitAudioContext = CountingContext;
+    });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
+    const during = await p.evaluate(async () => {
+      const svg = document.getElementById('ginkgoTree');
+      const rect = svg.getBoundingClientRect();
+      const x0 = rect.left + rect.width * 0.45;
+      const y0 = rect.top + rect.height * 0.5;
+      svg.dispatchEvent(new PointerEvent('pointerdown', {
+        bubbles: true, cancelable: true, pointerId: 41, pointerType: 'mouse',
+        button: 0, buttons: 1, clientX: x0, clientY: y0
+      }));
+      for (let i = 1; i <= 8; i++) {
+        svg.dispatchEvent(new PointerEvent('pointermove', {
+          bubbles: true, cancelable: true, pointerId: 41, pointerType: 'mouse',
+          button: 0, buttons: 1, clientX: x0 + i * 6, clientY: y0 + i * 2
+        }));
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+      return {
+        audioStarts: window.__audioStarts || 0,
+        playing: !!(window.SkillgroveMusic && window.SkillgroveMusic.playing && window.SkillgroveMusic.playing()),
+        musicLoaded: !!window.SkillgroveMusic
+      };
+    });
+    assert.strictEqual(during.playing, false, JSON.stringify(during));
+    assert.strictEqual(during.musicLoaded, false, 'music.js stays off the first pan frames: ' + JSON.stringify(during));
+    await p.evaluate(() => {
+      const svg = document.getElementById('ginkgoTree');
+      const rect = svg.getBoundingClientRect();
+      svg.dispatchEvent(new PointerEvent('pointerup', {
+        bubbles: true, cancelable: true, pointerId: 41, pointerType: 'mouse',
+        button: 0, buttons: 0,
+        clientX: rect.left + rect.width * 0.45 + 48,
+        clientY: rect.top + rect.height * 0.5 + 16
+      }));
+    });
+    await p.waitForFunction(() => window.SkillgroveMusic && window.SkillgroveMusic.playing(), { timeout: 8000 });
+    const after = await p.evaluate(() => ({
+      playing: window.SkillgroveMusic.playing(),
+      audioStarts: window.__audioStarts || 0
+    }));
+    assert.strictEqual(after.playing, true);
+    assert.ok(after.audioStarts >= 1, JSON.stringify(after));
+    await p._ctx.close();
+  });
+
+  await test('muted first pan does not open an audio context', async () => {
+    const p = await newPage({ version: 1, skills: {}, musicOn: false }, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 }, ui: { sound: false } });
+    await p.evaluateOnNewDocument(() => {
+      const Orig = window.AudioContext || window.webkitAudioContext;
+      if (!Orig || Orig.__counting) return;
+      function CountingContext(...args) {
+        window.__audioStarts = (window.__audioStarts || 0) + 1;
+        return new Orig(...args);
+      }
+      CountingContext.prototype = Orig.prototype;
+      CountingContext.__counting = true;
+      window.AudioContext = CountingContext;
+      window.webkitAudioContext = CountingContext;
+    });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
+    const report = await p.evaluate(async () => {
+      const svg = document.getElementById('ginkgoTree');
+      const rect = svg.getBoundingClientRect();
+      const x0 = rect.left + rect.width * 0.45;
+      const y0 = rect.top + rect.height * 0.5;
+      svg.dispatchEvent(new PointerEvent('pointerdown', {
+        bubbles: true, cancelable: true, pointerId: 42, pointerType: 'mouse',
+        button: 0, buttons: 1, clientX: x0, clientY: y0
+      }));
+      svg.dispatchEvent(new PointerEvent('pointerup', {
+        bubbles: true, cancelable: true, pointerId: 42, pointerType: 'mouse',
+        button: 0, buttons: 0, clientX: x0, clientY: y0
+      }));
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      return {
+        audioStarts: window.__audioStarts || 0,
+        playing: !!(window.SkillgroveMusic && window.SkillgroveMusic.playing && window.SkillgroveMusic.playing())
+      };
+    });
+    assert.strictEqual(report.audioStarts, 0, JSON.stringify(report));
+    assert.strictEqual(report.playing, false, JSON.stringify(report));
+    await p._ctx.close();
+  });
+
+  await test('music-off first pan unlocks audio without starting music', async () => {
+    const p = await newPage({ version: 1, skills: {}, musicOn: false }, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.evaluateOnNewDocument(() => {
+      const Orig = window.AudioContext || window.webkitAudioContext;
+      if (!Orig || Orig.__counting) return;
+      function CountingContext(...args) {
+        window.__audioStarts = (window.__audioStarts || 0) + 1;
+        return new Orig(...args);
+      }
+      CountingContext.prototype = Orig.prototype;
+      CountingContext.__counting = true;
+      window.AudioContext = CountingContext;
+      window.webkitAudioContext = CountingContext;
+    });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
+    const report = await p.evaluate(async () => {
+      const svg = document.getElementById('ginkgoTree');
+      const rect = svg.getBoundingClientRect();
+      const x0 = rect.left + rect.width * 0.45;
+      const y0 = rect.top + rect.height * 0.5;
+      svg.dispatchEvent(new PointerEvent('pointerdown', {
+        bubbles: true, cancelable: true, pointerId: 43, pointerType: 'mouse',
+        button: 0, buttons: 1, clientX: x0, clientY: y0
+      }));
+      svg.dispatchEvent(new PointerEvent('pointerup', {
+        bubbles: true, cancelable: true, pointerId: 43, pointerType: 'mouse',
+        button: 0, buttons: 0, clientX: x0, clientY: y0
+      }));
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      return {
+        audioStarts: window.__audioStarts || 0,
+        playing: !!(window.SkillgroveMusic && window.SkillgroveMusic.playing && window.SkillgroveMusic.playing())
+      };
+    });
+    assert.ok(report.audioStarts >= 1, JSON.stringify(report));
+    assert.strictEqual(report.playing, false, JSON.stringify(report));
+    await p._ctx.close();
+  });
+
+  await test('course filter apply and restore keep hover and skip elementFromPoint', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.__skillgrove && window.GinkgoLive && window.GinkgoLive.stats().leaves > 8);
+    const report = await p.evaluate(async () => {
+      let efp = 0;
+      const orig = Document.prototype.elementFromPoint;
+      Document.prototype.elementFromPoint = function () {
+        efp += 1;
+        return orig.apply(this, arguments);
+      };
+      const collections = window.__skillgrove.collections;
+      const selected = collections.selected();
+      const one = selected && selected.length ? [selected[0]] : null;
+      collections.setSelected(one);
+      collections.setSelected(one);
+      await new Promise((resolve) => setTimeout(resolve, 480));
+      const filteredEfp = efp;
+      collections.setSelected(null);
+      await new Promise((resolve) => setTimeout(resolve, 480));
+      const restoredEfp = efp;
+      Document.prototype.elementFromPoint = orig;
+      const svg = document.getElementById('ginkgoTree');
+      const mounted = document.querySelector('#treeWorld .leaf[data-skill]');
+      const skillId = mounted ? mounted.getAttribute('data-skill') : '';
+      const point = skillId && window.GinkgoLive.clientPoint ? window.GinkgoLive.clientPoint(skillId) : null;
+      if (point) {
+        svg.dispatchEvent(new PointerEvent('pointermove', {
+          bubbles: true, cancelable: true, pointerId: 51, pointerType: 'mouse',
+          button: 0, buttons: 0, clientX: point.x, clientY: point.y
+        }));
+      }
+      return {
+        filteredEfp: filteredEfp,
+        restoredEfp: restoredEfp,
+        hoverCursor: svg.classList.contains('hit'),
+        ident: document.getElementById('treeWorld').dataset.ident,
+        leaves: window.GinkgoLive.stats().leaves
+      };
+    });
+    assert.ok(report.filteredEfp <= 2, JSON.stringify(report));
+    assert.ok(report.restoredEfp <= 4, JSON.stringify(report));
+    assert.ok(report.ident, JSON.stringify(report));
+    assert.ok(report.leaves > 8, JSON.stringify(report));
+    assert.strictEqual(report.hoverCursor, true, JSON.stringify(report));
+    await p._ctx.close();
+  });
 }
 
 module.exports = { motion, virtual };
