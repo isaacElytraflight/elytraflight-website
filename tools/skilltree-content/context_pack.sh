@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Print exact source excerpts for file:symbol names, or bare symbols resolved
 # through the symbol index. One call replaces a lookup plus a read per symbol.
-# Ginkgo modules (ginkgo-live.js, ginkgo-render.js, ginkgo-render-*.js, ginkgo-scale.js) are indexed
+# Ginkgo modules (ginkgo-live.js, ginkgo-live-*.js, ginkgo-render.js, ginkgo-render-*.js, ginkgo-scale.js) are indexed
 # with the rest of public/skilltree/*.js.
 #
 #   bash tools/skilltree-content/context_pack.sh auth.js:getSupabase loadManifest
-#   bash tools/skilltree-content/context_pack.sh ginkgo-live.js:hitAt frameScope
-#   bash tools/skilltree-content/context_pack.sh ginkgo-live.js:hitAt,frameScope
+#   bash tools/skilltree-content/context_pack.sh ginkgo-live-input.js:hitAt frameScope
+#   bash tools/skilltree-content/context_pack.sh ginkgo-live-input.js:hitAt,frameScope
 #   bash tools/skilltree-content/context_pack.sh --root DIR fixture.js:escapeHtml
 #   bash tools/skilltree-content/context_pack.sh --all init
 #

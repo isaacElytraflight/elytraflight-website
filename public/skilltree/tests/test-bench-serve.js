@@ -30,9 +30,18 @@ function close(server) {
 
 (async () => {
   let holder = null;
+  let startedHolder = false;
   let bench = null;
   try {
-    holder = await listen(5000);
+    try {
+      holder = await listen(5000);
+      startedHolder = true;
+    } catch (err) {
+      // ui_test.sh --serve may already hold 5000. Reuse that listener and
+      // leave it running; the bench must still bind an ephemeral port.
+      if (!err || err.code !== 'EADDRINUSE') throw err;
+      assert.strictEqual(await benchServe.urlReachable('http://127.0.0.1:5000/'), true, 'existing 5000 holder answers');
+    }
     const first = await benchServe.ensureBenchServer();
     bench = first;
     assert.ok(first.port > 0, 'ephemeral port assigned');
@@ -64,6 +73,6 @@ function close(server) {
   } finally {
     delete process.env.SKILLTREE_URL;
     if (bench) bench.stop();
-    await close(holder);
+    if (startedHolder) await close(holder);
   }
 })();
