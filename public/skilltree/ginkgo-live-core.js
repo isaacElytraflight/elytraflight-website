@@ -126,6 +126,10 @@
 
   function relayout() {
     if (!C.shape || !C.api || !root.GinkgoRender) return;
+    /* A new layout replaces the twig hosts, so parked leaf nodes cannot
+       be restored onto the previous world. */
+    C.parkedLeaves = null;
+    C.parkedWorld = null;
     C.cachedStates = null;
     C.stateGen += 1;
     C.model = root.GinkgoRender.layout(C.shape, C.api.chapters(), {

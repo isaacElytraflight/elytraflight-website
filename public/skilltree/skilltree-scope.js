@@ -633,7 +633,6 @@ function setView(v, opts) {
   const grid = app.nodeById('gridView');
   if (tree) tree.hidden = v !== 'tree';
   if (grid) grid.hidden = v !== 'grid';
-  app.placeGround();
   const treeBtn = app.$('vTree');
   const gridBtn = app.$('vGrid');
   if (treeBtn) treeBtn.setAttribute('aria-pressed', String(v === 'tree'));
@@ -641,9 +640,10 @@ function setView(v, opts) {
   if (persist) writeUi({ view: v });
   if (app.closeGinkgoCourse) app.closeGinkgoCourse();
   if (app.ginkgoOwnsTree() && window.GinkgoLive) window.GinkgoLive.setCovered(v !== 'tree' || app.treeCovered());
+  if (v === 'tree') app.placeGround();
   if (v === 'grid') app.ensureGrid();
   else if (typeof app.releaseGrid === 'function') app.releaseGrid();
-  app.applyGridFilter();
+  if (v === 'grid') app.applyGridFilter();
   app.syncSkyBodies();
   if (app.tourActive) app.tourLayout();
 }

@@ -24,7 +24,9 @@ function selectSkill(id, focus) {
   renderPanel();
   if (focus && app.filter.view === 'tree') app.focusTile(id);
   if (focus && app.filter.view === 'grid') {
-    const t = [...document.querySelectorAll(`#gridView .tile[data-id="${id}"]`)].find(el => el.offsetParent);
+    const t = typeof app.ensureGridSkill === 'function'
+      ? app.ensureGridSkill(id)
+      : [...document.querySelectorAll(`#gridView .tile[data-id="${id}"]`)].find(el => el.offsetParent);
     t && t.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
   if (opened) sgEmit('skill_open', { skill_id: id });
@@ -44,7 +46,12 @@ function closePanel() {
   const was = app.selected;
   app.panel.classList.remove('open'); app.panel.setAttribute('aria-hidden', 'true');
   app.selected = null; document.querySelectorAll('.tile[data-id]').forEach(app.refreshTile);
-  if (was && !app.quizOpen) { const vis = [...document.querySelectorAll(`.tile[data-id="${was}"]`)].find(x => x.offsetParent); vis && vis.focus({ preventScroll: true }) }
+  if (was && !app.quizOpen) {
+    const vis = app.filter.view === 'grid' && typeof app.ensureGridSkill === 'function'
+      ? app.ensureGridSkill(was)
+      : [...document.querySelectorAll(`.tile[data-id="${was}"]`)].find(x => x.offsetParent);
+    vis && vis.focus({ preventScroll: true });
+  }
   if (app.tourActive) app.tourLayout();
   if (app.ginkgoOwnsTree() && window.GinkgoLive) window.GinkgoLive.highlight('', false);
 }

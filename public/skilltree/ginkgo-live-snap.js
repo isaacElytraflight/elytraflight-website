@@ -214,7 +214,69 @@
     C.drawLinks();
     C.paintedLod = C.currentLodBand();
     C.settledCam = { x: C.view.x, y: C.view.y, k: C.view.k };
+    C.settledSize = C.sizeCache ? { w: C.sizeCache.w, h: C.sizeCache.h } : null;
+    C.settledHostH = C.hostHeightCache || 0;
+    C.resizeWhileCovered = false;
     if (!root.GinkgoScale && !C.flying && !C.crispHold) C.scheduleBitmap();
+    if (!C.flying) C.scheduleZoomBitmap();
+  }
+
+  /**
+   * Uncover the live tree. When the parked leaves, camera, size, and skill
+   * state still match the last paint, restore motion without walking every
+   * leaf again. A changed camera, size, or state falls back to `paint`.
+   */
+  function paintUncovered() {
+    if (!C.svg || !C.model || C.covered || !root.GinkgoRender) return;
+    var world = C.svg.querySelector('#treeWorld');
+    /* Cover cleared the size cache. Reuse the last painted box unless a
+       resize landed while the tree was hidden, so uncover does not flush
+       layout of every restored leaf just to read clientWidth. */
+    if (!C.resizeWhileCovered && C.settledSize) {
+      C.sizeCache = { w: C.settledSize.w, h: C.settledSize.h };
+      if (C.settledHostH > 1) C.hostHeightCache = C.settledHostH;
+    }
+    var size = C.settledSize && !C.resizeWhileCovered ? C.settledSize : C.clientSize();
+    var reuse = !!(world
+      && world.dataset.ident
+      && world.dataset.stateGen === String(C.stateGen)
+      && C.settledCam
+      && C.settledCam.x === C.view.x
+      && C.settledCam.y === C.view.y
+      && C.settledCam.k === C.view.k
+      && C.settledSize
+      && C.settledSize.w === size.w
+      && C.settledSize.h === size.h
+      && world.querySelector('.leaf'));
+    if (!reuse) {
+      paint();
+      return;
+    }
+    C.hideZoomBitmap();
+    if (C.paintRaf) {
+      cancelAnimationFrame(C.paintRaf);
+      C.paintRaf = 0;
+    }
+    C.cancelBitmapShow();
+    C.overviewHold = false;
+    root.GinkgoRender.holdSparkles(false);
+    C.fastCamera = !C.flying && !C.crispHold && C.treeOnScreen();
+    C.applyCamera();
+    var lod = C.currentLodBand();
+    if (lod !== 'near') {
+      /* Mid and far still need the overview canvas that cover hid. */
+      paint();
+      return;
+    }
+    if (root.GinkgoScale && C.svg.parentNode) root.GinkgoScale.hideCanvas(C.svg.parentNode);
+    root.GinkgoRender.syncSparkles(C.svg);
+    if (C.scheduleHoverSync) C.scheduleHoverSync();
+    else {
+      C.applyHoverCursor();
+      C.refreshHoverKey();
+    }
+    C.drawLinks();
+    C.paintedLod = lod;
     if (!C.flying) C.scheduleZoomBitmap();
   }
 
@@ -377,6 +439,7 @@
   C.scheduleZoomBitmap = scheduleZoomBitmap;
   C.paintLodBand = paintLodBand;
   C.paint = paint;
+  C.paintUncovered = paintUncovered;
   C.currentLodBand = currentLodBand;
   C.tryOverviewPan = tryOverviewPan;
   C.tryScalePan = tryScalePan;

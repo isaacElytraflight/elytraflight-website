@@ -846,8 +846,7 @@
     }
     if (C.svg && root.GinkgoScale && C.svg.parentNode) {
       root.GinkgoScale.hideCanvas(C.svg.parentNode);
-      var liveLeaves = C.svg.querySelectorAll('#treeWorld .leaf');
-      for (var li = 0; li < liveLeaves.length; li++) liveLeaves[li].remove();
+      parkLiveWorld();
       if (root.GinkgoRender.invalidateWorldIndex) {
         root.GinkgoRender.invalidateWorldIndex(C.svg.querySelector('#treeWorld'));
       }
@@ -872,8 +871,44 @@
       C.drawLinks();
       if (C.api && C.api.closeCourse) C.api.closeCourse();
     } else if (C.model) {
-      C.refreshLeafRadii();
-      C.paint();
+      restoreParkedWorld();
+      /* Radii and the spatial index only change when a refresh bumped
+         stateGen while the tree was covered. */
+      var world = C.svg && C.svg.querySelector('#treeWorld');
+      if (!world || world.dataset.stateGen !== String(C.stateGen)) C.refreshLeafRadii();
+      if (C.paintUncovered) C.paintUncovered();
+      else C.paint();
+    }
+  }
+
+  /**
+   * Detach `#treeWorld` so cover drops every live leaf in one move and
+   * uncover can put the same world back without cloning leaves.
+   */
+  function parkLiveWorld() {
+    if (!C.svg || C.parkedWorld) return;
+    var world = C.svg.querySelector('#treeWorld');
+    if (!world) return;
+    C.parkedWorld = { node: world, parent: world.parentNode, next: world.nextSibling };
+    world.remove();
+    C.parkedLeaves = null;
+  }
+
+  /**
+   * Reattach the world parked by the last cover. A rebuilt SVG drops the
+   * parked node so paint can draw a fresh world.
+   */
+  function restoreParkedWorld() {
+    var parked = C.parkedWorld;
+    C.parkedWorld = null;
+    C.parkedLeaves = null;
+    if (!parked || !parked.node || !C.svg) return;
+    if (C.svg.querySelector('#treeWorld')) return;
+    if (!parked.parent || (parked.parent !== C.svg && !C.svg.contains(parked.parent))) return;
+    var next = parked.next && parked.next.parentNode === parked.parent ? parked.next : null;
+    parked.parent.insertBefore(parked.node, next);
+    if (root.GinkgoRender && root.GinkgoRender.invalidateWorldIndex) {
+      root.GinkgoRender.invalidateWorldIndex(parked.node);
     }
   }
 

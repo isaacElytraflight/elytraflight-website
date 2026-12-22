@@ -1936,6 +1936,147 @@ async function virtual(ctx) {
     assert.strictEqual(report.hoverCursor, true, JSON.stringify(report));
     await p._ctx.close();
   });
+
+  await test('grid and quiz close restore an unchanged tree and remount after progress', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
+    const before = await p.evaluate(() => ({
+      ident: document.getElementById('treeWorld').dataset.ident,
+      leaves: window.GinkgoLive.stats().domLeaves,
+      camera: window.GinkgoLive.camera()
+    }));
+    await p.evaluate(() => document.getElementById('vGrid').click());
+    await p.waitForFunction(() => document.querySelectorAll('#gridView .tile').length > 0);
+    await p.evaluate(() => document.getElementById('vTree').click());
+    await p.waitForFunction(() => document.getElementById('treeView') && document.getElementById('treeView').hidden === false && document.querySelectorAll('#treeWorld .leaf').length > 0);
+    const afterGrid = await p.evaluate(() => ({
+      ident: document.getElementById('treeWorld').dataset.ident,
+      leaves: document.querySelectorAll('#treeWorld .leaf').length,
+      parked: window.__skillgrove.dom().parked,
+      tiles: document.querySelectorAll('#gridView .tile').length
+    }));
+    assert.strictEqual(afterGrid.ident, before.ident, 'Grid close keeps the same world');
+    assert.ok(afterGrid.leaves > 0, JSON.stringify(afterGrid));
+    assert.strictEqual(afterGrid.parked, false);
+    assert.strictEqual(afterGrid.tiles, 0);
+
+    await p.evaluate(async () => {
+      const sg = window.__skillgrove;
+      const id = sg.playableIds()[0];
+      await sg.qa.fetchBank(id);
+      const bank = sg.qa.bankCache()[id] || [];
+      const qs = bank.filter(q => q && q.round === 1);
+      await sg.qa.startQuiz(id, 1, 'practice', qs.length ? qs : bank.slice(0, 1));
+    });
+    await p.waitForSelector('#quiz.open');
+    const quizOpen = await p.evaluate(() => ({
+      parked: window.__skillgrove.dom().parked,
+      running: document.getAnimations().filter(a => a.playState === 'running').length,
+      tree: document.getElementById('treeView')
+    }));
+    assert.strictEqual(quizOpen.parked, true, 'quiz unmounts the tree');
+    assert.strictEqual(quizOpen.tree, null);
+    assert.strictEqual(quizOpen.running, 0, 'quiz view has no running animation');
+    await p.evaluate(() => window.__skillgrove.qa.closeQuizUI());
+    await p.waitForFunction(() => !document.getElementById('quiz').classList.contains('open') && document.querySelectorAll('#treeWorld .leaf').length > 0);
+    const afterQuiz = await p.evaluate(() => ({
+      ident: document.getElementById('treeWorld').dataset.ident,
+      leaves: document.querySelectorAll('#treeWorld .leaf').length,
+      parked: window.__skillgrove.dom().parked
+    }));
+    assert.strictEqual(afterQuiz.parked, false);
+    assert.ok(afterQuiz.leaves > 0, JSON.stringify(afterQuiz));
+    assert.strictEqual(afterQuiz.ident, before.ident, 'Quiz close keeps the same world');
+
+    await p.evaluate(async () => {
+      const sg = window.__skillgrove;
+      const id = sg.playableIds()[0];
+      await sg.qa.fetchBank(id);
+      const bank = sg.qa.bankCache()[id] || [];
+      const qs = bank.filter(q => q && q.round === 1);
+      await sg.qa.startQuiz(id, 1, 'practice', qs.length ? qs : bank.slice(0, 1));
+    });
+    await p.waitForSelector('#quiz.open');
+    await p.evaluate(() => {
+      const raw = JSON.parse(localStorage.getItem('skilltree.progress.v1') || '{"skills":{}}');
+      raw.skills = raw.skills || {};
+      const id = window.__skillgrove.playableIds()[0];
+      raw.skills[id] = { tier: 2, history: [] };
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify(raw));
+      window.__skillgrove.reloadProgress();
+    });
+    await p.evaluate(() => window.__skillgrove.qa.closeQuizUI());
+    await p.waitForFunction(() => !document.getElementById('quiz').classList.contains('open') && document.querySelectorAll('#treeWorld .leaf').length > 0);
+    const afterProgress = await p.evaluate(() => {
+      const id = window.__skillgrove.playableIds()[0];
+      return {
+        copies: window.GinkgoLive.leafCopies(id).map(copy => copy.state),
+        parked: window.__skillgrove.dom().parked
+      };
+    });
+    assert.strictEqual(afterProgress.parked, false);
+    assert.ok(afterProgress.copies.length > 0, JSON.stringify(afterProgress));
+
+    await p.evaluate(() => window.__skillgrove.collections.setSelected(['ee105-ucb']));
+    await p.evaluate(() => document.getElementById('vGrid').click());
+    await p.waitForFunction(() => document.querySelectorAll('#gridView .gsec').length > 0);
+    await p.evaluate(() => document.getElementById('vTree').click());
+    await p.waitForFunction(() => document.querySelectorAll('#treeWorld .leaf').length > 0);
+    const afterScope = await p.evaluate(() => ({
+      leaves: document.querySelectorAll('#treeWorld .leaf').length,
+      covered: window.GinkgoLive.covered()
+    }));
+    assert.ok(afterScope.leaves > 0, JSON.stringify(afterScope));
+    assert.strictEqual(afterScope.covered, false);
+
+    await p.evaluate(() => document.getElementById('btnProfile').click());
+    await p.waitForFunction(() => {
+      const profile = document.getElementById('profilePage');
+      return !!(profile && profile.hidden === false);
+    });
+    const profileOpen = await p.evaluate(() => ({
+      parked: window.__skillgrove.dom().parked,
+      running: document.getAnimations().filter(a => a.playState === 'running').length
+    }));
+    assert.strictEqual(profileOpen.parked, true, 'profile unmounts the tree');
+    assert.strictEqual(profileOpen.running, 0, 'profile view has no running animation');
+    await p.evaluate(() => document.getElementById('profileClose').click());
+    await p.waitForFunction(() => window.__skillgrove.dom().parked === false && window.GinkgoLive.stats().leaves > 8);
+    await p._ctx.close();
+  });
+
+  await test('lazy grid open close cycles keep nodes and listeners bounded', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
+    const cdp = await p.target().createCDPSession();
+    await cdp.send('Performance.enable');
+    await cdp.send('HeapProfiler.enable');
+    async function footprint() {
+      await cdp.send('HeapProfiler.collectGarbage');
+      await cdp.send('HeapProfiler.collectGarbage');
+      const payload = await cdp.send('Performance.getMetrics');
+      const metrics = {};
+      (payload.metrics || []).forEach(row => { metrics[row.name] = row.value; });
+      return {
+        nodes: Math.round(metrics.Nodes || 0),
+        listeners: Math.round(metrics.JSEventListeners || 0)
+      };
+    }
+    async function cycle() {
+      await p.evaluate(() => document.getElementById('vGrid').click());
+      await p.waitForFunction(() => document.querySelectorAll('#gridView .tile').length > 0);
+      await p.evaluate(() => document.getElementById('vTree').click());
+      await p.waitForFunction(() => document.getElementById('gridView').hidden === true);
+    }
+    await cycle();
+    const first = await footprint();
+    for (let i = 0; i < 4; i++) await cycle();
+    const last = await footprint();
+    assert.ok(last.nodes <= first.nodes + 40, 'grid nodes grew from ' + first.nodes + ' to ' + last.nodes);
+    assert.ok(last.listeners <= first.listeners + 8, 'grid listeners grew from ' + first.listeners + ' to ' + last.listeners);
+    await cdp.detach();
+    await p._ctx.close();
+  });
 }
 
 module.exports = { motion, virtual };

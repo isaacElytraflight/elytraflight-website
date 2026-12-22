@@ -224,6 +224,8 @@ async function openGrid(p, query) {
 
 async function gridFocusState(p) {
   return p.evaluate(() => {
+    const app = globalThis.SkillgroveApp;
+    if (app && typeof app.fillAllGridSections === 'function') app.fillAllGridSections();
     const sg = window.__skillgrove;
     const boxes = sg.collections.boxById();
     const scope = sg.collections.scope();
@@ -1209,7 +1211,11 @@ async function openSkill(p, id) {
     await waitForSkillPanel(p, id);
     return;
   }
-  const found = await p.evaluate(id => !!document.querySelector('#gridView .tile[data-id="' + id + '"]'), id);
+  const found = await p.evaluate(id => {
+    const app = globalThis.SkillgroveApp;
+    if (app && typeof app.ensureGridSkill === 'function') app.ensureGridSkill(id);
+    return !!document.querySelector('#gridView .tile[data-id="' + id + '"]');
+  }, id);
   if (!found) {
     await p.evaluate(() => {
       const grid = document.getElementById('vGrid');
@@ -1221,6 +1227,8 @@ async function openSkill(p, id) {
     }, { timeout: 10000 });
   }
   await p.evaluate(id => {
+    const app = globalThis.SkillgroveApp;
+    if (app && typeof app.ensureGridSkill === 'function') app.ensureGridSkill(id);
     const tile = document.querySelector('#gridView .tile[data-id="' + id + '"]');
     if (!tile) throw new Error('no tile for ' + id);
     tile.click();
