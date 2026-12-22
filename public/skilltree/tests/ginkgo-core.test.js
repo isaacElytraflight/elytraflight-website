@@ -153,6 +153,41 @@ async function live(ctx) {
     await restored._ctx.close();
   });
 
+  await test('one failed Ginkgo script still falls back to Grid', async () => {
+    const p = await newPage(null, {
+      virtual: true,
+      viewport: { width: 1280, height: 800 },
+      failGinkgoFile: 'ginkgo-render-layout.js',
+      ui: { view: 'tree' }
+    });
+    await p.waitForFunction(() => window.__skillgrove && document.getElementById('gridView') && !document.getElementById('gridView').hidden, { timeout: 20000 });
+    const fallback = await p.evaluate(() => ({
+      ui: document.documentElement.dataset.ui || '',
+      live: typeof window.GinkgoLive,
+      render: typeof window.GinkgoRender,
+      executed: Array.from(document.scripts).map((node) => {
+        const src = node.getAttribute('src') || '';
+        const match = src.match(/ginkgo-[^/?#]+\.js/);
+        return match ? match[0] : '';
+      }).filter(Boolean),
+      stage: !!document.getElementById('ginkgoTree'),
+      gridOn: document.getElementById('gridView').hidden === false,
+      treeHidden: document.getElementById('treeView').hidden,
+      tiles: document.querySelectorAll('#gridView .tile').length,
+      savedView: (JSON.parse(localStorage.getItem('skilltree.ui.v1') || '{}') || {}).view
+    }));
+    assert.strictEqual(fallback.ui, '');
+    assert.strictEqual(fallback.live, 'undefined');
+    assert.strictEqual(fallback.render, 'undefined');
+    assert.deepStrictEqual(fallback.executed, ['ginkgo-override.js', 'ginkgo-icons.js', 'ginkgo-render-layout.js']);
+    assert.strictEqual(fallback.stage, false);
+    assert.strictEqual(fallback.gridOn, true, 'Grid mounts after one Ginkgo script fails');
+    assert.strictEqual(fallback.treeHidden, true);
+    assert.ok(fallback.tiles > 0, 'Grid tiles mount after one Ginkgo script fails');
+    assert.strictEqual(fallback.savedView, 'tree', 'one failed script does not overwrite the saved Tree preference');
+    await p._ctx.close();
+  });
+
   await test('ginkgo live tree draws saved progress and parks for a quiz', async () => {
     const seed = T({
       'lti-def': { tier: 4, history: [] },

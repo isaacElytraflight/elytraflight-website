@@ -32,6 +32,49 @@ function ginkgoAsset(file) {
   return file + '?v=0';
 }
 
+/* Execution order matches the live tree's module dependencies. Preload
+   starts the downloads together; the sequential script chain still runs
+   each file only after the previous file has executed. */
+const GINKGO_SCRIPT_FILES = [
+  'ginkgo-override.js',
+  'ginkgo-icons.js',
+  'ginkgo-render-layout.js',
+  'ginkgo-render-draw.js',
+  'ginkgo-render-labels.js',
+  'ginkgo-render-decor.js',
+  'ginkgo-render-snap.js',
+  'ginkgo-render.js',
+  'ginkgo-scale.js',
+  'ginkgo-live-core.js',
+  'ginkgo-live-camera.js',
+  'ginkgo-live-snap.js',
+  'ginkgo-live-input.js',
+  'ginkgo-live.js'
+];
+
+/**
+ * Insert preload links for the Ginkgo scripts. Each href is the same
+ * cache-busted URL the later `<script src>` uses, so the browser reuses
+ * one download. Skips a URL that is already preloaded.
+ * Inputs: ordered file names from `#ginkgoAssets`.
+ */
+function preloadGinkgoScripts(files) {
+  for (let i = 0; i < files.length; i++) {
+    const href = ginkgoAsset(files[i]);
+    if (document.querySelector('link[rel="preload"][as="script"][href="' + href + '"]')) continue;
+    const link = document.createElement('link');
+    link.rel = 'preload';
+    link.as = 'script';
+    link.href = href;
+    document.head.appendChild(link);
+  }
+}
+
+/**
+ * Load one Ginkgo script from its original cache-busted URL.
+ * Inputs: relative `file?v=` URL from `#ginkgoAssets`.
+ * Result: a promise that settles after the script executes, or rejects on error.
+ */
 function loadGinkgoScript(src) {
   return new Promise((resolve, reject) => {
     const script = document.createElement('script');
@@ -42,7 +85,16 @@ function loadGinkgoScript(src) {
   });
 }
 
+/**
+ * Load the Ginkgo scripts and `tree-shape.json`.
+ * Preload links start at this lazy boot point, after the stylesheet has
+ * already loaded. Scripts still execute in the current module order from
+ * the original sequential chain. A failed script rejects and later files
+ * are never inserted.
+ * Result: a promise for the parsed base tree shape.
+ */
 function loadGinkgoAssets() {
+  preloadGinkgoScripts(GINKGO_SCRIPT_FILES);
   const shapeUrl = ginkgoAsset('tree-shape.json');
   const scripts = loadGinkgoScript(ginkgoAsset('ginkgo-override.js'))
     .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-icons.js')))

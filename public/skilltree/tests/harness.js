@@ -901,6 +901,10 @@ function routeRequest(req, p, opts) {
       req.respond({ status: 404, contentType: 'text/plain', body: 'missing' });
       return;
     }
+    if (opts && opts.failGinkgoFile && url.indexOf(opts.failGinkgoFile) !== -1) {
+      req.respond({ status: 404, contentType: 'text/plain', body: 'missing' });
+      return;
+    }
     if (!(opts && opts.realTree)) {
       const served = serveFixture(req, p);
       if (served !== false) return;
@@ -1003,6 +1007,7 @@ function pageUrl(opts) {
  * seed is written to skilltree.progress.v1 before the load. opts.ui is skilltree.ui.v1.
  * opts.query is appended to BASE_URL. opts.failGinkgo
  * aborts Ginkgo scripts and tree-shape.json so the default view can fall back to Grid.
+ * opts.failGinkgoFile aborts one matching Ginkgo URL and leaves the rest alone.
  * Skills, collections, banks, and explainers are answered from tests/fixture/
  * unless opts.realTree is set, in which case those requests fall through to the
  * live server. The fixture is the small frozen bank; a check that needs the live
