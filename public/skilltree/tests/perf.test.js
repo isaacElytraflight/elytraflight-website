@@ -1725,6 +1725,46 @@ async function virtual(ctx) {
     await p._ctx.close();
   });
 
+  await test('muted first pan does not open an audio context', async () => {
+    const p = await newPage({ version: 1, skills: {}, musicOn: false }, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.evaluateOnNewDocument(() => {
+      const Orig = window.AudioContext || window.webkitAudioContext;
+      if (!Orig || Orig.__counting) return;
+      function CountingContext(...args) {
+        window.__audioStarts = (window.__audioStarts || 0) + 1;
+        return new Orig(...args);
+      }
+      CountingContext.prototype = Orig.prototype;
+      CountingContext.__counting = true;
+      window.AudioContext = CountingContext;
+      window.webkitAudioContext = CountingContext;
+    });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
+    const report = await p.evaluate(async () => {
+      const svg = document.getElementById('ginkgoTree');
+      const rect = svg.getBoundingClientRect();
+      const x0 = rect.left + rect.width * 0.45;
+      const y0 = rect.top + rect.height * 0.5;
+      svg.dispatchEvent(new PointerEvent('pointerdown', {
+        bubbles: true, cancelable: true, pointerId: 42, pointerType: 'mouse',
+        button: 0, buttons: 1, clientX: x0, clientY: y0
+      }));
+      svg.dispatchEvent(new PointerEvent('pointerup', {
+        bubbles: true, cancelable: true, pointerId: 42, pointerType: 'mouse',
+        button: 0, buttons: 0, clientX: x0, clientY: y0
+      }));
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      return {
+        audioStarts: window.__audioStarts || 0,
+        playing: !!(window.SkillgroveMusic && window.SkillgroveMusic.playing && window.SkillgroveMusic.playing())
+      };
+    });
+    assert.strictEqual(report.audioStarts, 0, JSON.stringify(report));
+    assert.strictEqual(report.playing, false, JSON.stringify(report));
+    await p._ctx.close();
+  });
+
   await test('course filter apply and restore keep hover and skip elementFromPoint', async () => {
     const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
     await p.waitForFunction(() => window.__skillgrove && window.GinkgoLive && window.GinkgoLive.stats().leaves > 8);
