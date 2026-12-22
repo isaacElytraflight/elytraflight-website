@@ -230,8 +230,12 @@
     if (!C.svg || !C.model || C.covered || !root.GinkgoRender) return;
     var world = C.svg.querySelector('#treeWorld');
     /* Cover cleared the size cache. Reuse the last painted box unless a
-       resize landed while the tree was hidden, so uncover does not flush
-       layout of every restored leaf just to read clientWidth. */
+       resize or skill-panel toggle landed while the tree was hidden, so
+       uncover does not flush layout of every restored leaf just to read
+       clientWidth. */
+    var dock = document.getElementById('panel');
+    var panelOpen = !!(dock && dock.classList.contains('open'));
+    if (C.panelOpenSeen !== null && C.panelOpenSeen !== panelOpen) C.resizeWhileCovered = true;
     if (!C.resizeWhileCovered && C.settledSize) {
       C.sizeCache = { w: C.settledSize.w, h: C.settledSize.h };
       if (C.settledHostH > 1) C.hostHeightCache = C.settledHostH;

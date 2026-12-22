@@ -2042,6 +2042,47 @@ async function virtual(ctx) {
     assert.strictEqual(profileOpen.running, 0, 'profile view has no running animation');
     await p.evaluate(() => document.getElementById('profileClose').click());
     await p.waitForFunction(() => window.__skillgrove.dom().parked === false && window.GinkgoLive.stats().leaves > 8);
+
+    await p.evaluate(() => document.getElementById('vGrid').click());
+    await p.waitForFunction(() => document.querySelectorAll('#gridView .tile').length > 0);
+    await p.evaluate(() => window.GinkgoLive.rebuildLayout());
+    const coveredRebuild = await p.evaluate(() => ({
+      covered: window.GinkgoLive.covered(),
+      world: !!document.getElementById('treeWorld'),
+      leaves: document.querySelectorAll('#treeWorld .leaf').length
+    }));
+    assert.strictEqual(coveredRebuild.covered, true);
+    assert.strictEqual(coveredRebuild.leaves, 0, JSON.stringify(coveredRebuild));
+    await p.evaluate(() => document.getElementById('vTree').click());
+    await p.waitForFunction(() => document.getElementById('treeWorld') && document.querySelectorAll('#treeWorld .leaf').length > 0);
+    const afterRebuild = await p.evaluate(() => ({
+      world: !!document.getElementById('treeWorld'),
+      leaves: document.querySelectorAll('#treeWorld .leaf').length,
+      covered: window.GinkgoLive.covered()
+    }));
+    assert.strictEqual(afterRebuild.world, true, JSON.stringify(afterRebuild));
+    assert.ok(afterRebuild.leaves > 0, JSON.stringify(afterRebuild));
+    assert.strictEqual(afterRebuild.covered, false);
+
+    await p.evaluate(() => {
+      const id = window.__skillgrove.playableIds()[0];
+      window.SkillgroveApp.selectSkill(id, false);
+    });
+    await p.waitForFunction(() => document.getElementById('panel').classList.contains('open'));
+    await p.evaluate(() => document.getElementById('vGrid').click());
+    await p.waitForFunction(() => document.querySelectorAll('#gridView .tile').length > 0);
+    await p.evaluate(() => document.getElementById('vTree').click());
+    await p.waitForFunction(() => document.getElementById('treeWorld') && document.querySelectorAll('#treeWorld .leaf').length > 0);
+    const afterPanel = await p.evaluate(() => {
+      const svg = document.getElementById('ginkgoTree');
+      return {
+        leaves: document.querySelectorAll('#treeWorld .leaf').length,
+        width: svg ? svg.clientWidth : 0,
+        panel: document.getElementById('panel').classList.contains('open')
+      };
+    });
+    assert.ok(afterPanel.leaves > 0, JSON.stringify(afterPanel));
+    assert.ok(afterPanel.width > 0, JSON.stringify(afterPanel));
     await p._ctx.close();
   });
 

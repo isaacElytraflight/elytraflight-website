@@ -380,7 +380,7 @@ function ensureGridSkill(id) {
   for (let i = 0; i < tiles.length; i++) {
     if (tiles[i].offsetParent) return tiles[i];
   }
-  return tiles[0] || null;
+  return null;
 }
 
 /** Fill the next unfilled in-focus chapter so Tab can keep moving through tiles. */

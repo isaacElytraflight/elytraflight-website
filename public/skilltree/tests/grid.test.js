@@ -338,6 +338,15 @@ async function lazy(ctx) {
       return { id: id, found: !!(tile && tile.dataset.id === id) };
     });
     assert.strictEqual(jumped.found, true, 'jump-to-skill mounts the target tile');
+    const hiddenJump = await p.evaluate(() => {
+      const boxes = window.__skillgrove.collections.skillToBoxes() || {};
+      const inCourse = new Set(window.__skillgrove.collections.getBoxDescendantSkills('ee105-ucb') || []);
+      const hiddenId = Object.keys(boxes).find(id => !inCourse.has(id));
+      const tile = hiddenId ? window.SkillgroveApp.ensureGridSkill(hiddenId) : 'missing';
+      return { hiddenId: hiddenId, tile: tile && tile.dataset ? tile.dataset.id : tile };
+    });
+    assert.ok(hiddenJump.hiddenId, 'the fixture has a skill outside the EE 105 filter');
+    assert.strictEqual(hiddenJump.tile, null, 'a filtered-out skill does not return a hidden tile');
     await p.evaluate(() => document.getElementById('vTree').click());
     await p.waitForFunction(() => document.getElementById('gridView').hidden === true);
     const closed = await p.evaluate(() => ({

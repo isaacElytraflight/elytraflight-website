@@ -902,14 +902,37 @@
     var parked = C.parkedWorld;
     C.parkedWorld = null;
     C.parkedLeaves = null;
-    if (!parked || !parked.node || !C.svg) return;
-    if (C.svg.querySelector('#treeWorld')) return;
-    if (!parked.parent || (parked.parent !== C.svg && !C.svg.contains(parked.parent))) return;
-    var next = parked.next && parked.next.parentNode === parked.parent ? parked.next : null;
-    parked.parent.insertBefore(parked.node, next);
-    if (root.GinkgoRender && root.GinkgoRender.invalidateWorldIndex) {
-      root.GinkgoRender.invalidateWorldIndex(parked.node);
+    if (!C.svg) return;
+    if (C.svg.querySelector('#treeWorld')) {
+      C.worldDropped = false;
+      return;
     }
+    if (!parked || !parked.node) {
+      ensureLiveWorld();
+      return;
+    }
+    if (parked && parked.parent && (parked.parent === C.svg || parked.parent === C.camera || C.svg.contains(parked.parent))) {
+      var next = parked.next && parked.next.parentNode === parked.parent ? parked.next : null;
+      parked.parent.insertBefore(parked.node, next);
+      C.worldDropped = false;
+      if (root.GinkgoRender && root.GinkgoRender.invalidateWorldIndex) {
+        root.GinkgoRender.invalidateWorldIndex(parked.node);
+      }
+      return;
+    }
+    ensureLiveWorld();
+  }
+
+  /** Recreate an empty `#treeWorld` after a covered relayout dropped the parked node. */
+  function ensureLiveWorld() {
+    if (!C.svg || C.svg.querySelector('#treeWorld')) return;
+    /* A fresh node has no ident stamp, so the next paint rebuilds the twigs. */
+    var world = document.createElementNS(C.NS, 'g');
+    world.setAttribute('id', 'treeWorld');
+    C.world = world;
+    if (C.camera) C.camera.insertBefore(world, C.links || null);
+    else C.svg.appendChild(world);
+    C.worldDropped = false;
   }
 
   C.showTarget = showTarget;
