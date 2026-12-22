@@ -277,13 +277,13 @@
       document.removeEventListener('keydown', go, true);
       musicArmed = false;
       /* Mouse pointerdown grants transient activation. pointerup does not
-         renew it, so unlock the context on the gesture itself when music
-         will actually play, and keep the music.js download plus graph
-         build off the first pan frames. Muted sound or music skips the
+         renew it, so unlock the shared context on the gesture itself when
+         sound is on. Quiz prime runs after the runtime await, and a later
+         music start also resumes this context. Keep the music.js download
+         plus graph build off the first pan frames. Muted sound skips the
          unlock so a first click does not open an unused AudioContext. */
       const soundOn = typeof app.soundPrefOn !== 'function' || app.soundPrefOn();
-      const musicOn = !app.progress || app.progress.musicOn !== false;
-      if (soundOn && musicOn && typeof app.ensureAudio === 'function') app.ensureAudio();
+      if (soundOn && typeof app.ensureAudio === 'function') app.ensureAudio();
       const startMusic = function () {
         load('music').then(function () {
           if (root.SkillgroveMusic && typeof root.SkillgroveMusic.noteGesture === 'function') {
