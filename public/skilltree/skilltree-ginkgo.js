@@ -66,13 +66,27 @@ function fetchGinkgoScript(src) {
 
 /**
  * Run fetched Ginkgo source as a classic script, in call order.
+ * A blob URL keeps native script compilation; inline text delayed later frames.
  * Inputs: source text and the file name recorded on the tag.
+ * Result: a promise that settles after the script executes.
  */
 function runGinkgoScript(source, file) {
-  const script = document.createElement('script');
-  script.dataset.ginkgoFile = file;
-  script.textContent = source;
-  document.body.appendChild(script);
+  return new Promise((resolve, reject) => {
+    const blobUrl = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+    const script = document.createElement('script');
+    script.async = false;
+    script.dataset.ginkgoFile = file;
+    script.src = blobUrl;
+    script.onload = () => {
+      URL.revokeObjectURL(blobUrl);
+      resolve();
+    };
+    script.onerror = () => {
+      URL.revokeObjectURL(blobUrl);
+      reject(new Error(file));
+    };
+    document.body.appendChild(script);
+  });
 }
 
 /**
@@ -87,7 +101,7 @@ async function loadGinkgoScripts(files) {
   pending.forEach(promise => { promise.catch(() => {}); });
   for (let i = 0; i < files.length; i++) {
     const source = await pending[i];
-    runGinkgoScript(source, files[i]);
+    await runGinkgoScript(source, files[i]);
   }
 }
 
