@@ -192,6 +192,10 @@ async function boot(ctx) {
         'ginkgo-render-snap.js',
         'ginkgo-render.js',
         'ginkgo-scale.js',
+        'ginkgo-live-core.js',
+        'ginkgo-live-camera.js',
+        'ginkgo-live-snap.js',
+        'ginkgo-live-input.js',
         'ginkgo-live.js'
       ];
       const seen = performance.getEntriesByType('resource')

@@ -367,8 +367,9 @@ class LiveTreeTests(unittest.TestCase):
         self.assertIn("requiredLength", by_file["public/skilltree/ginkgo-render-layout.js"])
         self.assertIn("layout", by_file["public/skilltree/ginkgo-render-layout.js"])
         self.assertIn("draw", by_file["public/skilltree/ginkgo-render.js"])
-        self.assertIn("hitAt", by_file["public/skilltree/ginkgo-live.js"])
-        self.assertIn("frameScope", by_file["public/skilltree/ginkgo-live.js"])
+        self.assertIn("hitAt", by_file["public/skilltree/ginkgo-live-input.js"])
+        self.assertIn("frameScope", by_file["public/skilltree/ginkgo-live-camera.js"])
+        self.assertIn("start", by_file["public/skilltree/ginkgo-live.js"])
         self.assertIn("decorativePlan", by_file["public/skilltree/ginkgo-render-decor.js"])
         self.assertIn("ensurePanBitmap", by_file["public/skilltree/ginkgo-render-snap.js"])
         self.assertIn("leafSymbols", by_file["public/skilltree/ginkgo-render-draw.js"])
@@ -404,8 +405,8 @@ class LiveTreeTests(unittest.TestCase):
             [
                 "bash",
                 os.path.join(HERE, "context_pack.sh"),
-                "public/skilltree/ginkgo-live.js:hitAt",
-                "frameScope",
+                "public/skilltree/ginkgo-live-input.js:hitAt",
+                "public/skilltree/ginkgo-live-camera.js:frameScope",
                 "fitSearchTarget",
             ],
             check=False,
@@ -433,9 +434,9 @@ class LiveTreeTests(unittest.TestCase):
             capture_output=True,
         )
         self.assertEqual(lookup.returncode, 0, lookup.stderr)
-        self.assertIn("public/skilltree/ginkgo-live.js\thitAt\t", lookup.stdout)
+        self.assertIn("public/skilltree/ginkgo-live-input.js\thitAt\t", lookup.stdout)
         self.assertIn("public/skilltree/ginkgo-render-decor.js\tdecorativePlan\t", lookup.stdout)
-        self.assertRegex(lookup.stdout, r"ginkgo-live\.js\thitAt\tfunction\t\d+\t\d+\t.+")
+        self.assertRegex(lookup.stdout, r"ginkgo-live-input\.js\thitAt\tfunction\t\d+\t\d+\t.+")
         self.assertIn("index_symbols: no symbol for #ginkgoTree", lookup.stderr)
 
 

@@ -53,6 +53,10 @@ function loadGinkgoAssets() {
     .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-render-snap.js')))
     .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-render.js')))
     .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-scale.js')))
+    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-live-core.js')))
+    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-live-camera.js')))
+    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-live-snap.js')))
+    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-live-input.js')))
     .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-live.js')));
   const boot = window.__skillgroveBoot;
   const shapePromise = (boot && boot.treeShape)
