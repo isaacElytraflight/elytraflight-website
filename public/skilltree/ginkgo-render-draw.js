@@ -1487,13 +1487,55 @@
   /* CSS owns the float so an idle tree does not schedule a rAF every frame.
      The editor page does not load skilltree.css, so the renderer injects the
      same rules once. Phase is a custom property set on each spark. */
+  /* Rise and fade follow the old 1.7s life. Sway keeps the old 420ms sine,
+     whose period is 2π·420ms, so the two motions stay independent. */
+  var SPARKLE_LIFE_MS = 1700;
+  var SPARKLE_SWAY_MS = 420 * Math.PI * 2;
+
+  function sparkleRiseStops() {
+    var stops = [];
+    for (var i = 0; i <= 16; i++) {
+      var life = i / 16;
+      var alpha = Math.sin(life * Math.PI);
+      var dy = -4 - life * 26;
+      stops.push((life * 100).toFixed(2) + '%{opacity:' + alpha.toFixed(3) +
+        ';transform:translate(-3.5px,' + dy.toFixed(2) + 'px)}');
+    }
+    return stops.join('');
+  }
+
+  function sparkleWaveStops() {
+    var stops = [];
+    for (var i = 0; i <= 16; i++) {
+      var turn = i / 16;
+      stops.push((turn * 100).toFixed(2) + '%{--sparkle-wave:' + Math.sin(turn * Math.PI * 2).toFixed(4) + '}');
+    }
+    return stops.join('');
+  }
+
   function ensureSparkleStyle() {
     if (typeof document === 'undefined' || document.getElementById('ginkgoSparkleStyle')) return;
     var style = document.createElement('style');
     style.id = 'ginkgoSparkleStyle';
+    var life = (SPARKLE_LIFE_MS / 1000) + 's';
+    var sway = (SPARKLE_SWAY_MS / 1000) + 's';
     /* Deltas are relative to the image origin x=0,y=-16. The old rAF loop
-       wrote absolute x/y, so the CSS path has to subtract that origin. */
-    style.textContent = '.bud-sparkle{transform-box:fill-box;transform-origin:center;animation:ginkgo-bud-sparkle 1.7s linear infinite;animation-delay:calc(var(--sparkle-phase,0) * -1.7s)}.sparkle-held .bud-sparkle,.sparkle-paused .bud-sparkle{animation-play-state:paused}@keyframes ginkgo-bud-sparkle{0%{opacity:0;transform:translate(-3.5px,-4px)}50%{opacity:1;transform:translate(1.5px,-17px)}100%{opacity:0;transform:translate(-3.5px,-30px)}}@media (prefers-reduced-motion:reduce){.bud-sparkle{animation:none}}';
+       wrote absolute x/y, so the CSS path has to subtract that origin.
+       Sway lives on a wrapper so it can keep its own period while the
+       image rises and fades. Amplitude grows from 2px to 6px across life. */
+    style.textContent =
+      '@property --sparkle-amp{syntax:"<number>";inherits:true;initial-value:2}' +
+      '@property --sparkle-wave{syntax:"<number>";inherits:false;initial-value:0}' +
+      '.bud-sparkle-sway{animation:ginkgo-bud-amp ' + life + ' linear infinite,ginkgo-bud-wave ' + sway + ' linear infinite;' +
+      'animation-delay:calc(var(--sparkle-phase,0) * -' + life + '),calc(var(--sparkle-phase,0) * -' + sway + ');' +
+      'transform:translateX(calc(var(--sparkle-amp) * var(--sparkle-wave) * 1px))}' +
+      '.bud-sparkle{transform-box:fill-box;transform-origin:center;animation:ginkgo-bud-sparkle ' + life + ' linear infinite;' +
+      'animation-delay:calc(var(--sparkle-phase,0) * -' + life + ')}' +
+      '.sparkle-held .bud-sparkle,.sparkle-held .bud-sparkle-sway,.sparkle-paused .bud-sparkle,.sparkle-paused .bud-sparkle-sway{animation-play-state:paused}' +
+      '@keyframes ginkgo-bud-sparkle{' + sparkleRiseStops() + '}' +
+      '@keyframes ginkgo-bud-amp{0%{--sparkle-amp:2}100%{--sparkle-amp:6}}' +
+      '@keyframes ginkgo-bud-wave{' + sparkleWaveStops() + '}' +
+      '@media (prefers-reduced-motion:reduce){.bud-sparkle,.bud-sparkle-sway{animation:none}}';
     (document.head || document.documentElement).appendChild(style);
   }
 
@@ -1517,9 +1559,22 @@
     setSparkleClass('sparkle-held', false);
     setSparkleClass('sparkle-paused', false);
     if (typeof document === 'undefined') return;
-    var groups = document.querySelectorAll('#tree .bud-sparkles');
-    for (var i = 0; i < groups.length; i++) {
-      if (groups[i].parentNode) groups[i].parentNode.removeChild(groups[i]);
+    /* The live page mounts #ginkgoTree. The editor still mounts #tree.
+       Prefer the SVG syncSparkles already stored so a hidden tab drops
+       the sparkle nodes instead of leaving the CSS animations running. */
+    var roots = [];
+    if (sparkle.svg) roots.push(sparkle.svg);
+    else {
+      var live = document.getElementById('ginkgoTree');
+      var editor = document.getElementById('tree');
+      if (live) roots.push(live);
+      if (editor && editor !== live) roots.push(editor);
+    }
+    for (var r = 0; r < roots.length; r++) {
+      var groups = roots[r].querySelectorAll('.bud-sparkles');
+      for (var i = 0; i < groups.length; i++) {
+        if (groups[i].parentNode) groups[i].parentNode.removeChild(groups[i]);
+      }
     }
   }
 
@@ -1631,6 +1686,10 @@
     var seed = C.hashString(key) / 4294967296;
     for (var i = 0; i < 4; i++) {
       var phase = (seed + i * 0.23) % 1;
+      var sway = C.svgEl('g', {
+        class: 'bud-sparkle-sway',
+        'pointer-events': 'none'
+      });
       var dot = C.svgEl('image', {
         class: 'bud-sparkle',
         'data-phase': phase.toFixed(4),
@@ -1642,8 +1701,10 @@
         opacity: '0',
         'pointer-events': 'none'
       });
+      if (sway.style) sway.style.setProperty('--sparkle-phase', phase.toFixed(4));
       if (dot.style) dot.style.setProperty('--sparkle-phase', phase.toFixed(4));
-      group.appendChild(dot);
+      sway.appendChild(dot);
+      group.appendChild(sway);
     }
     leaf.appendChild(group);
     return group;

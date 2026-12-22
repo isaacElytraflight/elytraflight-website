@@ -1589,6 +1589,91 @@ async function virtual(ctx) {
     await p._ctx.close();
   });
 
+  await test('hidden tab tears down live sparkles and visible tab restores them', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoRender && window.GinkgoRender.sparkleRunning());
+    const report = await p.evaluate(() => {
+      const proto = Document.prototype;
+      const previous = Object.getOwnPropertyDescriptor(proto, 'hidden');
+      let forced = true;
+      Object.defineProperty(proto, 'hidden', { configurable: true, get() { return forced; } });
+      const before = document.querySelectorAll('#ginkgoTree .bud-sparkle').length;
+      document.dispatchEvent(new Event('visibilitychange'));
+      const sparkleAnims = document.getAnimations().filter((anim) => {
+        const target = anim.effect && anim.effect.target;
+        return target && target.classList && (target.classList.contains('bud-sparkle') || target.classList.contains('bud-sparkle-sway'));
+      });
+      const torn = {
+        hidden: document.hidden,
+        running: window.GinkgoRender.sparkleRunning(),
+        reason: window.GinkgoRender.sparkleReason(),
+        dots: document.querySelectorAll('#ginkgoTree .bud-sparkle').length,
+        runningAnims: sparkleAnims.filter((anim) => anim.playState === 'running').length
+      };
+      forced = false;
+      document.dispatchEvent(new Event('visibilitychange'));
+      const back = {
+        hidden: document.hidden,
+        running: window.GinkgoRender.sparkleRunning(),
+        dots: document.querySelectorAll('#ginkgoTree .bud-sparkle').length
+      };
+      if (previous) Object.defineProperty(proto, 'hidden', previous);
+      else delete proto.hidden;
+      return { before, torn, back };
+    });
+    assert.ok(report.before > 0, JSON.stringify(report));
+    assert.strictEqual(report.torn.hidden, true, JSON.stringify(report));
+    assert.strictEqual(report.torn.running, false, JSON.stringify(report));
+    assert.strictEqual(report.torn.reason, 'hidden', JSON.stringify(report));
+    assert.strictEqual(report.torn.dots, 0, JSON.stringify(report));
+    assert.strictEqual(report.torn.runningAnims, 0, JSON.stringify(report));
+    assert.strictEqual(report.back.hidden, false, JSON.stringify(report));
+    assert.strictEqual(report.back.running, true, JSON.stringify(report));
+    assert.ok(report.back.dots > 0, JSON.stringify(report));
+    await p._ctx.close();
+  });
+
+  await test('sparkle CSS keeps side sway and a sine fade', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.GinkgoRender && window.GinkgoRender.sparkleRunning());
+    const report = await p.evaluate(async () => {
+      const style = document.getElementById('ginkgoSparkleStyle');
+      const css = style ? style.textContent : '';
+      const fade = css.match(/@keyframes ginkgo-bud-sparkle\{([^@]+)\}/);
+      const wave = css.match(/@keyframes ginkgo-bud-wave\{([^@]+)\}/);
+      const fadeText = fade ? fade[1] : '';
+      const waveText = wave ? wave[1] : '';
+      const quarter = fadeText.match(/25\.00%\{opacity:([0-9.]+)/);
+      const mid = fadeText.match(/50\.00%\{opacity:([0-9.]+)/);
+      const node = document.querySelector('#ginkgoTree .bud-sparkle');
+      const sway = node && node.parentNode;
+      const left0 = sway ? sway.getBoundingClientRect().left : 0;
+      await new Promise((resolve) => setTimeout(resolve, 320));
+      const left1 = sway ? sway.getBoundingClientRect().left : 0;
+      return {
+        css: !!style,
+        quarter: quarter ? Number(quarter[1]) : null,
+        mid: mid ? Number(mid[1]) : null,
+        fadeStops: (fadeText.match(/%\{opacity:/g) || []).length,
+        waveHasNeg: /--sparkle-wave:-/.test(waveText),
+        waveHasPos: /--sparkle-wave:0\.[1-9]/.test(waveText),
+        swayClass: !!(sway && sway.classList && sway.classList.contains('bud-sparkle-sway')),
+        leftDelta: Math.abs(left1 - left0),
+        running: window.GinkgoRender.sparkleRunning()
+      };
+    });
+    assert.strictEqual(report.css, true, JSON.stringify(report));
+    assert.ok(report.fadeStops >= 9, JSON.stringify(report));
+    assert.ok(Math.abs(report.quarter - Math.sin(Math.PI / 4)) < 0.02, JSON.stringify(report));
+    assert.ok(Math.abs(report.mid - 1) < 0.02, JSON.stringify(report));
+    assert.strictEqual(report.waveHasNeg, true, JSON.stringify(report));
+    assert.strictEqual(report.waveHasPos, true, JSON.stringify(report));
+    assert.strictEqual(report.swayClass, true, JSON.stringify(report));
+    assert.ok(report.leftDelta > 0.2, 'sparkle sway did not move sideways: ' + JSON.stringify(report));
+    assert.strictEqual(report.running, true, JSON.stringify(report));
+    await p._ctx.close();
+  });
+
   await test('pan and hover skip elementFromPoint and keep the leaf cursor', async () => {
     const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
     await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats().leaves > 8);
