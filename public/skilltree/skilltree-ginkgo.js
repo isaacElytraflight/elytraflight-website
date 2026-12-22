@@ -32,8 +32,9 @@ function ginkgoAsset(file) {
   return file + '?v=0';
 }
 
-/* Execution order matches the live tree's module dependencies. Downloads
-   start together; each file runs only after the previous file has executed. */
+/* Execution order matches the live tree's module dependencies. Preload
+   starts the downloads together; the sequential script chain still runs
+   each file only after the previous file has executed. */
 const GINKGO_SCRIPT_FILES = [
   'ginkgo-override.js',
   'ginkgo-icons.js',
@@ -52,67 +53,63 @@ const GINKGO_SCRIPT_FILES = [
 ];
 
 /**
- * Fetch one cache-busted Ginkgo script. Uses BASE_URL so a nested profile
- * path still hits `/skilltree/`.
- * Inputs: relative `file?v=` URL from `#ginkgoAssets`.
- * Result: a promise for the script source text.
+ * Insert preload links for the Ginkgo scripts. Each href is the same
+ * cache-busted URL the later `<script src>` uses, so the browser reuses
+ * one download. Skips a URL that is already preloaded.
+ * Inputs: ordered file names from `#ginkgoAssets`.
  */
-function fetchGinkgoScript(src) {
-  return fetch(app.BASE_URL + src).then(res => {
-    if (!res.ok) throw new Error(src);
-    return res.text();
-  });
+function preloadGinkgoScripts(files) {
+  for (let i = 0; i < files.length; i++) {
+    const href = ginkgoAsset(files[i]);
+    if (document.querySelector('link[rel="preload"][as="script"][href="' + href + '"]')) continue;
+    const link = document.createElement('link');
+    link.rel = 'preload';
+    link.as = 'script';
+    link.href = href;
+    document.head.appendChild(link);
+  }
 }
 
 /**
- * Run fetched Ginkgo source as a classic script, in call order.
- * A blob URL keeps native script compilation; inline text delayed later frames.
- * Inputs: source text and the file name recorded on the tag.
- * Result: a promise that settles after the script executes.
+ * Load one Ginkgo script from its original cache-busted URL.
+ * Inputs: relative `file?v=` URL from `#ginkgoAssets`.
+ * Result: a promise that settles after the script executes, or rejects on error.
  */
-function runGinkgoScript(source, file) {
+function loadGinkgoScript(src) {
   return new Promise((resolve, reject) => {
-    const blobUrl = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
     const script = document.createElement('script');
-    script.async = false;
-    script.dataset.ginkgoFile = file;
-    script.src = blobUrl;
-    script.onload = () => {
-      URL.revokeObjectURL(blobUrl);
-      resolve();
-    };
-    script.onerror = () => {
-      URL.revokeObjectURL(blobUrl);
-      reject(new Error(file));
-    };
+    script.src = src;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error(src));
     document.body.appendChild(script);
   });
 }
 
 /**
- * Download the Ginkgo scripts in parallel and execute them in `files` order.
- * A failed fetch rejects with its URL and skips every later file, matching
- * the old chain that never inserted the rest.
- * Inputs: ordered file names from `#ginkgoAssets`.
- * Result: a promise that resolves after the last script executes.
- */
-async function loadGinkgoScripts(files) {
-  const pending = files.map(file => fetchGinkgoScript(ginkgoAsset(file)));
-  pending.forEach(promise => { promise.catch(() => {}); });
-  for (let i = 0; i < files.length; i++) {
-    const source = await pending[i];
-    await runGinkgoScript(source, files[i]);
-  }
-}
-
-/**
  * Load the Ginkgo scripts and `tree-shape.json`.
- * Scripts download in parallel and execute in the current module order.
+ * Preload links start at this lazy boot point, after the stylesheet has
+ * already loaded. Scripts still execute in the current module order from
+ * the original sequential chain. A failed script rejects and later files
+ * are never inserted.
  * Result: a promise for the parsed base tree shape.
  */
 function loadGinkgoAssets() {
+  preloadGinkgoScripts(GINKGO_SCRIPT_FILES);
   const shapeUrl = ginkgoAsset('tree-shape.json');
-  const scripts = loadGinkgoScripts(GINKGO_SCRIPT_FILES);
+  const scripts = loadGinkgoScript(ginkgoAsset('ginkgo-override.js'))
+    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-icons.js')))
+    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-render-layout.js')))
+    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-render-draw.js')))
+    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-render-labels.js')))
+    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-render-decor.js')))
+    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-render-snap.js')))
+    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-render.js')))
+    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-scale.js')))
+    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-live-core.js')))
+    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-live-camera.js')))
+    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-live-snap.js')))
+    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-live-input.js')))
+    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-live.js')));
   const boot = window.__skillgroveBoot;
   const shapePromise = (boot && boot.treeShape)
     ? boot.treeShape.catch(() => fetch(app.BASE_URL + shapeUrl).then(res => {

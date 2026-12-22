@@ -165,7 +165,11 @@ async function live(ctx) {
       ui: document.documentElement.dataset.ui || '',
       live: typeof window.GinkgoLive,
       render: typeof window.GinkgoRender,
-      executed: Array.from(document.querySelectorAll('script[data-ginkgo-file]')).map((node) => node.dataset.ginkgoFile),
+      executed: Array.from(document.scripts).map((node) => {
+        const src = node.getAttribute('src') || '';
+        const match = src.match(/ginkgo-[^/?#]+\.js/);
+        return match ? match[0] : '';
+      }).filter(Boolean),
       stage: !!document.getElementById('ginkgoTree'),
       gridOn: document.getElementById('gridView').hidden === false,
       treeHidden: document.getElementById('treeView').hidden,
@@ -175,7 +179,7 @@ async function live(ctx) {
     assert.strictEqual(fallback.ui, '');
     assert.strictEqual(fallback.live, 'undefined');
     assert.strictEqual(fallback.render, 'undefined');
-    assert.deepStrictEqual(fallback.executed, ['ginkgo-override.js', 'ginkgo-icons.js']);
+    assert.deepStrictEqual(fallback.executed, ['ginkgo-override.js', 'ginkgo-icons.js', 'ginkgo-render-layout.js']);
     assert.strictEqual(fallback.stage, false);
     assert.strictEqual(fallback.gridOn, true, 'Grid mounts after one Ginkgo script fails');
     assert.strictEqual(fallback.treeHidden, true);
