@@ -32,32 +32,73 @@ function ginkgoAsset(file) {
   return file + '?v=0';
 }
 
-function loadGinkgoScript(src) {
-  return new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = src;
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error(src));
-    document.body.appendChild(script);
+/* Execution order matches the live tree's module dependencies. Downloads
+   start together; each file runs only after the previous file has executed. */
+const GINKGO_SCRIPT_FILES = [
+  'ginkgo-override.js',
+  'ginkgo-icons.js',
+  'ginkgo-render-layout.js',
+  'ginkgo-render-draw.js',
+  'ginkgo-render-labels.js',
+  'ginkgo-render-decor.js',
+  'ginkgo-render-snap.js',
+  'ginkgo-render.js',
+  'ginkgo-scale.js',
+  'ginkgo-live-core.js',
+  'ginkgo-live-camera.js',
+  'ginkgo-live-snap.js',
+  'ginkgo-live-input.js',
+  'ginkgo-live.js'
+];
+
+/**
+ * Fetch one cache-busted Ginkgo script. Uses BASE_URL so a nested profile
+ * path still hits `/skilltree/`.
+ * Inputs: relative `file?v=` URL from `#ginkgoAssets`.
+ * Result: a promise for the script source text.
+ */
+function fetchGinkgoScript(src) {
+  return fetch(app.BASE_URL + src).then(res => {
+    if (!res.ok) throw new Error(src);
+    return res.text();
   });
 }
 
+/**
+ * Run fetched Ginkgo source as a classic script, in call order.
+ * Inputs: source text and the file name recorded on the tag.
+ */
+function runGinkgoScript(source, file) {
+  const script = document.createElement('script');
+  script.dataset.ginkgoFile = file;
+  script.textContent = source;
+  document.body.appendChild(script);
+}
+
+/**
+ * Download the Ginkgo scripts in parallel and execute them in `files` order.
+ * A failed fetch rejects with its URL and skips every later file, matching
+ * the old chain that never inserted the rest.
+ * Inputs: ordered file names from `#ginkgoAssets`.
+ * Result: a promise that resolves after the last script executes.
+ */
+async function loadGinkgoScripts(files) {
+  const pending = files.map(file => fetchGinkgoScript(ginkgoAsset(file)));
+  pending.forEach(promise => { promise.catch(() => {}); });
+  for (let i = 0; i < files.length; i++) {
+    const source = await pending[i];
+    runGinkgoScript(source, files[i]);
+  }
+}
+
+/**
+ * Load the Ginkgo scripts and `tree-shape.json`.
+ * Scripts download in parallel and execute in the current module order.
+ * Result: a promise for the parsed base tree shape.
+ */
 function loadGinkgoAssets() {
   const shapeUrl = ginkgoAsset('tree-shape.json');
-  const scripts = loadGinkgoScript(ginkgoAsset('ginkgo-override.js'))
-    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-icons.js')))
-    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-render-layout.js')))
-    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-render-draw.js')))
-    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-render-labels.js')))
-    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-render-decor.js')))
-    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-render-snap.js')))
-    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-render.js')))
-    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-scale.js')))
-    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-live-core.js')))
-    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-live-camera.js')))
-    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-live-snap.js')))
-    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-live-input.js')))
-    .then(() => loadGinkgoScript(ginkgoAsset('ginkgo-live.js')));
+  const scripts = loadGinkgoScripts(GINKGO_SCRIPT_FILES);
   const boot = window.__skillgroveBoot;
   const shapePromise = (boot && boot.treeShape)
     ? boot.treeShape.catch(() => fetch(app.BASE_URL + shapeUrl).then(res => {

@@ -179,33 +179,61 @@ async function boot(ctx) {
   });
 
   await test('ginkgo scripts execute in template order', async () => {
+    const names = [
+      'ginkgo-override.js',
+      'ginkgo-icons.js',
+      'ginkgo-render-layout.js',
+      'ginkgo-render-draw.js',
+      'ginkgo-render-labels.js',
+      'ginkgo-render-decor.js',
+      'ginkgo-render-snap.js',
+      'ginkgo-render.js',
+      'ginkgo-scale.js',
+      'ginkgo-live-core.js',
+      'ginkgo-live-camera.js',
+      'ginkgo-live-snap.js',
+      'ginkgo-live-input.js',
+      'ginkgo-live.js'
+    ];
     const p = await newPage(null, { virtual: true, realTree: true });
-    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoRender && window.GinkgoScale);
-    const order = await p.evaluate(() => {
-      const names = [
-        'ginkgo-override.js',
-        'ginkgo-icons.js',
-        'ginkgo-render-layout.js',
-        'ginkgo-render-draw.js',
-        'ginkgo-render-labels.js',
-        'ginkgo-render-decor.js',
-        'ginkgo-render-snap.js',
-        'ginkgo-render.js',
-        'ginkgo-scale.js',
-        'ginkgo-live-core.js',
-        'ginkgo-live-camera.js',
-        'ginkgo-live-snap.js',
-        'ginkgo-live-input.js',
-        'ginkgo-live.js'
-      ];
-      const seen = performance.getEntriesByType('resource')
-        .map((entry) => entry.name)
-        .filter((url) => names.some((name) => url.indexOf(name) !== -1));
-      return names.map((name) => seen.findIndex((url) => url.indexOf(name) !== -1));
+    await p.evaluateOnNewDocument((scriptNames) => {
+      window.__ginkgoExecOrder = [];
+      const observer = new MutationObserver((records) => {
+        for (const record of records) {
+          for (const node of record.addedNodes) {
+            if (!node || node.tagName !== 'SCRIPT') continue;
+            const file = node.dataset && node.dataset.ginkgoFile;
+            if (file && scriptNames.indexOf(file) !== -1) window.__ginkgoExecOrder.push(file);
+          }
+        }
+      });
+      observer.observe(document, { childList: true, subtree: true });
+    }, names);
+    const requestStarts = [];
+    p.on('request', (req) => {
+      const url = req.url();
+      const hit = names.find((name) => url.indexOf(name) !== -1);
+      if (hit) requestStarts.push({ name: hit, at: Date.now() });
     });
-    for (let i = 1; i < order.length; i++) {
-      assert.ok(order[i] > order[i - 1] && order[i - 1] >= 0, 'ginkgo script order ' + JSON.stringify(order));
-    }
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoRender && window.GinkgoScale);
+    const report = await p.evaluate((scriptNames) => {
+      const resources = performance.getEntriesByType('resource');
+      const present = scriptNames.filter((name) => resources.some((item) => item.name.indexOf(name) !== -1));
+      return {
+        execOrder: window.__ginkgoExecOrder || [],
+        scriptCount: present.length
+      };
+    }, names);
+    const startTimes = requestStarts.map((item) => item.at);
+    report.startSpanMs = startTimes.length ? Math.max.apply(null, startTimes) - Math.min.apply(null, startTimes) : 0;
+    report.requestCount = requestStarts.length;
+    assert.deepStrictEqual(report.execOrder, names, 'ginkgo scripts execute in template order');
+    assert.strictEqual(report.scriptCount, names.length, 'every ginkgo script is requested');
+    assert.strictEqual(report.requestCount, names.length, 'every ginkgo script starts one download');
+    /* Sequential inserts wait for each load, so 14 local round-trips spread
+       starts far apart. Parallel inserts start the whole set together. */
+    assert.ok(report.startSpanMs < 50, 'ginkgo scripts download in parallel ' + JSON.stringify(report));
     await p.reload({ waitUntil: 'domcontentloaded' });
     await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
     const again = await p.evaluate(() => !!(window.GinkgoRender && window.GinkgoScale && window.GinkgoLive.stats().leaves > 8));
