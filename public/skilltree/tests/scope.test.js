@@ -591,6 +591,8 @@ async function picker(ctx) {
     await p.evaluate(() => document.getElementById('vGrid').click());
     await sleep(200);
     const grid = await p.evaluate(() => {
+      const app = globalThis.SkillgroveApp;
+      if (app && typeof app.fillAllGridSections === 'function') app.fillAllGridSections();
       const tiles = [...document.querySelectorAll('#gridView .tile[data-id="bode"]')];
       return {
         copies: tiles.length,

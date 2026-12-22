@@ -150,6 +150,8 @@ async function focus(ctx) {
     const p = await newPage();
     await openGrid(p, '?skill=bode&focus=me132');
     await p.waitForFunction(() => {
+      const app = globalThis.SkillgroveApp;
+      if (app && typeof app.fillAllGridSections === 'function') app.fillAllGridSections();
       const vis = [...document.querySelectorAll('#gridView .tile[data-id="bode"]')].find(t => t.offsetParent);
       if (!vis) return false;
       const grid = document.getElementById('gridView').getBoundingClientRect();
