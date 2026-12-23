@@ -189,7 +189,7 @@
    */
   function fillPanView() {
     if (!C.svg || !C.model || C.covered || !root.GinkgoRender || !root.GinkgoRender.fillPanView) return;
-    if (!C.overviewHold) return;
+    if (!C.overviewHold || C.pinch) return;
     C.hideZoomBitmap();
     root.GinkgoRender.fillPanView(C.svg, C.model, C.drawOptions());
   }

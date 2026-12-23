@@ -362,6 +362,11 @@ async function virtual(ctx) {
       svg.dispatchEvent(new PointerEvent('pointerdown', {
         bubbles: true, cancelable: true, pointerId: 31, pointerType: 'mouse', button: 0, buttons: 1, clientX: x, clientY: y
       }));
+      const pressWorld = document.getElementById('treeWorld');
+      const press = {
+        bitmap: !!(window.GinkgoRender.zoomBitmapVisible && window.GinkgoRender.zoomBitmapVisible(svg)),
+        worldVisibility: pressWorld ? pressWorld.style.visibility : 'missing'
+      };
       for (let i = 1; i <= 10; i++) {
         svg.dispatchEvent(new PointerEvent('pointermove', {
           bubbles: true, cancelable: true, pointerId: 31, pointerType: 'mouse', button: 0, buttons: 1,
@@ -408,6 +413,7 @@ async function virtual(ctx) {
       const point = skill && window.GinkgoLive.clientPoint ? window.GinkgoLive.clientPoint(skill) : null;
       return {
         before: before,
+        press: press,
         during: during,
         afterFirst: afterFirst,
         secondDuring: secondDuring,
@@ -417,6 +423,8 @@ async function virtual(ctx) {
         sparkleHeld: false
       };
     });
+    assert.strictEqual(report.press.bitmap, false, 'a pointer press leaves the snapshot hidden: ' + JSON.stringify(report.press));
+    assert.strictEqual(report.press.worldVisibility, '', 'a pointer press keeps #treeWorld visible: ' + JSON.stringify(report.press));
     assert.strictEqual(report.during.draws, 0, 'a scale pan fills without a full redraw: ' + JSON.stringify(report.during));
     assert.ok(report.during.camera.x !== report.before.x || report.during.camera.y !== report.before.y, JSON.stringify(report));
     assert.ok(/translate3d\(/.test(report.during.transform), report.during.transform);
@@ -428,6 +436,62 @@ async function virtual(ctx) {
     assert.strictEqual(report.secondDuring, 0, 'a second pan still skips a full mid-gesture draw');
     assert.ok(report.secondAfter >= 1, 'pointercancel settles the second pan');
     assert.strictEqual(report.hit, true, 'hit testing still finds a leaf after the settled pan');
+    await p._ctx.close();
+  });
+
+  await test('a pinch cancels a queued pan fill and keeps the zoom snapshot', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoScale && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
+    await p.waitForFunction(() => {
+      const svg = document.getElementById('ginkgoTree');
+      return !!(svg && window.GinkgoRender && window.GinkgoRender.zoomBitmapReady && window.GinkgoRender.zoomBitmapReady(svg));
+    }, { timeout: 4000 });
+    const report = await p.evaluate(async () => {
+      const svg = document.getElementById('ginkgoTree');
+      const rect = svg.getBoundingClientRect();
+      const x = rect.left + rect.width * 0.42;
+      const y = rect.top + rect.height * 0.48;
+      svg.dispatchEvent(new PointerEvent('pointerdown', {
+        bubbles: true, cancelable: true, pointerId: 61, pointerType: 'touch', button: 0, buttons: 1, clientX: x, clientY: y
+      }));
+      svg.dispatchEvent(new PointerEvent('pointermove', {
+        bubbles: true, cancelable: true, pointerId: 61, pointerType: 'touch', button: 0, buttons: 1,
+        clientX: x + 28, clientY: y + 12
+      }));
+      svg.dispatchEvent(new PointerEvent('pointerdown', {
+        bubbles: true, cancelable: true, pointerId: 62, pointerType: 'touch', button: 0, buttons: 1, clientX: x + 80, clientY: y
+      }));
+      svg.dispatchEvent(new PointerEvent('pointermove', {
+        bubbles: true, cancelable: true, pointerId: 61, pointerType: 'touch', button: 0, buttons: 1,
+        clientX: x + 10, clientY: y + 12
+      }));
+      svg.dispatchEvent(new PointerEvent('pointermove', {
+        bubbles: true, cancelable: true, pointerId: 62, pointerType: 'touch', button: 0, buttons: 1,
+        clientX: x + 120, clientY: y
+      }));
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const world = document.getElementById('treeWorld');
+      const during = {
+        bitmap: !!(window.GinkgoRender.zoomBitmapVisible && window.GinkgoRender.zoomBitmapVisible(svg)),
+        worldVisibility: world ? world.style.visibility : 'missing',
+        camera: window.GinkgoLive.camera()
+      };
+      svg.dispatchEvent(new PointerEvent('pointerup', {
+        bubbles: true, cancelable: true, pointerId: 61, pointerType: 'touch', button: 0, buttons: 0,
+        clientX: x + 10, clientY: y + 12
+      }));
+      svg.dispatchEvent(new PointerEvent('pointerup', {
+        bubbles: true, cancelable: true, pointerId: 62, pointerType: 'touch', button: 0, buttons: 0,
+        clientX: x + 120, clientY: y
+      }));
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      return {
+        during: during,
+        afterBitmap: !!(window.GinkgoRender.zoomBitmapVisible && window.GinkgoRender.zoomBitmapVisible(svg))
+      };
+    });
+    assert.strictEqual(report.during.bitmap, true, 'a pinch after a pan keeps the zoom snapshot: ' + JSON.stringify(report));
+    assert.strictEqual(report.during.worldVisibility, 'hidden', 'the pinch snapshot covers the live world: ' + JSON.stringify(report));
     await p._ctx.close();
   });
 
