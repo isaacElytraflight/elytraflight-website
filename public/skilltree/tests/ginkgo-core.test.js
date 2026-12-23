@@ -761,6 +761,87 @@ async function live(ctx) {
     await p._ctx.close();
   });
 
+  await test('every decorative twig starts on a real shoot, limb, or twig', async () => {
+    const p = await newPage(null, { virtual: true, viewport: { width: 1280, height: 800 } });
+    await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await p.waitForFunction(() => window.GinkgoRender && window.GinkgoRender.decorativePlan, { timeout: 20000 });
+    const report = await p.evaluate(() => {
+      const R = window.GinkgoRender;
+      const shape = {
+        version: 1,
+        leaf_scale: 8,
+        style: { tree_size: 1, twig_length: 2.2, leaf_spacing: 2.4, twig_spacing: 1.6 },
+        trunk: { height: 420, base_half_width: 28, top_half_width: 10 },
+        limbs: [
+          { id: 'L', discipline: 'Limb', base_t: 0.5, side: 'right', angle: 52, length: 300, bend: -24 },
+          { id: 'R', discipline: 'Other', base_t: 0.72, side: 'left', angle: 48, length: 280, bend: 18 }
+        ],
+        shoots: [0, 1, 2, 3].map(i => ({
+          id: 's' + i,
+          limb: i < 2 ? 'L' : 'R',
+          t: 0.28 + (i % 2) * 0.35,
+          angle: i % 2 ? 18 : -16,
+          length: 220,
+          course: 'c' + i
+        }))
+      };
+      const chapters = {};
+      shape.shoots.forEach(shoot => {
+        chapters[shoot.course] = [0, 1, 2, 3, 4].map(n => ({
+          id: shoot.course + '-ch' + n,
+          title: 'C' + n,
+          skills: [0, 1, 2, 3, 4, 5].map(k => shoot.course + '-s' + n + '-' + k)
+        }));
+      });
+      const model = R.layout(shape, chapters, {});
+      const plan = R.decorativePlan(model, { learner: 'ada' });
+      const again = R.decorativePlan(model, { learner: 'ada' });
+      function distToSeg(px, py, ax, ay, bx, by) {
+        const dx = bx - ax;
+        const dy = by - ay;
+        const len2 = dx * dx + dy * dy;
+        let t = len2 > 0 ? ((px - ax) * dx + (py - ay) * dy) / len2 : 0;
+        if (t < 0) t = 0;
+        if (t > 1) t = 1;
+        return Math.hypot(px - (ax + dx * t), py - (ay + dy * t));
+      }
+      function distToWood(x, y) {
+        let best = Infinity;
+        (model.limbs || []).forEach(limb => {
+          const samples = limb.samples || [];
+          for (let i = 1; i < samples.length; i++) {
+            best = Math.min(best, distToSeg(x, y, samples[i - 1].x, samples[i - 1].y, samples[i].x, samples[i].y));
+          }
+        });
+        (model.shoots || []).forEach(shoot => {
+          if (shoot.base && shoot.tip) best = Math.min(best, distToSeg(x, y, shoot.base.x, shoot.base.y, shoot.tip.x, shoot.tip.y));
+          (shoot.twigs || []).forEach(twig => {
+            if (twig.base && twig.tip) best = Math.min(best, distToSeg(x, y, twig.base.x, twig.base.y, twig.tip.x, twig.tip.y));
+          });
+        });
+        return best;
+      }
+      const gaps = plan.twigs.map(twig => distToWood(twig.x0, twig.y0));
+      const worst = gaps.length ? Math.max.apply(null, gaps) : Infinity;
+      const same = plan.twigs.length === again.twigs.length && plan.twigs.every((twig, i) => {
+        return twig.x0 === again.twigs[i].x0 && twig.y0 === again.twigs[i].y0 && twig.x1 === again.twigs[i].x1 && twig.y1 === again.twigs[i].y1;
+      });
+      return {
+        twigs: plan.twigs.length,
+        leaves: plan.leaves.length,
+        worst: worst,
+        opacity: plan.opacity,
+        same: same
+      };
+    });
+    assert.ok(report.twigs >= 4, JSON.stringify(report));
+    assert.ok(report.leaves >= 12 && report.leaves <= 180, JSON.stringify(report));
+    assert.ok(report.worst <= 1.5, 'a decorative twig floated off the wood: ' + JSON.stringify(report));
+    assert.strictEqual(report.opacity, 0.55);
+    assert.strictEqual(report.same, true, 'a second plan moved attached decorative twigs');
+    await p._ctx.close();
+  });
+
   await test('ginkgo decorative leaves follow the learner mix and stay click-through', async () => {
     const p = await newPage(null, { virtual: true, viewport: { width: 1280, height: 800 } });
     await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'domcontentloaded', timeout: 30000 });
@@ -892,12 +973,21 @@ async function live(ctx) {
       const fh = +fo.getAttribute('height');
       let alpha = 0;
       const ctx = canvas.getContext('2d');
-      for (let i = 0; i < snap.leaves.length && alpha < 40; i++) {
+      for (let i = 0; i < snap.leaves.length; i++) {
         const leaf = snap.leaves[i];
         const px = Math.round((leaf.fanX - fx) / fw * (canvas.width - 1));
         const py = Math.round((leaf.fanY - fy) / fh * (canvas.height - 1));
         if (px < 0 || py < 0 || px >= canvas.width || py >= canvas.height) continue;
-        alpha = Math.max(alpha, ctx.getImageData(px, py, 1, 1).data[3]);
+        /* Small attached leaves can put the fan centroid on a translucent
+           edge. Read a 3 px neighborhood so day opacity is the leaf fill. */
+        for (let dy = -3; dy <= 3; dy++) {
+          for (let dx = -3; dx <= 3; dx++) {
+            const sx = px + dx;
+            const sy = py + dy;
+            if (sx < 0 || sy < 0 || sx >= canvas.width || sy >= canvas.height) continue;
+            alpha = Math.max(alpha, ctx.getImageData(sx, sy, 1, 1).data[3]);
+          }
+        }
       }
       const rect = svg.getBoundingClientRect();
       function clientOf(x, y) {

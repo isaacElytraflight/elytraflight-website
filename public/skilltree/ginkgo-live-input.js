@@ -868,6 +868,7 @@
     C.covered = next;
     C.invalidateSvgRect();
     if (C.covered) {
+      if (C.cancelPanFill) C.cancelPanFill();
       C.hoverKey = '';
       C.pauseMotion();
       C.setTreeCursor('grab');

@@ -322,9 +322,9 @@
     var made = [];
     for (var i = 0; i < count; i++) {
       if (leaves.length + made.length >= cap) break;
-      var along = twigLen * (0.58 + i * 0.16);
+      var along = twigLen * (0.70 + i * 0.12);
       var lateral = (i % 2 === 0 ? 1 : -1) * twigLen * (0.08 + rand() * 0.12);
-      var scale = leafScale * (0.58 + rand() * 0.22);
+      var scale = leafScale * (0.46 + rand() * 0.18);
       var px = start.x + axis.x * along + side.x * lateral;
       var py = start.y + axis.y * along + side.y * lateral;
       var leafDir = C.rotateVec(axis, (i - (count - 1) / 2) * 16);
@@ -345,7 +345,9 @@
       made.push(leaf);
     }
     if (!made.length) return false;
-    if (index.blocked((start.x + tip.x) / 2, (start.y + tip.y) / 2, 2)) return false;
+    /* The inner half of an attached side twig sits beside the parent wood.
+       Test the outer stem, where the decorative leaves actually hang. */
+    if (index.blocked(start.x + (tip.x - start.x) * 0.72, start.y + (tip.y - start.y) * 0.72, 2)) return false;
     twigs.push({ x0: start.x, y0: start.y, x1: tip.x, y1: tip.y });
     for (var m = 0; m < made.length; m++) {
       leaves.push(made[m]);
@@ -414,27 +416,24 @@
   }
 
   /**
-   * Outward distances for one background twig, nearest first.
-   * The first two sit in a gap between twigs. The last two step past a full
-   * twig plus its fan, which is where a dense crown still has open sky inside
-   * the crown box. `rand` is the placement stream. Returns world distances.
+   * Place one decorative side twig rooted on real wood.
+   * Tries the preferred outward side first, then the other side, so a blocked
+   * gap can still grow a twig without leaving the shoot, limb, or parent twig.
+   * Returns true when a cluster was placed.
    */
-  function decorHaloRadii(baseTwig, leafScale, rand) {
-    var fan = Math.hypot(53, 42) * (leafScale > 0 ? Math.abs(leafScale) : 0.044);
-    return [
-      baseTwig * (0.36 + rand() * 0.08),
-      baseTwig * (0.72 + rand() * 0.1),
-      baseTwig + fan + baseTwig * (0.12 + rand() * 0.1),
-      baseTwig + fan * 1.85 + baseTwig * (0.2 + rand() * 0.1)
-    ];
+  function decorTryAttached(index, bounds, leaves, twigs, origin, outward, twigLen, leafScale, rand, cap) {
+    if (decorTryCluster(index, bounds, leaves, twigs, origin, outward, twigLen, leafScale, rand, cap)) return true;
+    var flipped = { x: -outward.x, y: -outward.y };
+    return decorTryCluster(index, bounds, leaves, twigs, origin, flipped, twigLen, leafScale, rand, cap);
   }
 
   /**
-   * Place decorative twigs in the open parts of the crown.
-   * `rand` is the position stream, so a later state shuffle cannot move them.
-   * The crown is `decorCrownBox`, not `model.bounds`, so stage radii cannot
-   * change which candidates are kept. Returns `{ leaves, twigs }`.
-   * Leaves do not yet have states.
+   * Place decorative twigs in the gaps between real twigs.
+   * Every decorative twig starts on a real shoot, limb, or twig and grows
+   * outward like a side twig. `rand` is the position stream, so a later state
+   * shuffle cannot move them. The crown is `decorCrownBox`, not `model.bounds`,
+   * so stage radii cannot change which candidates are kept. Returns
+   * `{ leaves, twigs }`. Leaves do not yet have states.
    */
   function placeDecorative(model, rand) {
     var leaves = [];
@@ -473,11 +472,6 @@
         if (leaves.length >= cap) break;
         var span = marks[gap + 1].dist - marks[gap].dist;
         if (span < baseTwig * 0.28) continue;
-        var at = (marks[gap].dist + marks[gap + 1].dist) / 2;
-        var along = {
-          x: shoot.base.x + shoot.dir.x * at,
-          y: shoot.base.y + shoot.dir.y * at
-        };
         var neighbor = marks[gap].dir || marks[gap + 1].dir;
         var sign = 1;
         if (neighbor) {
@@ -485,14 +479,49 @@
           sign = dot >= 0 ? -1 : 1;
         } else if (rand() < 0.5) sign = -1;
         var outward = { x: side.x * sign, y: side.y * sign };
-        var twigLen = baseTwig * (0.32 + rand() * 0.12);
-        var radii = decorHaloRadii(baseTwig, leafScale, rand);
-        for (var ri = 0; ri < radii.length; ri++) {
+        var twigLen = baseTwig * (1.28 + rand() * 0.28);
+        var alongFracs = [0.5, 0.34, 0.66, 0.22, 0.78];
+        for (var fi = 0; fi < alongFracs.length; fi++) {
+          var at = marks[gap].dist + span * alongFracs[fi];
           var origin = {
-            x: along.x + outward.x * radii[ri],
-            y: along.y + outward.y * radii[ri]
+            x: shoot.base.x + shoot.dir.x * at,
+            y: shoot.base.y + shoot.dir.y * at
           };
-          if (decorTryCluster(index, bounds, leaves, twigs, origin, outward, twigLen, leafScale, rand, cap)) break;
+          if (decorTryAttached(index, bounds, leaves, twigs, origin, outward, twigLen, leafScale, rand, cap)) break;
+        }
+      }
+      for (var tw = 0; tw < ranked.length; tw++) {
+        if (leaves.length >= cap) break;
+        var hostTwig = ranked[tw];
+        if (!hostTwig.base || !hostTwig.tip || !hostTwig.dir) continue;
+        var hostLen = hostTwig.length > 0 ? hostTwig.length : Math.hypot(hostTwig.tip.x - hostTwig.base.x, hostTwig.tip.y - hostTwig.base.y);
+        if (!(hostLen > baseTwig * 0.35)) continue;
+        var hostSide = C.norm(-hostTwig.dir.y, hostTwig.dir.x);
+        var hostSign = rand() < 0.5 ? -1 : 1;
+        var hostOut = { x: hostSide.x * hostSign, y: hostSide.y * hostSign };
+        var hostOrigin = {
+          x: hostTwig.base.x + (hostTwig.tip.x - hostTwig.base.x) * 0.58,
+          y: hostTwig.base.y + (hostTwig.tip.y - hostTwig.base.y) * 0.58
+        };
+        var hostLenDecor = baseTwig * (0.72 + rand() * 0.18);
+        decorTryAttached(index, bounds, leaves, twigs, hostOrigin, hostOut, hostLenDecor, leafScale, rand, cap);
+        if (leaves.length >= cap) break;
+        /* Continue past the real tip into the outer crown, still rooted on
+           that twig, so packed fans beside the shoot do not empty the crown. */
+        var tipOut = C.norm(hostTwig.dir.x, hostTwig.dir.y);
+        var tipLen = baseTwig * (0.55 + rand() * 0.2);
+        if (!decorTryCluster(index, bounds, leaves, twigs, hostTwig.tip, tipOut, tipLen, leafScale, rand, cap)) {
+          var tipSide = C.norm(-tipOut.y, tipOut.x);
+          if (!decorTryCluster(index, bounds, leaves, twigs, hostTwig.tip, tipSide, tipLen, leafScale, rand, cap)) {
+            decorTryCluster(index, bounds, leaves, twigs, hostTwig.tip, { x: -tipSide.x, y: -tipSide.y }, tipLen, leafScale, rand, cap);
+          }
+        }
+      }
+      if (leaves.length < cap && shoot.tip) {
+        var shootOut = C.norm(shoot.dir.x, shoot.dir.y);
+        if (!decorTryCluster(index, bounds, leaves, twigs, shoot.tip, shootOut, baseTwig * (0.5 + rand() * 0.18), leafScale, rand, cap)) {
+          var shootSide = C.norm(-shootOut.y, shootOut.x);
+          decorTryCluster(index, bounds, leaves, twigs, shoot.tip, shootSide, baseTwig * (0.48 + rand() * 0.16), leafScale, rand, cap);
         }
       }
     }
@@ -505,26 +534,25 @@
         if (shoots[k].limb === limb.id) onLimb.push(shoots[k]);
       }
       onLimb.sort(function (a, b) { return a.t - b.t; });
-      var marks = [0.18];
-      for (var m = 0; m < onLimb.length; m++) marks.push(onLimb[m].t);
-      marks.push(0.88);
-      for (var gap = 0; gap < marks.length - 1; gap++) {
+      var limbMarks = [0.18];
+      for (var m = 0; m < onLimb.length; m++) limbMarks.push(onLimb[m].t);
+      limbMarks.push(0.88);
+      for (var limbGap = 0; limbGap < limbMarks.length - 1; limbGap++) {
         if (leaves.length >= cap) break;
-        if (marks[gap + 1] - marks[gap] < 0.14) continue;
-        var at = (marks[gap] + marks[gap + 1]) / 2;
-        var point = C.pointOnCurve(limb.curve, at);
-        var tangent = C.tangentOnCurve(limb.curve, at);
-        var perp = C.upwardPerp(tangent);
-        var fan = Math.hypot(53, 42) * (leafScale > 0 ? Math.abs(leafScale) : 0.044);
-        var len = baseTwig * (0.34 + rand() * 0.12);
-        var limbRadii = [len, len + fan, len + fan * 1.8];
-        for (var lr = 0; lr < limbRadii.length; lr++) {
-          var origin = {
-            x: point.x + perp.x * limbRadii[lr],
-            y: point.y + perp.y * limbRadii[lr]
-          };
-          if (decorTryCluster(index, bounds, leaves, twigs, origin, perp, len, leafScale, rand, cap)) break;
+        if (limbMarks[limbGap + 1] - limbMarks[limbGap] < 0.14) continue;
+        var len = baseTwig * (1.28 + rand() * 0.28);
+        var limbFracs = [0.5, 0.34, 0.66, 0.22, 0.78];
+        for (var lf = 0; lf < limbFracs.length; lf++) {
+          var limbAt = limbMarks[limbGap] + (limbMarks[limbGap + 1] - limbMarks[limbGap]) * limbFracs[lf];
+          var point = C.pointOnCurve(limb.curve, limbAt);
+          var tangent = C.tangentOnCurve(limb.curve, limbAt);
+          var perp = C.upwardPerp(tangent);
+          if (decorTryAttached(index, bounds, leaves, twigs, point, perp, len, leafScale, rand, cap)) break;
         }
+      }
+      if (leaves.length < cap && limb.tip) {
+        var limbTipDir = C.tangentOnCurve(limb.curve, 1);
+        decorTryCluster(index, bounds, leaves, twigs, limb.tip, limbTipDir, baseTwig * (0.7 + rand() * 0.2), leafScale, rand, cap);
       }
     }
     for (var w = 0; w < twigs.length; w++) twigs[w].width = Math.max(1.1, 2.4 * thickness);

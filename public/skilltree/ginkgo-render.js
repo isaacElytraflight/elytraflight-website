@@ -74,6 +74,24 @@
   var zoomStates = C.zoomStates;
 
 
+  /**
+   * Fill newly exposed leaves, labels, and the mid/far canvas for the current
+   * camera without rebuilding wood. Pan uses this once per animation frame so
+   * `#treeWorld` can stay visible while the pointer is down.
+   */
+  function fillPanView(svg, model, options) {
+    if (!svg || !model) return;
+    var world = svg.querySelector('#treeWorld');
+    if (!world) return;
+    if (options && options.scaleLod && root.GinkgoScale) {
+      C.syncScaleLod(svg, world, model, options);
+    }
+    if (options && options.labelLayers) {
+      C.syncLabelLayers(world, model, options);
+    }
+    C.syncDecorative(svg, world, model, options || {});
+  }
+
   function draw(svg, model, options) {
     if (!model) return;
     C.frameWork.draws += 1;
@@ -206,6 +224,7 @@
     STYLE_LIMITS: C.STYLE_LIMITS,
     layout: C.layout,
     draw: draw,
+    fillPanView: fillPanView,
     syncLiveLeafDom: C.syncLiveLeafDom,
     syncScaleLod: C.syncScaleLod,
     applyLodBand: C.applyLodBand,

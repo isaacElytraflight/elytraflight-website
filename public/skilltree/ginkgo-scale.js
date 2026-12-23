@@ -11,9 +11,6 @@
   var SPRITE_H = 76;
   var SPRITE_OX = 64;
   var SPRITE_OY = 66;
-  /* Drawn fan extent in symbol units (level-2 blade bounds). */
-  var FAN_HALF_W = 53;
-  var FAN_LEN = 54;
   var FAR_PX = 5;
   var NEAR_PX = 14;
   var VIEW_PAD = 48;
@@ -58,40 +55,6 @@
   }
 
   /**
-   * World radius of one far-LOD twig cluster.
-   * The circle covers the petioles plus the drawn fan. `k` is the camera
-   * zoom and is not a size input: dividing a screen radius by a small `k`
-   * turns each twig into a blob larger than the crown.
-   * `leaves` is the twig's leaf list. Returns a world-unit radius.
-   */
-  function farClusterRadius(leaves, k) {
-    var list = leaves || [];
-    var n = list.length;
-    if (!n) return 0;
-    if (k < 0) return 0;
-    var sx = 0;
-    var sy = 0;
-    var i;
-    for (i = 0; i < n; i++) {
-      sx += list[i].x;
-      sy += list[i].y;
-    }
-    var cx = sx / n;
-    var cy = sy / n;
-    var fan = Math.hypot(FAN_HALF_W, FAN_LEN);
-    var radius = 0;
-    for (i = 0; i < n; i++) {
-      var leaf = list[i];
-      var reach = fan * leafWorldScale(leaf) * 0.92;
-      var dist = Math.hypot(leaf.x - cx, leaf.y - cy) + reach;
-      if (dist > radius) radius = dist;
-    }
-    var floor = fan * leafWorldScale(list[0]) * 0.55;
-    if (radius < floor) radius = floor;
-    return radius;
-  }
-
-  /**
    * Where a symbol-space point lands under the mid-LOD sprite.
    * Same translate / rotate / scale as the near-LOD leaf: petiole at the
    * leaf, one symbol unit equals `leaf.scale` world units, rotation clockwise
@@ -129,7 +92,8 @@
 
   /**
    * LOD tier from the drawn leaf size in CSS pixels.
-   * Far: dots or twig clusters. Mid: atlas sprites. Near: interactive DOM.
+   * Far: leaf sprites, or a small leaf stamp when a sprite would be sub-pixel.
+   * Mid: atlas sprites. Near: interactive DOM.
    */
   function lodTier(leaf, zoom) {
     var px = leafPx(leaf, zoom);
@@ -421,11 +385,100 @@
   }
 
   /**
+   * Draw one leaf sprite, rotated about the petiole, in the current camera.
+   * `place` is `midLeafPlacement(leaf)`. Restores nothing; the caller resets
+   * the camera transform after a batch of leaves.
+   */
+  function paintSpriteAt(ctx, sprite, place, cam, k, dpr) {
+    var rad = place.rot * Math.PI / 180;
+    var cos = Math.cos(rad);
+    var sin = Math.sin(rad);
+    ctx.setTransform(
+      dpr * k * cos, dpr * k * sin,
+      -dpr * k * sin, dpr * k * cos,
+      dpr * (cam.x + k * place.x), dpr * (cam.y + k * place.y)
+    );
+    ctx.drawImage(
+      sprite,
+      -SPRITE_OX * place.scale,
+      -SPRITE_OY * place.scale,
+      place.width,
+      place.height
+    );
+  }
+
+  /**
+   * Small leaf-shaped stamp in world units, oriented by `leaf.rot`.
+   * Used at far LOD when the atlas sprite would land below one CSS pixel.
+   * The path is the same fan as the sprite fallback, scaled by leaf size.
+   */
+  function paintLeafStamp(ctx, leaf, state, cam, k, dpr) {
+    var place = midLeafPlacement(leaf);
+    var rad = place.rot * Math.PI / 180;
+    var cos = Math.cos(rad);
+    var sin = Math.sin(rad);
+    ctx.setTransform(
+      dpr * k * cos, dpr * k * sin,
+      -dpr * k * sin, dpr * k * cos,
+      dpr * (cam.x + k * place.x), dpr * (cam.y + k * place.y)
+    );
+    ctx.fillStyle = fillOf(state);
+    ctx.beginPath();
+    ctx.moveTo(0, -16 * place.scale);
+    ctx.quadraticCurveTo(-48 * place.scale, -22 * place.scale, -53 * place.scale, -34 * place.scale);
+    ctx.quadraticCurveTo(-30 * place.scale, -54 * place.scale, 0, -44 * place.scale);
+    ctx.quadraticCurveTo(30 * place.scale, -54 * place.scale, 53 * place.scale, -34 * place.scale);
+    ctx.quadraticCurveTo(48 * place.scale, -22 * place.scale, 0, -16 * place.scale);
+    ctx.fill();
+  }
+
+  /**
+   * Far-LOD leaf stamp in world units, drawn under the camera transform.
+   * Avoids a per-leaf canvas transform so a 100k overview stays bounded.
+   * The fan matches the sprite outline and keeps `leaf.rot` and state color.
+   */
+  function paintFarStamp(ctx, leaf, state) {
+    var s = leafWorldScale(leaf);
+    var rad = ((leaf && leaf.rot) || 0) * Math.PI / 180;
+    var cos = Math.cos(rad);
+    var sin = Math.sin(rad);
+    function wx(sx, sy) {
+      return leaf.x + (sx * s) * cos - (sy * s) * sin;
+    }
+    function wy(sx, sy) {
+      return leaf.y + (sx * s) * sin + (sy * s) * cos;
+    }
+    ctx.fillStyle = fillOf(state);
+    ctx.beginPath();
+    ctx.moveTo(wx(0, -16), wy(0, -16));
+    ctx.quadraticCurveTo(wx(-48, -22), wy(-48, -22), wx(-53, -34), wy(-53, -34));
+    ctx.quadraticCurveTo(wx(-30, -54), wy(-30, -54), wx(0, -44), wy(0, -44));
+    ctx.quadraticCurveTo(wx(30, -54), wy(30, -54), wx(53, -34), wy(53, -34));
+    ctx.quadraticCurveTo(wx(48, -22), wy(48, -22), wx(0, -16), wy(0, -16));
+    ctx.fill();
+  }
+
+  /**
+   * Paint one mid-LOD leaf with the atlas sprite, or a stamp when the sprite
+   * is missing. Far LOD uses `paintFarStamp` so large catalogs stay cheap.
+   */
+  function paintLodLeaf(ctx, leaf, state, cam, k, dpr, zoom) {
+    var place = midLeafPlacement(leaf);
+    var sprite = spriteFor(state);
+    if (sprite) {
+      paintSpriteAt(ctx, sprite, place, cam, k, dpr);
+      return;
+    }
+    paintLeafStamp(ctx, leaf, state, cam, k, dpr);
+  }
+
+  /**
    * Paint far or mid leaves onto the viewport canvas. Only the queried
-   * visible set is drawn. Far zoom merges each visible twig into one cluster.
-   * options.viewW and options.viewH, when both are greater than 1, size the
-   * canvas. Callers that already measured the SVG pass those values so this
-   * paint does not read clientWidth and flush layout again.
+   * visible set is drawn. Far and mid both draw leaf shapes at each leaf's
+   * real position, rotation, and state. options.viewW and options.viewH, when
+   * both are greater than 1, size the canvas. Callers that already measured
+   * the SVG pass those values so this paint does not read clientWidth and
+   * flush layout again.
    */
   function paintCanvas(stage, svg, model, options) {
     var canvas = ensureCanvas(stage);
@@ -501,72 +554,30 @@
     var painted = 0;
     var clusters = 0;
     if (lod === 'far') {
-      var twigs = queryTwigs(index, view, VIEW_PAD);
-      queried = twigs.length;
-      for (var t = 0; t < twigs.length; t++) {
-        var item = twigs[t];
-        var leaves = item.leaves || [];
-        if (!leaves.length) continue;
-        var counts = Object.create(null);
-        var best = 'level2';
-        var bestN = 0;
-        var sx = 0;
-        var sy = 0;
-        var n = 0;
-        for (var i = 0; i < leaves.length; i++) {
-          var leaf = leaves[i];
-          var st = stateOfLeaf(leaf, options);
-          counts[st] = (counts[st] || 0) + 1;
-          if (counts[st] > bestN) {
-            bestN = counts[st];
-            best = st;
-          }
-          sx += leaf.x;
-          sy += leaf.y;
-          n += 1;
+      var farLeaves = queryLeaves(index, view, VIEW_PAD);
+      queried = farLeaves.length;
+      ctx.setTransform(dpr * k, 0, 0, dpr * k, dpr * cam.x, dpr * cam.y);
+      /* Atlas sprites stay readable on the live catalog. A 10k/100k overview
+         cannot afford a transform and drawImage per leaf, so those paints
+         use the leaf stamp. Sub-pixel leaves always take the stamp. */
+      var farSprites = farLeaves.length <= 4000;
+      for (var f = 0; f < farLeaves.length; f++) {
+        var farLeaf = farLeaves[f];
+        var farState = stateOfLeaf(farLeaf, options);
+        if (farSprites && leafPx(farLeaf, zoom) >= 1) {
+          paintLodLeaf(ctx, farLeaf, farState, cam, k, dpr, zoom);
+          ctx.setTransform(dpr * k, 0, 0, dpr * k, dpr * cam.x, dpr * cam.y);
+        } else {
+          paintFarStamp(ctx, farLeaf, farState);
         }
-        if (!n) continue;
-        var px = sx / n;
-        var py = sy / n;
-        var radius = farClusterRadius(leaves, k);
-        ctx.beginPath();
-        ctx.fillStyle = fillOf(best);
-        ctx.arc(px, py, radius, 0, Math.PI * 2);
-        ctx.fill();
-        clusters += 1;
         painted += 1;
       }
     } else if (lod === 'mid') {
       var visible = queryLeaves(index, view, VIEW_PAD);
       queried = visible.length;
       for (var v = 0; v < visible.length; v++) {
-        var mid = visible[v];
-        var state = stateOfLeaf(mid, options);
-        var sprite = spriteFor(state);
-        var place = midLeafPlacement(mid);
-        if (sprite) {
-          var rad = place.rot * Math.PI / 180;
-          var cos = Math.cos(rad);
-          var sin = Math.sin(rad);
-          ctx.setTransform(
-            dpr * k * cos, dpr * k * sin,
-            -dpr * k * sin, dpr * k * cos,
-            dpr * (cam.x + k * place.x), dpr * (cam.y + k * place.y)
-          );
-          ctx.drawImage(
-            sprite,
-            -SPRITE_OX * place.scale,
-            -SPRITE_OY * place.scale,
-            place.width,
-            place.height
-          );
-        } else {
-          ctx.setTransform(dpr * k, 0, 0, dpr * k, dpr * cam.x, dpr * cam.y);
-          ctx.fillStyle = fillOf(state);
-          ctx.beginPath();
-          ctx.arc(mid.x, mid.y, place.scale * 28, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        var item = visible[v];
+        paintLodLeaf(ctx, item, stateOfLeaf(item, options), cam, k, dpr, zoom);
         painted += 1;
       }
       ctx.setTransform(dpr * k, 0, 0, dpr * k, dpr * cam.x, dpr * cam.y);
@@ -664,7 +675,6 @@
     fillOf: fillOf,
     leafPx: leafPx,
     leafWorldScale: leafWorldScale,
-    farClusterRadius: farClusterRadius,
     midSymbolPoint: midSymbolPoint,
     midLeafPlacement: midLeafPlacement,
     SPRITE_W: SPRITE_W,
