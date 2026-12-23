@@ -2035,6 +2035,18 @@ async function virtual(ctx) {
     assert.strictEqual(afterProgress.leafState, 'mastered', JSON.stringify(afterProgress));
 
     await p.evaluate(() => window.__skillgrove.collections.setSelected(['ee105-ucb']));
+    /* frameScope flies the camera. Opening Grid mid-flight cancels that
+       flight, and uncover then paints the interrupted mid LOD, which
+       mounts no DOM leaves. Wait until the framed near camera settles. */
+    await p.waitForFunction(() => {
+      const cam = window.GinkgoLive.camera();
+      const key = cam ? [cam.x, cam.y, cam.k].join(',') : '';
+      const prev = window.__scopeCamKey;
+      window.__scopeCamKey = key;
+      return !!(prev && prev === key
+        && window.GinkgoLive.stats().lod === 'near'
+        && document.querySelectorAll('#treeWorld .leaf').length > 0);
+    });
     await p.evaluate(() => document.getElementById('vGrid').click());
     await p.waitForFunction(() => document.querySelectorAll('#gridView .gsec').length > 0);
     await p.evaluate(() => document.getElementById('vTree').click());
