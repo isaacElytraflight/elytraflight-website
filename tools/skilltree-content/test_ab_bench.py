@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A/B bench runner: alternation, medians, and worktree cleanup."""
+"""A/B bench runner: alternation, medians, worktree cleanup, and descendant kills."""
 import io
 import os
 import signal
@@ -52,6 +52,39 @@ def worktree_paths():
 
 def leftover_ab_worktrees():
     return [path for path in worktree_paths() if "skilltree-ab-" in path]
+
+
+OWN_SESSION_BENCH = r"""#!/usr/bin/env python3
+import os, time
+pid_path = os.environ["AB_CHILD_PID"]
+child = os.fork()
+if child == 0:
+    os.setsid()
+    with open(pid_path, "w", encoding="utf-8") as handle:
+        handle.write(str(os.getpid()) + " " + str(os.getsid(0)))
+    time.sleep(60)
+    os._exit(0)
+time.sleep(60)
+"""
+
+
+def pid_alive(pid):
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        return False
+    return True
+
+
+def wait_for_pid_file(path, timeout_s=8):
+    deadline = time.time() + timeout_s
+    while time.time() < deadline and not os.path.exists(path):
+        time.sleep(0.05)
+    if not os.path.exists(path):
+        raise AssertionError("own-session child did not write " + path)
+    with open(path, encoding="utf-8") as handle:
+        parts = handle.read().split()
+    return int(parts[0]), int(parts[1])
 
 
 class AbBenchUnitTests(unittest.TestCase):
@@ -184,6 +217,93 @@ class AbBenchRunTests(unittest.TestCase):
         except OSError:
             alive = False
         self.assertFalse(alive, "timed-out bench left descendant pid %d" % child_pid)
+        self.assertEqual(leftover_ab_worktrees(), [])
+
+    def test_descendant_pids_includes_a_child_in_its_own_session(self):
+        pid_path = os.path.join(self._tmpdir.name, "tree-child.pid")
+        script = os.path.join(self._tmpdir.name, "own_session_bench.py")
+        with open(script, "w", encoding="utf-8") as handle:
+            handle.write(OWN_SESSION_BENCH)
+        env = os.environ.copy()
+        env["AB_CHILD_PID"] = pid_path
+        parent = subprocess.Popen(
+            [sys.executable, script],
+            env=env,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        try:
+            child_pid, child_sid = wait_for_pid_file(pid_path)
+            self.assertEqual(child_sid, child_pid, "child must start its own session")
+            found = ab_bench.descendant_pids(parent.pid)
+            self.assertIn(child_pid, found)
+        finally:
+            if parent.poll() is None:
+                ab_bench.kill_process_group(parent)
+                parent.wait(timeout=5)
+
+    def test_timeout_kills_a_child_that_started_its_own_session(self):
+        pid_path = os.path.join(self._tmpdir.name, "own-session-timeout.pid")
+        script = os.path.join(self._tmpdir.name, "own_session_timeout.py")
+        with open(script, "w", encoding="utf-8") as handle:
+            handle.write(OWN_SESSION_BENCH)
+        os.environ["AB_CHILD_PID"] = pid_path
+        os.environ["AB_BENCH_CMD"] = sys.executable + " " + script
+        os.environ["AB_BENCH_TIMEOUT_S"] = "1"
+        buf = io.StringIO()
+        err = io.StringIO()
+        with redirect_stdout(buf), mock.patch("sys.stderr", err):
+            code = ab_bench.main([self.head, "boot", "--runs", "1"])
+        self.assertEqual(code, 1)
+        self.assertIn("timed out", err.getvalue())
+        child_pid, child_sid = wait_for_pid_file(pid_path)
+        self.assertEqual(child_sid, child_pid)
+        self.assertFalse(
+            pid_alive(child_pid),
+            "timed-out bench left own-session pid %d" % child_pid,
+        )
+        self.assertEqual(leftover_ab_worktrees(), [])
+
+    def _run_until_own_session_child(self, pid_name):
+        pid_path = os.path.join(self._tmpdir.name, pid_name)
+        script = os.path.join(self._tmpdir.name, pid_name + ".py")
+        with open(script, "w", encoding="utf-8") as handle:
+            handle.write(OWN_SESSION_BENCH)
+        env = os.environ.copy()
+        env["AB_CHILD_PID"] = pid_path
+        env["AB_BENCH_CMD"] = sys.executable + " " + script
+        env["AB_BENCH_TIMEOUT_S"] = "30"
+        runner = subprocess.Popen(
+            [sys.executable, os.path.join(os.path.dirname(ab_bench.__file__), "ab_bench.py"),
+             self.head, "boot", "--runs", "1"],
+            cwd=ROOT,
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        child_pid, child_sid = wait_for_pid_file(pid_path)
+        self.assertEqual(child_sid, child_pid)
+        return runner, child_pid
+
+    def test_sigint_kills_a_child_that_started_its_own_session(self):
+        runner, child_pid = self._run_until_own_session_child("own-session-sigint.pid")
+        runner.send_signal(signal.SIGINT)
+        runner.communicate(timeout=10)
+        self.assertFalse(
+            pid_alive(child_pid),
+            "SIGINT left own-session pid %d" % child_pid,
+        )
+        self.assertEqual(leftover_ab_worktrees(), [])
+
+    def test_sigterm_kills_a_child_that_started_its_own_session(self):
+        runner, child_pid = self._run_until_own_session_child("own-session-sigterm.pid")
+        runner.send_signal(signal.SIGTERM)
+        runner.communicate(timeout=10)
+        self.assertFalse(
+            pid_alive(child_pid),
+            "SIGTERM left own-session pid %d" % child_pid,
+        )
         self.assertEqual(leftover_ab_worktrees(), [])
 
     def test_sigint_kills_the_isolated_bench(self):

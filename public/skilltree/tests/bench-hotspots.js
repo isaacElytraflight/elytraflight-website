@@ -158,7 +158,7 @@ async function measureIdleRaf(page) {
 }
 
 async function measureElementFromPoint(page) {
-  return page.evaluate(async () => {
+  const panEfp = await page.evaluate(async () => {
     let efp = 0;
     const orig = Document.prototype.elementFromPoint;
     Document.prototype.elementFromPoint = function () {
@@ -187,20 +187,38 @@ async function measureElementFromPoint(page) {
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     window.GinkgoLive.fit();
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    Document.prototype.elementFromPoint = orig;
+    return panEfp;
+  });
+  // Hover hit-testing runs on a later animation frame (`sampleHoverOnTree`).
+  // A synthetic pointermove read in the same turn always reports 0.
+  await page.evaluate(() => {
+    window.__hotspotEfpOrig = Document.prototype.elementFromPoint;
+    window.__hotspotEfp = 0;
+    Document.prototype.elementFromPoint = function () {
+      window.__hotspotEfp += 1;
+      return window.__hotspotEfpOrig.apply(this, arguments);
+    };
+  });
+  const point = await page.evaluate(() => {
     const mounted = document.querySelector('#treeWorld .leaf[data-skill]');
     const skillId = mounted ? mounted.getAttribute('data-skill') : '';
-    const point = skillId && window.GinkgoLive.clientPoint ? window.GinkgoLive.clientPoint(skillId) : null;
-    efp = 0;
-    if (point) {
-      svg.dispatchEvent(new PointerEvent('pointermove', {
-        bubbles: true, cancelable: true, pointerId: 32, pointerType: 'mouse',
-        button: 0, buttons: 0, clientX: point.x, clientY: point.y
-      }));
-    }
-    const hoverEfp = efp;
-    Document.prototype.elementFromPoint = orig;
-    return { panEfp: panEfp, hoverEfp: hoverEfp };
+    return skillId && window.GinkgoLive.clientPoint ? window.GinkgoLive.clientPoint(skillId) : null;
   });
+  if (point) {
+    await page.mouse.move(point.x, point.y);
+  }
+  await settle(page);
+  const hoverEfp = await page.evaluate(() => {
+    const count = window.__hotspotEfp || 0;
+    if (window.__hotspotEfpOrig) {
+      Document.prototype.elementFromPoint = window.__hotspotEfpOrig;
+    }
+    delete window.__hotspotEfpOrig;
+    delete window.__hotspotEfp;
+    return count;
+  });
+  return { panEfp: panEfp, hoverEfp: hoverEfp };
 }
 
 async function measureFilterLayouts(page, cdp) {

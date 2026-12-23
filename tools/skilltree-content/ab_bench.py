@@ -237,14 +237,106 @@ def as_text(value):
     return str(value)
 
 
+def _stat_ppid(pid):
+    """Parent PID from `/proc/<pid>/stat`, or None if the process is gone.
+
+    `comm` can contain spaces and parentheses, so the parent is the field
+    after the last `)`.
+    """
+    try:
+        with open("/proc/%d/stat" % pid, encoding="utf-8") as handle:
+            stat = handle.read()
+    except OSError:
+        return None
+    rparen = stat.rfind(")")
+    if rparen < 0:
+        return None
+    fields = stat[rparen + 2 :].split()
+    if len(fields) < 2:
+        return None
+    try:
+        return int(fields[1])
+    except ValueError:
+        return None
+
+
+def descendant_pids(root_pid):
+    """Every descendant of `root_pid`, including children in a new session.
+
+    Puppeteer starts Chrome with its own session, so a process-group kill
+    of the Node bench leaves Chrome running. Walk `/proc` by parent PID
+    before the bench is killed; after that, those children reparent to init.
+
+    Inputs: the bench process id.
+    Result: descendant PIDs, deepest first so leaves die before parents.
+    """
+    by_parent = {}
+    try:
+        names = os.listdir("/proc")
+    except OSError:
+        return []
+    for name in names:
+        if not name.isdigit():
+            continue
+        pid = int(name)
+        ppid = _stat_ppid(pid)
+        if ppid is None:
+            continue
+        by_parent.setdefault(ppid, []).append(pid)
+    ordered = []
+    stack = list(by_parent.get(root_pid, []))
+    seen = set()
+    while stack:
+        pid = stack.pop()
+        if pid in seen or pid == root_pid:
+            continue
+        seen.add(pid)
+        ordered.append(pid)
+        stack.extend(by_parent.get(pid, []))
+    ordered.reverse()
+    return ordered
+
+
+def _kill_pid(pid):
+    """SIGKILL one process and the process group it belongs to.
+
+    Inputs: a descendant PID. Result: none. Missing PIDs are ignored.
+    The runner's own process group is left alone. `killpg` takes a group
+    id, so this reads `getpgid` before the process disappears.
+    """
+    if pid is None or pid <= 1:
+        return
+    pgid = None
+    try:
+        pgid = os.getpgid(pid)
+    except OSError:
+        pgid = None
+    try:
+        os.kill(pid, signal.SIGKILL)
+    except OSError:
+        pass
+    if pgid is None or pgid <= 1 or pgid == os.getpgrp():
+        return
+    try:
+        os.killpg(pgid, signal.SIGKILL)
+    except OSError:
+        pass
+
+
 def kill_process_group(proc):
-    """SIGKILL `proc` and every descendant in its session.
+    """SIGKILL `proc`, its session, and descendants that started their own.
+
+    Collect descendants from `/proc` first. Chrome is not in the Node
+    bench's process group, so `killpg` alone leaves headless Chrome alive.
 
     Inputs: a Popen started with start_new_session=True.
     Result: none. Missing processes are ignored.
     """
     if proc is None:
         return
+    descendants = descendant_pids(proc.pid)
+    for pid in descendants:
+        _kill_pid(pid)
     try:
         os.killpg(proc.pid, signal.SIGKILL)
     except OSError:
@@ -252,13 +344,15 @@ def kill_process_group(proc):
             proc.kill()
         except OSError:
             pass
+    for pid in descendants:
+        _kill_pid(pid)
 
 
 def stop_current_bench():
-    """Kill the bench session that is running now, if any.
+    """Kill the bench tree that is running now, if any.
 
     Used by the SIGINT/SIGTERM handler: `start_new_session` keeps Ctrl+C
-    from reaching Node, so the runner must kill that group itself.
+    from reaching Node, so the runner must kill that tree itself.
     """
     proc = _CURRENT_BENCH
     if proc is not None and proc.poll() is None:
@@ -270,7 +364,7 @@ def run_bench(cwd, bench_file, side, run_index):
 
     Inputs: repository root for that side, bench filename, side label, run number.
     Result: parsed median value. Raises RuntimeError when the bench fails.
-    A timeout kills the bench process group so Chrome cannot outlive the run.
+    A timeout kills the bench tree, including Chrome in its own session.
     """
     env = os.environ.copy()
     env["AB_SIDE"] = side

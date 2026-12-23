@@ -61,6 +61,8 @@ assert.ok(source.indexOf('requestAnimationFrame') !== -1, 'idle rAF count is mea
 assert.ok(source.indexOf('elementFromPoint') !== -1, 'elementFromPoint count is measured');
 assert.ok(source.indexOf('LayoutCount') !== -1, 'filter layouts are measured');
 assert.ok(source.indexOf('page.mouse') !== -1, 'first pan uses a real mouse');
+assert.ok(source.indexOf('page.mouse.move(point.x, point.y)') !== -1, 'hover uses a real mouse move');
+assert.ok(source.indexOf('await settle(page)') !== -1, 'hover waits a frame before reading elementFromPoint');
 assert.ok(source.indexOf('gridOpenMs') !== -1 && source.indexOf('gridCloseMs') !== -1, 'Grid open and close are timed separately');
 assert.ok(source.indexOf('quizOpenMs') !== -1 && source.indexOf('quizCloseMs') !== -1, 'Quiz open and close are timed separately');
 assert.ok(source.indexOf('coveredQuizNodes') !== -1, 'covered node counts are measured');
