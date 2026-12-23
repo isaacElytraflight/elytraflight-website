@@ -128,6 +128,9 @@ function openSignInModal() {
         sendBtn.disabled = true;
         sendBtn.textContent = 'Sending…';
         try {
+          if (window.SkillgroveLazy && typeof window.SkillgroveLazy.ensureAuthRuntime === 'function') {
+            await window.SkillgroveLazy.ensureAuthRuntime();
+          }
           const { error } = await getSupabase().auth.signInWithOtp({
             email,
             options: { emailRedirectTo: CONFIG?.auth?.redirectUrl }
@@ -151,6 +154,9 @@ function openSignInModal() {
     if (googleBtn) {
       googleBtn.onclick = async () => {
         try {
+          if (window.SkillgroveLazy && typeof window.SkillgroveLazy.ensureAuthRuntime === 'function') {
+            await window.SkillgroveLazy.ensureAuthRuntime();
+          }
           const { error } = await getSupabase().auth.signInWithOAuth({
             provider: 'google',
             options: { redirectTo: CONFIG?.auth?.redirectUrl }

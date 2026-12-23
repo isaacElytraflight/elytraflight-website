@@ -289,12 +289,17 @@ async function finishInitBoot(loading) {
   if (lazy && typeof lazy.wrapTelemetryFlush === 'function') lazy.wrapTelemetryFlush();
   app.syncProfileLink();
   try { window.SkillgroveTelemetry && window.SkillgroveTelemetry.start(); } catch (e) { }
-  const needsMigrate = lazy && typeof lazy.migrateNeededNow === 'function' && lazy.migrateNeededNow();
-  if (needsMigrate && lazy && typeof lazy.authNeededNow === 'function' && !lazy.authNeededNow()
-      && typeof lazy.waitForAnonymousAuthBoot === 'function') {
-    await lazy.waitForAnonymousAuthBoot();
-  }
-  if (needsMigrate && lazy && typeof lazy.ensureMigrate === 'function') {
+  const anonymous = lazy && typeof lazy.authNeededNow === 'function' && !lazy.authNeededNow();
+  const storedProgress = lazy && typeof lazy.migrateNeededNow === 'function' && lazy.migrateNeededNow();
+  /* Saved progress needs migrate.js as soon as the tree is ready, so the
+     first idle wait cannot leave university or scope unrestored. Two frames
+     keep that download off the tree-ready measurement itself. */
+  if (anonymous && storedProgress && typeof lazy.ensureMigrate === 'function') {
+    await new Promise(resolve => {
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      } else setTimeout(resolve, 0);
+    });
     try { await lazy.ensureMigrate(); } catch (e) { }
     if (typeof lazy.progressNeedsMigrateReload === 'function' && lazy.progressNeedsMigrateReload()
         && typeof app.reloadProgress === 'function') {
@@ -302,8 +307,18 @@ async function finishInitBoot(loading) {
       if (typeof lazy.clearProgressNeedsMigrate === 'function') lazy.clearProgressNeedsMigrate();
     }
   }
-  if (lazy && typeof lazy.authNeededNow === 'function' && lazy.authNeededNow()
-      && typeof lazy.ensureAuthRuntime === 'function') {
+  if (anonymous && typeof lazy.waitForAnonymousAuthBoot === 'function') {
+    await lazy.waitForAnonymousAuthBoot();
+  }
+  if (lazy && typeof lazy.ensureMigrate === 'function') {
+    try { await lazy.ensureMigrate(); } catch (e) { }
+    if (typeof lazy.progressNeedsMigrateReload === 'function' && lazy.progressNeedsMigrateReload()
+        && typeof app.reloadProgress === 'function') {
+      app.reloadProgress();
+      if (typeof lazy.clearProgressNeedsMigrate === 'function') lazy.clearProgressNeedsMigrate();
+    }
+  }
+  if (lazy && typeof lazy.ensureAuthRuntime === 'function') {
     try { await lazy.ensureAuthRuntime(); } catch (e) { }
   }
   const authReady = window.SkillgroveAuth ? window.SkillgroveAuth.init() : null;

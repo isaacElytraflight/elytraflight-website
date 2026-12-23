@@ -123,7 +123,11 @@ function defaultUniversityFromSelection(ids, boxes) {
 }
 function knownSavedUniversity() {
   const Mig = window.SkillgroveMigrate;
-  return Mig && Mig.knownUniversity ? Mig.knownUniversity(app.progress && app.progress.university) : null;
+  if (Mig && Mig.knownUniversity) return Mig.knownUniversity(app.progress && app.progress.university);
+  /* migrate.js can still be loading after an anonymous tree-ready. Trust a
+     stored school string so version migration does not rewrite the scope. */
+  const raw = app.progress && app.progress.university;
+  return typeof raw === 'string' && raw ? raw : null;
 }
 function activeUniversity() {
   const saved = knownSavedUniversity();
@@ -144,6 +148,8 @@ function canonicalUniversity(value) {
    One selected version, including a chapter chosen from the color legend,
    stays. focus=all stays. */
 function maybeMigrateVersions() {
+  /* Version migration needs migrate.js. Anonymous first paint can run first. */
+  if (!window.SkillgroveMigrate) return false;
   if (!app.COLLECTIONS || app.selectionIsAll()) return false;
   const mig = migrateVersionSelection(app.selectedInOrder(), app.COLLECTIONS.boxes, activeUniversity());
   if (!mig.changed) return false;

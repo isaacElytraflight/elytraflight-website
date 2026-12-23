@@ -289,11 +289,9 @@ async function boot(ctx) {
     assert.deepStrictEqual(early, [], 'auth assets requested before tree-ready: ' + early.join(', '));
     assert.deepStrictEqual(authAssetHits(urls), [], 'auth asset requests before tree-ready: ' + authAssetHits(urls).join(', '));
     await waitForAppReady(p);
-    await p.waitForFunction(() => window.SkillgroveAuth && window.SkillgroveAuth.authResolved(), { timeout: 10000 });
-    assert.strictEqual(authAssetHits(urls).filter(url => url.includes('supabase.min.js')).length, 0, 'anonymous boot leaves supabase.min.js unloaded until Sign In');
-    assert.strictEqual(authAssetHits(urls).filter(url => url.includes('migrate.js')).length, 0, 'empty anonymous boot leaves migrate.js unloaded until a progress path needs it');
-    await p.evaluate(() => window.SkillgroveLazy.ensureMigrate());
-    await p.waitForFunction(() => window.SkillgroveMigrate, { timeout: 10000 });
+    await p.waitForFunction(() => window.supabase && window.SkillgroveMigrate && window.SkillgroveAuth && window.SkillgroveAuth.authResolved(), { timeout: 10000 });
+    assert.ok(authAssetHits(urls).some(url => url.includes('supabase.min.js')), 'idle boot loads supabase.min.js after tree-ready');
+    assert.ok(authAssetHits(urls).some(url => url.includes('migrate.js')), 'idle boot loads migrate.js after tree-ready');
     await p.evaluate(() => window.SkillgroveAuth.openSignIn());
     await p.waitForFunction(() => window.supabase && document.getElementById('authEmail'), { timeout: 10000 });
     const supabaseOnce = urls.filter(url => url.includes('supabase.min.js'));
@@ -362,7 +360,7 @@ async function boot(ctx) {
     });
     assert.strictEqual(earlyFlush.threw, false, 'early analytics flush does not throw: ' + (earlyFlush.message || ''));
     await waitForAppReady(p);
-    await p.waitForFunction(() => window.SkillgroveMigrate, { timeout: 10000 });
+    await p.waitForFunction(() => window.SkillgroveMigrate && window.supabase, { timeout: 10000 });
     const saved = await store(p);
     assert.strictEqual(saved.skills.saturation, undefined, 'retired progress migrates once migrate.js loads');
     assert.ok(saved.skills['square-law'] && saved.skills['square-law'].tier === 2, 'survivor keeps the retired tier');
@@ -373,6 +371,48 @@ async function boot(ctx) {
       return typeof merge === 'function' && !!window.SkillgroveMigrate.combineMigratedProgress && !!window.supabase;
     });
     assert.strictEqual(merged, true, 'auth merge helpers work after the deferred load');
+    await p._ctx.close();
+  });
+
+  await test('anonymous saved progress keeps university and scope until migrate reloads', async () => {
+    const p = await newPage();
+    await waitForAppReady(p);
+    const boxId = await p.evaluate(() => window.__skillgrove.collections.data().boxes[0].id);
+    await p.evaluate((id) => {
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify({
+        version: 1,
+        university: 'Berkeley',
+        scope: { v: 2, boxes: [id] },
+        skills: { bode: { tier: 2, lastPracticed: 10, history: [] } }
+      }));
+      localStorage.setItem('skilltree.planscope.v1', JSON.stringify({ v: 2, boxes: [id] }));
+    }, boxId);
+    await p.evaluateOnNewDocument(() => {
+      window.__treeReadyAuthAssets = null;
+      const snap = () => {
+        const overlay = document.getElementById('loadingOverlay');
+        const leaves = window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 0;
+        if ((!overlay || !overlay.isConnected) && leaves) {
+          window.__treeReadyAuthAssets = performance.getEntriesByType('resource').map(entry => entry.name)
+            .filter(url => /supabase\.min\.js|\/migrate\.js/.test(url));
+          return;
+        }
+        requestAnimationFrame(snap);
+      };
+      requestAnimationFrame(snap);
+    });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForTreeReady(p);
+    const earlyAssets = await p.evaluate(() => window.__treeReadyAuthAssets);
+    assert.deepStrictEqual(earlyAssets, [], 'saved anonymous progress still keeps auth files off tree-ready: ' + (earlyAssets || []).join(', '));
+    const earlyProgress = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.progress.v1')));
+    assert.strictEqual(earlyProgress.university, 'Berkeley', 'tree-ready does not drop a stored university before migrate.js');
+    await waitForAppReady(p);
+    await p.waitForFunction(() => window.SkillgroveMigrate, { timeout: 10000 });
+    const saved = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.progress.v1')));
+    assert.strictEqual(saved.university, 'Berkeley', 'idle migrate reload keeps the stored university');
+    const selected = await p.evaluate(() => window.__skillgrove.collections.selected());
+    assert.deepStrictEqual(selected, [boxId], 'saved scope is restored after migrate.js loads');
     await p._ctx.close();
   });
 }

@@ -591,9 +591,6 @@
     const realOpen = auth.openSignIn;
     const realClient = auth.client;
     auth.init = function () {
-      if (!authNeededNow() && !(root.supabase && typeof root.supabase.createClient === 'function')) {
-        return Promise.resolve(realInit());
-      }
       return ensureAuthRuntime().then(function () { return realInit(); });
     };
     auth.openSignIn = function () {

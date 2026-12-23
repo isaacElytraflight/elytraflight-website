@@ -89,6 +89,11 @@ function readSavedScope() {
     const norm = Mig.normalizeScope(app.progress.scope);
     if (norm) return norm;
   }
+  /* Before migrate.js loads, keep a v2 scope object instead of treating the
+     JSON mirror as a single legacy box id. */
+  if (!Mig && app.progress && app.progress.scope && typeof app.progress.scope === 'object' && app.progress.scope.v === 2) {
+    return app.progress.scope;
+  }
   let raw = null;
   try { raw = localStorage.getItem(app.PLAN_SCOPE_KEY); } catch (e) { return null; }
   if (!raw) return null;
@@ -98,7 +103,8 @@ function readSavedScope() {
     const norm = Mig.normalizeScope(parsed != null ? parsed : raw);
     if (norm) return norm;
   }
-  if (typeof raw === 'string' && raw) return { v: 2, boxes: [raw] };
+  if (!Mig && parsed && typeof parsed === 'object' && parsed.v === 2) return parsed;
+  if (typeof raw === 'string' && raw && raw.charAt(0) !== '{') return { v: 2, boxes: [raw] };
   return null;
 }
 function writeFocusUrl() {
