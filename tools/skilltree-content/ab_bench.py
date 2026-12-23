@@ -227,11 +227,36 @@ def ensure_bench_in_worktree(repo, worktree, bench_file):
         shutil.copy2(serve_src, serve_dest)
 
 
+def as_text(value):
+    """Decode subprocess output that may be str, bytes, or missing."""
+    if value is None:
+        return ""
+    if isinstance(value, bytes):
+        return value.decode("utf-8", "replace")
+    return str(value)
+
+
+def kill_process_group(proc):
+    """SIGKILL `proc` and every descendant in its session.
+
+    Inputs: a Popen started with start_new_session=True.
+    Result: none. Missing processes are ignored.
+    """
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except OSError:
+        try:
+            proc.kill()
+        except OSError:
+            pass
+
+
 def run_bench(cwd, bench_file, side, run_index):
     """Run one bench in `cwd` and return its parsed median JSON.
 
     Inputs: repository root for that side, bench filename, side label, run number.
     Result: parsed median value. Raises RuntimeError when the bench fails.
+    A timeout kills the bench process group so Chrome cannot outlive the run.
     """
     env = os.environ.copy()
     env["AB_SIDE"] = side
@@ -239,33 +264,35 @@ def run_bench(cwd, bench_file, side, run_index):
     env["AB_BENCH"] = bench_file
     override = env.get("AB_BENCH_CMD")
     timeout_s = int(env.get("AB_BENCH_TIMEOUT_S") or BENCH_TIMEOUT_S.get(bench_file, 180))
+    if override:
+        cmd = override
+        use_shell = True
+    else:
+        cmd = ["node", os.path.join(cwd, TESTS_REL, bench_file), "--median"]
+        use_shell = False
+    proc = subprocess.Popen(
+        cmd,
+        cwd=cwd,
+        env=env,
+        shell=use_shell,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        start_new_session=True,
+    )
     try:
-        if override:
-            proc = subprocess.run(
-                override,
-                cwd=cwd,
-                env=env,
-                shell=True,
-                text=True,
-                capture_output=True,
-                timeout=timeout_s,
-            )
-        else:
-            script = os.path.join(cwd, TESTS_REL, bench_file)
-            proc = subprocess.run(
-                ["node", script, "--median"],
-                cwd=cwd,
-                env=env,
-                text=True,
-                capture_output=True,
-                timeout=timeout_s,
-            )
-    except subprocess.TimeoutExpired as err:
-        text = ((err.stdout or "") + (err.stderr or "")).strip()
+        stdout, stderr = proc.communicate(timeout=timeout_s)
+    except subprocess.TimeoutExpired:
+        kill_process_group(proc)
+        try:
+            stdout, stderr = proc.communicate(timeout=5)
+        except subprocess.TimeoutExpired:
+            stdout, stderr = "", ""
+        text = (as_text(stdout) + as_text(stderr)).strip()
         raise RuntimeError(
             "%s run %d timed out after %ds\n%s" % (side, run_index, timeout_s, text)
-        ) from err
-    text = (proc.stdout or "") + (proc.stderr or "")
+        )
+    text = as_text(stdout) + as_text(stderr)
     if proc.returncode != 0:
         raise RuntimeError(
             "%s run %d failed (exit %d):\n%s" % (side, run_index, proc.returncode, text)

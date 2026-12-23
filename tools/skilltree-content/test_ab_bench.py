@@ -66,6 +66,11 @@ class AbBenchUnitTests(unittest.TestCase):
         text = "run 1: {}\nmedian: {\"ms\": 1}\nmedian: {\"ms\": 9}\n"
         self.assertEqual(ab_bench.parse_median_line(text), {"ms": 9})
 
+    def test_as_text_accepts_bytes_and_missing_streams(self):
+        self.assertEqual(ab_bench.as_text(None), "")
+        self.assertEqual(ab_bench.as_text(b"median: {}\n"), "median: {}\n")
+        self.assertEqual(ab_bench.as_text("ok"), "ok")
+
     def test_median_value_numbers_and_nested_dicts(self):
         self.assertEqual(ab_bench.median_value([3, 1, 2]), 2)
         self.assertEqual(ab_bench.median_value([1, 2, 3, 4]), 2.5)
@@ -88,6 +93,7 @@ class AbBenchRunTests(unittest.TestCase):
         self._old_fail_side = os.environ.get("AB_BENCH_FAIL_SIDE")
         self._old_fail_run = os.environ.get("AB_BENCH_FAIL_RUN")
         self._old_timeout = os.environ.get("AB_BENCH_TIMEOUT_S")
+        self._old_child_pid = os.environ.get("AB_CHILD_PID")
         os.environ["AB_BENCH_CMD"] = sys.executable + " " + self.fake
         os.environ["AB_BENCH_LOG"] = self.log_path
         os.environ.pop("AB_BENCH_FAIL_SIDE", None)
@@ -108,6 +114,7 @@ class AbBenchRunTests(unittest.TestCase):
         restore("AB_BENCH_FAIL_SIDE", self._old_fail_side)
         restore("AB_BENCH_FAIL_RUN", self._old_fail_run)
         restore("AB_BENCH_TIMEOUT_S", self._old_timeout)
+        restore("AB_CHILD_PID", self._old_child_pid)
         self._tmpdir.cleanup()
         self.assertEqual(leftover_ab_worktrees(), [], "A/B worktree leaked")
 
@@ -153,6 +160,29 @@ class AbBenchRunTests(unittest.TestCase):
         self.assertIn("timed out", err.getvalue())
         self.assertEqual(leftover_ab_worktrees(), [])
         os.environ.pop("AB_BENCH_TIMEOUT_S", None)
+
+    def test_timeout_kills_descendant_processes(self):
+        pid_path = os.path.join(self._tmpdir.name, "child.pid")
+        os.environ["AB_CHILD_PID"] = pid_path
+        os.environ["AB_BENCH_CMD"] = (
+            "sleep 30 & echo $! > \"$AB_CHILD_PID\"; wait"
+        )
+        os.environ["AB_BENCH_TIMEOUT_S"] = "1"
+        buf = io.StringIO()
+        err = io.StringIO()
+        with redirect_stdout(buf), mock.patch("sys.stderr", err):
+            code = ab_bench.main([self.head, "boot", "--runs", "1"])
+        self.assertEqual(code, 1)
+        self.assertIn("timed out", err.getvalue())
+        with open(pid_path, encoding="utf-8") as handle:
+            child_pid = int(handle.read().strip())
+        alive = True
+        try:
+            os.kill(child_pid, 0)
+        except OSError:
+            alive = False
+        self.assertFalse(alive, "timed-out bench left descendant pid %d" % child_pid)
+        self.assertEqual(leftover_ab_worktrees(), [])
 
     def test_second_call_after_success_still_alternates(self):
         first = io.StringIO()
