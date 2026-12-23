@@ -71,6 +71,10 @@ function checkDeadline(label) {
  * Result: the promise value.
  */
 function withDeadline(promise, label) {
+  const pending = Promise.resolve(promise);
+  // Attach a handler before the deadline check so a late Chrome/CDP rejection
+  // cannot become unhandled after this function throws.
+  pending.catch(() => {});
   checkDeadline(label);
   const ms = Math.max(1, remainingMs());
   let timer = null;
@@ -79,7 +83,7 @@ function withDeadline(promise, label) {
       reject(new Error('bench-hotspots: time limit exceeded at ' + label));
     }, ms);
   });
-  return Promise.race([promise, timeout]).finally(() => {
+  return Promise.race([pending, timeout]).finally(() => {
     if (timer) clearTimeout(timer);
   });
 }
@@ -414,6 +418,36 @@ if (LIST_METRICS) {
   let browser = null;
   let shuttingDown = false;
 
+  /**
+   * Close Chrome, killing the process if `close` does not finish quickly.
+   * Inputs: the Puppeteer browser. Result: none.
+   */
+  async function closeBrowserBounded(closing) {
+    const CLOSE_MS = 3000;
+    let killer = null;
+    const killChrome = () => {
+      try {
+        const proc = closing.process && closing.process();
+        if (proc && proc.pid) process.kill(proc.pid, 'SIGKILL');
+      } catch (e) { /* already gone */ }
+    };
+    try {
+      await Promise.race([
+        closing.close(),
+        new Promise((_, reject) => {
+          killer = setTimeout(() => {
+            killChrome();
+            reject(new Error('bench-hotspots: browser close timed out'));
+          }, CLOSE_MS);
+        })
+      ]);
+    } catch (e) {
+      killChrome();
+    } finally {
+      if (killer) clearTimeout(killer);
+    }
+  }
+
   /** Close Chrome and the bench server. Safe to call more than once. */
   async function shutdown() {
     if (shuttingDown) return;
@@ -421,7 +455,7 @@ if (LIST_METRICS) {
     if (browser) {
       const closing = browser;
       browser = null;
-      try { await closing.close(); } catch (e) { /* already gone */ }
+      await closeBrowserBounded(closing);
     }
     if (server) {
       const stopping = server;

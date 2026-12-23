@@ -51,6 +51,14 @@ BENCH_FILES = {
 }
 
 DEFAULT_RUNS = 3
+# Hard cap per bench invocation so a wedged Chrome close cannot stall the
+# comparison. Hot-spot's own limit is 180s; the others finish well under this.
+BENCH_TIMEOUT_S = {
+    "bench-boot.js": 180,
+    "bench-render.js": 180,
+    "bench-memory.js": 300,
+    "bench-hotspots.js": 200,
+}
 
 
 def resolve_bench(name):
@@ -230,24 +238,33 @@ def run_bench(cwd, bench_file, side, run_index):
     env["AB_RUN"] = str(run_index)
     env["AB_BENCH"] = bench_file
     override = env.get("AB_BENCH_CMD")
-    if override:
-        proc = subprocess.run(
-            override,
-            cwd=cwd,
-            env=env,
-            shell=True,
-            text=True,
-            capture_output=True,
-        )
-    else:
-        script = os.path.join(cwd, TESTS_REL, bench_file)
-        proc = subprocess.run(
-            ["node", script, "--median"],
-            cwd=cwd,
-            env=env,
-            text=True,
-            capture_output=True,
-        )
+    timeout_s = int(env.get("AB_BENCH_TIMEOUT_S") or BENCH_TIMEOUT_S.get(bench_file, 180))
+    try:
+        if override:
+            proc = subprocess.run(
+                override,
+                cwd=cwd,
+                env=env,
+                shell=True,
+                text=True,
+                capture_output=True,
+                timeout=timeout_s,
+            )
+        else:
+            script = os.path.join(cwd, TESTS_REL, bench_file)
+            proc = subprocess.run(
+                ["node", script, "--median"],
+                cwd=cwd,
+                env=env,
+                text=True,
+                capture_output=True,
+                timeout=timeout_s,
+            )
+    except subprocess.TimeoutExpired as err:
+        text = ((err.stdout or "") + (err.stderr or "")).strip()
+        raise RuntimeError(
+            "%s run %d timed out after %ds\n%s" % (side, run_index, timeout_s, text)
+        ) from err
     text = (proc.stdout or "") + (proc.stderr or "")
     if proc.returncode != 0:
         raise RuntimeError(

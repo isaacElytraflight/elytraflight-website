@@ -87,6 +87,7 @@ class AbBenchRunTests(unittest.TestCase):
         self._old_log = os.environ.get("AB_BENCH_LOG")
         self._old_fail_side = os.environ.get("AB_BENCH_FAIL_SIDE")
         self._old_fail_run = os.environ.get("AB_BENCH_FAIL_RUN")
+        self._old_timeout = os.environ.get("AB_BENCH_TIMEOUT_S")
         os.environ["AB_BENCH_CMD"] = sys.executable + " " + self.fake
         os.environ["AB_BENCH_LOG"] = self.log_path
         os.environ.pop("AB_BENCH_FAIL_SIDE", None)
@@ -106,6 +107,7 @@ class AbBenchRunTests(unittest.TestCase):
         restore("AB_BENCH_LOG", self._old_log)
         restore("AB_BENCH_FAIL_SIDE", self._old_fail_side)
         restore("AB_BENCH_FAIL_RUN", self._old_fail_run)
+        restore("AB_BENCH_TIMEOUT_S", self._old_timeout)
         self._tmpdir.cleanup()
         self.assertEqual(leftover_ab_worktrees(), [], "A/B worktree leaked")
 
@@ -139,6 +141,18 @@ class AbBenchRunTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("branch run 1 failed", err.getvalue())
         self.assertEqual(leftover_ab_worktrees(), [])
+
+    def test_bench_timeout_fails_the_run_and_cleans_up(self):
+        os.environ["AB_BENCH_CMD"] = sys.executable + " -c 'import time; time.sleep(30)'"
+        os.environ["AB_BENCH_TIMEOUT_S"] = "1"
+        buf = io.StringIO()
+        err = io.StringIO()
+        with redirect_stdout(buf), mock.patch("sys.stderr", err):
+            code = ab_bench.main([self.head, "boot", "--runs", "1"])
+        self.assertEqual(code, 1)
+        self.assertIn("timed out", err.getvalue())
+        self.assertEqual(leftover_ab_worktrees(), [])
+        os.environ.pop("AB_BENCH_TIMEOUT_S", None)
 
     def test_second_call_after_success_still_alternates(self):
         first = io.StringIO()

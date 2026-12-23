@@ -67,5 +67,7 @@ assert.ok(source.indexOf('coveredQuizNodes') !== -1, 'covered node counts are me
 assert.ok(source.indexOf('HOTSPOT_TIMEOUT_MS') !== -1, 'the bench has an internal time limit');
 assert.ok(source.indexOf('async function shutdown') !== -1, 'timeout cleanup closes Chrome and the bench server');
 assert.ok(source.indexOf('shutdown().finally') !== -1, 'the hard timer cleans up before exit');
+assert.ok(source.indexOf('closeBrowserBounded') !== -1, 'browser close is bounded');
+assert.ok(source.indexOf('pending.catch') !== -1, 'withDeadline handles a late rejection');
 
 console.log('ok bench-hotspots coverage, second list-metrics call, and 1 ms time limit');
