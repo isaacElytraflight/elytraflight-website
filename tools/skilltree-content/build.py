@@ -21,6 +21,7 @@ import os
 import re
 import sys
 import shutil
+from datetime import datetime
 from pathlib import Path
 
 from video_gate import explainer_video_error, video_error
@@ -35,11 +36,73 @@ EXPLAINERS_OUT = OUT / "explainers"
 def sha256_short(data: bytes, length: int = 8) -> str:
     return hashlib.sha256(data).hexdigest()[:length]
 
+
+def manifest_without_generated(manifest):
+    """Return a copy of `manifest` with the `generated` timestamp removed.
+
+    Inputs: a parsed manifest object, or None.
+    Result: a dict of the remaining fields, or None when `manifest` is not a dict.
+    """
+    if not isinstance(manifest, dict):
+        return None
+    out = dict(manifest)
+    out.pop("generated", None)
+    return out
+
+
+def choose_generated_timestamp(previous_text, new_manifest, now_iso):
+    """Keep the previous `generated` value when the rest of the manifest matches.
+
+    A rebuild of unchanged content then leaves `manifest.json` byte-identical,
+    so `run_gates.py` does not dirty the worktree. A real content change still
+    writes `now_iso`.
+
+    Inputs: previous file text (or empty), the new manifest dict, and the
+    timestamp to use when the content changed.
+    Result: the timestamp string to store in `generated`.
+    """
+    if not previous_text:
+        return now_iso
+    try:
+        previous = json.loads(previous_text)
+    except json.JSONDecodeError:
+        return now_iso
+    old_generated = previous.get("generated") if isinstance(previous, dict) else None
+    if not old_generated:
+        return now_iso
+    # json.dumps turns int dict keys (bank round numbers) into strings, which is
+    # what the committed file stores. Compare the serialized form so a rebuild
+    # of unchanged content still counts as a match.
+    previous_cmp = json.loads(json.dumps(manifest_without_generated(previous)))
+    new_cmp = json.loads(json.dumps(manifest_without_generated(new_manifest)))
+    if previous_cmp == new_cmp:
+        return old_generated
+    return now_iso
+
+
+def write_manifest(manifest_path, manifest):
+    """Write `manifest` to `manifest_path`, keeping the old timestamp when unchanged.
+
+    Inputs: destination Path and the manifest dict (its `generated` field is
+    replaced). Result: the timestamp that was written.
+    """
+    previous_text = ""
+    if manifest_path.exists():
+        previous_text = manifest_path.read_text(encoding="utf-8")
+    now_iso = datetime.utcnow().isoformat() + "Z"
+    manifest = dict(manifest)
+    manifest["generated"] = choose_generated_timestamp(previous_text, manifest, now_iso)
+    new_text = json.dumps(manifest, indent=2, ensure_ascii=False)
+    if new_text != previous_text:
+        manifest_path.write_text(new_text, encoding="utf-8")
+    return manifest["generated"]
+
 def stamp_ui_assets() -> int:
     """Cache-bust the served tree script and stylesheet. Browsers keep
     unhashed copies of skilltree.js and skilltree.css after a deploy."""
     index_path = OUT / "index.html"
-    text = index_path.read_text(encoding="utf-8")
+    original = index_path.read_text(encoding="utf-8")
+    text = original
     for name in ("skilltree.css", "skilltree.js"):
         digest = sha256_short((OUT / name).read_bytes())
         text, n = re.subn(
@@ -50,7 +113,8 @@ def stamp_ui_assets() -> int:
         if n != 1:
             print(f"Error: expected to stamp {name} once, found {n}", file=sys.stderr)
             return 1
-    index_path.write_text(text, encoding="utf-8")
+    if text != original:
+        index_path.write_text(text, encoding="utf-8")
     return 0
 
 QUESTION_TYPES = ("mc", "numeric", "symbolic", "order", "error", "multi", "code")
@@ -303,7 +367,7 @@ def main():
 
     manifest = {
         "version": 1,
-        "generated": __import__("datetime").datetime.utcnow().isoformat() + "Z",
+        "generated": "",
         "skills": {
             "file": skills_filename,
             "hash": skills_hash,
@@ -313,10 +377,7 @@ def main():
         "explainers": explainers_meta,
         "practiceExams": practice_meta,
     }
-    (OUT / "manifest.json").write_text(
-        json.dumps(manifest, indent=2, ensure_ascii=False),
-        encoding="utf-8"
-    )
+    write_manifest(OUT / "manifest.json", manifest)
     
     total_bank_size = sum((BANKS_OUT / f"{sid}.{m['hash']}.json").stat().st_size for sid, m in banks_meta.items())
     total_explainer_size = sum((EXPLAINERS_OUT / f"{sid}.{m['hash']}.json").stat().st_size for sid, m in explainers_meta.items()) if explainers_meta else 0

@@ -173,14 +173,24 @@ async function card(ctx) {
     assert.strictEqual(await p.$('#videoCard'), null, 'a skill left without the field has no card');
 
     await openSkill(p, 'bode');
-    const popupPromise = new Promise(resolve => p.once('popup', resolve));
+    const expectedWatch = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=75';
+    // Record the URL the card would request and keep the click from opening
+    // YouTube. The landed watch page (or a Google sorry page) is not part of
+    // this check.
+    await p.$eval('#videoCard', (card) => {
+      card.addEventListener('click', (event) => {
+        event.preventDefault();
+        window.__videoCardRequest = {
+          href: card.href,
+          target: card.getAttribute('target')
+        };
+      }, true);
+    });
     await p.click('#videoCard');
-    const popup = await Promise.race([popupPromise, sleep(4000).then(() => null)]);
-    assert(popup, 'the card opens a new tab');
-    await sleep(200);
-    const opened = popup.url();
-    assert(opened === 'about:blank' || opened.startsWith('https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=75'), opened);
-    await popup.close();
+    const requested = await p.evaluate(() => window.__videoCardRequest || null);
+    assert(requested, 'the card records the click request');
+    assert.strictEqual(requested.href, expectedWatch, requested.href);
+    assert.strictEqual(requested.target, '_blank');
     await p._ctx.close();
   });
 }
