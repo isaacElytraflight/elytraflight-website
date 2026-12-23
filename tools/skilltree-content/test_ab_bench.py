@@ -60,8 +60,10 @@ pid_path = os.environ["AB_CHILD_PID"]
 child = os.fork()
 if child == 0:
     os.setsid()
-    with open(pid_path, "w", encoding="utf-8") as handle:
+    tmp_path = pid_path + ".tmp"
+    with open(tmp_path, "w", encoding="utf-8") as handle:
         handle.write(str(os.getpid()) + " " + str(os.getsid(0)))
+    os.replace(tmp_path, pid_path)
     time.sleep(60)
     os._exit(0)
 time.sleep(60)
@@ -77,14 +79,26 @@ def pid_alive(pid):
 
 
 def wait_for_pid_file(path, timeout_s=8):
+    """Wait until `path` holds a PID and a session id.
+
+    The child writes a temp file and renames it, and this poll keeps
+    reading until both numbers are present so an empty create cannot
+    fail the timeout and signal tests.
+    """
     deadline = time.time() + timeout_s
-    while time.time() < deadline and not os.path.exists(path):
+    last = ""
+    while time.time() < deadline:
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as handle:
+                last = handle.read()
+            parts = last.split()
+            if len(parts) >= 2:
+                try:
+                    return int(parts[0]), int(parts[1])
+                except ValueError:
+                    pass
         time.sleep(0.05)
-    if not os.path.exists(path):
-        raise AssertionError("own-session child did not write " + path)
-    with open(path, encoding="utf-8") as handle:
-        parts = handle.read().split()
-    return int(parts[0]), int(parts[1])
+    raise AssertionError("own-session child did not write " + path + ": " + last)
 
 
 class AbBenchUnitTests(unittest.TestCase):
