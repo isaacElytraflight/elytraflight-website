@@ -388,6 +388,7 @@
     }
     leafletMap = null;
     leafletPin = null;
+    setMapZoomEnabled(false);
   }
 
   function landLayerStyle() {
@@ -445,7 +446,7 @@
       applyLocation(lat, lon);
     });
     leafletPin = pin;
-    addPinZoom(map);
+    setMapZoomEnabled(true);
     const marker = pin.getElement();
     if (marker) marker.id = 'settingsMapPin';
     host.setAttribute('data-map-ready', 'leaflet');
@@ -453,21 +454,14 @@
   }
 
   /**
-   * Zoom the + and − controls around the selected pin so it stays on screen.
-   * The control sits at the bottom-right so it does not cover a west-coast pin.
+   * Enable or disable the map zoom buttons. They stay off until Leaflet mounts,
+   * and they turn off again for the SVG fallback and when the map is destroyed.
    */
-  function addPinZoom(map) {
-    const Zoom = window.L.Control.Zoom.extend({
-      _zoomIn: function (event) {
-        if (this._disabled) return;
-        zoomMapAroundPin(this._map, zoomStep(this._map, event));
-      },
-      _zoomOut: function (event) {
-        if (this._disabled) return;
-        zoomMapAroundPin(this._map, -zoomStep(this._map, event));
-      }
-    });
-    new Zoom({ position: 'bottomright' }).addTo(map);
+  function setMapZoomEnabled(on) {
+    const zoomIn = app.$('settingsMapZoomIn');
+    const zoomOut = app.$('settingsMapZoomOut');
+    if (zoomIn) zoomIn.disabled = !on;
+    if (zoomOut) zoomOut.disabled = !on;
   }
 
   function zoomStep(map, event) {
@@ -475,12 +469,44 @@
     return event && event.shiftKey ? delta * 3 : delta;
   }
 
+  /** Zoom around the selected pin so that pin stays on screen. */
   function zoomMapAroundPin(map, delta) {
     const pin = leafletPin && leafletPin.getLatLng();
     const next = map.getZoom() + delta;
     if (pin) map.setZoomAround(pin, next);
     else if (delta > 0) map.zoomIn(delta);
     else map.zoomOut(-delta);
+  }
+
+  function onMapZoomClick(direction) {
+    return function (event) {
+      if (!leafletMap) return;
+      zoomMapAroundPin(leafletMap, direction * zoomStep(leafletMap, event));
+    };
+  }
+
+  /**
+   * Zoom buttons sit under the map so they cannot cover a pin anywhere
+   * on the fitted world, including California and Australia.
+   */
+  function mapZoomNode() {
+    const zoomIn = app.el('button', {
+      type: 'button',
+      id: 'settingsMapZoomIn',
+      'aria-label': 'Zoom in',
+      disabled: true,
+      text: '+'
+    });
+    const zoomOut = app.el('button', {
+      type: 'button',
+      id: 'settingsMapZoomOut',
+      'aria-label': 'Zoom out',
+      disabled: true,
+      text: '−'
+    });
+    zoomIn.addEventListener('click', onMapZoomClick(1));
+    zoomOut.addEventListener('click', onMapZoomClick(-1));
+    return app.el('div', { class: 'settings-map-zoom' }, zoomIn, zoomOut);
   }
 
   function ringPath(ring) {
@@ -532,6 +558,7 @@
     });
     host.append(svg);
     host.setAttribute('data-map-ready', 'svg');
+    setMapZoomEnabled(false);
     syncLocationFields(place);
   }
 
@@ -593,6 +620,7 @@
       text: 'Location is only stored locally on your device and is not sent to our servers.'
     }));
     wrap.append(mapHostNode());
+    wrap.append(mapZoomNode());
     const lat = app.el('input', {
       type: 'number',
       id: 'settingsLat',

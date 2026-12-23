@@ -1147,11 +1147,22 @@ async function settings(ctx) {
       });
     }
 
+    async function placePin(p, lat, lon) {
+      await p.$eval('#settingsLat', (el, value) => {
+        el.value = value;
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }, lat);
+      await p.$eval('#settingsLon', (el, value) => {
+        el.value = value;
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }, lon);
+    }
+
     function pinInside(label) {
-      return p => p.evaluate((name) => {
+      return page => page.evaluate((name) => {
         const map = document.getElementById('settingsMap').getBoundingClientRect();
         const pin = document.getElementById('settingsMapPin').getBoundingClientRect();
-        const zoom = document.querySelector('#settingsMap .leaflet-control-zoom').getBoundingClientRect();
+        const zoom = document.querySelector('.settings-map-zoom').getBoundingClientRect();
         const inside = pin.left >= map.left - 1 && pin.right <= map.right + 1
           && pin.top >= map.top - 1 && pin.bottom <= map.bottom + 1;
         const overlaps = !(pin.right < zoom.left || pin.left > zoom.right || pin.bottom < zoom.top || pin.top > zoom.bottom);
@@ -1159,7 +1170,7 @@ async function settings(ctx) {
           name: name,
           inside: inside,
           overlaps: overlaps,
-          zoomCorner: zoom.left > map.left + map.width * 0.5 && zoom.top > map.top + map.height * 0.5,
+          zoomOutside: zoom.top >= map.bottom - 1 && !document.querySelector('#settingsMap .leaflet-control-zoom'),
           pin: { l: pin.left, r: pin.right, t: pin.top, b: pin.bottom },
           map: { l: map.left, r: map.right, t: map.top, b: map.bottom },
           zoom: { l: zoom.left, r: zoom.right, t: zoom.top, b: zoom.bottom }
@@ -1172,12 +1183,12 @@ async function settings(ctx) {
     await placeCalifornia(p);
     const before = await pinInside('before')(p);
     assert.strictEqual(before.inside, true, JSON.stringify(before));
-    assert.strictEqual(before.zoomCorner, true, JSON.stringify(before));
+    assert.strictEqual(before.zoomOutside, true, JSON.stringify(before));
     assert.strictEqual(before.overlaps, false, JSON.stringify(before));
-    await p.click('#settingsMap .leaflet-control-zoom-in');
+    await p.click('#settingsMapZoomIn');
     const once = await pinInside('zoom in')(p);
     assert.strictEqual(once.inside, true, JSON.stringify(once));
-    await p.click('#settingsMap .leaflet-control-zoom-in');
+    await p.click('#settingsMapZoomIn');
     const twice = await pinInside('zoom in again')(p);
     assert.strictEqual(twice.inside, true, JSON.stringify(twice));
     await p._ctx.close();
@@ -1188,8 +1199,12 @@ async function settings(ctx) {
     await placeCalifornia(phone);
     const phonePin = await pinInside('phone')(phone);
     assert.strictEqual(phonePin.inside, true, JSON.stringify(phonePin));
-    assert.strictEqual(phonePin.zoomCorner, true, JSON.stringify(phonePin));
+    assert.strictEqual(phonePin.zoomOutside, true, JSON.stringify(phonePin));
     assert.strictEqual(phonePin.overlaps, false, 'zoom control covers the California pin on a phone');
+    await placePin(phone, '-33.87', '151.21');
+    const sydney = await pinInside('sydney')(phone);
+    assert.strictEqual(sydney.inside, true, JSON.stringify(sydney));
+    assert.strictEqual(sydney.overlaps, false, 'zoom control covers the Sydney pin on a phone');
     await phone._ctx.close();
   });
 
