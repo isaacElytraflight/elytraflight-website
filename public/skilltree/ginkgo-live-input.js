@@ -846,6 +846,8 @@
     }
     if (C.svg && root.GinkgoScale && C.svg.parentNode) {
       root.GinkgoScale.hideCanvas(C.svg.parentNode);
+      /* Drop every live leaf, including sparkle children, so cover holds
+         no leaf DOM in the mounted tree or in a parked `#treeView`. */
       var liveLeaves = C.svg.querySelectorAll('#treeWorld .leaf');
       for (var li = 0; li < liveLeaves.length; li++) liveLeaves[li].remove();
       if (root.GinkgoRender.invalidateWorldIndex) {
@@ -872,9 +874,24 @@
       C.drawLinks();
       if (C.api && C.api.closeCourse) C.api.closeCourse();
     } else if (C.model) {
-      C.refreshLeafRadii();
-      C.paint();
+      ensureLiveWorld();
+      /* Radii and the spatial index only change when a refresh bumped
+         stateGen while the tree was covered. */
+      var world = C.svg && C.svg.querySelector('#treeWorld');
+      if (!world || world.dataset.stateGen !== String(C.stateGen)) C.refreshLeafRadii();
+      if (C.paintUncovered) C.paintUncovered();
+      else C.paint();
     }
+  }
+
+  /** Recreate `#treeWorld` if the live SVG lost it. Cover keeps the wood. */
+  function ensureLiveWorld() {
+    if (!C.svg || C.svg.querySelector('#treeWorld')) return;
+    var world = document.createElementNS(C.NS, 'g');
+    world.setAttribute('id', 'treeWorld');
+    C.world = world;
+    if (C.camera) C.camera.insertBefore(world, C.links || null);
+    else C.svg.appendChild(world);
   }
 
   C.showTarget = showTarget;

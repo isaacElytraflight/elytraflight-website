@@ -150,6 +150,8 @@ async function focus(ctx) {
     const p = await newPage();
     await openGrid(p, '?skill=bode&focus=me132');
     await p.waitForFunction(() => {
+      const app = globalThis.SkillgroveApp;
+      if (app && typeof app.fillAllGridSections === 'function') app.fillAllGridSections();
       const vis = [...document.querySelectorAll('#gridView .tile[data-id="bode"]')].find(t => t.offsetParent);
       if (!vis) return false;
       const grid = document.getElementById('gridView').getBoundingClientRect();
@@ -290,6 +292,103 @@ async function lazy(ctx) {
     }));
     assert.ok(state.tiles > 0);
     assert.strictEqual(state.hidden, false);
+    await p._ctx.close();
+  });
+
+  await test('lazy grid builds nearby sections first and fills the rest on scroll', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
+    await p.evaluate(() => document.getElementById('vGrid').click());
+    await p.waitForFunction(() => document.querySelectorAll('#gridView .tile').length > 0);
+    const opened = await p.evaluate(() => {
+      const grid = document.getElementById('gridView');
+      return {
+        tiles: document.querySelectorAll('#gridView .tile').length,
+        sections: document.querySelectorAll('#gridView .gsec').length,
+        nodes: grid.querySelectorAll('*').length,
+        pending: document.querySelectorAll('#gridView .ggrid[data-pending="1"]').length
+      };
+    });
+    assert.ok(opened.sections > 8, JSON.stringify(opened));
+    assert.ok(opened.tiles > 0, JSON.stringify(opened));
+    assert.ok(opened.pending > 0, 'off-screen chapters stay unfilled on open');
+    assert.ok(opened.nodes < 8000, 'initial Grid DOM stays under the lazy cap: ' + opened.nodes);
+    await p.evaluate(() => {
+      const grid = document.getElementById('gridView');
+      grid.scrollTop = grid.scrollHeight;
+    });
+    await p.waitForFunction((before) => document.querySelectorAll('#gridView .tile').length > before, {}, opened.tiles);
+    const scrolled = await p.evaluate(() => document.querySelectorAll('#gridView .tile').length);
+    assert.ok(scrolled > opened.tiles, 'scrolling mounts later Grid tiles');
+    await p.evaluate(() => window.__skillgrove.collections.setSelected(['ee105-ucb']));
+    const filtered = await p.evaluate(() => {
+      const secs = [...document.querySelectorAll('#gridView .gsec')];
+      return {
+        hiddenSections: secs.filter(sec => sec.style.display === 'none').length,
+        shown: secs.filter(sec => sec.style.display !== 'none').length
+      };
+    });
+    assert.ok(filtered.hiddenSections > 0, JSON.stringify(filtered));
+    assert.ok(filtered.shown > 0, JSON.stringify(filtered));
+    const jumped = await p.evaluate(() => {
+      const ids = window.__skillgrove.collections.getBoxDescendantSkills('ee105-ucb') || [];
+      const id = ids[ids.length - 1];
+      window.SkillgroveApp.selectSkill(id, true);
+      const tile = window.SkillgroveApp.ensureGridSkill(id);
+      return { id: id, found: !!(tile && tile.dataset.id === id) };
+    });
+    assert.strictEqual(jumped.found, true, 'jump-to-skill mounts the target tile');
+    const hiddenJump = await p.evaluate(() => {
+      const boxes = window.__skillgrove.collections.skillToBoxes() || {};
+      const inCourse = new Set(window.__skillgrove.collections.getBoxDescendantSkills('ee105-ucb') || []);
+      const hiddenId = Object.keys(boxes).find(id => !inCourse.has(id));
+      const tile = hiddenId ? window.SkillgroveApp.ensureGridSkill(hiddenId) : 'missing';
+      return { hiddenId: hiddenId, tile: tile && tile.dataset ? tile.dataset.id : tile };
+    });
+    assert.ok(hiddenJump.hiddenId, 'the fixture has a skill outside the EE 105 filter');
+    assert.strictEqual(hiddenJump.tile, null, 'a filtered-out skill does not return a hidden tile');
+    await p.evaluate(() => document.getElementById('vTree').click());
+    await p.waitForFunction(() => document.getElementById('gridView').hidden === true);
+    const closed = await p.evaluate(() => ({
+      tiles: document.querySelectorAll('#gridView .tile').length,
+      sections: document.querySelectorAll('#gridView .gsec').length
+    }));
+    assert.strictEqual(closed.tiles, 0);
+    assert.strictEqual(closed.sections, 0);
+    await p.evaluate(() => document.getElementById('vGrid').click());
+    await p.waitForFunction(() => document.querySelectorAll('#gridView .tile').length > 0);
+    const reopened = await p.evaluate(() => ({
+      tiles: document.querySelectorAll('#gridView .tile').length,
+      pending: document.querySelectorAll('#gridView .ggrid[data-pending="1"]').length
+    }));
+    assert.ok(reopened.tiles > 0, JSON.stringify(reopened));
+    assert.ok(reopened.pending > 0, 'a second Grid open still leaves off-screen chapters unfilled');
+    await p.evaluate(() => document.getElementById('vGrid').click());
+    const again = await p.evaluate(() => document.querySelectorAll('#gridView .gsec').length);
+    assert.ok(again > 0, 'a second Grid click keeps the rebuilt sections');
+    await p._ctx.close();
+  });
+
+  await test('lazy grid Tab fills the next chapter and a second close leaves no tiles', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
+    await p.evaluate(() => document.getElementById('vGrid').click());
+    await p.waitForFunction(() => document.querySelectorAll('#gridView .tile').length > 0);
+    const tabbed = await p.evaluate(() => {
+      const tiles = [...document.querySelectorAll('#gridView .tile')].filter(tile => tile.style.display !== 'none');
+      const last = tiles[tiles.length - 1];
+      last.focus();
+      last.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+      return {
+        filledAfter: document.querySelectorAll('#gridView .tile').length,
+        pending: document.querySelectorAll('#gridView .ggrid[data-pending="1"]').length
+      };
+    });
+    assert.ok(tabbed.filledAfter > 0, JSON.stringify(tabbed));
+    await p.evaluate(() => document.getElementById('vTree').click());
+    await p.evaluate(() => document.getElementById('vTree').click());
+    const closed = await p.evaluate(() => document.querySelectorAll('#gridView .tile').length);
+    assert.strictEqual(closed, 0, 'a second Tree click leaves Grid unmounted');
     await p._ctx.close();
   });
 

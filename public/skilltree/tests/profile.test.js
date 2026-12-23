@@ -1179,6 +1179,8 @@ async function defaults(ctx) {
 
   await test('new profile defaults to everything with playable only on', async () => {
     const surfaces = p => p.evaluate(() => {
+      const app = globalThis.SkillgroveApp;
+      if (app && typeof app.fillAllGridSections === 'function') app.fillAllGridSections();
       const sg = window.__skillgrove;
       const counts = window.GinkgoLive && window.GinkgoLive.stateCounts ? window.GinkgoLive.stateCounts() : { soon: 0 };
       const gridSoon = [...document.querySelectorAll('#gridView .tile.soon')];
@@ -1288,6 +1290,8 @@ async function defaults(ctx) {
       window.__skillgrove.reloadProgress();
       const saved = JSON.parse(localStorage.getItem('skilltree.progress.v1'));
       const counts = window.GinkgoLive && window.GinkgoLive.stateCounts ? window.GinkgoLive.stateCounts() : { soon: 0 };
+      const app = globalThis.SkillgroveApp;
+      if (app && typeof app.fillAllGridSections === 'function') app.fillAllGridSections();
       return {
         scope: window.__skillgrove.collections.scope(),
         play: document.getElementById('onlyPlay').checked,

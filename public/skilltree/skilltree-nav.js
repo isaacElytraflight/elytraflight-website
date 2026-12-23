@@ -80,9 +80,12 @@ function treeCovered() {
   return false;
 }
 function releaseTreeDom() {
-  const grid = nodeById('gridView');
-  if (grid && grid.childNodes.length) grid.replaceChildren();
-  app.gridReady = false;
+  if (typeof app.releaseGrid === 'function') app.releaseGrid();
+  else {
+    const grid = nodeById('gridView');
+    if (grid && grid.childNodes.length) grid.replaceChildren();
+    app.gridReady = false;
+  }
 }
 function syncTreeMount() {
   const cover = treeCovered();
@@ -105,6 +108,7 @@ function syncTreeMount() {
   if (app.ginkgoOwnsTree()) {
     if (window.GinkgoLive) window.GinkgoLive.setCovered(!!(tv && tv.hidden));
     app.syncSkyBodies();
+    if (filter.view === 'grid') app.ensureGrid();
     return;
   }
   if (filter.view === 'grid') app.ensureGrid();

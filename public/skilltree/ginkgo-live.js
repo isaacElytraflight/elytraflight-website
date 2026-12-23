@@ -25,10 +25,15 @@
        change would otherwise center on the previous box. */
     window.addEventListener('resize', function () {
       C.invalidateSvgRect();
+      if (C.covered) C.resizeWhileCovered = true;
     });
     if (window.ResizeObserver) {
       var lastW = -1, lastH = -1;
       new ResizeObserver(function () {
+        /* A hidden or covered stage reports a 0 box. Painting that size
+           would throw away the settled camera and force a full redraw
+           when Grid or Quiz closes. */
+        if (C.covered || host.hidden) return;
         var w = host.clientWidth, h = host.clientHeight;
         if (w === lastW && h === lastH) return;
         lastW = w;

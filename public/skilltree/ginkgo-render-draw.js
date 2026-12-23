@@ -794,6 +794,9 @@
     var index = worldIndex(world);
     var mountedKeys = Object.keys(index.leaves);
     var mutated = false;
+    /* Cover already removed every live leaf. Skip the mounted-leaf walk
+       and the per-twig querySelector fallback on that empty remount. */
+    var remountingEmpty = mountedKeys.length === 0;
     for (var m = 0; m < mountedKeys.length; m++) {
       var node = index.leaves[mountedKeys[m]];
       if (!node) continue;
@@ -826,7 +829,8 @@
       var host = twigNodeOf(world, leaf.twigId);
       if (!host) continue;
       var state = C.leafState(options, leafShoot(model, leaf), leaf.index);
-      var existing = index.leaves[leaf.key] || host.querySelector('.leaf[data-leaf="' + leaf.key + '"]');
+      var existing = index.leaves[leaf.key] || null;
+      if (!existing && !remountingEmpty) existing = host.querySelector('.leaf[data-leaf="' + leaf.key + '"]');
       if (existing && existing.isConnected === false) existing = null;
       if (!existing) {
         existing = makeLiveLeaf(leaf, state, labels);
