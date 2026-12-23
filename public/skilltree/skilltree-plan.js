@@ -89,6 +89,18 @@ function readSavedScope() {
     const norm = Mig.normalizeScope(app.progress.scope);
     if (norm) return norm;
   }
+  /* Before migrate.js loads, keep a v2 scope object instead of treating the
+     JSON mirror as a single legacy box id. */
+  if (!Mig && app.progress && app.progress.scope && typeof app.progress.scope === 'object' && app.progress.scope.v === 2) {
+    return app.progress.scope;
+  }
+  if (!Mig && app.progress && Array.isArray(app.progress.scope)) {
+    return { v: 2, boxes: app.progress.scope.filter(id => typeof id === 'string' && id) };
+  }
+  if (!Mig && app.progress && app.progress.scope && typeof app.progress.scope === 'object'
+      && Array.isArray(app.progress.scope.boxes)) {
+    return { v: 2, boxes: app.progress.scope.boxes.filter(id => typeof id === 'string' && id) };
+  }
   let raw = null;
   try { raw = localStorage.getItem(app.PLAN_SCOPE_KEY); } catch (e) { return null; }
   if (!raw) return null;
@@ -98,7 +110,18 @@ function readSavedScope() {
     const norm = Mig.normalizeScope(parsed != null ? parsed : raw);
     if (norm) return norm;
   }
-  if (typeof raw === 'string' && raw) return { v: 2, boxes: [raw] };
+  if (!Mig && parsed && typeof parsed === 'object' && parsed.v === 2) return parsed;
+  /* A failed migrate load must not treat a legacy array or {boxes} object as
+     one box id. That rewrite used to save an empty scope over the real one. */
+  if (!Mig && Array.isArray(parsed)) {
+    return { v: 2, boxes: parsed.filter(id => typeof id === 'string' && id) };
+  }
+  if (!Mig && parsed && typeof parsed === 'object' && Array.isArray(parsed.boxes)) {
+    return { v: 2, boxes: parsed.boxes.filter(id => typeof id === 'string' && id) };
+  }
+  if (typeof raw === 'string' && raw && raw.charAt(0) !== '{' && raw.charAt(0) !== '[') {
+    return { v: 2, boxes: [raw] };
+  }
   return null;
 }
 function writeFocusUrl() {
@@ -133,7 +156,8 @@ function bootFocus() {
     if (saved) {
       applyFocusSelection(saved);
       app.maybeMigrateVersions();
-      savePlanScope();
+      /* Do not rewrite storage until migrate.js has normalized a legacy scope. */
+      if (window.SkillgroveMigrate) savePlanScope();
       writeFocusUrl();
     } else app.selectedBoxes = new Set(app.allBoxIds());
   }
@@ -177,7 +201,7 @@ function reloadProgress() {
   if (saved) {
     applyFocusSelection(saved);
     app.maybeMigrateVersions();
-    savePlanScope();
+    if (window.SkillgroveMigrate) savePlanScope();
     writeFocusUrl();
   }
   app.renderTodo();

@@ -123,7 +123,11 @@ function defaultUniversityFromSelection(ids, boxes) {
 }
 function knownSavedUniversity() {
   const Mig = window.SkillgroveMigrate;
-  return Mig && Mig.knownUniversity ? Mig.knownUniversity(app.progress && app.progress.university) : null;
+  if (Mig && Mig.knownUniversity) return Mig.knownUniversity(app.progress && app.progress.university);
+  /* migrate.js can still be loading after an anonymous tree-ready. Trust a
+     stored school string so version migration does not rewrite the scope. */
+  const raw = app.progress && app.progress.university;
+  return typeof raw === 'string' && raw ? raw : null;
 }
 function activeUniversity() {
   const saved = knownSavedUniversity();
@@ -135,15 +139,21 @@ function activeUniversity() {
 }
 function canonicalUniversity(value) {
   const Mig = window.SkillgroveMigrate;
-  const raw = Mig && Mig.knownUniversity ? Mig.knownUniversity(value) : null;
+  let raw = Mig && Mig.knownUniversity ? Mig.knownUniversity(value) : null;
+  /* Before migrate.js loads, keep a stored school string instead of
+     rewriting the choice to generic. */
+  if (!raw && !Mig && typeof value === 'string' && value.trim()) raw = value.trim();
   const unis = universitiesInBoxes(app.COLLECTIONS && app.COLLECTIONS.boxes);
   if (raw === UNIVERSITY_GENERIC || (raw && unis.indexOf(raw) !== -1)) return raw;
+  if (!Mig && raw) return raw;
   return UNIVERSITY_GENERIC;
 }
 /* Two selected versions of one course keep the chosen school's version.
    One selected version, including a chapter chosen from the color legend,
    stays. focus=all stays. */
 function maybeMigrateVersions() {
+  /* Version migration needs migrate.js. Anonymous first paint can run first. */
+  if (!window.SkillgroveMigrate) return false;
   if (!app.COLLECTIONS || app.selectionIsAll()) return false;
   const mig = migrateVersionSelection(app.selectedInOrder(), app.COLLECTIONS.boxes, activeUniversity());
   if (!mig.changed) return false;

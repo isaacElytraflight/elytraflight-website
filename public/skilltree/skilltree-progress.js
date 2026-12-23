@@ -41,6 +41,10 @@ function normalizeProgress(raw) {
   if (window.SkillgroveMigrate && window.SkillgroveMigrate.knownUniversity) {
     const university = window.SkillgroveMigrate.knownUniversity(raw.university);
     if (university) out.university = university;
+  } else if (typeof raw.university === 'string' && raw.university) {
+    /* Empty anonymous boots can still reach this before migrate.js. Keep the
+       stored school so a later save cannot drop it. */
+    out.university = raw.university;
   }
   if (raw.musicOn === true || raw.musicOn === false) out.musicOn = raw.musicOn;
   if (raw.groupCourses === true || raw.groupCourses === false) out.groupCourses = raw.groupCourses;
@@ -49,6 +53,8 @@ function normalizeProgress(raw) {
   if (raw.savedPlan != null && window.SkillgroveMigrate && window.SkillgroveMigrate.normalizeSavedPlan) {
     const plan = window.SkillgroveMigrate.normalizeSavedPlan(raw.savedPlan);
     if (plan) out.savedPlan = plan;
+  } else if (raw.savedPlan != null && typeof raw.savedPlan === 'object') {
+    out.savedPlan = raw.savedPlan;
   }
   if (raw.savedAt != null && Number.isFinite(Number(raw.savedAt))) out.savedAt = Number(raw.savedAt);
   if (window.PlacementNav) {

@@ -53,6 +53,30 @@
     if (loaded[url]) return Promise.resolve();
     if (inflight[url]) return inflight[url];
     const pending = new Promise(function (resolve, reject) {
+      const existing = document.querySelector(tagSelector(kind, url));
+      if (existing) {
+        if (existing.dataset.lazyLoaded === '1' || (kind === 'js' && root.supabase && url.indexOf('supabase.min.js') !== -1) || (kind === 'js' && root.SkillgroveMigrate && url.indexOf('migrate.js') !== -1)) {
+          loaded[url] = true;
+          resolve();
+          return;
+        }
+        if (existing.dataset.lazyFailed === '1') {
+          if (existing.parentNode) existing.parentNode.removeChild(existing);
+        } else {
+          existing.addEventListener('load', function () {
+            existing.dataset.lazyLoaded = '1';
+            loaded[url] = true;
+            resolve();
+          });
+          existing.addEventListener('error', function () {
+            existing.dataset.lazyFailed = '1';
+            delete inflight[url];
+            if (existing.parentNode) existing.parentNode.removeChild(existing);
+            reject(new Error('Failed to load ' + url));
+          });
+          return;
+        }
+      }
       const node = kind === 'css' ? document.createElement('link') : document.createElement('script');
       if (kind === 'css') {
         node.rel = 'stylesheet';
@@ -63,6 +87,7 @@
       }
       if (/^https?:/i.test(url)) node.crossOrigin = 'anonymous';
       node.onload = function () {
+        node.dataset.lazyLoaded = '1';
         loaded[url] = true;
         resolve();
       };
@@ -421,15 +446,279 @@
     try { root.MathQuill = undefined; } catch (e) { /* ignore */ }
   }
 
+  /**
+   * True when this visit already has a stored Supabase session, landed on an
+   * OAuth callback, or opened a standalone profile page.
+   */
+  function storedSupabaseSession() {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && /^sb-.*-auth-token$/.test(key) && localStorage.getItem(key)) return true;
+      }
+    } catch (e) { }
+    return false;
+  }
+
+  /** Read a callback `type=` value from a hash or query blob. */
+  function authTypeValue(blob) {
+    const match = /(?:^|&)type=([^&]*)/.exec(blob);
+    if (!match) return '';
+    try { return decodeURIComponent(String(match[1] || '').replace(/\+/g, ' ')).toLowerCase(); }
+    catch (e) { return String(match[1] || '').toLowerCase(); }
+  }
+
+  /** True only for Supabase auth callback types, not an unrelated `type=` query. */
+  function realAuthType(blob) {
+    const value = authTypeValue(blob);
+    return value === 'signup' || value === 'invite' || value === 'magiclink'
+      || value === 'recovery' || value === 'email_change' || value === 'email'
+      || value === 'sms' || value === 'email_change_current' || value === 'email_change_new';
+  }
+
+  function oauthCallbackPresent() {
+    const hash = String(root.location && root.location.hash || '').replace(/^#/, '');
+    const query = String(root.location && root.location.search || '').replace(/^\?/, '');
+    const blob = hash + '&' + query;
+    return /(?:^|&)(access_token|refresh_token|provider_token|token_type|expires_in|expires_at|error|error_code|error_description|token_hash)=/.test(blob)
+      || /(?:^|&)code=/.test(query)
+      || realAuthType(blob);
+  }
+
+  function profileStandalonePage() {
+    return !!(document.documentElement && document.documentElement.classList.contains('profile-standalone'));
+  }
+
+  function authNeededNow() {
+    return storedSupabaseSession() || oauthCallbackPresent() || profileStandalonePage();
+  }
+
+  /** True when saved progress or scope needs migrate.js before the next paint. */
+  function storedProgressPresent() {
+    try {
+      return !!(localStorage.getItem('skilltree.progress.v1') || localStorage.getItem('skilltree.planscope.v1'));
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function migrateNeededNow() {
+    return authNeededNow() || storedProgressPresent();
+  }
+
+  let migrateReady = null;
+  let supabaseReady = null;
+  let authRuntimeReady = null;
+  let anonymousBootWait = null;
+  let anonymousBootRelease = null;
+  let authEntryArmed = false;
+  let progressNeedsMigrate = false;
+
+  /** Load migrate.js once. Concurrent callers share the same promise. */
+  function ensureMigrate() {
+    if (root.SkillgroveMigrate) return Promise.resolve();
+    if (migrateReady) return migrateReady;
+    migrateReady = loadScript('migrate.js').catch(function (err) {
+      migrateReady = null;
+      throw err;
+    });
+    return migrateReady;
+  }
+
+  /** Load supabase.min.js once. Concurrent callers share the same promise. */
+  function ensureSupabase() {
+    if (root.supabase && typeof root.supabase.createClient === 'function') return Promise.resolve();
+    if (supabaseReady) return supabaseReady;
+    supabaseReady = loadScript('supabase.min.js').catch(function (err) {
+      supabaseReady = null;
+      throw err;
+    });
+    return supabaseReady;
+  }
+
+  /**
+   * Load migrate.js and supabase.min.js, then leave SkillgroveAuth ready to init.
+   * A failed load is forgotten so a later Sign In click can retry.
+   */
+  function ensureAuthRuntime() {
+    if (authRuntimeReady) return authRuntimeReady;
+    releaseAnonymousBootWait();
+    authRuntimeReady = Promise.all([ensureMigrate(), ensureSupabase()]).then(function () {
+      wrapAuthApi();
+    }).catch(function (err) {
+      authRuntimeReady = null;
+      throw err;
+    });
+    return authRuntimeReady;
+  }
+
+  function releaseAnonymousBootWait() {
+    if (typeof anonymousBootRelease === 'function') {
+      const release = anonymousBootRelease;
+      anonymousBootRelease = null;
+      release();
+    }
+  }
+
+  /**
+   * After anonymous tour-ready, idle-load supabase.min.js and settle auth.
+   * Sign In or another auth entry still loads it immediately.
+   */
+  function scheduleAnonymousSupabase() {
+    if (authNeededNow()) return Promise.resolve();
+    return new Promise(function (resolve) {
+      const start = function () {
+        ensureAuthRuntime().then(function () {
+          if (root.SkillgroveAuth && typeof root.SkillgroveAuth.init === 'function') {
+            return root.SkillgroveAuth.init();
+          }
+        }).catch(function () { }).then(resolve, resolve);
+      };
+      /* A timer, not requestIdleCallback: idle can fire between pan frames
+         and the 218 KB vendor parse would land on the first interaction. */
+      setTimeout(start, 4000);
+    });
+  }
+
+  /**
+   * Anonymous boots wait until two frames after tree-ready, then idle, before
+   * downloading migrate.js and supabase.min.js. An auth click releases the wait.
+   */
+  function waitForAnonymousAuthBoot() {
+    if (authNeededNow()) return Promise.resolve();
+    if (anonymousBootWait) return anonymousBootWait;
+    anonymousBootWait = new Promise(function (resolve) {
+      anonymousBootRelease = resolve;
+      const armIdle = function () {
+        if (typeof root.requestIdleCallback === 'function') {
+          root.requestIdleCallback(function () { releaseAnonymousBootWait(); }, { timeout: 800 });
+        } else {
+          setTimeout(releaseAnonymousBootWait, 1);
+        }
+      };
+      if (typeof root.requestAnimationFrame === 'function') {
+        root.requestAnimationFrame(function () {
+          root.requestAnimationFrame(armIdle);
+        });
+      } else {
+        setTimeout(armIdle, 0);
+      }
+      setTimeout(releaseAnonymousBootWait, 800);
+    });
+    return anonymousBootWait;
+  }
+
+  function authEntryTarget(node) {
+    if (!node || !node.closest) return null;
+    return node.closest('#btnSignIn, #profileSignIn, #btnProfile, #todoPlan, #authUI, #btnSignOut');
+  }
+
+  function armAuthEntryLoad() {
+    if (authEntryArmed || typeof document === 'undefined' || !document.addEventListener) return;
+    authEntryArmed = true;
+    const kick = function (ev) {
+      const hit = authEntryTarget(ev && ev.target);
+      if (!hit) return;
+      ensureAuthRuntime().then(function () {
+        if (root.SkillgroveAuth && typeof root.SkillgroveAuth.init === 'function') {
+          return root.SkillgroveAuth.init();
+        }
+      }).catch(function () { });
+      if (hit.id === 'todoPlan') ensureMigrate().catch(function () { });
+    };
+    document.addEventListener('click', kick, true);
+    document.addEventListener('pointerdown', kick, true);
+  }
+
+  function wrapAuthApi() {
+    const auth = root.SkillgroveAuth;
+    if (!auth || auth._lazyWrapped) return;
+    auth._lazyWrapped = true;
+    const realInit = auth.init;
+    const realOpen = auth.openSignIn;
+    const realClient = auth.client;
+    auth.init = function () {
+      if (!authNeededNow() && !(root.supabase && typeof root.supabase.createClient === 'function')) {
+        return Promise.resolve(realInit());
+      }
+      return ensureAuthRuntime().then(function () { return realInit(); });
+    };
+    auth.openSignIn = function () {
+      return ensureAuthRuntime().then(function () { return realInit(); }).then(function () {
+        return realOpen();
+      }).catch(function () {
+        if (typeof app.toast === 'function') app.toast('Sign in could not load.');
+      });
+    };
+    auth.client = function () {
+      if (!root.supabase) return null;
+      return realClient();
+    };
+  }
+
+  function wrapPlanOpen() {
+    if (typeof app.openPlan !== 'function' || app.openPlan._lazyMigrate) return;
+    const real = app.openPlan;
+    const wrapped = function () {
+      const args = arguments;
+      if (root.SkillgroveMigrate) return real.apply(app, args);
+      return ensureMigrate().then(function () { return real.apply(app, args); });
+    };
+    wrapped._lazyMigrate = true;
+    app.openPlan = wrapped;
+  }
+
+  function wrapTelemetryFlush() {
+    const tel = root.SkillgroveTelemetry;
+    if (!tel || tel._lazyWrapped || typeof tel.flush !== 'function') return;
+    tel._lazyWrapped = true;
+    const realFlush = tel.flush;
+    tel.flush = function () {
+      const args = arguments;
+      const self = this;
+      if (!authNeededNow()) return realFlush.apply(self, args);
+      return ensureAuthRuntime().then(function () {
+        return realFlush.apply(self, args);
+      }, function () {
+        return realFlush.apply(self, args);
+      });
+    };
+  }
+
+  /** Remember that progress loaded before migrate.js, so boot can reapply it. */
+  function noteProgressNeedsMigrate() {
+    progressNeedsMigrate = !root.SkillgroveMigrate;
+  }
+
+  function progressNeedsMigrateReload() {
+    return progressNeedsMigrate && !!root.SkillgroveMigrate;
+  }
+
+  function clearProgressNeedsMigrate() {
+    progressNeedsMigrate = false;
+  }
+
   installStubs();
+  wrapAuthApi();
+  wrapPlanOpen();
+  armAuthEntryLoad();
+  if (authNeededNow()) {
+    ensureAuthRuntime().catch(function () { });
+  } else if (storedProgressPresent()) {
+    /* Returning anonymous learners need migrate.js before progress is read.
+       Start that download as soon as this loader runs; parse already began it. */
+    ensureMigrate().catch(function () { });
+  }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () {
       wireTutorButton();
       armMusicGesture();
+      wrapTelemetryFlush();
     });
   } else {
     wireTutorButton();
     armMusicGesture();
+    wrapTelemetryFlush();
   }
 
   root.SkillgroveLazy = {
@@ -439,7 +728,18 @@
     ensureQuizRuntime: ensureQuizRuntime,
     disableMathQuill: disableMathQuill,
     assetUrl: assetUrl,
-    loaded: function (feature) { return !!loaded['feature:' + feature]; }
+    loaded: function (feature) { return !!loaded['feature:' + feature]; },
+    authNeededNow: authNeededNow,
+    migrateNeededNow: migrateNeededNow,
+    ensureMigrate: ensureMigrate,
+    ensureSupabase: ensureSupabase,
+    ensureAuthRuntime: ensureAuthRuntime,
+    waitForAnonymousAuthBoot: waitForAnonymousAuthBoot,
+    noteProgressNeedsMigrate: noteProgressNeedsMigrate,
+    progressNeedsMigrateReload: progressNeedsMigrateReload,
+    clearProgressNeedsMigrate: clearProgressNeedsMigrate,
+    wrapTelemetryFlush: wrapTelemetryFlush,
+    scheduleAnonymousSupabase: scheduleAnonymousSupabase
   };
   app.ensureQuizRuntime = ensureQuizRuntime;
 });

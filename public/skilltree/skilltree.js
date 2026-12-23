@@ -104,7 +104,10 @@ function bindInitChrome() {
       location.assign(href);
       return;
     }
-    window.SkillgroveLazy.load('profile').then(() => {
+    const authLoad = typeof window.SkillgroveLazy.ensureAuthRuntime === 'function'
+      ? window.SkillgroveLazy.ensureAuthRuntime()
+      : Promise.resolve();
+    Promise.all([window.SkillgroveLazy.load('profile'), authLoad]).then(() => {
       if (typeof app.openProfileInPage === 'function') return app.openProfileInPage(href);
       location.assign(href);
     }).catch(() => { location.assign(href); });
@@ -282,9 +285,46 @@ function publishDebugHandle() {
 
 /** Finish auth, profile routing, exam resume, tour, and the delayed leaderboard. */
 async function finishInitBoot(loading) {
-  const authReady = window.SkillgroveAuth ? window.SkillgroveAuth.init() : null;
+  const lazy = window.SkillgroveLazy;
+  if (lazy && typeof lazy.wrapTelemetryFlush === 'function') lazy.wrapTelemetryFlush();
   app.syncProfileLink();
   try { window.SkillgroveTelemetry && window.SkillgroveTelemetry.start(); } catch (e) { }
+  const anonymous = lazy && typeof lazy.authNeededNow === 'function' && !lazy.authNeededNow();
+  const storedProgress = lazy && typeof lazy.migrateNeededNow === 'function' && lazy.migrateNeededNow();
+  /* Paint Sign In as soon as the tree is interactive. Migration can finish later. */
+  if (anonymous && window.SkillgroveAuth) {
+    try { await window.SkillgroveAuth.init(); } catch (e) { }
+  }
+  /* A failed early migrate load can still leave saved progress unrestored.
+     Retry immediately; do not wait for animation frames. */
+  if (anonymous && storedProgress && typeof lazy.ensureMigrate === 'function') {
+    try { await lazy.ensureMigrate(); } catch (e) { }
+    if (typeof lazy.progressNeedsMigrateReload === 'function' && lazy.progressNeedsMigrateReload()
+        && typeof app.reloadProgress === 'function') {
+      app.reloadProgress();
+      if (typeof lazy.clearProgressNeedsMigrate === 'function') lazy.clearProgressNeedsMigrate();
+    }
+  }
+  if (anonymous && typeof lazy.waitForAnonymousAuthBoot === 'function') {
+    await lazy.waitForAnonymousAuthBoot();
+  }
+  if (lazy && typeof lazy.ensureMigrate === 'function') {
+    try { await lazy.ensureMigrate(); } catch (e) { }
+    /* Empty visits have nothing to re-normalize. Reloading progress would
+       refresh the tree under the first pan. */
+    if (storedProgress && typeof lazy.progressNeedsMigrateReload === 'function' && lazy.progressNeedsMigrateReload()
+        && typeof app.reloadProgress === 'function') {
+      app.reloadProgress();
+      if (typeof lazy.clearProgressNeedsMigrate === 'function') lazy.clearProgressNeedsMigrate();
+    } else if (typeof lazy.clearProgressNeedsMigrate === 'function') {
+      lazy.clearProgressNeedsMigrate();
+    }
+  }
+  if (lazy && typeof lazy.authNeededNow === 'function' && lazy.authNeededNow()
+      && typeof lazy.ensureAuthRuntime === 'function') {
+    try { await lazy.ensureAuthRuntime(); } catch (e) { }
+  }
+  const authReady = window.SkillgroveAuth ? window.SkillgroveAuth.init() : null;
   if (app.profileStandalone()) await app.loadLeaderboard();
   if (authReady) await authReady;
   if (app.profileStandalone()) {
@@ -304,6 +344,9 @@ async function finishInitBoot(loading) {
   try { await Promise.resolve(app.maybeAutoTour()); }
   catch (e) { /* a failed tour load must not block tourReady or the leaderboard */ }
   if (window.__skillgrove) window.__skillgrove.tourReady = true;
+  if (anonymous && lazy && typeof lazy.scheduleAnonymousSupabase === 'function') {
+    lazy.scheduleAnonymousSupabase();
+  }
   if (!app.profileStandalone()) {
     const kickLeaderboard = () => { Promise.resolve(app.loadLeaderboard()).catch(() => {}); };
     setTimeout(kickLeaderboard, 1200);
@@ -332,6 +375,14 @@ async function init() {
 
   cacheInitDom();
 
+  if (window.SkillgroveLazy && typeof window.SkillgroveLazy.migrateNeededNow === 'function'
+      && window.SkillgroveLazy.migrateNeededNow()
+      && typeof window.SkillgroveLazy.ensureMigrate === 'function') {
+    try { await window.SkillgroveLazy.ensureMigrate(); } catch (e) { }
+  }
+  if (window.SkillgroveLazy && typeof window.SkillgroveLazy.noteProgressNeedsMigrate === 'function') {
+    window.SkillgroveLazy.noteProgressNeedsMigrate();
+  }
   app.loadProgress();
   app.applyPlayablePref();
   app.syncNightControl();

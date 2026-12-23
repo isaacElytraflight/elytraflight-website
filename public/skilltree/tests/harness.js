@@ -1084,6 +1084,18 @@ async function newPage(seed, opts = {}) {
     };
   }, opts.session || null);
 
+  if (opts.session && !opts.noStorage) {
+    await p.evaluateOnNewDocument((session) => {
+      try {
+        localStorage.setItem('sb-test-auth-token', JSON.stringify({
+          access_token: session && session.access_token,
+          token_type: 'bearer',
+          user: session && session.user
+        }));
+      } catch (e) { }
+    }, opts.session);
+  }
+
   if (!opts.showTour) {
     await p.evaluateOnNewDocument(() => { window.__skillgroveSkipTour = true; });
   }

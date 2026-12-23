@@ -11,6 +11,8 @@ let supabase = null;
 let currentUser = null;
 let syncStatus = 'signed_out';
 let authResolved = false;
+let authSubscribed = false;
+let authInitInflight = null;
 let authEventSeen = 0;
 let syncDebounceTimer = null;
 const SYNC_DEBOUNCE_MS = 2000;
@@ -55,8 +57,12 @@ function updateAuthUI() {
     document.getElementById('btnSignOut').onclick = signOut;
     setSyncStatus(syncStatus === 'signed_out' ? 'synced' : syncStatus);
   } else if (ui) {
-    ui.innerHTML = `<button class="btn" id="btnSignIn">Sign in</button>`;
-    document.getElementById('btnSignIn').onclick = openSignInModal;
+    /* A deferred supabase load re-inits auth. Keep the existing Sign In
+       button so a click already in flight is not detached. */
+    if (!document.getElementById('btnSignIn')) {
+      ui.innerHTML = `<button class="btn" id="btnSignIn">Sign in</button>`;
+      document.getElementById('btnSignIn').onclick = openSignInModal;
+    }
     setSyncStatus('signed_out');
   }
   if (window.__skillgrove && window.__skillgrove.onAuthChange) window.__skillgrove.onAuthChange();
@@ -128,6 +134,9 @@ function openSignInModal() {
         sendBtn.disabled = true;
         sendBtn.textContent = 'Sending…';
         try {
+          if (window.SkillgroveLazy && typeof window.SkillgroveLazy.ensureAuthRuntime === 'function') {
+            await window.SkillgroveLazy.ensureAuthRuntime();
+          }
           const { error } = await getSupabase().auth.signInWithOtp({
             email,
             options: { emailRedirectTo: CONFIG?.auth?.redirectUrl }
@@ -151,6 +160,9 @@ function openSignInModal() {
     if (googleBtn) {
       googleBtn.onclick = async () => {
         try {
+          if (window.SkillgroveLazy && typeof window.SkillgroveLazy.ensureAuthRuntime === 'function') {
+            await window.SkillgroveLazy.ensureAuthRuntime();
+          }
           const { error } = await getSupabase().auth.signInWithOAuth({
             provider: 'google',
             options: { redirectTo: CONFIG?.auth?.redirectUrl }
@@ -324,22 +336,41 @@ function debouncedSync() {
 }
 
 async function initAuth() {
+  if (authInitInflight) return authInitInflight;
+  authInitInflight = initAuthNow().finally(function () { authInitInflight = null; });
+  return authInitInflight;
+}
+
+async function initAuthNow() {
   const sb = getSupabase();
   if (!sb) {
+    const lazy = window.SkillgroveLazy;
+    const needsAuth = lazy && typeof lazy.authNeededNow === 'function' && lazy.authNeededNow();
+    if (!needsAuth) {
+      currentUser = null;
+      authResolved = true;
+      updateAuthUI();
+      return;
+    }
     console.warn('Supabase not available — auth disabled');
     return;
   }
+  if (authResolved && authSubscribed) return;
+  authResolved = false;
 
   // Subscribe before getSession so a session that arrives while the first
   // read is in flight is kept, and the signed-out chrome is not painted first.
-  sb.auth.onAuthStateChange(async (event, session) => {
-    authEventSeen++;
-    const wasSignedIn = !!currentUser;
-    currentUser = session?.user || null;
-    if (!authResolved) return;
-    updateAuthUI();
-    if (currentUser && !wasSignedIn) await syncOnSignIn();
-  });
+  if (!authSubscribed) {
+    authSubscribed = true;
+    sb.auth.onAuthStateChange(async (event, session) => {
+      authEventSeen++;
+      const wasSignedIn = !!currentUser;
+      currentUser = session?.user || null;
+      if (!authResolved) return;
+      updateAuthUI();
+      if (currentUser && !wasSignedIn) await syncOnSignIn();
+    });
+  }
 
   try {
     const { data: { session } } = await sb.auth.getSession();

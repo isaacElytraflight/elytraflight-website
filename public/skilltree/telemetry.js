@@ -200,6 +200,11 @@ function cfgClient() {
 async function authToken(cfg) {
   let token = cfg.anonKey;
   try {
+    const lazy = window.SkillgroveLazy;
+    if (lazy && typeof lazy.authNeededNow === 'function' && lazy.authNeededNow()
+        && typeof lazy.ensureAuthRuntime === 'function') {
+      try { await lazy.ensureAuthRuntime(); } catch (e) { }
+    }
     const auth = window.SkillgroveAuth;
     const sb = auth && auth.client && auth.client();
     if (sb && sb.auth && sb.auth.getSession) {
