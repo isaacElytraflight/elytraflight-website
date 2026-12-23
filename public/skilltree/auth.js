@@ -11,6 +11,8 @@ let supabase = null;
 let currentUser = null;
 let syncStatus = 'signed_out';
 let authResolved = false;
+let authSubscribed = false;
+let authInitInflight = null;
 let authEventSeen = 0;
 let syncDebounceTimer = null;
 const SYNC_DEBOUNCE_MS = 2000;
@@ -334,7 +336,12 @@ function debouncedSync() {
 }
 
 async function initAuth() {
-  const hadClient = !!supabase;
+  if (authInitInflight) return authInitInflight;
+  authInitInflight = initAuthNow().finally(function () { authInitInflight = null; });
+  return authInitInflight;
+}
+
+async function initAuthNow() {
   const sb = getSupabase();
   if (!sb) {
     const lazy = window.SkillgroveLazy;
@@ -348,19 +355,22 @@ async function initAuth() {
     console.warn('Supabase not available — auth disabled');
     return;
   }
-  if (authResolved && hadClient) return;
+  if (authResolved && authSubscribed) return;
   authResolved = false;
 
   // Subscribe before getSession so a session that arrives while the first
   // read is in flight is kept, and the signed-out chrome is not painted first.
-  sb.auth.onAuthStateChange(async (event, session) => {
-    authEventSeen++;
-    const wasSignedIn = !!currentUser;
-    currentUser = session?.user || null;
-    if (!authResolved) return;
-    updateAuthUI();
-    if (currentUser && !wasSignedIn) await syncOnSignIn();
-  });
+  if (!authSubscribed) {
+    authSubscribed = true;
+    sb.auth.onAuthStateChange(async (event, session) => {
+      authEventSeen++;
+      const wasSignedIn = !!currentUser;
+      currentUser = session?.user || null;
+      if (!authResolved) return;
+      updateAuthUI();
+      if (currentUser && !wasSignedIn) await syncOnSignIn();
+    });
+  }
 
   try {
     const { data: { session } } = await sb.auth.getSession();

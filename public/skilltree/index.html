@@ -199,7 +199,7 @@
 <script defer src="config.js"></script>
 <script defer src="simcore.js?v=e006fdb2"></script>
 <script defer src="placement.js?v=456b9cf0"></script>
-<script defer src="auth.js?v=93a6b400"></script>
+<script defer src="auth.js?v=68f6d8af"></script>
 <script defer src="expr.js"></script>
 <script defer src="explainer-video.js?v=5ce97367"></script>
 <script defer src="sky.js?v=fe8fe39a"></script>
@@ -278,6 +278,11 @@
     var tag = document.createElement('script');
     tag.src = url;
     tag.async = false;
+    tag.onload = function () { tag.dataset.lazyLoaded = '1'; };
+    tag.onerror = function () {
+      tag.dataset.lazyFailed = '1';
+      if (tag.parentNode) tag.parentNode.removeChild(tag);
+    };
     document.head.appendChild(tag);
   });
   window.__skillgroveAuthBootStarted = true;
@@ -292,7 +297,7 @@
 <script defer src="skilltree-canvas.js?v=e65fc2e9"></script>
 <script defer src="skilltree-nav.js?v=c3c09690"></script>
 <script defer src="skilltree-grid.js?v=55dc0794"></script>
-<script defer src="skilltree-scope.js?v=0077cde0"></script>
+<script defer src="skilltree-scope.js?v=6af4c043"></script>
 <script defer src="skilltree-panel.js?v=be172cc9"></script>
 <script defer src="skilltree-quiz.js?v=f1245c89"></script>
 <script defer src="skilltree-modal.js?v=c3d3fa72"></script>
@@ -302,8 +307,8 @@
 <script defer src="skilltree-settings.js?v=70fe6d3a"></script>
 <script defer src="skilltree-ginkgo.js?v=f1a07ac8"></script>
 <script defer src="skilltree-search.js?v=2c5e0c68"></script>
-<script defer src="skilltree-lazy.js?v=f3f87c58"></script>
-<script defer src="skilltree.js?v=6edbaa40"></script>
+<script defer src="skilltree-lazy.js?v=b0db1a30"></script>
+<script defer src="skilltree.js?v=7057eb22"></script>
 <script defer src="telemetry.js"></script>
 </body>
 </html>

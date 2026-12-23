@@ -291,6 +291,10 @@ async function finishInitBoot(loading) {
   try { window.SkillgroveTelemetry && window.SkillgroveTelemetry.start(); } catch (e) { }
   const anonymous = lazy && typeof lazy.authNeededNow === 'function' && !lazy.authNeededNow();
   const storedProgress = lazy && typeof lazy.migrateNeededNow === 'function' && lazy.migrateNeededNow();
+  /* Paint Sign In as soon as the tree is interactive. Migration can finish later. */
+  if (anonymous && window.SkillgroveAuth) {
+    try { await window.SkillgroveAuth.init(); } catch (e) { }
+  }
   /* Saved progress needs migrate.js as soon as the tree is ready, so the
      first idle wait cannot leave university or scope unrestored. Two frames
      keep that download off the tree-ready measurement itself. */

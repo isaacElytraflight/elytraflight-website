@@ -280,14 +280,25 @@ async function boot(ctx) {
   await test('anonymous boot keeps supabase and migrate off the pre-tree-ready path', async () => {
     const p = await newPage();
     const urls = trackRequests(p);
+    await p.evaluateOnNewDocument(() => {
+      window.__treeReadyAuthAssets = null;
+      const snap = () => {
+        const overlay = document.getElementById('loadingOverlay');
+        const leaves = window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 0;
+        if ((!overlay || !overlay.isConnected) && leaves) {
+          window.__treeReadyAuthAssets = performance.getEntriesByType('resource').map(entry => entry.name)
+            .filter(url => /supabase\.min\.js|\/migrate\.js/.test(url));
+          return;
+        }
+        requestAnimationFrame(snap);
+      };
+      requestAnimationFrame(snap);
+    });
     await p.reload({ waitUntil: 'domcontentloaded' });
     await waitForTreeReady(p);
-    const early = await p.evaluate(() => {
-      return performance.getEntriesByType('resource').map(entry => entry.name)
-        .filter(url => /supabase\.min\.js|\/migrate\.js/.test(url));
-    });
-    assert.deepStrictEqual(early, [], 'auth assets requested before tree-ready: ' + early.join(', '));
-    assert.deepStrictEqual(authAssetHits(urls), [], 'auth asset requests before tree-ready: ' + authAssetHits(urls).join(', '));
+    const early = await p.evaluate(() => window.__treeReadyAuthAssets);
+    assert.deepStrictEqual(early, [], 'auth assets requested before tree-ready: ' + (early || []).join(', '));
+    await p.waitForSelector('#btnSignIn', { timeout: 5000 });
     await waitForAppReady(p);
     await p.waitForFunction(() => window.SkillgroveMigrate && window.SkillgroveAuth && window.SkillgroveAuth.authResolved(), { timeout: 10000 });
     assert.ok(authAssetHits(urls).some(url => url.includes('migrate.js')), 'idle boot loads migrate.js after tree-ready');
@@ -300,6 +311,12 @@ async function boot(ctx) {
     await p.evaluate(() => window.SkillgroveLazy.ensureAuthRuntime());
     const supabaseAfter = urls.filter(url => url.includes('supabase.min.js'));
     assert.strictEqual(supabaseAfter.length, supabaseOnce.length, 'a second auth runtime call does not download supabase again');
+    const listenersBefore = await p.evaluate(() => (window.__authListeners || []).length);
+    await p.evaluate(() => window.SkillgroveAuth.init());
+    await p.evaluate(() => window.SkillgroveAuth.init());
+    const listenersAfter = await p.evaluate(() => (window.__authListeners || []).length);
+    assert.strictEqual(listenersAfter, listenersBefore, 'a second auth init does not subscribe again');
+    assert.ok(listenersAfter > 0, 'auth listeners are installed once supabase is loaded');
     await p._ctx.close();
   });
 

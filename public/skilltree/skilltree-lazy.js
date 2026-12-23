@@ -60,16 +60,22 @@
           resolve();
           return;
         }
-        existing.addEventListener('load', function () {
-          existing.dataset.lazyLoaded = '1';
-          loaded[url] = true;
-          resolve();
-        });
-        existing.addEventListener('error', function () {
-          delete inflight[url];
-          reject(new Error('Failed to load ' + url));
-        });
-        return;
+        if (existing.dataset.lazyFailed === '1') {
+          if (existing.parentNode) existing.parentNode.removeChild(existing);
+        } else {
+          existing.addEventListener('load', function () {
+            existing.dataset.lazyLoaded = '1';
+            loaded[url] = true;
+            resolve();
+          });
+          existing.addEventListener('error', function () {
+            existing.dataset.lazyFailed = '1';
+            delete inflight[url];
+            if (existing.parentNode) existing.parentNode.removeChild(existing);
+            reject(new Error('Failed to load ' + url));
+          });
+          return;
+        }
       }
       const node = kind === 'css' ? document.createElement('link') : document.createElement('script');
       if (kind === 'css') {

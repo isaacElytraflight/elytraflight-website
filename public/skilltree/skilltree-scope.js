@@ -139,9 +139,13 @@ function activeUniversity() {
 }
 function canonicalUniversity(value) {
   const Mig = window.SkillgroveMigrate;
-  const raw = Mig && Mig.knownUniversity ? Mig.knownUniversity(value) : null;
+  let raw = Mig && Mig.knownUniversity ? Mig.knownUniversity(value) : null;
+  /* Before migrate.js loads, keep a stored school string instead of
+     rewriting the choice to generic. */
+  if (!raw && !Mig && typeof value === 'string' && value.trim()) raw = value.trim();
   const unis = universitiesInBoxes(app.COLLECTIONS && app.COLLECTIONS.boxes);
   if (raw === UNIVERSITY_GENERIC || (raw && unis.indexOf(raw) !== -1)) return raw;
+  if (!Mig && raw) return raw;
   return UNIVERSITY_GENERIC;
 }
 /* Two selected versions of one course keep the chosen school's version.
