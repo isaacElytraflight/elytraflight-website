@@ -222,16 +222,15 @@
   }
 
   /**
-   * Uncover the live tree. When the parked leaves, camera, size, and skill
-   * state still match the last paint, restore motion without walking every
-   * leaf again. A changed camera, size, or state falls back to `paint`.
+   * Uncover the live tree. Cover already removed the leaf nodes, so this
+   * remounts them. The last painted box is reused unless a resize or
+   * skill-panel toggle landed while the tree was hidden.
    */
   function paintUncovered() {
     if (!C.svg || !C.model || C.covered || !root.GinkgoRender) return;
     var world = C.svg.querySelector('#treeWorld');
-    /* Cover cleared the size cache. Reuse the last painted box unless a
-       resize or skill-panel toggle landed while the tree was hidden, so
-       uncover does not flush layout of every restored leaf just to read
+    /* Cover cleared the size cache. Restore the settled box before the
+       remount paint so uncover does not flush layout just to read
        clientWidth. */
     var dock = document.getElementById('panel');
     var panelOpen = !!(dock && dock.classList.contains('open'));

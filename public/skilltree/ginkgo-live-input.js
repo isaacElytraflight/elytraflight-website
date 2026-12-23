@@ -846,7 +846,10 @@
     }
     if (C.svg && root.GinkgoScale && C.svg.parentNode) {
       root.GinkgoScale.hideCanvas(C.svg.parentNode);
-      parkLiveWorld();
+      /* Drop every live leaf, including sparkle children, so cover holds
+         no leaf DOM in the mounted tree or in a parked `#treeView`. */
+      var liveLeaves = C.svg.querySelectorAll('#treeWorld .leaf');
+      for (var li = 0; li < liveLeaves.length; li++) liveLeaves[li].remove();
       if (root.GinkgoRender.invalidateWorldIndex) {
         root.GinkgoRender.invalidateWorldIndex(C.svg.querySelector('#treeWorld'));
       }
@@ -871,7 +874,7 @@
       C.drawLinks();
       if (C.api && C.api.closeCourse) C.api.closeCourse();
     } else if (C.model) {
-      restoreParkedWorld();
+      ensureLiveWorld();
       /* Radii and the spatial index only change when a refresh bumped
          stateGen while the tree was covered. */
       var world = C.svg && C.svg.querySelector('#treeWorld');
@@ -881,58 +884,14 @@
     }
   }
 
-  /**
-   * Detach `#treeWorld` so cover drops every live leaf in one move and
-   * uncover can put the same world back without cloning leaves.
-   */
-  function parkLiveWorld() {
-    if (!C.svg || C.parkedWorld) return;
-    var world = C.svg.querySelector('#treeWorld');
-    if (!world) return;
-    C.parkedWorld = { node: world, parent: world.parentNode, next: world.nextSibling };
-    world.remove();
-    C.parkedLeaves = null;
-  }
-
-  /**
-   * Reattach the world parked by the last cover. A rebuilt SVG drops the
-   * parked node so paint can draw a fresh world.
-   */
-  function restoreParkedWorld() {
-    var parked = C.parkedWorld;
-    C.parkedWorld = null;
-    C.parkedLeaves = null;
-    if (!C.svg) return;
-    if (C.svg.querySelector('#treeWorld')) {
-      C.worldDropped = false;
-      return;
-    }
-    if (!parked || !parked.node) {
-      ensureLiveWorld();
-      return;
-    }
-    if (parked && parked.parent && (parked.parent === C.svg || parked.parent === C.camera || C.svg.contains(parked.parent))) {
-      var next = parked.next && parked.next.parentNode === parked.parent ? parked.next : null;
-      parked.parent.insertBefore(parked.node, next);
-      C.worldDropped = false;
-      if (root.GinkgoRender && root.GinkgoRender.invalidateWorldIndex) {
-        root.GinkgoRender.invalidateWorldIndex(parked.node);
-      }
-      return;
-    }
-    ensureLiveWorld();
-  }
-
-  /** Recreate an empty `#treeWorld` after a covered relayout dropped the parked node. */
+  /** Recreate `#treeWorld` if the live SVG lost it. Cover keeps the wood. */
   function ensureLiveWorld() {
     if (!C.svg || C.svg.querySelector('#treeWorld')) return;
-    /* A fresh node has no ident stamp, so the next paint rebuilds the twigs. */
     var world = document.createElementNS(C.NS, 'g');
     world.setAttribute('id', 'treeWorld');
     C.world = world;
     if (C.camera) C.camera.insertBefore(world, C.links || null);
     else C.svg.appendChild(world);
-    C.worldDropped = false;
   }
 
   C.showTarget = showTarget;

@@ -126,11 +126,6 @@
 
   function relayout() {
     if (!C.shape || !C.api || !root.GinkgoRender) return;
-    /* A new layout replaces the twig hosts, so a parked world is stale.
-       Uncover recreates `#treeWorld` when the parked node was dropped. */
-    C.parkedLeaves = null;
-    C.parkedWorld = null;
-    C.worldDropped = true;
     C.cachedStates = null;
     C.stateGen += 1;
     C.model = root.GinkgoRender.layout(C.shape, C.api.chapters(), {

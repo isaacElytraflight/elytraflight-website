@@ -1997,25 +1997,42 @@ async function virtual(ctx) {
       await sg.qa.startQuiz(id, 1, 'practice', qs.length ? qs : bank.slice(0, 1));
     });
     await p.waitForSelector('#quiz.open');
-    await p.evaluate(() => {
-      const raw = JSON.parse(localStorage.getItem('skilltree.progress.v1') || '{"skills":{}}');
-      raw.skills = raw.skills || {};
-      const id = window.__skillgrove.playableIds()[0];
-      raw.skills[id] = { tier: 2, history: [] };
-      localStorage.setItem('skilltree.progress.v1', JSON.stringify(raw));
-      window.__skillgrove.reloadProgress();
-    });
-    await p.evaluate(() => window.__skillgrove.qa.closeQuizUI());
-    await p.waitForFunction(() => !document.getElementById('quiz').classList.contains('open') && document.querySelectorAll('#treeWorld .leaf').length > 0);
-    const afterProgress = await p.evaluate(() => {
-      const id = window.__skillgrove.playableIds()[0];
+    const beforeProgress = await p.evaluate(() => {
+      const ids = window.__skillgrove.playableIds();
+      const id = ids.find(skillId => window.GinkgoLive.leafCopies(skillId).some(copy => copy.state !== 'mastered')) || ids[0];
       return {
-        copies: window.GinkgoLive.leafCopies(id).map(copy => copy.state),
-        parked: window.__skillgrove.dom().parked
+        id: id,
+        copies: window.GinkgoLive.leafCopies(id).map(copy => copy.state)
       };
     });
+    await p.evaluate((id) => {
+      const raw = JSON.parse(localStorage.getItem('skilltree.progress.v1') || '{"version":1,"skills":{}}');
+      raw.version = 1;
+      raw.skills = raw.skills || {};
+      raw.skills[id] = { tier: 4, history: [] };
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify(raw));
+      window.__skillgrove.reloadProgress();
+    }, beforeProgress.id);
+    await p.evaluate(() => window.__skillgrove.qa.closeQuizUI());
+    await p.waitForFunction((id) => {
+      if (document.getElementById('quiz').classList.contains('open')) return false;
+      const leaf = document.querySelector('#treeWorld .leaf[data-skill="' + id + '"]');
+      return !!(leaf && leaf.getAttribute('data-state') === 'mastered');
+    }, {}, beforeProgress.id);
+    const afterProgress = await p.evaluate((id) => ({
+      copies: window.GinkgoLive.leafCopies(id).map(copy => copy.state),
+      leafState: (document.querySelector('#treeWorld .leaf[data-skill="' + id + '"]') || {}).getAttribute
+        ? document.querySelector('#treeWorld .leaf[data-skill="' + id + '"]').getAttribute('data-state')
+        : '',
+      parked: window.__skillgrove.dom().parked
+    }), beforeProgress.id);
     assert.strictEqual(afterProgress.parked, false);
     assert.ok(afterProgress.copies.length > 0, JSON.stringify(afterProgress));
+    assert.ok(beforeProgress.copies.some(state => state !== 'mastered'), JSON.stringify(beforeProgress));
+    afterProgress.copies.forEach(state => {
+      assert.strictEqual(state, 'mastered', 'uncover paints the skill tier written while the quiz covered the tree');
+    });
+    assert.strictEqual(afterProgress.leafState, 'mastered', JSON.stringify(afterProgress));
 
     await p.evaluate(() => window.__skillgrove.collections.setSelected(['ee105-ucb']));
     await p.evaluate(() => document.getElementById('vGrid').click());
@@ -2083,6 +2100,75 @@ async function virtual(ctx) {
     });
     assert.ok(afterPanel.leaves > 0, JSON.stringify(afterPanel));
     assert.ok(afterPanel.width > 0, JSON.stringify(afterPanel));
+    await p._ctx.close();
+  });
+
+  await test('covered quiz profile and grid keep zero live leaves and low node counts', async () => {
+    const p = await newPage(null, { virtual: true, realTree: true, viewport: { width: 1280, height: 800 } });
+    await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
+    const cdp = await p.target().createCDPSession();
+    await cdp.send('Performance.enable');
+    await cdp.send('HeapProfiler.enable');
+    async function coveredSample(treeView) {
+      await cdp.send('HeapProfiler.collectGarbage');
+      await cdp.send('HeapProfiler.collectGarbage');
+      const payload = await cdp.send('Performance.getMetrics');
+      const metrics = {};
+      (payload.metrics || []).forEach(row => { metrics[row.name] = row.value; });
+      const leaves = await p.evaluate((held) => {
+        const parked = held || document.getElementById('treeView');
+        return {
+          documentLeaves: document.querySelectorAll('.leaf').length,
+          parkedLeaves: parked ? parked.querySelectorAll('.leaf').length : 0,
+          worldLeaves: document.querySelectorAll('#treeWorld .leaf').length
+        };
+      }, treeView);
+      return {
+        nodes: Math.round(metrics.Nodes || 0),
+        documentLeaves: leaves.documentLeaves,
+        parkedLeaves: leaves.parkedLeaves,
+        worldLeaves: leaves.worldLeaves
+      };
+    }
+    const treeHandle = await p.evaluateHandle(() => document.getElementById('treeView'));
+    await p.evaluate(async () => {
+      const sg = window.__skillgrove;
+      const id = sg.playableIds()[0];
+      await sg.qa.fetchBank(id);
+      const bank = sg.qa.bankCache()[id] || [];
+      const qs = bank.filter(q => q && q.round === 1);
+      await sg.qa.startQuiz(id, 1, 'practice', qs.length ? qs : bank.slice(0, 1));
+    });
+    await p.waitForSelector('#quiz.open');
+    const quizCovered = await coveredSample(treeHandle);
+    assert.strictEqual(quizCovered.documentLeaves, 0, JSON.stringify(quizCovered));
+    assert.strictEqual(quizCovered.parkedLeaves, 0, JSON.stringify(quizCovered));
+    assert.ok(quizCovered.nodes < 4000, 'quiz cover keeps CDP nodes near 1.5k: ' + quizCovered.nodes);
+    await p.evaluate(() => window.__skillgrove.qa.closeQuizUI());
+    await p.waitForFunction(() => document.querySelectorAll('#treeWorld .leaf').length > 0);
+
+    await p.evaluate(() => document.getElementById('btnProfile').click());
+    await p.waitForFunction(() => {
+      const profile = document.getElementById('profilePage');
+      return !!(profile && profile.hidden === false);
+    });
+    const profileCovered = await coveredSample(treeHandle);
+    assert.strictEqual(profileCovered.documentLeaves, 0, JSON.stringify(profileCovered));
+    assert.strictEqual(profileCovered.parkedLeaves, 0, JSON.stringify(profileCovered));
+    assert.ok(profileCovered.nodes < 4000, 'profile cover keeps CDP nodes near 1.5k: ' + profileCovered.nodes);
+    await p.evaluate(() => document.getElementById('profileClose').click());
+    await p.waitForFunction(() => document.querySelectorAll('#treeWorld .leaf').length > 0);
+
+    await p.evaluate(() => document.getElementById('vGrid').click());
+    await p.waitForFunction(() => document.querySelectorAll('#gridView .tile').length > 0);
+    const gridCovered = await coveredSample(treeHandle);
+    assert.strictEqual(gridCovered.documentLeaves, 0, JSON.stringify(gridCovered));
+    assert.strictEqual(gridCovered.parkedLeaves, 0, JSON.stringify(gridCovered));
+    assert.strictEqual(gridCovered.worldLeaves, 0, JSON.stringify(gridCovered));
+    await p.evaluate(() => document.getElementById('vTree').click());
+    await p.waitForFunction(() => document.querySelectorAll('#treeWorld .leaf').length > 0);
+    await treeHandle.dispose();
+    await cdp.detach();
     await p._ctx.close();
   });
 
