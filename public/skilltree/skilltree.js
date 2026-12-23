@@ -289,11 +289,12 @@ async function finishInitBoot(loading) {
   if (lazy && typeof lazy.wrapTelemetryFlush === 'function') lazy.wrapTelemetryFlush();
   app.syncProfileLink();
   try { window.SkillgroveTelemetry && window.SkillgroveTelemetry.start(); } catch (e) { }
-  if (lazy && typeof lazy.authNeededNow === 'function' && !lazy.authNeededNow()
+  const needsMigrate = lazy && typeof lazy.migrateNeededNow === 'function' && lazy.migrateNeededNow();
+  if (needsMigrate && lazy && typeof lazy.authNeededNow === 'function' && !lazy.authNeededNow()
       && typeof lazy.waitForAnonymousAuthBoot === 'function') {
     await lazy.waitForAnonymousAuthBoot();
   }
-  if (lazy && typeof lazy.ensureMigrate === 'function') {
+  if (needsMigrate && lazy && typeof lazy.ensureMigrate === 'function') {
     try { await lazy.ensureMigrate(); } catch (e) { }
     if (typeof lazy.progressNeedsMigrateReload === 'function' && lazy.progressNeedsMigrateReload()
         && typeof app.reloadProgress === 'function') {

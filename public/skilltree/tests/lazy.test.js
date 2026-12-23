@@ -289,9 +289,11 @@ async function boot(ctx) {
     assert.deepStrictEqual(early, [], 'auth assets requested before tree-ready: ' + early.join(', '));
     assert.deepStrictEqual(authAssetHits(urls), [], 'auth asset requests before tree-ready: ' + authAssetHits(urls).join(', '));
     await waitForAppReady(p);
-    await p.waitForFunction(() => window.SkillgroveMigrate && window.SkillgroveAuth && window.SkillgroveAuth.authResolved(), { timeout: 10000 });
+    await p.waitForFunction(() => window.SkillgroveAuth && window.SkillgroveAuth.authResolved(), { timeout: 10000 });
     assert.strictEqual(authAssetHits(urls).filter(url => url.includes('supabase.min.js')).length, 0, 'anonymous boot leaves supabase.min.js unloaded until Sign In');
-    assert.ok(authAssetHits(urls).some(url => url.includes('migrate.js')), 'idle boot loads migrate.js');
+    assert.strictEqual(authAssetHits(urls).filter(url => url.includes('migrate.js')).length, 0, 'empty anonymous boot leaves migrate.js unloaded until a progress path needs it');
+    await p.evaluate(() => window.SkillgroveLazy.ensureMigrate());
+    await p.waitForFunction(() => window.SkillgroveMigrate, { timeout: 10000 });
     await p.evaluate(() => window.SkillgroveAuth.openSignIn());
     await p.waitForFunction(() => window.supabase && document.getElementById('authEmail'), { timeout: 10000 });
     const supabaseOnce = urls.filter(url => url.includes('supabase.min.js'));

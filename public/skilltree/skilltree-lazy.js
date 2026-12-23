@@ -470,6 +470,19 @@
     return storedSupabaseSession() || oauthCallbackPresent() || profileStandalonePage();
   }
 
+  /** True when saved progress or scope needs migrate.js before the next paint. */
+  function storedProgressPresent() {
+    try {
+      return !!(localStorage.getItem('skilltree.progress.v1') || localStorage.getItem('skilltree.planscope.v1'));
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function migrateNeededNow() {
+    return authNeededNow() || storedProgressPresent();
+  }
+
   let migrateReady = null;
   let supabaseReady = null;
   let authRuntimeReady = null;
@@ -666,6 +679,7 @@
     assetUrl: assetUrl,
     loaded: function (feature) { return !!loaded['feature:' + feature]; },
     authNeededNow: authNeededNow,
+    migrateNeededNow: migrateNeededNow,
     ensureMigrate: ensureMigrate,
     ensureSupabase: ensureSupabase,
     ensureAuthRuntime: ensureAuthRuntime,
