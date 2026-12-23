@@ -23,7 +23,25 @@ async function boot(ctx) {
     waitForAppReady,
     openSkill,
     test,
+    BASE_URL,
+    store,
+    T,
+    now,
+    DAY,
+    flushMeasure,
   } = ctx;
+
+  async function waitForTreeReady(p) {
+    await p.waitForFunction(() => {
+      const overlay = document.getElementById('loadingOverlay');
+      if (overlay && overlay.isConnected) return false;
+      return window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 0;
+    }, { timeout: 20000 });
+  }
+
+  function authAssetHits(urls) {
+    return urls.filter(url => /supabase\.min\.js|\/migrate\.js/.test(url));
+  }
 
   await test('lazy modules stay off the first tree paint', async () => {
     const p = await newPage();
@@ -256,6 +274,100 @@ async function boot(ctx) {
     await p.waitForFunction(() => window.GinkgoLive && window.GinkgoLive.stats && window.GinkgoLive.stats().leaves > 8);
     const again = await p.evaluate(() => !!(window.GinkgoRender && window.GinkgoScale && window.GinkgoLive.stats().leaves > 8));
     assert.strictEqual(again, true, 'a second boot still loads the ginkgo modules in order');
+    await p._ctx.close();
+  });
+
+  await test('anonymous boot keeps supabase and migrate off the pre-tree-ready path', async () => {
+    const p = await newPage();
+    const urls = trackRequests(p);
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForTreeReady(p);
+    const early = await p.evaluate(() => {
+      return performance.getEntriesByType('resource').map(entry => entry.name)
+        .filter(url => /supabase\.min\.js|\/migrate\.js/.test(url));
+    });
+    assert.deepStrictEqual(early, [], 'auth assets requested before tree-ready: ' + early.join(', '));
+    assert.deepStrictEqual(authAssetHits(urls), [], 'auth asset requests before tree-ready: ' + authAssetHits(urls).join(', '));
+    await waitForAppReady(p);
+    await p.waitForFunction(() => window.supabase && window.SkillgroveMigrate && window.SkillgroveAuth && window.SkillgroveAuth.authResolved(), { timeout: 10000 });
+    assert.ok(authAssetHits(urls).some(url => url.includes('supabase.min.js')), 'idle boot loads supabase.min.js');
+    assert.ok(authAssetHits(urls).some(url => url.includes('migrate.js')), 'idle boot loads migrate.js');
+    const supabaseOnce = authAssetHits(urls).filter(url => url.includes('supabase.min.js'));
+    await p.evaluate(() => window.SkillgroveLazy.ensureAuthRuntime());
+    await p.evaluate(() => window.SkillgroveLazy.ensureAuthRuntime());
+    const supabaseAfter = urls.filter(url => url.includes('supabase.min.js'));
+    assert.strictEqual(supabaseAfter.length, supabaseOnce.length, 'a second auth runtime call does not download supabase again');
+    await p._ctx.close();
+  });
+
+  await test('Sign In, stored session, and OAuth callback load auth on demand', async () => {
+    const signIn = await newPage();
+    const signInUrls = trackRequests(signIn);
+    await signIn.reload({ waitUntil: 'domcontentloaded' });
+    await waitForTreeReady(signIn);
+    assert.deepStrictEqual(authAssetHits(signInUrls), [], 'anonymous tree-ready still has no auth download');
+    await signIn.evaluate(() => window.SkillgroveAuth.openSignIn());
+    await signIn.waitForFunction(() => window.supabase && document.getElementById('authEmail'), { timeout: 10000 });
+    assert.ok(authAssetHits(signInUrls).some(url => url.includes('supabase.min.js')), 'Sign In loads supabase.min.js');
+    assert.ok(await signIn.$('#btnGoogleSignIn'), 'Sign In modal renders after the on-demand load');
+    await signIn._ctx.close();
+
+    const sessionPage = await newPage();
+    await sessionPage.evaluate(() => {
+      localStorage.setItem('sb-test-auth-token', JSON.stringify({ access_token: 'stored-session', token_type: 'bearer' }));
+    });
+    const sessionUrls = trackRequests(sessionPage);
+    await sessionPage.reload({ waitUntil: 'domcontentloaded' });
+    await waitForTreeReady(sessionPage);
+    assert.ok(authAssetHits(sessionUrls).some(url => url.includes('supabase.min.js')), 'stored session loads supabase before tree-ready');
+    assert.ok(authAssetHits(sessionUrls).some(url => url.includes('migrate.js')), 'stored session loads migrate before tree-ready');
+    await waitForAppReady(sessionPage);
+    await sessionPage.waitForFunction(() => window.SkillgroveAuth && window.SkillgroveAuth.authResolved(), { timeout: 10000 });
+    await sessionPage._ctx.close();
+
+    const oauth = await newPage();
+    const oauthUrls = trackRequests(oauth);
+    await oauth.goto('about:blank');
+    await oauth.goto(BASE_URL + '#access_token=callback-token&token_type=bearer', { waitUntil: 'domcontentloaded' });
+    await waitForTreeReady(oauth);
+    assert.ok(authAssetHits(oauthUrls).some(url => url.includes('supabase.min.js')), 'hash access_token loads supabase before tree-ready');
+    await oauth.goto('about:blank');
+    await oauth.goto(BASE_URL + '?code=pkce-code', { waitUntil: 'domcontentloaded' });
+    await waitForTreeReady(oauth);
+    assert.ok(oauthUrls.some(url => url.includes('supabase.min.js')), 'query code loads supabase');
+    await waitForAppReady(oauth);
+    await oauth.waitForFunction(() => window.SkillgroveAuth && window.SkillgroveAuth.authResolved(), { timeout: 10000 });
+    await oauth._ctx.close();
+  });
+
+  await test('analytics and migration still work after deferred auth loads', async () => {
+    const p = await newPage(T({
+      saturation: { tier: 2, lastPracticed: now - 5 * DAY, history: [{ t: now - 5 * DAY, round: 2, correct: 2, total: 3, passed: true }] }
+    }));
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForTreeReady(p);
+    const earlyFlush = await p.evaluate(async () => {
+      try {
+        if (window.SkillgroveTelemetry && window.SkillgroveTelemetry.flush) {
+          await window.SkillgroveTelemetry.flush();
+        }
+        return { threw: false, supabase: !!window.supabase };
+      } catch (e) {
+        return { threw: true, message: String(e && e.message || e) };
+      }
+    });
+    assert.strictEqual(earlyFlush.threw, false, 'early analytics flush does not throw: ' + (earlyFlush.message || ''));
+    await waitForAppReady(p);
+    await p.waitForFunction(() => window.SkillgroveMigrate && window.supabase, { timeout: 10000 });
+    const saved = await store(p);
+    assert.strictEqual(saved.skills.saturation, undefined, 'retired progress migrates once migrate.js loads');
+    assert.ok(saved.skills['square-law'] && saved.skills['square-law'].tier === 2, 'survivor keeps the retired tier');
+    await flushMeasure(p);
+    const merged = await p.evaluate(() => {
+      const merge = window.SkillgroveAuth.mergeProgress;
+      return typeof merge === 'function' && !!window.SkillgroveMigrate.combineMigratedProgress;
+    });
+    assert.strictEqual(merged, true, 'auth merge helpers work after the deferred load');
     await p._ctx.close();
   });
 }

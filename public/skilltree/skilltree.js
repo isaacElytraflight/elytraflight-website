@@ -282,9 +282,26 @@ function publishDebugHandle() {
 
 /** Finish auth, profile routing, exam resume, tour, and the delayed leaderboard. */
 async function finishInitBoot(loading) {
-  const authReady = window.SkillgroveAuth ? window.SkillgroveAuth.init() : null;
+  const lazy = window.SkillgroveLazy;
+  if (lazy && typeof lazy.wrapTelemetryFlush === 'function') lazy.wrapTelemetryFlush();
   app.syncProfileLink();
   try { window.SkillgroveTelemetry && window.SkillgroveTelemetry.start(); } catch (e) { }
+  if (lazy && typeof lazy.authNeededNow === 'function' && !lazy.authNeededNow()
+      && typeof lazy.waitForAnonymousAuthBoot === 'function') {
+    await lazy.waitForAnonymousAuthBoot();
+  }
+  if (lazy && typeof lazy.ensureMigrate === 'function') {
+    try { await lazy.ensureMigrate(); } catch (e) { }
+    if (typeof lazy.progressNeedsMigrateReload === 'function' && lazy.progressNeedsMigrateReload()
+        && typeof app.reloadProgress === 'function') {
+      app.reloadProgress();
+      if (typeof lazy.clearProgressNeedsMigrate === 'function') lazy.clearProgressNeedsMigrate();
+    }
+  }
+  if (lazy && typeof lazy.ensureAuthRuntime === 'function') {
+    try { await lazy.ensureAuthRuntime(); } catch (e) { }
+  }
+  const authReady = window.SkillgroveAuth ? window.SkillgroveAuth.init() : null;
   if (app.profileStandalone()) await app.loadLeaderboard();
   if (authReady) await authReady;
   if (app.profileStandalone()) {
@@ -332,6 +349,14 @@ async function init() {
 
   cacheInitDom();
 
+  if (window.SkillgroveLazy && typeof window.SkillgroveLazy.authNeededNow === 'function'
+      && window.SkillgroveLazy.authNeededNow()
+      && typeof window.SkillgroveLazy.ensureMigrate === 'function') {
+    try { await window.SkillgroveLazy.ensureMigrate(); } catch (e) { }
+  }
+  if (window.SkillgroveLazy && typeof window.SkillgroveLazy.noteProgressNeedsMigrate === 'function') {
+    window.SkillgroveLazy.noteProgressNeedsMigrate();
+  }
   app.loadProgress();
   app.applyPlayablePref();
   app.syncNightControl();

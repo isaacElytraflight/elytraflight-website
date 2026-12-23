@@ -197,10 +197,8 @@
 </footer>
 
 <script defer src="config.js"></script>
-<script defer src="supabase.min.js"></script>
 <script defer src="simcore.js?v=e006fdb2"></script>
 <script defer src="placement.js?v=456b9cf0"></script>
-<script defer src="migrate.js?v=550fc1f4"></script>
 <script defer src="auth.js?v=35790214"></script>
 <script defer src="expr.js"></script>
 <script defer src="explainer-video.js?v=5ce97367"></script>
@@ -239,7 +237,52 @@
   <script src="skilltree-io.js?v=efb5455c"></script>
   <script src="explainer-md.js?v=ffaa352a"></script>
   <script src="skilltree-explainer.js?v=f6334034"></script>
+  <script src="supabase.min.js?v=bee24fc2"></script>
+  <script src="migrate.js?v=550fc1f4"></script>
 </template>
+<script>
+/* Start Supabase and migrate during parse when this visit already needs auth.
+   Anonymous boots leave both files off the tree-ready path. Tokens live on
+   #lazyAssets so bump_tokens.sh keeps them in sync. */
+(function () {
+  function storedSession() {
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var key = localStorage.key(i);
+        if (key && /^sb-.*-auth-token$/.test(key) && localStorage.getItem(key)) return true;
+      }
+    } catch (e) { }
+    return false;
+  }
+  function oauthCallback() {
+    var hash = String(location.hash || '').replace(/^#/, '');
+    var query = String(location.search || '').replace(/^\?/, '');
+    var blob = hash + '&' + query;
+    return /(?:^|&)(access_token|refresh_token|provider_token|token_type|expires_in|expires_at|error|error_code|error_description|token_hash|type)=/.test(blob)
+      || /(?:^|&)code=/.test(query);
+  }
+  function profilePage() {
+    return document.documentElement.classList.contains('profile-standalone');
+  }
+  if (!storedSession() && !oauthCallback() && !profilePage()) return;
+  var tpl = document.getElementById('lazyAssets');
+  var frag = tpl && tpl.content;
+  if (!frag) return;
+  ['supabase.min.js', 'migrate.js'].forEach(function (file) {
+    var nodes = frag.querySelectorAll('script[src]');
+    var url = file;
+    for (var i = 0; i < nodes.length; i++) {
+      var raw = nodes[i].getAttribute('src') || '';
+      if (raw === file || raw.indexOf(file + '?') === 0) { url = raw; break; }
+    }
+    var tag = document.createElement('script');
+    tag.src = url;
+    tag.async = false;
+    document.head.appendChild(tag);
+  });
+  window.__skillgroveAuthBootStarted = true;
+})();
+</script>
 <script defer src="skilltree-data.js?v=3630919b"></script>
 <script defer src="skilltree-const.js?v=d4b7be9c"></script>
 <script defer src="skilltree-progress.js?v=f387f5c5"></script>
@@ -259,8 +302,8 @@
 <script defer src="skilltree-settings.js?v=70fe6d3a"></script>
 <script defer src="skilltree-ginkgo.js?v=f1a07ac8"></script>
 <script defer src="skilltree-search.js?v=2c5e0c68"></script>
-<script defer src="skilltree-lazy.js?v=82667733"></script>
-<script defer src="skilltree.js?v=a9486f1f"></script>
+<script defer src="skilltree-lazy.js?v=eb26738a"></script>
+<script defer src="skilltree.js?v=9d080d1e"></script>
 <script defer src="telemetry.js"></script>
 </body>
 </html>
