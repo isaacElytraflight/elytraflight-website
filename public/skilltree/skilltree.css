@@ -305,6 +305,7 @@ body.static-view #chromeBar *{transition:none !important}
 #settingsMap .leaflet-control-zoom a{cursor:pointer}
 html.night-ui #settingsMap{border-color:var(--night-line);background:#16324a}
 html.night-ui #settingsMap.leaflet-container{background:#16324a}
+html.night-ui #settingsMap.settings-map-fallback rect{fill:#16324a}
 .settings-coords{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
 .settings-coords input{width:96px;padding:4px 6px}
 #settingsPanel .acts{flex:none}

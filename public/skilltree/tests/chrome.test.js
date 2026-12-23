@@ -1135,6 +1135,76 @@ async function settings(ctx) {
     await p._ctx.close();
   });
 
+  await test('settings map zoom keeps the California pin inside the map', async () => {
+    async function placeCalifornia(p) {
+      await p.$eval('#settingsLat', el => {
+        el.value = '37.87';
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      await p.$eval('#settingsLon', el => {
+        el.value = '-122.27';
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    }
+
+    function pinInside(label) {
+      return p => p.evaluate((name) => {
+        const map = document.getElementById('settingsMap').getBoundingClientRect();
+        const pin = document.getElementById('settingsMapPin').getBoundingClientRect();
+        const zoom = document.querySelector('#settingsMap .leaflet-control-zoom').getBoundingClientRect();
+        const inside = pin.left >= map.left - 1 && pin.right <= map.right + 1
+          && pin.top >= map.top - 1 && pin.bottom <= map.bottom + 1;
+        const overlaps = !(pin.right < zoom.left || pin.left > zoom.right || pin.bottom < zoom.top || pin.top > zoom.bottom);
+        return {
+          name: name,
+          inside: inside,
+          overlaps: overlaps,
+          zoomCorner: zoom.left > map.left + map.width * 0.5 && zoom.top > map.top + map.height * 0.5,
+          pin: { l: pin.left, r: pin.right, t: pin.top, b: pin.bottom },
+          map: { l: map.left, r: map.right, t: map.top, b: map.bottom },
+          zoom: { l: zoom.left, r: zoom.right, t: zoom.top, b: zoom.bottom }
+        };
+      }, label);
+    }
+
+    const p = await newPage();
+    await openSettings(p);
+    await placeCalifornia(p);
+    const before = await pinInside('before')(p);
+    assert.strictEqual(before.inside, true, JSON.stringify(before));
+    assert.strictEqual(before.zoomCorner, true, JSON.stringify(before));
+    assert.strictEqual(before.overlaps, false, JSON.stringify(before));
+    await p.click('#settingsMap .leaflet-control-zoom-in');
+    const once = await pinInside('zoom in')(p);
+    assert.strictEqual(once.inside, true, JSON.stringify(once));
+    await p.click('#settingsMap .leaflet-control-zoom-in');
+    const twice = await pinInside('zoom in again')(p);
+    assert.strictEqual(twice.inside, true, JSON.stringify(twice));
+    await p._ctx.close();
+
+    const phone = await newPage(null, { viewport: { width: 390, height: 600, isMobile: true, hasTouch: true } });
+    if (await phone.evaluate(() => document.documentElement.classList.contains('chrome-collapsed'))) await phone.click('#chromeToggle');
+    await openSettings(phone);
+    await placeCalifornia(phone);
+    const phonePin = await pinInside('phone')(phone);
+    assert.strictEqual(phonePin.inside, true, JSON.stringify(phonePin));
+    assert.strictEqual(phonePin.zoomCorner, true, JSON.stringify(phonePin));
+    assert.strictEqual(phonePin.overlaps, false, 'zoom control covers the California pin on a phone');
+    await phone._ctx.close();
+  });
+
+  await test('settings map SVG fallback uses the night ocean', async () => {
+    const p = await newPage(null, { failLeaflet: true });
+    await p.evaluate(() => document.documentElement.classList.add('night-ui'));
+    await openSettings(p);
+    const ocean = await p.evaluate(() => {
+      const rect = document.querySelector('#settingsMap.settings-map-fallback rect');
+      return rect ? getComputedStyle(rect).fill : '';
+    });
+    assert.strictEqual(ocean, 'rgb(22, 50, 74)', ocean);
+    await p._ctx.close();
+  });
+
   await test('settings map retries Leaflet CSS after a failed stylesheet load', async () => {
     const p = await newPage(null, { failLeafletCssOnce: true });
     await openSettings(p);

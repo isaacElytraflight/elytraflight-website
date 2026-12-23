@@ -46,14 +46,6 @@
     return { lat: 23.44, lon: 0, source: 'default' };
   }
 
-  function wrapLon(lon) {
-    let next = Number(lon);
-    if (!Number.isFinite(next)) return 0;
-    while (next > 180) next -= 360;
-    while (next < -180) next += 360;
-    return next;
-  }
-
   function pinPoint(lat, lon) {
     return {
       x: ((lon + 180) / 360) * MAP_W,
@@ -221,10 +213,6 @@
   }
 
   /**
-   * Keep a land ring inside [-180, 180]. Rings that Natural Earth cut on the
-   * antimeridian are unwrapped, then clipped so fills do not streak the map.
-   */
-  /**
    * Close a ring. If unwrap left one end on +180 and the other on -180,
    * snap the last point onto the first meridian so the close does not
    * streak across the map.
@@ -241,6 +229,10 @@
     return ring;
   }
 
+  /**
+   * Keep a land ring inside [-180, 180]. Rings that Natural Earth cut on the
+   * antimeridian are unwrapped, then clipped so fills do not streak the map.
+   */
   function worldRings(ring) {
     const unwrapped = unwrapRing(ring);
     let shift = 0;
@@ -418,7 +410,7 @@
     });
     const map = window.L.map(host, {
       crs: crs,
-      zoomControl: true,
+      zoomControl: false,
       attributionControl: false,
       minZoom: -2,
       maxZoom: 6,
@@ -453,10 +445,42 @@
       applyLocation(lat, lon);
     });
     leafletPin = pin;
+    addPinZoom(map);
     const marker = pin.getElement();
     if (marker) marker.id = 'settingsMapPin';
     host.setAttribute('data-map-ready', 'leaflet');
     syncLocationFields(place);
+  }
+
+  /**
+   * Zoom the + and − controls around the selected pin so it stays on screen.
+   * The control sits at the bottom-right so it does not cover a west-coast pin.
+   */
+  function addPinZoom(map) {
+    const Zoom = window.L.Control.Zoom.extend({
+      _zoomIn: function (event) {
+        if (this._disabled) return;
+        zoomMapAroundPin(this._map, zoomStep(this._map, event));
+      },
+      _zoomOut: function (event) {
+        if (this._disabled) return;
+        zoomMapAroundPin(this._map, -zoomStep(this._map, event));
+      }
+    });
+    new Zoom({ position: 'bottomright' }).addTo(map);
+  }
+
+  function zoomStep(map, event) {
+    const delta = map.options.zoomDelta || 1;
+    return event && event.shiftKey ? delta * 3 : delta;
+  }
+
+  function zoomMapAroundPin(map, delta) {
+    const pin = leafletPin && leafletPin.getLatLng();
+    const next = map.getZoom() + delta;
+    if (pin) map.setZoomAround(pin, next);
+    else if (delta > 0) map.zoomIn(delta);
+    else map.zoomOut(-delta);
   }
 
   function ringPath(ring) {
@@ -479,7 +503,7 @@
   function mountSvgFallback(host, land, place) {
     destroyLeafletMap();
     host.replaceChildren();
-    host.className = 'settings-map-fallback';
+    host.classList.add('settings-map-fallback');
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 ' + MAP_W + ' ' + MAP_H);
     svg.setAttribute('width', '100%');
