@@ -34,6 +34,7 @@ import tempfile
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 TESTS_REL = os.path.join("public", "skilltree", "tests")
 NODE_MODULES_REL = os.path.join(TESTS_REL, "node_modules")
+_CURRENT_BENCH = None
 
 BENCH_FILES = {
     "boot": "bench-boot.js",
@@ -242,6 +243,8 @@ def kill_process_group(proc):
     Inputs: a Popen started with start_new_session=True.
     Result: none. Missing processes are ignored.
     """
+    if proc is None:
+        return
     try:
         os.killpg(proc.pid, signal.SIGKILL)
     except OSError:
@@ -249,6 +252,17 @@ def kill_process_group(proc):
             proc.kill()
         except OSError:
             pass
+
+
+def stop_current_bench():
+    """Kill the bench session that is running now, if any.
+
+    Used by the SIGINT/SIGTERM handler: `start_new_session` keeps Ctrl+C
+    from reaching Node, so the runner must kill that group itself.
+    """
+    proc = _CURRENT_BENCH
+    if proc is not None and proc.poll() is None:
+        kill_process_group(proc)
 
 
 def run_bench(cwd, bench_file, side, run_index):
@@ -270,6 +284,7 @@ def run_bench(cwd, bench_file, side, run_index):
     else:
         cmd = ["node", os.path.join(cwd, TESTS_REL, bench_file), "--median"]
         use_shell = False
+    global _CURRENT_BENCH
     proc = subprocess.Popen(
         cmd,
         cwd=cwd,
@@ -280,18 +295,23 @@ def run_bench(cwd, bench_file, side, run_index):
         stderr=subprocess.PIPE,
         start_new_session=True,
     )
+    _CURRENT_BENCH = proc
     try:
-        stdout, stderr = proc.communicate(timeout=timeout_s)
-    except subprocess.TimeoutExpired:
-        kill_process_group(proc)
         try:
-            stdout, stderr = proc.communicate(timeout=5)
+            stdout, stderr = proc.communicate(timeout=timeout_s)
         except subprocess.TimeoutExpired:
-            stdout, stderr = "", ""
-        text = (as_text(stdout) + as_text(stderr)).strip()
-        raise RuntimeError(
-            "%s run %d timed out after %ds\n%s" % (side, run_index, timeout_s, text)
-        )
+            kill_process_group(proc)
+            try:
+                stdout, stderr = proc.communicate(timeout=5)
+            except subprocess.TimeoutExpired:
+                stdout, stderr = "", ""
+            text = (as_text(stdout) + as_text(stderr)).strip()
+            raise RuntimeError(
+                "%s run %d timed out after %ds\n%s" % (side, run_index, timeout_s, text)
+            )
+    finally:
+        if _CURRENT_BENCH is proc:
+            _CURRENT_BENCH = None
     text = as_text(stdout) + as_text(stderr)
     if proc.returncode != 0:
         raise RuntimeError(
@@ -321,6 +341,7 @@ def run_ab(repo, base_sha, bench_file, runs, printer=print):
     previous_term = signal.getsignal(signal.SIGTERM)
 
     def _stop(signum, _frame):
+        stop_current_bench()
         tree.close()
         raise SystemExit(128 + signum)
 
@@ -342,6 +363,7 @@ def run_ab(repo, base_sha, bench_file, runs, printer=print):
         printer("branch median: %s" % format_sample(median_value(branch_samples)))
         return 0
     finally:
+        stop_current_bench()
         signal.signal(signal.SIGINT, previous_int)
         signal.signal(signal.SIGTERM, previous_term)
         tree.close()

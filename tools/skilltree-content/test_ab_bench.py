@@ -2,10 +2,12 @@
 """A/B bench runner: alternation, medians, and worktree cleanup."""
 import io
 import os
+import signal
 import stat
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from contextlib import redirect_stdout
 from unittest import mock
@@ -182,6 +184,37 @@ class AbBenchRunTests(unittest.TestCase):
         except OSError:
             alive = False
         self.assertFalse(alive, "timed-out bench left descendant pid %d" % child_pid)
+        self.assertEqual(leftover_ab_worktrees(), [])
+
+    def test_sigint_kills_the_isolated_bench(self):
+        pid_path = os.path.join(self._tmpdir.name, "sigint-child.pid")
+        env = os.environ.copy()
+        env["AB_CHILD_PID"] = pid_path
+        env["AB_BENCH_CMD"] = "sleep 30 & echo $! > \"$AB_CHILD_PID\"; wait"
+        env["AB_BENCH_TIMEOUT_S"] = "30"
+        runner = subprocess.Popen(
+            [sys.executable, os.path.join(os.path.dirname(ab_bench.__file__), "ab_bench.py"),
+             self.head, "boot", "--runs", "1"],
+            cwd=ROOT,
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        deadline = time.time() + 8
+        while time.time() < deadline and not os.path.exists(pid_path):
+            time.sleep(0.05)
+        self.assertTrue(os.path.exists(pid_path), "bench descendant did not start")
+        runner.send_signal(signal.SIGINT)
+        runner.communicate(timeout=10)
+        with open(pid_path, encoding="utf-8") as handle:
+            child_pid = int(handle.read().strip())
+        alive = True
+        try:
+            os.kill(child_pid, 0)
+        except OSError:
+            alive = False
+        self.assertFalse(alive, "SIGINT left descendant pid %d" % child_pid)
         self.assertEqual(leftover_ab_worktrees(), [])
 
     def test_second_call_after_success_still_alternates(self):
