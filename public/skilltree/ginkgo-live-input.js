@@ -511,10 +511,9 @@
       C.pinch = { dist: Math.max(1, C.pinchSpan()), k: C.view.k };
       C.drag = null;
       C.pressHit = null;
-      /* A scale pan may have queued a fill that would hide the zoom
-         snapshot. The pinch owns the camera until a finger lifts. */
-      if (C.cancelPanFill) C.cancelPanFill();
-      C.overviewHold = false;
+      /* The second finger has not zoomed yet. Leave a queued pan fill
+         running so newly exposed leaves and the leaf canvas catch up
+         before the pinch shows the zoom snapshot. */
     }
     e.preventDefault();
     e.stopPropagation();
@@ -544,6 +543,10 @@
       C.view.x = cx - (cx - C.view.x) * k;
       C.view.y = cy - (cy - C.view.y) * k;
       C.view.k = next;
+      /* The pinch is zooming now. Drop the pan fill before `noteZoom`
+         shows the snapshot, or a queued fill would hide it again. */
+      if (C.cancelPanFill) C.cancelPanFill();
+      C.overviewHold = false;
       C.holdInteraction();
       C.noteZoom();
       return;
