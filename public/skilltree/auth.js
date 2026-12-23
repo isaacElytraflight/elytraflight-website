@@ -55,8 +55,12 @@ function updateAuthUI() {
     document.getElementById('btnSignOut').onclick = signOut;
     setSyncStatus(syncStatus === 'signed_out' ? 'synced' : syncStatus);
   } else if (ui) {
-    ui.innerHTML = `<button class="btn" id="btnSignIn">Sign in</button>`;
-    document.getElementById('btnSignIn').onclick = openSignInModal;
+    /* A deferred supabase load re-inits auth. Keep the existing Sign In
+       button so a click already in flight is not detached. */
+    if (!document.getElementById('btnSignIn')) {
+      ui.innerHTML = `<button class="btn" id="btnSignIn">Sign in</button>`;
+      document.getElementById('btnSignIn').onclick = openSignInModal;
+    }
     setSyncStatus('signed_out');
   }
   if (window.__skillgrove && window.__skillgrove.onAuthChange) window.__skillgrove.onAuthChange();
@@ -330,6 +334,7 @@ function debouncedSync() {
 }
 
 async function initAuth() {
+  const hadClient = !!supabase;
   const sb = getSupabase();
   if (!sb) {
     const lazy = window.SkillgroveLazy;
@@ -343,7 +348,7 @@ async function initAuth() {
     console.warn('Supabase not available — auth disabled');
     return;
   }
-  if (authResolved && supabase) return;
+  if (authResolved && hadClient) return;
   authResolved = false;
 
   // Subscribe before getSession so a session that arrives while the first

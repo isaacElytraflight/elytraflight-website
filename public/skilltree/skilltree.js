@@ -312,13 +312,18 @@ async function finishInitBoot(loading) {
   }
   if (lazy && typeof lazy.ensureMigrate === 'function') {
     try { await lazy.ensureMigrate(); } catch (e) { }
-    if (typeof lazy.progressNeedsMigrateReload === 'function' && lazy.progressNeedsMigrateReload()
+    /* Empty visits have nothing to re-normalize. Reloading progress would
+       refresh the tree under the first pan. */
+    if (storedProgress && typeof lazy.progressNeedsMigrateReload === 'function' && lazy.progressNeedsMigrateReload()
         && typeof app.reloadProgress === 'function') {
       app.reloadProgress();
       if (typeof lazy.clearProgressNeedsMigrate === 'function') lazy.clearProgressNeedsMigrate();
+    } else if (typeof lazy.clearProgressNeedsMigrate === 'function') {
+      lazy.clearProgressNeedsMigrate();
     }
   }
-  if (lazy && typeof lazy.ensureAuthRuntime === 'function') {
+  if (lazy && typeof lazy.authNeededNow === 'function' && lazy.authNeededNow()
+      && typeof lazy.ensureAuthRuntime === 'function') {
     try { await lazy.ensureAuthRuntime(); } catch (e) { }
   }
   const authReady = window.SkillgroveAuth ? window.SkillgroveAuth.init() : null;
@@ -341,6 +346,9 @@ async function finishInitBoot(loading) {
   try { await Promise.resolve(app.maybeAutoTour()); }
   catch (e) { /* a failed tour load must not block tourReady or the leaderboard */ }
   if (window.__skillgrove) window.__skillgrove.tourReady = true;
+  if (anonymous && lazy && typeof lazy.scheduleAnonymousSupabase === 'function') {
+    lazy.scheduleAnonymousSupabase();
+  }
   if (!app.profileStandalone()) {
     const kickLeaderboard = () => { Promise.resolve(app.loadLeaderboard()).catch(() => {}); };
     setTimeout(kickLeaderboard, 1200);

@@ -538,6 +538,26 @@
   }
 
   /**
+   * After anonymous tour-ready, idle-load supabase.min.js and settle auth.
+   * Sign In or another auth entry still loads it immediately.
+   */
+  function scheduleAnonymousSupabase() {
+    if (authNeededNow()) return Promise.resolve();
+    return new Promise(function (resolve) {
+      const start = function () {
+        ensureAuthRuntime().then(function () {
+          if (root.SkillgroveAuth && typeof root.SkillgroveAuth.init === 'function') {
+            return root.SkillgroveAuth.init();
+          }
+        }).catch(function () { }).then(resolve, resolve);
+      };
+      /* A timer, not requestIdleCallback: idle can fire between pan frames
+         and the 218 KB vendor parse would land on the first interaction. */
+      setTimeout(start, 4000);
+    });
+  }
+
+  /**
    * Anonymous boots wait until two frames after tree-ready, then idle, before
    * downloading migrate.js and supabase.min.js. An auth click releases the wait.
    */
@@ -576,7 +596,11 @@
     const kick = function (ev) {
       const hit = authEntryTarget(ev && ev.target);
       if (!hit) return;
-      ensureAuthRuntime().catch(function () { });
+      ensureAuthRuntime().then(function () {
+        if (root.SkillgroveAuth && typeof root.SkillgroveAuth.init === 'function') {
+          return root.SkillgroveAuth.init();
+        }
+      }).catch(function () { });
       if (hit.id === 'todoPlan') ensureMigrate().catch(function () { });
     };
     document.addEventListener('click', kick, true);
@@ -591,6 +615,9 @@
     const realOpen = auth.openSignIn;
     const realClient = auth.client;
     auth.init = function () {
+      if (!authNeededNow() && !(root.supabase && typeof root.supabase.createClient === 'function')) {
+        return Promise.resolve(realInit());
+      }
       return ensureAuthRuntime().then(function () { return realInit(); });
     };
     auth.openSignIn = function () {
@@ -684,7 +711,8 @@
     noteProgressNeedsMigrate: noteProgressNeedsMigrate,
     progressNeedsMigrateReload: progressNeedsMigrateReload,
     clearProgressNeedsMigrate: clearProgressNeedsMigrate,
-    wrapTelemetryFlush: wrapTelemetryFlush
+    wrapTelemetryFlush: wrapTelemetryFlush,
+    scheduleAnonymousSupabase: scheduleAnonymousSupabase
   };
   app.ensureQuizRuntime = ensureQuizRuntime;
 });
