@@ -175,8 +175,37 @@
     C.scheduleZoomSettle();
   }
 
+  function cancelPanFill() {
+    if (C.panFillRaf) {
+      cancelAnimationFrame(C.panFillRaf);
+      C.panFillRaf = 0;
+    }
+  }
+
+  /**
+   * Mount leaves and labels that entered the padded viewport, unmount ones
+   * that left, and at mid/far repaint the leaf canvas for the live camera.
+   * Runs at most once per animation frame while a scale pan is held.
+   */
+  function fillPanView() {
+    if (!C.svg || !C.model || C.covered || !root.GinkgoRender || !root.GinkgoRender.fillPanView) return;
+    if (!C.overviewHold) return;
+    C.hideZoomBitmap();
+    root.GinkgoRender.fillPanView(C.svg, C.model, C.drawOptions());
+  }
+
+  /** Queue one pan fill on the next animation frame. A second call in the same frame is ignored. */
+  function schedulePanFill() {
+    if (C.panFillRaf) return;
+    C.panFillRaf = requestAnimationFrame(function () {
+      C.panFillRaf = 0;
+      fillPanView();
+    });
+  }
+
   function paint() {
     if (!C.svg || !C.model || C.covered || !root.GinkgoRender) return;
+    cancelPanFill();
     C.hideZoomBitmap();
     if (C.paintRaf) {
       cancelAnimationFrame(C.paintRaf);
@@ -256,6 +285,7 @@
       return;
     }
     C.hideZoomBitmap();
+    cancelPanFill();
     if (C.paintRaf) {
       cancelAnimationFrame(C.paintRaf);
       C.paintRaf = 0;
@@ -308,24 +338,24 @@
   }
 
   /**
-   * Scale-LOD pan: move the camera with a CSS transform and leave leaf DOM,
-   * labels, and the overview canvas until the gesture settles.
-   * When the settled viewport snapshot is ready, the pan scales that bitmap
-   * instead of transforming every near-zoom leaf. Returns true when the live
-   * scale renderer owns the pan.
+   * Scale-LOD pan: keep `#treeWorld` visible, move the camera with a CSS
+   * transform, and fill newly exposed leaves, labels, and the mid/far canvas
+   * once per animation frame. The viewport snapshot stays reserved for zoom
+   * and scope flights. Returns true when the live scale renderer owns the pan.
    */
   function tryScalePan() {
     if (!root.GinkgoScale) return false;
     if (!C.svg || !C.model || !root.GinkgoRender || C.covered) return false;
     C.cancelBitmapShow();
     /* A zoom or pinch may have queued an 80 ms settle. That paint would
-       redraw the leaves and hide the snapshot in the middle of the pan. */
+       rebuild labels in the middle of the pan. */
     C.cancelZoomSettle();
     C.overviewHold = true;
     C.fastCamera = true;
     root.GinkgoRender.holdSparkles(true);
+    C.hideZoomBitmap();
     C.applyCamera();
-    if (!C.showZoomBitmap()) C.hideZoomBitmap();
+    schedulePanFill();
     return true;
   }
 
@@ -337,6 +367,7 @@
 
   function endWheelPan() {
     C.wheelPanTimer = 0;
+    cancelPanFill();
     if (!C.overviewHold) {
       C.flushInteractionPaint();
       return;
@@ -441,6 +472,9 @@
   C.cancelZoomBitmap = cancelZoomBitmap;
   C.scheduleZoomBitmap = scheduleZoomBitmap;
   C.paintLodBand = paintLodBand;
+  C.cancelPanFill = cancelPanFill;
+  C.fillPanView = fillPanView;
+  C.schedulePanFill = schedulePanFill;
   C.paint = paint;
   C.paintUncovered = paintUncovered;
   C.currentLodBand = currentLodBand;

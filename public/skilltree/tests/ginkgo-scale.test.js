@@ -618,43 +618,30 @@ async function overview(ctx) {
     assert.ok(quiz.prompt.length > 0, quiz.prompt);
     await p._ctx.close();
   });
-  await test('ginkgo far lod clusters stay inside the twig at small zoom', async () => {
+  await test('ginkgo far lod draws leaf shapes at each leaf instead of twig disks', async () => {
     const p = await newPage(null, { virtual: true, viewport: { width: 390, height: 844 } });
     await p.goto(BASE_URL + '?ui=ginkgo', { waitUntil: 'domcontentloaded', timeout: 30000 });
     await p.waitForFunction(() => window.GinkgoScale && window.GinkgoRender, { timeout: 20000 });
     const report = await p.evaluate(() => {
       const Scale = window.GinkgoScale;
-      const leaves = [];
-      for (let i = 0; i < 4; i++) {
-        leaves.push({
-          x: 10 + i * 6,
-          y: -4 + (i % 2) * 3,
-          rot: 20 + i * 15,
-          scale: 0.4,
-          radius: 8,
-          key: 'far-' + i,
-          skillId: 'far-skill-' + i,
-          index: i
-        });
-      }
-      const rSmall = Scale.farClusterRadius(leaves, 0.02);
-      const rAgain = Scale.farClusterRadius(leaves, 0.02);
-      const rLarger = Scale.farClusterRadius(leaves, 0.4);
-      let sx = 0;
-      let sy = 0;
-      leaves.forEach(leaf => { sx += leaf.x; sy += leaf.y; });
-      const cx = sx / leaves.length;
-      const cy = sy / leaves.length;
-      const fan = Math.hypot(53, 54) * 0.4;
-      let envelope = 0;
-      leaves.forEach(leaf => {
-        envelope = Math.max(envelope, Math.hypot(leaf.x - cx, leaf.y - cy) + fan);
-      });
+      const R = window.GinkgoRender;
+      const leaf = {
+        x: 12,
+        y: -6,
+        rot: 25,
+        scale: 0.4,
+        radius: 8,
+        key: 'far-0',
+        skillId: 'far-skill-0',
+        index: 0
+      };
+      const fan = R.leafFanPoint ? R.leafFanPoint(leaf) : Scale.midSymbolPoint(leaf, 0, -41);
+      const side = Scale.midSymbolPoint(leaf, 70, -34);
       const model = {
         shoots: [{
           id: 'shoot',
-          leaves: leaves,
-          twigs: [{ id: 'twig', base: { x: 0, y: 0 }, tip: { x: 40, y: 0 }, leaves: leaves }]
+          leaves: [leaf],
+          twigs: [{ id: 'twig', base: { x: 0, y: 0 }, tip: { x: 40, y: 0 }, leaves: [leaf] }]
         }]
       };
       model.leafIndex = Scale.buildIndex(model);
@@ -673,43 +660,43 @@ async function overview(ctx) {
       const cam = { x: viewW / 2, y: viewH / 2, k: k };
       const view = { minX: -400, minY: -400, maxX: 400, maxY: 400 };
       const paint = Scale.paintCanvas(stage, svg, model, {
-        view: view, viewW: viewW, viewH: viewH, zoom: k, camera: cam, stateGen: 'far-a'
+        view: view, viewW: viewW, viewH: viewH, zoom: k, camera: cam, stateGen: 'far-a',
+        stateOfLeaf: function () { return 'mastered'; }
       });
       const second = Scale.paintCanvas(stage, svg, model, {
-        view: view, viewW: viewW, viewH: viewH, zoom: k, camera: cam, stateGen: 'far-a'
+        view: view, viewW: viewW, viewH: viewH, zoom: k, camera: cam, stateGen: 'far-a',
+        stateOfLeaf: function () { return 'mastered'; }
       });
       const canvas = document.getElementById('ginkgoLeafCanvas');
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      function alphaAt(wx, wy) {
+      function pixelAt(wx, wy) {
         const px = Math.round((cam.x + wx * k) * dpr);
         const py = Math.round((cam.y + wy * k) * dpr);
-        return canvas.getContext('2d').getImageData(px, py, 1, 1).data[3];
+        return Array.from(canvas.getContext('2d').getImageData(px, py, 1, 1).data);
       }
-      const center = alphaAt(cx, cy);
-      const outside = alphaAt(cx + rSmall * 3, cy);
+      const fanPx = pixelAt(fan.x, fan.y);
+      const sidePx = pixelAt(side.x, side.y);
+      const petiolePx = pixelAt(leaf.x, leaf.y);
       stage.remove();
       return {
-        rSmall: rSmall,
-        rAgain: rAgain,
-        rLarger: rLarger,
-        envelope: envelope,
-        center: center,
-        outside: outside,
         lod: paint.lod,
+        painted: paint.painted,
+        secondPainted: second.painted,
         clusters: paint.clusters,
-        second: second.clusters,
-        oldBlow: 9 / 0.02
+        fanAlpha: fanPx[3],
+        fanGold: fanPx[0] > 180 && fanPx[1] > 140,
+        sideAlpha: sidePx[3],
+        petioleAlpha: petiolePx[3],
+        leafPx: Scale.leafPx(leaf, k)
       };
     });
     assert.strictEqual(report.lod, 'far', JSON.stringify(report));
-    assert.strictEqual(report.clusters, 1, JSON.stringify(report));
-    assert.strictEqual(report.second, 1, JSON.stringify(report));
-    assert.strictEqual(report.rSmall, report.rAgain);
-    assert.strictEqual(report.rSmall, report.rLarger, JSON.stringify(report));
-    assert.ok(report.rSmall > 0 && report.rSmall <= report.envelope + 0.05, JSON.stringify(report));
-    assert.ok(report.rSmall * 3 < report.oldBlow, JSON.stringify(report));
-    assert.ok(report.center > 200, JSON.stringify(report));
-    assert.strictEqual(report.outside, 0, JSON.stringify(report));
+    assert.strictEqual(report.painted, 1, JSON.stringify(report));
+    assert.strictEqual(report.secondPainted, 1, JSON.stringify(report));
+    assert.strictEqual(report.clusters, 0, JSON.stringify(report));
+    assert.ok(report.fanAlpha > 80, 'far leaf fan is painted: ' + JSON.stringify(report));
+    assert.ok(report.fanGold, 'far leaf keeps the mastered gold fill: ' + JSON.stringify(report));
+    assert.strictEqual(report.sideAlpha, 0, 'a point beside the fan stays empty, so the mark is not a disk: ' + JSON.stringify(report));
     await p._ctx.close();
   });
 

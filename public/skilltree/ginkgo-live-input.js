@@ -503,16 +503,17 @@
       C.pressHit = C.hitAt(e.clientX, e.clientY);
       /* A press can become a pan. Drop any capture already queued so the
          timeout cannot serialize the tree after the camera starts moving.
-         Keep a ready snapshot: the pan can scale it instead of the leaf DOM.
-         Show it now so the first pan frame does not hide the leaf world. */
+         Leave a ready snapshot hidden: a pan keeps `#treeWorld` visible, and
+         showing the snapshot here would swap the live tree for the old
+         viewport until the drag passes `TAP`. */
       C.cancelZoomBitmap();
-      if (root.GinkgoRender && root.GinkgoRender.zoomBitmapReady && root.GinkgoRender.zoomBitmapReady(C.svg)) {
-        C.showZoomBitmap();
-      }
     } else if (C.pointerCount() === 2) {
       C.pinch = { dist: Math.max(1, C.pinchSpan()), k: C.view.k };
       C.drag = null;
       C.pressHit = null;
+      /* The second finger has not zoomed yet. Leave a queued pan fill
+         running so newly exposed leaves and the leaf canvas catch up
+         before the pinch shows the zoom snapshot. */
     }
     e.preventDefault();
     e.stopPropagation();
@@ -542,6 +543,10 @@
       C.view.x = cx - (cx - C.view.x) * k;
       C.view.y = cy - (cy - C.view.y) * k;
       C.view.k = next;
+      /* The pinch is zooming now. Drop the pan fill before `noteZoom`
+         shows the snapshot, or a queued fill would hide it again. */
+      if (C.cancelPanFill) C.cancelPanFill();
+      C.overviewHold = false;
       C.holdInteraction();
       C.noteZoom();
       return;
@@ -868,6 +873,7 @@
     C.covered = next;
     C.invalidateSvgRect();
     if (C.covered) {
+      if (C.cancelPanFill) C.cancelPanFill();
       C.hoverKey = '';
       C.pauseMotion();
       C.setTreeCursor('grab');

@@ -67,6 +67,7 @@
   C.hostHeightCache = 0;
   C.paintSize = null;
   C.paintRaf = 0;
+  C.panFillRaf = 0;
   C.interacting = false;
   C.readLiveSize = false;
   C.interactTimer = 0;
