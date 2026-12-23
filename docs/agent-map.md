@@ -17,7 +17,7 @@ The standing how-to is **How to orient** in `AGENTS.md`. Use that section; this 
 - The brief names the exact files and symbols. Pull those with one `context_pack.sh` call (or `show.sh` once per symbol), then start editing. Do not survey the repo first, and do not re-open a symbol you already read (#344, #361).
 - `find.sh` needs a path. For the app, the path is `public/skilltree`. For banks and docs, pass `skilltree/` or `docs/`. Never glob the repo root.
 - Never start a dev server by hand; `ui_test.sh` starts and stops its own. Run `wait_bugbot.sh`; do not read its source.
-- UI checks go through `ui_test.sh` with a test-name regex. A timeout is final. Take a screenshot only of the state under review; `screenshot_cap.sh` enforces the cap.
+- UI checks go through `ui_test.sh` with a test-name regex. Run `ui_test.sh --all` at most once, on the final head. A timeout is final. Put `timeout 60` on every ad-hoc Node command, browser or not. Take a screenshot only of the state under review; `screenshot_cap.sh` enforces the cap.
 - Merge `origin/main` once, immediately before the final `wait_bugbot.sh`. `bump_tokens.sh` runs once, on the final commit.
 
 ## UI
@@ -113,7 +113,7 @@ bash tools/skilltree-content/show.sh public/skilltree/skilltree-quiz.js renderQu
 | `public/skilltree/tests/lazy.test.js` | Lazy boot: vendor and feature modules stay off the first tree paint, then load from the real trigger. Ginkgo scripts download in parallel and execute in template order. |
 | `public/skilltree/tests/bench-boot.js` | Cold-boot benchmark. Median of five cache-disabled runs: DCL, FCP, tree-ready, requests, JS+CSS bytes, heap. Binds an ephemeral port by default (`bench-serve.js`); `--median` prints only the median line. |
 | `public/skilltree/tests/bench-render.js` | Ginkgo render benchmark. Median of five cache-disabled runs: SVG draw, pan/zoom frame times, hover/filter latency, heap and DOM leak check. Pan and filter timings include animation-frame waits. Binds an ephemeral port by default; `--median` prints only the median line. |
-| `public/skilltree/tests/bench-memory.js` | Memory and leak benchmark. Median of five runs: idle Nodes / JSEventListeners / post-GC heap, open+close latency for Grid, Scope, Search, Quiz, Calculator, Profile, Settings, and Study Plan, and cycle-1 vs cycle-5 leak deltas. Open+close latency includes Puppeteer round-trips, and Grid close uncovers Ginkgo. Idle CDP `Performance.Nodes` counts the closed shadow trees of SVG `<use>` leaves, which a light-DOM walk does not. Binds an ephemeral port by default; `--median` prints only the median line. |
+| `public/skilltree/tests/bench-memory.js` | Memory and leak benchmark. Median of five runs: idle Nodes / JSEventListeners / post-GC heap, open+close latency for Grid, Scope, Search, Quiz, Calculator, Profile, Settings, and Study Plan, and cycle-1 vs cycle-5 leak deltas. Open+close latency includes Puppeteer round-trips, and Grid close uncovers Ginkgo. Idle CDP `Performance.Nodes` counts the closed shadow trees of SVG `<use>` leaves, which a light-DOM walk does not. Binds an ephemeral port by default. Without `--median` it already prints every run; `--median` prints only the median line. |
 | `public/skilltree/tests/bench-serve.js` | Shared bench static server. Default bind is `127.0.0.1:0`. Reuses `SKILLTREE_URL` when set. Does not inspect or kill port 5000. |
 | `public/skilltree/tests/test-bench-serve.js` | Node test that the bench helper binds an ephemeral port while a holder keeps 5000, reuses `SKILLTREE_URL`, and leaves the holder up after stop. |
 | `public/skilltree/tests/test-harness-timeout.js` | Node test that a hung `harness.test` fails under its own name and a second call still runs. |
@@ -191,6 +191,9 @@ Cross-module state that does not sit next to its feature: `progress` and the lea
 - Hit tests: click a leaf through `GinkgoLive` geometry (`hitAt` / `clientPoint`). `document.elementFromPoint` on `#ginkgoTree` is the hover-over-tree check, and it misses when `#treeView` is parked.
 - Scope picker rows are lazy: `ensureScopeCourseRows` builds them when the picker opens, and `releaseScopePickerRows` drops them on close. Query the rows after opening the picker.
 - Opening profile parks `#treeView` (`syncTreeMount` / `parkNode`): `document.getElementById('treeView')` is null and `window.__skillgrove.dom().parked` is true until the profile closes. The same park happens for quiz, exam, and tutor.
+- Covering the tree removes every live `#treeWorld .leaf`. Do not keep those leaves, or any other removed nodes, in a parked world or detached cache so uncover is faster. A parked DOM node is still detached DOM (#419). Before pushing a cover or uncover change, run `bash tools/skilltree-content/ui_test.sh 'covered quiz profile and grid keep zero live leaves and low node counts'`.
+- The live tree's SVG is `#ginkgoTree`. `#tree` is the tree editor. Teardown and queries for live sparkles, leaves, and the world use `#ginkgoTree` (#418).
+- After Grid closes, let `frameScope` finish before waiting for near-zoom `.leaf` nodes. The camera flight is still settling until then (#419).
 - `prereqGaps` lives in `skilltree-helpers.js`. `ginkgoHooks` lives in `skilltree-ginkgo.js`.
 
 Row order (balanced, adventurous, methodical) is computed by `assignRowLayers` in `public/skilltree/simcore.js`. `readySkillsOrdered` still uses that scan. Grid tiles keep the `.tile` styles.
@@ -261,6 +264,8 @@ Mechanical bank edits (small, predictable, scripted changes across existing bank
 ## Pre-push checklist
 
 - Static views (quiz, exam, results/review, dashboard/profile) have zero running animations; see AGENTS.md Performance.
+- While Quiz, Profile, or Grid covers the tree, no live or detached leaves remain. Check with `covered quiz profile and grid keep zero live leaves and low node counts`.
+- If saved progress or a saved scope exists, including a legacy `skilltree.planscope.v1` with no progress record, `migrate.js` runs before `app.loadProgress()` reads or writes that state. Do not delay migration past tree-ready to improve a boot benchmark (#420).
 
 Walk this list before the final push. A content batch copies [`docs/agent-briefs/content-batch-template.md`](agent-briefs/content-batch-template.md) and still checks the content rows here.
 
@@ -296,7 +301,7 @@ Served content, after any edit under `skilltree/bank/`, `skilltree/explainers/`,
 python3 tools/skilltree-content/build.py
 ```
 
-That writes `public/skilltree/manifest.json`, `public/skilltree/skills.<hash>.json`, `public/skilltree/collections.<hash>.json`, `public/skilltree/banks/<id>.<hash>.json`, and `public/skilltree/explainers/<id>.<hash>.json`. Do not edit those files by hand. Do not grep `public/skilltree/banks/` or `public/skilltree/explainers/`. `.rgignore` hides them, including from `find.sh`.
+That writes `public/skilltree/manifest.json`, `public/skilltree/skills.<hash>.json`, `public/skilltree/collections.<hash>.json`, `public/skilltree/banks/<id>.<hash>.json`, and `public/skilltree/explainers/<id>.<hash>.json`. `run_gates.py` runs this build, and the only change it usually leaves is a new `generated` timestamp in `public/skilltree/manifest.json`. If `git diff public/skilltree/manifest.json` shows only that timestamp, restore the file with `git checkout -- public/skilltree/manifest.json`. Do not edit those files by hand. Do not grep `public/skilltree/banks/` or `public/skilltree/explainers/`. `.rgignore` hides them, including from `find.sh`.
 
 The served UI (`public/skilltree/skilltree.js`, `index.html`, `skilltree.css`) is not a build product. Edit it directly.
 
