@@ -326,9 +326,19 @@ function debouncedSync() {
 async function initAuth() {
   const sb = getSupabase();
   if (!sb) {
+    const lazy = window.SkillgroveLazy;
+    const needsAuth = lazy && typeof lazy.authNeededNow === 'function' && lazy.authNeededNow();
+    if (!needsAuth) {
+      currentUser = null;
+      authResolved = true;
+      updateAuthUI();
+      return;
+    }
     console.warn('Supabase not available — auth disabled');
     return;
   }
+  if (authResolved && supabase) return;
+  authResolved = false;
 
   // Subscribe before getSession so a session that arrives while the first
   // read is in flight is kept, and the signed-out chrome is not painted first.

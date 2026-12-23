@@ -104,7 +104,10 @@ function bindInitChrome() {
       location.assign(href);
       return;
     }
-    window.SkillgroveLazy.load('profile').then(() => {
+    const authLoad = typeof window.SkillgroveLazy.ensureAuthRuntime === 'function'
+      ? window.SkillgroveLazy.ensureAuthRuntime()
+      : Promise.resolve();
+    Promise.all([window.SkillgroveLazy.load('profile'), authLoad]).then(() => {
       if (typeof app.openProfileInPage === 'function') return app.openProfileInPage(href);
       location.assign(href);
     }).catch(() => { location.assign(href); });
@@ -298,7 +301,8 @@ async function finishInitBoot(loading) {
       if (typeof lazy.clearProgressNeedsMigrate === 'function') lazy.clearProgressNeedsMigrate();
     }
   }
-  if (lazy && typeof lazy.ensureAuthRuntime === 'function') {
+  if (lazy && typeof lazy.authNeededNow === 'function' && lazy.authNeededNow()
+      && typeof lazy.ensureAuthRuntime === 'function') {
     try { await lazy.ensureAuthRuntime(); } catch (e) { }
   }
   const authReady = window.SkillgroveAuth ? window.SkillgroveAuth.init() : null;

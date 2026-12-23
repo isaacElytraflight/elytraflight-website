@@ -578,10 +578,15 @@
     const realOpen = auth.openSignIn;
     const realClient = auth.client;
     auth.init = function () {
+      if (!authNeededNow() && !(root.supabase && typeof root.supabase.createClient === 'function')) {
+        return Promise.resolve(realInit());
+      }
       return ensureAuthRuntime().then(function () { return realInit(); });
     };
     auth.openSignIn = function () {
-      return ensureAuthRuntime().then(function () { return realOpen(); }).catch(function () {
+      return ensureAuthRuntime().then(function () { return realInit(); }).then(function () {
+        return realOpen();
+      }).catch(function () {
         if (typeof app.toast === 'function') app.toast('Sign in could not load.');
       });
     };

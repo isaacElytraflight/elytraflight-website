@@ -289,10 +289,12 @@ async function boot(ctx) {
     assert.deepStrictEqual(early, [], 'auth assets requested before tree-ready: ' + early.join(', '));
     assert.deepStrictEqual(authAssetHits(urls), [], 'auth asset requests before tree-ready: ' + authAssetHits(urls).join(', '));
     await waitForAppReady(p);
-    await p.waitForFunction(() => window.supabase && window.SkillgroveMigrate && window.SkillgroveAuth && window.SkillgroveAuth.authResolved(), { timeout: 10000 });
-    assert.ok(authAssetHits(urls).some(url => url.includes('supabase.min.js')), 'idle boot loads supabase.min.js');
+    await p.waitForFunction(() => window.SkillgroveMigrate && window.SkillgroveAuth && window.SkillgroveAuth.authResolved(), { timeout: 10000 });
+    assert.strictEqual(authAssetHits(urls).filter(url => url.includes('supabase.min.js')).length, 0, 'anonymous boot leaves supabase.min.js unloaded until Sign In');
     assert.ok(authAssetHits(urls).some(url => url.includes('migrate.js')), 'idle boot loads migrate.js');
-    const supabaseOnce = authAssetHits(urls).filter(url => url.includes('supabase.min.js'));
+    await p.evaluate(() => window.SkillgroveAuth.openSignIn());
+    await p.waitForFunction(() => window.supabase && document.getElementById('authEmail'), { timeout: 10000 });
+    const supabaseOnce = urls.filter(url => url.includes('supabase.min.js'));
     await p.evaluate(() => window.SkillgroveLazy.ensureAuthRuntime());
     await p.evaluate(() => window.SkillgroveLazy.ensureAuthRuntime());
     const supabaseAfter = urls.filter(url => url.includes('supabase.min.js'));
@@ -358,14 +360,15 @@ async function boot(ctx) {
     });
     assert.strictEqual(earlyFlush.threw, false, 'early analytics flush does not throw: ' + (earlyFlush.message || ''));
     await waitForAppReady(p);
-    await p.waitForFunction(() => window.SkillgroveMigrate && window.supabase, { timeout: 10000 });
+    await p.waitForFunction(() => window.SkillgroveMigrate, { timeout: 10000 });
     const saved = await store(p);
     assert.strictEqual(saved.skills.saturation, undefined, 'retired progress migrates once migrate.js loads');
     assert.ok(saved.skills['square-law'] && saved.skills['square-law'].tier === 2, 'survivor keeps the retired tier');
     await flushMeasure(p);
+    await p.evaluate(() => window.SkillgroveLazy.ensureAuthRuntime());
     const merged = await p.evaluate(() => {
       const merge = window.SkillgroveAuth.mergeProgress;
-      return typeof merge === 'function' && !!window.SkillgroveMigrate.combineMigratedProgress;
+      return typeof merge === 'function' && !!window.SkillgroveMigrate.combineMigratedProgress && !!window.supabase;
     });
     assert.strictEqual(merged, true, 'auth merge helpers work after the deferred load');
     await p._ctx.close();

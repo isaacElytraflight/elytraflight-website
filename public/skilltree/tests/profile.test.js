@@ -128,6 +128,9 @@ async function account(ctx) {
       window.name = 'auth-held';
       window.__holdSession = new Promise(resolve => { window.__releaseSession = resolve; });
     });
+    await p.evaluate(() => {
+      localStorage.setItem('sb-test-auth-token', JSON.stringify({ access_token: 'held', token_type: 'bearer' }));
+    });
     await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
     await waitForAppReady(p);
     await p.waitForFunction(() => window.__sessionHeld === true);
