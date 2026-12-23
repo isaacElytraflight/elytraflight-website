@@ -295,15 +295,9 @@ async function finishInitBoot(loading) {
   if (anonymous && window.SkillgroveAuth) {
     try { await window.SkillgroveAuth.init(); } catch (e) { }
   }
-  /* Saved progress needs migrate.js as soon as the tree is ready, so the
-     first idle wait cannot leave university or scope unrestored. Two frames
-     keep that download off the tree-ready measurement itself. */
+  /* A failed early migrate load can still leave saved progress unrestored.
+     Retry immediately; do not wait for animation frames. */
   if (anonymous && storedProgress && typeof lazy.ensureMigrate === 'function') {
-    await new Promise(resolve => {
-      if (typeof requestAnimationFrame === 'function') {
-        requestAnimationFrame(() => requestAnimationFrame(resolve));
-      } else setTimeout(resolve, 0);
-    });
     try { await lazy.ensureMigrate(); } catch (e) { }
     if (typeof lazy.progressNeedsMigrateReload === 'function' && lazy.progressNeedsMigrateReload()
         && typeof app.reloadProgress === 'function') {
@@ -381,8 +375,8 @@ async function init() {
 
   cacheInitDom();
 
-  if (window.SkillgroveLazy && typeof window.SkillgroveLazy.authNeededNow === 'function'
-      && window.SkillgroveLazy.authNeededNow()
+  if (window.SkillgroveLazy && typeof window.SkillgroveLazy.migrateNeededNow === 'function'
+      && window.SkillgroveLazy.migrateNeededNow()
       && typeof window.SkillgroveLazy.ensureMigrate === 'function') {
     try { await window.SkillgroveLazy.ensureMigrate(); } catch (e) { }
   }

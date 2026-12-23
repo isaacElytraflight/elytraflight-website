@@ -42,8 +42,8 @@ function normalizeProgress(raw) {
     const university = window.SkillgroveMigrate.knownUniversity(raw.university);
     if (university) out.university = university;
   } else if (typeof raw.university === 'string' && raw.university) {
-    /* migrate.js may still be off the anonymous tree-ready path. Keep the
-       stored school so a later save cannot drop it before migration reloads. */
+    /* Empty anonymous boots can still reach this before migrate.js. Keep the
+       stored school so a later save cannot drop it. */
     out.university = raw.university;
   }
   if (raw.musicOn === true || raw.musicOn === false) out.musicOn = raw.musicOn;

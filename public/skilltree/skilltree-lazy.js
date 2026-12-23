@@ -460,12 +460,29 @@
     return false;
   }
 
+  /** Read a callback `type=` value from a hash or query blob. */
+  function authTypeValue(blob) {
+    const match = /(?:^|&)type=([^&]*)/.exec(blob);
+    if (!match) return '';
+    try { return decodeURIComponent(String(match[1] || '').replace(/\+/g, ' ')).toLowerCase(); }
+    catch (e) { return String(match[1] || '').toLowerCase(); }
+  }
+
+  /** True only for Supabase auth callback types, not an unrelated `type=` query. */
+  function realAuthType(blob) {
+    const value = authTypeValue(blob);
+    return value === 'signup' || value === 'invite' || value === 'magiclink'
+      || value === 'recovery' || value === 'email_change' || value === 'email'
+      || value === 'sms' || value === 'email_change_current' || value === 'email_change_new';
+  }
+
   function oauthCallbackPresent() {
     const hash = String(root.location && root.location.hash || '').replace(/^#/, '');
     const query = String(root.location && root.location.search || '').replace(/^\?/, '');
     const blob = hash + '&' + query;
-    return /(?:^|&)(access_token|refresh_token|provider_token|token_type|expires_in|expires_at|error|error_code|error_description|token_hash|type)=/.test(blob)
-      || /(?:^|&)code=/.test(query);
+    return /(?:^|&)(access_token|refresh_token|provider_token|token_type|expires_in|expires_at|error|error_code|error_description|token_hash)=/.test(blob)
+      || /(?:^|&)code=/.test(query)
+      || realAuthType(blob);
   }
 
   function profileStandalonePage() {
@@ -687,6 +704,10 @@
   armAuthEntryLoad();
   if (authNeededNow()) {
     ensureAuthRuntime().catch(function () { });
+  } else if (storedProgressPresent()) {
+    /* Returning anonymous learners need migrate.js before progress is read.
+       Start that download as soon as this loader runs; parse already began it. */
+    ensureMigrate().catch(function () { });
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () {

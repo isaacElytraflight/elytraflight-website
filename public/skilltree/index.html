@@ -241,8 +241,9 @@
   <script src="migrate.js?v=550fc1f4"></script>
 </template>
 <script>
-/* Start Supabase and migrate during parse when this visit already needs auth.
-   Anonymous boots leave both files off the tree-ready path. Tokens live on
+/* Start migrate.js during parse when saved progress or scope exists, and
+   start Supabase too when this visit already needs auth. Empty anonymous
+   boots leave both files off the tree-ready path. Tokens live on
    #lazyAssets so bump_tokens.sh keeps them in sync. */
 (function () {
   function storedSession() {
@@ -254,21 +255,44 @@
     } catch (e) { }
     return false;
   }
+  function authTypeValue(blob) {
+    var match = /(?:^|&)type=([^&]*)/.exec(blob);
+    if (!match) return '';
+    try { return decodeURIComponent(String(match[1] || '').replace(/\+/g, ' ')).toLowerCase(); }
+    catch (e) { return String(match[1] || '').toLowerCase(); }
+  }
+  function realAuthType(blob) {
+    var value = authTypeValue(blob);
+    return value === 'signup' || value === 'invite' || value === 'magiclink'
+      || value === 'recovery' || value === 'email_change' || value === 'email'
+      || value === 'sms' || value === 'email_change_current' || value === 'email_change_new';
+  }
   function oauthCallback() {
     var hash = String(location.hash || '').replace(/^#/, '');
     var query = String(location.search || '').replace(/^\?/, '');
     var blob = hash + '&' + query;
-    return /(?:^|&)(access_token|refresh_token|provider_token|token_type|expires_in|expires_at|error|error_code|error_description|token_hash|type)=/.test(blob)
-      || /(?:^|&)code=/.test(query);
+    return /(?:^|&)(access_token|refresh_token|provider_token|token_type|expires_in|expires_at|error|error_code|error_description|token_hash)=/.test(blob)
+      || /(?:^|&)code=/.test(query)
+      || realAuthType(blob);
   }
   function profilePage() {
     return document.documentElement.classList.contains('profile-standalone');
   }
-  if (!storedSession() && !oauthCallback() && !profilePage()) return;
+  function savedProgressOrScope() {
+    try {
+      return !!(localStorage.getItem('skilltree.progress.v1') || localStorage.getItem('skilltree.planscope.v1'));
+    } catch (e) {
+      return false;
+    }
+  }
+  var needsAuth = storedSession() || oauthCallback() || profilePage();
+  var needsMigrate = needsAuth || savedProgressOrScope();
+  if (!needsMigrate) return;
   var tpl = document.getElementById('lazyAssets');
   var frag = tpl && tpl.content;
   if (!frag) return;
-  ['supabase.min.js', 'migrate.js'].forEach(function (file) {
+  var files = needsAuth ? ['supabase.min.js', 'migrate.js'] : ['migrate.js'];
+  files.forEach(function (file) {
     var nodes = frag.querySelectorAll('script[src]');
     var url = file;
     for (var i = 0; i < nodes.length; i++) {
@@ -285,12 +309,13 @@
     };
     document.head.appendChild(tag);
   });
-  window.__skillgroveAuthBootStarted = true;
+  if (needsAuth) window.__skillgroveAuthBootStarted = true;
+  window.__skillgroveMigrateBootStarted = true;
 })();
 </script>
 <script defer src="skilltree-data.js?v=3630919b"></script>
 <script defer src="skilltree-const.js?v=d4b7be9c"></script>
-<script defer src="skilltree-progress.js?v=203742ef"></script>
+<script defer src="skilltree-progress.js?v=92254682"></script>
 <script defer src="skilltree-helpers.js?v=a3f22ec3"></script>
 <script defer src="skilltree-formula.js?v=c9509d3c"></script>
 <script defer src="skilltree-layout.js?v=ffe11ba0"></script>
@@ -301,14 +326,14 @@
 <script defer src="skilltree-panel.js?v=be172cc9"></script>
 <script defer src="skilltree-quiz.js?v=f1245c89"></script>
 <script defer src="skilltree-modal.js?v=c3d3fa72"></script>
-<script defer src="skilltree-plan.js?v=d5cf3042"></script>
+<script defer src="skilltree-plan.js?v=80549e25"></script>
 <script defer src="skilltree-todo.js?v=f5934c0e"></script>
 <script defer src="skilltree-keys.js?v=d47374c2"></script>
 <script defer src="skilltree-settings.js?v=70fe6d3a"></script>
 <script defer src="skilltree-ginkgo.js?v=f1a07ac8"></script>
 <script defer src="skilltree-search.js?v=2c5e0c68"></script>
-<script defer src="skilltree-lazy.js?v=b0db1a30"></script>
-<script defer src="skilltree.js?v=7057eb22"></script>
+<script defer src="skilltree-lazy.js?v=73f2bae0"></script>
+<script defer src="skilltree.js?v=47b2ce38"></script>
 <script defer src="telemetry.js"></script>
 </body>
 </html>

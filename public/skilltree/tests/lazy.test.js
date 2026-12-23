@@ -393,7 +393,7 @@ async function boot(ctx) {
     await p._ctx.close();
   });
 
-  await test('anonymous saved progress keeps university and scope until migrate reloads', async () => {
+  await test('anonymous saved progress migrates university and scope before tree-ready', async () => {
     const p = await newPage();
     await waitForAppReady(p);
     const boxId = await p.evaluate(() => window.__skillgrove.collections.data().boxes[0].id);
@@ -423,15 +423,111 @@ async function boot(ctx) {
     await p.reload({ waitUntil: 'domcontentloaded' });
     await waitForTreeReady(p);
     const earlyAssets = await p.evaluate(() => window.__treeReadyAuthAssets);
-    assert.deepStrictEqual(earlyAssets, [], 'saved anonymous progress still keeps auth files off tree-ready: ' + (earlyAssets || []).join(', '));
+    assert.ok((earlyAssets || []).some(url => url.includes('migrate.js')), 'saved anonymous progress loads migrate.js before tree-ready');
+    assert.ok(!(earlyAssets || []).some(url => url.includes('supabase.min.js')), 'saved anonymous progress still keeps supabase off tree-ready: ' + (earlyAssets || []).join(', '));
     const earlyProgress = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.progress.v1')));
-    assert.strictEqual(earlyProgress.university, 'Berkeley', 'tree-ready does not drop a stored university before migrate.js');
-    await waitForAppReady(p);
-    await p.waitForFunction(() => window.SkillgroveMigrate, { timeout: 10000 });
-    const saved = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.progress.v1')));
-    assert.strictEqual(saved.university, 'Berkeley', 'idle migrate reload keeps the stored university');
+    assert.strictEqual(earlyProgress.university, 'Berkeley', 'tree-ready keeps a stored university after migrate.js');
     const selected = await p.evaluate(() => window.__skillgrove.collections.selected());
-    assert.deepStrictEqual(selected, [boxId], 'saved scope is restored after migrate.js loads');
+    assert.deepStrictEqual(selected, [boxId], 'saved scope is restored at tree-ready');
+    await p._ctx.close();
+  });
+
+  await test('legacy planscope and progress scopes restore at tree-ready', async () => {
+    async function bootWithStorage(seed) {
+      const p = await newPage();
+      await p.evaluate(seed);
+      await p.reload({ waitUntil: 'domcontentloaded' });
+      await waitForTreeReady(p);
+      return p;
+    }
+    function scopeState() {
+      return {
+        selected: window.__skillgrove.collections.selected(),
+        planscope: localStorage.getItem('skilltree.planscope.v1'),
+        progress: localStorage.getItem('skilltree.progress.v1'),
+        migrate: !!window.SkillgroveMigrate,
+        supabase: !!window.supabase
+      };
+    }
+
+    const onlyMirror = await bootWithStorage(() => {
+      localStorage.setItem('skilltree.planscope.v1', JSON.stringify(['ee105-ucb', 'ee105-ch1']));
+    });
+    const onlyMirrorState = await onlyMirror.evaluate(scopeState);
+    assert.strictEqual(onlyMirrorState.migrate, true, 'legacy planscope loads migrate.js before tree-ready');
+    assert.strictEqual(onlyMirrorState.supabase, false, 'legacy planscope does not load supabase before tree-ready');
+    assert.deepStrictEqual(onlyMirrorState.selected, ['ee105-ucb', 'ee105-ch1'], 'legacy planscope array restores at tree-ready');
+    assert.notStrictEqual(onlyMirrorState.planscope, JSON.stringify({ v: 2, boxes: [] }), 'legacy planscope is not wiped to an empty scope');
+    await onlyMirror._ctx.close();
+
+    const progressNoScope = await bootWithStorage(() => {
+      localStorage.setItem('skilltree.planscope.v1', JSON.stringify(['ee105-ucb', 'ee105-ch1']));
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify({
+        version: 1,
+        skills: { bode: { tier: 2, lastPracticed: 10, history: [] } }
+      }));
+    });
+    const progressNoScopeState = await progressNoScope.evaluate(scopeState);
+    assert.deepStrictEqual(progressNoScopeState.selected, ['ee105-ucb', 'ee105-ch1'], 'planscope restores when progress has no scope of its own');
+    const progressScope = JSON.parse(progressNoScopeState.progress).scope;
+    assert.ok(progressScope && Array.isArray(progressScope.boxes) && progressScope.boxes.length === 2, 'progress scope is not overwritten with an empty selection');
+    await progressNoScope._ctx.close();
+
+    const progressArray = await bootWithStorage(() => {
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify({
+        version: 1,
+        scope: ['ee105-ucb', 'ee105-ch1'],
+        skills: { bode: { tier: 1, lastPracticed: 10, history: [] } }
+      }));
+    });
+    const progressArrayState = await progressArray.evaluate(scopeState);
+    assert.deepStrictEqual(progressArrayState.selected, ['ee105-ucb', 'ee105-ch1'], 'legacy progress.scope array restores at tree-ready');
+    await progressArray._ctx.close();
+
+    const boxesOnly = await bootWithStorage(() => {
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify({
+        version: 1,
+        scope: { boxes: ['ee105-ucb', 'ee105-ch1'] },
+        skills: { bode: { tier: 1, lastPracticed: 10, history: [] } }
+      }));
+    });
+    const boxesOnlyState = await boxesOnly.evaluate(scopeState);
+    assert.deepStrictEqual(boxesOnlyState.selected, ['ee105-ucb', 'ee105-ch1'], 'a boxes object without v:2 restores at tree-ready');
+    await boxesOnly._ctx.close();
+  });
+
+  await test('retired saturation ids migrate before tree-ready', async () => {
+    const p = await newPage();
+    await p.evaluate(() => {
+      localStorage.setItem('skilltree.progress.v1', JSON.stringify({
+        version: 1,
+        skills: { saturation: { tier: 2, lastPracticed: 10, history: [] } },
+        todo: [{ type: 'skill', id: 'saturation' }]
+      }));
+    });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForTreeReady(p);
+    const saved = await p.evaluate(() => JSON.parse(localStorage.getItem('skilltree.progress.v1')));
+    assert.strictEqual(saved.skills.saturation, undefined, 'saturation is already rewritten at tree-ready');
+    assert.ok(saved.skills['square-law'] && saved.skills['square-law'].tier === 2, 'square-law keeps the retired tier at tree-ready');
+    assert.strictEqual((saved.todo || []).some(item => item.id === 'saturation'), false, 'todo saturation is rewritten at tree-ready');
+    assert.ok((saved.todo || []).some(item => item.id === 'square-law'), 'todo survivor is present at tree-ready');
+    await p._ctx.close();
+  });
+
+  await test('unrelated type query does not eager-load auth scripts', async () => {
+    const p = await newPage();
+    const urls = trackRequests(p);
+    await p.goto('about:blank');
+    await p.goto(BASE_URL + '?type=foo', { waitUntil: 'domcontentloaded' });
+    await waitForTreeReady(p);
+    assert.deepStrictEqual(authAssetHits(urls), [], '?type=foo does not load supabase or migrate before tree-ready');
+    await p.goto('about:blank');
+    urls.length = 0;
+    await p.goto(BASE_URL + '?type=magiclink', { waitUntil: 'domcontentloaded' });
+    await waitForTreeReady(p);
+    assert.ok(authAssetHits(urls).some(url => url.includes('supabase.min.js')), 'type=magiclink loads supabase during parse');
+    assert.ok(authAssetHits(urls).some(url => url.includes('migrate.js')), 'type=magiclink loads migrate during parse');
     await p._ctx.close();
   });
 }
