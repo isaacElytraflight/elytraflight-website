@@ -742,7 +742,7 @@ async function settings(ctx) {
   async function openSettings(p) {
     await p.click('#settingsBtn');
     await p.waitForSelector('#settingsPanel', { timeout: 10000 });
-    await p.waitForSelector('#settingsMap', { timeout: 10000 });
+    await p.waitForSelector('#settingsMap[data-map-ready="leaflet"], #settingsMap[data-map-ready="svg"]', { timeout: 10000 });
   }
 
   await test('settings popup opens, closes, and Escape dismisses it', async () => {
@@ -829,15 +829,15 @@ async function settings(ctx) {
       return {
         lat: document.getElementById('settingsLat').value,
         lon: document.getElementById('settingsLon').value,
-        cx: Number(pin.getAttribute('cx')),
-        cy: Number(pin.getAttribute('cy')),
+        pinLat: Number(pin.getAttribute('data-lat')),
+        pinLon: Number(pin.getAttribute('data-lon')),
         observer: window.SkillgroveSky.observer()
       };
     });
     assert.strictEqual(typed.lat, '37.87');
     assert.strictEqual(typed.lon, '-122.27');
-    assert.ok(Math.abs(typed.cx - ((-122.27 + 180) / 360) * 360) < 0.2, JSON.stringify(typed));
-    assert.ok(Math.abs(typed.cy - ((90 - 37.87) / 180) * 180) < 0.2, JSON.stringify(typed));
+    assert.ok(Math.abs(typed.pinLat - 37.87) < 0.02, JSON.stringify(typed));
+    assert.ok(Math.abs(typed.pinLon + 122.27) < 0.02, JSON.stringify(typed));
     assert.ok(Math.abs(typed.observer.lat - 37.87) < 0.01);
     const map = await p.$('#settingsMap');
     const box = await map.boundingBox();
@@ -863,14 +863,21 @@ async function settings(ctx) {
     assert.ok(Math.abs(clamped.observer - 90) < 0.01);
     const edge = await map.boundingBox();
     await p.mouse.click(edge.x + 1, edge.y + edge.height * 0.5);
-    const west = await p.evaluate(() => ({
-      lat: Number(document.getElementById('settingsLat').value),
-      lon: Number(document.getElementById('settingsLon').value),
-      cx: Number(document.getElementById('settingsMapPin').getAttribute('cx'))
-    }));
+    const west = await p.evaluate(() => {
+      const pin = document.getElementById('settingsMapPin');
+      const map = document.getElementById('settingsMap').getBoundingClientRect();
+      const box = pin.getBoundingClientRect();
+      return {
+        lat: Number(document.getElementById('settingsLat').value),
+        lon: Number(document.getElementById('settingsLon').value),
+        pinLon: Number(pin.getAttribute('data-lon')),
+        pinLeft: box.left - map.left
+      };
+    });
     assert.ok(west.lon < -170, JSON.stringify(west));
     assert.ok(Math.abs(west.lat) < 8, 'a map click rewrites the focused latitude');
-    assert.ok(west.cx < 8, 'the antimeridian pin stays on the clicked edge');
+    assert.ok(west.pinLon < -170, JSON.stringify(west));
+    assert.ok(west.pinLeft < 16, 'the antimeridian pin stays on the clicked edge');
     await p._ctx.close();
   });
 
@@ -904,6 +911,17 @@ async function settings(ctx) {
     const reloaded = await p.evaluate(() => window.SkillgroveSky.observer());
     assert.ok(Math.abs(reloaded.lat - 51.5) < 0.01);
     assert.strictEqual(reloaded.source, 'stored');
+    await openSettings(p);
+    const restored = await p.evaluate(() => ({
+      lat: document.getElementById('settingsLat').value,
+      lon: document.getElementById('settingsLon').value,
+      pinLat: Number(document.getElementById('settingsMapPin').getAttribute('data-lat')),
+      pinLon: Number(document.getElementById('settingsMapPin').getAttribute('data-lon'))
+    }));
+    assert.strictEqual(restored.lat, '51.50');
+    assert.strictEqual(restored.lon, '-0.12');
+    assert.ok(Math.abs(restored.pinLat - 51.5) < 0.02, JSON.stringify(restored));
+    assert.ok(Math.abs(restored.pinLon + 0.12) < 0.02, JSON.stringify(restored));
     await p._ctx.close();
   });
 
@@ -1037,6 +1055,77 @@ async function settings(ctx) {
     assert.strictEqual(search.settings, true);
     assert.strictEqual(search.search, false, 'slash does not open search over Settings');
     await ginkgo._ctx.close();
+  });
+
+  await test('settings map open close reopen does not duplicate the map', async () => {
+    const p = await newPage();
+    await openSettings(p);
+    const first = await p.evaluate(() => ({
+      maps: document.querySelectorAll('#settingsMap').length,
+      pins: document.querySelectorAll('#settingsMapPin').length,
+      ready: document.getElementById('settingsMap').getAttribute('data-map-ready')
+    }));
+    assert.strictEqual(first.maps, 1, JSON.stringify(first));
+    assert.strictEqual(first.pins, 1, JSON.stringify(first));
+    assert.strictEqual(first.ready, 'leaflet');
+    await p.click('#settingsClose');
+    const closed = await p.evaluate(() => ({
+      map: document.getElementById('settingsMap'),
+      pin: document.getElementById('settingsMapPin'),
+      leaflet: document.querySelectorAll('.leaflet-container').length
+    }));
+    assert.strictEqual(closed.map, null);
+    assert.strictEqual(closed.pin, null);
+    assert.strictEqual(closed.leaflet, 0);
+    await openSettings(p);
+    await p.evaluate(() => window.SkillgroveApp.openSettings());
+    const second = await p.evaluate(() => ({
+      maps: document.querySelectorAll('#settingsMap').length,
+      pins: document.querySelectorAll('#settingsMapPin').length,
+      containers: document.querySelectorAll('.leaflet-container').length,
+      ready: document.getElementById('settingsMap').getAttribute('data-map-ready')
+    }));
+    assert.strictEqual(second.maps, 1, JSON.stringify(second));
+    assert.strictEqual(second.pins, 1, JSON.stringify(second));
+    assert.strictEqual(second.containers, 1, JSON.stringify(second));
+    assert.strictEqual(second.ready, 'leaflet');
+    await p._ctx.close();
+  });
+
+  await test('settings map falls back to inline land when Leaflet fails', async () => {
+    const p = await newPage(null, { failLeaflet: true });
+    await openSettings(p);
+    const fallback = await p.evaluate(() => {
+      const map = document.getElementById('settingsMap');
+      const path = map && map.querySelector('path');
+      return {
+        ready: map && map.getAttribute('data-map-ready'),
+        svg: !!(map && map.querySelector('svg')),
+        pathLen: path ? path.getAttribute('d').length : 0,
+        pin: !!document.getElementById('settingsMapPin'),
+        leaflet: !!window.L
+      };
+    });
+    assert.strictEqual(fallback.ready, 'svg', JSON.stringify(fallback));
+    assert.strictEqual(fallback.svg, true);
+    assert.ok(fallback.pathLen > 1000, 'fallback SVG draws Natural Earth land');
+    assert.strictEqual(fallback.pin, true);
+    assert.strictEqual(fallback.leaflet, false);
+    await p.$eval('#settingsLat', el => {
+      el.value = '10';
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await p.$eval('#settingsLon', el => {
+      el.value = '20';
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    const typed = await p.evaluate(() => ({
+      pinLat: Number(document.getElementById('settingsMapPin').getAttribute('data-lat')),
+      pinLon: Number(document.getElementById('settingsMapPin').getAttribute('data-lon'))
+    }));
+    assert.ok(Math.abs(typed.pinLat - 10) < 0.02, JSON.stringify(typed));
+    assert.ok(Math.abs(typed.pinLon - 20) < 0.02, JSON.stringify(typed));
+    await p._ctx.close();
   });
 }
 

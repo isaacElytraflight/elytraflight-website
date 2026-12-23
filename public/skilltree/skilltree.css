@@ -299,7 +299,12 @@ body.static-view #chromeBar *{transition:none !important}
 .settings-section h3{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
 .settings-sound{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .settings-privacy{margin:0 0 8px;color:var(--ink2);font-size:13px}
-#settingsMap{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;cursor:crosshair;background:#c5e4f5;touch-action:manipulation}
+#settingsMap{display:block;width:100%;height:auto;aspect-ratio:2/1;border:1px solid var(--line);border-radius:12px;cursor:crosshair;background:#c5e4f5;touch-action:none;overflow:hidden}
+#settingsMap.settings-map-fallback{touch-action:manipulation}
+#settingsMap.leaflet-container{font:inherit;background:#c5e4f5}
+#settingsMap .leaflet-control-zoom a{cursor:pointer}
+html.night-ui #settingsMap{border-color:var(--night-line);background:#16324a}
+html.night-ui #settingsMap.leaflet-container{background:#16324a}
 .settings-coords{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
 .settings-coords input{width:96px;padding:4px 6px}
 #settingsPanel .acts{flex:none}
