@@ -1119,12 +1119,36 @@ async function settings(ctx) {
       el.value = '20';
       el.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    const typed = await p.evaluate(() => ({
-      pinLat: Number(document.getElementById('settingsMapPin').getAttribute('data-lat')),
-      pinLon: Number(document.getElementById('settingsMapPin').getAttribute('data-lon'))
-    }));
+    const typed = await p.evaluate(() => {
+      const pin = document.getElementById('settingsMapPin');
+      return {
+        pinLat: Number(pin.getAttribute('data-lat')),
+        pinLon: Number(pin.getAttribute('data-lon')),
+        cx: Number(pin.getAttribute('cx')),
+        cy: Number(pin.getAttribute('cy'))
+      };
+    });
     assert.ok(Math.abs(typed.pinLat - 10) < 0.02, JSON.stringify(typed));
     assert.ok(Math.abs(typed.pinLon - 20) < 0.02, JSON.stringify(typed));
+    assert.ok(Math.abs(typed.cx - ((20 + 180) / 360) * 360) < 0.3, JSON.stringify(typed));
+    assert.ok(Math.abs(typed.cy - ((90 - 10) / 180) * 180) < 0.3, JSON.stringify(typed));
+    await p._ctx.close();
+  });
+
+  await test('settings map retries Leaflet CSS after a failed stylesheet load', async () => {
+    const p = await newPage(null, { failLeafletCssOnce: true });
+    await openSettings(p);
+    assert.strictEqual(await p.$eval('#settingsMap', el => el.getAttribute('data-map-ready')), 'svg');
+    await p.click('#settingsClose');
+    await openSettings(p);
+    const retry = await p.evaluate(() => ({
+      ready: document.getElementById('settingsMap').getAttribute('data-map-ready'),
+      css: [...document.querySelectorAll('link[rel="stylesheet"]')].some(link => /leaflet\.css/.test(link.href)),
+      maps: document.querySelectorAll('#settingsMap').length
+    }));
+    assert.strictEqual(retry.ready, 'leaflet', JSON.stringify(retry));
+    assert.strictEqual(retry.css, true, JSON.stringify(retry));
+    assert.strictEqual(retry.maps, 1);
     await p._ctx.close();
   });
 }

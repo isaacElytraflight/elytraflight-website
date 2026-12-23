@@ -911,6 +911,11 @@ function routeRequest(req, p, opts) {
       req.respond({ status: 404, contentType: 'text/plain', body: 'missing' });
       return;
     }
+    if (opts && opts.failLeafletCssOnce && /vendor\/leaflet\/leaflet\.css/.test(url) && !p._leafletCssFailed) {
+      p._leafletCssFailed = true;
+      req.respond({ status: 404, contentType: 'text/plain', body: 'missing' });
+      return;
+    }
     if (!(opts && opts.realTree)) {
       const served = serveFixture(req, p);
       if (served !== false) return;
@@ -1015,6 +1020,7 @@ function pageUrl(opts) {
  * aborts Ginkgo scripts and tree-shape.json so the default view can fall back to Grid.
  * opts.failGinkgoFile aborts one matching Ginkgo URL and leaves the rest alone.
  * opts.failLeaflet aborts vendored Leaflet JS and CSS so Settings can fall back to SVG.
+ * opts.failLeafletCssOnce aborts the first Leaflet CSS request so a later open can retry.
  * Skills, collections, banks, and explainers are answered from tests/fixture/
  * unless opts.realTree is set, in which case those requests fall through to the
  * live server. The fixture is the small frozen bank; a check that needs the live

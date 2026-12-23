@@ -93,7 +93,7 @@
       }
     } else if (pin) {
       const pt = pinPoint(place.lat, place.lon);
-      if (pin.hasAttribute('cx')) {
+      if (pin.tagName && pin.tagName.toLowerCase() === 'circle') {
         pin.setAttribute('cx', pt.x.toFixed(2));
         pin.setAttribute('cy', pt.y.toFixed(2));
       }
@@ -353,9 +353,15 @@
     return landInflight;
   }
 
+  function leafletCssReady() {
+    const href = assetUrl(LEAFLET_CSS);
+    const link = document.querySelector('link[rel="stylesheet"][href="' + href.replace(/"/g, '\\"') + '"]');
+    return !!(link && (link.dataset.lazyLoaded === '1' || link.sheet));
+  }
+
   /** Load vendored Leaflet JS and CSS through the shared lazy tag loader. */
   function loadLeafletAssets() {
-    if (window.L && typeof window.L.map === 'function') return Promise.resolve();
+    if (window.L && typeof window.L.map === 'function' && leafletCssReady()) return Promise.resolve();
     if (leafletInflight) return leafletInflight;
     const lazy = lazyApi();
     if (!lazy || typeof lazy.loadScript !== 'function' || typeof lazy.loadCss !== 'function') {
@@ -366,6 +372,7 @@
       lazy.loadScript(LEAFLET_JS)
     ]).then(function () {
       if (!window.L || typeof window.L.map !== 'function') throw new Error('Leaflet missing');
+      if (!leafletCssReady()) throw new Error('Leaflet CSS missing');
       if (window.L.Icon && window.L.Icon.Default) {
         window.L.Icon.Default.mergeOptions({
           iconUrl: '',
