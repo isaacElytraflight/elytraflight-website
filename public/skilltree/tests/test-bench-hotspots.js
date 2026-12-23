@@ -65,5 +65,7 @@ assert.ok(source.indexOf('gridOpenMs') !== -1 && source.indexOf('gridCloseMs') !
 assert.ok(source.indexOf('quizOpenMs') !== -1 && source.indexOf('quizCloseMs') !== -1, 'Quiz open and close are timed separately');
 assert.ok(source.indexOf('coveredQuizNodes') !== -1, 'covered node counts are measured');
 assert.ok(source.indexOf('HOTSPOT_TIMEOUT_MS') !== -1, 'the bench has an internal time limit');
+assert.ok(source.indexOf('async function shutdown') !== -1, 'timeout cleanup closes Chrome and the bench server');
+assert.ok(source.indexOf('shutdown().finally') !== -1, 'the hard timer cleans up before exit');
 
 console.log('ok bench-hotspots coverage, second list-metrics call, and 1 ms time limit');

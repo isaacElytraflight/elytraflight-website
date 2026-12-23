@@ -102,7 +102,7 @@ function metricMap(list) {
 }
 
 async function readPerf(cdp) {
-  const payload = await cdp.send('Performance.getMetrics');
+  const payload = await withDeadline(cdp.send('Performance.getMetrics'), 'perf-metrics');
   return metricMap(payload.metrics);
 }
 
@@ -115,14 +115,14 @@ async function waitTreeReady(page) {
 }
 
 async function settle(page) {
-  await page.evaluate(() => new Promise((resolve) => {
+  await withDeadline(page.evaluate(() => new Promise((resolve) => {
     requestAnimationFrame(() => requestAnimationFrame(resolve));
-  }));
+  })), 'settle');
 }
 
 async function collectGarbage(cdp) {
-  await cdp.send('HeapProfiler.collectGarbage');
-  await cdp.send('HeapProfiler.collectGarbage');
+  await withDeadline(cdp.send('HeapProfiler.collectGarbage'), 'gc');
+  await withDeadline(cdp.send('HeapProfiler.collectGarbage'), 'gc');
 }
 
 async function coveredNodes(cdp) {
@@ -345,9 +345,9 @@ async function measureOnce(browser) {
   await waitTreeReady(page);
   await settle(page);
 
-  const cdp = await page.target().createCDPSession();
-  await cdp.send('Performance.enable');
-  await cdp.send('HeapProfiler.enable');
+  const cdp = await withDeadline(page.target().createCDPSession(), 'cdp');
+  await withDeadline(cdp.send('Performance.enable'), 'perf-enable');
+  await withDeadline(cdp.send('HeapProfiler.enable'), 'heap-enable');
 
   const idleRaf = await withDeadline(measureIdleRaf(page), 'idle-raf');
   const firstPanMs = await withDeadline(measureFirstPan(page), 'first-pan');
@@ -412,11 +412,29 @@ if (LIST_METRICS) {
   }
   let server = null;
   let browser = null;
+  let shuttingDown = false;
+
+  /** Close Chrome and the bench server. Safe to call more than once. */
+  async function shutdown() {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    if (browser) {
+      const closing = browser;
+      browser = null;
+      try { await closing.close(); } catch (e) { /* already gone */ }
+    }
+    if (server) {
+      const stopping = server;
+      server = null;
+      try { stopping.stop(); } catch (e) { /* already gone */ }
+    }
+  }
+
   const killer = setTimeout(() => {
     console.error('bench-hotspots: time limit exceeded');
-    process.exit(1);
+    process.exitCode = 1;
+    shutdown().finally(() => process.exit(1));
   }, BENCH_TIMEOUT_MS);
-  if (typeof killer.unref === 'function') killer.unref();
   try {
     server = await withDeadline(benchServe.ensureBenchServer(), 'server');
     PAGE_URL = server.url;
@@ -448,7 +466,6 @@ if (LIST_METRICS) {
     process.exitCode = 1;
   } finally {
     clearTimeout(killer);
-    if (browser) await browser.close();
-    if (server) server.stop();
+    await shutdown();
   }
 })();
