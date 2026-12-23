@@ -4,7 +4,7 @@
  * Loaded by test.js. ctx is the shared harness.
  */
 
-const LAZY_URL = /(?:jquery\.min\.js|mathquill\.min\.js|mathquill\.css|katex\.min\.(?:js|css)|tutor-core\.js|tutor\.js|exam-runner\.js|skilltree-exam\.js|skilltree-calc\.js|music\.js|skilltree-code-runner\.js|skilltree-profile\.js|skilltree-tour\.js|skilltree-feedback\.js|skilltree-io\.js|explainer-md\.js|skilltree-explainer\.js)/;
+const LAZY_URL = /(?:jquery\.min\.js|mathquill\.min\.js|mathquill\.css|katex\.min\.(?:js|css)|tutor-core\.js|tutor\.js|exam-runner\.js|skilltree-exam\.js|skilltree-calc\.js|music\.js|skilltree-code-runner\.js|skilltree-profile\.js|skilltree-tour\.js|skilltree-feedback\.js|skilltree-io\.js|explainer-md\.js|skilltree-explainer\.js|leaflet\.(?:js|css)|land-110m\.json)/;
 
 function trackRequests(p) {
   const urls = [];
@@ -528,6 +528,42 @@ async function boot(ctx) {
     await waitForTreeReady(p);
     assert.ok(authAssetHits(urls).some(url => url.includes('supabase.min.js')), 'type=magiclink loads supabase during parse');
     assert.ok(authAssetHits(urls).some(url => url.includes('migrate.js')), 'type=magiclink loads migrate during parse');
+    await p._ctx.close();
+  });
+
+  await test('settings map loads Leaflet and land only after Settings opens', async () => {
+    const p = await newPage();
+    const urls = trackRequests(p);
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await waitForTreeReady(p);
+    const before = matching(urls, /leaflet\.(?:js|css)|land-110m\.json/);
+    assert.deepStrictEqual(before, [], 'map assets requested before Settings: ' + before.join(', '));
+    const early = await p.evaluate(() => performance.getEntriesByType('resource').map(entry => entry.name).filter(url => /leaflet\.(?:js|css)|land-110m\.json/.test(url)));
+    assert.deepStrictEqual(early, [], 'map assets on the boot timeline: ' + early.join(', '));
+    await p.click('#settingsBtn');
+    await p.waitForSelector('#settingsMap[data-map-ready="leaflet"]', { timeout: 10000 });
+    const after = matching(urls, /leaflet\.(?:js|css)|land-110m\.json/);
+    assert.ok(after.some(url => url.includes('leaflet.js')), 'leaflet.js loads on first Settings open');
+    assert.ok(after.some(url => url.includes('leaflet.css')), 'leaflet.css loads on first Settings open');
+    assert.ok(after.some(url => url.includes('land-110m.json')), 'land-110m.json loads on first Settings open');
+    const thirdParty = urls.filter(url => /^https?:/i.test(url) && !url.startsWith(BASE_URL.replace(/\/skilltree\/?$/, '')) && /leaflet|land-110m|tile|openstreetmap|unpkg|jsdelivr|naturalearth/i.test(url));
+    assert.deepStrictEqual(thirdParty, [], 'map must not request third-party tiles or CDNs: ' + thirdParty.join(', '));
+    const continents = await p.evaluate(() => {
+      const land = document.querySelector('#settingsMap .leaflet-overlay-pane path, #settingsMap svg path');
+      return {
+        ready: document.getElementById('settingsMap').getAttribute('data-map-ready'),
+        paths: document.querySelectorAll('#settingsMap .leaflet-overlay-pane path').length,
+        d: land ? (land.getAttribute('d') || '').length : 0
+      };
+    });
+    assert.strictEqual(continents.ready, 'leaflet');
+    assert.ok(continents.paths >= 1 && continents.d > 1000, JSON.stringify(continents));
+    await p.click('#settingsClose');
+    await p.click('#settingsBtn');
+    await p.waitForSelector('#settingsMap[data-map-ready="leaflet"]', { timeout: 10000 });
+    const again = matching(urls, /leaflet\.js|land-110m\.json/);
+    assert.strictEqual(again.filter(url => url.includes('leaflet.js')).length, 1, 'Leaflet JS stays cached across reopen');
+    assert.strictEqual(again.filter(url => url.includes('land-110m.json')).length, 1, 'land data stays cached across reopen');
     await p._ctx.close();
   });
 }
