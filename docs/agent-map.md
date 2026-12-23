@@ -114,8 +114,10 @@ bash tools/skilltree-content/show.sh public/skilltree/skilltree-quiz.js renderQu
 | `public/skilltree/tests/bench-boot.js` | Cold-boot benchmark. Median of five cache-disabled runs: DCL, FCP, tree-ready, requests, JS+CSS bytes, heap. Binds an ephemeral port by default (`bench-serve.js`); `--median` prints only the median line. |
 | `public/skilltree/tests/bench-render.js` | Ginkgo render benchmark. Median of five cache-disabled runs: SVG draw, pan/zoom frame times, hover/filter latency, heap and DOM leak check. Pan and filter timings include animation-frame waits. Binds an ephemeral port by default; `--median` prints only the median line. |
 | `public/skilltree/tests/bench-memory.js` | Memory and leak benchmark. Median of five runs: idle Nodes / JSEventListeners / post-GC heap, open+close latency for Grid, Scope, Search, Quiz, Calculator, Profile, Settings, and Study Plan, and cycle-1 vs cycle-5 leak deltas. Open+close latency includes Puppeteer round-trips, and Grid close uncovers Ginkgo. Idle CDP `Performance.Nodes` counts the closed shadow trees of SVG `<use>` leaves, which a light-DOM walk does not. Binds an ephemeral port by default; `--median` prints only the median line. |
+| `public/skilltree/tests/bench-hotspots.js` | Hot-spot benchmark. Median of five cache-disabled runs: idle rAF count, `elementFromPoint` count, course-filter layouts, first pan with a real mouse, separate Grid and Quiz open and close times, and CDP node counts while Quiz, Grid, and Profile cover the tree. Internal time limit `HOTSPOT_TIMEOUT_MS` (default 180000). `--list-metrics` prints the keys. Binds an ephemeral port by default; `--median` prints only the median line. |
 | `public/skilltree/tests/bench-serve.js` | Shared bench static server. Default bind is `127.0.0.1:0`. Reuses `SKILLTREE_URL` when set. Does not inspect or kill port 5000. |
 | `public/skilltree/tests/test-bench-serve.js` | Node test that the bench helper binds an ephemeral port while a holder keeps 5000, reuses `SKILLTREE_URL`, and leaves the holder up after stop. |
+| `public/skilltree/tests/test-bench-hotspots.js` | Node test that `bench-hotspots.js` lists the required metrics, a second `--list-metrics` call still works, and a 1 ms `HOTSPOT_TIMEOUT_MS` fails with a time-limit error. |
 | `public/skilltree/tests/test-harness-timeout.js` | Node test that a hung `harness.test` fails under its own name and a second call still runs. |
 
 - `newPage(seed, opts)` lives in `harness.js`. `seed` is the progress object stored under `skilltree.progress.v1` (UI prefs live under `skilltree.ui.v1`). `opts`: `viewport`, `noStorage`, `dnt`, `session`, `realTree` (use the live catalog instead of the fixture), `videoPatch`, `explainerPatch`, `feedbackMode`, `eventsMode`, `eventsFail`, `flagsMode`, `dashboardBody`, `profileMode`, `profiles`, `showTour`.
@@ -225,6 +227,7 @@ Row order (balanced, adventurous, methodical) is computed by `assignRowLayers` i
 | --- | --- |
 | `tools/skilltree-content/build.py` | Writes the served content files. Run this after bank, explainer, or graph edits. |
 | `tools/skilltree-content/run_gates.py` | One gate run. `--summary` prints the pass/fail table. |
+| `tools/skilltree-content/ab_bench.py` | Alternate a Skill Tree bench between a base SHA and this branch. Prepares a base worktree, links `tests/node_modules`, runs N times per side, prints each run and both medians, and removes the worktree on success or failure. `python3 tools/skilltree-content/ab_bench.py <sha> <boot\|render\|memory\|hotspots> [--runs N]`. |
 | `tools/skilltree-content/banklib.py` | `Bank` helpers that write `skilltree/bank/<id>.json`. |
 | `tools/skilltree-content/templates.py` | Figure templates. |
 | `tools/skilltree-content/agent_bootstrap.sh` | Installs sympy, numpy, and KaTeX on a fresh VM. On a fresh VM this runs automatically via .cursor/environment.json; run_gates.py also self-bootstraps. Run it manually before any generator or test if needed. |
@@ -305,5 +308,7 @@ The offline demo is the other rebuild: `python3 skilltree/app/build_app.py` writ
 ## Tooling
 
 `bash tools/skilltree-content/bump_tokens.sh` rewrites `?v=` tokens in `public/skilltree/index.html` to the current content hashes, including tokens inside `#ginkgoAssets` and `#lazyAssets`. A second edit on the same branch still updates every changed file. A re-run is a no-op when every hash already matches. It prints bumped and unchanged assets.
+
+`python3 tools/skilltree-content/ab_bench.py <base-sha> <bench> [--runs N]` alternates `bench-boot.js`, `bench-render.js`, `bench-memory.js`, or `bench-hotspots.js` between a detached worktree of `base-sha` and this checkout. It prints every run and the median for both sides, then deletes the worktree.
 
 `bash tools/skilltree-content/sync_main.sh [--batch <id>]` runs `git fetch origin && git merge origin/main`. Conflicts only in `docs/content-versions.json`, `docs/catalog-snapshot.json`, `docs/CHANGELOG.md`, and `docs/cs189-content-batches.md` take main's copy. Regeneration runs `build.py`, `node public/skilltree/tests/write-catalog-snapshot.js`, and `write_batch_docs.py --batch <id>` (`--batch` is required then). The CS 189 plan has no generator: main's copy is kept and the branch copy path is printed. A failed regeneration aborts the merge. Any other conflict aborts and lists the files.

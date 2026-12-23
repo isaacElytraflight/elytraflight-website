@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""A/B bench runner: alternation, medians, and worktree cleanup."""
+import io
+import os
+import stat
+import subprocess
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ab_bench  # noqa: E402
+
+ROOT = ab_bench.ROOT
+
+
+FAKE_BENCH = r"""#!/usr/bin/env python3
+import json, os, sys
+side = os.environ.get("AB_SIDE", "")
+run = int(os.environ.get("AB_RUN", "1"))
+log_path = os.environ.get("AB_BENCH_LOG")
+if log_path:
+    with open(log_path, "a", encoding="utf-8") as handle:
+        handle.write(side + " " + str(run) + "\n")
+fail_side = os.environ.get("AB_BENCH_FAIL_SIDE")
+fail_run = os.environ.get("AB_BENCH_FAIL_RUN")
+if fail_side and side == fail_side and (not fail_run or str(run) == fail_run):
+    sys.stderr.write("fake bench failed on " + side + "\n")
+    sys.exit(1)
+# Base samples 11,12,13 and branch samples 4,5,6 when runs=3.
+value = (10 if side == "base" else 3) + run
+print("median: " + json.dumps({"ms": value, "nested": {"n": value * 2}}))
+"""
+
+
+def worktree_paths():
+    out = subprocess.check_output(
+        ["git", "worktree", "list", "--porcelain"],
+        cwd=ROOT,
+        text=True,
+    )
+    paths = []
+    for line in out.splitlines():
+        if line.startswith("worktree "):
+            paths.append(line[len("worktree ") :])
+    return paths
+
+
+def leftover_ab_worktrees():
+    return [path for path in worktree_paths() if "skilltree-ab-" in path]
+
+
+class AbBenchUnitTests(unittest.TestCase):
+    def test_resolve_bench_aliases(self):
+        self.assertEqual(ab_bench.resolve_bench("boot"), "bench-boot.js")
+        self.assertEqual(ab_bench.resolve_bench("render"), "bench-render.js")
+        self.assertEqual(ab_bench.resolve_bench("memory"), "bench-memory.js")
+        self.assertEqual(ab_bench.resolve_bench("hotspots"), "bench-hotspots.js")
+        self.assertEqual(ab_bench.resolve_bench("bench-hotspots.js"), "bench-hotspots.js")
+        with self.assertRaises(ValueError):
+            ab_bench.resolve_bench("unknown")
+
+    def test_parse_median_line_reads_the_last_median(self):
+        text = "run 1: {}\nmedian: {\"ms\": 1}\nmedian: {\"ms\": 9}\n"
+        self.assertEqual(ab_bench.parse_median_line(text), {"ms": 9})
+
+    def test_median_value_numbers_and_nested_dicts(self):
+        self.assertEqual(ab_bench.median_value([3, 1, 2]), 2)
+        self.assertEqual(ab_bench.median_value([1, 2, 3, 4]), 2.5)
+        nested = ab_bench.median_value(
+            [{"ms": 3, "nested": {"n": 6}}, {"ms": 1, "nested": {"n": 2}}, {"ms": 2, "nested": {"n": 4}}]
+        )
+        self.assertEqual(nested, {"ms": 2, "nested": {"n": 4}})
+
+
+class AbBenchRunTests(unittest.TestCase):
+    def setUp(self):
+        self._tmpdir = tempfile.TemporaryDirectory()
+        self.fake = os.path.join(self._tmpdir.name, "fake_bench.py")
+        with open(self.fake, "w", encoding="utf-8") as handle:
+            handle.write(FAKE_BENCH)
+        os.chmod(self.fake, os.stat(self.fake).st_mode | stat.S_IEXEC)
+        self.log_path = os.path.join(self._tmpdir.name, "order.log")
+        self._old_cmd = os.environ.get("AB_BENCH_CMD")
+        self._old_log = os.environ.get("AB_BENCH_LOG")
+        self._old_fail_side = os.environ.get("AB_BENCH_FAIL_SIDE")
+        self._old_fail_run = os.environ.get("AB_BENCH_FAIL_RUN")
+        os.environ["AB_BENCH_CMD"] = sys.executable + " " + self.fake
+        os.environ["AB_BENCH_LOG"] = self.log_path
+        os.environ.pop("AB_BENCH_FAIL_SIDE", None)
+        os.environ.pop("AB_BENCH_FAIL_RUN", None)
+        self.head = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
+        ).strip()
+
+    def tearDown(self):
+        def restore(name, value):
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value
+
+        restore("AB_BENCH_CMD", self._old_cmd)
+        restore("AB_BENCH_LOG", self._old_log)
+        restore("AB_BENCH_FAIL_SIDE", self._old_fail_side)
+        restore("AB_BENCH_FAIL_RUN", self._old_fail_run)
+        self._tmpdir.cleanup()
+        self.assertEqual(leftover_ab_worktrees(), [], "A/B worktree leaked")
+
+    def test_alternates_runs_prints_medians_and_cleans_up(self):
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            code = ab_bench.main([self.head, "boot", "--runs", "3"])
+        self.assertEqual(code, 0, buf.getvalue())
+        text = buf.getvalue()
+        self.assertIn("base run 1:", text)
+        self.assertIn("branch run 1:", text)
+        self.assertIn("base run 3:", text)
+        self.assertIn("branch run 3:", text)
+        self.assertIn('base median: {"ms":12,"nested":{"n":24}}', text)
+        self.assertIn('branch median: {"ms":5,"nested":{"n":10}}', text)
+        with open(self.log_path, encoding="utf-8") as handle:
+            order = [line.strip() for line in handle if line.strip()]
+        self.assertEqual(
+            order,
+            ["base 1", "branch 1", "base 2", "branch 2", "base 3", "branch 3"],
+        )
+        self.assertEqual(leftover_ab_worktrees(), [])
+
+    def test_cleans_up_the_worktree_when_a_bench_fails(self):
+        os.environ["AB_BENCH_FAIL_SIDE"] = "branch"
+        os.environ["AB_BENCH_FAIL_RUN"] = "1"
+        buf = io.StringIO()
+        err = io.StringIO()
+        with redirect_stdout(buf), mock.patch("sys.stderr", err):
+            code = ab_bench.main([self.head, "render", "--runs", "2"])
+        self.assertEqual(code, 1)
+        self.assertIn("branch run 1 failed", err.getvalue())
+        self.assertEqual(leftover_ab_worktrees(), [])
+
+    def test_second_call_after_success_still_alternates(self):
+        first = io.StringIO()
+        with redirect_stdout(first):
+            self.assertEqual(ab_bench.main([self.head, "memory", "--runs", "1"]), 0)
+        os.remove(self.log_path)
+        second = io.StringIO()
+        with redirect_stdout(second):
+            self.assertEqual(ab_bench.main([self.head, "hotspots", "--runs", "1"]), 0)
+        with open(self.log_path, encoding="utf-8") as handle:
+            order = [line.strip() for line in handle if line.strip()]
+        self.assertEqual(order, ["base 1", "branch 1"])
+        self.assertEqual(leftover_ab_worktrees(), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
