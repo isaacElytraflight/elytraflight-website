@@ -53,7 +53,21 @@ The same core idea often appears multiple times across a learner's life at deepe
 
 ---
 
-## 3. Question Pedagogy & The 4 Mastery Rounds
+## 3. Zero-Gaps & Continuity Standard (Avoid Gaps at All Costs)
+
+Skill Tree's core promise is an **effectively gap-free** education across all of human knowledge. Be pedantic: a student who has mastered a node's prerequisites must never hit an unexplained concept, notation, mathematical step, or hidden leap.
+
+Enforce continuity at **all four levels**:
+1. **Problem-level continuity:** No question may rely on an unstated theorem, trick, or notation outside its ALG, earlier ALGs in the same Skill, or declared prerequisites. (Round 4 applications must supply enough self-contained background to finish cleanly even without the follow-up Skill.)
+2. **ALG-to-ALG continuity (within a Skill):** Order ALGs so each builds smoothly on the last. If stepping from ALG *k* to ALG *k+1* skips an intuitive or algebraic bridge, insert the missing ALG.
+3. **Skill-to-Skill continuity (across the Backbone):** Never assume a student "probably picked up" a math, physics, or terminology tool somewhere else. If a prerequisite is missing from `backbone/frontier.json`, surface it and add it bottom-up rather than glossing over it.
+4. **Course & Atlas completeness:** Every topic in the relevant Atlas entries and real course syllabi (lectures, discussions, homework, labs, and exams) must map to concrete ALGs and Skills—leave zero uncovered topics.
+
+**Never stop at a count target:** The 12–24 ALG range is a *splitting* rule, not a reason to trim material. If covering a concept without gaps requires more than 24 ALGs, keep every ALG and split the Skill into two cohesive ~12-ALG Skills instead of dropping or compressing steps.
+
+---
+
+## 4. Question Pedagogy & The 4 Mastery Rounds
 
 ### Universal Standard (Applies to ALL Four Rounds)
 - **Puzzle-like "aha!" moments first:** Every round—including Round 1—aims for questions that spark genuine insight and deep thinking, alongside teaching real calculations.
@@ -74,7 +88,7 @@ The same core idea often appears multiple times across a learner's life at deepe
 
 ---
 
-## 4. Handoff Schema (`backbone/slices/<slice-id>.json`)
+## 5. Handoff Schema (`backbone/slices/<slice-id>.json`)
 
 ```json
 {
@@ -103,7 +117,7 @@ The same core idea often appears multiple times across a learner's life at deepe
 
 ---
 
-## 5. The 4-Stage Separated Pipeline (One Fresh Agent Run per Stage)
+## 6. The 4-Stage Separated Pipeline (One Fresh Agent Run per Stage)
 
 Splitting into four narrow runs prevents context bleed, guarantees independent auditing, and lets content runs execute in parallel. Every fresh run receives `AGENTS.md`, this file (`docs/agent-briefs/backbone-pipeline-spec.md`), and its single-stage prompt—plus ONLY the narrow input files listed below.
 
