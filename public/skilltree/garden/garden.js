@@ -212,6 +212,10 @@ function focusPlot(plotId) {
 }
 
 function plantIntoSelected(sapling) {
+  if (!sapling || !Array.isArray(sapling.skillIds) || !sapling.skillIds.length) {
+    setStatus('That sapling has no skills to plant.');
+    return;
+  }
   let plotId = runtime.garden.selectedPlotId;
   const selected = runtime.garden.plots.find(function (row) { return row.id === plotId; });
   if (!selected) {
@@ -327,6 +331,10 @@ function bindUi() {
     runtime.proposal = proposal;
     appendChat('Professor Ginkgo', proposal.reply);
     const box = document.getElementById('proposal');
+    if (!proposal.skillIds.length) {
+      box.hidden = true;
+      return;
+    }
     box.hidden = false;
     document.getElementById('proposalTitle').textContent = proposal.title;
     const list = document.getElementById('proposalSkills');
@@ -429,6 +437,9 @@ async function restoreScene() {
   }
   syncSaplings();
   refreshSky();
+  highlightFly('overlook');
+  closeChatKeepPanel();
+  panel.hidden = true;
   renderOnce();
   armLiveTimer();
 }

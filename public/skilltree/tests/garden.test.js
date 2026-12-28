@@ -351,6 +351,65 @@ async function preview(ctx) {
     await p._ctx.close();
   });
 
+  await test('an empty catalog proposal does not clear a planted bed', async () => {
+    const plots = [];
+    for (let i = 1; i <= 6; i++) {
+      plots.push({
+        id: 'plot-' + i,
+        sapling: { id: 's' + i, title: 'Bed ' + i, skillIds: ['fix-c01'], plantedAt: 1 }
+      });
+    }
+    const ctxBrowser = await browser.createBrowserContext();
+    const p = await ctxBrowser.newPage();
+    await p.setViewport({ width: 1280, height: 800 });
+    await p.setRequestInterception(true);
+    p.on('request', (req) => {
+      if (/\/manifest\.json(?:\?|$)/.test(req.url())) {
+        req.respond({ status: 500, contentType: 'text/plain', body: 'nope' });
+        return;
+      }
+      routeRequest(req, p, {});
+    });
+    await p.evaluateOnNewDocument((gardenVal) => {
+      localStorage.setItem('skilltree.garden.preview.v1', JSON.stringify(gardenVal));
+    }, { version: 1, plots: plots, selectedPlotId: 'plot-4' });
+    await p.goto(gardenUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await p.waitForFunction(() => window.__blissGarden && window.__blissGarden.ready, { timeout: 20000 });
+    await p.click('#flyGreenhouse');
+    await p.type('#chatInput', 'microelectronic devices');
+    await p.click('#chatSend');
+    await sleep(300);
+    const proposalHidden = await p.evaluate(() => document.getElementById('proposal').hidden);
+    assert.strictEqual(proposalHidden, true);
+    const plot4 = await p.evaluate(() => window.__blissGarden.snapshot().garden.plots.find((plot) => plot.id === 'plot-4'));
+    assert.strictEqual(plot4.sapling.title, 'Bed 4');
+    await ctxBrowser.close();
+  });
+
+  await test('back-forward restore resets HUD to overlook', async () => {
+    const p = await openGarden();
+    await p.click('#flyGreenhouse');
+    await waitIdle(p);
+    await p.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+    await p.evaluate(() => {
+      const event = new Event('pageshow');
+      Object.defineProperty(event, 'persisted', { value: true });
+      window.dispatchEvent(event);
+    });
+    await p.waitForFunction(() => window.__blissGarden.snapshot().pose, { timeout: 8000 });
+    const ui = await p.evaluate(() => ({
+      view: window.__blissGarden.snapshot().view,
+      chat: document.getElementById('ginkgoChat').hidden,
+      greenhouseOn: document.getElementById('flyGreenhouse').classList.contains('is-on'),
+      overlookOn: document.getElementById('flyOverlook').classList.contains('is-on')
+    }));
+    assert.strictEqual(ui.view, 'overlook');
+    assert.strictEqual(ui.chat, true);
+    assert.strictEqual(ui.greenhouseOn, false);
+    assert.strictEqual(ui.overlookOn, true);
+    await p._ctx.close();
+  });
+
   await test('a second greenhouse fly-over still opens Professor Ginkgo', async () => {
     const p = await openGarden();
     await p.click('#flyGreenhouse');

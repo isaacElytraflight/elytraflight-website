@@ -91,6 +91,14 @@ export function matchCatalogSapling(query, catalog) {
     skillIds = uniqueKnownSkills(fallback, catalog.skillById);
     title = tokens.length ? 'Exploratory sapling' : 'Starter sapling';
   }
+  if (!skillIds.length) {
+    return {
+      title: '',
+      skillIds: [],
+      reply: 'The skill catalog is unavailable, so I cannot shape a sapling yet.',
+      provider: 'catalog'
+    };
+  }
   skillIds = skillIds.slice(0, 12);
   const reply = skillIds.length
     ? 'I matched that path to ' + skillIds.length + ' real skills and titled the sapling "' + title + '". Plant it in an open bed when you are ready.'
