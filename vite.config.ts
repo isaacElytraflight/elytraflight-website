@@ -27,6 +27,25 @@ function skilltreeProfiles(): Plugin {
   }
 }
 
+/** Serve the opt-in Bliss Garden preview for /skilltree/garden and /skilltree/garden/. */
+function skilltreeGarden(): Plugin {
+  return {
+    name: 'skilltree-garden',
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        const request = req as DevRequest
+        const url = request.url ?? ''
+        const path = url.split('?')[0] ?? ''
+        const query = url.includes('?') ? url.slice(url.indexOf('?')) : ''
+        if (path === '/skilltree/garden' || path === '/skilltree/garden/') {
+          request.url = `/skilltree/garden/index.html${query}`
+        }
+        next()
+      })
+    },
+  }
+}
+
 /** Serve public/CS180ProjN/index.html for /CS180ProjN and /CS180ProjN/ in dev. */
 function cs180StaticPages(): Plugin {
   return {
@@ -48,7 +67,7 @@ function cs180StaticPages(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [skilltreeProfiles(), cs180StaticPages(), react()],
+  plugins: [skilltreeProfiles(), skilltreeGarden(), cs180StaticPages(), react()],
   build: {
     outDir: 'build',
   },

@@ -35,6 +35,7 @@ const PUBLIC_PAGES = [
 const INTERNAL_PAGES = [
   'public/skilltree/admin.html',
   'public/skilltree/tree-editor/index.html',
+  'public/skilltree/garden/index.html',
 ];
 
 const SKIP_HTML_DIRS = new Set([
@@ -149,6 +150,7 @@ test('sitemap.xml excludes admin.html and the tree editor', () => {
   const xml = readRepo('public/sitemap.xml');
   assert.doesNotMatch(xml, /admin\.html/);
   assert.doesNotMatch(xml, /tree-editor/);
+  assert.doesNotMatch(xml, /garden/);
 });
 
 test('every public HTML page is listed, and no extra public page was missed', () => {
@@ -171,6 +173,7 @@ test('robots.txt allows public crawling, hides internal tools, and names the sit
   assert.ok(robots.has('Allow: /'));
   assert.ok(robots.has('Disallow: /skilltree/admin.html'));
   assert.ok(robots.has('Disallow: /skilltree/tree-editor/'));
+  assert.ok(robots.has('Disallow: /skilltree/garden/'));
   assert.ok(robots.has(`Sitemap: ${SITE}/sitemap.xml`));
 });
 

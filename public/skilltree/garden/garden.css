@@ -1,0 +1,196 @@
+:root {
+  --ink: #1c2a22;
+  --paper: rgba(255, 250, 240, 0.92);
+  --leaf: #2f8a42;
+  --line: rgba(28, 42, 34, 0.16);
+  --shadow: 0 10px 30px rgba(16, 32, 24, 0.18);
+  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #7fb7e6;
+  color: var(--ink);
+}
+
+#gardenCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#gardenFallback {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#6eb0e6, #d7f0ff 42%, #5aa85a 42%, #3d8a45);
+}
+
+.fallback-hills {
+  position: absolute;
+  inset: 38% 0 0;
+  background:
+    radial-gradient(80% 60% at 20% 80%, #67b56a, transparent 60%),
+    radial-gradient(70% 50% at 80% 90%, #4e9a52, transparent 62%);
+}
+
+#gardenFallback p {
+  position: absolute;
+  left: 50%;
+  bottom: 18%;
+  transform: translateX(-50%);
+  max-width: 28rem;
+  padding: 0.8rem 1rem;
+  background: var(--paper);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+
+.hud {
+  position: absolute;
+  z-index: 2;
+}
+
+.hud-top {
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.brand, .fly-nav, .hud-time, .hud-panel, .hud-chat, .back-link, .hud-status {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+.brand {
+  padding: 8px 12px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.brand span { font-size: 12px; opacity: 0.75; }
+
+.fly-nav {
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 12px;
+}
+
+button, .back-link {
+  font: inherit;
+  cursor: pointer;
+}
+
+.fly-nav button, .hud-time button, .panel-actions button, #chatSend, #plantProposal {
+  border: 0;
+  background: #e7f3df;
+  color: var(--ink);
+  border-radius: 9px;
+  padding: 7px 10px;
+}
+
+.fly-nav button.is-on, .hud-time button.is-on {
+  background: var(--leaf);
+  color: white;
+}
+
+.back-link {
+  text-decoration: none;
+  color: var(--ink);
+  padding: 8px 12px;
+  border-radius: 12px;
+}
+
+.hud-time {
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 8px;
+  border-radius: 12px;
+  max-width: min(720px, calc(100% - 24px));
+}
+
+.scrub {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+}
+
+.hud-panel, .hud-chat {
+  right: 12px;
+  top: 76px;
+  width: min(340px, calc(100% - 24px));
+  padding: 14px;
+  border-radius: 14px;
+  max-height: calc(100% - 160px);
+  overflow: auto;
+}
+
+.hud-panel h2, .hud-chat h2, .hud-chat h3 {
+  margin: 0 0 6px;
+}
+
+.hud-chat .who, #panelMeta {
+  margin: 0 0 10px;
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+#panelSkills, #proposalSkills {
+  margin: 0 0 10px;
+  padding-left: 18px;
+}
+
+.panel-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.chat-log {
+  min-height: 4.5rem;
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+
+.chat-log p { margin: 0 0 8px; }
+
+#chatForm {
+  display: grid;
+  gap: 6px;
+}
+
+#chatInput {
+  font: inherit;
+  padding: 7px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+
+.hud-status {
+  left: 50%;
+  bottom: 78px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+}
+
+.hud-status:empty { display: none; }
+
+@media (max-width: 720px) {
+  .hud-top { flex-wrap: wrap; }
+  .hud-panel, .hud-chat { top: auto; bottom: 118px; }
+}
