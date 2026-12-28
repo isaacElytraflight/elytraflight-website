@@ -249,6 +249,108 @@ async function preview(ctx) {
     await p._ctx.close();
   });
 
+  await test('hidden tab resumes an unfinished camera flight', async () => {
+    const p = await openGarden();
+    await waitIdle(p);
+    await p.evaluate(() => window.__blissGarden.flyTo('garden'));
+    await p.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await sleep(200);
+    await p.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await waitIdle(p);
+    const pose = await p.evaluate(() => window.__blissGarden.snapshot());
+    assert.strictEqual(pose.view, 'garden');
+    assert.strictEqual(pose.pose.flying, false);
+    await p._ctx.close();
+  });
+
+  await test('a full garden replants the selected bed instead of plot one', async () => {
+    const plots = [];
+    for (let i = 1; i <= 6; i++) {
+      plots.push({
+        id: 'plot-' + i,
+        sapling: { id: 's' + i, title: 'Bed ' + i, skillIds: ['fix-c01'], plantedAt: 1 }
+      });
+    }
+    const p = await openGarden({ garden: { version: 1, plots: plots, selectedPlotId: 'plot-4' } });
+    await p.evaluate(() => window.__blissGarden.focusPlot('plot-4'));
+    await waitIdle(p);
+    await p.click('#flyGreenhouse');
+    await waitIdle(p);
+    await p.type('#chatInput', 'microelectronic devices');
+    await p.click('#chatSend');
+    await p.waitForFunction(() => window.__blissGarden.snapshot().proposal, { timeout: 8000 });
+    await p.click('#plantProposal');
+    await waitIdle(p);
+    const garden = await p.evaluate(() => window.__blissGarden.snapshot().garden);
+    const plot1 = garden.plots.find((plot) => plot.id === 'plot-1');
+    const plot4 = garden.plots.find((plot) => plot.id === 'plot-4');
+    assert.strictEqual(plot1.sapling.title, 'Bed 1');
+    assert.notStrictEqual(plot4.sapling.title, 'Bed 4');
+    await p._ctx.close();
+  });
+
+  await test('focusing a sapling closes the greenhouse chat', async () => {
+    const p = await openGarden();
+    await p.click('#flyGreenhouse');
+    await waitIdle(p);
+    assert.strictEqual(await p.evaluate(() => document.getElementById('ginkgoChat').hidden), false);
+    await p.evaluate(() => window.__blissGarden.focusPlot('plot-1'));
+    await waitIdle(p);
+    const ui = await p.evaluate(() => ({
+      chat: document.getElementById('ginkgoChat').hidden,
+      panel: document.getElementById('gardenPanel').hidden
+    }));
+    assert.strictEqual(ui.chat, true);
+    assert.strictEqual(ui.panel, false);
+    await p._ctx.close();
+  });
+
+  await test('catalog failure still draws the garden world', async () => {
+    const ctxBrowser = await browser.createBrowserContext();
+    const p = await ctxBrowser.newPage();
+    await p.setViewport({ width: 1280, height: 800 });
+    await p.setRequestInterception(true);
+    p.on('request', (req) => {
+      if (/\/manifest\.json(?:\?|$)/.test(req.url())) {
+        req.respond({ status: 500, contentType: 'text/plain', body: 'nope' });
+        return;
+      }
+      routeRequest(req, p, {});
+    });
+    await p.goto(gardenUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await p.waitForFunction(() => window.__blissGarden && window.__blissGarden.ready, { timeout: 20000 });
+    const state = await p.evaluate(() => ({
+      webgl: window.__blissGarden.webgl,
+      canvasHidden: document.getElementById('gardenCanvas').hidden,
+      fallback: document.getElementById('gardenFallback').hidden === false,
+      status: document.getElementById('gardenStatus').textContent
+    }));
+    assert.match(state.status, /catalog/i);
+    assert.ok(state.webgl ? state.canvasHidden === false : state.fallback);
+    await ctxBrowser.close();
+  });
+
+  await test('back-forward restore rebuilds a disposed garden scene', async () => {
+    const p = await openGarden();
+    await p.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+    await p.evaluate(() => {
+      const event = new Event('pageshow');
+      Object.defineProperty(event, 'persisted', { value: true });
+      window.dispatchEvent(event);
+    });
+    await p.waitForFunction(() => window.__blissGarden.snapshot().pose, { timeout: 8000 });
+    await p.click('#flyGarden');
+    await waitIdle(p);
+    assert.strictEqual(await p.evaluate(() => window.__blissGarden.snapshot().view), 'garden');
+    await p._ctx.close();
+  });
+
   await test('a second greenhouse fly-over still opens Professor Ginkgo', async () => {
     const p = await openGarden();
     await p.click('#flyGreenhouse');

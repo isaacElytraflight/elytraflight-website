@@ -135,12 +135,13 @@ function flyTo(name) {
   if (!runtime.rig) {
     highlightFly(name);
     if (name === 'greenhouse') openChat();
+    else closeChatKeepPanel();
     return;
   }
   runtime.rig.flyTo(name, { reduceMotion: runtime.reduceMotion, now: performance.now() });
   highlightFly(name);
   if (name === 'greenhouse') openChat();
-  else if (name !== 'sapling') closeChatKeepPanel();
+  else closeChatKeepPanel();
   requestFrame();
 }
 
@@ -206,15 +207,19 @@ function focusPlot(plotId) {
     runtime.rig.setView('sapling', view.position, view.lookAt);
     flyTo('sapling');
   }
+  closeChatKeepPanel();
   showPlotPanel(plotId);
 }
 
 function plantIntoSelected(sapling) {
   let plotId = runtime.garden.selectedPlotId;
   const selected = runtime.garden.plots.find(function (row) { return row.id === plotId; });
-  if (!selected || selected.sapling) {
+  if (!selected) {
     const empty = firstEmptyPlot(runtime.garden);
     plotId = empty ? empty.id : (runtime.garden.plots[0] && runtime.garden.plots[0].id);
+  } else if (selected.sapling) {
+    const empty = firstEmptyPlot(runtime.garden);
+    if (empty) plotId = empty.id;
   }
   runtime.garden = plantSapling(runtime.garden, plotId, sapling);
   persistGarden();
@@ -286,6 +291,9 @@ function bindUi() {
   document.getElementById('panelClose').addEventListener('click', function () {
     panel.hidden = true;
   });
+  document.getElementById('chatClose').addEventListener('click', function () {
+    chat.hidden = true;
+  });
   document.getElementById('panelInspect').addEventListener('click', function () {
     const plot = runtime.garden.plots.find(function (row) { return row.id === runtime.garden.selectedPlotId; });
     if (plot) showPlotPanel(plot.id);
@@ -356,6 +364,7 @@ function bindUi() {
   });
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) {
+      runtime.hiddenAt = performance.now();
       if (runtime.raf) {
         cancelAnimationFrame(runtime.raf);
         runtime.raf = 0;
@@ -366,11 +375,20 @@ function bindUi() {
       }
       return;
     }
+    if (runtime.hiddenAt && runtime.rig) {
+      runtime.rig.delayFlight(performance.now() - runtime.hiddenAt);
+    }
+    runtime.hiddenAt = 0;
     refreshSky();
-    renderOnce();
+    if (runtime.rig && runtime.rig.pose().flying) requestFrame();
+    else renderOnce();
     armLiveTimer();
   });
   window.addEventListener('pagehide', teardown);
+  window.addEventListener('pageshow', function (event) {
+    if (!event.persisted) return;
+    restoreScene();
+  });
 }
 
 function teardown() {
@@ -381,6 +399,38 @@ function teardown() {
   runtime.liveTimer = 0;
   if (runtime.scene) runtime.scene.teardown();
   runtime.scene = null;
+  runtime.rig = null;
+}
+
+/**
+ * Rebuild the WebGL world after a back-forward cache restore disposed it.
+ */
+async function restoreScene() {
+  if (runtime.scene || !runtime.webgl) {
+    refreshSky();
+    renderOnce();
+    armLiveTimer();
+    return;
+  }
+  try {
+    const THREE = await import('three');
+    runtime.scene = createGardenScene(THREE, canvas);
+    runtime.rig = createCameraRig(runtime.scene.camera);
+    runtime.scene.plotLayout.forEach(function (pos, index) {
+      const view = saplingViewpoint(pos);
+      runtime.rig.setView('sapling-' + (index + 1), view.position, view.lookAt);
+    });
+    canvas.hidden = false;
+    fallback.hidden = true;
+  } catch (e) {
+    runtime.webgl = false;
+    canvas.hidden = true;
+    fallback.hidden = false;
+  }
+  syncSaplings();
+  refreshSky();
+  renderOnce();
+  armLiveTimer();
 }
 
 function publishDebug() {
@@ -424,11 +474,10 @@ async function boot() {
   try {
     runtime.catalog = await loadCatalog();
   } catch (e) {
+    runtime.catalog = { skills: [], boxes: [], skillById: {}, boxById: {} };
     setStatus('Could not load the skill catalog.');
-    runtime.ready = true;
-    return;
   }
-  seedStarterPlots();
+  if (runtime.catalog.skills.length) seedStarterPlots();
   runtime.webgl = webglAvailable();
   if (runtime.webgl) {
     try {
@@ -454,7 +503,8 @@ async function boot() {
   renderOnce();
   armLiveTimer();
   runtime.ready = true;
-  setStatus(runtime.webgl ? '' : 'Fallback garden');
+  if (!runtime.catalog.skills.length) setStatus('Could not load the skill catalog.');
+  else setStatus(runtime.webgl ? '' : 'Fallback garden');
 }
 
 boot();

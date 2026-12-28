@@ -511,7 +511,14 @@ export function createGardenScene(THREE, canvas) {
     raycaster.setFromCamera(pointer, camera);
     const hits = raycaster.intersectObjects(scene.children, true);
     for (let i = 0; i < hits.length; i++) {
-      let node = hits[i].object;
+      const object = hits[i].object;
+      const material = object.material;
+      const mats = Array.isArray(material) ? material : [material];
+      const glass = mats.some(function (mat) {
+        return mat && mat.transparent && mat.depthWrite === false;
+      });
+      if (glass) continue;
+      let node = object;
       while (node) {
         if (node.userData && node.userData.kind) {
           return {
@@ -521,6 +528,7 @@ export function createGardenScene(THREE, canvas) {
         }
         node = node.parent;
       }
+      return null;
     }
     return null;
   }
@@ -533,7 +541,6 @@ export function createGardenScene(THREE, canvas) {
     disposeObject(scene);
     grain.dispose();
     renderer.dispose();
-    if (renderer.forceContextLoss) renderer.forceContextLoss();
   }
 
   resize();

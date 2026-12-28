@@ -132,6 +132,15 @@ export function createCameraRig(camera) {
       pose.position = view.position.slice();
       pose.lookAt = view.lookAt.slice();
       apply();
+    },
+
+    /**
+     * Shift an in-flight clock forward so a hidden tab does not skip the ease.
+     * @param {number} deltaMs
+     */
+    delayFlight: function (deltaMs) {
+      if (!flight || !(deltaMs > 0)) return;
+      flight.start += deltaMs;
     }
   };
 }
