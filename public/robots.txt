@@ -2,5 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /skilltree/admin.html
 Disallow: /skilltree/tree-editor/
+Disallow: /skilltree/garden/
 
 Sitemap: https://www.elytraflight.com/sitemap.xml

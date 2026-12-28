@@ -29,6 +29,7 @@ App/UI-only change: targeted SKILLTREE_GREP test; no content batch.
 | Path | What it is |
 | --- | --- |
 | `public/skilltree/index.html` | Served page. Sidebar markup: `#todoBook`, `#panel`. Edit in place. |
+| `public/skilltree/garden/` | Opt-in Bliss Garden 3D preview. Isolated from the live tree. Spec: `docs/bliss-garden-3d-spec.md`. |
 | `public/skilltree/admin.html` | Owner admin console. Loads `admin-chart.js` then `admin.js`. |
 | `public/skilltree/admin.js` | Admin dashboard, including tutor spend and active-tutor charts (`chartPlot`, `chartSvg`). |
 | `public/skilltree/admin-chart.js` | Nice y-axis scales and tick labels (`chartScale`, `formatChartTick`) for the admin charts. Dual export for the node unit test. |
@@ -110,6 +111,7 @@ bash tools/skilltree-content/show.sh public/skilltree/skilltree-quiz.js renderQu
 | `public/skilltree/tests/ginkgo-scale.test.js` | Ginkgo overview labels, zoom, Phase 7 scale LOD including far-LOD leaf shapes, 10k/100k stress, Phase 5 start-here at the trunk base. |
 | `public/skilltree/tests/exam.test.js` | Timed exam, tab locks, load speed, review page. |
 | `public/skilltree/tests/perf.test.js` | Reduced motion, static views with no running animation, decorative bitmap cache, tree park/unpark, pan redraw coalescing, university-switch lookup maps, grid teardown, open/close node and listener bounds, course-filter world reuse, overview canvas sizing, wheel and pointer pan fill of newly exposed content, zoom focus, mid snapshot leaf stacking, skill-panel recentering on the live SVG width, idle rAF, hidden-tab sparkle teardown, sparkle sway and sine fade, pan hover without `elementFromPoint`, deferred music unlock, and course-filter layout batching. |
+| `public/skilltree/tests/garden.test.js` | Bliss Garden preview route, idle rAF, camera fly-overs, astronomical presets, plot planting, Professor Ginkgo sapling builder, and WebGL fallback. |
 | `public/skilltree/tests/lazy.test.js` | Lazy boot: vendor and feature modules stay off the first tree paint, then load from the real trigger. Ginkgo scripts download in parallel and execute in template order. Leaflet and the land file stay off boot and load on the first Settings open. |
 | `public/skilltree/tests/bench-boot.js` | Cold-boot benchmark. Median of five cache-disabled runs: DCL, FCP, tree-ready, requests, JS+CSS bytes, heap. Binds an ephemeral port by default (`bench-serve.js`); `--median` prints only the median line. |
 | `public/skilltree/tests/bench-render.js` | Ginkgo render benchmark. Median of five cache-disabled runs: SVG draw, pan/zoom frame times, hover/filter latency, heap and DOM leak check. Pan and filter timings include animation-frame waits. Binds an ephemeral port by default; `--median` prints only the median line. |
@@ -259,6 +261,7 @@ Mechanical bank edits (small, predictable, scripted changes across existing bank
 | Path | What it is |
 | --- | --- |
 | `docs/agent-map.md` | This map. Read it first. |
+| `docs/bliss-garden-3d-spec.md` | Opt-in Bliss Garden 3D preview: route isolation, scene pipeline, sky lighting, camera rig, saplings, and Professor Ginkgo. |
 | `docs/agent-briefs/content-batch-template.md` | Fill-in brief for one content batch. Copy it; do not edit the template in a batch PR. |
 | `docs/validator-cheatsheet.md` | Bank, explainer, and gate rules, each with the error and the fix. Read this instead of validator or gate source. |
 | `docs/skill-tree-content-SOP.md` | Full content rules. The SOP wins over the starter. |

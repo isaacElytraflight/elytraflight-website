@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<base href="/skilltree/garden/">
+<title>Bliss Garden preview — Elytraflight's Skill Tree</title>
+<link rel="icon" href="/skilltree/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./garden.css">
+<style>
+  /* sky.js mounts the live 2D sky on every page that loads it. The garden
+     draws its own astronomical sky, so the overlay stays hidden here. */
+  #sky { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="gardenCanvas" aria-label="Bliss Garden preview"></canvas>
+<div id="gardenFallback" hidden>
+  <div class="fallback-hills" aria-hidden="true"></div>
+  <p>WebGL is unavailable, so this preview is showing a still garden. Planting, time of day, and Professor Ginkgo still work.</p>
+</div>
+
+<header class="hud hud-top">
+  <div class="brand">
+    <strong>Bliss Garden</strong>
+    <span>Skill Tree preview</span>
+  </div>
+  <nav class="fly-nav" aria-label="Camera destinations">
+    <button type="button" data-fly="overlook" id="flyOverlook">Overlook</button>
+    <button type="button" data-fly="garden" id="flyGarden">Garden</button>
+    <button type="button" data-fly="greenhouse" id="flyGreenhouse">Greenhouse</button>
+  </nav>
+  <a class="back-link" href="/skilltree/">Back to the tree</a>
+</header>
+
+<section class="hud hud-time" aria-label="Time of day">
+  <button type="button" id="timeLive" class="is-on">Live</button>
+  <button type="button" data-preset="sunrise" id="presetSunrise">Sunrise</button>
+  <button type="button" data-preset="noon" id="presetNoon">Noon</button>
+  <button type="button" data-preset="sunset" id="presetSunset">Sunset</button>
+  <button type="button" data-preset="night" id="presetNight">Night</button>
+  <label class="scrub">
+    Time
+    <input type="range" id="timeScrub" min="0" max="1439" value="720">
+  </label>
+  <output id="timeReadout" for="timeScrub">Live</output>
+</section>
+
+<aside class="hud hud-panel" id="gardenPanel" hidden>
+  <h2 id="panelTitle">Garden plot</h2>
+  <p id="panelMeta"></p>
+  <ul id="panelSkills"></ul>
+  <div class="panel-actions">
+    <button type="button" id="panelInspect">Inspect</button>
+    <button type="button" id="panelReplant">Replant</button>
+    <button type="button" id="panelClose">Close</button>
+  </div>
+</aside>
+
+<aside class="hud hud-chat" id="ginkgoChat" hidden>
+  <h2>Professor Ginkgo</h2>
+  <p class="who">Human professor · greenhouse</p>
+  <div id="chatLog" class="chat-log" aria-live="polite"></div>
+  <form id="chatForm">
+    <label for="chatInput">Class or career path</label>
+    <input id="chatInput" name="query" maxlength="160" autocomplete="off" placeholder="e.g. microelectronic devices">
+    <button type="submit" id="chatSend">Ask</button>
+  </form>
+  <div id="proposal" hidden>
+    <h3 id="proposalTitle"></h3>
+    <ul id="proposalSkills"></ul>
+    <button type="button" id="plantProposal">Plant this sapling</button>
+  </div>
+</aside>
+
+<p class="hud hud-status" id="gardenStatus" role="status"></p>
+
+<script defer src="/skilltree/sky.js"></script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "/skilltree/vendor/three/three.module.min.js"
+  }
+}
+</script>
+<script type="module" src="./garden.js"></script>
+</body>
+</html>

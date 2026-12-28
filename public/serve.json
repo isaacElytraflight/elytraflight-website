@@ -4,6 +4,8 @@
     { "source": "/profile/", "destination": "/skilltree/index.html" },
     { "source": "/profile/*", "destination": "/skilltree/index.html" },
     { "source": "/skilltree/profile", "destination": "/skilltree/index.html" },
-    { "source": "/skilltree/profile/*", "destination": "/skilltree/index.html" }
+    { "source": "/skilltree/profile/*", "destination": "/skilltree/index.html" },
+    { "source": "/skilltree/garden", "destination": "/skilltree/garden/index.html" },
+    { "source": "/skilltree/garden/", "destination": "/skilltree/garden/index.html" }
   ]
 }

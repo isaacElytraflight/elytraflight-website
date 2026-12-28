@@ -45,6 +45,7 @@ const ginkgoSearch = require('./ginkgo-search.test.js');
 const ginkgoScale = require('./ginkgo-scale.test.js');
 const exam = require('./exam.test.js');
 const perf = require('./perf.test.js');
+const garden = require('./garden.test.js');
 
 (async () => {
   harness.preflight();
@@ -117,6 +118,7 @@ const perf = require('./perf.test.js');
   await runPhase('scenery.dayNight', () => scenery.dayNight(harness.ctx));
   await runPhase('scenery.horizon', () => scenery.horizon(harness.ctx));
   await runPhase('ginkgoScale.overview', () => ginkgoScale.overview(harness.ctx));
+  await runPhase('garden.preview', () => garden.preview(harness.ctx));
   const byFile = {};
   for (const [name, ms] of phaseTimes) {
     const file = name.split('.')[0];
